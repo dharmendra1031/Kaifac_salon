@@ -43,10 +43,14 @@ public interface IInitialSetupService
 }
 
 public sealed class InitialSetupAlreadyCompletedException()
-    : InvalidOperationException("Initial setup has already been completed. A second salon cannot be created.");
+    : InvalidOperationException("Initial setup has already been completed. A second salon cannot be created.")
+{
+}
 
 public sealed class InitialSetupConfigurationException(string message)
-    : InvalidOperationException(message);
+    : InvalidOperationException(message)
+{
+}
 
 public sealed class InitialSetupValidationException(
     IReadOnlyDictionary<string, string[]> errors)
