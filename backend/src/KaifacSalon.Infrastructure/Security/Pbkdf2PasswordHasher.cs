@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using KaifacSalon.Application.Common.Security;
 
@@ -27,10 +28,13 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
 
         return string.Join(
             '$',
-            AlgorithmName,
-            Iterations,
-            Convert.ToBase64String(salt),
-            Convert.ToBase64String(hash));
+            new[]
+            {
+                AlgorithmName,
+                Iterations.ToString(CultureInfo.InvariantCulture),
+                Convert.ToBase64String(salt),
+                Convert.ToBase64String(hash)
+            });
     }
 
     public bool Verify(string password, string encodedHash)
@@ -43,7 +47,7 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
         var parts = encodedHash.Split('$', StringSplitOptions.None);
         if (parts.Length != 4 ||
             !string.Equals(parts[0], AlgorithmName, StringComparison.Ordinal) ||
-            !int.TryParse(parts[1], out var iterations) ||
+            !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var iterations) ||
             iterations <= 0)
         {
             return false;
