@@ -66,13 +66,13 @@ public static class ServiceManagementEndpoints
     }
 
     private static Task<IResult> GetCategoriesAsync(
-        bool includeInactive,
+        bool? includeInactive,
         IServiceManagementService serviceManagementService,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
         {
             var result = await serviceManagementService.GetCategoriesAsync(
-                includeInactive,
+                includeInactive ?? false,
                 cancellationToken);
 
             return Results.Ok(result.Select(ServiceCategoryResponse.FromResult));
@@ -126,7 +126,7 @@ public static class ServiceManagementEndpoints
 
     private static Task<IResult> GetServicesAsync(
         Guid? categoryId,
-        bool includeInactive,
+        bool? includeInactive,
         string? search,
         IServiceManagementService serviceManagementService,
         CancellationToken cancellationToken) =>
@@ -134,7 +134,7 @@ public static class ServiceManagementEndpoints
         {
             var result = await serviceManagementService.GetServicesAsync(
                 categoryId,
-                includeInactive,
+                includeInactive ?? false,
                 search,
                 cancellationToken);
 
