@@ -3,7 +3,10 @@
 ## Requirements
 
 - .NET 8 SDK
-- Docker Desktop or a local MySQL 8.4 server
+- Microsoft SQL Server Database Engine (Developer, Express, or LocalDB)
+- SQL Server Management Studio is recommended for viewing and managing the database
+
+SSMS alone is only a management tool. A SQL Server Database Engine instance must also be installed and running.
 
 ## Environment Setup
 
@@ -13,18 +16,33 @@ From the repository root:
 Copy-Item .env.example .env
 ```
 
-Open `.env` and replace every placeholder password and JWT key. Do not commit `.env`.
+Open `.env` and update `SQLSERVER_SERVER` for the installed instance.
+
+Common examples:
+
+```text
+localhost
+.\SQLEXPRESS
+(localdb)\MSSQLLocalDB
+```
+
+Replace the JWT placeholder with a random secret of at least 32 characters. Do not commit `.env`.
 
 The API and EF migration factory automatically load the nearest `.env` file. Existing operating-system environment variables take precedence over values in `.env`.
 
-The connection string in `.env` is composed from the shared `MYSQL_*` values, so the database password is maintained in one place.
+The default template uses Windows Authentication:
 
-## Start MySQL
-
-```powershell
-docker compose up -d mysql
-docker compose ps
+```text
+Server=${SQLSERVER_SERVER};Database=${SQLSERVER_DATABASE};Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
 ```
+
+For SQL Authentication, replace the connection string with the commented example in `.env.example` and provide a restricted application login.
+
+## Verify SQL Server in SSMS
+
+Connect to the same server name configured in `.env`. Typical names are `localhost`, `.\SQLEXPRESS`, or `(localdb)\MSSQLLocalDB`.
+
+The EF migration can create the `KaifacSalon` database when the configured login has permission. It is not necessary to create an empty database manually.
 
 ## Build
 
@@ -41,16 +59,24 @@ dotnet build backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj --configuration 
 Run only after the foundation entity and DbContext review is complete:
 
 ```powershell
-./scripts/create-initial-migration.ps1
+.\scripts\create-initial-migration.ps1
 ```
 
-To generate and immediately apply the migration to the MySQL database:
+To generate and immediately apply the migration to SQL Server:
 
 ```powershell
-./scripts/create-initial-migration.ps1 -ApplyDatabase
+.\scripts\create-initial-migration.ps1 -ApplyDatabase
 ```
 
 The script refuses to create a duplicate `InitialFoundation` migration and always restores and builds the backend first.
+
+After applying the migration, refresh **Databases** in SSMS and open:
+
+```text
+Databases
+└── KaifacSalon
+    └── Tables
+```
 
 ## Run the API
 
@@ -64,11 +90,13 @@ Health endpoint:
 GET /health
 ```
 
+A successful database connection reports `sqlserver-connected`.
+
 ## Architecture
 
 - `KaifacSalon.Domain`: business entities and rules
 - `KaifacSalon.Application`: use-case contracts
-- `KaifacSalon.Infrastructure`: MySQL, EF mappings, migrations, and external integrations
+- `KaifacSalon.Infrastructure`: SQL Server, EF mappings, migrations, and external integrations
 - `KaifacSalon.Api`: HTTP, authentication, and request context
 
 The database is multi-country and multi-branch from the foundation. Country defaults, salon settings, and branch overrides are separate. Module entitlement, module enablement, and user permission are also separate checks.
