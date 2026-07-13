@@ -1,0 +1,319 @@
+import { useState } from 'react';
+import { ApiError, getFieldError } from '../../core/apiClient';
+import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { createSalonService, updateSalonService } from './servicesApi';
+import {
+  emptyServiceDraft,
+  serviceToDraft,
+  type SalonService,
+  type SalonServiceDraft,
+  type ServiceCategory,
+} from './serviceTypes';
+
+interface ServiceFormProps {
+  token: string;
+  service: SalonService | null;
+  categories: ServiceCategory[];
+  currencyCode: string;
+  currencyDecimalDigits: number;
+  onClose: () => void;
+  onSaved: (service: SalonService) => void;
+}
+
+export function ServiceForm({
+  token,
+  service,
+  categories,
+  currencyCode,
+  currencyDecimalDigits,
+  onClose,
+  onSaved,
+}: ServiceFormProps) {
+  const [draft, setDraft] = useState<SalonServiceDraft>(() => {
+    if (service) return serviceToDraft(service);
+    return {
+      ...emptyServiceDraft,
+      categoryId: categories[0]?.id ?? '',
+      price: (0).toFixed(currencyDecimalDigits),
+    };
+  });
+  const [error, setError] = useState<ApiError | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isEditing = Boolean(service);
+
+  function updateDraft(field: keyof SalonServiceDraft, value: string) {
+    setDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+
+    const durationMinutes = Number(draft.durationMinutes);
+    const price = Number(draft.price);
+    const displayOrder = Number(draft.displayOrder);
+    const fieldErrors: Record<string, string[]> = {};
+
+    if (!Number.isInteger(durationMinutes)) {
+      fieldErrors.durationMinutes = ['Duration must be a whole number.'];
+    }
+    if (!Number.isFinite(price)) {
+      fieldErrors.price = ['Enter a valid price.'];
+    }
+    if (!Number.isInteger(displayOrder)) {
+      fieldErrors.displayOrder = ['Display order must be a whole number.'];
+    }
+
+    if (Object.keys(fieldErrors).length > 0) {
+      setError(
+        new ApiError(
+          400,
+          'Check the service details',
+          'Correct the highlighted fields and try again.',
+          fieldErrors,
+        ),
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        categoryId: draft.categoryId,
+        code: draft.code.trim(),
+        nameEnglish: draft.nameEnglish.trim(),
+        nameArabic: draft.nameArabic.trim(),
+        descriptionEnglish: draft.descriptionEnglish.trim() || null,
+        descriptionArabic: draft.descriptionArabic.trim() || null,
+        durationMinutes,
+        price,
+        displayOrder,
+        ...(service ? { versionNumber: service.versionNumber } : {}),
+      };
+
+      const savedService = service
+        ? await updateSalonService(token, service.id, payload)
+        : await createSalonService(token, payload);
+
+      onSaved(savedService);
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, 'Unable to save service'),
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const priceStep = currencyDecimalDigits === 0
+    ? '1'
+    : `0.${'0'.repeat(Math.max(currencyDecimalDigits - 1, 0))}1`;
+
+  return (
+    <div className="editor-backdrop" role="presentation" onMouseDown={onClose}>
+      <section
+        aria-labelledby="service-editor-title"
+        aria-modal="true"
+        className="editor-panel"
+        onMouseDown={(event) => event.stopPropagation()}
+        role="dialog"
+      >
+        <header className="editor-panel__header">
+          <div>
+            <span className="eyebrow">Service master</span>
+            <h2 id="service-editor-title">
+              {isEditing ? 'Edit service' : 'Add service'}
+            </h2>
+            <p>Store bilingual names, duration and pricing in one controlled record.</p>
+          </div>
+          <button
+            aria-label="Close service form"
+            className="icon-button"
+            onClick={onClose}
+            type="button"
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </header>
+
+        {error && <InlineAlert title={error.title} message={error.message} />}
+
+        <form className="editor-form" onSubmit={handleSubmit}>
+          <div className="form-grid form-grid--two">
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'categoryId')}
+              htmlFor="service-category"
+              label="Category"
+            >
+              <span className="select-shell">
+                <select
+                  id="service-category"
+                  onChange={(event) => updateDraft('categoryId', event.target.value)}
+                  required
+                  value={draft.categoryId}
+                >
+                  <option value="">Select category</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.nameEnglish} — {category.nameArabic}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </Field>
+
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'code')}
+              htmlFor="service-code"
+              label="Service code"
+            >
+              <TextInput
+                autoFocus
+                id="service-code"
+                maxLength={50}
+                onChange={(event) => updateDraft('code', event.target.value)}
+                placeholder="HAIR_CUT"
+                required
+                value={draft.code}
+              />
+            </Field>
+          </div>
+
+          <div className="form-grid form-grid--two">
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'nameEnglish')}
+              htmlFor="service-name-en"
+              label="English name"
+            >
+              <TextInput
+                id="service-name-en"
+                maxLength={160}
+                onChange={(event) => updateDraft('nameEnglish', event.target.value)}
+                placeholder="Hair Cut"
+                required
+                value={draft.nameEnglish}
+              />
+            </Field>
+
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'nameArabic')}
+              htmlFor="service-name-ar"
+              label="Arabic name"
+            >
+              <TextInput
+                dir="rtl"
+                id="service-name-ar"
+                maxLength={160}
+                onChange={(event) => updateDraft('nameArabic', event.target.value)}
+                placeholder="قص الشعر"
+                required
+                value={draft.nameArabic}
+              />
+            </Field>
+          </div>
+
+          <div className="form-grid form-grid--two">
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'descriptionEnglish')}
+              htmlFor="service-description-en"
+              label="English description"
+              optional
+            >
+              <textarea
+                className="textarea-input"
+                id="service-description-en"
+                maxLength={1000}
+                onChange={(event) => updateDraft('descriptionEnglish', event.target.value)}
+                placeholder="Short service description"
+                rows={3}
+                value={draft.descriptionEnglish}
+              />
+            </Field>
+
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'descriptionArabic')}
+              htmlFor="service-description-ar"
+              label="Arabic description"
+              optional
+            >
+              <textarea
+                className="textarea-input"
+                dir="rtl"
+                id="service-description-ar"
+                maxLength={1000}
+                onChange={(event) => updateDraft('descriptionArabic', event.target.value)}
+                placeholder="وصف مختصر للخدمة"
+                rows={3}
+                value={draft.descriptionArabic}
+              />
+            </Field>
+          </div>
+
+          <div className="form-grid form-grid--three">
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'durationMinutes')}
+              htmlFor="service-duration"
+              label="Duration (minutes)"
+            >
+              <TextInput
+                id="service-duration"
+                inputMode="numeric"
+                min="5"
+                max="720"
+                onChange={(event) => updateDraft('durationMinutes', event.target.value)}
+                required
+                type="number"
+                value={draft.durationMinutes}
+              />
+            </Field>
+
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'price')}
+              htmlFor="service-price"
+              label={`Price (${currencyCode})`}
+            >
+              <TextInput
+                id="service-price"
+                inputMode="decimal"
+                min="0"
+                onChange={(event) => updateDraft('price', event.target.value)}
+                required
+                step={priceStep}
+                type="number"
+                value={draft.price}
+              />
+            </Field>
+
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'displayOrder')}
+              htmlFor="service-display-order"
+              label="Display order"
+            >
+              <TextInput
+                id="service-display-order"
+                inputMode="numeric"
+                min="0"
+                max="9999"
+                onChange={(event) => updateDraft('displayOrder', event.target.value)}
+                required
+                type="number"
+                value={draft.displayOrder}
+              />
+            </Field>
+          </div>
+
+          <footer className="editor-panel__actions">
+            <Button onClick={onClose} type="button" variant="ghost">
+              Cancel
+            </Button>
+            <Button isLoading={isSubmitting} type="submit">
+              {isEditing ? 'Save service' : 'Create service'}
+            </Button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  );
+}
