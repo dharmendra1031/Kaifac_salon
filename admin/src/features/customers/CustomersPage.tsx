@@ -71,7 +71,7 @@ export function CustomersPage() {
   const canManage = permissions.includes('customers.manage');
   const isBusy =
     isOptionsLoading || isListLoading || isDetailLoading || isMutating;
-  const visibleError = actionError ?? optionsError ?? listError;
+  const visibleError = actionError ?? optionsError;
 
   const beginListReload = useCallback(() => {
     listRequestSequence.current += 1;
@@ -224,7 +224,7 @@ export function CustomersPage() {
   }
 
   async function openCustomer(customer: CustomerSummary, mode: CustomerOpenMode) {
-    if (!token || isBusy || (mode === 'edit' && !canManage)) return;
+    if (!token || !options || isBusy || (mode === 'edit' && !canManage)) return;
 
     const requestId = ++detailRequestSequence.current;
     setIsDetailLoading(true);
@@ -429,7 +429,7 @@ export function CustomersPage() {
 
                 <div className="row-actions" role="cell">
                   <button
-                    disabled={isBusy}
+                    disabled={isBusy || !options}
                     onClick={() => void openCustomer(customer, 'view')}
                     type="button"
                   >
