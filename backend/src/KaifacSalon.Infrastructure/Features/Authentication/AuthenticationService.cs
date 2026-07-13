@@ -1,0 +1,294 @@
+using System.Text.Json;
+using KaifacSalon.Application.Common.Security;
+using KaifacSalon.Application.Features.Authentication;
+using KaifacSalon.Domain.Entities;
+using KaifacSalon.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace KaifacSalon.Infrastructure.Features.Authentication;
+
+public sealed class AuthenticationService(
+    KaifacSalonDbContext dbContext,
+    IPasswordHasher passwordHasher,
+    IAccessTokenGenerator accessTokenGenerator)
+    : IAuthenticationService
+{
+    private const string InvalidCredentialHash =
+        "PBKDF2-SHA256$210000$S2FpZmFjU2Fsb25BdXRoIQ==$lDAG6qwkOiJcNLhmOaTqsEuEuGm6VWUmTQzP6dbsRrk=";
+
+    private readonly KaifacSalonDbContext _dbContext = dbContext;
+    private readonly IPasswordHasher _passwordHasher = passwordHasher;
+    private readonly IAccessTokenGenerator _accessTokenGenerator = accessTokenGenerator;
+
+    public async Task<LoginResult> LoginAsync(
+        LoginCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        LoginCommandValidator.ValidateAndThrow(command);
+
+        if (!await _dbContext.Salons.AsNoTracking().AnyAsync(cancellationToken))
+        {
+            throw new AuthenticationSetupRequiredException();
+        }
+
+        var user = await FindUserAsync(command.Login, cancellationToken);
+        if (user is null)
+        {
+            _passwordHasher.Verify(command.Password, InvalidCredentialHash);
+            throw new InvalidCredentialsException();
+        }
+
+        if (!_passwordHasher.Verify(command.Password, user.PasswordHash))
+        {
+            throw new InvalidCredentialsException();
+        }
+
+        EnsureAccountIsActive(user);
+
+        var session = await BuildSessionAsync(
+            user,
+            preferredBranchId: null,
+            cancellationToken);
+
+        var token = _accessTokenGenerator.Generate(
+            new AccessTokenSubject(
+                UserId: session.UserId,
+                SalonId: session.SalonId,
+                BranchId: session.DefaultBranchId,
+                FullName: session.FullName,
+                UserType: session.UserType,
+                Roles: session.Roles,
+                Permissions: session.Permissions));
+
+        user.LastLoginAtUtc = DateTime.UtcNow;
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            SalonId = session.SalonId,
+            BranchId = session.DefaultBranchId,
+            UserId = session.UserId,
+            Action = "USER_LOGIN_SUCCEEDED",
+            EntityName = nameof(AppUser),
+            EntityId = session.UserId.ToString(),
+            MetadataJson = JsonSerializer.Serialize(new
+            {
+                session.UserType,
+                session.Roles
+            })
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return new LoginResult(
+            AccessToken: token.Token,
+            TokenType: "Bearer",
+            ExpiresAtUtc: token.ExpiresAtUtc,
+            User: session);
+    }
+
+    public async Task<AuthenticatedUserResult> GetCurrentUserAsync(
+        Guid userId,
+        Guid? branchId,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _dbContext.AppUsers
+            .Include(item => item.Salon)
+            .SingleOrDefaultAsync(item => item.Id == userId, cancellationToken)
+            ?? throw new AuthenticationAccountUnavailableException(
+                "The authenticated user no longer exists.");
+
+        EnsureAccountIsActive(user);
+
+        return await BuildSessionAsync(user, branchId, cancellationToken);
+    }
+
+    private async Task<AppUser?> FindUserAsync(
+        string login,
+        CancellationToken cancellationToken)
+    {
+        var normalizedLogin = login.Trim();
+        IQueryable<AppUser> query = _dbContext.AppUsers.Include(item => item.Salon);
+
+        if (normalizedLogin.Contains('@', StringComparison.Ordinal))
+        {
+            var normalizedEmail = normalizedLogin.ToLowerInvariant();
+            query = query.Where(item => item.EmailNormalized == normalizedEmail);
+        }
+        else
+        {
+            var normalizedPhone = await NormalizePhoneLoginAsync(
+                normalizedLogin,
+                cancellationToken);
+
+            query = query.Where(item => item.PhoneNormalized == normalizedPhone);
+        }
+
+        var matches = await query.Take(2).ToListAsync(cancellationToken);
+        if (matches.Count > 1)
+        {
+            throw new AuthenticationConfigurationException(
+                "More than one user matches the supplied login. Review single-salon user data integrity.");
+        }
+
+        return matches.SingleOrDefault();
+    }
+
+    private async Task<string> NormalizePhoneLoginAsync(
+        string login,
+        CancellationToken cancellationToken)
+    {
+        var digits = new string(login.Where(char.IsDigit).ToArray());
+        if (digits.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var rules = await _dbContext.Salons
+            .AsNoTracking()
+            .Select(item => new PhoneRules(
+                item.CountryProfile.PhoneCountryCode,
+                item.CountryProfile.PhoneMaxLength))
+            .Take(2)
+            .ToListAsync(cancellationToken);
+
+        if (rules.Count != 1)
+        {
+            throw new AuthenticationConfigurationException(
+                "Owner login requires exactly one configured salon.");
+        }
+
+        var countryPrefix = new string(
+            rules[0].PhoneCountryCode.Where(char.IsDigit).ToArray());
+        var maximumLocalLength = rules[0].PhoneMaxLength ?? 30;
+
+        var internationalPrefix = $"00{countryPrefix}";
+        if (digits.Length > maximumLocalLength &&
+            digits.StartsWith(internationalPrefix, StringComparison.Ordinal))
+        {
+            return digits[internationalPrefix.Length..];
+        }
+
+        if (digits.Length > maximumLocalLength &&
+            digits.StartsWith(countryPrefix, StringComparison.Ordinal))
+        {
+            return digits[countryPrefix.Length..];
+        }
+
+        return digits;
+    }
+
+    private async Task<AuthenticatedUserResult> BuildSessionAsync(
+        AppUser user,
+        Guid? preferredBranchId,
+        CancellationToken cancellationToken)
+    {
+        var branchQuery = _dbContext.UserBranchAccess
+            .AsNoTracking()
+            .Where(item =>
+                item.UserId == user.Id &&
+                item.IsActive &&
+                item.Branch.IsActive &&
+                item.Branch.DeletedAtUtc == null);
+
+        BranchGrant? branch;
+        if (preferredBranchId is not null)
+        {
+            branch = await branchQuery
+                .Where(item => item.BranchId == preferredBranchId)
+                .Select(item => new BranchGrant(
+                    item.BranchId,
+                    item.Branch.Code,
+                    item.IsDefault))
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+        else
+        {
+            branch = await branchQuery
+                .OrderByDescending(item => item.IsDefault)
+                .ThenBy(item => item.Branch.Code)
+                .Select(item => new BranchGrant(
+                    item.BranchId,
+                    item.Branch.Code,
+                    item.IsDefault))
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        if (branch is null)
+        {
+            throw new AuthenticationAccountUnavailableException(
+                "The user does not have access to an active branch.");
+        }
+
+        var roleGrants = await _dbContext.UserRoleAssignments
+            .AsNoTracking()
+            .Where(item =>
+                item.UserId == user.Id &&
+                item.SalonId == user.SalonId &&
+                item.IsActive &&
+                item.Role.IsActive &&
+                item.Role.DeletedAtUtc == null &&
+                ((item.ScopeType == "SALON" && item.ScopeId == user.SalonId) ||
+                 (item.ScopeType == "BRANCH" && item.ScopeId == branch.BranchId)))
+            .Select(item => new RoleGrant(item.RoleId, item.Role.Code))
+            .Distinct()
+            .OrderBy(item => item.Code)
+            .ToListAsync(cancellationToken);
+
+        if (roleGrants.Count == 0)
+        {
+            throw new AuthenticationAccountUnavailableException(
+                "The user does not have an active role assignment.");
+        }
+
+        var roleIds = roleGrants.Select(item => item.RoleId).ToArray();
+        var permissions = await _dbContext.RolePermissions
+            .AsNoTracking()
+            .Where(item =>
+                roleIds.Contains(item.RoleId) &&
+                item.Permission.IsActive &&
+                item.Permission.DeletedAtUtc == null)
+            .Select(item => item.Permission.Code)
+            .Distinct()
+            .OrderBy(code => code)
+            .ToArrayAsync(cancellationToken);
+
+        return new AuthenticatedUserResult(
+            UserId: user.Id,
+            SalonId: user.SalonId,
+            DefaultBranchId: branch.BranchId,
+            FullName: user.FullName,
+            UserType: user.UserType,
+            Email: user.EmailNormalized,
+            Phone: user.PhoneNormalized,
+            Roles: roleGrants.Select(item => item.Code).ToArray(),
+            Permissions: permissions);
+    }
+
+    private static void EnsureAccountIsActive(AppUser user)
+    {
+        if (!user.IsActive || user.DeletedAtUtc is not null)
+        {
+            throw new AuthenticationAccountUnavailableException(
+                "The user account is inactive.");
+        }
+
+        if (!user.Salon.IsActive || user.Salon.DeletedAtUtc is not null)
+        {
+            throw new AuthenticationAccountUnavailableException(
+                "The salon account is inactive.");
+        }
+    }
+
+    private sealed record PhoneRules(
+        string PhoneCountryCode,
+        int? PhoneMaxLength);
+
+    private sealed record BranchGrant(
+        Guid BranchId,
+        string BranchCode,
+        bool IsDefault);
+
+    private sealed record RoleGrant(
+        Guid RoleId,
+        string Code);
+}
