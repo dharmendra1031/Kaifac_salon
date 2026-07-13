@@ -1,0 +1,60 @@
+param(
+    [string]$MigrationName = "InitialFoundation",
+    [switch]$ApplyDatabase
+)
+
+$ErrorActionPreference = "Stop"
+$repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
+$apiProject = "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
+$infrastructureProject = "backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj"
+$migrationsDirectory = Join-Path $repoRoot "backend/src/KaifacSalon.Infrastructure/Persistence/Migrations"
+
+Push-Location $repoRoot
+try {
+    if (-not (Test-Path ".env")) {
+        throw "Missing .env file. Copy .env.example to .env and replace all placeholder secrets before running this script."
+    }
+
+    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+        throw ".NET 8 SDK is not installed or dotnet is not available in PATH."
+    }
+
+    $sdkVersion = dotnet --version
+    if (-not $sdkVersion.StartsWith("8.")) {
+        throw "This project requires .NET 8 SDK. Detected SDK version: $sdkVersion"
+    }
+
+    if (Test-Path $migrationsDirectory) {
+        $existingMigration = Get-ChildItem $migrationsDirectory -Filter "*$MigrationName*.cs" -ErrorAction SilentlyContinue
+        if ($existingMigration) {
+            throw "Migration '$MigrationName' already exists. Use a new migration name instead of creating a duplicate baseline."
+        }
+    }
+
+    Write-Host "Restoring local .NET tools..."
+    dotnet tool restore
+
+    Write-Host "Restoring backend packages..."
+    dotnet restore $apiProject
+
+    Write-Host "Building backend..."
+    dotnet build $apiProject --configuration Release --no-restore
+
+    Write-Host "Generating EF Core migration '$MigrationName'..."
+    dotnet ef migrations add $MigrationName `
+        --project $infrastructureProject `
+        --startup-project $apiProject `
+        --output-dir Persistence/Migrations
+
+    if ($ApplyDatabase) {
+        Write-Host "Applying migration to the configured MySQL database..."
+        dotnet ef database update `
+            --project $infrastructureProject `
+            --startup-project $apiProject
+    }
+
+    Write-Host "Migration completed successfully. Review the generated migration before committing it."
+}
+finally {
+    Pop-Location
+}
