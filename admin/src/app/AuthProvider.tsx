@@ -67,6 +67,28 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!session) {
+      return;
+    }
+
+    const expiresAt = Date.parse(session.expiresAtUtc);
+    const remainingMilliseconds = expiresAt - Date.now();
+
+    if (!Number.isFinite(expiresAt) || remainingMilliseconds <= 0) {
+      clearSession();
+      setSession(null);
+      return;
+    }
+
+    const expiryTimer = window.setTimeout(() => {
+      clearSession();
+      setSession(null);
+    }, remainingMilliseconds);
+
+    return () => window.clearTimeout(expiryTimer);
+  }, [session]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
