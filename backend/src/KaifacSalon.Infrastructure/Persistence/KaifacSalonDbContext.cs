@@ -58,14 +58,52 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
 
     public override int SaveChanges()
     {
+        TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChanges();
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void TouchAffectedServiceCategories()
+    {
+        var affectedCategoryIds = new HashSet<Guid>();
+
+        foreach (var serviceEntry in ChangeTracker.Entries<SalonService>())
+        {
+            if (serviceEntry.State is not (EntityState.Added or EntityState.Modified))
+            {
+                continue;
+            }
+
+            affectedCategoryIds.Add(serviceEntry.Entity.ServiceCategoryId);
+            if (serviceEntry.State == EntityState.Modified)
+            {
+                affectedCategoryIds.Add(
+                    serviceEntry.Property(item => item.ServiceCategoryId).OriginalValue);
+            }
+        }
+
+        if (affectedCategoryIds.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var categoryEntry in ChangeTracker.Entries<ServiceCategory>())
+        {
+            if (!affectedCategoryIds.Contains(categoryEntry.Entity.Id) ||
+                categoryEntry.State != EntityState.Unchanged)
+            {
+                continue;
+            }
+
+            categoryEntry.Property(item => item.UpdatedAtUtc).IsModified = true;
+        }
     }
 
     private void ApplyAuditAndConcurrencyValues()
