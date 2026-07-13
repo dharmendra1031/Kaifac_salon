@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
 import {
@@ -32,12 +32,31 @@ export function ServiceCategoryForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isEditing = Boolean(category);
 
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSubmitting, onClose]);
+
+  function requestClose() {
+    if (!isSubmitting) {
+      onClose();
+    }
+  }
+
   function updateDraft(field: keyof ServiceCategoryDraft, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
+
     setError(null);
 
     const displayOrder = Number(draft.displayOrder);
@@ -80,8 +99,13 @@ export function ServiceCategoryForm({
   }
 
   return (
-    <div className="editor-backdrop" role="presentation" onMouseDown={onClose}>
+    <div
+      className="editor-backdrop"
+      role="presentation"
+      onMouseDown={requestClose}
+    >
       <section
+        aria-busy={isSubmitting}
         aria-labelledby="category-editor-title"
         aria-modal="true"
         className="editor-panel editor-panel--compact"
@@ -99,7 +123,8 @@ export function ServiceCategoryForm({
           <button
             aria-label="Close category form"
             className="icon-button"
-            onClick={onClose}
+            disabled={isSubmitting}
+            onClick={requestClose}
             type="button"
           >
             <Icon name="close" size={20} />
@@ -116,6 +141,7 @@ export function ServiceCategoryForm({
           >
             <TextInput
               autoFocus
+              disabled={isSubmitting}
               id="category-code"
               maxLength={50}
               onChange={(event) => updateDraft('code', event.target.value)}
@@ -132,6 +158,7 @@ export function ServiceCategoryForm({
               label="English name"
             >
               <TextInput
+                disabled={isSubmitting}
                 id="category-name-en"
                 maxLength={160}
                 onChange={(event) => updateDraft('nameEnglish', event.target.value)}
@@ -148,6 +175,7 @@ export function ServiceCategoryForm({
             >
               <TextInput
                 dir="rtl"
+                disabled={isSubmitting}
                 id="category-name-ar"
                 maxLength={160}
                 onChange={(event) => updateDraft('nameArabic', event.target.value)}
@@ -165,6 +193,7 @@ export function ServiceCategoryForm({
             hint="Lower numbers appear first."
           >
             <TextInput
+              disabled={isSubmitting}
               id="category-display-order"
               inputMode="numeric"
               min="0"
@@ -177,7 +206,12 @@ export function ServiceCategoryForm({
           </Field>
 
           <footer className="editor-panel__actions">
-            <Button onClick={onClose} type="button" variant="ghost">
+            <Button
+              disabled={isSubmitting}
+              onClick={requestClose}
+              type="button"
+              variant="ghost"
+            >
               Cancel
             </Button>
             <Button isLoading={isSubmitting} type="submit">
