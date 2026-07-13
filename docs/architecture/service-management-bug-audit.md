@@ -13,6 +13,7 @@
 9. A failed refresh could leave stale catalog data interactive in the admin screen.
 10. Editing or activating a service under an inactive category could appear to do nothing or fail only after the request.
 11. Authenticated HTTP 401 responses did not centrally clear the rejected browser session.
+12. Category/service dialogs could close while a save request was running, allowing a successful background write without refreshing the visible list.
 
 ## Protections now in place
 
@@ -27,6 +28,7 @@
 - failed loads clear stale service state
 - inactive-category actions show an immediate controlled error
 - rejected authenticated sessions sign out automatically
+- save dialogs disable close, cancel, backdrop dismissal and Escape until the request completes
 
 ## Required local gate
 
