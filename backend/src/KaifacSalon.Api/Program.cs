@@ -1,0 +1,89 @@
+using System.Security.Claims;
+using System.Text;
+using KaifacSalon.Application.Abstractions;
+using KaifacSalon.Infrastructure;
+using KaifacSalon.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddProblemDetails();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
+builder.Services.AddInfrastructure(builder.Configuration);
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"];
+var jwtAudience = builder.Configuration["Jwt:Audience"];
+var jwtKey = builder.Configuration["Jwt:Key"];
+
+if (string.IsNullOrWhiteSpace(jwtIssuer) ||
+    string.IsNullOrWhiteSpace(jwtAudience) ||
+    string.IsNullOrWhiteSpace(jwtKey) ||
+    jwtKey.Length < 32)
+{
+    throw new InvalidOperationException(
+        "JWT configuration is missing. Configure Jwt:Issuer, Jwt:Audience and a Jwt:Key of at least 32 characters.");
+}
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/health", async (KaifacSalonDbContext dbContext, CancellationToken cancellationToken) =>
+{
+    var databaseAvailable = await dbContext.Database.CanConnectAsync(cancellationToken);
+    return Results.Ok(new
+    {
+        status = databaseAvailable ? "healthy" : "degraded",
+        database = databaseAvailable ? "mysql-connected" : "mysql-unavailable",
+        timestampUtc = DateTime.UtcNow
+    });
+});
+
+app.MapGet("/api/context", (ICurrentUserContext context) => Results.Ok(new
+{
+    context.UserId,
+    context.BranchId,
+    context.IsAuthenticated
+})).RequireAuthorization();
+
+app.Run();
+
+internal sealed class HttpCurrentUserContext(IHttpContextAccessor httpContextAccessor)
+    : ICurrentUserContext
+{
+    private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
+
+    public Guid? UserId => ParseGuidClaim(ClaimTypes.NameIdentifier);
+    public Guid? BranchId => ParseGuidClaim("branch_id");
+    public bool IsAuthenticated => User?.Identity?.IsAuthenticated == true;
+
+    private Guid? ParseGuidClaim(string claimType)
+    {
+        var value = User?.FindFirstValue(claimType);
+        return Guid.TryParse(value, out var id) ? id : null;
+    }
+}
