@@ -36,7 +36,7 @@ export async function apiRequest<T>(
   const { token, headers: suppliedHeaders, ...requestInit } = options;
   const headers = new Headers(suppliedHeaders);
 
-  headers.set('Accept', 'application/json');
+  headers.set('Accept', 'application/json, application/problem+json');
   if (requestInit.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -60,8 +60,9 @@ export async function apiRequest<T>(
     );
   }
 
-  const contentType = response.headers.get('content-type') ?? '';
-  const payload = contentType.includes('application/json')
+  const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
+  const isJsonResponse = contentType.includes('json');
+  const payload = isJsonResponse
     ? await response.json().catch(() => null)
     : await response.text().catch(() => '');
 
