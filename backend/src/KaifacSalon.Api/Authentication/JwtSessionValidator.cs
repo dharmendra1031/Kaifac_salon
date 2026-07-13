@@ -57,6 +57,7 @@ public sealed class JwtSessionValidator(KaifacSalonDbContext dbContext)
                 assignment.UserId == userId &&
                 assignment.SalonId == salonId &&
                 assignment.IsActive &&
+                assignment.Role.SalonId == salonId &&
                 assignment.Role.IsActive &&
                 assignment.Role.DeletedAtUtc == null &&
                 ((assignment.ScopeType == "SALON" && assignment.ScopeId == salonId) ||
