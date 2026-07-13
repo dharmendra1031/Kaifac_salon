@@ -54,7 +54,6 @@ internal sealed class SalonServiceConfiguration
             .WithMany(item => item.Services)
             .HasForeignKey(item => item.ServiceCategoryId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.Navigation(item => item.Category).AutoInclude();
         builder.ToTable(table =>
         {
             table.HasCheckConstraint(
