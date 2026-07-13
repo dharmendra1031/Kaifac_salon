@@ -135,14 +135,14 @@ interface FieldProps extends PropsWithChildren {
 
 export function Field({ label, htmlFor, hint, error, optional, children }: FieldProps) {
   return (
-    <label className="field" htmlFor={htmlFor}>
-      <span className="field__label">
-        {label}
+    <div className="field">
+      <label className="field__label" htmlFor={htmlFor}>
+        <span>{label}</span>
         {optional && <small>Optional</small>}
-      </span>
+      </label>
       {children}
       {(error || hint) && <span className={`field__message ${error ? 'field__message--error' : ''}`}>{error || hint}</span>}
-    </label>
+    </div>
   );
 }
 
