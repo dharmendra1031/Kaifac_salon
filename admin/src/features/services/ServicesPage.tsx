@@ -17,6 +17,8 @@ import type {
   ServiceListResponse,
 } from './serviceTypes';
 
+const maximumSearchLength = 100;
+
 const initialFilters: ServiceFilters = {
   categoryId: '',
   includeInactive: false,
@@ -48,6 +50,10 @@ export function ServicesPage() {
     () => categories.filter((category) => category.isActive),
     [categories],
   );
+  const categoriesById = useMemo(
+    () => new Map(categories.map((category) => [category.id, category])),
+    [categories],
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -60,12 +66,14 @@ export function ServicesPage() {
   useEffect(() => {
     if (!token || !canView) {
       setIsLoading(false);
+      setCatalog(null);
       return;
     }
 
     let isMounted = true;
     setIsLoading(true);
     setError(null);
+    setCatalog(null);
 
     Promise.all([
       getServiceCategories(token, true),
@@ -78,6 +86,8 @@ export function ServicesPage() {
       })
       .catch((requestError: unknown) => {
         if (!isMounted) return;
+        setCategories([]);
+        setCatalog(null);
         setError(
           requestError instanceof ApiError
             ? requestError
@@ -113,6 +123,23 @@ export function ServicesPage() {
     setRefreshKey((current) => current + 1);
   }
 
+  function openServiceEditor(service: SalonService) {
+    const category = categoriesById.get(service.categoryId);
+    if (!category?.isActive) {
+      setError(
+        new ApiError(
+          409,
+          'Category is inactive',
+          'Activate this service category before editing or activating its services.',
+        ),
+      );
+      return;
+    }
+
+    setError(null);
+    setServiceEditor(service);
+  }
+
   async function handleCategoryStatus(category: ServiceCategory) {
     if (!token || isMutating) return;
     const action = category.isActive ? 'deactivate' : 'activate';
@@ -138,6 +165,18 @@ export function ServicesPage() {
 
   async function handleServiceStatus(service: SalonService) {
     if (!token || isMutating) return;
+    const category = categoriesById.get(service.categoryId);
+    if (!service.isActive && !category?.isActive) {
+      setError(
+        new ApiError(
+          409,
+          'Category is inactive',
+          'Activate this service category before activating the service.',
+        ),
+      );
+      return;
+    }
+
     const action = service.isActive ? 'deactivate' : 'activate';
     if (!window.confirm(`Are you sure you want to ${action} ${service.nameEnglish}?`)) {
       return;
@@ -181,7 +220,7 @@ export function ServicesPage() {
               + Add category
             </Button>
             <Button
-              disabled={activeCategories.length === 0}
+              disabled={isLoading || !catalog || activeCategories.length === 0}
               onClick={() => setServiceEditor(null)}
             >
               + Add service
@@ -196,6 +235,7 @@ export function ServicesPage() {
         <div className="service-search">
           <TextInput
             aria-label="Search services"
+            maxLength={maximumSearchLength}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search code, English or Arabic name"
             value={searchInput}
@@ -344,7 +384,7 @@ export function ServicesPage() {
                   <div className="row-actions" role="cell">
                     {canManage ? (
                       <>
-                        <button onClick={() => setServiceEditor(service)} type="button">
+                        <button onClick={() => openServiceEditor(service)} type="button">
                           Edit
                         </button>
                         <button
