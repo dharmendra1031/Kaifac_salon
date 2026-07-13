@@ -14,7 +14,6 @@ public static class CustomerManagementValidators
             command.WhatsApp,
             command.Email,
             command.Gender,
-            command.DateOfBirth,
             command.PreferredLanguageCode,
             command.AddressLine1,
             command.AddressLine2,
@@ -31,7 +30,6 @@ public static class CustomerManagementValidators
             command.WhatsApp,
             command.Email,
             command.Gender,
-            command.DateOfBirth,
             command.PreferredLanguageCode,
             command.AddressLine1,
             command.AddressLine2,
@@ -85,7 +83,6 @@ public static class CustomerManagementValidators
         string? whatsApp,
         string? email,
         string? gender,
-        DateOnly? dateOfBirth,
         string? preferredLanguageCode,
         string? addressLine1,
         string? addressLine2,
@@ -102,7 +99,6 @@ public static class CustomerManagementValidators
         ValidateOptionalText(whatsApp, nameof(whatsApp), "WhatsApp number", 40, errors);
         ValidateEmail(email, errors);
         ValidateGender(gender, errors);
-        ValidateDateOfBirth(dateOfBirth, errors);
         ValidateOptionalText(preferredLanguageCode, nameof(preferredLanguageCode), "Preferred language", 10, errors);
         ValidateOptionalText(addressLine1, nameof(addressLine1), "Address line 1", 250, errors);
         ValidateOptionalText(addressLine2, nameof(addressLine2), "Address line 2", 250, errors);
@@ -157,26 +153,6 @@ public static class CustomerManagementValidators
             [
                 "Gender must be MALE, FEMALE, OTHER or PREFER_NOT_TO_SAY."
             ];
-        }
-    }
-
-    private static void ValidateDateOfBirth(
-        DateOnly? dateOfBirth,
-        IDictionary<string, string[]> errors)
-    {
-        if (dateOfBirth is null)
-        {
-            return;
-        }
-
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        if (dateOfBirth > today)
-        {
-            errors[nameof(dateOfBirth)] = ["Date of birth cannot be in the future."];
-        }
-        else if (dateOfBirth < today.AddYears(-120))
-        {
-            errors[nameof(dateOfBirth)] = ["Date of birth cannot be more than 120 years ago."];
         }
     }
 
