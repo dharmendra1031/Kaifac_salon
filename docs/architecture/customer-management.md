@@ -86,11 +86,21 @@ Visit history intentionally shows an integration placeholder until Appointments 
 
 ## Migration and validation
 
-Generate and apply the SQL Server migration from the repository root:
+Customer Management depends on a committed EF model snapshot that already contains Service Management. This prevents EF Core from accidentally combining service and customer tables into one migration.
+
+If the Service Management migration is not yet committed to `development`, complete it first:
+
+```powershell
+.\scripts\create-service-management-migration.ps1 -ApplyDatabase
+```
+
+Commit and push those migration files to `development`, then update this feature branch. After the snapshot contains `ServiceCategory` and `SalonService`, generate and apply the customer migration:
 
 ```powershell
 .\scripts\create-customer-management-migration.ps1 -ApplyDatabase
 ```
+
+The customer migration helper validates the model snapshot and stops with a clear error when the service baseline is missing.
 
 Then run:
 
