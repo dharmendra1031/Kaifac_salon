@@ -61,9 +61,10 @@ if (args.Any(argument =>
 
     var seeder = scope.ServiceProvider.GetRequiredService<FoundationDataSeeder>();
     var result = await seeder.SeedAsync();
+    await FoundationSeedIntegrityVerifier.VerifyAsync(dbContext, result);
 
     Console.WriteLine(
-        $"Foundation seed completed. Added: {result.Added}; updated: {result.Updated}; " +
+        $"Foundation seed completed and verified. Added: {result.Added}; updated: {result.Updated}; " +
         $"countries: {result.Countries}; languages: {result.Languages}; modules: {result.Modules}; " +
         $"dependencies: {result.ModuleDependencies}; payment methods: {result.PaymentMethods}; " +
         $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}.");
