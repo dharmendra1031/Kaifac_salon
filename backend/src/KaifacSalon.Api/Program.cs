@@ -35,6 +35,10 @@ if (string.IsNullOrWhiteSpace(jwtIssuer) ||
         "JWT configuration is missing. Copy .env.example to .env and configure Jwt__Issuer, Jwt__Audience and a non-placeholder Jwt__Key of at least 32 characters.");
 }
 
+var configuredJwtIssuer = jwtIssuer!;
+var configuredJwtAudience = jwtAudience!;
+var configuredJwtKey = jwtKey!;
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -42,11 +46,11 @@ builder.Services
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidIssuer = jwtIssuer,
+            ValidIssuer = configuredJwtIssuer,
             ValidateAudience = true,
-            ValidAudience = jwtAudience,
+            ValidAudience = configuredJwtAudience,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuredJwtKey)),
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(1)
         };
