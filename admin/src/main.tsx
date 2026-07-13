@@ -4,6 +4,7 @@ import { App } from './app/App';
 import { AuthProvider } from './app/AuthProvider';
 import './styles/tokens.css';
 import './styles/global.css';
+import './styles/setup-wizard.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
