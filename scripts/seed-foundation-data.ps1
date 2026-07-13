@@ -40,7 +40,7 @@ try {
     Write-Host "Building backend..."
     Invoke-DotNet -Arguments @("build", $apiProject, "--configuration", "Release", "--no-restore")
 
-    Write-Host "Applying pending migrations and seeding foundation catalogs..."
+    Write-Host "Applying pending migrations, seeding catalogs, and verifying integrity..."
     Invoke-DotNet -Arguments @(
         "run",
         "--project", $apiProject,
@@ -50,7 +50,7 @@ try {
         "--seed-foundation"
     )
 
-    Write-Host "Foundation seed completed successfully. The command is safe to run again."
+    Write-Host "Foundation seed and integrity verification completed successfully. The command is safe to run again."
 }
 finally {
     Pop-Location
