@@ -92,8 +92,9 @@ internal sealed class UserRoleAssignmentConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<UserRoleAssignment> builder)
     {
         builder.ConfigureAuditableEntity();
-        builder.HasIndex(x => new { x.UserId, x.RoleId, x.SalonId, x.BranchId }).IsUnique();
+        builder.HasIndex(x => new { x.UserId, x.RoleId, x.ScopeType, x.ScopeId }).IsUnique();
         builder.HasIndex(x => new { x.SalonId, x.BranchId, x.IsActive });
+        builder.Property(x => x.ScopeType).HasMaxLength(20).IsRequired();
         builder.HasOne(x => x.User)
             .WithMany(x => x.RoleAssignments)
             .HasForeignKey(x => x.UserId)
