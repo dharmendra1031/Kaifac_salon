@@ -42,6 +42,7 @@ public sealed class CustomerManagementService(
             phoneRules.PhoneCountryCode,
             phoneRules.MinimumLength,
             phoneRules.MaximumLength,
+            GetLocalToday(phoneRules),
             languages);
     }
 
@@ -118,7 +119,7 @@ public sealed class CustomerManagementService(
             pageSize,
             totalCount,
             totalPages,
-            items.Select(MapCustomer).ToArray());
+            items.Select(MapCustomerSummary).ToArray());
     }
 
     public async Task<CustomerResult> GetCustomerAsync(
@@ -142,6 +143,7 @@ public sealed class CustomerManagementService(
         CustomerManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
         var phoneRules = await GetPhoneRulesAsync(scope.SalonId, cancellationToken);
+        ValidateDateOfBirthOrThrow(command.DateOfBirth, GetLocalToday(phoneRules));
         var mobile = NormalizePhoneOrThrow(command.Mobile, "mobile", phoneRules);
         var whatsApp = string.IsNullOrWhiteSpace(command.WhatsApp)
             ? null
@@ -223,6 +225,7 @@ public sealed class CustomerManagementService(
         EnsureVersion(customer.VersionNumber, command.VersionNumber);
 
         var phoneRules = await GetPhoneRulesAsync(scope.SalonId, cancellationToken);
+        ValidateDateOfBirthOrThrow(command.DateOfBirth, GetLocalToday(phoneRules));
         var mobile = NormalizePhoneOrThrow(command.Mobile, "mobile", phoneRules);
         var whatsApp = string.IsNullOrWhiteSpace(command.WhatsApp)
             ? null
@@ -393,12 +396,15 @@ public sealed class CustomerManagementService(
             .Where(item =>
                 item.Id == salonId &&
                 item.IsActive &&
-                item.DeletedAtUtc == null)
+                item.DeletedAtUtc == null &&
+                item.CountryProfile.IsActive &&
+                item.CountryProfile.DeletedAtUtc == null)
             .Select(item => new PhoneRules(
                 item.CountryProfile.CountryCode,
                 item.CountryProfile.PhoneCountryCode,
                 item.CountryProfile.PhoneMinLength,
-                item.CountryProfile.PhoneMaxLength))
+                item.CountryProfile.PhoneMaxLength,
+                item.Settings.TimeZoneId))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new CustomerManagementConflictException(
                 "Salon country and phone rules are not configured.");
@@ -408,12 +414,14 @@ public sealed class CustomerManagementService(
             rules.MaximumLength is not int maximumLength ||
             minimumLength < 1 ||
             maximumLength < minimumLength ||
-            maximumLength > 30)
+            maximumLength > 30 ||
+            string.IsNullOrWhiteSpace(rules.TimeZoneId))
         {
             throw new CustomerManagementConflictException(
-                "Salon phone rules are invalid. Configure a country prefix and valid minimum/maximum local phone lengths.");
+                "Salon phone or timezone rules are invalid. Configure a country prefix, valid phone lengths and timezone.");
         }
 
+        _ = GetLocalToday(rules);
         return rules;
     }
 
@@ -448,6 +456,55 @@ public sealed class CustomerManagementService(
         }
 
         return languageCode;
+    }
+
+    private static void ValidateDateOfBirthOrThrow(
+        DateOnly? dateOfBirth,
+        DateOnly today)
+    {
+        if (dateOfBirth is null)
+        {
+            return;
+        }
+
+        string? message = null;
+        if (dateOfBirth > today)
+        {
+            message = "Date of birth cannot be in the future.";
+        }
+        else if (dateOfBirth < today.AddYears(-120))
+        {
+            message = "Date of birth cannot be more than 120 years ago.";
+        }
+
+        if (message is not null)
+        {
+            throw new CustomerManagementValidationException(
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["dateOfBirth"] = [message]
+                });
+        }
+    }
+
+    private static DateOnly GetLocalToday(PhoneRules rules)
+    {
+        try
+        {
+            var timeZone = TimeZoneInfo.FindSystemTimeZoneById(rules.TimeZoneId);
+            var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timeZone);
+            return DateOnly.FromDateTime(localNow);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            throw new CustomerManagementConflictException(
+                $"Salon timezone '{rules.TimeZoneId}' is not available on this server.");
+        }
+        catch (InvalidTimeZoneException)
+        {
+            throw new CustomerManagementConflictException(
+                $"Salon timezone '{rules.TimeZoneId}' is invalid.");
+        }
     }
 
     private static string NormalizePhoneOrThrow(
@@ -561,6 +618,18 @@ public sealed class CustomerManagementService(
         });
     }
 
+    private static CustomerSummaryResult MapCustomerSummary(Customer customer) =>
+        new(
+            customer.Id,
+            customer.Code,
+            customer.FullName,
+            customer.MobileNormalized,
+            customer.EmailNormalized,
+            customer.DateOfBirth,
+            customer.LastVisitAtUtc,
+            customer.IsActive,
+            customer.VersionNumber);
+
     private static CustomerResult MapCustomer(Customer customer) =>
         new(
             customer.Id,
@@ -617,5 +686,6 @@ public sealed class CustomerManagementService(
         string CountryCode,
         string PhoneCountryCode,
         int? MinimumLength,
-        int? MaximumLength);
+        int? MaximumLength,
+        string TimeZoneId);
 }
