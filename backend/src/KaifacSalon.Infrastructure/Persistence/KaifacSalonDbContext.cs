@@ -1,3 +1,4 @@
+using System.Text;
 using KaifacSalon.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,132 +7,141 @@ namespace KaifacSalon.Infrastructure.Persistence;
 public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> options)
     : DbContext(options)
 {
+    public DbSet<CountryProfile> CountryProfiles => Set<CountryProfile>();
+    public DbSet<Language> Languages => Set<Language>();
     public DbSet<Salon> Salons => Set<Salon>();
+    public DbSet<SalonSettings> SalonSettings => Set<SalonSettings>();
     public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<BranchSettings> BranchSettings => Set<BranchSettings>();
+    public DbSet<SalonLanguage> SalonLanguages => Set<SalonLanguage>();
+
     public DbSet<AppUser> Users => Set<AppUser>();
-    public DbSet<UserBranch> UserBranches => Set<UserBranch>();
+    public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();
-    public DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
-    public DbSet<PaymentMethodSetting> PaymentMethodSettings => Set<PaymentMethodSetting>();
-    public DbSet<TaxSetting> TaxSettings => Set<TaxSetting>();
+    public DbSet<UserRoleAssignment> UserRoleAssignments => Set<UserRoleAssignment>();
+
+    public DbSet<SettingDefinition> SettingDefinitions => Set<SettingDefinition>();
+    public DbSet<SalonSettingValue> SalonSettingValues => Set<SalonSettingValue>();
+    public DbSet<BranchSettingValue> BranchSettingValues => Set<BranchSettingValue>();
+    public DbSet<ModuleCatalog> ModuleCatalog => Set<ModuleCatalog>();
+    public DbSet<ModuleDependency> ModuleDependencies => Set<ModuleDependency>();
+    public DbSet<SalonModuleEntitlement> SalonModuleEntitlements => Set<SalonModuleEntitlement>();
+    public DbSet<SalonModuleSetting> SalonModuleSettings => Set<SalonModuleSetting>();
+    public DbSet<BranchModuleOverride> BranchModuleOverrides => Set<BranchModuleOverride>();
+
+    public DbSet<PaymentMethodCatalog> PaymentMethodCatalog => Set<PaymentMethodCatalog>();
+    public DbSet<SalonPaymentMethod> SalonPaymentMethods => Set<SalonPaymentMethod>();
+    public DbSet<BranchPaymentMethodOverride> BranchPaymentMethodOverrides => Set<BranchPaymentMethodOverride>();
+    public DbSet<TaxScheme> TaxSchemes => Set<TaxScheme>();
+    public DbSet<TaxComponent> TaxComponents => Set<TaxComponent>();
+    public DbSet<TaxRate> TaxRates => Set<TaxRate>();
     public DbSet<NotificationTemplate> NotificationTemplates => Set<NotificationTemplate>();
+
+    public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<SettingChangeHistory> SettingChangeHistory => Set<SettingChangeHistory>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<Salon>(entity =>
-        {
-            entity.Property(x => x.Name).HasMaxLength(160).IsRequired();
-            entity.Property(x => x.NameAr).HasMaxLength(160);
-        });
+        modelBuilder.HasCharSet("utf8mb4");
+        modelBuilder.UseCollation("utf8mb4_0900_ai_ci");
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(KaifacSalonDbContext).Assembly);
 
-        modelBuilder.Entity<Branch>(entity =>
-        {
-            entity.HasIndex(x => new { x.SalonId, x.Name });
-            entity.Property(x => x.Name).HasMaxLength(160).IsRequired();
-            entity.Property(x => x.NameAr).HasMaxLength(160);
-            entity.Property(x => x.TimeZoneId).HasMaxLength(100);
-            entity.HasOne(x => x.Salon)
-                .WithMany(x => x.Branches)
-                .HasForeignKey(x => x.SalonId)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
+        ApplyMySqlConventions(modelBuilder);
+    }
 
-        modelBuilder.Entity<AppUser>(entity =>
-        {
-            entity.HasIndex(x => x.Email).IsUnique();
-            entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
-            entity.Property(x => x.Email).HasMaxLength(254).IsRequired();
-            entity.Property(x => x.PasswordHash).HasMaxLength(500).IsRequired();
-        });
-
-        modelBuilder.Entity<UserBranch>(entity =>
-        {
-            entity.HasKey(x => new { x.UserId, x.BranchId });
-            entity.HasOne(x => x.User).WithMany(x => x.Branches).HasForeignKey(x => x.UserId);
-            entity.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId);
-        });
-
-        modelBuilder.Entity<Role>(entity =>
-        {
-            entity.HasIndex(x => x.Code).IsUnique();
-            entity.Property(x => x.Code).HasMaxLength(80).IsRequired();
-            entity.Property(x => x.Name).HasMaxLength(120).IsRequired();
-        });
-
-        modelBuilder.Entity<Permission>(entity =>
-        {
-            entity.HasIndex(x => x.Code).IsUnique();
-            entity.Property(x => x.Code).HasMaxLength(120).IsRequired();
-            entity.Property(x => x.Name).HasMaxLength(160).IsRequired();
-        });
-
-        modelBuilder.Entity<UserRole>(entity =>
-        {
-            entity.HasKey(x => new { x.UserId, x.RoleId });
-            entity.HasOne(x => x.User).WithMany(x => x.Roles).HasForeignKey(x => x.UserId);
-            entity.HasOne(x => x.Role).WithMany(x => x.Users).HasForeignKey(x => x.RoleId);
-        });
-
-        modelBuilder.Entity<RolePermission>(entity =>
-        {
-            entity.HasKey(x => new { x.RoleId, x.PermissionId });
-            entity.HasOne(x => x.Role).WithMany(x => x.Permissions).HasForeignKey(x => x.RoleId);
-            entity.HasOne(x => x.Permission).WithMany(x => x.Roles).HasForeignKey(x => x.PermissionId);
-        });
-
-        modelBuilder.Entity<PaymentMethodSetting>(entity =>
-        {
-            entity.HasIndex(x => new { x.SalonId, x.BranchId, x.Code }).IsUnique();
-            entity.Property(x => x.Code).HasMaxLength(50).IsRequired();
-            entity.Property(x => x.DisplayName).HasMaxLength(100).IsRequired();
-        });
-
-        modelBuilder.Entity<TaxSetting>(entity =>
-        {
-            entity.HasIndex(x => new { x.SalonId, x.BranchId, x.Name }).IsUnique();
-            entity.Property(x => x.Name).HasMaxLength(100).IsRequired();
-            entity.Property(x => x.Percentage).HasPrecision(7, 4);
-        });
-
-        modelBuilder.Entity<NotificationTemplate>(entity =>
-        {
-            entity.HasIndex(x => new { x.SalonId, x.BranchId, x.Code, x.Channel, x.LanguageCode }).IsUnique();
-            entity.Property(x => x.Code).HasMaxLength(100).IsRequired();
-            entity.Property(x => x.Channel).HasMaxLength(30).IsRequired();
-            entity.Property(x => x.LanguageCode).HasMaxLength(10).IsRequired();
-            entity.Property(x => x.Body).HasColumnType("text").IsRequired();
-        });
-
-        modelBuilder.Entity<AuditLog>(entity =>
-        {
-            entity.HasIndex(x => new { x.BranchId, x.CreatedAtUtc });
-            entity.Property(x => x.Action).HasMaxLength(100).IsRequired();
-            entity.Property(x => x.EntityName).HasMaxLength(120).IsRequired();
-            entity.Property(x => x.EntityId).HasMaxLength(100);
-            entity.Property(x => x.MetadataJson).HasColumnType("json");
-        });
+    public override int SaveChanges()
+    {
+        ApplyAuditAndConcurrencyValues();
+        return base.SaveChanges();
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        ApplyAuditAndConcurrencyValues();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void ApplyAuditAndConcurrencyValues()
+    {
         var now = DateTime.UtcNow;
+
         foreach (var entry in ChangeTracker.Entries<Entity>())
         {
             if (entry.State == EntityState.Added)
             {
                 entry.Entity.CreatedAtUtc = now;
+                entry.Entity.VersionNumber = 1;
             }
             else if (entry.State == EntityState.Modified)
             {
                 entry.Entity.UpdatedAtUtc = now;
+                entry.Entity.VersionNumber += 1;
+            }
+        }
+    }
+
+    private static void ApplyMySqlConventions(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Model.SetMaxIdentifierLength(64);
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            var tableName = entityType.GetTableName();
+            if (!string.IsNullOrWhiteSpace(tableName))
+            {
+                entityType.SetTableName(ToSnakeCase(tableName));
+            }
+
+            foreach (var property in entityType.GetProperties())
+            {
+                property.SetColumnName(ToSnakeCase(property.Name));
+
+                var clrType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+                if (clrType == typeof(Guid))
+                {
+                    property.SetColumnType("binary(16)");
+                }
+                else if (clrType == typeof(DateTime))
+                {
+                    property.SetPrecision(6);
+                }
+            }
+        }
+    }
+
+    private static string ToSnakeCase(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return value;
+        }
+
+        var builder = new StringBuilder(value.Length + 10);
+        for (var index = 0; index < value.Length; index++)
+        {
+            var character = value[index];
+            if (char.IsUpper(character))
+            {
+                if (index > 0 && value[index - 1] != '_')
+                {
+                    builder.Append('_');
+                }
+
+                builder.Append(char.ToLowerInvariant(character));
+            }
+            else
+            {
+                builder.Append(character);
             }
         }
 
-        return base.SaveChangesAsync(cancellationToken);
+        return builder.ToString();
     }
 }
