@@ -1,3 +1,4 @@
+using KaifacSalon.Infrastructure.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -7,8 +8,19 @@ public sealed class KaifacSalonDbContextFactory : IDesignTimeDbContextFactory<Ka
 {
     public KaifacSalonDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("KAIFAC_MYSQL_CONNECTION")
-            ?? "Server=localhost;Port=3306;Database=kaifac_salon;User=kaifac_app;Password=change_me_app;GuidFormat=Binary16;";
+        EnvironmentFileLoader.LoadFromCurrentDirectory();
+
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "MySQL connection is not configured. Copy .env.example to .env and set ConnectionStrings__DefaultConnection.");
+        }
+
+        if (!connectionString.Contains("GuidFormat=", StringComparison.OrdinalIgnoreCase))
+        {
+            connectionString = connectionString.TrimEnd(';') + ";GuidFormat=Binary16;";
+        }
 
         var optionsBuilder = new DbContextOptionsBuilder<KaifacSalonDbContext>();
         optionsBuilder.UseMySql(
