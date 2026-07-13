@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
+
 namespace KaifacSalon.Infrastructure.Configuration;
 
-public static class EnvironmentFileLoader
+public static partial class EnvironmentFileLoader
 {
     public static string? LoadFromCurrentDirectory(string fileName = ".env")
     {
@@ -58,7 +60,14 @@ public static class EnvironmentFileLoader
                 continue;
             }
 
+            value = VariablePattern().Replace(
+                value,
+                match => Environment.GetEnvironmentVariable(match.Groups[1].Value) ?? match.Value);
+
             Environment.SetEnvironmentVariable(key, value);
         }
     }
+
+    [GeneratedRegex(@"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", RegexOptions.CultureInvariant)]
+    private static partial Regex VariablePattern();
 }
