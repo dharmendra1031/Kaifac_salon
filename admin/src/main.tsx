@@ -6,6 +6,7 @@ import './styles/tokens.css';
 import './styles/global.css';
 import './styles/setup-wizard.css';
 import './styles/brand.css';
+import './styles/dashboard.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
