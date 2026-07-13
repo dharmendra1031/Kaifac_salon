@@ -60,6 +60,8 @@ public sealed class UserRoleAssignment : AuditableEntity
     public Guid RoleId { get; set; }
     public Guid SalonId { get; set; }
     public Guid? BranchId { get; set; }
+    public required string ScopeType { get; set; }
+    public Guid ScopeId { get; set; }
     public bool IsActive { get; set; } = true;
     public AppUser User { get; set; } = null!;
     public Role Role { get; set; } = null!;
