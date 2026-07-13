@@ -70,6 +70,14 @@ internal sealed class SalonSettingsConfiguration : IEntityTypeConfiguration<Salo
         builder.Property(x => x.DateFormat).HasMaxLength(40).IsRequired();
         builder.Property(x => x.TimeFormat).HasMaxLength(40).IsRequired();
         builder.Property(x => x.InvoiceRoundingMode).HasMaxLength(30).IsRequired();
+        builder.ToTable(table =>
+        {
+            table.HasCheckConstraint("ck_salon_settings_currency_decimal_digits", "[currency_decimal_digits] BETWEEN 0 AND 4");
+            table.HasCheckConstraint("ck_salon_settings_rounding_decimal_digits", "[invoice_rounding_decimal_digits] BETWEEN 0 AND 4");
+            table.HasCheckConstraint("ck_salon_settings_week_start_day", "[week_start_day] BETWEEN 0 AND 6");
+            table.HasCheckConstraint("ck_salon_settings_fiscal_month", "[fiscal_year_start_month] BETWEEN 1 AND 12");
+            table.HasCheckConstraint("ck_salon_settings_fiscal_day", "[fiscal_year_start_day] BETWEEN 1 AND 31");
+        });
     }
 }
 
@@ -113,6 +121,11 @@ internal sealed class BranchSettingsConfiguration : IEntityTypeConfiguration<Bra
         builder.Property(x => x.DateFormat).HasMaxLength(40);
         builder.Property(x => x.TimeFormat).HasMaxLength(40);
         builder.Property(x => x.InvoiceRoundingMode).HasMaxLength(30);
+        builder.ToTable(table =>
+        {
+            table.HasCheckConstraint("ck_branch_settings_currency_decimal_digits", "[currency_decimal_digits] IS NULL OR [currency_decimal_digits] BETWEEN 0 AND 4");
+            table.HasCheckConstraint("ck_branch_settings_rounding_decimal_digits", "[invoice_rounding_decimal_digits] IS NULL OR [invoice_rounding_decimal_digits] BETWEEN 0 AND 4");
+        });
     }
 }
 
