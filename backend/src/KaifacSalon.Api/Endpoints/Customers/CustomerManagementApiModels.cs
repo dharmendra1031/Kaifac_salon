@@ -89,6 +89,7 @@ public sealed record CustomerOptionsResponse(
     string PhoneCountryCode,
     int? PhoneMinLength,
     int? PhoneMaxLength,
+    DateOnly TodayLocalDate,
     IReadOnlyCollection<CustomerLanguageOptionResponse> Languages)
 {
     public static CustomerOptionsResponse FromResult(CustomerOptionsResult result) =>
@@ -97,7 +98,32 @@ public sealed record CustomerOptionsResponse(
             result.PhoneCountryCode,
             result.PhoneMinLength,
             result.PhoneMaxLength,
+            result.TodayLocalDate,
             result.Languages.Select(CustomerLanguageOptionResponse.FromResult).ToArray());
+}
+
+public sealed record CustomerSummaryResponse(
+    Guid Id,
+    string Code,
+    string FullName,
+    string Mobile,
+    string? Email,
+    DateOnly? DateOfBirth,
+    DateTime? LastVisitAtUtc,
+    bool IsActive,
+    long VersionNumber)
+{
+    public static CustomerSummaryResponse FromResult(CustomerSummaryResult result) =>
+        new(
+            result.Id,
+            result.Code,
+            result.FullName,
+            result.Mobile,
+            result.Email,
+            result.DateOfBirth,
+            result.LastVisitAtUtc,
+            result.IsActive,
+            result.VersionNumber);
 }
 
 public sealed record CustomerResponse(
@@ -147,7 +173,7 @@ public sealed record CustomerListResponse(
     int PageSize,
     int TotalCount,
     int TotalPages,
-    IReadOnlyCollection<CustomerResponse> Items)
+    IReadOnlyCollection<CustomerSummaryResponse> Items)
 {
     public static CustomerListResponse FromResult(CustomerListResult result) =>
         new(
@@ -155,5 +181,5 @@ public sealed record CustomerListResponse(
             result.PageSize,
             result.TotalCount,
             result.TotalPages,
-            result.Items.Select(CustomerResponse.FromResult).ToArray());
+            result.Items.Select(CustomerSummaryResponse.FromResult).ToArray());
 }
