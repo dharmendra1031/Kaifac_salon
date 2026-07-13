@@ -1,6 +1,18 @@
 # Kaifac Salon Management Software
 
-Centralized, multi-country salon management platform designed for India and Kuwait.
+Enterprise salon management system for one client and one salon deployment. The schema remains India/Kuwait-aware and branch-ready so the real salon can use the correct country, currency, time-zone, language, payment, tax, and operational rules.
+
+## Current Working Flow
+
+```text
+Foundation migration and catalogs
+→ One-time salon setup
+→ Owner email/phone login
+→ Signed JWT session
+→ Protected React admin dashboard
+```
+
+The admin frontend now drives setup and authentication through the real backend APIs. Postman and `.http` requests are retained only for focused debugging.
 
 ## Approved Scope
 
@@ -14,7 +26,7 @@ Centralized, multi-country salon management platform designed for India and Kuwa
 - Inventory and purchase management
 - Service, membership, loyalty, and package management
 - Reports
-- Multi-branch management
+- Branch-ready management
 - Marketing and notifications
 - Customer mobile application
 - Owner dashboard
@@ -27,13 +39,42 @@ Centralized, multi-country salon management platform designed for India and Kuwa
 - Database: Microsoft SQL Server
 - Database Management: SQL Server Management Studio
 - ORM: Entity Framework Core 8
-- Admin Panel: React
+- Admin Panel: React 19 + TypeScript + Vite
 - POS: React
 - Mobile Apps: Flutter with GetX
 - Architecture: Modular Clean Architecture
 
+## Start Backend and Admin Together
+
+From the repository root:
+
+```powershell
+.\scripts\start-development.ps1
+```
+
+This starts:
+
+```text
+Backend: https://localhost:7001
+Admin:   http://localhost:5173
+```
+
+The root `.env` must include:
+
+```env
+Cors__AllowedOrigins__0=http://localhost:5173
+```
+
+## Verify the Full Development Build
+
+```powershell
+.\scripts\verify-development.ps1
+```
+
+This restores and builds the backend, installs frontend packages, runs frontend linting, and creates the production frontend bundle.
+
 ## Development Rule
 
-The approved requirement document and reviewed database design are the source of truth. Before adding a module, existing routes, entities, tables, APIs, permissions, and navigation must be audited to prevent duplicate implementation.
+The reviewed requirement and database design are the source of truth. Before adding a module, existing routes, entities, tables, APIs, permissions, frontend navigation, shared components, and API contracts must be audited to prevent duplicate implementation.
 
-Multi-country, multi-branch, role-based access, configurable modules, payments, tax, languages, audit, outbox, idempotency, and shared notification foundations are included from Phase 1.
+New frontend modules must reuse the existing admin shell, centralized API client, verified session provider, route guards, design tokens, and premium component styling.
