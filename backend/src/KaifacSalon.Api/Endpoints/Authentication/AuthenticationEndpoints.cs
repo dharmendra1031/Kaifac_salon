@@ -39,8 +39,8 @@ public static class AuthenticationEndpoints
         IAuthenticationService authenticationService,
         CancellationToken cancellationToken)
     {
-        httpResponse.Headers.CacheControl = "no-store";
-        httpResponse.Headers.Pragma = "no-cache";
+        httpResponse.Headers["Cache-Control"] = "no-store";
+        httpResponse.Headers["Pragma"] = "no-cache";
 
         try
         {
