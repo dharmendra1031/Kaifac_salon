@@ -12,7 +12,10 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
 
     public string Hash(string password)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(password);
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            throw new ArgumentException("Password is required.", nameof(password));
+        }
 
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
         var hash = Rfc2898DeriveBytes.Pbkdf2(
@@ -50,6 +53,11 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
         {
             var salt = Convert.FromBase64String(parts[2]);
             var expectedHash = Convert.FromBase64String(parts[3]);
+            if (salt.Length == 0 || expectedHash.Length == 0)
+            {
+                return false;
+            }
+
             var actualHash = Rfc2898DeriveBytes.Pbkdf2(
                 password,
                 salt,
@@ -60,6 +68,10 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
             return CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
         }
         catch (FormatException)
+        {
+            return false;
+        }
+        catch (ArgumentOutOfRangeException)
         {
             return false;
         }
