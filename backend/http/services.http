@@ -1,0 +1,53 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace_with_owner_access_token
+@categoryId = replace_with_category_id
+@serviceId = replace_with_service_id
+
+### List categories
+GET {{baseUrl}}/api/service-categories?includeInactive=true
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create category
+POST {{baseUrl}}/api/service-categories
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "HAIR",
+  "nameEnglish": "Hair Services",
+  "nameArabic": "خدمات الشعر",
+  "displayOrder": 10
+}
+
+### Create service
+POST {{baseUrl}}/api/services
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{categoryId}}",
+  "code": "HAIR_CUT",
+  "nameEnglish": "Hair Cut",
+  "nameArabic": "قص الشعر",
+  "descriptionEnglish": "Professional hair cut service.",
+  "descriptionArabic": "خدمة قص شعر احترافية.",
+  "durationMinutes": 30,
+  "price": 5.000,
+  "displayOrder": 10
+}
+
+### List services
+GET {{baseUrl}}/api/services?includeInactive=true&categoryId={{categoryId}}&search=hair
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Change service status
+PATCH {{baseUrl}}/api/services/{{serviceId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": 1
+}
