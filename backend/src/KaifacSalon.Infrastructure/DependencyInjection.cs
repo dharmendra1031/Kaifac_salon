@@ -18,6 +18,8 @@ public static class DependencyInjection
                 "MySQL connection string 'ConnectionStrings:DefaultConnection' is not configured.");
         }
 
+        connectionString = EnsureBinaryGuidFormat(connectionString);
+
         services.AddDbContext<KaifacSalonDbContext>(options =>
             options.UseMySql(
                 connectionString,
@@ -28,5 +30,15 @@ public static class DependencyInjection
                     errorNumbersToAdd: null)));
 
         return services;
+    }
+
+    private static string EnsureBinaryGuidFormat(string connectionString)
+    {
+        if (connectionString.Contains("GuidFormat=", StringComparison.OrdinalIgnoreCase))
+        {
+            return connectionString;
+        }
+
+        return connectionString.TrimEnd(';') + ";GuidFormat=Binary16;";
     }
 }
