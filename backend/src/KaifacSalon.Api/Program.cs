@@ -20,13 +20,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services
-    .AddOptions<InitialSetupOptions>()
-    .Bind(builder.Configuration.GetSection(InitialSetupOptions.SectionName))
-    .Validate(
-        options => !string.IsNullOrWhiteSpace(options.Key) && options.Key.Length >= 32,
-        "InitialSetup:Key must be configured with at least 32 characters.")
-    .ValidateOnStart();
+builder.Services.Configure<InitialSetupOptions>(
+    builder.Configuration.GetSection(InitialSetupOptions.SectionName));
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
@@ -34,11 +29,10 @@ var jwtKey = builder.Configuration["Jwt:Key"];
 
 if (string.IsNullOrWhiteSpace(jwtIssuer) ||
     string.IsNullOrWhiteSpace(jwtAudience) ||
-    string.IsNullOrWhiteSpace(jwtKey) ||
-    jwtKey.Length < 32)
+    !SecretValueValidator.IsConfigured(jwtKey))
 {
     throw new InvalidOperationException(
-        "JWT configuration is missing. Copy .env.example to .env and configure Jwt__Issuer, Jwt__Audience and a Jwt__Key of at least 32 characters.");
+        "JWT configuration is missing. Copy .env.example to .env and configure Jwt__Issuer, Jwt__Audience and a non-placeholder Jwt__Key of at least 32 characters.");
 }
 
 builder.Services
