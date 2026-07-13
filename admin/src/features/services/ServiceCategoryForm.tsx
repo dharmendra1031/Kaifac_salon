@@ -1,0 +1,191 @@
+import { useState } from 'react';
+import { ApiError, getFieldError } from '../../core/apiClient';
+import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import {
+  createServiceCategory,
+  updateServiceCategory,
+} from './servicesApi';
+import {
+  categoryToDraft,
+  emptyCategoryDraft,
+  type ServiceCategory,
+  type ServiceCategoryDraft,
+} from './serviceTypes';
+
+interface ServiceCategoryFormProps {
+  token: string;
+  category: ServiceCategory | null;
+  onClose: () => void;
+  onSaved: (category: ServiceCategory) => void;
+}
+
+export function ServiceCategoryForm({
+  token,
+  category,
+  onClose,
+  onSaved,
+}: ServiceCategoryFormProps) {
+  const [draft, setDraft] = useState<ServiceCategoryDraft>(() =>
+    category ? categoryToDraft(category) : emptyCategoryDraft,
+  );
+  const [error, setError] = useState<ApiError | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isEditing = Boolean(category);
+
+  function updateDraft(field: keyof ServiceCategoryDraft, value: string) {
+    setDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+
+    const displayOrder = Number(draft.displayOrder);
+    if (!Number.isInteger(displayOrder)) {
+      setError(
+        new ApiError(
+          400,
+          'Check the category details',
+          'Display order must be a whole number.',
+          { displayOrder: ['Display order must be a whole number.'] },
+        ),
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        code: draft.code.trim(),
+        nameEnglish: draft.nameEnglish.trim(),
+        nameArabic: draft.nameArabic.trim(),
+        displayOrder,
+        ...(category ? { versionNumber: category.versionNumber } : {}),
+      };
+
+      const savedCategory = category
+        ? await updateServiceCategory(token, category.id, payload)
+        : await createServiceCategory(token, payload);
+
+      onSaved(savedCategory);
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, 'Unable to save category'),
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="editor-backdrop" role="presentation" onMouseDown={onClose}>
+      <section
+        aria-labelledby="category-editor-title"
+        aria-modal="true"
+        className="editor-panel editor-panel--compact"
+        onMouseDown={(event) => event.stopPropagation()}
+        role="dialog"
+      >
+        <header className="editor-panel__header">
+          <div>
+            <span className="eyebrow">Service category</span>
+            <h2 id="category-editor-title">
+              {isEditing ? 'Edit category' : 'Add category'}
+            </h2>
+            <p>Keep English and Arabic names together in one master record.</p>
+          </div>
+          <button
+            aria-label="Close category form"
+            className="icon-button"
+            onClick={onClose}
+            type="button"
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </header>
+
+        {error && <InlineAlert title={error.title} message={error.message} />}
+
+        <form className="editor-form" onSubmit={handleSubmit}>
+          <Field
+            error={getFieldError(error?.fieldErrors ?? {}, 'code')}
+            htmlFor="category-code"
+            label="Category code"
+          >
+            <TextInput
+              autoFocus
+              id="category-code"
+              maxLength={50}
+              onChange={(event) => updateDraft('code', event.target.value)}
+              placeholder="HAIR"
+              required
+              value={draft.code}
+            />
+          </Field>
+
+          <div className="form-grid form-grid--two">
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'nameEnglish')}
+              htmlFor="category-name-en"
+              label="English name"
+            >
+              <TextInput
+                id="category-name-en"
+                maxLength={160}
+                onChange={(event) => updateDraft('nameEnglish', event.target.value)}
+                placeholder="Hair Services"
+                required
+                value={draft.nameEnglish}
+              />
+            </Field>
+
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'nameArabic')}
+              htmlFor="category-name-ar"
+              label="Arabic name"
+            >
+              <TextInput
+                dir="rtl"
+                id="category-name-ar"
+                maxLength={160}
+                onChange={(event) => updateDraft('nameArabic', event.target.value)}
+                placeholder="خدمات الشعر"
+                required
+                value={draft.nameArabic}
+              />
+            </Field>
+          </div>
+
+          <Field
+            error={getFieldError(error?.fieldErrors ?? {}, 'displayOrder')}
+            htmlFor="category-display-order"
+            label="Display order"
+            hint="Lower numbers appear first."
+          >
+            <TextInput
+              id="category-display-order"
+              inputMode="numeric"
+              min="0"
+              max="9999"
+              onChange={(event) => updateDraft('displayOrder', event.target.value)}
+              required
+              type="number"
+              value={draft.displayOrder}
+            />
+          </Field>
+
+          <footer className="editor-panel__actions">
+            <Button onClick={onClose} type="button" variant="ghost">
+              Cancel
+            </Button>
+            <Button isLoading={isSubmitting} type="submit">
+              {isEditing ? 'Save category' : 'Create category'}
+            </Button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  );
+}
