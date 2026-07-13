@@ -1,0 +1,71 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace_with_owner_access_token
+@customerId = replace_with_customer_id
+
+### Customer options
+GET {{baseUrl}}/api/customers/options
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### List customers
+GET {{baseUrl}}/api/customers?page=1&pageSize=20&includeInactive=true&search=
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create customer
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Sara Ahmed",
+  "mobile": "55551234",
+  "whatsApp": "55551234",
+  "email": "sara@example.com",
+  "gender": "FEMALE",
+  "dateOfBirth": "1994-07-18",
+  "preferredLanguageCode": "ar",
+  "addressLine1": "Block 4, Street 12",
+  "addressLine2": null,
+  "locality": "Salmiya",
+  "administrativeArea": "Hawalli",
+  "postalCode": null,
+  "notes": "Prefers Arabic communication."
+}
+
+### Get customer
+GET {{baseUrl}}/api/customers/{{customerId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Update customer
+PUT {{baseUrl}}/api/customers/{{customerId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Sara Ahmed",
+  "mobile": "55551234",
+  "whatsApp": "55551234",
+  "email": "sara@example.com",
+  "gender": "FEMALE",
+  "dateOfBirth": "1994-07-18",
+  "preferredLanguageCode": "ar",
+  "addressLine1": "Block 4, Street 12",
+  "addressLine2": null,
+  "locality": "Salmiya",
+  "administrativeArea": "Hawalli",
+  "postalCode": null,
+  "notes": "Prefers Arabic communication.",
+  "versionNumber": 1
+}
+
+### Deactivate customer
+PATCH {{baseUrl}}/api/customers/{{customerId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": 1
+}
