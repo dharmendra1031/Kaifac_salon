@@ -80,6 +80,7 @@ export function ServicesPage() {
 
     const selectedCategory = categoriesById.get(filters.categoryId);
     if (selectedCategory && !selectedCategory.isActive) {
+      setIsLoading(true);
       setFilters((current) => ({ ...current, categoryId: '' }));
     }
   }, [categories.length, categoriesById, filters.categoryId, filters.includeInactive]);
@@ -142,10 +143,22 @@ export function ServicesPage() {
   }
 
   function refresh() {
+    setIsLoading(true);
     setRefreshKey((current) => current + 1);
   }
 
+  function handleSearchInputChange(value: string) {
+    setIsLoading(true);
+    setSearchInput(value);
+  }
+
+  function handleCategoryFilterChange(categoryId: string) {
+    setIsLoading(true);
+    setFilters((current) => ({ ...current, categoryId }));
+  }
+
   function handleIncludeInactiveChange(includeInactive: boolean) {
+    setIsLoading(true);
     setFilters((current) => {
       const selectedCategory = current.categoryId
         ? categoriesById.get(current.categoryId)
@@ -282,7 +295,7 @@ export function ServicesPage() {
             aria-label="Search services"
             disabled={isMutating}
             maxLength={maximumSearchLength}
-            onChange={(event) => setSearchInput(event.target.value)}
+            onChange={(event) => handleSearchInputChange(event.target.value)}
             placeholder="Search code, English or Arabic name"
             value={searchInput}
           />
@@ -291,12 +304,7 @@ export function ServicesPage() {
           <select
             aria-label="Filter by category"
             disabled={isMutating}
-            onChange={(event) =>
-              setFilters((current) => ({
-                ...current,
-                categoryId: event.target.value,
-              }))
-            }
+            onChange={(event) => handleCategoryFilterChange(event.target.value)}
             value={filters.categoryId}
           >
             <option value="">All categories</option>
