@@ -1,0 +1,178 @@
+import { Button, Icon } from '../../shared/ui';
+import type { Customer, CustomerOptions } from './customerTypes';
+
+interface CustomerDetailsPanelProps {
+  customer: Customer;
+  options: CustomerOptions;
+  canManage: boolean;
+  onClose: () => void;
+  onEdit: () => void;
+}
+
+export function CustomerDetailsPanel({
+  customer,
+  options,
+  canManage,
+  onClose,
+  onEdit,
+}: CustomerDetailsPanelProps) {
+  const language = options.languages.find(
+    (item) => item.code === customer.preferredLanguageCode,
+  );
+  const address = [
+    customer.addressLine1,
+    customer.addressLine2,
+    customer.locality,
+    customer.administrativeArea,
+    customer.postalCode,
+  ].filter(Boolean);
+
+  return (
+    <div className="editor-backdrop" role="presentation" onMouseDown={onClose}>
+      <section
+        aria-labelledby="customer-details-title"
+        aria-modal="true"
+        className="customer-details-panel"
+        onMouseDown={(event) => event.stopPropagation()}
+        role="dialog"
+      >
+        <header className="customer-details-panel__header">
+          <div className="customer-profile-heading">
+            <span className="customer-avatar customer-avatar--large">
+              {initials(customer.fullName)}
+            </span>
+            <div>
+              <span className="eyebrow">{customer.code}</span>
+              <h2 id="customer-details-title">{customer.fullName}</h2>
+              <span className={`status-badge ${customer.isActive ? 'is-active' : ''}`}>
+                {customer.isActive ? 'Active customer' : 'Inactive customer'}
+              </span>
+            </div>
+          </div>
+          <button
+            aria-label="Close customer details"
+            className="icon-button"
+            onClick={onClose}
+            type="button"
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </header>
+
+        <div className="customer-details-panel__body">
+          <section className="customer-detail-section">
+            <h3>Contact</h3>
+            <dl className="customer-detail-grid">
+              <Detail label="Mobile" value={`${options.phoneCountryCode} ${customer.mobile}`} />
+              <Detail
+                label="WhatsApp"
+                value={customer.whatsApp
+                  ? `${options.phoneCountryCode} ${customer.whatsApp}`
+                  : null}
+              />
+              <Detail label="Email" value={customer.email} />
+            </dl>
+          </section>
+
+          <section className="customer-detail-section">
+            <h3>Profile</h3>
+            <dl className="customer-detail-grid">
+              <Detail label="Gender" value={formatGender(customer.gender)} />
+              <Detail label="Date of birth" value={formatDate(customer.dateOfBirth)} />
+              <Detail
+                label="Preferred language"
+                value={language ? `${language.name} — ${language.nativeName}` : null}
+              />
+              <Detail
+                label="Last visit"
+                value={formatDateTime(customer.lastVisitAtUtc)}
+              />
+            </dl>
+          </section>
+
+          <section className="customer-detail-section">
+            <h3>Address</h3>
+            <p>{address.length > 0 ? address.join(', ') : 'No address added.'}</p>
+          </section>
+
+          <section className="customer-detail-section">
+            <h3>Internal notes</h3>
+            <p className="customer-notes-copy">
+              {customer.notes || 'No internal notes added.'}
+            </p>
+          </section>
+
+          <section className="customer-detail-section customer-visit-placeholder">
+            <Icon name="calendar" size={24} />
+            <div>
+              <h3>Visit history</h3>
+              <p>
+                Appointment and billing history will appear here when those modules are connected.
+              </p>
+            </div>
+          </section>
+        </div>
+
+        <footer className="customer-details-panel__actions">
+          <Button onClick={onClose} variant="ghost">Close</Button>
+          {canManage && customer.isActive && (
+            <Button onClick={onEdit}>Edit customer</Button>
+          )}
+        </footer>
+      </section>
+    </div>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value || 'Not provided'}</dd>
+    </div>
+  );
+}
+
+function initials(value: string): string {
+  return value
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+function formatGender(value: string | null): string | null {
+  if (!value) return null;
+  return value
+    .toLowerCase()
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function formatDate(value: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(undefined, {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+}
+
+function formatDateTime(value: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString(undefined, {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+}
