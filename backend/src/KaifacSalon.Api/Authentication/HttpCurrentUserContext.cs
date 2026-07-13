@@ -9,6 +9,7 @@ public sealed class HttpCurrentUserContext(IHttpContextAccessor httpContextAcces
     private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
 
     public Guid? UserId => ParseGuidClaim("sub") ?? ParseGuidClaim(ClaimTypes.NameIdentifier);
+    public Guid? SalonId => ParseGuidClaim("salon_id");
     public Guid? BranchId => ParseGuidClaim("branch_id");
     public bool IsAuthenticated => User?.Identity?.IsAuthenticated == true;
 

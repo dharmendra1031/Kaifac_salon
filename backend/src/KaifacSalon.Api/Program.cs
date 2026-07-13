@@ -2,6 +2,7 @@ using System.Text;
 using KaifacSalon.Api.Authentication;
 using KaifacSalon.Api.Configuration;
 using KaifacSalon.Api.Endpoints.Authentication;
+using KaifacSalon.Api.Endpoints.Services;
 using KaifacSalon.Api.Endpoints.Setup;
 using KaifacSalon.Api.Endpoints.System;
 using KaifacSalon.Application.Abstractions;
@@ -21,6 +22,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
+builder.Services.AddScoped<JwtSessionValidator>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.Configure<InitialSetupOptions>(
     builder.Configuration.GetSection(InitialSetupOptions.SectionName));
@@ -110,6 +112,28 @@ builder.Services
             RoleClaimType = "role",
             ClockSkew = TimeSpan.FromMinutes(1)
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                if (context.Principal is null)
+                {
+                    context.Fail("The authenticated principal is unavailable.");
+                    return;
+                }
+
+                var sessionValidator = context.HttpContext.RequestServices
+                    .GetRequiredService<JwtSessionValidator>();
+                var isValid = await sessionValidator.IsValidAsync(
+                    context.Principal,
+                    context.HttpContext.RequestAborted);
+
+                if (!isValid)
+                {
+                    context.Fail("The authenticated session is no longer active.");
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -125,13 +149,15 @@ if (args.Any(argument =>
 
     var seeder = scope.ServiceProvider.GetRequiredService<FoundationDataSeeder>();
     var result = await seeder.SeedAsync();
+    var ownerPermissionsAdded = await OwnerPermissionSynchronizer.SynchronizeAsync(dbContext);
     await FoundationSeedIntegrityVerifier.VerifyAsync(dbContext, result);
 
     Console.WriteLine(
         $"Foundation seed completed and verified. Added: {result.Added}; updated: {result.Updated}; " +
         $"countries: {result.Countries}; languages: {result.Languages}; modules: {result.Modules}; " +
         $"dependencies: {result.ModuleDependencies}; payment methods: {result.PaymentMethods}; " +
-        $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}.");
+        $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}; " +
+        $"owner permission assignments added: {ownerPermissionsAdded}.");
     return;
 }
 
@@ -144,5 +170,6 @@ app.UseAuthorization();
 app.MapSystemEndpoints();
 app.MapInitialSetupEndpoints();
 app.MapAuthenticationEndpoints();
+app.MapServiceManagementEndpoints();
 
 app.Run();
