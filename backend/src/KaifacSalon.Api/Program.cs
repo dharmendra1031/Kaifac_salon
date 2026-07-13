@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using System.Text;
+using KaifacSalon.Api.Configuration;
+using KaifacSalon.Api.Endpoints.Setup;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Infrastructure;
 using KaifacSalon.Infrastructure.Configuration;
@@ -17,6 +19,13 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services
+    .AddOptions<InitialSetupOptions>()
+    .Bind(builder.Configuration.GetSection(InitialSetupOptions.SectionName))
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.Key) && options.Key.Length >= 32,
+        "InitialSetup:Key must be configured with at least 32 characters.")
+    .ValidateOnStart();
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
@@ -93,6 +102,8 @@ app.MapGet("/api/context", (ICurrentUserContext context) => Results.Ok(new
     context.BranchId,
     context.IsAuthenticated
 })).RequireAuthorization();
+
+app.MapInitialSetupEndpoints();
 
 app.Run();
 
