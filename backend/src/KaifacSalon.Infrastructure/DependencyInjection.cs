@@ -1,0 +1,43 @@
+using KaifacSalon.Application.Common.Security;
+using KaifacSalon.Application.Features.Authentication;
+using KaifacSalon.Application.Features.InitialSetup;
+using KaifacSalon.Infrastructure.Features.Authentication;
+using KaifacSalon.Infrastructure.Features.InitialSetup;
+using KaifacSalon.Infrastructure.Persistence;
+using KaifacSalon.Infrastructure.Persistence.Seeding;
+using KaifacSalon.Infrastructure.Security;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace KaifacSalon.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "SQL Server connection string 'ConnectionStrings:DefaultConnection' is not configured. Copy .env.example to .env and update the server name if required.");
+        }
+
+        services.AddDbContext<KaifacSalonDbContext>(options =>
+            options.UseSqlServer(
+                connectionString,
+                sqlServer => sqlServer.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(10),
+                    errorNumbersToAdd: null)));
+
+        services.AddScoped<FoundationDataSeeder>();
+        services.AddScoped<IInitialSetupService, InitialSetupService>();
+        services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+
+        return services;
+    }
+}

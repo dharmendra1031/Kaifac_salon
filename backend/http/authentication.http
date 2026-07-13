@@ -1,0 +1,23 @@
+@baseUrl = https://localhost:7001
+@ownerLogin = owner@example.com
+@ownerPassword = ReplaceWithOwnerPassword
+@accessToken = PasteAccessTokenFromLoginResponse
+
+### Owner login by email or local/international phone
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "{{ownerLogin}}",
+  "password": "{{ownerPassword}}"
+}
+
+### Read the active authenticated owner/session from the database
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Existing protected context smoke test
+GET {{baseUrl}}/api/context
+Authorization: Bearer {{accessToken}}
+Accept: application/json

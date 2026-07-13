@@ -1,0 +1,109 @@
+import { type PropsWithChildren, useEffect, useState } from 'react';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+} from 'react-router';
+import { ApiError, apiBaseUrl, apiRequest } from '../core/apiClient';
+import type { InitialSetupStatus } from '../core/types';
+import { LoginPage } from '../features/auth/LoginPage';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { SetupPage } from '../features/setup/SetupPage';
+import { BrandMark, Button, Icon, PageLoader } from '../shared/ui';
+import { useAuth } from './AuthProvider';
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<StartupGate />} />
+        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+function StartupGate() {
+  const { session, isBootstrapping } = useAuth();
+  const [status, setStatus] = useState<InitialSetupStatus | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    let isMounted = true;
+    setError(null);
+
+    apiRequest<InitialSetupStatus>('/api/setup/status')
+      .then((response) => {
+        if (isMounted) setStatus(response);
+      })
+      .catch((requestError: unknown) => {
+        if (!isMounted) return;
+        setError(
+          requestError instanceof ApiError
+            ? requestError
+            : new ApiError(0, 'Cannot connect to the API'),
+        );
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [retryKey]);
+
+  if (isBootstrapping || (!status && !error)) {
+    return <PageLoader />;
+  }
+
+  if (error) {
+    return (
+      <main className="connection-page">
+        <div className="connection-card">
+          <BrandMark />
+          <span className="connection-card__icon"><Icon name="alert" size={28} /></span>
+          <span className="eyebrow">Connection required</span>
+          <h1>We could not reach the Kaifac API.</h1>
+          <p>{error.message}</p>
+          <div className="connection-card__details">
+            <small>Configured API</small>
+            <code>{apiBaseUrl}</code>
+          </div>
+          <Button onClick={() => setRetryKey((value) => value + 1)} leadingIcon="arrow">
+            Try again
+          </Button>
+        </div>
+      </main>
+    );
+  }
+
+  if (!status?.isSetupCompleted) {
+    return <Navigate to="/setup" replace />;
+  }
+
+  return <Navigate to={session ? '/dashboard' : '/login'} replace />;
+}
+
+function ProtectedRoute({ children }: PropsWithChildren) {
+  const { session, isBootstrapping } = useAuth();
+
+  if (isBootstrapping) {
+    return <PageLoader label="Verifying secure session" />;
+  }
+
+  if (!session) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+}
