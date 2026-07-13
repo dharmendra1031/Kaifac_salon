@@ -29,7 +29,19 @@ public sealed record CustomerOptionsResult(
     string PhoneCountryCode,
     int? PhoneMinLength,
     int? PhoneMaxLength,
+    DateOnly TodayLocalDate,
     IReadOnlyCollection<CustomerLanguageOptionResult> Languages);
+
+public sealed record CustomerSummaryResult(
+    Guid Id,
+    string Code,
+    string FullName,
+    string Mobile,
+    string? Email,
+    DateOnly? DateOfBirth,
+    DateTime? LastVisitAtUtc,
+    bool IsActive,
+    long VersionNumber);
 
 public sealed record CustomerResult(
     Guid Id,
@@ -56,7 +68,7 @@ public sealed record CustomerListResult(
     int PageSize,
     int TotalCount,
     int TotalPages,
-    IReadOnlyCollection<CustomerResult> Items);
+    IReadOnlyCollection<CustomerSummaryResult> Items);
 
 public sealed record CreateCustomerCommand(
     string FullName,
