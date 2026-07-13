@@ -47,6 +47,23 @@ public static class InitialSetupEndpoints
         IOptions<InitialSetupOptions> setupOptions,
         CancellationToken cancellationToken)
     {
+        var status = await initialSetupService.GetStatusAsync(cancellationToken);
+        if (status.IsSetupCompleted)
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Initial setup already completed",
+                detail: "A second salon cannot be created in this deployment.");
+        }
+
+        if (!SecretValueValidator.IsConfigured(setupOptions.Value.Key))
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status503ServiceUnavailable,
+                title: "Initial setup key is not configured",
+                detail: "Configure InitialSetup__Key with a non-placeholder secret of at least 32 characters before running the one-time setup.");
+        }
+
         if (!HasValidSetupKey(httpRequest, setupOptions.Value.Key))
         {
             return Results.Problem(
@@ -89,8 +106,7 @@ public static class InitialSetupEndpoints
 
     private static bool HasValidSetupKey(HttpRequest request, string expectedKey)
     {
-        if (string.IsNullOrWhiteSpace(expectedKey) ||
-            !request.Headers.TryGetValue(SetupKeyHeaderName, out var headerValues))
+        if (!request.Headers.TryGetValue(SetupKeyHeaderName, out var headerValues))
         {
             return false;
         }
