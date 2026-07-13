@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { ApiError } from '../../core/apiClient';
 import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
@@ -61,6 +61,11 @@ export function ServicesPage() {
     () => new Map(categories.map((category) => [category.id, category])),
     [categories],
   );
+  const beginReload = useCallback(() => {
+    requestSequence.current += 1;
+    setIsLoading(true);
+    setCatalog(null);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -84,7 +89,13 @@ export function ServicesPage() {
       beginReload();
       setFilters((current) => ({ ...current, categoryId: '' }));
     }
-  }, [categories.length, categoriesById, filters.categoryId, filters.includeInactive]);
+  }, [
+    beginReload,
+    categories.length,
+    categoriesById,
+    filters.categoryId,
+    filters.includeInactive,
+  ]);
 
   useEffect(() => {
     if (!token || !canView) {
@@ -145,12 +156,6 @@ export function ServicesPage() {
         </section>
       </div>
     );
-  }
-
-  function beginReload() {
-    requestSequence.current += 1;
-    setIsLoading(true);
-    setCatalog(null);
   }
 
   function refresh() {
