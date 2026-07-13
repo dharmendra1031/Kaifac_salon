@@ -1,0 +1,114 @@
+using KaifacSalon.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace KaifacSalon.Infrastructure.Persistence.Configurations;
+
+internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
+{
+    public void Configure(EntityTypeBuilder<AppUser> builder)
+    {
+        builder.ConfigureMasterEntity();
+        builder.HasIndex(x => new { x.SalonId, x.EmailNormalized }).IsUnique();
+        builder.HasIndex(x => new { x.SalonId, x.PhoneNormalized }).IsUnique();
+        builder.HasIndex(x => new { x.SalonId, x.EmployeeId }).IsUnique();
+        builder.HasIndex(x => new { x.SalonId, x.CustomerId }).IsUnique();
+        builder.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.EmailNormalized).HasMaxLength(254);
+        builder.Property(x => x.PhoneNormalized).HasMaxLength(30);
+        builder.Property(x => x.PasswordHash).HasMaxLength(500).IsRequired();
+        builder.Property(x => x.UserType).HasMaxLength(30).IsRequired();
+        builder.HasOne(x => x.Salon)
+            .WithMany()
+            .HasForeignKey(x => x.SalonId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class UserBranchAccessConfiguration : IEntityTypeConfiguration<UserBranchAccess>
+{
+    public void Configure(EntityTypeBuilder<UserBranchAccess> builder)
+    {
+        builder.HasKey(x => new { x.UserId, x.BranchId });
+        builder.HasIndex(x => new { x.BranchId, x.IsActive });
+        builder.HasOne(x => x.User)
+            .WithMany(x => x.BranchAccess)
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Branch)
+            .WithMany()
+            .HasForeignKey(x => x.BranchId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
+{
+    public void Configure(EntityTypeBuilder<Role> builder)
+    {
+        builder.ConfigureMasterEntity();
+        builder.HasIndex(x => new { x.SalonId, x.Code }).IsUnique();
+        builder.Property(x => x.Code).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.Name).HasMaxLength(120).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(500);
+        builder.HasOne(x => x.Salon)
+            .WithMany()
+            .HasForeignKey(x => x.SalonId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class PermissionConfiguration : IEntityTypeConfiguration<Permission>
+{
+    public void Configure(EntityTypeBuilder<Permission> builder)
+    {
+        builder.ConfigureMasterEntity();
+        builder.HasIndex(x => x.Code).IsUnique();
+        builder.Property(x => x.Code).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.ModuleCode).HasMaxLength(80);
+        builder.Property(x => x.Description).HasMaxLength(500);
+    }
+}
+
+internal sealed class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermission>
+{
+    public void Configure(EntityTypeBuilder<RolePermission> builder)
+    {
+        builder.HasKey(x => new { x.RoleId, x.PermissionId });
+        builder.HasOne(x => x.Role)
+            .WithMany(x => x.Permissions)
+            .HasForeignKey(x => x.RoleId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Permission)
+            .WithMany(x => x.Roles)
+            .HasForeignKey(x => x.PermissionId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class UserRoleAssignmentConfiguration : IEntityTypeConfiguration<UserRoleAssignment>
+{
+    public void Configure(EntityTypeBuilder<UserRoleAssignment> builder)
+    {
+        builder.ConfigureAuditableEntity();
+        builder.HasIndex(x => new { x.UserId, x.RoleId, x.SalonId, x.BranchId }).IsUnique();
+        builder.HasIndex(x => new { x.SalonId, x.BranchId, x.IsActive });
+        builder.HasOne(x => x.User)
+            .WithMany(x => x.RoleAssignments)
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Role)
+            .WithMany(x => x.UserAssignments)
+            .HasForeignKey(x => x.RoleId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Salon)
+            .WithMany()
+            .HasForeignKey(x => x.SalonId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Branch)
+            .WithMany()
+            .HasForeignKey(x => x.BranchId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
