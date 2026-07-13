@@ -6,6 +6,7 @@ public static class CustomerManagementValidators
 {
     public const int MaximumSearchLength = 100;
     public const int MaximumPageSize = 100;
+    public const int MaximumPage = 1_000_000;
 
     public static void ValidateAndThrow(CreateCustomerCommand command) =>
         ThrowIfInvalid(ValidateCustomer(
@@ -54,9 +55,9 @@ public static class CustomerManagementValidators
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
-        if (page < 1)
+        if (page is < 1 or > MaximumPage)
         {
-            errors[nameof(page)] = ["Page must be at least 1."];
+            errors[nameof(page)] = [$"Page must be between 1 and {MaximumPage:N0}."];
         }
 
         if (pageSize is < 1 or > MaximumPageSize)
