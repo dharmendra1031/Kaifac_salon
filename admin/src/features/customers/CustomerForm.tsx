@@ -31,7 +31,7 @@ export function CustomerForm({
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isEditing = Boolean(customer);
-  const today = localDateInputValue(new Date());
+  const today = options.todayLocalDate || localDateInputValue(new Date());
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
