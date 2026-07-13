@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { CountryCode } from '../../core/types';
 import { Field, Icon, TextInput } from '../../shared/ui';
 import { setupLanguageOptions } from './setupConfig';
@@ -206,7 +207,7 @@ function StepSection({
   title: string;
   description: string;
   titleId: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <section className="setup-wizard__stage" aria-labelledby={titleId}>
