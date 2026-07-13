@@ -9,10 +9,18 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
     public void Configure(EntityTypeBuilder<AppUser> builder)
     {
         builder.ConfigureMasterEntity();
-        builder.HasIndex(x => new { x.SalonId, x.EmailNormalized }).IsUnique();
-        builder.HasIndex(x => new { x.SalonId, x.PhoneNormalized }).IsUnique();
-        builder.HasIndex(x => new { x.SalonId, x.EmployeeId }).IsUnique();
-        builder.HasIndex(x => new { x.SalonId, x.CustomerId }).IsUnique();
+        builder.HasIndex(x => new { x.SalonId, x.EmailNormalized })
+            .IsUnique()
+            .HasFilter("[email_normalized] IS NOT NULL");
+        builder.HasIndex(x => new { x.SalonId, x.PhoneNormalized })
+            .IsUnique()
+            .HasFilter("[phone_normalized] IS NOT NULL");
+        builder.HasIndex(x => new { x.SalonId, x.EmployeeId })
+            .IsUnique()
+            .HasFilter("[employee_id] IS NOT NULL");
+        builder.HasIndex(x => new { x.SalonId, x.CustomerId })
+            .IsUnique()
+            .HasFilter("[customer_id] IS NOT NULL");
         builder.Property(x => x.FullName).HasMaxLength(160).IsRequired();
         builder.Property(x => x.EmailNormalized).HasMaxLength(254);
         builder.Property(x => x.PhoneNormalized).HasMaxLength(30);
