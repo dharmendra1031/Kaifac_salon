@@ -46,9 +46,15 @@ export function ServicesPage() {
   const permissions = session?.user.permissions ?? [];
   const canView = permissions.includes('services.view');
   const canManage = permissions.includes('services.manage');
+  const isBusy = isLoading || isMutating;
+
   const activeCategories = useMemo(
     () => categories.filter((category) => category.isActive),
     [categories],
+  );
+  const visibleCategories = useMemo(
+    () => filters.includeInactive ? categories : activeCategories,
+    [activeCategories, categories, filters.includeInactive],
   );
   const categoriesById = useMemo(
     () => new Map(categories.map((category) => [category.id, category])),
@@ -64,8 +70,24 @@ export function ServicesPage() {
   }, [searchInput]);
 
   useEffect(() => {
+    if (
+      filters.includeInactive ||
+      !filters.categoryId ||
+      categories.length === 0
+    ) {
+      return;
+    }
+
+    const selectedCategory = categoriesById.get(filters.categoryId);
+    if (selectedCategory && !selectedCategory.isActive) {
+      setFilters((current) => ({ ...current, categoryId: '' }));
+    }
+  }, [categories.length, categoriesById, filters.categoryId, filters.includeInactive]);
+
+  useEffect(() => {
     if (!token || !canView) {
       setIsLoading(false);
+      setCategories([]);
       setCatalog(null);
       return;
     }
@@ -123,7 +145,26 @@ export function ServicesPage() {
     setRefreshKey((current) => current + 1);
   }
 
+  function handleIncludeInactiveChange(includeInactive: boolean) {
+    setFilters((current) => {
+      const selectedCategory = current.categoryId
+        ? categoriesById.get(current.categoryId)
+        : undefined;
+
+      return {
+        ...current,
+        includeInactive,
+        categoryId:
+          !includeInactive && selectedCategory && !selectedCategory.isActive
+            ? ''
+            : current.categoryId,
+      };
+    });
+  }
+
   function openServiceEditor(service: SalonService) {
+    if (isBusy) return;
+
     const category = categoriesById.get(service.categoryId);
     if (!category?.isActive) {
       setError(
@@ -141,7 +182,7 @@ export function ServicesPage() {
   }
 
   async function handleCategoryStatus(category: ServiceCategory) {
-    if (!token || isMutating) return;
+    if (!token || isBusy) return;
     const action = category.isActive ? 'deactivate' : 'activate';
     if (!window.confirm(`Are you sure you want to ${action} ${category.nameEnglish}?`)) {
       return;
@@ -164,7 +205,7 @@ export function ServicesPage() {
   }
 
   async function handleServiceStatus(service: SalonService) {
-    if (!token || isMutating) return;
+    if (!token || isBusy) return;
     const category = categoriesById.get(service.categoryId);
     if (!service.isActive && !category?.isActive) {
       setError(
@@ -216,11 +257,15 @@ export function ServicesPage() {
         </div>
         {canManage && (
           <div className="services-hero__actions">
-            <Button onClick={() => setCategoryEditor(null)} variant="secondary">
+            <Button
+              disabled={isBusy}
+              onClick={() => setCategoryEditor(null)}
+              variant="secondary"
+            >
               + Add category
             </Button>
             <Button
-              disabled={isLoading || !catalog || activeCategories.length === 0}
+              disabled={isBusy || !catalog || activeCategories.length === 0}
               onClick={() => setServiceEditor(null)}
             >
               + Add service
@@ -235,6 +280,7 @@ export function ServicesPage() {
         <div className="service-search">
           <TextInput
             aria-label="Search services"
+            disabled={isMutating}
             maxLength={maximumSearchLength}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search code, English or Arabic name"
@@ -244,6 +290,7 @@ export function ServicesPage() {
         <span className="select-shell service-filter-select">
           <select
             aria-label="Filter by category"
+            disabled={isMutating}
             onChange={(event) =>
               setFilters((current) => ({
                 ...current,
@@ -253,7 +300,7 @@ export function ServicesPage() {
             value={filters.categoryId}
           >
             <option value="">All categories</option>
-            {categories.map((category) => (
+            {visibleCategories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.nameEnglish}{category.isActive ? '' : ' (Inactive)'}
               </option>
@@ -263,12 +310,8 @@ export function ServicesPage() {
         <label className="inactive-filter">
           <input
             checked={filters.includeInactive}
-            onChange={(event) =>
-              setFilters((current) => ({
-                ...current,
-                includeInactive: event.target.checked,
-              }))
-            }
+            disabled={isMutating}
+            onChange={(event) => handleIncludeInactiveChange(event.target.checked)}
             type="checkbox"
           />
           <span>Show inactive</span>
@@ -285,18 +328,22 @@ export function ServicesPage() {
               <span className="eyebrow">Categories</span>
               <h2>Service groups</h2>
             </div>
-            <span>{categories.length}</span>
+            <span>{visibleCategories.length}</span>
           </header>
 
           <div className="category-list">
-            {categories.length === 0 && !isLoading ? (
+            {visibleCategories.length === 0 && !isLoading ? (
               <div className="empty-state empty-state--small">
                 <Icon name="services" size={26} />
-                <strong>No categories yet</strong>
-                <p>Create the first category before adding services.</p>
+                <strong>No categories found</strong>
+                <p>
+                  {filters.includeInactive
+                    ? 'Create the first category before adding services.'
+                    : 'No active categories are available. Enable Show inactive to review disabled records.'}
+                </p>
               </div>
             ) : (
-              categories.map((category) => (
+              visibleCategories.map((category) => (
                 <article
                   className={`category-item ${category.isActive ? '' : 'is-inactive'}`}
                   key={category.id}
@@ -311,11 +358,15 @@ export function ServicesPage() {
                   </span>
                   {canManage && (
                     <div className="row-actions">
-                      <button onClick={() => setCategoryEditor(category)} type="button">
+                      <button
+                        disabled={isBusy}
+                        onClick={() => setCategoryEditor(category)}
+                        type="button"
+                      >
                         Edit
                       </button>
                       <button
-                        disabled={isMutating}
+                        disabled={isBusy}
                         onClick={() => void handleCategoryStatus(category)}
                         type="button"
                       >
@@ -384,11 +435,15 @@ export function ServicesPage() {
                   <div className="row-actions" role="cell">
                     {canManage ? (
                       <>
-                        <button onClick={() => openServiceEditor(service)} type="button">
+                        <button
+                          disabled={isBusy}
+                          onClick={() => openServiceEditor(service)}
+                          type="button"
+                        >
                           Edit
                         </button>
                         <button
-                          disabled={isMutating}
+                          disabled={isBusy}
                           onClick={() => void handleServiceStatus(service)}
                           type="button"
                         >
