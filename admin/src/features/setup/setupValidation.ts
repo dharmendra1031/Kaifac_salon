@@ -8,11 +8,13 @@ export function validateSetupStep(
   const errors: ValidationErrors = {};
 
   if (step === 0) {
-    if (!form.salonCode.trim()) errors.SalonCode = 'Salon code is required.';
-    if (!form.salonName.trim()) errors.SalonName = 'Salon name is required.';
-    if (!isValidBusinessCode(form.salonCode)) {
+    if (!form.salonCode.trim()) {
+      errors.SalonCode = 'Salon code is required.';
+    } else if (!isValidBusinessCode(form.salonCode)) {
       errors.SalonCode = 'Use letters, numbers, hyphens or underscores only.';
     }
+
+    if (!form.salonName.trim()) errors.SalonName = 'Salon name is required.';
     if (form.businessEmail && !isValidEmail(form.businessEmail)) {
       errors.BusinessEmail = 'Enter a valid business email.';
     }
@@ -22,11 +24,13 @@ export function validateSetupStep(
   }
 
   if (step === 1) {
-    if (!form.branchCode.trim()) errors.BranchCode = 'Branch code is required.';
-    if (!form.branchName.trim()) errors.BranchName = 'Branch name is required.';
-    if (!isValidBusinessCode(form.branchCode)) {
+    if (!form.branchCode.trim()) {
+      errors.BranchCode = 'Branch code is required.';
+    } else if (!isValidBusinessCode(form.branchCode)) {
       errors.BranchCode = 'Use letters, numbers, hyphens or underscores only.';
     }
+
+    if (!form.branchName.trim()) errors.BranchName = 'Branch name is required.';
     if (form.branchEmail && !isValidEmail(form.branchEmail)) {
       errors.BranchEmail = 'Enter a valid branch email.';
     }
@@ -40,7 +44,9 @@ export function validateSetupStep(
     if (form.ownerEmail && !isValidEmail(form.ownerEmail)) {
       errors.OwnerEmail = 'Enter a valid owner email.';
     }
-    if (!isStrongPassword(form.password)) {
+    if (!form.password) {
+      errors.Password = 'Owner password is required.';
+    } else if (!isStrongPassword(form.password)) {
       errors.Password = 'Use 10+ characters with uppercase, lowercase, number and special character.';
     }
     if (!form.setupKey.trim()) errors.SetupKey = 'Deployment setup key is required.';
