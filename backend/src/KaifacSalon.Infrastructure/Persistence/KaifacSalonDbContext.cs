@@ -15,7 +15,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<BranchSettings> BranchSettings => Set<BranchSettings>();
     public DbSet<SalonLanguage> SalonLanguages => Set<SalonLanguage>();
 
-    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();
