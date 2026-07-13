@@ -51,7 +51,7 @@ public sealed class JwtSessionValidator(KaifacSalonDbContext dbContext)
             return false;
         }
 
-        var roleGrants = await _dbContext.UserRoleAssignments
+        var roleIds = await _dbContext.UserRoleAssignments
             .AsNoTracking()
             .Where(assignment =>
                 assignment.UserId == userId &&
@@ -61,20 +61,15 @@ public sealed class JwtSessionValidator(KaifacSalonDbContext dbContext)
                 assignment.Role.DeletedAtUtc == null &&
                 ((assignment.ScopeType == "SALON" && assignment.ScopeId == salonId) ||
                  (assignment.ScopeType == "BRANCH" && assignment.ScopeId == branchId)))
-            .Select(assignment => new
-            {
-                assignment.RoleId,
-                assignment.Role.Code
-            })
+            .Select(assignment => assignment.RoleId)
             .Distinct()
-            .ToListAsync(cancellationToken);
+            .ToArrayAsync(cancellationToken);
 
-        if (roleGrants.Count == 0)
+        if (roleIds.Length == 0)
         {
             return false;
         }
 
-        var roleIds = roleGrants.Select(role => role.RoleId).ToArray();
         var currentPermissions = await _dbContext.RolePermissions
             .AsNoTracking()
             .Where(assignment =>
@@ -90,20 +85,7 @@ public sealed class JwtSessionValidator(KaifacSalonDbContext dbContext)
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .ToHashSet(StringComparer.Ordinal);
 
-        if (!tokenPermissions.SetEquals(currentPermissions))
-        {
-            return false;
-        }
-
-        var tokenRoles = principal.FindAll("role")
-            .Select(claim => claim.Value)
-            .Where(value => !string.IsNullOrWhiteSpace(value))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var currentRoles = roleGrants
-            .Select(role => role.Code)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        return tokenRoles.SetEquals(currentRoles);
+        return tokenPermissions.SetEquals(currentPermissions);
     }
 
     private static bool TryGetGuidClaim(
