@@ -14,19 +14,16 @@ public sealed class KaifacSalonDbContextFactory : IDesignTimeDbContextFactory<Ka
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new InvalidOperationException(
-                "MySQL connection is not configured. Copy .env.example to .env and set ConnectionStrings__DefaultConnection.");
-        }
-
-        if (!connectionString.Contains("GuidFormat=", StringComparison.OrdinalIgnoreCase))
-        {
-            connectionString = connectionString.TrimEnd(';') + ";GuidFormat=Binary16;";
+                "SQL Server connection is not configured. Copy .env.example to .env and set ConnectionStrings__DefaultConnection.");
         }
 
         var optionsBuilder = new DbContextOptionsBuilder<KaifacSalonDbContext>();
-        optionsBuilder.UseMySql(
+        optionsBuilder.UseSqlServer(
             connectionString,
-            new MySqlServerVersion(new Version(8, 4, 0)),
-            options => options.EnableRetryOnFailure());
+            options => options.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(10),
+                errorNumbersToAdd: null));
 
         return new KaifacSalonDbContext(optionsBuilder.Options);
     }
