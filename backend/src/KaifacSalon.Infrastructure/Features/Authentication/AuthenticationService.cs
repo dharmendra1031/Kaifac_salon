@@ -92,6 +92,7 @@ public sealed class AuthenticationService(
         CancellationToken cancellationToken = default)
     {
         var user = await _dbContext.AppUsers
+            .AsNoTracking()
             .Include(item => item.Salon)
             .SingleOrDefaultAsync(item => item.Id == userId, cancellationToken)
             ?? throw new AuthenticationAccountUnavailableException(
@@ -109,7 +110,7 @@ public sealed class AuthenticationService(
         var normalizedLogin = login.Trim();
         IQueryable<AppUser> query = _dbContext.AppUsers.Include(item => item.Salon);
 
-        if (normalizedLogin.Contains('@', StringComparison.Ordinal))
+        if (normalizedLogin.Contains('@'))
         {
             var normalizedEmail = normalizedLogin.ToLowerInvariant();
             query = query.Where(item => item.EmailNormalized == normalizedEmail);
@@ -161,6 +162,11 @@ public sealed class AuthenticationService(
             rules[0].PhoneCountryCode.Where(char.IsDigit).ToArray());
         var maximumLocalLength = rules[0].PhoneMaxLength ?? 30;
 
+        if (countryPrefix.Length == 0)
+        {
+            return digits;
+        }
+
         var internationalPrefix = $"00{countryPrefix}";
         if (digits.Length > maximumLocalLength &&
             digits.StartsWith(internationalPrefix, StringComparison.Ordinal))
@@ -195,10 +201,7 @@ public sealed class AuthenticationService(
         {
             branch = await branchQuery
                 .Where(item => item.BranchId == preferredBranchId)
-                .Select(item => new BranchGrant(
-                    item.BranchId,
-                    item.Branch.Code,
-                    item.IsDefault))
+                .Select(item => new BranchGrant(item.BranchId))
                 .SingleOrDefaultAsync(cancellationToken);
         }
         else
@@ -206,10 +209,7 @@ public sealed class AuthenticationService(
             branch = await branchQuery
                 .OrderByDescending(item => item.IsDefault)
                 .ThenBy(item => item.Branch.Code)
-                .Select(item => new BranchGrant(
-                    item.BranchId,
-                    item.Branch.Code,
-                    item.IsDefault))
+                .Select(item => new BranchGrant(item.BranchId))
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
@@ -219,7 +219,7 @@ public sealed class AuthenticationService(
                 "The user does not have access to an active branch.");
         }
 
-        var roleGrants = await _dbContext.UserRoleAssignments
+        var roleRows = await _dbContext.UserRoleAssignments
             .AsNoTracking()
             .Where(item =>
                 item.UserId == user.Id &&
@@ -230,11 +230,14 @@ public sealed class AuthenticationService(
                 ((item.ScopeType == "SALON" && item.ScopeId == user.SalonId) ||
                  (item.ScopeType == "BRANCH" && item.ScopeId == branch.BranchId)))
             .Select(item => new RoleGrant(item.RoleId, item.Role.Code))
-            .Distinct()
-            .OrderBy(item => item.Code)
             .ToListAsync(cancellationToken);
 
-        if (roleGrants.Count == 0)
+        var roleGrants = roleRows
+            .DistinctBy(item => item.RoleId)
+            .OrderBy(item => item.Code, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (roleGrants.Length == 0)
         {
             throw new AuthenticationAccountUnavailableException(
                 "The user does not have an active role assignment.");
@@ -283,10 +286,7 @@ public sealed class AuthenticationService(
         string PhoneCountryCode,
         int? PhoneMaxLength);
 
-    private sealed record BranchGrant(
-        Guid BranchId,
-        string BranchCode,
-        bool IsDefault);
+    private sealed record BranchGrant(Guid BranchId);
 
     private sealed record RoleGrant(
         Guid RoleId,
