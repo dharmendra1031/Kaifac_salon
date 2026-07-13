@@ -14,6 +14,13 @@
 10. Editing or activating a service under an inactive category could appear to do nothing or fail only after the request.
 11. Authenticated HTTP 401 responses did not centrally clear the rejected browser session.
 12. Category/service dialogs could close while a save request was running, allowing a successful background write without refreshing the visible list.
+13. The inactive-category toggle did not actually hide inactive categories, and a hidden inactive category could remain selected as a filter.
+14. Edit and status controls could still act on stale rows while a refresh was starting.
+15. An older service-catalog request could finish after a newer search and overwrite the latest results.
+16. Re-running the foundation seed added new permission definitions but did not grant them to existing `OWNER` roles.
+17. A structurally valid JWT could continue working after the user, salon, branch, role assignment or permission set was revoked.
+18. Live role validation did not explicitly verify that the role entity belonged to the token salon.
+19. The catalog reload helper was unstable inside a React effect and could fail strict hook-dependency linting.
 
 ## Protections now in place
 
@@ -26,9 +33,16 @@
 - optional query flags default safely
 - 100-character search limit in UI and backend
 - failed loads clear stale service state
+- inactive categories are shown only when requested, and hidden inactive filters are cleared
+- all mutation controls are blocked while catalog data is stale or reloading
+- request-generation guards prevent older responses from replacing newer search results
 - inactive-category actions show an immediate controlled error
 - rejected authenticated sessions sign out automatically
 - save dialogs disable close, cancel, backdrop dismissal and Escape until the request completes
+- foundation seeding synchronizes missing permissions to existing active `OWNER` roles
+- every authenticated request validates live user, salon, branch, role and permission state
+- live role grants must belong to the authenticated salon
+- catalog reload callbacks are stable and hook-dependency safe
 
 ## Required local gate
 
