@@ -12,10 +12,10 @@ internal sealed class SettingDefinitionConfiguration : IEntityTypeConfiguration<
         builder.HasIndex(x => x.Key).IsUnique();
         builder.Property(x => x.Key).HasMaxLength(160).IsRequired();
         builder.Property(x => x.DataType).HasMaxLength(30).IsRequired();
-        builder.Property(x => x.DefaultValueJson).HasColumnType("json");
+        builder.Property(x => x.DefaultValueJson).HasColumnType("nvarchar(max)");
         builder.Property(x => x.MinimumValue).HasMaxLength(100);
         builder.Property(x => x.MaximumValue).HasMaxLength(100);
-        builder.Property(x => x.AllowedValuesJson).HasColumnType("json");
+        builder.Property(x => x.AllowedValuesJson).HasColumnType("nvarchar(max)");
         builder.Property(x => x.RequiredPermissionCode).HasMaxLength(160);
     }
 }
@@ -26,7 +26,7 @@ internal sealed class SalonSettingValueConfiguration : IEntityTypeConfiguration<
     {
         builder.ConfigureAuditableEntity();
         builder.HasIndex(x => new { x.SalonId, x.SettingDefinitionId }).IsUnique();
-        builder.Property(x => x.ValueJson).HasColumnType("json").IsRequired();
+        builder.Property(x => x.ValueJson).HasColumnType("nvarchar(max)").IsRequired();
         builder.HasOne(x => x.Salon)
             .WithMany()
             .HasForeignKey(x => x.SalonId)
@@ -44,7 +44,7 @@ internal sealed class BranchSettingValueConfiguration : IEntityTypeConfiguration
     {
         builder.ConfigureAuditableEntity();
         builder.HasIndex(x => new { x.BranchId, x.SettingDefinitionId }).IsUnique();
-        builder.Property(x => x.ValueJson).HasColumnType("json").IsRequired();
+        builder.Property(x => x.ValueJson).HasColumnType("nvarchar(max)").IsRequired();
         builder.HasOne(x => x.Branch)
             .WithMany()
             .HasForeignKey(x => x.BranchId)
@@ -147,7 +147,7 @@ internal sealed class PaymentMethodCatalogConfiguration : IEntityTypeConfigurati
         builder.HasIndex(x => x.Code).IsUnique();
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(100).IsRequired();
-        builder.Property(x => x.SupportedCountryCodesJson).HasColumnType("json");
+        builder.Property(x => x.SupportedCountryCodesJson).HasColumnType("nvarchar(max)");
     }
 }
 
@@ -248,7 +248,7 @@ internal sealed class NotificationTemplateConfiguration : IEntityTypeConfigurati
         builder.Property(x => x.Code).HasMaxLength(100).IsRequired();
         builder.Property(x => x.Channel).HasMaxLength(30).IsRequired();
         builder.Property(x => x.Subject).HasMaxLength(250);
-        builder.Property(x => x.Body).HasColumnType("text").IsRequired();
+        builder.Property(x => x.Body).HasColumnType("nvarchar(max)").IsRequired();
         builder.HasOne(x => x.Salon)
             .WithMany()
             .HasForeignKey(x => x.SalonId)
