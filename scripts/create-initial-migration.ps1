@@ -9,6 +9,19 @@ $apiProject = "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
 $infrastructureProject = "backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj"
 $migrationsDirectory = Join-Path $repoRoot "backend/src/KaifacSalon.Infrastructure/Persistence/Migrations"
 
+function Invoke-DotNet {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string[]]$Arguments
+    )
+
+    & dotnet @Arguments
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -ne 0) {
+        throw "dotnet $($Arguments -join ' ') failed with exit code $exitCode."
+    }
+}
+
 Push-Location $repoRoot
 try {
     if (-not (Test-Path ".env")) {
@@ -36,25 +49,29 @@ try {
     }
 
     Write-Host "Restoring local .NET tools..."
-    dotnet tool restore
+    Invoke-DotNet -Arguments @("tool", "restore")
 
     Write-Host "Restoring backend packages..."
-    dotnet restore $apiProject
+    Invoke-DotNet -Arguments @("restore", $apiProject)
 
     Write-Host "Building backend..."
-    dotnet build $apiProject --configuration Release --no-restore
+    Invoke-DotNet -Arguments @("build", $apiProject, "--configuration", "Release", "--no-restore")
 
     Write-Host "Generating SQL Server EF Core migration '$MigrationName'..."
-    dotnet ef migrations add $MigrationName `
-        --project $infrastructureProject `
-        --startup-project $apiProject `
-        --output-dir Persistence/Migrations
+    Invoke-DotNet -Arguments @(
+        "ef", "migrations", "add", $MigrationName,
+        "--project", $infrastructureProject,
+        "--startup-project", $apiProject,
+        "--output-dir", "Persistence/Migrations"
+    )
 
     if ($ApplyDatabase) {
         Write-Host "Applying migration to the configured SQL Server database..."
-        dotnet ef database update `
-            --project $infrastructureProject `
-            --startup-project $apiProject
+        Invoke-DotNet -Arguments @(
+            "ef", "database", "update",
+            "--project", $infrastructureProject,
+            "--startup-project", $apiProject
+        )
     }
 
     Write-Host "Migration completed successfully. Review the generated migration before committing it."
