@@ -36,13 +36,11 @@ public static class OwnerPermissionSynchronizer
             return 0;
         }
 
-        var ownerRoleIdSet = ownerRoleIds.ToHashSet();
-        var permissionIdSet = permissionIds.ToHashSet();
         var existingAssignments = await dbContext.RolePermissions
             .AsNoTracking()
             .Where(assignment =>
-                ownerRoleIdSet.Contains(assignment.RoleId) &&
-                permissionIdSet.Contains(assignment.PermissionId))
+                ownerRoleIds.Contains(assignment.RoleId) &&
+                permissionIds.Contains(assignment.PermissionId))
             .Select(assignment => new
             {
                 assignment.RoleId,
