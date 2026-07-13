@@ -50,10 +50,18 @@ export function DashboardPage() {
         type="button"
       />
 
-      <aside className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`}>
+      <aside
+        className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`}
+        id="dashboard-navigation"
+      >
         <div className="sidebar__header">
-          <BrandMark />
-          <button className="icon-button icon-button--dark sidebar__close" type="button" onClick={() => setIsSidebarOpen(false)} aria-label="Close menu">
+          <BrandMark compact />
+          <button
+            aria-label="Close menu"
+            className="icon-button icon-button--dark sidebar__close"
+            onClick={() => setIsSidebarOpen(false)}
+            type="button"
+          >
             <Icon name="close" size={20} />
           </button>
         </div>
@@ -92,19 +100,16 @@ export function DashboardPage() {
       </aside>
 
       <main className="dashboard-main">
-        <header className="topbar">
-          <button className="icon-button mobile-menu" type="button" onClick={() => setIsSidebarOpen(true)} aria-label="Open menu">
-            <Icon name="menu" size={21} />
-          </button>
-          <div className="topbar__title">
-            <small>Owner workspace</small>
-            <strong>Overview</strong>
-          </div>
-          <div className="topbar__actions">
-            <span className="connection-pill"><span className="status-dot" /> API connected</span>
-            <span className="topbar-avatar">{initials(user.fullName)}</span>
-          </div>
-        </header>
+        <button
+          aria-controls="dashboard-navigation"
+          aria-expanded={isSidebarOpen}
+          aria-label="Open navigation"
+          className="icon-button dashboard-mobile-menu"
+          onClick={() => setIsSidebarOpen(true)}
+          type="button"
+        >
+          <Icon name="menu" size={22} />
+        </button>
 
         <div className="dashboard-content">
           <section className="welcome-panel">
