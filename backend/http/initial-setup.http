@@ -1,0 +1,53 @@
+@baseUrl = https://localhost:7001
+@setupKey = replace-locally-do-not-commit-real-secret
+
+### Check whether the one-time salon setup is complete
+GET {{baseUrl}}/api/setup/status
+Accept: application/json
+
+### Initialize the single salon once
+POST {{baseUrl}}/api/setup/initialize
+Content-Type: application/json
+Accept: application/json
+X-Setup-Key: {{setupKey}}
+
+{
+  "countryCode": "KW",
+  "salonCode": "KAIFAC",
+  "salonName": "Kaifac Salon",
+  "businessPhone": "55555555",
+  "businessEmail": "salon@example.com",
+  "branchCode": "MAIN",
+  "branchName": "Main Branch",
+  "branchPhone": "55555555",
+  "branchEmail": "salon@example.com",
+  "addressLine1": "Primary salon address",
+  "addressLine2": null,
+  "locality": "Kuwait City",
+  "administrativeArea": "Al Asimah",
+  "postalCode": null,
+  "ownerName": "Salon Owner",
+  "ownerEmail": "owner@example.com",
+  "ownerPhone": "55555555",
+  "password": "Strong@Password1",
+  "enabledLanguageCodes": ["ar", "en"]
+}
+
+### Confirm the second setup attempt is blocked with 409 Conflict
+POST {{baseUrl}}/api/setup/initialize
+Content-Type: application/json
+Accept: application/json
+X-Setup-Key: {{setupKey}}
+
+{
+  "countryCode": "KW",
+  "salonCode": "SECOND",
+  "salonName": "Second Salon Must Be Blocked",
+  "branchCode": "MAIN",
+  "branchName": "Main Branch",
+  "ownerName": "Second Owner",
+  "ownerEmail": "second@example.com",
+  "ownerPhone": "55555556",
+  "password": "Strong@Password2",
+  "enabledLanguageCodes": ["ar", "en"]
+}
