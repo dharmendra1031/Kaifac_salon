@@ -3,7 +3,7 @@ using KaifacSalon.Application.Abstractions;
 
 namespace KaifacSalon.Api.Authentication;
 
-internal sealed class HttpCurrentUserContext(IHttpContextAccessor httpContextAccessor)
+public sealed class HttpCurrentUserContext(IHttpContextAccessor httpContextAccessor)
     : ICurrentUserContext
 {
     private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
