@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- .NET 8 SDK
+- .NET SDK 8 or newer
 - Microsoft SQL Server Database Engine (Developer, Express, or LocalDB)
 - SQL Server Management Studio is recommended for viewing and managing the database
 
@@ -78,6 +78,38 @@ Databases
     └── Tables
 ```
 
+## Seed Foundation Catalogs
+
+After the database migration is applied, run:
+
+```powershell
+.\scripts\seed-foundation-data.ps1
+```
+
+The seed command is idempotent and safe to run again. It adds or corrects only shared foundation catalogs:
+
+- India and Kuwait country profiles
+- English, Arabic, and Hindi languages
+- module catalog and module dependencies
+- India and Kuwait payment-method catalog
+- global permission catalog
+- branch-overridable setting definitions
+
+It intentionally does not create a fake salon, branch, user, role, tax percentage, or business transaction. Salon-specific roles, module entitlement, payment enablement, languages, tax schemes, and tax rates are created during salon onboarding.
+
+Verify the shared catalogs in SSMS:
+
+```sql
+USE KaifacSalon;
+
+SELECT * FROM country_profiles ORDER BY country_code;
+SELECT * FROM languages ORDER BY code;
+SELECT * FROM payment_method_catalog ORDER BY code;
+SELECT COUNT(*) AS module_count FROM module_catalog;
+SELECT COUNT(*) AS permission_count FROM permissions;
+SELECT COUNT(*) AS setting_definition_count FROM setting_definitions;
+```
+
 ## Run the API
 
 ```powershell
@@ -96,8 +128,8 @@ A successful database connection reports `sqlserver-connected`.
 
 - `KaifacSalon.Domain`: business entities and rules
 - `KaifacSalon.Application`: use-case contracts
-- `KaifacSalon.Infrastructure`: SQL Server, EF mappings, migrations, and external integrations
-- `KaifacSalon.Api`: HTTP, authentication, and request context
+- `KaifacSalon.Infrastructure`: SQL Server, EF mappings, migrations, seeding, and external integrations
+- `KaifacSalon.Api`: HTTP, authentication, command entry points, and request context
 
 The database is multi-country and multi-branch from the foundation. Country defaults, salon settings, and branch overrides are separate. Module entitlement, module enablement, and user permission are also separate checks.
 
