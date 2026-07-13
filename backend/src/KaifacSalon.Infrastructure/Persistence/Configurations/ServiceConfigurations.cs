@@ -10,7 +10,9 @@ internal sealed class ServiceCategoryConfiguration
     public void Configure(EntityTypeBuilder<ServiceCategory> builder)
     {
         builder.ConfigureMasterEntity();
-        builder.HasIndex(item => new { item.SalonId, item.Code }).IsUnique();
+        builder.HasIndex(item => new { item.SalonId, item.Code })
+            .IsUnique()
+            .HasFilter("[deleted_at_utc] IS NULL");
         builder.HasIndex(item => new { item.SalonId, item.DisplayOrder, item.NameEnglish });
         builder.Property(item => item.Code).HasMaxLength(50).IsRequired();
         builder.Property(item => item.NameEnglish).HasMaxLength(160).IsRequired();
@@ -32,7 +34,9 @@ internal sealed class SalonServiceConfiguration
     public void Configure(EntityTypeBuilder<SalonService> builder)
     {
         builder.ConfigureMasterEntity();
-        builder.HasIndex(item => new { item.SalonId, item.Code }).IsUnique();
+        builder.HasIndex(item => new { item.SalonId, item.Code })
+            .IsUnique()
+            .HasFilter("[deleted_at_utc] IS NULL");
         builder.HasIndex(item => new
         {
             item.SalonId,
@@ -52,7 +56,8 @@ internal sealed class SalonServiceConfiguration
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(item => item.Category)
             .WithMany(item => item.Services)
-            .HasForeignKey(item => item.ServiceCategoryId)
+            .HasForeignKey(item => new { item.ServiceCategoryId, item.SalonId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId })
             .OnDelete(DeleteBehavior.Restrict);
         builder.ToTable(table =>
         {
