@@ -22,7 +22,7 @@ public static class InitialSetupEndpoints
 
         group.MapPost("/initialize", InitializeAsync)
             .WithName("InitializeSalon")
-            .Accepts<InitializeSalonCommand>("application/json")
+            .Accepts<InitializeSalonRequest>("application/json")
             .Produces<InitializeSalonResult>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -42,7 +42,7 @@ public static class InitialSetupEndpoints
 
     private static async Task<IResult> InitializeAsync(
         HttpRequest httpRequest,
-        InitializeSalonCommand command,
+        InitializeSalonRequest request,
         IInitialSetupService initialSetupService,
         IOptions<InitialSetupOptions> setupOptions,
         CancellationToken cancellationToken)
@@ -57,7 +57,10 @@ public static class InitialSetupEndpoints
 
         try
         {
-            var result = await initialSetupService.InitializeAsync(command, cancellationToken);
+            var result = await initialSetupService.InitializeAsync(
+                request.ToCommand(),
+                cancellationToken);
+
             return Results.Created("/api/setup/status", result);
         }
         catch (InitialSetupValidationException exception)
