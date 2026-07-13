@@ -12,7 +12,7 @@ $migrationsDirectory = Join-Path $repoRoot "backend/src/KaifacSalon.Infrastructu
 Push-Location $repoRoot
 try {
     if (-not (Test-Path ".env")) {
-        throw "Missing .env file. Copy .env.example to .env and replace all placeholder secrets before running this script."
+        throw "Missing .env file. Copy .env.example to .env and configure the SQL Server connection and JWT secret before running this script."
     }
 
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
@@ -40,14 +40,14 @@ try {
     Write-Host "Building backend..."
     dotnet build $apiProject --configuration Release --no-restore
 
-    Write-Host "Generating EF Core migration '$MigrationName'..."
+    Write-Host "Generating SQL Server EF Core migration '$MigrationName'..."
     dotnet ef migrations add $MigrationName `
         --project $infrastructureProject `
         --startup-project $apiProject `
         --output-dir Persistence/Migrations
 
     if ($ApplyDatabase) {
-        Write-Host "Applying migration to the configured MySQL database..."
+        Write-Host "Applying migration to the configured SQL Server database..."
         dotnet ef database update `
             --project $infrastructureProject `
             --startup-project $apiProject
