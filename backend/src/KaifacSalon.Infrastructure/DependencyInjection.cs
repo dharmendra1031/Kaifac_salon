@@ -1,5 +1,9 @@
+using KaifacSalon.Application.Common.Security;
+using KaifacSalon.Application.Features.InitialSetup;
+using KaifacSalon.Infrastructure.Features.InitialSetup;
 using KaifacSalon.Infrastructure.Persistence;
 using KaifacSalon.Infrastructure.Persistence.Seeding;
+using KaifacSalon.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +32,8 @@ public static class DependencyInjection
                     errorNumbersToAdd: null)));
 
         services.AddScoped<FoundationDataSeeder>();
+        services.AddScoped<IInitialSetupService, InitialSetupService>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         return services;
     }
