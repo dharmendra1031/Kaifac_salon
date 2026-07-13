@@ -1,4 +1,5 @@
 using KaifacSalon.Infrastructure.Persistence;
+using KaifacSalon.Infrastructure.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,8 @@ public static class DependencyInjection
                     maxRetryCount: 5,
                     maxRetryDelay: TimeSpan.FromSeconds(10),
                     errorNumbersToAdd: null)));
+
+        services.AddScoped<FoundationDataSeeder>();
 
         return services;
     }
