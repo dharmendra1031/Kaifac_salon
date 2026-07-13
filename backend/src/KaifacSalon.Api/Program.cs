@@ -4,6 +4,7 @@ using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Infrastructure;
 using KaifacSalon.Infrastructure.Configuration;
 using KaifacSalon.Infrastructure.Persistence;
+using KaifacSalon.Infrastructure.Persistence.Seeding;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -50,6 +51,24 @@ builder.Services
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+if (args.Any(argument =>
+        string.Equals(argument, "--seed-foundation", StringComparison.OrdinalIgnoreCase)))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<KaifacSalonDbContext>();
+    await dbContext.Database.MigrateAsync();
+
+    var seeder = scope.ServiceProvider.GetRequiredService<FoundationDataSeeder>();
+    var result = await seeder.SeedAsync();
+
+    Console.WriteLine(
+        $"Foundation seed completed. Added: {result.Added}; updated: {result.Updated}; " +
+        $"countries: {result.Countries}; languages: {result.Languages}; modules: {result.Modules}; " +
+        $"dependencies: {result.ModuleDependencies}; payment methods: {result.PaymentMethods}; " +
+        $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}.");
+    return;
+}
 
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
