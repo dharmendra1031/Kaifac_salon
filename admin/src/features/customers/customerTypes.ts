@@ -10,18 +10,25 @@ export interface CustomerOptions {
   phoneCountryCode: string;
   phoneMinLength: number | null;
   phoneMaxLength: number | null;
+  todayLocalDate: string;
   languages: CustomerLanguageOption[];
 }
 
-export interface Customer {
+export interface CustomerSummary {
   id: string;
   code: string;
   fullName: string;
   mobile: string;
-  whatsApp: string | null;
   email: string | null;
-  gender: string | null;
   dateOfBirth: string | null;
+  lastVisitAtUtc: string | null;
+  isActive: boolean;
+  versionNumber: number;
+}
+
+export interface Customer extends CustomerSummary {
+  whatsApp: string | null;
+  gender: string | null;
   preferredLanguageCode: string | null;
   addressLine1: string | null;
   addressLine2: string | null;
@@ -29,9 +36,6 @@ export interface Customer {
   administrativeArea: string | null;
   postalCode: string | null;
   notes: string | null;
-  lastVisitAtUtc: string | null;
-  isActive: boolean;
-  versionNumber: number;
 }
 
 export interface CustomerListResponse {
@@ -39,7 +43,7 @@ export interface CustomerListResponse {
   pageSize: number;
   totalCount: number;
   totalPages: number;
-  items: Customer[];
+  items: CustomerSummary[];
 }
 
 export interface CustomerFilters {
