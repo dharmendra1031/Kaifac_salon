@@ -2,10 +2,13 @@ using System.Security.Claims;
 using System.Text;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Infrastructure;
+using KaifacSalon.Infrastructure.Configuration;
 using KaifacSalon.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+
+EnvironmentFileLoader.LoadFromCurrentDirectory();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,7 +27,7 @@ if (string.IsNullOrWhiteSpace(jwtIssuer) ||
     jwtKey.Length < 32)
 {
     throw new InvalidOperationException(
-        "JWT configuration is missing. Configure Jwt:Issuer, Jwt:Audience and a Jwt:Key of at least 32 characters.");
+        "JWT configuration is missing. Copy .env.example to .env and configure Jwt__Issuer, Jwt__Audience and a Jwt__Key of at least 32 characters.");
 }
 
 builder.Services
