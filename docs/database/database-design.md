@@ -138,6 +138,8 @@ Typed critical settings:
 - tax enabled
 - prices include tax
 
+Database checks enforce valid decimal digits, week start, fiscal month, and fiscal day ranges.
+
 #### `branches`
 
 - salon
@@ -160,6 +162,8 @@ Nullable overrides for:
 - invoice rounding
 - tax enablement
 - tax-inclusive pricing
+
+Database checks reject invalid branch decimal-digit overrides.
 
 #### `salon_languages`
 
@@ -185,7 +189,7 @@ Unique: `(salon_id, language_id)`
 - user type
 - last login
 
-Filtered unique indexes allow multiple null values while blocking duplicate non-null email, phone, employee, or customer links within a salon.
+SQL Server filtered unique indexes allow multiple null values while blocking duplicate non-null email, phone, employee, or customer links within a salon.
 
 #### `user_branch_access`
 
@@ -672,7 +676,7 @@ Read models or summary tables may be added later only when performance measureme
 
 1. Restore and build with .NET 8.
 2. Generate the `InitialFoundation` migration using the SQL Server provider.
-3. Review every created table, foreign key, delete behavior, index, filtered unique index, precision, and nullable column.
+3. Review every created table, foreign key, delete behavior, index, filtered unique index, check constraint, precision, and nullable column.
 4. Apply the migration to a local SQL Server instance.
 5. Verify the database in SSMS.
 6. Test English, Arabic, and Hindi Unicode storage.
