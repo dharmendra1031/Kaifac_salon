@@ -22,6 +22,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
+builder.Services.AddScoped<JwtSessionValidator>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.Configure<InitialSetupOptions>(
     builder.Configuration.GetSection(InitialSetupOptions.SectionName));
@@ -110,6 +111,28 @@ builder.Services
             NameClaimType = "name",
             RoleClaimType = "role",
             ClockSkew = TimeSpan.FromMinutes(1)
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                if (context.Principal is null)
+                {
+                    context.Fail("The authenticated principal is unavailable.");
+                    return;
+                }
+
+                var sessionValidator = context.HttpContext.RequestServices
+                    .GetRequiredService<JwtSessionValidator>();
+                var isValid = await sessionValidator.IsValidAsync(
+                    context.Principal,
+                    context.HttpContext.RequestAborted);
+
+                if (!isValid)
+                {
+                    context.Fail("The authenticated session is no longer active.");
+                }
+            }
         };
     });
 
