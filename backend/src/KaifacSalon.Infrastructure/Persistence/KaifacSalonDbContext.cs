@@ -49,11 +49,8 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.HasCharSet("utf8mb4");
-        modelBuilder.UseCollation("utf8mb4_0900_ai_ci");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(KaifacSalonDbContext).Assembly);
-
-        ApplyMySqlConventions(modelBuilder);
+        ApplySqlServerConventions(modelBuilder);
     }
 
     public override int SaveChanges()
@@ -87,9 +84,9 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         }
     }
 
-    private static void ApplyMySqlConventions(ModelBuilder modelBuilder)
+    private static void ApplySqlServerConventions(ModelBuilder modelBuilder)
     {
-        modelBuilder.Model.SetMaxIdentifierLength(64);
+        modelBuilder.Model.SetMaxIdentifierLength(128);
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
@@ -104,13 +101,14 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
                 property.SetColumnName(ToSnakeCase(property.Name));
 
                 var clrType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
-                if (clrType == typeof(Guid))
-                {
-                    property.SetColumnType("binary(16)");
-                }
-                else if (clrType == typeof(DateTime))
+                if (clrType == typeof(DateTime) || clrType == typeof(DateTimeOffset))
                 {
                     property.SetPrecision(6);
+                }
+                else if (clrType == typeof(decimal) && property.GetPrecision() is null)
+                {
+                    property.SetPrecision(19);
+                    property.SetScale(4);
                 }
             }
         }
