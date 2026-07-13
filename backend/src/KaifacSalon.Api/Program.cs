@@ -62,7 +62,7 @@ app.MapGet("/health", async (KaifacSalonDbContext dbContext, CancellationToken c
     return Results.Ok(new
     {
         status = databaseAvailable ? "healthy" : "degraded",
-        database = databaseAvailable ? "mysql-connected" : "mysql-unavailable",
+        database = databaseAvailable ? "sqlserver-connected" : "sqlserver-unavailable",
         timestampUtc = DateTime.UtcNow
     });
 });
