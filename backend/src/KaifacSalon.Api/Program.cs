@@ -1,7 +1,8 @@
-using System.Security.Claims;
 using System.Text;
+using KaifacSalon.Api.Authentication;
 using KaifacSalon.Api.Configuration;
 using KaifacSalon.Api.Endpoints.Setup;
+using KaifacSalon.Api.Endpoints.System;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Infrastructure;
 using KaifacSalon.Infrastructure.Configuration;
@@ -85,40 +86,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", async (KaifacSalonDbContext dbContext, CancellationToken cancellationToken) =>
-{
-    var databaseAvailable = await dbContext.Database.CanConnectAsync(cancellationToken);
-    return Results.Ok(new
-    {
-        status = databaseAvailable ? "healthy" : "degraded",
-        database = databaseAvailable ? "sqlserver-connected" : "sqlserver-unavailable",
-        timestampUtc = DateTime.UtcNow
-    });
-});
-
-app.MapGet("/api/context", (ICurrentUserContext context) => Results.Ok(new
-{
-    context.UserId,
-    context.BranchId,
-    context.IsAuthenticated
-})).RequireAuthorization();
-
+app.MapSystemEndpoints();
 app.MapInitialSetupEndpoints();
 
 app.Run();
-
-internal sealed class HttpCurrentUserContext(IHttpContextAccessor httpContextAccessor)
-    : ICurrentUserContext
-{
-    private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
-
-    public Guid? UserId => ParseGuidClaim(ClaimTypes.NameIdentifier);
-    public Guid? BranchId => ParseGuidClaim("branch_id");
-    public bool IsAuthenticated => User?.Identity?.IsAuthenticated == true;
-
-    private Guid? ParseGuidClaim(string claimType)
-    {
-        var value = User?.FindFirstValue(claimType);
-        return Guid.TryParse(value, out var id) ? id : null;
-    }
-}
