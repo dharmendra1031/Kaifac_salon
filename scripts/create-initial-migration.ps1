@@ -16,13 +16,17 @@ try {
     }
 
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        throw ".NET 8 SDK is not installed or dotnet is not available in PATH."
+        throw ".NET SDK 8 or newer is not installed, or dotnet is not available in PATH."
     }
 
-    $sdkVersion = dotnet --version
-    if (-not $sdkVersion.StartsWith("8.")) {
-        throw "This project requires .NET 8 SDK. Detected SDK version: $sdkVersion"
+    $sdkVersion = (dotnet --version).Trim()
+    $sdkMajorText = ($sdkVersion -split '\.')[0]
+    $sdkMajor = 0
+    if (-not [int]::TryParse($sdkMajorText, [ref]$sdkMajor) -or $sdkMajor -lt 8) {
+        throw "This project requires .NET SDK 8 or newer. Detected SDK version: $sdkVersion"
     }
+
+    Write-Host "Using .NET SDK $sdkVersion to build the net8.0 project."
 
     if (Test-Path $migrationsDirectory) {
         $existingMigration = Get-ChildItem $migrationsDirectory -Filter "*$MigrationName*.cs" -ErrorAction SilentlyContinue
