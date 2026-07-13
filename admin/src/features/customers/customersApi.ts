@@ -4,6 +4,7 @@ import type {
   CustomerFilters,
   CustomerListResponse,
   CustomerOptions,
+  CustomerSummary,
 } from './customerTypes';
 
 export interface SaveCustomerPayload {
@@ -74,7 +75,7 @@ export function updateCustomer(
 
 export function changeCustomerStatus(
   token: string,
-  customer: Customer,
+  customer: CustomerSummary,
 ): Promise<Customer> {
   return apiRequest<Customer>(`/api/customers/${customer.id}/status`, {
     token,
