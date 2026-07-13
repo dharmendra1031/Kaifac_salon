@@ -115,9 +115,7 @@ export function CustomerDetailsPanel({
 
         <footer className="customer-details-panel__actions">
           <Button onClick={onClose} variant="ghost">Close</Button>
-          {canManage && customer.isActive && (
-            <Button onClick={onEdit}>Edit customer</Button>
-          )}
+          {canManage && <Button onClick={onEdit}>Edit customer</Button>}
         </footer>
       </section>
     </div>
