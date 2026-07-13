@@ -62,7 +62,11 @@ public static class InitialSetupEndpoints
         }
         catch (InitialSetupValidationException exception)
         {
-            return Results.ValidationProblem(exception.Errors);
+            return Results.ValidationProblem(
+                exception.Errors.ToDictionary(
+                    pair => pair.Key,
+                    pair => pair.Value,
+                    StringComparer.OrdinalIgnoreCase));
         }
         catch (InitialSetupAlreadyCompletedException exception)
         {
