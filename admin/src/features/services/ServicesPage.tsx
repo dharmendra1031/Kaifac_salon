@@ -1,0 +1,420 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../../app/AuthProvider';
+import { ApiError } from '../../core/apiClient';
+import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { ServiceCategoryForm } from './ServiceCategoryForm';
+import { ServiceForm } from './ServiceForm';
+import {
+  changeSalonServiceStatus,
+  changeServiceCategoryStatus,
+  getServiceCategories,
+  getServices,
+} from './servicesApi';
+import type {
+  SalonService,
+  ServiceCategory,
+  ServiceFilters,
+  ServiceListResponse,
+} from './serviceTypes';
+
+const initialFilters: ServiceFilters = {
+  categoryId: '',
+  includeInactive: false,
+  search: '',
+};
+
+export function ServicesPage() {
+  const { session } = useAuth();
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [catalog, setCatalog] = useState<ServiceListResponse | null>(null);
+  const [filters, setFilters] = useState<ServiceFilters>(initialFilters);
+  const [searchInput, setSearchInput] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isMutating, setIsMutating] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [categoryEditor, setCategoryEditor] = useState<
+    ServiceCategory | null | undefined
+  >(undefined);
+  const [serviceEditor, setServiceEditor] = useState<
+    SalonService | null | undefined
+  >(undefined);
+
+  const token = session?.accessToken;
+  const permissions = session?.user.permissions ?? [];
+  const canView = permissions.includes('services.view');
+  const canManage = permissions.includes('services.manage');
+  const activeCategories = useMemo(
+    () => categories.filter((category) => category.isActive),
+    [categories],
+  );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setFilters((current) => ({ ...current, search: searchInput.trim() }));
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    if (!token || !canView) {
+      setIsLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+    setIsLoading(true);
+    setError(null);
+
+    Promise.all([
+      getServiceCategories(token, true),
+      getServices(token, filters),
+    ])
+      .then(([categoryResult, serviceResult]) => {
+        if (!isMounted) return;
+        setCategories(categoryResult);
+        setCatalog(serviceResult);
+      })
+      .catch((requestError: unknown) => {
+        if (!isMounted) return;
+        setError(
+          requestError instanceof ApiError
+            ? requestError
+            : new ApiError(0, 'Unable to load services'),
+        );
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [canView, filters, refreshKey, token]);
+
+  if (!session) {
+    return null;
+  }
+
+  if (!canView) {
+    return (
+      <div className="dashboard-content services-page">
+        <section className="panel permission-panel">
+          <Icon name="shield" size={30} />
+          <h1>Services access is not available</h1>
+          <p>Your role does not include the services.view permission.</p>
+        </section>
+      </div>
+    );
+  }
+
+  function refresh() {
+    setRefreshKey((current) => current + 1);
+  }
+
+  async function handleCategoryStatus(category: ServiceCategory) {
+    if (!token || isMutating) return;
+    const action = category.isActive ? 'deactivate' : 'activate';
+    if (!window.confirm(`Are you sure you want to ${action} ${category.nameEnglish}?`)) {
+      return;
+    }
+
+    setIsMutating(true);
+    setError(null);
+    try {
+      await changeServiceCategoryStatus(token, category);
+      refresh();
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, `Unable to ${action} category`),
+      );
+    } finally {
+      setIsMutating(false);
+    }
+  }
+
+  async function handleServiceStatus(service: SalonService) {
+    if (!token || isMutating) return;
+    const action = service.isActive ? 'deactivate' : 'activate';
+    if (!window.confirm(`Are you sure you want to ${action} ${service.nameEnglish}?`)) {
+      return;
+    }
+
+    setIsMutating(true);
+    setError(null);
+    try {
+      await changeSalonServiceStatus(token, service);
+      refresh();
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, `Unable to ${action} service`),
+      );
+    } finally {
+      setIsMutating(false);
+    }
+  }
+
+  const serviceCount = catalog?.items.length ?? 0;
+  const currencyCode = catalog?.currencyCode ?? 'KWD';
+  const currencySymbol = catalog?.currencySymbol ?? 'د.ك';
+  const currencyDecimalDigits = catalog?.currencyDecimalDigits ?? 3;
+
+  return (
+    <div className="dashboard-content services-page">
+      <section className="services-hero">
+        <div>
+          <span className="eyebrow">Master data</span>
+          <h1>Services &amp; Pricing</h1>
+          <p>
+            Manage bilingual service categories, duration, pricing and availability
+            from one controlled catalog.
+          </p>
+        </div>
+        {canManage && (
+          <div className="services-hero__actions">
+            <Button onClick={() => setCategoryEditor(null)} variant="secondary">
+              + Add category
+            </Button>
+            <Button
+              disabled={activeCategories.length === 0}
+              onClick={() => setServiceEditor(null)}
+            >
+              + Add service
+            </Button>
+          </div>
+        )}
+      </section>
+
+      {error && <InlineAlert title={error.title} message={error.message} />}
+
+      <section className="panel service-toolbar" aria-label="Service filters">
+        <div className="service-search">
+          <TextInput
+            aria-label="Search services"
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search code, English or Arabic name"
+            value={searchInput}
+          />
+        </div>
+        <span className="select-shell service-filter-select">
+          <select
+            aria-label="Filter by category"
+            onChange={(event) =>
+              setFilters((current) => ({
+                ...current,
+                categoryId: event.target.value,
+              }))
+            }
+            value={filters.categoryId}
+          >
+            <option value="">All categories</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.nameEnglish}{category.isActive ? '' : ' (Inactive)'}
+              </option>
+            ))}
+          </select>
+        </span>
+        <label className="inactive-filter">
+          <input
+            checked={filters.includeInactive}
+            onChange={(event) =>
+              setFilters((current) => ({
+                ...current,
+                includeInactive: event.target.checked,
+              }))
+            }
+            type="checkbox"
+          />
+          <span>Show inactive</span>
+        </label>
+        <span className="service-count">
+          {isLoading ? 'Loading…' : `${serviceCount} service${serviceCount === 1 ? '' : 's'}`}
+        </span>
+      </section>
+
+      <div className="services-layout">
+        <aside className="panel category-panel">
+          <header className="section-heading">
+            <div>
+              <span className="eyebrow">Categories</span>
+              <h2>Service groups</h2>
+            </div>
+            <span>{categories.length}</span>
+          </header>
+
+          <div className="category-list">
+            {categories.length === 0 && !isLoading ? (
+              <div className="empty-state empty-state--small">
+                <Icon name="services" size={26} />
+                <strong>No categories yet</strong>
+                <p>Create the first category before adding services.</p>
+              </div>
+            ) : (
+              categories.map((category) => (
+                <article
+                  className={`category-item ${category.isActive ? '' : 'is-inactive'}`}
+                  key={category.id}
+                >
+                  <div>
+                    <span className="category-code">{category.code}</span>
+                    <strong>{category.nameEnglish}</strong>
+                    <p dir="rtl">{category.nameArabic}</p>
+                  </div>
+                  <span className={`status-badge ${category.isActive ? 'is-active' : ''}`}>
+                    {category.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                  {canManage && (
+                    <div className="row-actions">
+                      <button onClick={() => setCategoryEditor(category)} type="button">
+                        Edit
+                      </button>
+                      <button
+                        disabled={isMutating}
+                        onClick={() => void handleCategoryStatus(category)}
+                        type="button"
+                      >
+                        {category.isActive ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
+          </div>
+        </aside>
+
+        <section className="panel service-list-panel">
+          <header className="section-heading">
+            <div>
+              <span className="eyebrow">Catalog</span>
+              <h2>Salon services</h2>
+            </div>
+            <span>{currencyCode}</span>
+          </header>
+
+          {isLoading ? (
+            <div className="service-loading">
+              <span className="loader-ring" />
+              <p>Loading service catalog</p>
+            </div>
+          ) : catalog?.items.length ? (
+            <div className="service-table" role="table" aria-label="Salon services">
+              <div className="service-table__header" role="row">
+                <span>Service</span>
+                <span>Category</span>
+                <span>Duration</span>
+                <span>Price</span>
+                <span>Status</span>
+                <span>Actions</span>
+              </div>
+              {catalog.items.map((service) => (
+                <article
+                  className={`service-row ${service.isActive ? '' : 'is-inactive'}`}
+                  key={service.id}
+                  role="row"
+                >
+                  <div className="service-name-cell" role="cell">
+                    <span className="service-code">{service.code}</span>
+                    <strong>{service.nameEnglish}</strong>
+                    <p dir="rtl">{service.nameArabic}</p>
+                  </div>
+                  <div className="service-category-cell" role="cell">
+                    <strong>{service.categoryNameEnglish}</strong>
+                    <span dir="rtl">{service.categoryNameArabic}</span>
+                  </div>
+                  <span role="cell">{service.durationMinutes} min</span>
+                  <strong className="service-price" role="cell">
+                    {formatPrice(
+                      service.price,
+                      currencySymbol,
+                      currencyDecimalDigits,
+                    )}
+                  </strong>
+                  <span role="cell">
+                    <span className={`status-badge ${service.isActive ? 'is-active' : ''}`}>
+                      {service.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </span>
+                  <div className="row-actions" role="cell">
+                    {canManage ? (
+                      <>
+                        <button onClick={() => setServiceEditor(service)} type="button">
+                          Edit
+                        </button>
+                        <button
+                          disabled={isMutating}
+                          onClick={() => void handleServiceStatus(service)}
+                          type="button"
+                        >
+                          {service.isActive ? 'Deactivate' : 'Activate'}
+                        </button>
+                      </>
+                    ) : (
+                      <span className="read-only-label">Read only</span>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state">
+              <Icon name="services" size={30} />
+              <strong>No services found</strong>
+              <p>
+                {searchInput || filters.categoryId || filters.includeInactive
+                  ? 'Change the filters or search term.'
+                  : 'Create a category and add the first salon service.'}
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {categoryEditor !== undefined && token && (
+        <ServiceCategoryForm
+          category={categoryEditor}
+          key={categoryEditor?.id ?? 'new-category'}
+          onClose={() => setCategoryEditor(undefined)}
+          onSaved={() => {
+            setCategoryEditor(undefined);
+            refresh();
+          }}
+          token={token}
+        />
+      )}
+
+      {serviceEditor !== undefined && token && activeCategories.length > 0 && (
+        <ServiceForm
+          categories={activeCategories}
+          currencyCode={currencyCode}
+          currencyDecimalDigits={currencyDecimalDigits}
+          key={serviceEditor?.id ?? 'new-service'}
+          onClose={() => setServiceEditor(undefined)}
+          onSaved={() => {
+            setServiceEditor(undefined);
+            refresh();
+          }}
+          service={serviceEditor}
+          token={token}
+        />
+      )}
+    </div>
+  );
+}
+
+function formatPrice(
+  price: number,
+  currencySymbol: string,
+  decimalDigits: number,
+): string {
+  return `${currencySymbol} ${price.toLocaleString(undefined, {
+    minimumFractionDigits: decimalDigits,
+    maximumFractionDigits: decimalDigits,
+  })}`;
+}
