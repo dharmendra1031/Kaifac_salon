@@ -1,9 +1,11 @@
 using System.Text;
 using KaifacSalon.Api.Authentication;
 using KaifacSalon.Api.Configuration;
+using KaifacSalon.Api.Endpoints.Authentication;
 using KaifacSalon.Api.Endpoints.Setup;
 using KaifacSalon.Api.Endpoints.System;
 using KaifacSalon.Application.Abstractions;
+using KaifacSalon.Application.Common.Security;
 using KaifacSalon.Infrastructure;
 using KaifacSalon.Infrastructure.Configuration;
 using KaifacSalon.Infrastructure.Persistence;
@@ -26,23 +28,45 @@ builder.Services.Configure<InitialSetupOptions>(
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
 var jwtKey = builder.Configuration["Jwt:Key"];
+var accessTokenMinutes = 60;
+var accessTokenMinutesText = builder.Configuration["Jwt:AccessTokenMinutes"];
+
+if (!string.IsNullOrWhiteSpace(accessTokenMinutesText) &&
+    !int.TryParse(accessTokenMinutesText, out accessTokenMinutes))
+{
+    throw new InvalidOperationException(
+        "Jwt__AccessTokenMinutes must be a valid integer between 5 and 1440.");
+}
 
 if (string.IsNullOrWhiteSpace(jwtIssuer) ||
     string.IsNullOrWhiteSpace(jwtAudience) ||
-    !SecretValueValidator.IsConfigured(jwtKey))
+    !SecretValueValidator.IsConfigured(jwtKey) ||
+    accessTokenMinutes is < 5 or > 1440)
 {
     throw new InvalidOperationException(
-        "JWT configuration is missing. Copy .env.example to .env and configure Jwt__Issuer, Jwt__Audience and a non-placeholder Jwt__Key of at least 32 characters.");
+        "JWT configuration is invalid. Configure Jwt__Issuer, Jwt__Audience, a non-placeholder Jwt__Key of at least 32 characters, and Jwt__AccessTokenMinutes between 5 and 1440.");
 }
 
 var configuredJwtIssuer = jwtIssuer!;
 var configuredJwtAudience = jwtAudience!;
 var configuredJwtKey = jwtKey!;
 
+builder.Services.Configure<JwtOptions>(options =>
+{
+    options.Issuer = configuredJwtIssuer;
+    options.Audience = configuredJwtAudience;
+    options.Key = configuredJwtKey;
+    options.AccessTokenMinutes = accessTokenMinutes;
+});
+
+builder.Services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        options.MapInboundClaims = false;
+        options.SaveToken = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -50,8 +74,13 @@ builder.Services
             ValidateAudience = true,
             ValidAudience = configuredJwtAudience,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuredJwtKey)),
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(configuredJwtKey)),
             ValidateLifetime = true,
+            RequireExpirationTime = true,
+            RequireSignedTokens = true,
+            NameClaimType = "name",
+            RoleClaimType = "role",
             ClockSkew = TimeSpan.FromMinutes(1)
         };
     });
@@ -86,5 +115,6 @@ app.UseAuthorization();
 
 app.MapSystemEndpoints();
 app.MapInitialSetupEndpoints();
+app.MapAuthenticationEndpoints();
 
 app.Run();
