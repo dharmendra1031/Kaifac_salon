@@ -26,7 +26,14 @@ localhost
 (localdb)\MSSQLLocalDB
 ```
 
-Replace the JWT placeholder with a random secret of at least 32 characters. Do not commit `.env`.
+Replace both secret placeholders with different random values of at least 32 characters:
+
+```text
+Jwt__Key=...
+InitialSetup__Key=...
+```
+
+Do not commit `.env`. `InitialSetup__Key` is used only in the `X-Setup-Key` header while initializing the salon.
 
 The API and EF migration factory automatically load the nearest `.env` file. Existing operating-system environment variables take precedence over values in `.env`.
 
@@ -95,7 +102,7 @@ The seed command is idempotent and safe to run again. It adds or corrects only s
 - global permission catalog
 - branch-overridable setting definitions
 
-It intentionally does not create a fake salon, branch, user, role, tax percentage, or business transaction. Salon-specific roles, module entitlement, payment enablement, languages, tax schemes, and tax rates are created during salon onboarding.
+It intentionally does not create a fake salon, branch, user, role, tax percentage, or business transaction. The single real salon is created through the one-time Initial Setup API.
 
 Verify the shared catalogs in SSMS:
 
@@ -124,13 +131,99 @@ GET /health
 
 A successful database connection reports `sqlserver-connected`.
 
-## Architecture
+## One-Time Initial Salon Setup
+
+This project is deployed for one client and one salon. The API never exposes general salon registration and blocks a second salon after setup is complete.
+
+Check setup status:
+
+```http
+GET /api/setup/status
+```
+
+Initialize the salon once:
+
+```http
+POST /api/setup/initialize
+X-Setup-Key: <InitialSetup__Key value>
+Content-Type: application/json
+```
+
+Example request:
+
+```json
+{
+  "countryCode": "KW",
+  "salonCode": "KAIFAC",
+  "salonName": "Kaifac Salon",
+  "businessPhone": "55555555",
+  "businessEmail": "salon@example.com",
+  "branchCode": "MAIN",
+  "branchName": "Main Branch",
+  "branchPhone": "55555555",
+  "branchEmail": "salon@example.com",
+  "addressLine1": "Primary salon address",
+  "addressLine2": null,
+  "locality": "Kuwait City",
+  "administrativeArea": "Al Asimah",
+  "postalCode": null,
+  "ownerName": "Salon Owner",
+  "ownerEmail": "owner@example.com",
+  "ownerPhone": "55555555",
+  "password": "Strong@Password1",
+  "enabledLanguageCodes": ["ar", "en"]
+}
+```
+
+The setup use case runs inside one SQL Server serializable transaction and creates:
+
+- one salon and one main branch
+- salon and branch settings from the selected country profile
+- enabled languages
+- all module entitlements, with only core modules enabled initially
+- country-supported salon payment methods
+- the OWNER role with all seeded permissions
+- the first owner account with PBKDF2-SHA256 password hashing
+- owner branch access and salon-scoped role assignment
+- default document sequences
+- an initial setup audit record
+
+A validation error rolls back the full transaction. If any salon already exists, the endpoint returns `409 Conflict` and creates nothing.
+
+## Clean Architecture Structure
+
+```text
+backend/src/
+├── KaifacSalon.Domain/
+│   └── Entities/                         # business entities only
+├── KaifacSalon.Application/
+│   ├── Common/Security/                  # framework-independent abstractions
+│   └── Features/InitialSetup/            # use-case contracts and validation
+├── KaifacSalon.Infrastructure/
+│   ├── Features/InitialSetup/            # EF Core transactional implementation
+│   ├── Persistence/                      # DbContext, mappings, migrations, seed data
+│   └── Security/                         # PBKDF2 password implementation
+└── KaifacSalon.Api/
+    ├── Authentication/                   # HTTP request user context
+    ├── Configuration/                    # API option models
+    ├── Endpoints/Setup/                  # setup HTTP contracts and routes
+    ├── Endpoints/System/                 # health and context routes
+    └── Program.cs                        # composition root only
+```
+
+Dependency direction:
+
+```text
+Domain ← Application ← Infrastructure
+              ↑              ↑
+              └────── API ───┘
+```
 
 - `KaifacSalon.Domain`: business entities and rules
-- `KaifacSalon.Application`: use-case contracts
-- `KaifacSalon.Infrastructure`: SQL Server, EF mappings, migrations, seeding, and external integrations
-- `KaifacSalon.Api`: HTTP, authentication, command entry points, and request context
+- `KaifacSalon.Application`: use-case contracts, validation, and framework-independent abstractions
+- `KaifacSalon.Infrastructure`: SQL Server, EF mappings, migrations, seeding, password hashing, and use-case implementations
+- `KaifacSalon.Api`: HTTP contracts, endpoint mapping, authentication context, and dependency composition
 
-The database is multi-country and multi-branch from the foundation. Country defaults, salon settings, and branch overrides are separate. Module entitlement, module enablement, and user permission are also separate checks.
+The database is multi-country and multi-branch capable, but this deployment intentionally permits only one salon. Country defaults, salon settings, and branch overrides remain separate. Module entitlement, module enablement, branch override, and user permission are also separate checks.
 
 Branch access must always be validated on the backend before reading or writing branch-owned data. Secrets must never be stored in business tables or committed files.
