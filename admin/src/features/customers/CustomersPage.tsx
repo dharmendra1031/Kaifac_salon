@@ -6,6 +6,7 @@ import { CustomerDetailsPanel } from './CustomerDetailsPanel';
 import { CustomerForm } from './CustomerForm';
 import {
   changeCustomerStatus,
+  getCustomer,
   getCustomerOptions,
   getCustomers,
 } from './customersApi';
@@ -14,6 +15,7 @@ import type {
   CustomerFilters,
   CustomerListResponse,
   CustomerOptions,
+  CustomerSummary,
 } from './customerTypes';
 
 const initialFilters: CustomerFilters = {
@@ -39,6 +41,8 @@ const months = [
   'December',
 ];
 
+type CustomerOpenMode = 'view' | 'edit';
+
 export function CustomersPage() {
   const { session } = useAuth();
   const [options, setOptions] = useState<CustomerOptions | null>(null);
@@ -47,25 +51,33 @@ export function CustomersPage() {
   const [searchInput, setSearchInput] = useState('');
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isListLoading, setIsListLoading] = useState(true);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
-  const [error, setError] = useState<ApiError | null>(null);
+  const [optionsError, setOptionsError] = useState<ApiError | null>(null);
+  const [listError, setListError] = useState<ApiError | null>(null);
+  const [actionError, setActionError] = useState<ApiError | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [optionsRetryKey, setOptionsRetryKey] = useState(0);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [customerEditor, setCustomerEditor] = useState<Customer | null | undefined>(
     undefined,
   );
   const listRequestSequence = useRef(0);
+  const detailRequestSequence = useRef(0);
 
   const token = session?.accessToken;
   const permissions = session?.user.permissions ?? [];
   const canView = permissions.includes('customers.view');
   const canManage = permissions.includes('customers.manage');
-  const isBusy = isOptionsLoading || isListLoading || isMutating;
+  const isBusy =
+    isOptionsLoading || isListLoading || isDetailLoading || isMutating;
+  const visibleError = actionError ?? optionsError ?? listError;
 
   const beginListReload = useCallback(() => {
     listRequestSequence.current += 1;
     setIsListLoading(true);
     setList(null);
+    setListError(null);
   }, []);
 
   useEffect(() => {
@@ -83,25 +95,27 @@ export function CustomersPage() {
   useEffect(() => {
     if (!token || !canView) {
       setOptions(null);
+      setOptionsError(null);
       setIsOptionsLoading(false);
       return;
     }
 
     let isMounted = true;
     setIsOptionsLoading(true);
-    setError(null);
+    setOptionsError(null);
 
     getCustomerOptions(token)
       .then((result) => {
-        if (isMounted) setOptions(result);
+        if (!isMounted) return;
+        setOptions(result);
       })
       .catch((requestError: unknown) => {
         if (!isMounted) return;
         setOptions(null);
-        setError(
+        setOptionsError(
           requestError instanceof ApiError
             ? requestError
-            : new ApiError(0, 'Unable to load customer options'),
+            : new ApiError(0, 'Unable to load customer settings'),
         );
       })
       .finally(() => {
@@ -111,12 +125,13 @@ export function CustomersPage() {
     return () => {
       isMounted = false;
     };
-  }, [canView, token]);
+  }, [canView, optionsRetryKey, token]);
 
   useEffect(() => {
     if (!token || !canView) {
       listRequestSequence.current += 1;
       setList(null);
+      setListError(null);
       setIsListLoading(false);
       return;
     }
@@ -125,13 +140,14 @@ export function CustomersPage() {
     let isMounted = true;
     setIsListLoading(true);
     setList(null);
-    setError(null);
+    setListError(null);
 
     getCustomers(token, filters)
       .then((result) => {
         if (!isMounted || listRequestSequence.current !== requestId) return;
 
         if (result.totalPages > 0 && filters.page > result.totalPages) {
+          beginListReload();
           setFilters((current) => ({ ...current, page: result.totalPages }));
           return;
         }
@@ -141,7 +157,7 @@ export function CustomersPage() {
       .catch((requestError: unknown) => {
         if (!isMounted || listRequestSequence.current !== requestId) return;
         setList(null);
-        setError(
+        setListError(
           requestError instanceof ApiError
             ? requestError
             : new ApiError(0, 'Unable to load customers'),
@@ -156,7 +172,7 @@ export function CustomersPage() {
     return () => {
       isMounted = false;
     };
-  }, [canView, filters, refreshKey, token]);
+  }, [beginListReload, canView, filters, refreshKey, token]);
 
   const customerCountLabel = useMemo(() => {
     if (isListLoading) return 'Loading…';
@@ -185,8 +201,15 @@ export function CustomersPage() {
     setRefreshKey((current) => current + 1);
   }
 
+  function retryOptions() {
+    setOptionsError(null);
+    setIsOptionsLoading(true);
+    setOptionsRetryKey((current) => current + 1);
+  }
+
   function changeFilters(change: Partial<CustomerFilters>) {
     beginListReload();
+    setActionError(null);
     setFilters((current) => ({
       ...current,
       ...change,
@@ -196,10 +219,41 @@ export function CustomersPage() {
 
   function handleSearchChange(value: string) {
     beginListReload();
+    setActionError(null);
     setSearchInput(value);
   }
 
-  async function handleStatusChange(customer: Customer) {
+  async function openCustomer(customer: CustomerSummary, mode: CustomerOpenMode) {
+    if (!token || isBusy || (mode === 'edit' && !canManage)) return;
+
+    const requestId = ++detailRequestSequence.current;
+    setIsDetailLoading(true);
+    setActionError(null);
+
+    try {
+      const detail = await getCustomer(token, customer.id);
+      if (detailRequestSequence.current !== requestId) return;
+
+      if (mode === 'view') {
+        setSelectedCustomer(detail);
+      } else {
+        setCustomerEditor(detail);
+      }
+    } catch (requestError) {
+      if (detailRequestSequence.current !== requestId) return;
+      setActionError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, 'Unable to load customer details'),
+      );
+    } finally {
+      if (detailRequestSequence.current === requestId) {
+        setIsDetailLoading(false);
+      }
+    }
+  }
+
+  async function handleStatusChange(customer: CustomerSummary) {
     if (!token || isBusy) return;
     const action = customer.isActive ? 'deactivate' : 'activate';
     if (!window.confirm(`Are you sure you want to ${action} ${customer.fullName}?`)) {
@@ -207,7 +261,7 @@ export function CustomersPage() {
     }
 
     setIsMutating(true);
-    setError(null);
+    setActionError(null);
     try {
       const updated = await changeCustomerStatus(token, customer);
       if (selectedCustomer?.id === updated.id) {
@@ -215,7 +269,7 @@ export function CustomersPage() {
       }
       refresh();
     } catch (requestError) {
-      setError(
+      setActionError(
         requestError instanceof ApiError
           ? requestError
           : new ApiError(0, `Unable to ${action} customer`),
@@ -225,7 +279,7 @@ export function CustomersPage() {
     }
   }
 
-  const phonePrefix = options?.phoneCountryCode ?? '+965';
+  const phonePrefix = options?.phoneCountryCode ?? '';
 
   return (
     <div className="dashboard-content customers-page">
@@ -247,7 +301,22 @@ export function CustomersPage() {
         )}
       </section>
 
-      {error && <InlineAlert title={error.title} message={error.message} />}
+      {visibleError && (
+        <>
+          <InlineAlert title={visibleError.title} message={visibleError.message} />
+          {optionsError && (
+            <div className="customer-error-actions">
+              <Button
+                disabled={isOptionsLoading}
+                onClick={retryOptions}
+                variant="secondary"
+              >
+                Reload customer settings
+              </Button>
+            </div>
+          )}
+        </>
+      )}
 
       <section className="panel customer-toolbar" aria-label="Customer filters">
         <div className="customer-search">
@@ -308,6 +377,13 @@ export function CustomersPage() {
             <span className="loader-ring" />
             <p>Loading customers</p>
           </div>
+        ) : listError ? (
+          <div className="empty-state customer-empty-state">
+            <Icon name="alert" size={32} />
+            <strong>Customer directory could not be loaded</strong>
+            <p>{listError.message}</p>
+            <Button onClick={refresh} variant="secondary">Try again</Button>
+          </div>
         ) : list?.items.length ? (
           <div className="customer-table" role="table" aria-label="Customers">
             <div className="customer-table__header" role="row">
@@ -334,12 +410,16 @@ export function CustomersPage() {
                 </div>
 
                 <div className="customer-contact-cell" role="cell">
-                  <strong>{phonePrefix} {customer.mobile}</strong>
+                  <strong>
+                    {phonePrefix ? `${phonePrefix} ` : ''}{customer.mobile}
+                  </strong>
                   <span>{customer.email || 'No email'}</span>
                 </div>
 
                 <span role="cell">{formatDate(customer.dateOfBirth) || '—'}</span>
-                <span role="cell">{formatDateTime(customer.lastVisitAtUtc) || 'No visits'}</span>
+                <span role="cell">
+                  {formatDateTime(customer.lastVisitAtUtc) || 'No visits'}
+                </span>
 
                 <span role="cell">
                   <span className={`status-badge ${customer.isActive ? 'is-active' : ''}`}>
@@ -350,7 +430,7 @@ export function CustomersPage() {
                 <div className="row-actions" role="cell">
                   <button
                     disabled={isBusy}
-                    onClick={() => setSelectedCustomer(customer)}
+                    onClick={() => void openCustomer(customer, 'view')}
                     type="button"
                   >
                     View
@@ -359,7 +439,7 @@ export function CustomersPage() {
                     <>
                       <button
                         disabled={isBusy || !options}
-                        onClick={() => setCustomerEditor(customer)}
+                        onClick={() => void openCustomer(customer, 'edit')}
                         type="button"
                       >
                         Edit
@@ -433,6 +513,7 @@ export function CustomersPage() {
           onSaved={(savedCustomer) => {
             setCustomerEditor(undefined);
             setSelectedCustomer(savedCustomer);
+            setActionError(null);
             refresh();
           }}
           options={options}
