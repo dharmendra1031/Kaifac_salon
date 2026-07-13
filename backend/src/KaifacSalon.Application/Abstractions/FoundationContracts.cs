@@ -3,6 +3,7 @@ namespace KaifacSalon.Application.Abstractions;
 public interface ICurrentUserContext
 {
     Guid? UserId { get; }
+    Guid? SalonId { get; }
     Guid? BranchId { get; }
     bool IsAuthenticated { get; }
 }
