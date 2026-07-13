@@ -4,6 +4,8 @@ public sealed class DocumentSequence : AuditableEntity
 {
     public Guid SalonId { get; set; }
     public Guid? BranchId { get; set; }
+    public required string ScopeType { get; set; }
+    public Guid ScopeId { get; set; }
     public required string DocumentType { get; set; }
     public required string Prefix { get; set; }
     public long CurrentValue { get; set; }
