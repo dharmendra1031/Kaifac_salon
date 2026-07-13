@@ -126,13 +126,15 @@ if (args.Any(argument =>
 
     var seeder = scope.ServiceProvider.GetRequiredService<FoundationDataSeeder>();
     var result = await seeder.SeedAsync();
+    var ownerPermissionsAdded = await OwnerPermissionSynchronizer.SynchronizeAsync(dbContext);
     await FoundationSeedIntegrityVerifier.VerifyAsync(dbContext, result);
 
     Console.WriteLine(
         $"Foundation seed completed and verified. Added: {result.Added}; updated: {result.Updated}; " +
         $"countries: {result.Countries}; languages: {result.Languages}; modules: {result.Modules}; " +
         $"dependencies: {result.ModuleDependencies}; payment methods: {result.PaymentMethods}; " +
-        $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}.");
+        $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}; " +
+        $"owner permission assignments added: {ownerPermissionsAdded}.");
     return;
 }
 
