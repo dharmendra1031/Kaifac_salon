@@ -24,6 +24,33 @@ builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.Configure<InitialSetupOptions>(
     builder.Configuration.GetSection(InitialSetupOptions.SectionName));
+builder.Services.Configure<CorsOptions>(
+    builder.Configuration.GetSection(CorsOptions.SectionName));
+
+var allowedOrigins = builder.Configuration
+    .GetSection($"{CorsOptions.SectionName}:AllowedOrigins")
+    .GetChildren()
+    .Select(item => item.Value?.Trim())
+    .Where(value => !string.IsNullOrWhiteSpace(value))
+    .Select(value => value!)
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+
+if (allowedOrigins.Length == 0)
+{
+    throw new InvalidOperationException(
+        "CORS configuration is missing. Configure Cors__AllowedOrigins__0 with the admin frontend origin, for example http://localhost:5173.");
+}
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(
+        CorsOptions.AdminFrontendPolicy,
+        policy => policy
+            .WithOrigins(allowedOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+});
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
@@ -110,6 +137,7 @@ if (args.Any(argument =>
 
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
+app.UseCors(CorsOptions.AdminFrontendPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
 
