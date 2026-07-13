@@ -4,6 +4,7 @@ using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Infrastructure;
 using KaifacSalon.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
