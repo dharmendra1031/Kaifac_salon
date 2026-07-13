@@ -134,6 +134,8 @@ public sealed class TaxRate : AuditableEntity
 {
     public Guid TaxComponentId { get; set; }
     public Guid? BranchId { get; set; }
+    public required string ScopeType { get; set; }
+    public Guid ScopeId { get; set; }
     public decimal Percentage { get; set; }
     public DateOnly EffectiveFrom { get; set; }
     public DateOnly? EffectiveTo { get; set; }
@@ -146,6 +148,8 @@ public sealed class NotificationTemplate : MasterEntity
 {
     public Guid SalonId { get; set; }
     public Guid? BranchId { get; set; }
+    public required string ScopeType { get; set; }
+    public Guid ScopeId { get; set; }
     public Guid LanguageId { get; set; }
     public required string Code { get; set; }
     public required string Channel { get; set; }
