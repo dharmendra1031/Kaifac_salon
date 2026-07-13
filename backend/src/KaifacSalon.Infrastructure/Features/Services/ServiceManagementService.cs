@@ -3,6 +3,7 @@ using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Features.Services;
 using KaifacSalon.Domain.Entities;
 using KaifacSalon.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace KaifacSalon.Infrastructure.Features.Services;
@@ -12,6 +13,8 @@ public sealed class ServiceManagementService(
     ICurrentUserContext currentUserContext)
     : IServiceManagementService
 {
+    private const int MaximumSearchLength = 100;
+
     private readonly KaifacSalonDbContext _dbContext = dbContext;
     private readonly ICurrentUserContext _currentUserContext = currentUserContext;
 
@@ -78,7 +81,9 @@ public sealed class ServiceManagementService(
                 category.DisplayOrder
             });
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await SaveWithWriteHandlingAsync(
+            $"A service category with code '{code}' already exists.",
+            cancellationToken);
         return MapCategory(category);
     }
 
@@ -130,7 +135,9 @@ public sealed class ServiceManagementService(
                 }
             });
 
-        await SaveWithConcurrencyHandlingAsync(cancellationToken);
+        await SaveWithWriteHandlingAsync(
+            $"A service category with code '{code}' already exists.",
+            cancellationToken);
         return MapCategory(category);
     }
 
@@ -184,6 +191,9 @@ public sealed class ServiceManagementService(
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
+        var normalizedSearch = NormalizeOptional(search);
+        ValidateSearch(normalizedSearch);
+
         var query = _dbContext.Services
             .AsNoTracking()
             .Include(item => item.Category)
@@ -191,14 +201,13 @@ public sealed class ServiceManagementService(
                 item.SalonId == scope.SalonId &&
                 item.DeletedAtUtc == null &&
                 item.Category.DeletedAtUtc == null &&
-                (includeInactive || item.IsActive));
+                (includeInactive || (item.IsActive && item.Category.IsActive)));
 
         if (categoryId is Guid requestedCategoryId)
         {
             query = query.Where(item => item.ServiceCategoryId == requestedCategoryId);
         }
 
-        var normalizedSearch = NormalizeOptional(search);
         if (normalizedSearch is not null)
         {
             query = query.Where(item =>
@@ -217,23 +226,12 @@ public sealed class ServiceManagementService(
             .ToListAsync(cancellationToken);
 
         var items = entities.Select(MapService).ToArray();
-        var currency = await _dbContext.SalonSettings
-            .AsNoTracking()
-            .Where(item => item.SalonId == scope.SalonId)
-            .Select(item => new
-            {
-                item.CurrencyCode,
-                item.CurrencySymbol,
-                item.CurrencyDecimalDigits
-            })
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new ServiceManagementConflictException(
-                "Salon currency settings are not configured.");
+        var currency = await GetCurrencySettingsAsync(scope.SalonId, cancellationToken);
 
         return new ServiceListResult(
             currency.CurrencyCode,
             currency.CurrencySymbol,
-            currency.CurrencyDecimalDigits,
+            currency.DecimalDigits,
             items);
     }
 
@@ -262,6 +260,7 @@ public sealed class ServiceManagementService(
     {
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
+        await ValidatePricePrecisionAsync(scope.SalonId, command.Price, cancellationToken);
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
         var code = NormalizeCode(command.Code);
 
@@ -304,7 +303,9 @@ public sealed class ServiceManagementService(
                 service.DisplayOrder
             });
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await SaveWithWriteHandlingAsync(
+            $"A service with code '{code}' already exists.",
+            cancellationToken);
         return MapService(service);
     }
 
@@ -314,6 +315,7 @@ public sealed class ServiceManagementService(
     {
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
+        await ValidatePricePrecisionAsync(scope.SalonId, command.Price, cancellationToken);
         var service = await GetServiceEntityAsync(scope.SalonId, command.Id, cancellationToken);
         EnsureVersion(service.VersionNumber, command.VersionNumber);
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
@@ -373,7 +375,9 @@ public sealed class ServiceManagementService(
                 }
             });
 
-        await SaveWithConcurrencyHandlingAsync(cancellationToken);
+        await SaveWithWriteHandlingAsync(
+            $"A service with code '{code}' already exists.",
+            cancellationToken);
         return MapService(service);
     }
 
@@ -489,6 +493,66 @@ public sealed class ServiceManagementService(
             (!excludedId.HasValue || item.Id != excludedId.Value),
             cancellationToken);
 
+    private async Task<CurrencySettings> GetCurrencySettingsAsync(
+        Guid salonId,
+        CancellationToken cancellationToken)
+    {
+        var settings = await _dbContext.SalonSettings
+            .AsNoTracking()
+            .Where(item => item.SalonId == salonId)
+            .Select(item => new CurrencySettings(
+                item.CurrencyCode,
+                item.CurrencySymbol,
+                item.CurrencyDecimalDigits))
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new ServiceManagementConflictException(
+                "Salon currency settings are not configured.");
+
+        if (settings.DecimalDigits is < 0 or > 4)
+        {
+            throw new ServiceManagementConflictException(
+                "Salon currency decimal digits must be configured between 0 and 4.");
+        }
+
+        return settings;
+    }
+
+    private async Task ValidatePricePrecisionAsync(
+        Guid salonId,
+        decimal price,
+        CancellationToken cancellationToken)
+    {
+        var currency = await GetCurrencySettingsAsync(salonId, cancellationToken);
+        if (decimal.Round(price, currency.DecimalDigits) == price)
+        {
+            return;
+        }
+
+        throw new ServiceManagementValidationException(
+            new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["price"] =
+                [
+                    $"Price can contain a maximum of {currency.DecimalDigits} decimal place" +
+                    $"{(currency.DecimalDigits == 1 ? string.Empty : "s")} for {currency.CurrencyCode}."
+                ]
+            });
+    }
+
+    private static void ValidateSearch(string? search)
+    {
+        if (search is null || search.Length <= MaximumSearchLength)
+        {
+            return;
+        }
+
+        throw new ServiceManagementValidationException(
+            new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["search"] = [$"Search cannot exceed {MaximumSearchLength} characters."]
+            });
+    }
+
     private void SetOriginalVersion(Entity entity, long versionNumber) =>
         _dbContext.Entry(entity)
             .Property(item => item.VersionNumber)
@@ -513,6 +577,27 @@ public sealed class ServiceManagementService(
             throw new ServiceManagementConcurrencyException();
         }
     }
+
+    private async Task SaveWithWriteHandlingAsync(
+        string duplicateMessage,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ServiceManagementConcurrencyException();
+        }
+        catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
+        {
+            throw new ServiceManagementConflictException(duplicateMessage);
+        }
+    }
+
+    private static bool IsUniqueConstraintViolation(DbUpdateException exception) =>
+        exception.InnerException is SqlException { Number: 2601 or 2627 };
 
     private void AddAudit(
         CurrentScope scope,
@@ -569,4 +654,9 @@ public sealed class ServiceManagementService(
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private sealed record CurrentScope(Guid UserId, Guid SalonId, Guid? BranchId);
+
+    private sealed record CurrencySettings(
+        string CurrencyCode,
+        string CurrencySymbol,
+        int DecimalDigits);
 }
