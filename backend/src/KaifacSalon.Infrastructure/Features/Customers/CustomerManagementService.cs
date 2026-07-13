@@ -61,9 +61,12 @@ public sealed class CustomerManagementService(
 
         var scope = GetScope();
         var normalizedSearch = NormalizeOptional(search);
-        var phoneSearch = normalizedSearch is null
-            ? null
-            : DigitsOnly(normalizedSearch);
+        string? phoneSearch = null;
+        if (normalizedSearch is not null)
+        {
+            var phoneRules = await GetPhoneRulesAsync(scope.SalonId, cancellationToken);
+            phoneSearch = NormalizePhoneSearch(normalizedSearch, phoneRules);
+        }
 
         var query = _dbContext.Customers
             .AsNoTracking()
@@ -383,8 +386,9 @@ public sealed class CustomerManagementService(
 
     private async Task<PhoneRules> GetPhoneRulesAsync(
         Guid salonId,
-        CancellationToken cancellationToken) =>
-        await _dbContext.Salons
+        CancellationToken cancellationToken)
+    {
+        var rules = await _dbContext.Salons
             .AsNoTracking()
             .Where(item =>
                 item.Id == salonId &&
@@ -398,6 +402,20 @@ public sealed class CustomerManagementService(
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new CustomerManagementConflictException(
                 "Salon country and phone rules are not configured.");
+
+        if (DigitsOnly(rules.PhoneCountryCode).Length == 0 ||
+            rules.MinimumLength is not int minimumLength ||
+            rules.MaximumLength is not int maximumLength ||
+            minimumLength < 1 ||
+            maximumLength < minimumLength ||
+            maximumLength > 30)
+        {
+            throw new CustomerManagementConflictException(
+                "Salon phone rules are invalid. Configure a country prefix and valid minimum/maximum local phone lengths.");
+        }
+
+        return rules;
+    }
 
     private async Task<string?> ValidateLanguageAsync(
         Guid salonId,
@@ -437,23 +455,9 @@ public sealed class CustomerManagementService(
         string fieldName,
         PhoneRules rules)
     {
-        var digits = DigitsOnly(value);
-        var countryPrefix = DigitsOnly(rules.PhoneCountryCode);
-        var maximumLength = rules.MaximumLength ?? 30;
-        var minimumLength = rules.MinimumLength ?? 4;
-
-        if (countryPrefix.Length > 0 && digits.Length > maximumLength)
-        {
-            var internationalPrefix = $"00{countryPrefix}";
-            if (digits.StartsWith(internationalPrefix, StringComparison.Ordinal))
-            {
-                digits = digits[internationalPrefix.Length..];
-            }
-            else if (digits.StartsWith(countryPrefix, StringComparison.Ordinal))
-            {
-                digits = digits[countryPrefix.Length..];
-            }
-        }
+        var digits = StripInternationalPrefix(DigitsOnly(value), rules);
+        var minimumLength = rules.MinimumLength!.Value;
+        var maximumLength = rules.MaximumLength!.Value;
 
         if (digits.Length < minimumLength || digits.Length > maximumLength)
         {
@@ -469,6 +473,29 @@ public sealed class CustomerManagementService(
         }
 
         return digits;
+    }
+
+    private static string NormalizePhoneSearch(string value, PhoneRules rules) =>
+        StripInternationalPrefix(DigitsOnly(value), rules);
+
+    private static string StripInternationalPrefix(string digits, PhoneRules rules)
+    {
+        var countryPrefix = DigitsOnly(rules.PhoneCountryCode);
+        var maximumLength = rules.MaximumLength!.Value;
+        if (digits.Length <= maximumLength)
+        {
+            return digits;
+        }
+
+        var internationalPrefix = $"00{countryPrefix}";
+        if (digits.StartsWith(internationalPrefix, StringComparison.Ordinal))
+        {
+            return digits[internationalPrefix.Length..];
+        }
+
+        return digits.StartsWith(countryPrefix, StringComparison.Ordinal)
+            ? digits[countryPrefix.Length..]
+            : digits;
     }
 
     private void SetOriginalVersion(Customer customer, long versionNumber) =>
