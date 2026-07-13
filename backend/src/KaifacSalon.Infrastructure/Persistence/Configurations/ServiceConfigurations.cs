@@ -1,0 +1,70 @@
+using KaifacSalon.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace KaifacSalon.Infrastructure.Persistence.Configurations;
+
+internal sealed class ServiceCategoryConfiguration
+    : IEntityTypeConfiguration<ServiceCategory>
+{
+    public void Configure(EntityTypeBuilder<ServiceCategory> builder)
+    {
+        builder.ConfigureMasterEntity();
+        builder.HasIndex(item => new { item.SalonId, item.Code }).IsUnique();
+        builder.HasIndex(item => new { item.SalonId, item.DisplayOrder, item.NameEnglish });
+        builder.Property(item => item.Code).HasMaxLength(50).IsRequired();
+        builder.Property(item => item.NameEnglish).HasMaxLength(160).IsRequired();
+        builder.Property(item => item.NameArabic).HasMaxLength(160).IsRequired();
+        builder.HasOne(item => item.Salon)
+            .WithMany()
+            .HasForeignKey(item => item.SalonId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.ToTable(table =>
+            table.HasCheckConstraint(
+                "ck_service_categories_display_order",
+                "[display_order] BETWEEN 0 AND 9999"));
+    }
+}
+
+internal sealed class SalonServiceConfiguration
+    : IEntityTypeConfiguration<SalonService>
+{
+    public void Configure(EntityTypeBuilder<SalonService> builder)
+    {
+        builder.ConfigureMasterEntity();
+        builder.HasIndex(item => new { item.SalonId, item.Code }).IsUnique();
+        builder.HasIndex(item => new
+        {
+            item.SalonId,
+            item.ServiceCategoryId,
+            item.DisplayOrder,
+            item.NameEnglish
+        });
+        builder.Property(item => item.Code).HasMaxLength(50).IsRequired();
+        builder.Property(item => item.NameEnglish).HasMaxLength(160).IsRequired();
+        builder.Property(item => item.NameArabic).HasMaxLength(160).IsRequired();
+        builder.Property(item => item.DescriptionEnglish).HasMaxLength(1000);
+        builder.Property(item => item.DescriptionArabic).HasMaxLength(1000);
+        builder.Property(item => item.Price).HasPrecision(19, 4).IsRequired();
+        builder.HasOne(item => item.Salon)
+            .WithMany()
+            .HasForeignKey(item => item.SalonId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.Category)
+            .WithMany(item => item.Services)
+            .HasForeignKey(item => item.ServiceCategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.ToTable(table =>
+        {
+            table.HasCheckConstraint(
+                "ck_services_duration_minutes",
+                "[duration_minutes] BETWEEN 5 AND 720");
+            table.HasCheckConstraint(
+                "ck_services_price",
+                "[price] >= 0");
+            table.HasCheckConstraint(
+                "ck_services_display_order",
+                "[display_order] BETWEEN 0 AND 9999");
+        });
+    }
+}
