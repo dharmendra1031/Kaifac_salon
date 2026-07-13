@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
 import { createSalonService, updateSalonService } from './servicesApi';
@@ -41,12 +41,31 @@ export function ServiceForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isEditing = Boolean(service);
 
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSubmitting, onClose]);
+
+  function requestClose() {
+    if (!isSubmitting) {
+      onClose();
+    }
+  }
+
   function updateDraft(field: keyof SalonServiceDraft, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
+
     setError(null);
 
     const durationMinutes = Number(draft.durationMinutes);
@@ -112,8 +131,13 @@ export function ServiceForm({
     : `0.${'0'.repeat(Math.max(currencyDecimalDigits - 1, 0))}1`;
 
   return (
-    <div className="editor-backdrop" role="presentation" onMouseDown={onClose}>
+    <div
+      className="editor-backdrop"
+      role="presentation"
+      onMouseDown={requestClose}
+    >
       <section
+        aria-busy={isSubmitting}
         aria-labelledby="service-editor-title"
         aria-modal="true"
         className="editor-panel"
@@ -131,7 +155,8 @@ export function ServiceForm({
           <button
             aria-label="Close service form"
             className="icon-button"
-            onClick={onClose}
+            disabled={isSubmitting}
+            onClick={requestClose}
             type="button"
           >
             <Icon name="close" size={20} />
@@ -149,6 +174,7 @@ export function ServiceForm({
             >
               <span className="select-shell">
                 <select
+                  disabled={isSubmitting}
                   id="service-category"
                   onChange={(event) => updateDraft('categoryId', event.target.value)}
                   required
@@ -171,6 +197,7 @@ export function ServiceForm({
             >
               <TextInput
                 autoFocus
+                disabled={isSubmitting}
                 id="service-code"
                 maxLength={50}
                 onChange={(event) => updateDraft('code', event.target.value)}
@@ -188,6 +215,7 @@ export function ServiceForm({
               label="English name"
             >
               <TextInput
+                disabled={isSubmitting}
                 id="service-name-en"
                 maxLength={160}
                 onChange={(event) => updateDraft('nameEnglish', event.target.value)}
@@ -204,6 +232,7 @@ export function ServiceForm({
             >
               <TextInput
                 dir="rtl"
+                disabled={isSubmitting}
                 id="service-name-ar"
                 maxLength={160}
                 onChange={(event) => updateDraft('nameArabic', event.target.value)}
@@ -223,6 +252,7 @@ export function ServiceForm({
             >
               <textarea
                 className="textarea-input"
+                disabled={isSubmitting}
                 id="service-description-en"
                 maxLength={1000}
                 onChange={(event) => updateDraft('descriptionEnglish', event.target.value)}
@@ -241,6 +271,7 @@ export function ServiceForm({
               <textarea
                 className="textarea-input"
                 dir="rtl"
+                disabled={isSubmitting}
                 id="service-description-ar"
                 maxLength={1000}
                 onChange={(event) => updateDraft('descriptionArabic', event.target.value)}
@@ -258,6 +289,7 @@ export function ServiceForm({
               label="Duration (minutes)"
             >
               <TextInput
+                disabled={isSubmitting}
                 id="service-duration"
                 inputMode="numeric"
                 min="5"
@@ -275,6 +307,7 @@ export function ServiceForm({
               label={`Price (${currencyCode})`}
             >
               <TextInput
+                disabled={isSubmitting}
                 id="service-price"
                 inputMode="decimal"
                 min="0"
@@ -292,6 +325,7 @@ export function ServiceForm({
               label="Display order"
             >
               <TextInput
+                disabled={isSubmitting}
                 id="service-display-order"
                 inputMode="numeric"
                 min="0"
@@ -305,7 +339,12 @@ export function ServiceForm({
           </div>
 
           <footer className="editor-panel__actions">
-            <Button onClick={onClose} type="button" variant="ghost">
+            <Button
+              disabled={isSubmitting}
+              onClick={requestClose}
+              type="button"
+              variant="ghost"
+            >
               Cancel
             </Button>
             <Button isLoading={isSubmitting} type="submit">
