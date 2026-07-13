@@ -33,6 +33,12 @@ Jwt__Key=...
 InitialSetup__Key=...
 ```
 
+The default access token lifetime is 60 minutes and can be changed between 5 and 1440 minutes:
+
+```text
+Jwt__AccessTokenMinutes=60
+```
+
 Do not commit `.env`. `InitialSetup__Key` is used only in the `X-Setup-Key` header while initializing the salon.
 
 The API and EF migration factory automatically load the nearest `.env` file. Existing operating-system environment variables take precedence over values in `.env`.
@@ -190,6 +196,54 @@ The setup use case runs inside one SQL Server serializable transaction and creat
 
 A validation error rolls back the full transaction. If any salon already exists, the endpoint returns `409 Conflict` and creates nothing.
 
+## Owner Login and JWT Authentication
+
+Login with the owner email or phone created during Initial Setup:
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "login": "owner@example.com",
+  "password": "Strong@Password1"
+}
+```
+
+The login flow:
+
+- accepts normalized email or local/international phone input
+- verifies the PBKDF2 password in constant time
+- checks the user, salon, branch access, role assignment, and permissions
+- updates `last_login_at_utc`
+- writes a successful-login audit record
+- returns a signed JWT access token
+
+The token contains raw claims for:
+
+- `sub`: user ID
+- `salon_id`: salon ID
+- `branch_id`: active/default branch ID
+- `user_type`
+- `role`
+- `permission`
+
+Read the currently authenticated user from live database state:
+
+```http
+GET /api/auth/me
+Authorization: Bearer <access-token>
+```
+
+The project currently uses access tokens only. Refresh tokens are intentionally not added until session persistence and revocation requirements are approved.
+
+Smoke request files:
+
+```text
+backend/http/initial-setup.http
+backend/http/authentication.http
+```
+
 ## Clean Architecture Structure
 
 ```text
@@ -197,15 +251,20 @@ backend/src/
 ├── KaifacSalon.Domain/
 │   └── Entities/                         # business entities only
 ├── KaifacSalon.Application/
-│   ├── Common/Security/                  # framework-independent abstractions
-│   └── Features/InitialSetup/            # use-case contracts and validation
+│   ├── Common/Security/                  # framework-independent security abstractions
+│   └── Features/
+│       ├── Authentication/               # login contracts and validation
+│       └── InitialSetup/                 # setup contracts and validation
 ├── KaifacSalon.Infrastructure/
-│   ├── Features/InitialSetup/            # EF Core transactional implementation
+│   ├── Features/
+│   │   ├── Authentication/               # EF Core login/session implementation
+│   │   └── InitialSetup/                 # EF Core transactional setup implementation
 │   ├── Persistence/                      # DbContext, mappings, migrations, seed data
 │   └── Security/                         # PBKDF2 password implementation
 └── KaifacSalon.Api/
-    ├── Authentication/                   # HTTP request user context
+    ├── Authentication/                   # JWT generator and HTTP request user context
     ├── Configuration/                    # API option models
+    ├── Endpoints/Authentication/         # login and current-user HTTP routes
     ├── Endpoints/Setup/                  # setup HTTP contracts and routes
     ├── Endpoints/System/                 # health and context routes
     └── Program.cs                        # composition root only
@@ -222,7 +281,7 @@ Domain ← Application ← Infrastructure
 - `KaifacSalon.Domain`: business entities and rules
 - `KaifacSalon.Application`: use-case contracts, validation, and framework-independent abstractions
 - `KaifacSalon.Infrastructure`: SQL Server, EF mappings, migrations, seeding, password hashing, and use-case implementations
-- `KaifacSalon.Api`: HTTP contracts, endpoint mapping, authentication context, and dependency composition
+- `KaifacSalon.Api`: HTTP contracts, JWT handling, endpoint mapping, request context, and dependency composition
 
 The database is multi-country and multi-branch capable, but this deployment intentionally permits only one salon. Country defaults, salon settings, and branch overrides remain separate. Module entitlement, module enablement, branch override, and user permission are also separate checks.
 
