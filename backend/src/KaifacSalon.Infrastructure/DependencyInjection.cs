@@ -15,30 +15,17 @@ public static class DependencyInjection
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new InvalidOperationException(
-                "MySQL connection string 'ConnectionStrings:DefaultConnection' is not configured.");
+                "SQL Server connection string 'ConnectionStrings:DefaultConnection' is not configured. Copy .env.example to .env and update the server name if required.");
         }
 
-        connectionString = EnsureBinaryGuidFormat(connectionString);
-
         services.AddDbContext<KaifacSalonDbContext>(options =>
-            options.UseMySql(
+            options.UseSqlServer(
                 connectionString,
-                new MySqlServerVersion(new Version(8, 4, 0)),
-                mysql => mysql.EnableRetryOnFailure(
+                sqlServer => sqlServer.EnableRetryOnFailure(
                     maxRetryCount: 5,
                     maxRetryDelay: TimeSpan.FromSeconds(10),
                     errorNumbersToAdd: null)));
 
         return services;
-    }
-
-    private static string EnsureBinaryGuidFormat(string connectionString)
-    {
-        if (connectionString.Contains("GuidFormat=", StringComparison.OrdinalIgnoreCase))
-        {
-            return connectionString;
-        }
-
-        return connectionString.TrimEnd(';') + ";GuidFormat=Binary16;";
     }
 }
