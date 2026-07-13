@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>KaifacSalon.Api</RootNamespace>
+    <AssemblyName>KaifacSalon.Api</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../KaifacSalon.Application/KaifacSalon.Application.csproj" />
+    <ProjectReference Include="../KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+</Project>
