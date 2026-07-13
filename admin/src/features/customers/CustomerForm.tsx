@@ -31,7 +31,7 @@ export function CustomerForm({
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isEditing = Boolean(customer);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateInputValue(new Date());
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -429,4 +429,9 @@ function phoneRequirement(options: CustomerOptions): string {
   }
 
   return `Country prefix: ${options.phoneCountryCode}`;
+}
+
+function localDateInputValue(date: Date): string {
+  const localTime = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localTime.toISOString().slice(0, 10);
 }
