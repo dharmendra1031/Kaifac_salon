@@ -35,7 +35,7 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(x => x.Action).HasMaxLength(100).IsRequired();
         builder.Property(x => x.EntityName).HasMaxLength(120).IsRequired();
         builder.Property(x => x.EntityId).HasMaxLength(100);
-        builder.Property(x => x.MetadataJson).HasColumnType("json");
+        builder.Property(x => x.MetadataJson).HasColumnType("nvarchar(max)");
         builder.Property(x => x.IpAddress).HasMaxLength(64);
     }
 }
@@ -47,8 +47,8 @@ internal sealed class SettingChangeHistoryConfiguration : IEntityTypeConfigurati
         builder.ConfigureEntity();
         builder.HasIndex(x => new { x.SalonId, x.BranchId, x.CreatedAtUtc });
         builder.Property(x => x.SettingKey).HasMaxLength(160).IsRequired();
-        builder.Property(x => x.OldValueJson).HasColumnType("json");
-        builder.Property(x => x.NewValueJson).HasColumnType("json");
+        builder.Property(x => x.OldValueJson).HasColumnType("nvarchar(max)");
+        builder.Property(x => x.NewValueJson).HasColumnType("nvarchar(max)");
         builder.Property(x => x.Reason).HasMaxLength(500);
         builder.Property(x => x.IpAddress).HasMaxLength(64);
     }
@@ -61,8 +61,8 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
         builder.ConfigureEntity();
         builder.HasIndex(x => new { x.ProcessedAtUtc, x.AvailableAtUtc });
         builder.Property(x => x.MessageType).HasMaxLength(160).IsRequired();
-        builder.Property(x => x.PayloadJson).HasColumnType("json").IsRequired();
-        builder.Property(x => x.LastError).HasColumnType("text");
+        builder.Property(x => x.PayloadJson).HasColumnType("nvarchar(max)").IsRequired();
+        builder.Property(x => x.LastError).HasColumnType("nvarchar(max)");
     }
 }
 
@@ -76,6 +76,6 @@ internal sealed class IdempotencyRecordConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.Scope).HasMaxLength(120).IsRequired();
         builder.Property(x => x.IdempotencyKey).HasMaxLength(160).IsRequired();
         builder.Property(x => x.RequestHash).HasMaxLength(128).IsRequired();
-        builder.Property(x => x.ResponseBodyJson).HasColumnType("json");
+        builder.Property(x => x.ResponseBodyJson).HasColumnType("nvarchar(max)");
     }
 }
