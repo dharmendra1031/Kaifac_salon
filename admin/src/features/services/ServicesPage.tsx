@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { ApiError } from '../../core/apiClient';
 import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
@@ -41,6 +41,7 @@ export function ServicesPage() {
   const [serviceEditor, setServiceEditor] = useState<
     SalonService | null | undefined
   >(undefined);
+  const requestSequence = useRef(0);
 
   const token = session?.accessToken;
   const permissions = session?.user.permissions ?? [];
@@ -80,19 +81,21 @@ export function ServicesPage() {
 
     const selectedCategory = categoriesById.get(filters.categoryId);
     if (selectedCategory && !selectedCategory.isActive) {
-      setIsLoading(true);
+      beginReload();
       setFilters((current) => ({ ...current, categoryId: '' }));
     }
   }, [categories.length, categoriesById, filters.categoryId, filters.includeInactive]);
 
   useEffect(() => {
     if (!token || !canView) {
+      requestSequence.current += 1;
       setIsLoading(false);
       setCategories([]);
       setCatalog(null);
       return;
     }
 
+    const requestId = ++requestSequence.current;
     let isMounted = true;
     setIsLoading(true);
     setError(null);
@@ -103,12 +106,12 @@ export function ServicesPage() {
       getServices(token, filters),
     ])
       .then(([categoryResult, serviceResult]) => {
-        if (!isMounted) return;
+        if (!isMounted || requestSequence.current !== requestId) return;
         setCategories(categoryResult);
         setCatalog(serviceResult);
       })
       .catch((requestError: unknown) => {
-        if (!isMounted) return;
+        if (!isMounted || requestSequence.current !== requestId) return;
         setCategories([]);
         setCatalog(null);
         setError(
@@ -118,7 +121,9 @@ export function ServicesPage() {
         );
       })
       .finally(() => {
-        if (isMounted) setIsLoading(false);
+        if (isMounted && requestSequence.current === requestId) {
+          setIsLoading(false);
+        }
       });
 
     return () => {
@@ -142,23 +147,29 @@ export function ServicesPage() {
     );
   }
 
-  function refresh() {
+  function beginReload() {
+    requestSequence.current += 1;
     setIsLoading(true);
+    setCatalog(null);
+  }
+
+  function refresh() {
+    beginReload();
     setRefreshKey((current) => current + 1);
   }
 
   function handleSearchInputChange(value: string) {
-    setIsLoading(true);
+    beginReload();
     setSearchInput(value);
   }
 
   function handleCategoryFilterChange(categoryId: string) {
-    setIsLoading(true);
+    beginReload();
     setFilters((current) => ({ ...current, categoryId }));
   }
 
   function handleIncludeInactiveChange(includeInactive: boolean) {
-    setIsLoading(true);
+    beginReload();
     setFilters((current) => {
       const selectedCategory = current.categoryId
         ? categoriesById.get(current.categoryId)
