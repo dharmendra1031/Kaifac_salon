@@ -3,6 +3,7 @@ using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Features.Administration;
 using KaifacSalon.Domain.Entities;
 using KaifacSalon.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace KaifacSalon.Infrastructure.Features.Administration;
@@ -148,6 +149,12 @@ public sealed class SafeFoundationSettingsManagementService(
         catch (DbUpdateConcurrencyException)
         {
             throw new FoundationSettingsConcurrencyException();
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            throw new FoundationSettingsConflictException(
+                "A tax rate already exists for this component, scope and effective-from date.");
         }
 
         return MapTaxRate(rate);
