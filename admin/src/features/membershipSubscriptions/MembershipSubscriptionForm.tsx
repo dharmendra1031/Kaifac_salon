@@ -65,7 +65,7 @@ export function MembershipSubscriptionForm({
   const selectedPlan = getSelectedPlan(draft, options);
   const effectivePrice = getEffectivePrice(draft, options);
   const expiryDate = getExpiryDate(draft, options);
-  const minimumStartDate = isRenewal
+  const minimumStartDate = value
     ? maxDate(options.todayLocalDate, addDays(value.expiryDate, 1))
     : options.todayLocalDate;
   const canSubmit =
