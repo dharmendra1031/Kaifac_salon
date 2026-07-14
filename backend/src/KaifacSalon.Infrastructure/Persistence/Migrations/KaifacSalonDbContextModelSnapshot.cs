@@ -1313,6 +1313,212 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.ToTable("languages");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.LoyaltyAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<long>("CurrentPoints")
+                        .HasColumnType("bigint")
+                        .HasColumnName("current_points");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTime?>("LastTransactionAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("last_transaction_at_utc");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "SalonId");
+
+                    b.HasIndex("SalonId", "CustomerId")
+                        .IsUnique();
+
+                    b.HasIndex("SalonId", "LastTransactionAtUtc");
+
+                    b.ToTable("loyalty_accounts", t =>
+                        {
+                            t.HasCheckConstraint("ck_loyalty_accounts_current_points", "[current_points] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.LoyaltyTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<long>("BalanceAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("balance_after");
+
+                    b.Property<long>("BalanceBefore")
+                        .HasColumnType("bigint")
+                        .HasColumnName("balance_before");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<Guid>("LoyaltyAccountId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("loyalty_account_id");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<long>("PointsDelta")
+                        .HasColumnType("bigint")
+                        .HasColumnName("points_delta");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReferenceId")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("reference_id");
+
+                    b.Property<string>("ReferenceType")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)")
+                        .HasColumnName("reference_type");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("request_hash");
+
+                    b.Property<Guid?>("ReversesTransactionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("reverses_transaction_id");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("source_type");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("transaction_type");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "SalonId");
+
+                    b.HasIndex("CustomerId", "SalonId");
+
+                    b.HasIndex("LoyaltyAccountId", "SalonId");
+
+                    b.HasIndex("ReversesTransactionId", "SalonId");
+
+                    b.HasIndex("SalonId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("SalonId", "ReversesTransactionId")
+                        .IsUnique()
+                        .HasFilter("[reverses_transaction_id] IS NOT NULL");
+
+                    b.HasIndex("SalonId", "BranchId", "OccurredAtUtc");
+
+                    b.HasIndex("SalonId", "CustomerId", "OccurredAtUtc");
+
+                    b.HasIndex("SalonId", "TransactionType", "OccurredAtUtc");
+
+                    b.ToTable("loyalty_transactions", t =>
+                        {
+                            t.HasCheckConstraint("ck_loyalty_transactions_balance", "[balance_before] >= 0 AND [balance_after] >= 0 AND [balance_after] = [balance_before] + [points_delta]");
+
+                            t.HasCheckConstraint("ck_loyalty_transactions_points_range", "[points_delta] BETWEEN -1000000000 AND 1000000000 AND [points_delta] <> 0");
+
+                            t.HasCheckConstraint("ck_loyalty_transactions_reversal", "([transaction_type] = 'REVERSAL' AND [reverses_transaction_id] IS NOT NULL) OR ([transaction_type] <> 'REVERSAL' AND [reverses_transaction_id] IS NULL)");
+
+                            t.HasCheckConstraint("ck_loyalty_transactions_source", "[source_type] IN ('MANUAL', 'POS', 'SYSTEM', 'MIGRATION')");
+
+                            t.HasCheckConstraint("ck_loyalty_transactions_type_delta", "([transaction_type] = 'EARN' AND [points_delta] > 0) OR ([transaction_type] IN ('REDEEM', 'EXPIRE') AND [points_delta] < 0) OR ([transaction_type] IN ('ADJUSTMENT', 'REVERSAL') AND [points_delta] <> 0)");
+                        });
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.MembershipPlan", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3572,6 +3778,56 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Navigation("Salon");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.LoyaltyAccount", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.LoyaltyTransaction", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.LoyaltyAccount", "LoyaltyAccount")
+                        .WithMany("Transactions")
+                        .HasForeignKey("LoyaltyAccountId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.LoyaltyTransaction", "ReversesTransaction")
+                        .WithMany("ReversalTransactions")
+                        .HasForeignKey("ReversesTransactionId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("LoyaltyAccount");
+
+                    b.Navigation("ReversesTransaction");
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.MembershipPlan", b =>
                 {
                     b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
@@ -4003,6 +4259,16 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("KaifacSalon.Domain.Entities.Language", b =>
                 {
                     b.Navigation("Salons");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.LoyaltyAccount", b =>
+                {
+                    b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.LoyaltyTransaction", b =>
+                {
+                    b.Navigation("ReversalTransactions");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.MembershipPlan", b =>
