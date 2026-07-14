@@ -28,15 +28,20 @@ export function BranchOverrideSettingsPanel({
 
   useEffect(() => {
     setDraft(selected ? { ...selected } : null);
+    if (selected && selected.branchId !== selectedBranchId) {
+      setSelectedBranchId(selected.branchId);
+    }
     setError(null);
-  }, [selected]);
+  }, [selected, selectedBranchId]);
 
   if (!draft) {
     return <p className="administration-empty">Create a branch before configuring branch overrides.</p>;
   }
 
   function nullableNumber(value: string): number | null {
-    return value.trim().length === 0 ? null : Number(value);
+    if (value.trim().length === 0) return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
   }
 
   function nullableBoolean(value: string): boolean | null {
@@ -83,6 +88,8 @@ export function BranchOverrideSettingsPanel({
     } : current);
   }
 
+  const effectiveTaxEnabled = draft.isTaxEnabled ?? draft.salonIsTaxEnabled;
+
   return (
     <div className="foundation-settings-panel">
       <div className="foundation-settings-toolbar">
@@ -90,7 +97,7 @@ export function BranchOverrideSettingsPanel({
           <span className="select-shell">
             <select
               id="branch-override-select"
-              value={draft.branchId}
+              value={selectedBranchId}
               onChange={(event) => setSelectedBranchId(event.target.value)}
             >
               {settings.map((item) => (
@@ -148,7 +155,18 @@ export function BranchOverrideSettingsPanel({
           </Field>
           <Field htmlFor="branch-override-tax" label="Tax enabled">
             <span className="select-shell">
-              <select id="branch-override-tax" value={draft.isTaxEnabled === null || draft.isTaxEnabled === undefined ? 'inherit' : String(draft.isTaxEnabled)} onChange={(event) => setDraft({ ...draft, isTaxEnabled: nullableBoolean(event.target.value) })}>
+              <select
+                id="branch-override-tax"
+                value={draft.isTaxEnabled === null || draft.isTaxEnabled === undefined ? 'inherit' : String(draft.isTaxEnabled)}
+                onChange={(event) => {
+                  const isTaxEnabled = nullableBoolean(event.target.value);
+                  setDraft({
+                    ...draft,
+                    isTaxEnabled,
+                    pricesIncludeTax: isTaxEnabled === false ? false : draft.pricesIncludeTax,
+                  });
+                }}
+              >
                 <option value="inherit">Inherit · {draft.salonIsTaxEnabled ? 'Enabled' : 'Disabled'}</option>
                 <option value="true">Enabled</option>
                 <option value="false">Disabled</option>
@@ -157,7 +175,12 @@ export function BranchOverrideSettingsPanel({
           </Field>
           <Field htmlFor="branch-override-tax-inclusive" label="Prices include tax">
             <span className="select-shell">
-              <select id="branch-override-tax-inclusive" value={draft.pricesIncludeTax === null || draft.pricesIncludeTax === undefined ? 'inherit' : String(draft.pricesIncludeTax)} onChange={(event) => setDraft({ ...draft, pricesIncludeTax: nullableBoolean(event.target.value) })}>
+              <select
+                disabled={!effectiveTaxEnabled}
+                id="branch-override-tax-inclusive"
+                value={draft.pricesIncludeTax === null || draft.pricesIncludeTax === undefined ? 'inherit' : String(draft.pricesIncludeTax)}
+                onChange={(event) => setDraft({ ...draft, pricesIncludeTax: nullableBoolean(event.target.value) })}
+              >
                 <option value="inherit">Inherit · {draft.salonPricesIncludeTax ? 'Yes' : 'No'}</option>
                 <option value="true">Yes</option>
                 <option value="false">No</option>
