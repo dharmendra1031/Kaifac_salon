@@ -70,37 +70,105 @@ public sealed record CustomerListResult(
     int TotalPages,
     IReadOnlyCollection<CustomerSummaryResult> Items);
 
-public sealed record CreateCustomerCommand(
-    string FullName,
-    string Mobile,
-    string? WhatsApp,
-    string? Email,
-    string? Gender,
-    DateOnly? DateOfBirth,
-    string? PreferredLanguageCode,
-    string? AddressLine1,
-    string? AddressLine2,
-    string? Locality,
-    string? AdministrativeArea,
-    string? PostalCode,
-    string? Notes);
+public sealed record CreateCustomerCommand
+{
+    public CreateCustomerCommand(
+        string fullName,
+        string mobile,
+        string? whatsApp,
+        string? email,
+        string? gender,
+        DateOnly? dateOfBirth,
+        string? preferredLanguageCode,
+        string? addressLine1,
+        string? addressLine2,
+        string? locality,
+        string? administrativeArea,
+        string? postalCode,
+        string? notes)
+    {
+        FullName = fullName;
+        Mobile = CustomerPhoneText.CanonicalizeRequired(mobile, "mobile");
+        WhatsApp = CustomerPhoneText.CanonicalizeOptional(whatsApp, "whatsApp");
+        Email = email;
+        Gender = gender;
+        DateOfBirth = dateOfBirth;
+        PreferredLanguageCode = preferredLanguageCode;
+        AddressLine1 = addressLine1;
+        AddressLine2 = addressLine2;
+        Locality = locality;
+        AdministrativeArea = administrativeArea;
+        PostalCode = postalCode;
+        Notes = notes;
+    }
 
-public sealed record UpdateCustomerCommand(
-    Guid Id,
-    string FullName,
-    string Mobile,
-    string? WhatsApp,
-    string? Email,
-    string? Gender,
-    DateOnly? DateOfBirth,
-    string? PreferredLanguageCode,
-    string? AddressLine1,
-    string? AddressLine2,
-    string? Locality,
-    string? AdministrativeArea,
-    string? PostalCode,
-    string? Notes,
-    long VersionNumber);
+    public string FullName { get; }
+    public string Mobile { get; }
+    public string? WhatsApp { get; }
+    public string? Email { get; }
+    public string? Gender { get; }
+    public DateOnly? DateOfBirth { get; }
+    public string? PreferredLanguageCode { get; }
+    public string? AddressLine1 { get; }
+    public string? AddressLine2 { get; }
+    public string? Locality { get; }
+    public string? AdministrativeArea { get; }
+    public string? PostalCode { get; }
+    public string? Notes { get; }
+}
+
+public sealed record UpdateCustomerCommand
+{
+    public UpdateCustomerCommand(
+        Guid id,
+        string fullName,
+        string mobile,
+        string? whatsApp,
+        string? email,
+        string? gender,
+        DateOnly? dateOfBirth,
+        string? preferredLanguageCode,
+        string? addressLine1,
+        string? addressLine2,
+        string? locality,
+        string? administrativeArea,
+        string? postalCode,
+        string? notes,
+        long versionNumber)
+    {
+        Id = id;
+        FullName = fullName;
+        Mobile = CustomerPhoneText.CanonicalizeRequired(mobile, "mobile");
+        WhatsApp = CustomerPhoneText.CanonicalizeOptional(whatsApp, "whatsApp");
+        Email = email;
+        Gender = gender;
+        DateOfBirth = dateOfBirth;
+        PreferredLanguageCode = preferredLanguageCode;
+        AddressLine1 = addressLine1;
+        AddressLine2 = addressLine2;
+        Locality = locality;
+        AdministrativeArea = administrativeArea;
+        PostalCode = postalCode;
+        Notes = notes;
+        VersionNumber = versionNumber;
+    }
+
+    public Guid Id { get; }
+    public string FullName { get; }
+    public string Mobile { get; }
+    public string? WhatsApp { get; }
+    public string? Email { get; }
+    public string? Gender { get; }
+    public DateOnly? DateOfBirth { get; }
+    public string? PreferredLanguageCode { get; }
+    public string? AddressLine1 { get; }
+    public string? AddressLine2 { get; }
+    public string? Locality { get; }
+    public string? AdministrativeArea { get; }
+    public string? PostalCode { get; }
+    public string? Notes { get; }
+    public long VersionNumber { get; }
+}
 
 public sealed record ChangeCustomerStatusCommand(
     Guid Id,
