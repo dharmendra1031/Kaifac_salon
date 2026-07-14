@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { ApiError, apiRequest, getFieldError } from '../../core/apiClient';
@@ -22,6 +22,7 @@ export function LoginPage() {
   const [isChecking, setIsChecking] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const submitLock = useRef(false);
 
   useEffect(() => {
     if (session) {
@@ -56,6 +57,9 @@ export function LoginPage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitLock.current) return;
+
+    submitLock.current = true;
     setError(null);
     setIsSubmitting(true);
 
@@ -73,6 +77,7 @@ export function LoginPage() {
           : new ApiError(0, 'Unable to sign in'),
       );
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   }
@@ -113,9 +118,13 @@ export function LoginPage() {
               id="login"
               icon="user"
               autoComplete="username"
+              disabled={isSubmitting}
               placeholder="owner@example.com or phone number"
               value={login}
-              onChange={(event) => setLogin(event.target.value)}
+              onChange={(event) => {
+                setError(null);
+                setLogin(event.target.value);
+              }}
               required
             />
           </Field>
@@ -130,13 +139,18 @@ export function LoginPage() {
               icon="lock"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
+              disabled={isSubmitting}
               placeholder="Enter your secure password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setError(null);
+                setPassword(event.target.value);
+              }}
               action={
                 <button
                   className="icon-button"
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setShowPassword((value) => !value)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
