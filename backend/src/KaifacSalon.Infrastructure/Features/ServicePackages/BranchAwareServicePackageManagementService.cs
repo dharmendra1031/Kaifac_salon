@@ -27,6 +27,10 @@ public sealed class BranchAwareServicePackageManagementService(
             CanManagePackageMaster = access.CanManagePackageMaster,
             Branches = result.Branches
                 .Where(item => access.ReadableBranchIds.Contains(item.Id))
+                .Select(item => item with
+                {
+                    CanManage = access.ManageableBranchIds.Contains(item.Id)
+                })
                 .ToArray()
         };
     }
