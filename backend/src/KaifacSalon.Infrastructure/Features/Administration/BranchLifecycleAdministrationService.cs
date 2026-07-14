@@ -23,10 +23,18 @@ public sealed class BranchLifecycleAdministrationService(
         CancellationToken cancellationToken = default) =>
         _overviewReader.GetAsync(cancellationToken);
 
-    public Task<AdministrationBranchResult> CreateBranchAsync(
+    public async Task<AdministrationBranchResult> CreateBranchAsync(
         CreateAdministrationBranchCommand command,
-        CancellationToken cancellationToken = default) =>
-        _innerService.CreateBranchAsync(command, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _innerService.CreateBranchAsync(command, cancellationToken);
+        var scope = GetScope();
+        await EnsureCurrentUserDefaultBranchAccessAsync(
+            scope,
+            preferredBranchId: result.Id,
+            cancellationToken);
+        return result;
+    }
 
     public Task<AdministrationBranchResult> UpdateBranchAsync(
         UpdateAdministrationBranchCommand command,
@@ -90,6 +98,11 @@ public sealed class BranchLifecycleAdministrationService(
                     await _dbContext.SaveChangesAsync(cancellationToken);
                 }
 
+                await EnsureCurrentUserDefaultBranchAccessAsync(
+                    scope,
+                    preferredBranchId: command.IsActive ? command.Id : null,
+                    cancellationToken);
+
                 await transaction.CommitAsync(cancellationToken);
                 return result;
             }
@@ -121,10 +134,31 @@ public sealed class BranchLifecycleAdministrationService(
         CancellationToken cancellationToken = default) =>
         _innerService.CreateUserAsync(command, cancellationToken);
 
-    public Task<AdministrationUserResult> UpdateUserAsync(
+    public async Task<AdministrationUserResult> UpdateUserAsync(
         UpdateAdministrationUserCommand command,
-        CancellationToken cancellationToken = default) =>
-        _innerService.UpdateUserAsync(command, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _innerService.UpdateUserAsync(command, cancellationToken);
+        if (result.IsActive)
+        {
+            return result;
+        }
+
+        var scope = GetScope();
+        var user = await LoadUserAsync(scope.SalonId, command.Id, cancellationToken);
+        foreach (var access in user.BranchAccess)
+        {
+            access.IsActive = false;
+            access.IsDefault = false;
+        }
+        foreach (var assignment in user.RoleAssignments)
+        {
+            assignment.IsActive = false;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return MapUser(user, scope.UserId);
+    }
 
     public async Task<AdministrationUserResult> ChangeUserStatusAsync(
         ChangeAdministrationUserStatusCommand command,
@@ -146,18 +180,7 @@ public sealed class BranchLifecycleAdministrationService(
             try
             {
                 _ = await _innerService.ChangeUserStatusAsync(command, cancellationToken);
-                var user = await _dbContext.AppUsers
-                    .Include(item => item.BranchAccess)
-                        .ThenInclude(item => item.Branch)
-                    .Include(item => item.RoleAssignments)
-                        .ThenInclude(item => item.Role)
-                    .Include(item => item.RoleAssignments)
-                        .ThenInclude(item => item.Branch)
-                    .SingleAsync(
-                        item => item.Id == command.Id &&
-                                item.SalonId == scope.SalonId &&
-                                item.DeletedAtUtc == null,
-                        cancellationToken);
+                var user = await LoadUserAsync(scope.SalonId, command.Id, cancellationToken);
 
                 var activeBranchAccess = user.BranchAccess
                     .Where(access =>
@@ -226,6 +249,88 @@ public sealed class BranchLifecycleAdministrationService(
         UpdateAdministrationPaymentMethodsCommand command,
         CancellationToken cancellationToken = default) =>
         _innerService.UpdatePaymentMethodsAsync(command, cancellationToken);
+
+    private async Task EnsureCurrentUserDefaultBranchAccessAsync(
+        AdministrationScope scope,
+        Guid? preferredBranchId,
+        CancellationToken cancellationToken)
+    {
+        var accesses = await _dbContext.UserBranchAccess
+            .Include(access => access.Branch)
+            .Where(access => access.UserId == scope.UserId)
+            .ToListAsync(cancellationToken);
+
+        var activeAccesses = accesses
+            .Where(access =>
+                access.IsActive &&
+                access.Branch.SalonId == scope.SalonId &&
+                access.Branch.IsActive &&
+                access.Branch.DeletedAtUtc == null)
+            .OrderBy(access => access.Branch.Name)
+            .ToList();
+
+        if (activeAccesses.Count == 0)
+        {
+            var fallbackBranch = await _dbContext.Branches
+                .Where(branch =>
+                    branch.SalonId == scope.SalonId &&
+                    branch.IsActive &&
+                    branch.DeletedAtUtc == null)
+                .OrderBy(branch => branch.Name)
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? throw new AdministrationConflictException(
+                    "The salon must keep at least one active branch.");
+
+            var fallbackAccess = accesses.SingleOrDefault(access => access.BranchId == fallbackBranch.Id);
+            if (fallbackAccess is null)
+            {
+                fallbackAccess = new UserBranchAccess
+                {
+                    UserId = scope.UserId,
+                    BranchId = fallbackBranch.Id,
+                    IsActive = true,
+                    IsDefault = true
+                };
+                _dbContext.UserBranchAccess.Add(fallbackAccess);
+                accesses.Add(fallbackAccess);
+            }
+            else
+            {
+                fallbackAccess.IsActive = true;
+                fallbackAccess.IsDefault = true;
+            }
+
+            activeAccesses.Add(fallbackAccess);
+        }
+
+        var selectedDefault = activeAccesses.FirstOrDefault(access => access.IsDefault)
+            ?? activeAccesses.FirstOrDefault(access => access.BranchId == preferredBranchId)
+            ?? activeAccesses[0];
+
+        foreach (var access in accesses)
+        {
+            access.IsDefault = access == selectedDefault;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<AppUser> LoadUserAsync(
+        Guid salonId,
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        await _dbContext.AppUsers
+            .Include(item => item.BranchAccess)
+                .ThenInclude(item => item.Branch)
+            .Include(item => item.RoleAssignments)
+                .ThenInclude(item => item.Role)
+            .Include(item => item.RoleAssignments)
+                .ThenInclude(item => item.Branch)
+            .SingleAsync(
+                item => item.Id == userId &&
+                        item.SalonId == salonId &&
+                        item.DeletedAtUtc == null,
+                cancellationToken);
 
     private AdministrationScope GetScope()
     {
