@@ -129,14 +129,22 @@ public sealed class MembershipPlanValidationException(
 }
 
 public sealed class MembershipPlanNotFoundException(string message)
-    : KeyNotFoundException(message);
+    : KeyNotFoundException(message)
+{
+}
 
 public sealed class MembershipPlanConflictException(string message)
-    : InvalidOperationException(message);
+    : InvalidOperationException(message)
+{
+}
 
 public sealed class MembershipPlanConcurrencyException()
     : InvalidOperationException(
-        "This membership plan was changed by another user. Refresh the page and try again.");
+        "This membership plan was changed by another user. Refresh the page and try again.")
+{
+}
 
 public sealed class MembershipPlanAuthenticationException()
-    : UnauthorizedAccessException("A valid authenticated salon session is required.");
+    : UnauthorizedAccessException("A valid authenticated salon session is required.")
+{
+}
