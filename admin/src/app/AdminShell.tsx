@@ -19,8 +19,13 @@ const navigationItems: NavigationItem[] = [
     path: '/services',
     requiredPermission: 'services.view',
   },
+  {
+    label: 'Customers',
+    icon: 'customers',
+    path: '/customers',
+    requiredPermission: 'customers.view',
+  },
   { label: 'Appointments', icon: 'calendar', badge: 'Next' },
-  { label: 'Customers', icon: 'customers', badge: 'Next' },
   { label: 'Reports', icon: 'reports', badge: 'Next' },
   { label: 'Settings', icon: 'settings', badge: 'Next' },
 ];

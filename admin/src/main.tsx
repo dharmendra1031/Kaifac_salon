@@ -8,6 +8,7 @@ import './styles/setup-wizard.css';
 import './styles/brand.css';
 import './styles/dashboard.css';
 import './styles/services.css';
+import './styles/customers.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
