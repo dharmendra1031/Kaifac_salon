@@ -8,12 +8,23 @@ function Assert-Command([string]$Name) {
     }
 }
 
+function Invoke-Checked(
+    [string]$Command,
+    [string[]]$Arguments,
+    [string]$Description
+) {
+    & $Command @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Description failed with exit code $LASTEXITCODE."
+    }
+}
+
 function Install-NodeDependencies {
     if (Test-Path 'package-lock.json') {
-        npm ci
+        Invoke-Checked 'npm' @('ci') 'npm ci'
     }
     else {
-        npm install
+        Invoke-Checked 'npm' @('install') 'npm install'
     }
 }
 
@@ -42,11 +53,15 @@ function Initialize-FlutterApp(
             }
 
             try {
-                flutter create `
-                    --platforms=android,ios,web `
-                    --org $Organization `
-                    --project-name $ProjectName `
-                    .
+                Invoke-Checked 'flutter' @(
+                    'create',
+                    '--platforms=android,ios,web',
+                    '--org',
+                    $Organization,
+                    '--project-name',
+                    $ProjectName,
+                    '.'
+                ) "Flutter platform generation for $ProjectName"
 
                 Remove-Item 'lib' -Recurse -Force
                 Copy-Item (Join-Path $backupPath 'lib') 'lib' -Recurse
@@ -93,9 +108,9 @@ function Initialize-FlutterApp(
                 [System.Text.UTF8Encoding]::new($false))
         }
 
-        flutter pub get
-        flutter analyze
-        flutter build web --debug
+        Invoke-Checked 'flutter' @('pub', 'get') "Flutter pub get for $ProjectName"
+        Invoke-Checked 'flutter' @('analyze') "Flutter analyze for $ProjectName"
+        Invoke-Checked 'flutter' @('build', 'web', '--debug') "Flutter web debug build for $ProjectName"
     }
     finally {
         Pop-Location
@@ -119,8 +134,8 @@ Initialize-FlutterApp `
 Push-Location (Join-Path $root 'pos')
 try {
     Install-NodeDependencies
-    npm run lint
-    npm run build
+    Invoke-Checked 'npm' @('run', 'lint') 'POS lint'
+    Invoke-Checked 'npm' @('run', 'build') 'POS production build'
 }
 finally {
     Pop-Location
