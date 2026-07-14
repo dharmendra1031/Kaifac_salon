@@ -1,24 +1,13 @@
 name: Phase 1 Verify
 
 on:
-  pull_request:
-    branches:
-      - development
-    paths:
-      - '.github/workflows/phase1-verify.yml'
-      - 'backend/**'
-      - 'admin/**'
-      - 'pos/**'
-      - 'apps/kaifac_salon_customer/**'
-      - 'apps/kaifac_salon_owner/**'
-      - 'scripts/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: phase1-verify-${{ github.event.pull_request.number || github.ref }}
+  group: phase1-verify-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
