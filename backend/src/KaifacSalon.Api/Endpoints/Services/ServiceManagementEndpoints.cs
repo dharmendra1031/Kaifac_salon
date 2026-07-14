@@ -20,17 +20,26 @@ public static class ServiceManagementEndpoints
         categories.MapPost("/", CreateCategoryAsync)
             .WithName("CreateServiceCategory")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage));
+            {
+                policy.RequireClaim("permission", ServicePermissionCodes.View);
+                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+            });
 
         categories.MapPut("/{id:guid}", UpdateCategoryAsync)
             .WithName("UpdateServiceCategory")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage));
+            {
+                policy.RequireClaim("permission", ServicePermissionCodes.View);
+                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+            });
 
         categories.MapPatch("/{id:guid}/status", ChangeCategoryStatusAsync)
             .WithName("ChangeServiceCategoryStatus")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage));
+            {
+                policy.RequireClaim("permission", ServicePermissionCodes.View);
+                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+            });
 
         var services = endpoints
             .MapGroup("/api/services")
@@ -50,17 +59,26 @@ public static class ServiceManagementEndpoints
         services.MapPost("/", CreateServiceAsync)
             .WithName("CreateService")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage));
+            {
+                policy.RequireClaim("permission", ServicePermissionCodes.View);
+                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+            });
 
         services.MapPut("/{id:guid}", UpdateServiceAsync)
             .WithName("UpdateService")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage));
+            {
+                policy.RequireClaim("permission", ServicePermissionCodes.View);
+                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+            });
 
         services.MapPatch("/{id:guid}/status", ChangeServiceStatusAsync)
             .WithName("ChangeServiceStatus")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage));
+            {
+                policy.RequireClaim("permission", ServicePermissionCodes.View);
+                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+            });
 
         return endpoints;
     }
