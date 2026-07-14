@@ -38,6 +38,13 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
       throw const ApiFailure(message: 'The login response contains invalid user data.');
     }
 
+    if (!_isOwner(user)) {
+      throw const ApiFailure(
+        statusCode: 403,
+        message: 'owner_access_required',
+      );
+    }
+
     final session = OwnerSession(
       accessToken: token,
       expiresAtUtc: expiresAt.toUtc(),
@@ -69,10 +76,15 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
 
     try {
       final userJson = await _apiClient.getJson('/api/auth/me');
+      final user = OwnerUser.fromJson(userJson);
+      if (!_isOwner(user)) {
+        await _storage.clearSession();
+        return null;
+      }
       return OwnerSession(
         accessToken: token.trim(),
         expiresAtUtc: expiresAt,
-        user: OwnerUser.fromJson(userJson),
+        user: user,
       );
     } on FormatException {
       await _storage.clearSession();
@@ -85,4 +97,8 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
       rethrow;
     }
   }
+
+  static bool _isOwner(OwnerUser user) =>
+      user.userType.toUpperCase() == 'OWNER' ||
+      user.roles.any((role) => role.toUpperCase() == 'OWNER');
 }
