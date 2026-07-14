@@ -21,7 +21,10 @@ public sealed record ServicePackageOptionsResult(
     int CurrencyDecimalDigits,
     DateOnly TodayLocalDate,
     IReadOnlyCollection<PackageServiceOptionResult> Services,
-    IReadOnlyCollection<PackageBranchOptionResult> Branches);
+    IReadOnlyCollection<PackageBranchOptionResult> Branches)
+{
+    public bool CanManagePackageMaster { get; init; } = true;
+}
 
 public sealed record ServicePackageItemInput(
     Guid ServiceId,
