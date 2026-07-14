@@ -24,6 +24,17 @@ export async function apiRequest<T>(
     throw new ApiError(0, 'Configuration error', 'VITE_API_BASE_URL is not configured.');
   }
 
+  const headers = new Headers(init.headers);
+  if (!headers.has('Accept')) {
+    headers.set('Accept', 'application/json, application/problem+json');
+  }
+  if (typeof init.body === 'string' && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
+  }
+
   const controller = new AbortController();
   const suppliedSignal = init.signal;
   const abortFromCaller = () => controller.abort(suppliedSignal?.reason);
@@ -40,12 +51,7 @@ export async function apiRequest<T>(
     response = await fetch(`${apiBaseUrl}${path}`, {
       ...init,
       signal: controller.signal,
-      headers: {
-        Accept: 'application/json, application/problem+json',
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        ...init.headers,
-      },
+      headers,
       cache: 'no-store',
     });
   } catch {
