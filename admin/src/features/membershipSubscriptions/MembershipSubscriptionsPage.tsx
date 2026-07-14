@@ -334,9 +334,17 @@ export function MembershipSubscriptionsPage() {
 
             {list.items.map((value) => {
               const canManageSource = canManageBranch(value.purchaseBranchId);
+              const renewalPlan = options?.plans.find(
+                (plan) => plan.id === value.membershipPlanId,
+              );
+              const canRenewInManagedBranch = renewalPlan?.branches.some(
+                (planBranch) => manageableBranches.some(
+                  (branch) => branch.id === planBranch.branchId,
+                ),
+              ) === true;
               const canRenew =
                 hasManagePermission &&
-                manageableBranches.length > 0 &&
+                canRenewInManagedBranch &&
                 (value.status === 'ACTIVE' || value.status === 'EXPIRED') &&
                 value.renewalSubscriptionId === null;
               const canCancel =
