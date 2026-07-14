@@ -106,10 +106,9 @@ public static class CustomerManagementEndpoints
             var result = await customerManagementService.CreateCustomerAsync(
                 request.ToCommand(),
                 cancellationToken);
+            var response = CustomerResponse.FromResult(result);
 
-            return Results.Json(
-                CustomerResponse.FromResult(result),
-                statusCode: StatusCodes.Status201Created);
+            return Results.Created($"/api/customers/{result.Id}", response);
         });
 
     private static Task<IResult> UpdateCustomerAsync(
