@@ -32,9 +32,15 @@ const navigationItems: NavigationItem[] = [
     requiredPermission: 'customers.view',
   },
   {
-    label: 'Memberships',
+    label: 'Membership Plans',
     icon: 'customers',
     path: '/membership-plans',
+    requiredPermission: 'membership.view',
+  },
+  {
+    label: 'Subscriptions',
+    icon: 'customers',
+    path: '/membership-subscriptions',
     requiredPermission: 'membership.view',
   },
   { label: 'Appointments', icon: 'calendar', badge: 'Next' },
