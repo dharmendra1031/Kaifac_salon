@@ -25,8 +25,12 @@ const storageKey = 'kaifac.admin.locale';
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 function initialLocale(): AdminLocale {
-  const stored = localStorage.getItem(storageKey);
-  if (stored === 'en' || stored === 'ar') return stored;
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (stored === 'en' || stored === 'ar') return stored;
+  } catch {
+    // Browser storage may be unavailable in restricted contexts.
+  }
   return navigator.language.toLowerCase().startsWith('ar') ? 'ar' : 'en';
 }
 
@@ -42,7 +46,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
-    localStorage.setItem(storageKey, locale);
+    try {
+      localStorage.setItem(storageKey, locale);
+    } catch {
+      // Language switching still works in memory when persistence is blocked.
+    }
     document.documentElement.lang = locale;
     document.documentElement.dir = direction;
   }, [direction, locale]);
