@@ -15,6 +15,10 @@ class CustomerTranslations extends Translations {
       'language': 'Language',
       'english': 'English',
       'arabic': 'Arabic',
+      'session_restore_failed': 'The saved session could not be restored. You can continue as a guest.',
+      'request_timeout': 'The request timed out. Please try again.',
+      'server_unavailable': 'Unable to connect to the Keifac Salon server.',
+      'request_failed': 'The request could not be completed.',
     },
     'ar': <String, String>{
       'app_title': 'صالون كيفاك',
@@ -28,6 +32,10 @@ class CustomerTranslations extends Translations {
       'language': 'اللغة',
       'english': 'الإنجليزية',
       'arabic': 'العربية',
+      'session_restore_failed': 'تعذر استعادة الجلسة المحفوظة. يمكنك المتابعة كضيف.',
+      'request_timeout': 'انتهت مهلة الطلب. يرجى المحاولة مرة أخرى.',
+      'server_unavailable': 'تعذر الاتصال بخادم صالون كيفاك.',
+      'request_failed': 'تعذر إكمال الطلب.',
     },
   };
 }
