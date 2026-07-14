@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Features.Customers;
@@ -42,6 +44,7 @@ public sealed class CustomerManagementService(
             phoneRules.PhoneCountryCode,
             phoneRules.MinimumLength,
             phoneRules.MaximumLength,
+            phoneRules.TimeZoneId,
             GetLocalToday(phoneRules),
             languages);
     }
@@ -63,7 +66,7 @@ public sealed class CustomerManagementService(
         var scope = GetScope();
         var normalizedSearch = NormalizeOptional(search);
         string? phoneSearch = null;
-        if (normalizedSearch is not null)
+        if (normalizedSearch is not null && ContainsDecimalDigit(normalizedSearch))
         {
             var phoneRules = await GetPhoneRulesAsync(scope.SalonId, cancellationToken);
             phoneSearch = NormalizePhoneSearch(normalizedSearch, phoneRules);
@@ -112,6 +115,16 @@ public sealed class CustomerManagementService(
             .ThenBy(item => item.Code)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Select(item => new CustomerSummaryResult(
+                item.Id,
+                item.Code,
+                item.FullName,
+                item.MobileNormalized,
+                item.EmailNormalized,
+                item.DateOfBirth,
+                item.LastVisitAtUtc,
+                item.IsActive,
+                item.VersionNumber))
             .ToListAsync(cancellationToken);
 
         return new CustomerListResult(
@@ -119,7 +132,7 @@ public sealed class CustomerManagementService(
             pageSize,
             totalCount,
             totalPages,
-            items.Select(MapCustomerSummary).ToArray());
+            items);
     }
 
     public async Task<CustomerResult> GetCustomerAsync(
@@ -489,22 +502,56 @@ public sealed class CustomerManagementService(
 
     private static DateOnly GetLocalToday(PhoneRules rules)
     {
+        var timeZone = ResolveTimeZone(rules.TimeZoneId);
+        var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timeZone);
+        return DateOnly.FromDateTime(localNow);
+    }
+
+    private static TimeZoneInfo ResolveTimeZone(string timeZoneId)
+    {
         try
         {
-            var timeZone = TimeZoneInfo.FindSystemTimeZoneById(rules.TimeZoneId);
-            var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timeZone);
-            return DateOnly.FromDateTime(localNow);
+            return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
         }
         catch (TimeZoneNotFoundException)
         {
+            var convertedId = TryConvertTimeZoneId(timeZoneId);
+            if (convertedId is not null)
+            {
+                try
+                {
+                    return TimeZoneInfo.FindSystemTimeZoneById(convertedId);
+                }
+                catch (TimeZoneNotFoundException)
+                {
+                }
+                catch (InvalidTimeZoneException)
+                {
+                }
+            }
+
             throw new CustomerManagementConflictException(
-                $"Salon timezone '{rules.TimeZoneId}' is not available on this server.");
+                $"Salon timezone '{timeZoneId}' is not available on this server.");
         }
         catch (InvalidTimeZoneException)
         {
             throw new CustomerManagementConflictException(
-                $"Salon timezone '{rules.TimeZoneId}' is invalid.");
+                $"Salon timezone '{timeZoneId}' is invalid.");
         }
+    }
+
+    private static string? TryConvertTimeZoneId(string timeZoneId)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return TimeZoneInfo.TryConvertIanaIdToWindowsId(timeZoneId, out var windowsId)
+                ? windowsId
+                : null;
+        }
+
+        return TimeZoneInfo.TryConvertWindowsIdToIanaId(timeZoneId, out var ianaId)
+            ? ianaId
+            : null;
     }
 
     private static string NormalizePhoneOrThrow(
@@ -618,18 +665,6 @@ public sealed class CustomerManagementService(
         });
     }
 
-    private static CustomerSummaryResult MapCustomerSummary(Customer customer) =>
-        new(
-            customer.Id,
-            customer.Code,
-            customer.FullName,
-            customer.MobileNormalized,
-            customer.EmailNormalized,
-            customer.DateOfBirth,
-            customer.LastVisitAtUtc,
-            customer.IsActive,
-            customer.VersionNumber);
-
     private static CustomerResult MapCustomer(Customer customer) =>
         new(
             customer.Id,
@@ -652,7 +687,7 @@ public sealed class CustomerManagementService(
             customer.VersionNumber);
 
     private static string GenerateCustomerCode(Guid customerId) =>
-        $"CUS-{customerId:N}"[..16].ToUpperInvariant();
+        $"CUS-{customerId:N}"[..24].ToUpperInvariant();
 
     private static string NormalizeRequired(string value) => value.Trim();
 
@@ -665,8 +700,33 @@ public sealed class CustomerManagementService(
     private static string? NormalizeGender(string? value) =>
         NormalizeOptional(value)?.ToUpperInvariant();
 
-    private static string DigitsOnly(string value) =>
-        new(value.Where(char.IsDigit).ToArray());
+    private static bool ContainsDecimalDigit(string value)
+    {
+        foreach (var character in value)
+        {
+            if (CharUnicodeInfo.GetDecimalDigitValue(character) >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string DigitsOnly(string value)
+    {
+        var builder = new StringBuilder(value.Length);
+        foreach (var character in value)
+        {
+            var digit = CharUnicodeInfo.GetDecimalDigitValue(character);
+            if (digit >= 0)
+            {
+                builder.Append((char)('0' + digit));
+            }
+        }
+
+        return builder.ToString();
+    }
 
     private static void AddChangedField<T>(
         ICollection<string> changedFields,
