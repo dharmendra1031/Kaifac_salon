@@ -194,20 +194,19 @@ public sealed class ScopedMembershipSubscriptionManagementService(
                 item.CountryProfile.DeletedAtUtc == null)
             .Select(item => new PhoneSearchRules(
                 item.CountryProfile.PhoneCountryCode,
-                item.CountryProfile.PhoneMaxLength))
+                item.CountryProfile.PhoneMaxLength ?? 0))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new MembershipSubscriptionConflictException(
                 "Salon country and phone rules are not configured.");
 
         if (CustomerPhoneText.ExtractAsciiDigits(rules.PhoneCountryCode).Length == 0 ||
-            rules.MaximumLocalLength is not int maximumLength ||
-            maximumLength is < 1 or > 30)
+            rules.MaximumLocalLength is < 1 or > 30)
         {
             throw new MembershipSubscriptionConflictException(
                 "Salon phone rules are invalid. Configure a country prefix and valid phone length.");
         }
 
-        return rules with { MaximumLocalLength = maximumLength };
+        return rules;
     }
 
     private async Task AssignAuditBranchAsync(
@@ -216,11 +215,13 @@ public sealed class ScopedMembershipSubscriptionManagementService(
         Guid branchId,
         CancellationToken cancellationToken)
     {
+        var salonId = GetScope().SalonId;
         var entityId = subscriptionId.ToString();
         var audit = _dbContext.ChangeTracker
             .Entries<AuditLog>()
             .Select(entry => entry.Entity)
             .Where(item =>
+                item.SalonId == salonId &&
                 item.Action == action &&
                 item.EntityName == nameof(MembershipSubscription) &&
                 item.EntityId == entityId)
@@ -229,6 +230,7 @@ public sealed class ScopedMembershipSubscriptionManagementService(
 
         audit ??= await _dbContext.AuditLogs
             .Where(item =>
+                item.SalonId == salonId &&
                 item.Action == action &&
                 item.EntityName == nameof(MembershipSubscription) &&
                 item.EntityId == entityId)
@@ -252,5 +254,5 @@ public sealed class ScopedMembershipSubscriptionManagementService(
 
     private sealed record PhoneSearchRules(
         string PhoneCountryCode,
-        int? MaximumLocalLength);
+        int MaximumLocalLength);
 }
