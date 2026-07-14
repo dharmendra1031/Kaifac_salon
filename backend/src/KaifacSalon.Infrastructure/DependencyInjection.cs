@@ -48,7 +48,8 @@ public static class DependencyInjection
         services.AddScoped<FoundationDataSeeder>();
         services.AddScoped<IInitialSetupService, InitialSetupService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
-        services.AddScoped<IAdministrationManagementService, AdministrationManagementService>();
+        services.AddScoped<AdministrationManagementService>();
+        services.AddScoped<IAdministrationManagementService, BranchLifecycleAdministrationService>();
         services.AddScoped<IServiceManagementService, ServiceManagementService>();
         services.AddScoped<ScopedServicePackageManagementService>();
         services.AddScoped<IServicePackageManagementService, TransactionalServicePackageManagementService>();
