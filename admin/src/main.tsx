@@ -5,6 +5,7 @@ import { AuthProvider } from './app/AuthProvider';
 import { LocaleProvider } from './app/LocaleProvider';
 import './styles/tokens.css';
 import './styles/global.css';
+import './styles/locale.css';
 import './styles/setup-wizard.css';
 import './styles/brand.css';
 import './styles/dashboard.css';
