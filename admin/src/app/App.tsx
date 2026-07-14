@@ -7,6 +7,7 @@ import {
 } from 'react-router';
 import { ApiError, apiBaseUrl, apiRequest } from '../core/apiClient';
 import type { InitialSetupStatus } from '../core/types';
+import { AdministrationPage } from '../features/administration/AdministrationPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
@@ -44,6 +45,7 @@ export function App() {
             element={<MembershipSubscriptionsPage />}
           />
           <Route path="/loyalty" element={<LoyaltyPage />} />
+          <Route path="/administration" element={<AdministrationPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
