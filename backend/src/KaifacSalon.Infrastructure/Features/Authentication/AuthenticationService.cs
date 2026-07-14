@@ -139,6 +139,11 @@ public sealed class AuthenticationService(
         string login,
         CancellationToken cancellationToken)
     {
+        if (!CustomerPhoneText.IsPhoneLikeSearch(login))
+        {
+            return string.Empty;
+        }
+
         var digits = CustomerPhoneText.ExtractAsciiDigits(login);
         if (digits.Length == 0)
         {
@@ -160,10 +165,11 @@ public sealed class AuthenticationService(
         }
 
         var maximumLocalLength = rules[0].PhoneMaxLength ?? 30;
-        if (maximumLocalLength is < 1 or > 30)
+        if (CustomerPhoneText.ExtractAsciiDigits(rules[0].PhoneCountryCode).Length == 0 ||
+            maximumLocalLength is < 1 or > 30)
         {
             throw new AuthenticationConfigurationException(
-                "The configured salon phone length is invalid.");
+                "The configured salon phone country prefix or phone length is invalid.");
         }
 
         return CustomerPhoneText.NormalizeSearchDigits(
