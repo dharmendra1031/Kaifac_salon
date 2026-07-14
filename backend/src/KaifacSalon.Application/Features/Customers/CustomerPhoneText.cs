@@ -34,7 +34,7 @@ public static class CustomerPhoneText
 
         var hasDigit = false;
         var hasPlus = false;
-        var hasCanonicalCharacter = false;
+        var hasVisibleCharacter = false;
 
         foreach (var character in value.Trim())
         {
@@ -47,25 +47,30 @@ public static class CustomerPhoneText
             if (CharUnicodeInfo.GetDecimalDigitValue(character) >= 0)
             {
                 hasDigit = true;
-                hasCanonicalCharacter = true;
+                hasVisibleCharacter = true;
                 continue;
             }
 
             if (character == '+')
             {
-                if (hasPlus || hasCanonicalCharacter)
+                if (hasPlus || hasVisibleCharacter)
                 {
                     return false;
                 }
 
                 hasPlus = true;
-                hasCanonicalCharacter = true;
+                hasVisibleCharacter = true;
                 continue;
             }
 
             if (!IsAllowedFormattingCharacter(character))
             {
                 return false;
+            }
+
+            if (!char.IsWhiteSpace(character))
+            {
+                hasVisibleCharacter = true;
             }
         }
 
