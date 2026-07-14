@@ -36,6 +36,7 @@ const translations = {
     arabic: 'Arabic',
     verifyingSession: 'Verifying secure POS session…',
     restoreSessionFailed: 'Unable to restore the POS session.',
+    sessionExpired: 'Your POS session expired. Sign in again.',
     permissionRequired: 'POS permission required',
     permissionRequiredDetail: 'This account does not have the pos.view permission for the current session.',
     logout: 'Log out',
@@ -78,6 +79,7 @@ const translations = {
     arabic: 'العربية',
     verifyingSession: 'جارٍ التحقق من جلسة نقطة البيع الآمنة…',
     restoreSessionFailed: 'تعذر استعادة جلسة نقطة البيع.',
+    sessionExpired: 'انتهت جلسة نقطة البيع. سجّل الدخول مرة أخرى.',
     permissionRequired: 'صلاحية نقطة البيع مطلوبة',
     permissionRequiredDetail: 'لا يملك هذا الحساب صلاحية pos.view في الجلسة الحالية.',
     logout: 'تسجيل الخروج',
@@ -113,8 +115,12 @@ type TranslationKey = keyof typeof translations.en;
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 function readInitialLocale(): PosLocale {
-  const saved = localStorage.getItem(storageKey);
-  if (saved === 'ar' || saved === 'en') return saved;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved === 'ar' || saved === 'en') return saved;
+  } catch {
+    // Browser storage may be unavailable in restricted contexts.
+  }
   return navigator.language.toLowerCase().startsWith('ar') ? 'ar' : 'en';
 }
 
@@ -130,7 +136,11 @@ export function PosLocaleProvider({ children }: { children: ReactNode }) {
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
-    localStorage.setItem(storageKey, locale);
+    try {
+      localStorage.setItem(storageKey, locale);
+    } catch {
+      // Language switching still works in memory when persistence is blocked.
+    }
     document.documentElement.lang = locale;
     document.documentElement.dir = direction;
   }, [direction, locale]);
