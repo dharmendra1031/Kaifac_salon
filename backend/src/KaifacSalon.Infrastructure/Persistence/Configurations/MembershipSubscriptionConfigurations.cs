@@ -113,7 +113,7 @@ internal sealed class MembershipSubscriptionConfiguration
                 "[discount_percentage_snapshot] BETWEEN 0 AND 100");
             table.HasCheckConstraint(
                 "ck_membership_subscriptions_dates",
-                "[expiry_date] >= [start_date] AND DATEDIFF(day, [start_date], [expiry_date]) + 1 = [validity_days_snapshot]");
+                "[purchase_date] <= [start_date] AND [expiry_date] >= [start_date] AND DATEDIFF(day, [start_date], [expiry_date]) + 1 = [validity_days_snapshot]");
             table.HasCheckConstraint(
                 "ck_membership_subscriptions_cancellation",
                 "([cancelled_at_utc] IS NULL AND [cancellation_reason] IS NULL) OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL)");
