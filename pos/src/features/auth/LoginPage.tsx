@@ -1,9 +1,17 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
+import { usePosLocale } from '../../core/locale';
 import { saveSession } from '../../core/session';
 import type { LoginResponse, PosSession } from '../../core/types';
 
-export function LoginPage({ onAuthenticated }: { onAuthenticated: (session: PosSession) => void }) {
+export function LoginPage({
+  languageControl,
+  onAuthenticated,
+}: {
+  languageControl: ReactNode;
+  onAuthenticated: (session: PosSession) => void;
+}) {
+  const { t } = usePosLocale();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -32,9 +40,9 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: (session: PosS
       setPassword('');
     } catch (requestError) {
       setError(
-        requestError instanceof ApiError
+        requestError instanceof ApiError && requestError.status !== 0
           ? requestError.message
-          : 'Unable to sign in to the POS.',
+          : t('unableToSignIn'),
       );
     } finally {
       submitLock.current = false;
@@ -45,37 +53,44 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: (session: PosS
   return (
     <main className="login-page">
       <section className="login-card">
+        <div className="login-card__toolbar">{languageControl}</div>
         <span className="brand-mark">K</span>
-        <p className="eyebrow">Keifac Salon</p>
-        <h1>Point of Sale</h1>
-        <p>Sign in with an authorized branch user account.</p>
+        <p className="eyebrow">{t('appName')}</p>
+        <h1>{t('pointOfSale')}</h1>
+        <p>{t('authorizedAccount')}</p>
 
         {error && <div className="alert" role="alert">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <label>
-            Email or phone
+            {t('emailOrPhone')}
             <input
               autoComplete="username"
               disabled={isSubmitting}
-              onChange={(event) => setLogin(event.target.value)}
+              onChange={(event) => {
+                setError(null);
+                setLogin(event.target.value);
+              }}
               required
               value={login}
             />
           </label>
           <label>
-            Password
+            {t('password')}
             <input
               autoComplete="current-password"
               disabled={isSubmitting}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setError(null);
+                setPassword(event.target.value);
+              }}
               required
               type="password"
               value={password}
             />
           </label>
           <button disabled={isSubmitting || !login.trim() || !password} type="submit">
-            {isSubmitting ? 'Signing in…' : 'Open POS'}
+            {isSubmitting ? t('signingIn') : t('openPos')}
           </button>
         </form>
       </section>
