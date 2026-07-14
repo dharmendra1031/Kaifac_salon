@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Features.Administration;
 using KaifacSalon.Domain.Entities;
@@ -45,7 +46,13 @@ public sealed class BranchLifecycleAdministrationService(
         ChangeAdministrationBranchStatusCommand command,
         CancellationToken cancellationToken = default)
     {
+        AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
+        await RequireSalonPermissionAsync(
+            scope,
+            AdministrationPermissionCodes.BranchesManage,
+            cancellationToken);
+
         var executionStrategy = _dbContext.Database.CreateExecutionStrategy();
         return await executionStrategy.ExecuteAsync(async () =>
         {
@@ -55,56 +62,99 @@ public sealed class BranchLifecycleAdministrationService(
 
             try
             {
-                var branchBelongsToSalon = await _dbContext.Branches.AsNoTracking().AnyAsync(
-                    branch => branch.Id == command.Id &&
-                              branch.SalonId == scope.SalonId &&
-                              branch.DeletedAtUtc == null,
-                    cancellationToken);
-                if (!branchBelongsToSalon)
-                {
-                    throw new AdministrationNotFoundException("Branch was not found.");
-                }
+                var branch = await _dbContext.Branches.SingleOrDefaultAsync(
+                    item => item.Id == command.Id &&
+                            item.SalonId == scope.SalonId &&
+                            item.DeletedAtUtc == null,
+                    cancellationToken)
+                    ?? throw new AdministrationNotFoundException("Branch was not found.");
+
+                EnsureVersion(branch.VersionNumber, command.VersionNumber);
 
                 var ownerAccess = await _dbContext.UserBranchAccess.SingleOrDefaultAsync(
-                    access => access.UserId == scope.UserId && access.BranchId == command.Id,
+                    access => access.UserId == scope.UserId && access.BranchId == branch.Id,
                     cancellationToken);
 
-                if (!command.IsActive && ownerAccess is not null)
+                if (!command.IsActive)
                 {
-                    ownerAccess.IsActive = false;
-                    ownerAccess.IsDefault = false;
-                    await _dbContext.SaveChangesAsync(cancellationToken);
+                    var remainingActiveBranches = await _dbContext.Branches.AsNoTracking().CountAsync(
+                        item => item.SalonId == scope.SalonId &&
+                                item.Id != branch.Id &&
+                                item.IsActive &&
+                                item.DeletedAtUtc == null,
+                        cancellationToken);
+                    if (remainingActiveBranches == 0)
+                    {
+                        throw new AdministrationConflictException(
+                            "The salon must keep at least one active branch.");
+                    }
+
+                    var hasOtherActiveAccess = await _dbContext.UserBranchAccess.AsNoTracking().AnyAsync(
+                        access => access.BranchId == branch.Id &&
+                                  access.UserId != scope.UserId &&
+                                  access.IsActive,
+                        cancellationToken);
+                    if (hasOtherActiveAccess)
+                    {
+                        throw new AdministrationConflictException(
+                            "Remove active user branch access before deactivating this branch.");
+                    }
+
+                    if (ownerAccess is not null)
+                    {
+                        ownerAccess.IsActive = false;
+                        ownerAccess.IsDefault = false;
+                    }
+                }
+                else if (ownerAccess is null)
+                {
+                    ownerAccess = new UserBranchAccess
+                    {
+                        UserId = scope.UserId,
+                        BranchId = branch.Id,
+                        IsDefault = false,
+                        IsActive = true
+                    };
+                    _dbContext.UserBranchAccess.Add(ownerAccess);
+                }
+                else
+                {
+                    ownerAccess.IsActive = true;
                 }
 
-                var result = await _innerService.ChangeBranchStatusAsync(command, cancellationToken);
+                _dbContext.Entry(branch)
+                    .Property(item => item.VersionNumber)
+                    .OriginalValue = command.VersionNumber;
+                branch.IsActive = command.IsActive;
+                branch.UpdatedByUserId = scope.UserId;
 
-                if (command.IsActive)
+                _dbContext.AuditLogs.Add(new AuditLog
                 {
-                    if (ownerAccess is null)
-                    {
-                        _dbContext.UserBranchAccess.Add(new UserBranchAccess
-                        {
-                            UserId = scope.UserId,
-                            BranchId = command.Id,
-                            IsDefault = false,
-                            IsActive = true
-                        });
-                    }
-                    else
-                    {
-                        ownerAccess.IsActive = true;
-                    }
+                    SalonId = scope.SalonId,
+                    BranchId = branch.Id,
+                    UserId = scope.UserId,
+                    Action = command.IsActive ? "BRANCH_ACTIVATED" : "BRANCH_DEACTIVATED",
+                    EntityName = nameof(Branch),
+                    EntityId = branch.Id.ToString(),
+                    MetadataJson = JsonSerializer.Serialize(new { branch.Code })
+                });
 
+                try
+                {
                     await _dbContext.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    throw new AdministrationConcurrencyException();
                 }
 
                 await EnsureCurrentUserDefaultBranchAccessAsync(
                     scope,
-                    preferredBranchId: command.IsActive ? command.Id : null,
+                    preferredBranchId: command.IsActive ? branch.Id : null,
                     cancellationToken);
 
                 await transaction.CommitAsync(cancellationToken);
-                return result;
+                return MapBranch(branch);
             }
             catch
             {
@@ -315,6 +365,40 @@ public sealed class BranchLifecycleAdministrationService(
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    private async Task RequireSalonPermissionAsync(
+        AdministrationScope scope,
+        string permissionCode,
+        CancellationToken cancellationToken)
+    {
+        var allowed = await (
+            from assignment in _dbContext.UserRoleAssignments.AsNoTracking()
+            join role in _dbContext.Roles.AsNoTracking()
+                on assignment.RoleId equals role.Id
+            join rolePermission in _dbContext.RolePermissions.AsNoTracking()
+                on role.Id equals rolePermission.RoleId
+            join permission in _dbContext.Permissions.AsNoTracking()
+                on rolePermission.PermissionId equals permission.Id
+            where assignment.UserId == scope.UserId &&
+                  assignment.SalonId == scope.SalonId &&
+                  assignment.IsActive &&
+                  assignment.ScopeType == AdministrationScopeTypes.Salon &&
+                  assignment.ScopeId == scope.SalonId &&
+                  role.SalonId == scope.SalonId &&
+                  role.IsActive &&
+                  role.DeletedAtUtc == null &&
+                  permission.Code == permissionCode &&
+                  permission.IsActive &&
+                  permission.DeletedAtUtc == null
+            select permission.Id)
+            .AnyAsync(cancellationToken);
+
+        if (!allowed)
+        {
+            throw new AdministrationAuthorizationException(
+                $"Salon-level permission '{permissionCode}' is required.");
+        }
+    }
+
     private async Task<AppUser> LoadUserAsync(
         Guid salonId,
         Guid userId,
@@ -357,6 +441,30 @@ public sealed class BranchLifecycleAdministrationService(
 
         _dbContext.ChangeTracker.Clear();
     }
+
+    private static void EnsureVersion(long current, long requested)
+    {
+        if (current != requested)
+        {
+            throw new AdministrationConcurrencyException();
+        }
+    }
+
+    private static AdministrationBranchResult MapBranch(Branch item) => new(
+        item.Id,
+        item.Code,
+        item.Name,
+        item.Phone,
+        item.Email,
+        item.AddressLine1,
+        item.AddressLine2,
+        item.Locality,
+        item.AdministrativeArea,
+        item.PostalCode,
+        item.CountryCode,
+        item.TimeZoneId,
+        item.IsActive,
+        item.VersionNumber);
 
     private static AdministrationUserResult MapUser(AppUser item, Guid currentUserId) => new(
         item.Id,
