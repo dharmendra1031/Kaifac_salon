@@ -113,6 +113,7 @@ public static class AdministrationEndpoints
         policy.RequireClaim("permission", AdministrationPermissionCodes.PaymentsManage);
         policy.RequireClaim("permission", AdministrationPermissionCodes.LanguagesManage);
         policy.RequireClaim("permission", AdministrationPermissionCodes.BranchSettingsManage);
+        policy.RequireClaim("permission", FoundationSettingsPermissionCodes.NotificationTemplatesManage);
     }
 
     private static Task<IResult> GetOverviewAsync(
