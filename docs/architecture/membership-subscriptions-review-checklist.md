@@ -21,8 +21,9 @@
 - [x] Purchase/start/expiry chronology constraints
 - [x] Cancellation consistency constraint
 - [x] Version-number concurrency token
-- [ ] Generate and inspect migration
-- [ ] Apply migration to SQL Server
+- [ ] Restore and inspect the Membership Plan migration baseline
+- [ ] Generate and inspect the Membership Subscription migration
+- [ ] Apply migrations to SQL Server
 
 ## Business rules
 
@@ -73,7 +74,9 @@
 - [ ] Backend Release build
 - [ ] Admin lint
 - [ ] Admin production build
-- [ ] Generate Membership Plan + Subscription migration if snapshot requires it
+- [ ] Commit Membership Plan migration and model snapshot from a baseline-only branch
+- [ ] Merge the baseline fix into `development` and update this feature branch
+- [ ] Generate only the `MembershipSubscriptions` migration
 - [ ] Foundation seed and owner permission sync
 - [ ] Create scheduled and active subscription tests
 - [ ] Incorrect price and precision tests
