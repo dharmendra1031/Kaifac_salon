@@ -1,3 +1,4 @@
+using System.Data;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Features.ServicePackages;
 using KaifacSalon.Infrastructure.Persistence;
@@ -143,8 +144,10 @@ public sealed class BranchAwareServicePackageManagementService(
         var access = await GetBranchAccessAsync(scope, cancellationToken);
         ValidateAccessibleBranch(access, command.BranchId);
 
-        return await CreateSalonWideInner(scope).CreateBranchPriceOverrideAsync(
-            command,
+        return await ExecuteSerializableAsync(
+            () => CreateSalonWideInner(scope).CreateBranchPriceOverrideAsync(
+                command,
+                cancellationToken),
             cancellationToken);
     }
 
@@ -168,8 +171,10 @@ public sealed class BranchAwareServicePackageManagementService(
                 "Branch service price was not found.");
         ValidateAccessibleBranch(access, existingBranchId);
 
-        return await CreateSalonWideInner(scope).UpdateBranchPriceOverrideAsync(
-            command,
+        return await ExecuteSerializableAsync(
+            () => CreateSalonWideInner(scope).UpdateBranchPriceOverrideAsync(
+                command,
+                cancellationToken),
             cancellationToken);
     }
 
@@ -191,18 +196,43 @@ public sealed class BranchAwareServicePackageManagementService(
                 "Branch service price was not found.");
         ValidateAccessibleBranch(access, branchId);
 
-        return await CreateSalonWideInner(scope).ChangeBranchPriceOverrideStatusAsync(
-            command,
+        return await ExecuteSerializableAsync(
+            () => CreateSalonWideInner(scope).ChangeBranchPriceOverrideStatusAsync(
+                command,
+                cancellationToken),
             cancellationToken);
     }
 
     private ServicePackageManagementService CreateSalonWideInner(CurrentScope scope) =>
         new(
             _dbContext,
-            new SalonWideCurrentUserContext(
-                scope.UserId,
-                scope.SalonId,
-                scope.CurrentBranchId));
+            new SalonWideCurrentUserContext(scope.UserId, scope.SalonId));
+
+    private async Task<T> ExecuteSerializableAsync<T>(
+        Func<Task<T>> operation,
+        CancellationToken cancellationToken)
+    {
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            try
+            {
+                var result = await operation();
+                await transaction.CommitAsync(cancellationToken);
+                return result;
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
+        });
+    }
 
     private async Task<BranchAccess> GetBranchAccessAsync(
         CurrentScope scope,
@@ -249,7 +279,7 @@ public sealed class BranchAwareServicePackageManagementService(
             throw new ServicePackageAuthenticationException();
         }
 
-        return new CurrentScope(userId, salonId, _currentUserContext.BranchId);
+        return new CurrentScope(userId, salonId);
     }
 
     private static void ValidateAccessibleBranch(
@@ -332,10 +362,7 @@ public sealed class BranchAwareServicePackageManagementService(
             : "Package is not currently available in an accessible active branch.";
     }
 
-    private sealed record CurrentScope(
-        Guid UserId,
-        Guid SalonId,
-        Guid? CurrentBranchId);
+    private sealed record CurrentScope(Guid UserId, Guid SalonId);
 
     private sealed record BranchAccess(
         IReadOnlySet<Guid> AccessibleBranchIds,
@@ -343,15 +370,12 @@ public sealed class BranchAwareServicePackageManagementService(
 
     private sealed class SalonWideCurrentUserContext(
         Guid userId,
-        Guid salonId,
-        Guid? auditBranchId)
+        Guid salonId)
         : ICurrentUserContext
     {
         public Guid? UserId { get; } = userId;
         public Guid? SalonId { get; } = salonId;
-        public Guid? BranchId { get; } = null;
+        public Guid? BranchId => null;
         public bool IsAuthenticated => true;
-
-        public Guid? AuditBranchId { get; } = auditBranchId;
     }
 }
