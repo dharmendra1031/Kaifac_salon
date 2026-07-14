@@ -192,7 +192,7 @@ export function packageToDraft(value: ServicePackage): ServicePackageDraft {
       overridePrice: branch.overridePrice == null ? '' : String(branch.overridePrice),
       availableFrom: branch.availableFrom ?? '',
       availableTo: branch.availableTo ?? '',
-      isActive: branch.isActive,
+      isActive: branch.isActive && branch.isBranchActive,
     })),
   };
 }
