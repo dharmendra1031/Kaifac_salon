@@ -19,17 +19,29 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
       'password': password,
     });
 
-    final token = json['accessToken']?.toString() ?? '';
+    final token = json['accessToken'] is String
+        ? (json['accessToken'] as String).trim()
+        : '';
     final expiresAt = DateTime.tryParse(json['expiresAtUtc']?.toString() ?? '');
     final userJson = json['user'];
-    if (token.isEmpty || expiresAt == null || userJson is! Map<String, dynamic>) {
-      throw const ApiFailure(message: 'The login response is incomplete.');
+    if (token.isEmpty ||
+        expiresAt == null ||
+        !expiresAt.toUtc().isAfter(DateTime.now().toUtc()) ||
+        userJson is! Map<String, dynamic>) {
+      throw const ApiFailure(message: 'The login response is incomplete or expired.');
+    }
+
+    late final OwnerUser user;
+    try {
+      user = OwnerUser.fromJson(userJson);
+    } on FormatException {
+      throw const ApiFailure(message: 'The login response contains invalid user data.');
     }
 
     final session = OwnerSession(
       accessToken: token,
       expiresAtUtc: expiresAt.toUtc(),
-      user: OwnerUser.fromJson(userJson),
+      user: user,
     );
     await _storage.saveSession(
       accessToken: session.accessToken,
@@ -45,7 +57,7 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
   Future<OwnerSession?> restoreSession() async {
     final token = await _storage.readAccessToken();
     final expiresAt = await _storage.readExpiresAtUtc();
-    if (token == null || token.isEmpty || expiresAt == null) {
+    if (token == null || token.trim().isEmpty || expiresAt == null) {
       await _storage.clearSession();
       return null;
     }
@@ -58,10 +70,13 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
     try {
       final userJson = await _apiClient.getJson('/api/auth/me');
       return OwnerSession(
-        accessToken: token,
+        accessToken: token.trim(),
         expiresAtUtc: expiresAt,
         user: OwnerUser.fromJson(userJson),
       );
+    } on FormatException {
+      await _storage.clearSession();
+      return null;
     } on ApiFailure catch (failure) {
       if (failure.statusCode == 401 || failure.statusCode == 403) {
         await _storage.clearSession();
