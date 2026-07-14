@@ -100,6 +100,14 @@ export function UserAdministrationPanel({
     () => roles.filter((role) => role.isActive && !role.isSystemOwnerRole),
     [roles],
   );
+  const assignableBranchIds = useMemo(
+    () => new Set(assignableBranches.map((branch) => branch.id)),
+    [assignableBranches],
+  );
+  const assignableRoleIds = useMemo(
+    () => new Set(assignableRoles.map((role) => role.id)),
+    [assignableRoles],
+  );
 
   function reset() {
     setDraft(emptyDraft);
@@ -108,7 +116,20 @@ export function UserAdministrationPanel({
   }
 
   function edit(user: AdministrationUser) {
-    const activeBranches = user.branches.filter((branch) => branch.isActive);
+    const availableBranches = user.branches.filter((branch) =>
+      assignableBranchIds.has(branch.branchId),
+    );
+    const availableBranchIds = new Set(availableBranches.map((branch) => branch.branchId));
+    const defaultBranchId = availableBranches.find((branch) => branch.isDefault)?.branchId
+      ?? availableBranches[0]?.branchId
+      ?? '';
+
+    const availableRoles = user.roles.filter((assignment) =>
+      assignableRoleIds.has(assignment.roleId) &&
+      (assignment.scopeType === 'SALON' ||
+        (assignment.branchId != null && availableBranchIds.has(assignment.branchId))),
+    );
+
     setError(null);
     setNotice(null);
     setDraft({
@@ -119,16 +140,14 @@ export function UserAdministrationPanel({
       userType: user.userType,
       password: '',
       newPassword: '',
-      selectedBranchIds: activeBranches.map((branch) => branch.branchId),
-      defaultBranchId: activeBranches.find((branch) => branch.isDefault)?.branchId ?? '',
-      roleAssignments: user.roles
-        .filter((assignment) => assignment.isActive)
-        .map((assignment) => ({
-          key: assignmentKey(assignment.roleId, assignment.scopeType, assignment.branchId),
-          roleId: assignment.roleId,
-          scopeType: assignment.scopeType,
-          branchId: assignment.branchId ?? null,
-        })),
+      selectedBranchIds: availableBranches.map((branch) => branch.branchId),
+      defaultBranchId,
+      roleAssignments: availableRoles.map((assignment) => ({
+        key: assignmentKey(assignment.roleId, assignment.scopeType, assignment.branchId),
+        roleId: assignment.roleId,
+        scopeType: assignment.scopeType,
+        branchId: assignment.branchId ?? null,
+      })),
       versionNumber: user.versionNumber,
       isProtected: user.isCurrentUser || user.userType.toUpperCase() === 'OWNER',
     });
@@ -198,15 +217,25 @@ export function UserAdministrationPanel({
     return new Set(keys).size !== keys.length;
   }, [draft.roleAssignments]);
 
+  const hasInvalidRoleAssignment = draft.roleAssignments.some((assignment) =>
+    !assignableRoleIds.has(assignment.roleId) ||
+    (assignment.scopeType === 'BRANCH' &&
+      (!assignment.branchId || !draft.selectedBranchIds.includes(assignment.branchId))),
+  );
+  const hasValidPassword = isEditing
+    ? draft.newPassword.length === 0 || draft.newPassword.length >= 10
+    : draft.password.length >= 10;
   const canSubmit =
     !draft.isProtected &&
     draft.fullName.trim().length > 0 &&
     (draft.email.trim().length > 0 || draft.phone.trim().length > 0) &&
     draft.selectedBranchIds.length > 0 &&
     draft.defaultBranchId.length > 0 &&
+    draft.selectedBranchIds.includes(draft.defaultBranchId) &&
     draft.roleAssignments.length > 0 &&
     !duplicateRoleAssignment &&
-    (isEditing || draft.password.length >= 10);
+    !hasInvalidRoleAssignment &&
+    hasValidPassword;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -255,6 +284,9 @@ export function UserAdministrationPanel({
 
   async function toggleStatus(user: AdministrationUser) {
     if (submitLock.current || user.isCurrentUser || user.userType.toUpperCase() === 'OWNER') return;
+    const action = t(user.isActive ? 'Deactivate' : 'Activate');
+    if (!window.confirm(t('{action} {name}?', { action, name: user.fullName }))) return;
+
     submitLock.current = true;
     setIsSubmitting(true);
     setError(null);
@@ -284,28 +316,39 @@ export function UserAdministrationPanel({
         </div>
 
         <div className="administration-list">
-          {users.map((user) => (
-            <article className="administration-list-item" key={user.id}>
-              <div>
-                <span className={`status-pill ${user.isActive ? 'is-active' : 'is-inactive'}`}>
-                  {t(user.isCurrentUser ? 'Current account' : user.isActive ? 'Active' : 'Inactive')}
-                </span>
-                <h3>{user.fullName}</h3>
-                <p>{t(userTypeLabel(user.userType))} · {t('{count} roles', { count: user.roles.filter((role) => role.isActive).length })}</p>
-                <small>{user.email || user.phone || t('No login identity')} · {user.branches.filter((branch) => branch.isActive).map((branch) => branch.branchName).join(', ')}</small>
-              </div>
-              <div className="administration-list-item__actions">
-                <Button onClick={() => edit(user)} type="button" variant="secondary">
-                  {t(user.isCurrentUser || user.userType.toUpperCase() === 'OWNER' ? 'View' : 'Edit')}
-                </Button>
-                {!user.isCurrentUser && user.userType.toUpperCase() !== 'OWNER' && (
-                  <Button disabled={isSubmitting} onClick={() => void toggleStatus(user)} type="button" variant="ghost">
-                    {t(user.isActive ? 'Deactivate' : 'Activate')}
+          {users.map((user) => {
+            const roleCount = user.isActive
+              ? user.roles.filter((role) => role.isActive).length
+              : user.roles.length;
+            const visibleBranches = user.isActive
+              ? user.branches.filter((branch) => branch.isActive)
+              : user.branches;
+            return (
+              <article className="administration-list-item" key={user.id}>
+                <div>
+                  <span className={`status-pill ${user.isActive ? 'is-active' : 'is-inactive'}`}>
+                    {t(user.isCurrentUser ? 'Current account' : user.isActive ? 'Active' : 'Inactive')}
+                  </span>
+                  <h3>{user.fullName}</h3>
+                  <p>{t(userTypeLabel(user.userType))} · {t('{count} roles', { count: roleCount })}</p>
+                  <small>
+                    {user.email || user.phone || t('No login identity')} · {' '}
+                    {visibleBranches.map((branch) => branch.branchName).join(', ') || t('No branch access')}
+                  </small>
+                </div>
+                <div className="administration-list-item__actions">
+                  <Button onClick={() => edit(user)} type="button" variant="secondary">
+                    {t(user.isCurrentUser || user.userType.toUpperCase() === 'OWNER' ? 'View' : 'Edit')}
                   </Button>
-                )}
-              </div>
-            </article>
-          ))}
+                  {!user.isCurrentUser && user.userType.toUpperCase() !== 'OWNER' && (
+                    <Button disabled={isSubmitting} onClick={() => void toggleStatus(user)} type="button" variant="ghost">
+                      {t(user.isActive ? 'Deactivate' : 'Activate')}
+                    </Button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -330,7 +373,13 @@ export function UserAdministrationPanel({
             message={t('The same role and scope can only be assigned once.')}
           />
         )}
-        {error && <InlineAlert title={error.title} message={error.message} />}
+        {hasInvalidRoleAssignment && (
+          <InlineAlert
+            title={t('Invalid role assignment')}
+            message={t('Each branch-scoped role must use one of the selected active branches.')}
+          />
+        )}
+        {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
         {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
         <form className="administration-form" onSubmit={submit}>
