@@ -27,7 +27,7 @@ class ApiClient {
   }) : _storage = storage,
        _dio = Dio(
          BaseOptions(
-           baseUrl: baseUrl,
+           baseUrl: _normalizeBaseUrl(baseUrl),
            connectTimeout: const Duration(seconds: 15),
            receiveTimeout: const Duration(seconds: 20),
            sendTimeout: const Duration(seconds: 20),
@@ -37,11 +37,28 @@ class ApiClient {
     _dio.interceptors.add(
       QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
-          final token = await _storage.readAccessToken();
-          if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+          if (!options.path.endsWith('/api/auth/login')) {
+            try {
+              final token = await _storage.readAccessToken();
+              if (token != null && token.isNotEmpty) {
+                options.headers['Authorization'] = 'Bearer $token';
+              }
+            } catch (_) {
+              // Continue without a token when secure storage is temporarily unavailable.
+            }
           }
           handler.next(options);
+        },
+        onError: (error, handler) async {
+          final statusCode = error.response?.statusCode;
+          if (statusCode == 401 || statusCode == 403) {
+            try {
+              await _storage.clearSession();
+            } catch (_) {
+              // Preserve the original API failure when storage cleanup fails.
+            }
+          }
+          handler.next(error);
         },
       ),
     );
@@ -49,8 +66,11 @@ class ApiClient {
     if (enableLogs && kDebugMode) {
       _dio.interceptors.add(
         LogInterceptor(
-          requestBody: true,
-          responseBody: true,
+          requestHeader: false,
+          requestBody: false,
+          responseHeader: false,
+          responseBody: false,
+          error: true,
           logPrint: (value) => debugPrint(value.toString()),
         ),
       );
@@ -104,6 +124,18 @@ class ApiClient {
       message: detail ?? _fallbackMessage(exception),
       fieldErrors: fieldErrors,
     );
+  }
+
+  static String _normalizeBaseUrl(String value) {
+    final normalized = value.trim().replaceFirst(RegExp(r'/+$'), '');
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(value, 'baseUrl', 'API base URL cannot be empty.');
+    }
+    final uri = Uri.tryParse(normalized);
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+      throw ArgumentError.value(value, 'baseUrl', 'API base URL must be absolute.');
+    }
+    return normalized;
   }
 
   static String _fallbackMessage(DioException exception) => switch (exception.type) {
