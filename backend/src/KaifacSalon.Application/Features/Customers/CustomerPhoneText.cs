@@ -25,6 +25,100 @@ public static class CustomerPhoneText
         return Canonicalize(value, fieldName);
     }
 
+    public static bool IsPhoneLikeSearch(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var hasDigit = false;
+        var hasPlus = false;
+        var hasCanonicalCharacter = false;
+
+        foreach (var character in value.Trim())
+        {
+            var category = CharUnicodeInfo.GetUnicodeCategory(character);
+            if (category == UnicodeCategory.Format)
+            {
+                continue;
+            }
+
+            if (CharUnicodeInfo.GetDecimalDigitValue(character) >= 0)
+            {
+                hasDigit = true;
+                hasCanonicalCharacter = true;
+                continue;
+            }
+
+            if (character == '+')
+            {
+                if (hasPlus || hasCanonicalCharacter)
+                {
+                    return false;
+                }
+
+                hasPlus = true;
+                hasCanonicalCharacter = true;
+                continue;
+            }
+
+            if (!IsAllowedFormattingCharacter(character))
+            {
+                return false;
+            }
+        }
+
+        return hasDigit;
+    }
+
+    public static string ExtractAsciiDigits(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        var builder = new StringBuilder(value.Length);
+        foreach (var character in value)
+        {
+            var decimalDigit = CharUnicodeInfo.GetDecimalDigitValue(character);
+            if (decimalDigit >= 0)
+            {
+                builder.Append((char)('0' + decimalDigit));
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    public static string NormalizeSearchDigits(
+        string value,
+        string phoneCountryCode,
+        int maximumLocalLength)
+    {
+        var digits = ExtractAsciiDigits(value);
+        var countryPrefix = ExtractAsciiDigits(phoneCountryCode);
+
+        if (digits.Length == 0 ||
+            countryPrefix.Length == 0 ||
+            maximumLocalLength < 1 ||
+            digits.Length <= maximumLocalLength)
+        {
+            return digits;
+        }
+
+        var internationalPrefix = $"00{countryPrefix}";
+        if (digits.StartsWith(internationalPrefix, StringComparison.Ordinal))
+        {
+            return digits[internationalPrefix.Length..];
+        }
+
+        return digits.StartsWith(countryPrefix, StringComparison.Ordinal)
+            ? digits[countryPrefix.Length..]
+            : digits;
+    }
+
     private static string Canonicalize(string value, string fieldName)
     {
         var builder = new StringBuilder(value.Length);
