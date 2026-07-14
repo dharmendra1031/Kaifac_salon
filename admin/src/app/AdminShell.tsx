@@ -8,8 +8,22 @@ interface NavigationItem {
   icon: IconName;
   path?: string;
   requiredPermission?: string;
+  requiredPermissions?: string[];
   badge?: string;
 }
+
+const administrationPermissions = [
+  'users.view',
+  'users.manage',
+  'roles.manage',
+  'branches.view',
+  'branches.manage',
+  'settings.currency.manage',
+  'settings.tax.manage',
+  'settings.payments.manage',
+  'settings.languages.manage',
+  'settings.branch.manage',
+];
 
 const navigationItems: NavigationItem[] = [
   { label: 'Overview', icon: 'dashboard', path: '/dashboard' },
@@ -53,7 +67,7 @@ const navigationItems: NavigationItem[] = [
     label: 'Administration',
     icon: 'settings',
     path: '/administration',
-    requiredPermission: 'users.view',
+    requiredPermissions: administrationPermissions,
   },
   { label: 'Appointments', icon: 'calendar', badge: 'Next' },
   { label: 'Reports', icon: 'reports', badge: 'Next' },
@@ -69,10 +83,14 @@ export function AdminShell() {
     return null;
   }
 
-  const visibleNavigationItems = navigationItems.filter(
-    (item) =>
-      !item.requiredPermission || user.permissions.includes(item.requiredPermission),
-  );
+  const visibleNavigationItems = navigationItems.filter((item) => {
+    if (item.requiredPermission && !user.permissions.includes(item.requiredPermission)) {
+      return false;
+    }
+
+    return !item.requiredPermissions ||
+      item.requiredPermissions.every((permission) => user.permissions.includes(permission));
+  });
 
   function handleSignOut() {
     signOut();
