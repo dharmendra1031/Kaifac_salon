@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IInitialSetupService, InitialSetupService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<AdministrationManagementService>();
+        services.AddScoped<AdministrationOverviewReader>();
         services.AddScoped<IAdministrationManagementService, BranchLifecycleAdministrationService>();
         services.AddScoped<IFoundationSettingsManagementService, FoundationSettingsManagementService>();
         services.AddScoped<IServiceManagementService, ServiceManagementService>();
