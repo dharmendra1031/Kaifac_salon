@@ -26,6 +26,10 @@
 22. Older list/detail responses could replace newer tab/filter requests.
 23. Package edits could reuse stale list data instead of loading a fresh concurrency version.
 24. Service package migrations could be generated from an outdated model snapshot and combine unrelated module changes.
+25. `UserBranchAccess` alone could allow a user with a role on one branch to modify prices for another readable branch.
+26. A salon-wide package master could be changed using a branch-scoped `services.manage` grant when the user happened to have access to all branches.
+27. Readable branches and price-manageable branches were not represented separately in the Admin options contract.
+28. Price action buttons could appear for read-only branches and fail only after the API request.
 
 ## Protections now in place
 
@@ -37,13 +41,15 @@
 - optimistic concurrency and SQL unique-conflict mapping to HTTP 409
 - active dependency checks before package activation
 - operational warnings for inactive or unavailable package dependencies
-- branch access resolved from all active `UserBranchAccess` rows
+- branch access resolved from active `UserBranchAccess` rows plus current salon/branch role scopes
+- `services.view` checked for each readable branch
+- `services.manage` checked for each branch-price target
+- salon-scoped view/manage grants plus all-branch access required for package-master writes
+- readable and manageable branch capabilities returned separately to the Admin UI
 - accessible-branch filtering on package and branch-price reads
-- full-salon branch access required for package-master writes
-- branch price writes restricted to accessible branches
 - serializable SQL Server transactions for overlap check plus branch-price write
 - one-branch default selection for new packages
-- inactive historical price references remain visible and must be replaced with active records before save
+- inactive or read-only historical price references remain visible but cannot be silently overwritten
 - fresh package detail loading before edit
 - request sequence guards for stale responses
 - synchronous submit locks and modal background-scroll locks
@@ -59,5 +65,5 @@ Before the draft PR is ready for review:
 4. Apply the migration to SQL Server.
 5. Run backend Release build.
 6. Run frontend lint and production build.
-7. Run browser tests for package CRUD, branch access and branch price overlap.
+7. Run browser tests for package CRUD, salon/branch role scopes and branch price overlap.
 8. Run two concurrent overlapping branch-price requests and confirm only one succeeds.
