@@ -15,7 +15,7 @@ public sealed record PackageBranchOptionResult(
     string Name,
     bool IsActive)
 {
-    public bool CanManage { get; init; } = true;
+    public bool CanManage { get; init; }
 }
 
 public sealed record ServicePackageOptionsResult(
@@ -26,7 +26,7 @@ public sealed record ServicePackageOptionsResult(
     IReadOnlyCollection<PackageServiceOptionResult> Services,
     IReadOnlyCollection<PackageBranchOptionResult> Branches)
 {
-    public bool CanManagePackageMaster { get; init; } = true;
+    public bool CanManagePackageMaster { get; init; }
 }
 
 public sealed record ServicePackageItemInput(
