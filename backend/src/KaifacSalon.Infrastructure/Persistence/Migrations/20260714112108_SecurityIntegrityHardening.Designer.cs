@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace KaifacSalon.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(KaifacSalonDbContext))]
-    [Migration("20260714111027_SecurityIntegrityHardening")]
+    [Migration("20260714112108_SecurityIntegrityHardening")]
     partial class SecurityIntegrityHardening
     {
         /// <inheritdoc />
@@ -3305,6 +3305,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasKey("UserId", "BranchId");
 
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("[is_default] = 1 AND [is_active] = 1");
+
                     b.HasIndex("BranchId", "IsActive");
 
                     b.ToTable("user_branch_access");
@@ -3372,16 +3376,21 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BranchId");
+                    b.HasIndex("BranchId", "SalonId");
 
-                    b.HasIndex("RoleId");
+                    b.HasIndex("RoleId", "SalonId");
+
+                    b.HasIndex("UserId", "SalonId");
 
                     b.HasIndex("SalonId", "BranchId", "IsActive");
 
                     b.HasIndex("UserId", "RoleId", "ScopeType", "ScopeId")
                         .IsUnique();
 
-                    b.ToTable("user_role_assignments");
+                    b.ToTable("user_role_assignments", t =>
+                        {
+                            t.HasCheckConstraint("ck_user_role_assignment_scope", "([scope_type] = 'SALON' AND [branch_id] IS NULL AND [scope_id] = [salon_id]) OR ([scope_type] = 'BRANCH' AND [branch_id] IS NOT NULL AND [scope_id] = [branch_id])");
+                        });
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.AppUser", b =>
@@ -3941,27 +3950,30 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.UserRoleAssignment", b =>
                 {
-                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "Branch")
-                        .WithMany()
-                        .HasForeignKey("BranchId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("KaifacSalon.Domain.Entities.Role", "Role")
-                        .WithMany("UserAssignments")
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
                         .WithMany()
                         .HasForeignKey("SalonId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KaifacSalon.Domain.Entities.Role", "Role")
+                        .WithMany("UserAssignments")
+                        .HasForeignKey("RoleId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("KaifacSalon.Domain.Entities.AppUser", "User")
                         .WithMany("RoleAssignments")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("UserId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Branch");
