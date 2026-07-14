@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
 import { createCustomer, updateCustomer } from './customersApi';
@@ -30,22 +30,32 @@ export function CustomerForm({
   );
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useRef(false);
   const isEditing = Boolean(customer);
   const today = options.todayLocalDate || localDateInputValue(new Date());
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !isSubmitting) {
+      if (event.key === 'Escape' && !submitLock.current) {
         onClose();
       }
     }
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitting, onClose]);
+  }, [onClose]);
 
   function requestClose() {
-    if (!isSubmitting) {
+    if (!submitLock.current) {
       onClose();
     }
   }
@@ -56,8 +66,9 @@ export function CustomerForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmitting) return;
+    if (submitLock.current) return;
 
+    submitLock.current = true;
     setError(null);
     setIsSubmitting(true);
 
@@ -92,6 +103,7 @@ export function CustomerForm({
           : new ApiError(0, 'Unable to save customer'),
       );
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   }
