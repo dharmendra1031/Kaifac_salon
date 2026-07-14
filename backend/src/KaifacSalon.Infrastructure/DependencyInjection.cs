@@ -56,8 +56,9 @@ public static class DependencyInjection
             provider.GetRequiredService<AdministrationIntegrityService>());
         services.AddScoped<FoundationSettingsManagementService>();
         services.AddScoped<SafeFoundationSettingsManagementService>();
+        services.AddScoped<FoundationSettingsIntegrityService>();
         services.AddScoped<IFoundationSettingsManagementService>(provider =>
-            provider.GetRequiredService<SafeFoundationSettingsManagementService>());
+            provider.GetRequiredService<FoundationSettingsIntegrityService>());
         services.AddScoped<IServiceManagementService, ServiceManagementService>();
         services.AddScoped<ScopedServicePackageManagementService>();
         services.AddScoped<IServicePackageManagementService, TransactionalServicePackageManagementService>();
