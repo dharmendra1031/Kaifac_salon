@@ -41,8 +41,16 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.ToTable(table =>
+        {
             table.HasCheckConstraint(
                 "ck_customers_gender",
-                "[gender] IS NULL OR [gender] IN ('MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY')"));
+                "[gender] IS NULL OR [gender] IN ('MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY')");
+            table.HasCheckConstraint(
+                "ck_customers_mobile_normalized",
+                "LEN([mobile_normalized]) BETWEEN 4 AND 30 AND [mobile_normalized] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%'");
+            table.HasCheckConstraint(
+                "ck_customers_whatsapp_normalized",
+                "[whats_app_normalized] IS NULL OR (LEN([whats_app_normalized]) BETWEEN 4 AND 30 AND [whats_app_normalized] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%')");
+        });
     }
 }
