@@ -11,6 +11,7 @@ import type {
   AdministrationPaymentMethod,
   AdministrationSalonSettings,
 } from './administrationTypes';
+import { FoundationSettingsPanel } from './FoundationSettingsPanel';
 
 interface SettingsAdministrationPanelProps {
   token: string;
@@ -178,7 +179,15 @@ export function SettingsAdministrationPanel({
 
           <div className="administration-toggle-row">
             <label className="administration-check">
-              <input checked={settingsDraft.isTaxEnabled} onChange={(event) => setSettingsDraft({ ...settingsDraft, isTaxEnabled: event.target.checked })} type="checkbox" />
+              <input
+                checked={settingsDraft.isTaxEnabled}
+                onChange={(event) => setSettingsDraft({
+                  ...settingsDraft,
+                  isTaxEnabled: event.target.checked,
+                  pricesIncludeTax: event.target.checked ? settingsDraft.pricesIncludeTax : false,
+                })}
+                type="checkbox"
+              />
               <span><strong>Tax enabled</strong><small>Tax rates remain effective-dated backend records.</small></span>
             </label>
             <label className="administration-check">
@@ -248,6 +257,8 @@ export function SettingsAdministrationPanel({
           </div>
         </form>
       </section>
+
+      <FoundationSettingsPanel token={token} languages={languageDraft} />
     </div>
   );
 }
