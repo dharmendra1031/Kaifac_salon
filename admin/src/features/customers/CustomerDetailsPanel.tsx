@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Button, Icon } from '../../shared/ui';
 import type { Customer, CustomerOptions } from './customerTypes';
 
@@ -26,6 +27,23 @@ export function CustomerDetailsPanel({
     customer.administrativeArea,
     customer.postalCode,
   ].filter(Boolean);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
 
   return (
     <div className="editor-backdrop" role="presentation" onMouseDown={onClose}>
@@ -85,7 +103,7 @@ export function CustomerDetailsPanel({
               />
               <Detail
                 label="Last visit"
-                value={formatDateTime(customer.lastVisitAtUtc)}
+                value={formatDateTime(customer.lastVisitAtUtc, options.timeZoneId)}
               />
             </dl>
           </section>
@@ -161,16 +179,25 @@ function formatDate(value: string | null): string | null {
       });
 }
 
-function formatDateTime(value: string | null): string | null {
+function formatDateTime(value: string | null, timeZoneId: string): string | null {
   if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString(undefined, {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+  if (Number.isNaN(date.getTime())) return value;
+
+  try {
+    return date.toLocaleString(undefined, {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: timeZoneId,
+    });
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return 'Salon timezone unavailable';
+    }
+
+    throw error;
+  }
 }
