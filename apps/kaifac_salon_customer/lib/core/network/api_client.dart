@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
 
 import '../storage/secure_session_storage.dart';
 
@@ -26,7 +27,7 @@ class ApiClient {
   }) : _storage = storage,
        _dio = Dio(
          BaseOptions(
-           baseUrl: baseUrl,
+           baseUrl: _normalizeBaseUrl(baseUrl),
            connectTimeout: const Duration(seconds: 15),
            receiveTimeout: const Duration(seconds: 20),
            sendTimeout: const Duration(seconds: 20),
@@ -36,11 +37,26 @@ class ApiClient {
     _dio.interceptors.add(
       QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
-          final token = await _storage.readAccessToken();
-          if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+          try {
+            final token = await _storage.readAccessToken();
+            if (token != null && token.isNotEmpty) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
+          } catch (_) {
+            // Continue without a token when secure storage is temporarily unavailable.
           }
           handler.next(options);
+        },
+        onError: (error, handler) async {
+          final statusCode = error.response?.statusCode;
+          if (statusCode == 401 || statusCode == 403) {
+            try {
+              await _storage.clearAccessToken();
+            } catch (_) {
+              // The API failure must still reach the caller even if storage cleanup fails.
+            }
+          }
+          handler.next(error);
         },
       ),
     );
@@ -48,8 +64,11 @@ class ApiClient {
     if (enableLogs && kDebugMode) {
       _dio.interceptors.add(
         LogInterceptor(
-          requestBody: true,
-          responseBody: true,
+          requestHeader: false,
+          requestBody: false,
+          responseHeader: false,
+          responseBody: false,
+          error: true,
           logPrint: (value) => debugPrint(value.toString()),
         ),
       );
@@ -105,12 +124,23 @@ class ApiClient {
     );
   }
 
+  static String _normalizeBaseUrl(String value) {
+    final normalized = value.trim().replaceFirst(RegExp(r'/+$'), '');
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(value, 'baseUrl', 'API base URL cannot be empty.');
+    }
+    final uri = Uri.tryParse(normalized);
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+      throw ArgumentError.value(value, 'baseUrl', 'API base URL must be absolute.');
+    }
+    return normalized;
+  }
+
   static String _fallbackMessage(DioException exception) => switch (exception.type) {
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
-    DioExceptionType.receiveTimeout => 'The request timed out. Please try again.',
-    DioExceptionType.connectionError =>
-      'Unable to connect to the Keifac Salon server.',
-    _ => 'The request could not be completed.',
+    DioExceptionType.receiveTimeout => 'request_timeout'.tr,
+    DioExceptionType.connectionError => 'server_unavailable'.tr,
+    _ => 'request_failed'.tr,
   };
 }
