@@ -49,9 +49,14 @@ const navigationItems: NavigationItem[] = [
     path: '/loyalty',
     requiredPermission: 'loyalty.view',
   },
+  {
+    label: 'Administration',
+    icon: 'settings',
+    path: '/administration',
+    requiredPermission: 'users.view',
+  },
   { label: 'Appointments', icon: 'calendar', badge: 'Next' },
   { label: 'Reports', icon: 'reports', badge: 'Next' },
-  { label: 'Settings', icon: 'settings', badge: 'Next' },
 ];
 
 export function AdminShell() {
