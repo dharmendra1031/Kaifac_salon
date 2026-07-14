@@ -4,6 +4,7 @@ public static class MembershipPlanValidators
 {
     public const int MaximumSearchLength = 100;
     public const int MaximumBranches = 100;
+    public const int MaximumDiscountDecimalPlaces = 4;
 
     public static void ValidateAndThrow(CreateMembershipPlanCommand command) =>
         ThrowIfInvalid(ValidatePlan(
@@ -98,6 +99,13 @@ public static class MembershipPlanValidators
         {
             errors["discountPercentage"] =
                 ["Discount percentage must be between 0 and 100."];
+        }
+        else if (decimal.Round(
+                     discountPercentage,
+                     MaximumDiscountDecimalPlaces) != discountPercentage)
+        {
+            errors["discountPercentage"] =
+                [$"Discount percentage can contain at most {MaximumDiscountDecimalPlaces} decimal places."];
         }
 
         if (displayOrder is < 0 or > 9999)
