@@ -81,6 +81,12 @@ export function CustomersPage() {
   }, []);
 
   useEffect(() => {
+    return () => {
+      detailRequestSequence.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       setFilters((current) => ({
         ...current,
@@ -197,12 +203,14 @@ export function CustomersPage() {
   }
 
   function refresh() {
+    setActionError(null);
     beginListReload();
     setRefreshKey((current) => current + 1);
   }
 
   function retryOptions() {
     setOptionsError(null);
+    setActionError(null);
     setIsOptionsLoading(true);
     setOptionsRetryKey((current) => current + 1);
   }
@@ -418,7 +426,9 @@ export function CustomersPage() {
 
                 <span role="cell">{formatDate(customer.dateOfBirth) || '—'}</span>
                 <span role="cell">
-                  {formatDateTime(customer.lastVisitAtUtc) || 'No visits'}
+                  {customer.lastVisitAtUtc
+                    ? formatDateTime(customer.lastVisitAtUtc, options?.timeZoneId)
+                    : 'No visits'}
                 </span>
 
                 <span role="cell">
@@ -545,14 +555,23 @@ function formatDate(value: string | null): string | null {
       });
 }
 
-function formatDateTime(value: string | null): string | null {
-  if (!value) return null;
+function formatDateTime(value: string, timeZoneId?: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString(undefined, {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      });
+  if (Number.isNaN(date.getTime())) return value;
+  if (!timeZoneId) return 'Salon timezone unavailable';
+
+  try {
+    return date.toLocaleDateString(undefined, {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: timeZoneId,
+    });
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return 'Salon timezone unavailable';
+    }
+
+    throw error;
+  }
 }
