@@ -40,6 +40,9 @@ internal sealed class UserBranchAccessConfiguration : IEntityTypeConfiguration<U
     {
         builder.HasKey(x => new { x.UserId, x.BranchId });
         builder.HasIndex(x => new { x.BranchId, x.IsActive });
+        builder.HasIndex(x => x.UserId)
+            .IsUnique()
+            .HasFilter("[is_default] = 1 AND [is_active] = 1");
         builder.HasOne(x => x.User)
             .WithMany(x => x.BranchAccess)
             .HasForeignKey(x => x.UserId)
@@ -128,5 +131,11 @@ internal sealed class UserRoleAssignmentConfiguration : IEntityTypeConfiguration
             .HasForeignKey(x => new { x.BranchId, x.SalonId })
             .HasPrincipalKey(x => new { x.Id, x.SalonId })
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.ToTable(table =>
+            table.HasCheckConstraint(
+                "ck_user_role_assignment_scope",
+                "([scope_type] = 'SALON' AND [branch_id] IS NULL AND [scope_id] = [salon_id]) OR " +
+                "([scope_type] = 'BRANCH' AND [branch_id] IS NOT NULL AND [scope_id] = [branch_id])"));
     }
 }
