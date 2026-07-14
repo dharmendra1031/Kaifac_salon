@@ -30,6 +30,14 @@ export function LoginPage({
         method: 'POST',
         body: JSON.stringify({ login: login.trim(), password }),
       });
+      if (!response.user.defaultBranchId || !response.user.permissions.includes('pos.view')) {
+        throw new ApiError(
+          403,
+          t('permissionRequired'),
+          t('permissionRequiredDetail'),
+        );
+      }
+
       const session: PosSession = {
         accessToken: response.accessToken,
         expiresAtUtc: response.expiresAtUtc,
@@ -37,7 +45,6 @@ export function LoginPage({
       };
       saveSession(session);
       onAuthenticated(session);
-      setPassword('');
     } catch (requestError) {
       setError(
         requestError instanceof ApiError && requestError.status !== 0
@@ -45,6 +52,7 @@ export function LoginPage({
           : t('unableToSignIn'),
       );
     } finally {
+      setPassword('');
       submitLock.current = false;
       setIsSubmitting(false);
     }
