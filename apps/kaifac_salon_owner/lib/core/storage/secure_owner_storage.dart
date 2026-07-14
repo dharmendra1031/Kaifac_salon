@@ -9,7 +9,11 @@ class SecureOwnerStorage {
 
   final FlutterSecureStorage _storage;
 
-  Future<String?> readAccessToken() => _storage.read(key: _accessTokenKey);
+  Future<String?> readAccessToken() async {
+    final value = (await _storage.read(key: _accessTokenKey))?.trim();
+    if (value == null || value.isEmpty) return null;
+    return value;
+  }
 
   Future<DateTime?> readExpiresAtUtc() async {
     final value = await _storage.read(key: _expiresAtKey);
@@ -20,20 +24,62 @@ class SecureOwnerStorage {
     required String accessToken,
     required DateTime expiresAtUtc,
   }) async {
-    await _storage.write(key: _accessTokenKey, value: accessToken.trim());
-    await _storage.write(
-      key: _expiresAtKey,
-      value: expiresAtUtc.toUtc().toIso8601String(),
-    );
+    final normalizedToken = accessToken.trim();
+    if (normalizedToken.isEmpty) {
+      throw ArgumentError.value(accessToken, 'accessToken', 'Access token cannot be empty.');
+    }
+    if (!expiresAtUtc.toUtc().isAfter(DateTime.now().toUtc())) {
+      throw ArgumentError.value(expiresAtUtc, 'expiresAtUtc', 'Session expiry must be in the future.');
+    }
+
+    await _storage.write(key: _accessTokenKey, value: normalizedToken);
+    try {
+      await _storage.write(
+        key: _expiresAtKey,
+        value: expiresAtUtc.toUtc().toIso8601String(),
+      );
+    } catch (_) {
+      try {
+        await _storage.delete(key: _accessTokenKey);
+      } catch (_) {
+        // Restore will reject a token without a valid expiry and clear it later.
+      }
+      rethrow;
+    }
   }
 
   Future<void> clearSession() async {
-    await _storage.delete(key: _accessTokenKey);
-    await _storage.delete(key: _expiresAtKey);
+    Object? firstError;
+    StackTrace? firstStackTrace;
+    try {
+      await _storage.delete(key: _accessTokenKey);
+    } catch (error, stackTrace) {
+      firstError = error;
+      firstStackTrace = stackTrace;
+    }
+
+    try {
+      await _storage.delete(key: _expiresAtKey);
+    } catch (error, stackTrace) {
+      firstError ??= error;
+      firstStackTrace ??= stackTrace;
+    }
+
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError, firstStackTrace ?? StackTrace.current);
+    }
   }
 
-  Future<String?> readLocale() => _storage.read(key: _localeKey);
+  Future<String?> readLocale() async {
+    final value = (await _storage.read(key: _localeKey))?.trim().toLowerCase();
+    return value == 'en' || value == 'ar' ? value : null;
+  }
 
-  Future<void> writeLocale(String languageCode) =>
-      _storage.write(key: _localeKey, value: languageCode.trim().toLowerCase());
+  Future<void> writeLocale(String languageCode) {
+    final normalized = languageCode.trim().toLowerCase();
+    if (normalized != 'en' && normalized != 'ar') {
+      throw ArgumentError.value(languageCode, 'languageCode', 'Language must be en or ar.');
+    }
+    return _storage.write(key: _localeKey, value: normalized);
+  }
 }
