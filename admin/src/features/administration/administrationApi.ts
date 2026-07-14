@@ -10,19 +10,34 @@ import type {
   AdministrationUserPayload,
 } from './administrationTypes';
 
+type CreateBranchPayload = Omit<
+  AdministrationBranch,
+  'id' | 'countryCode' | 'isActive' | 'versionNumber'
+>;
+
 export function getAdministrationOverview(token: string) {
   return apiRequest<AdministrationOverview>('/api/administration/overview', { token });
 }
 
 export function createAdministrationBranch(
   token: string,
-  payload: Omit<AdministrationBranch, 'id' | 'countryCode' | 'isActive'>,
+  payload: CreateBranchPayload,
 ) {
-  const { versionNumber: _versionNumber, ...request } = payload;
   return apiRequest<AdministrationBranch>('/api/administration/branches', {
     token,
     method: 'POST',
-    body: JSON.stringify(request),
+    body: JSON.stringify({
+      code: payload.code,
+      name: payload.name,
+      phone: payload.phone ?? null,
+      email: payload.email ?? null,
+      addressLine1: payload.addressLine1 ?? null,
+      addressLine2: payload.addressLine2 ?? null,
+      locality: payload.locality ?? null,
+      administrativeArea: payload.administrativeArea ?? null,
+      postalCode: payload.postalCode ?? null,
+      timeZoneId: payload.timeZoneId,
+    }),
   });
 }
 
