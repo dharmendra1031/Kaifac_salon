@@ -2,6 +2,7 @@ using System.Text;
 using KaifacSalon.Api.Authentication;
 using KaifacSalon.Api.Configuration;
 using KaifacSalon.Api.Endpoints.Authentication;
+using KaifacSalon.Api.Endpoints.CustomerBenefits;
 using KaifacSalon.Api.Endpoints.Customers;
 using KaifacSalon.Api.Endpoints.ServicePackages;
 using KaifacSalon.Api.Endpoints.Services;
@@ -175,5 +176,6 @@ app.MapAuthenticationEndpoints();
 app.MapServiceManagementEndpoints();
 app.MapServicePackageEndpoints();
 app.MapCustomerManagementEndpoints();
+app.MapMembershipPlanEndpoints();
 
 app.Run();

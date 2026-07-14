@@ -1,10 +1,12 @@
 using KaifacSalon.Application.Common.Security;
 using KaifacSalon.Application.Features.Authentication;
+using KaifacSalon.Application.Features.CustomerBenefits;
 using KaifacSalon.Application.Features.Customers;
 using KaifacSalon.Application.Features.InitialSetup;
 using KaifacSalon.Application.Features.ServicePackages;
 using KaifacSalon.Application.Features.Services;
 using KaifacSalon.Infrastructure.Features.Authentication;
+using KaifacSalon.Infrastructure.Features.CustomerBenefits;
 using KaifacSalon.Infrastructure.Features.Customers;
 using KaifacSalon.Infrastructure.Features.InitialSetup;
 using KaifacSalon.Infrastructure.Features.ServicePackages;
@@ -46,6 +48,8 @@ public static class DependencyInjection
         services.AddScoped<ScopedServicePackageManagementService>();
         services.AddScoped<IServicePackageManagementService, TransactionalServicePackageManagementService>();
         services.AddScoped<ICustomerManagementService, CustomerManagementService>();
+        services.AddScoped<MembershipPlanAccessService>();
+        services.AddScoped<IMembershipPlanManagementService, MembershipPlanManagementService>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         return services;

@@ -1,0 +1,83 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace_with_owner_access_token
+@membershipPlanId = replace_with_membership_plan_id
+@branchId = replace_with_branch_id
+
+### Membership plan options
+GET {{baseUrl}}/api/membership-plans/options
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### List membership plans
+GET {{baseUrl}}/api/membership-plans?includeInactive=true&search=
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### List membership plans for one accessible branch
+GET {{baseUrl}}/api/membership-plans?branchId={{branchId}}&includeInactive=true
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create membership plan
+POST {{baseUrl}}/api/membership-plans
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "GOLD-12M",
+  "nameEnglish": "Gold Membership",
+  "nameArabic": "العضوية الذهبية",
+  "descriptionEnglish": "Annual membership with a controlled service discount.",
+  "descriptionArabic": "عضوية سنوية مع خصم محدد على الخدمات.",
+  "price": 30.000,
+  "validityDays": 365,
+  "discountPercentage": 10.0000,
+  "displayOrder": 10,
+  "branches": [
+    {
+      "branchId": "{{branchId}}",
+      "overridePrice": 28.000,
+      "isActive": true
+    }
+  ]
+}
+
+### Get membership plan detail
+GET {{baseUrl}}/api/membership-plans/{{membershipPlanId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Update membership plan
+PUT {{baseUrl}}/api/membership-plans/{{membershipPlanId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "GOLD-12M",
+  "nameEnglish": "Gold Membership",
+  "nameArabic": "العضوية الذهبية",
+  "descriptionEnglish": "Updated annual membership benefits.",
+  "descriptionArabic": "مزايا عضوية سنوية محدثة.",
+  "price": 32.000,
+  "validityDays": 365,
+  "discountPercentage": 12.5000,
+  "displayOrder": 10,
+  "versionNumber": 1,
+  "branches": [
+    {
+      "branchId": "{{branchId}}",
+      "overridePrice": null,
+      "isActive": true
+    }
+  ]
+}
+
+### Deactivate membership plan
+PATCH {{baseUrl}}/api/membership-plans/{{membershipPlanId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": 1
+}
