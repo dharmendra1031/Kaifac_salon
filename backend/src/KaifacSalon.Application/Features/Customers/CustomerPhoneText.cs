@@ -25,25 +25,6 @@ public static class CustomerPhoneText
         return Canonicalize(value, fieldName);
     }
 
-    public static string? NormalizeSearchDigits(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return value;
-        }
-
-        var builder = new StringBuilder(value.Length);
-        foreach (var character in value)
-        {
-            var decimalDigit = CharUnicodeInfo.GetDecimalDigitValue(character);
-            builder.Append(decimalDigit >= 0
-                ? (char)('0' + decimalDigit)
-                : character);
-        }
-
-        return builder.ToString();
-    }
-
     private static string Canonicalize(string value, string fieldName)
     {
         var builder = new StringBuilder(value.Length);
