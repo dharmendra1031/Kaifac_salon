@@ -270,10 +270,27 @@ public sealed class AdministrationValidationException(IReadOnlyDictionary<string
     public IReadOnlyDictionary<string, string[]> Errors { get; } = errors;
 }
 
-public sealed class AdministrationNotFoundException(string message) : KeyNotFoundException(message);
-public sealed class AdministrationConflictException(string message) : InvalidOperationException(message);
+public sealed class AdministrationNotFoundException(string message)
+    : KeyNotFoundException(message)
+{
+}
+
+public sealed class AdministrationConflictException(string message)
+    : InvalidOperationException(message)
+{
+}
+
 public sealed class AdministrationConcurrencyException()
-    : InvalidOperationException("This administration record was changed by another user. Refresh and try again.");
+    : InvalidOperationException("This administration record was changed by another user. Refresh and try again.")
+{
+}
+
 public sealed class AdministrationAuthenticationException()
-    : UnauthorizedAccessException("A valid authenticated salon session is required.");
-public sealed class AdministrationAuthorizationException(string message) : UnauthorizedAccessException(message);
+    : UnauthorizedAccessException("A valid authenticated salon session is required.")
+{
+}
+
+public sealed class AdministrationAuthorizationException(string message)
+    : UnauthorizedAccessException(message)
+{
+}
