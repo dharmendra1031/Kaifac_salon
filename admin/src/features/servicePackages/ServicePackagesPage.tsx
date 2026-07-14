@@ -52,7 +52,12 @@ export function ServicePackagesPage() {
   const token = session?.accessToken;
   const permissions = session?.user.permissions ?? [];
   const canView = permissions.includes('services.view');
-  const canManage = permissions.includes('services.manage');
+  const hasManagePermission = permissions.includes('services.manage');
+  const canManagePackageMaster =
+    hasManagePermission && options?.canManagePackageMaster === true;
+  const canManage =
+    hasManagePermission &&
+    (activeTab === 'prices' || options?.canManagePackageMaster === true);
   const isBusy = isLoading || isDetailLoading || isMutating;
 
   const activeServices = useMemo(
@@ -168,7 +173,7 @@ export function ServicePackagesPage() {
   }
 
   async function openPackageEditor(value: ServicePackage) {
-    if (!token || isBusy) return;
+    if (!token || isBusy || !canManagePackageMaster) return;
     const requestId = ++detailSequence.current;
     setIsDetailLoading(true);
     setError(null);
@@ -188,7 +193,7 @@ export function ServicePackagesPage() {
   }
 
   async function handlePackageStatus(value: ServicePackage) {
-    if (!token || isBusy) return;
+    if (!token || isBusy || !canManagePackageMaster) return;
     const action = value.isActive ? 'deactivate' : 'activate';
     if (!window.confirm(`Are you sure you want to ${action} ${value.nameEnglish}?`)) return;
 
@@ -209,7 +214,7 @@ export function ServicePackagesPage() {
   }
 
   async function handlePriceStatus(value: BranchServicePrice) {
-    if (!token || isBusy) return;
+    if (!token || isBusy || !canManage) return;
     const action = value.isActive ? 'deactivate' : 'activate';
     if (!window.confirm(`Are you sure you want to ${action} this branch price?`)) return;
 
@@ -256,6 +261,17 @@ export function ServicePackagesPage() {
 
       {error && <InlineAlert title={error.title} message={error.message} />}
 
+      {activeTab === 'packages' &&
+        hasManagePermission &&
+        options &&
+        !options.canManagePackageMaster && (
+          <InlineAlert
+            message="Package master changes require access to every salon branch. You can still review accessible packages and manage branch service prices."
+            title="Branch-scoped package access"
+            tone="info"
+          />
+        )}
+
       <div className="package-tabs" role="tablist" aria-label="Package management sections">
         <button
           aria-selected={activeTab === 'packages'}
@@ -300,7 +316,7 @@ export function ServicePackagesPage() {
                 onChange={(event) => updatePackageFilters({ branchId: event.target.value })}
                 value={packageFilters.branchId}
               >
-                <option value="">All branches</option>
+                <option value="">All accessible branches</option>
                 {options?.branches.map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.name}{branch.isActive ? '' : ' (Inactive)'}
@@ -373,7 +389,7 @@ export function ServicePackagesPage() {
                     ))}
                   </div>
 
-                  {canManage && (
+                  {canManagePackageMaster && (
                     <footer className="row-actions package-card__actions">
                       <button disabled={isBusy} onClick={() => void openPackageEditor(value)} type="button">Edit</button>
                       <button disabled={isBusy} onClick={() => void handlePackageStatus(value)} type="button">
@@ -405,7 +421,7 @@ export function ServicePackagesPage() {
                 }}
                 value={priceBranchId}
               >
-                <option value="">All branches</option>
+                <option value="">All accessible branches</option>
                 {options?.branches.map((branch) => (
                   <option key={branch.id} value={branch.id}>{branch.name}</option>
                 ))}
@@ -469,7 +485,7 @@ export function ServicePackagesPage() {
         </>
       )}
 
-      {packageEditor !== undefined && token && options && (
+      {packageEditor !== undefined && token && options && canManagePackageMaster && (
         <ServicePackageForm
           key={packageEditor?.id ?? 'new-package'}
           onClose={() => setPackageEditor(undefined)}
@@ -483,7 +499,7 @@ export function ServicePackagesPage() {
         />
       )}
 
-      {priceEditor !== undefined && token && options && (
+      {priceEditor !== undefined && token && options && canManage && (
         <BranchServicePriceForm
           key={priceEditor?.id ?? 'new-price'}
           onClose={() => setPriceEditor(undefined)}
