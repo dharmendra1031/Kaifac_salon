@@ -107,12 +107,6 @@ public sealed class MembershipPlanAccessService(
                 (hasSalonManage || branchManageIds.Contains(id)))
             .ToHashSet();
 
-        if (scope.BranchId is Guid currentBranchId)
-        {
-            readableBranchIds.IntersectWith([currentBranchId]);
-            manageableBranchIds.IntersectWith([currentBranchId]);
-        }
-
         if (readableBranchIds.Count == 0)
         {
             throw new MembershipPlanConflictException(
@@ -120,7 +114,6 @@ public sealed class MembershipPlanAccessService(
         }
 
         var canManagePlanMaster =
-            scope.BranchId is null &&
             hasSalonView &&
             hasSalonManage &&
             salonBranchIds.Length > 0 &&
