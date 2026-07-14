@@ -50,17 +50,28 @@ export function MembershipSubscriptionForm({
   const searchSequence = useRef(0);
   const isRenewal = value !== null;
 
-  const manageableBranches = useMemo(
-    () => options.branches.filter(
-      (branch) => branch.isActive && branch.canManage,
-    ),
-    [options.branches],
-  );
+  const manageableBranches = useMemo(() => {
+    const renewalPlanBranchIds = value
+      ? new Set(
+        options.plans
+          .find((plan) => plan.id === value.membershipPlanId)
+          ?.branches.map((branch) => branch.branchId) ?? [],
+      )
+      : null;
+
+    return options.branches.filter(
+      (branch) =>
+        branch.isActive &&
+        branch.canManage &&
+        (renewalPlanBranchIds === null || renewalPlanBranchIds.has(branch.id)),
+    );
+  }, [options.branches, options.plans, value]);
   const availablePlans = useMemo(
     () => options.plans.filter((plan) =>
+      (!value || plan.id === value.membershipPlanId) &&
       plan.branches.some((branch) => branch.branchId === draft.purchaseBranchId),
     ),
-    [draft.purchaseBranchId, options.plans],
+    [draft.purchaseBranchId, options.plans, value],
   );
   const selectedPlan = getSelectedPlan(draft, options);
   const effectivePrice = getEffectivePrice(draft, options);
@@ -129,6 +140,15 @@ export function MembershipSubscriptionForm({
   }
 
   function updateBranch(branchId: string) {
+    if (value) {
+      setDraft((current) => ({
+        ...current,
+        purchaseBranchId: branchId,
+        membershipPlanId: value.membershipPlanId,
+      }));
+      return;
+    }
+
     const nextPlanId = options.plans.some((plan) =>
       plan.id === draft.membershipPlanId &&
       plan.branches.some((branch) => branch.branchId === branchId),
@@ -386,7 +406,9 @@ export function MembershipSubscriptionForm({
               </div>
             ) : (
               <InlineAlert
-                message="Select a branch and an available membership plan."
+                message={isRenewal
+                  ? 'The original membership plan is not currently available in a branch you can manage.'
+                  : 'Select a branch and an available membership plan.'}
                 title="Plan availability required"
                 tone="info"
               />
