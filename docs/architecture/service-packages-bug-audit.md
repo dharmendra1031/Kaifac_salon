@@ -30,6 +30,16 @@
 26. A salon-wide package master could be changed using a branch-scoped `services.manage` grant when the user happened to have access to all branches.
 27. Readable branches and price-manageable branches were not represented separately in the Admin options contract.
 28. Price action buttons could appear for read-only branches and fail only after the API request.
+29. Branch-price audit records could lose the affected branch because the inner write service was always executed with a salon-wide context.
+30. An existing branch-price rule could be moved to another branch or service, rewriting the identity of a historical pricing record.
+31. Branch-price authorization and existing-record identity checks occurred before the serializable transaction and could become stale before the write.
+32. Request cancellation during rollback could hide the original database or business failure.
+33. Capability flags defaulted to `true`, so a future wrapper-registration mistake could expose package-management controls.
+34. A missing or permission-revoked branch/service option could be treated as a valid price-editor selection.
+35. An active package rule for a branch that later became inactive stayed checked in the edit draft and prevented cleanup.
+36. A package dependency could be deactivated by another request between validation and package create/update/activation.
+37. The first role-scope implementation depended on a complex navigation projection and did not explicitly verify the role belonged to the current salon.
+38. The initial hardening wrapper and its replacement could coexist as duplicate service implementations and create ambiguous future registration.
 
 ## Protections now in place
 
@@ -42,28 +52,40 @@
 - active dependency checks before package activation
 - operational warnings for inactive or unavailable package dependencies
 - branch access resolved from active `UserBranchAccess` rows plus current salon/branch role scopes
+- explicit role/permission joins with current-salon role verification
 - `services.view` checked for each readable branch
 - `services.manage` checked for each branch-price target
 - salon-scoped view/manage grants plus all-branch access required for package-master writes
 - readable and manageable branch capabilities returned separately to the Admin UI
+- capability flags fail closed until the scoped service explicitly grants them
 - accessible-branch filtering on package and branch-price reads
-- serializable SQL Server transactions for overlap check plus branch-price write
+- branch-price authorization, identity validation, overlap detection and write inside one serializable SQL Server transaction
+- package dependency validation and package writes inside one serializable SQL Server transaction
+- immutable branch/service identity for existing branch-price rules
+- branch-scoped audit context for branch-price writes
+- rollback cleanup that preserves the original failure even after request cancellation
 - one-branch default selection for new packages
-- inactive or read-only historical price references remain visible but cannot be silently overwritten
+- inactive package branches automatically become unchecked edit-draft rules so they can be cleaned up safely
+- inactive, missing or read-only historical price references remain visible but cannot be silently overwritten
 - fresh package detail loading before edit
 - request sequence guards for stale responses
 - synchronous submit locks and modal background-scroll locks
 - migration baseline guard for Service and Customer Management
+- one registered scoped implementation plus a dedicated transaction decorator, with the superseded implementation removed
 
 ## Required local gate
 
 Before the draft PR is ready for review:
 
 1. Pull `feature/service-packages` locally.
-2. Generate and inspect the `ServicePackages` migration.
-3. Confirm the migration creates only package/branch-price tables, keys and indexes.
-4. Apply the migration to SQL Server.
+2. Confirm the committed `ServicePackages` migration is the only migration added for this module.
+3. Confirm the migration creates only package/branch-price tables, keys and indexes plus required composite alternate keys.
+4. Apply the migration to SQL Server from a clean pre-package database.
 5. Run backend Release build.
 6. Run frontend lint and production build.
 7. Run browser tests for package CRUD, salon/branch role scopes and branch price overlap.
 8. Run two concurrent overlapping branch-price requests and confirm only one succeeds.
+9. Attempt to change branch/service on an existing price rule and confirm the UI disables it and the API returns HTTP 409 for a forged request.
+10. Confirm branch-price audit rows contain the affected `BranchId`.
+11. Deactivate a service/branch concurrently with package activation and confirm one operation waits or fails rather than creating an invalid active package.
+12. Regression-test Services and Customers after the new transaction decorator is registered.
