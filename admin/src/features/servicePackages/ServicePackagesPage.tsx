@@ -55,9 +55,11 @@ export function ServicePackagesPage() {
   const hasManagePermission = permissions.includes('services.manage');
   const canManagePackageMaster =
     hasManagePermission && options?.canManagePackageMaster === true;
-  const canManage =
-    hasManagePermission &&
-    (activeTab === 'prices' || options?.canManagePackageMaster === true);
+  const canManagePrices =
+    hasManagePermission && options?.branches.some((branch) => branch.canManage) === true;
+  const canManage = activeTab === 'packages'
+    ? canManagePackageMaster
+    : canManagePrices;
   const isBusy = isLoading || isDetailLoading || isMutating;
 
   const activeServices = useMemo(
@@ -68,6 +70,12 @@ export function ServicePackagesPage() {
   );
   const activeBranches = useMemo(
     () => options?.branches.filter((branch) => branch.isActive) ?? [],
+    [options?.branches],
+  );
+  const manageableActiveBranches = useMemo(
+    () => options?.branches.filter(
+      (branch) => branch.isActive && branch.canManage,
+    ) ?? [],
     [options?.branches],
   );
 
@@ -172,6 +180,12 @@ export function ServicePackagesPage() {
     setPackageFilters((current) => ({ ...current, ...change }));
   }
 
+  function canManageBranch(branchId: string): boolean {
+    return options?.branches.some(
+      (branch) => branch.id === branchId && branch.canManage,
+    ) === true;
+  }
+
   async function openPackageEditor(value: ServicePackage) {
     if (!token || isBusy || !canManagePackageMaster) return;
     const requestId = ++detailSequence.current;
@@ -214,7 +228,7 @@ export function ServicePackagesPage() {
   }
 
   async function handlePriceStatus(value: BranchServicePrice) {
-    if (!token || isBusy || !canManage) return;
+    if (!token || isBusy || !canManageBranch(value.branchId)) return;
     const action = value.isActive ? 'deactivate' : 'activate';
     if (!window.confirm(`Are you sure you want to ${action} this branch price?`)) return;
 
@@ -238,6 +252,9 @@ export function ServicePackagesPage() {
   const currencyCode = currency?.currencyCode ?? options?.currencyCode ?? 'KWD';
   const currencySymbol = currency?.currencySymbol ?? options?.currencySymbol ?? 'د.ك';
   const decimalDigits = currency?.currencyDecimalDigits ?? options?.currencyDecimalDigits ?? 3;
+  const canCreateCurrentRecord = activeTab === 'packages'
+    ? activeServices.length > 0 && activeBranches.length > 0
+    : activeServices.length > 0 && manageableActiveBranches.length > 0;
 
   return (
     <div className="dashboard-content packages-page">
@@ -249,7 +266,7 @@ export function ServicePackagesPage() {
         </div>
         {canManage && options && (
           <Button
-            disabled={isBusy || activeServices.length === 0 || activeBranches.length === 0}
+            disabled={isBusy || !canCreateCurrentRecord}
             onClick={() => activeTab === 'packages'
               ? setPackageEditor(null)
               : setPriceEditor(null)}
@@ -266,7 +283,7 @@ export function ServicePackagesPage() {
         options &&
         !options.canManagePackageMaster && (
           <InlineAlert
-            message="Package master changes require access to every salon branch. You can still review accessible packages and manage branch service prices."
+            message="Package master changes require a salon-scoped services role and access to every salon branch. You can still review authorized packages and manage prices for assigned branches."
             title="Branch-scoped package access"
             tone="info"
           />
@@ -316,7 +333,7 @@ export function ServicePackagesPage() {
                 onChange={(event) => updatePackageFilters({ branchId: event.target.value })}
                 value={packageFilters.branchId}
               >
-                <option value="">All accessible branches</option>
+                <option value="">All authorized branches</option>
                 {options?.branches.map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.name}{branch.isActive ? '' : ' (Inactive)'}
@@ -421,9 +438,11 @@ export function ServicePackagesPage() {
                 }}
                 value={priceBranchId}
               >
-                <option value="">All accessible branches</option>
+                <option value="">All authorized branches</option>
                 {options?.branches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>{branch.name}</option>
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}{branch.canManage ? '' : ' (Read only)'}
+                  </option>
                 ))}
               </select>
             </span>
@@ -457,22 +476,25 @@ export function ServicePackagesPage() {
                 <div className="branch-price-table__header" role="row">
                   <span>Branch</span><span>Service</span><span>Default</span><span>Override</span><span>Period</span><span>Status</span><span>Actions</span>
                 </div>
-                {priceList.items.map((value) => (
-                  <article className={`branch-price-row ${value.isActive ? '' : 'is-inactive'}`} key={value.id} role="row">
-                    <span role="cell"><strong>{value.branchName}</strong><small>{value.branchCode}</small></span>
-                    <span role="cell"><strong>{value.serviceNameEnglish}</strong><small>{value.serviceCode}</small></span>
-                    <span role="cell">{formatMoney(value.defaultPrice, currencySymbol, decimalDigits)}</span>
-                    <span role="cell"><strong>{formatMoney(value.price, currencySymbol, decimalDigits)}</strong></span>
-                    <span role="cell">{formatDate(value.effectiveFrom)} — {value.effectiveTo ? formatDate(value.effectiveTo) : 'Open'}</span>
-                    <span role="cell"><span className={`status-badge ${value.isActive ? 'is-active' : ''}`}>{value.isActive ? 'Active' : 'Inactive'}</span></span>
-                    <div className="row-actions" role="cell">
-                      {canManage && <>
-                        <button disabled={isBusy} onClick={() => setPriceEditor(value)} type="button">Edit</button>
-                        <button disabled={isBusy} onClick={() => void handlePriceStatus(value)} type="button">{value.isActive ? 'Deactivate' : 'Activate'}</button>
-                      </>}
-                    </div>
-                  </article>
-                ))}
+                {priceList.items.map((value) => {
+                  const rowCanManage = canManageBranch(value.branchId);
+                  return (
+                    <article className={`branch-price-row ${value.isActive ? '' : 'is-inactive'}`} key={value.id} role="row">
+                      <span role="cell"><strong>{value.branchName}</strong><small>{value.branchCode}</small></span>
+                      <span role="cell"><strong>{value.serviceNameEnglish}</strong><small>{value.serviceCode}</small></span>
+                      <span role="cell">{formatMoney(value.defaultPrice, currencySymbol, decimalDigits)}</span>
+                      <span role="cell"><strong>{formatMoney(value.price, currencySymbol, decimalDigits)}</strong></span>
+                      <span role="cell">{formatDate(value.effectiveFrom)} — {value.effectiveTo ? formatDate(value.effectiveTo) : 'Open'}</span>
+                      <span role="cell"><span className={`status-badge ${value.isActive ? 'is-active' : ''}`}>{value.isActive ? 'Active' : 'Inactive'}</span></span>
+                      <div className="row-actions" role="cell">
+                        {rowCanManage && <>
+                          <button disabled={isBusy} onClick={() => setPriceEditor(value)} type="button">Edit</button>
+                          <button disabled={isBusy} onClick={() => void handlePriceStatus(value)} type="button">{value.isActive ? 'Deactivate' : 'Activate'}</button>
+                        </>}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             ) : (
               <div className="empty-state package-empty-state">
@@ -499,7 +521,7 @@ export function ServicePackagesPage() {
         />
       )}
 
-      {priceEditor !== undefined && token && options && canManage && (
+      {priceEditor !== undefined && token && options && canManagePrices && (
         <BranchServicePriceForm
           key={priceEditor?.id ?? 'new-price'}
           onClose={() => setPriceEditor(undefined)}
