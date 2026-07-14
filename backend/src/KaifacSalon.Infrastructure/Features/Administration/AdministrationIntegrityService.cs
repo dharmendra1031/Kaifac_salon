@@ -29,10 +29,67 @@ public sealed class AdministrationIntegrityService(
         CancellationToken cancellationToken = default) =>
         _innerService.UpdateBranchAsync(command, cancellationToken);
 
-    public Task<AdministrationBranchResult> ChangeBranchStatusAsync(
+    public async Task<AdministrationBranchResult> ChangeBranchStatusAsync(
         ChangeAdministrationBranchStatusCommand command,
-        CancellationToken cancellationToken = default) =>
-        _innerService.ChangeBranchStatusAsync(command, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        AdministrationValidators.ValidateAndThrow(command);
+        if (command.IsActive)
+        {
+            return await _innerService.ChangeBranchStatusAsync(command, cancellationToken);
+        }
+
+        var scope = GetScope();
+        await RequireSalonPermissionAsync(
+            scope,
+            AdministrationPermissionCodes.BranchesManage,
+            cancellationToken);
+
+        var branchExists = await _dbContext.Branches.AsNoTracking().AnyAsync(
+            branch => branch.Id == command.Id &&
+                      branch.SalonId == scope.SalonId &&
+                      branch.DeletedAtUtc == null,
+            cancellationToken);
+        if (!branchExists)
+        {
+            throw new AdministrationNotFoundException("Branch was not found.");
+        }
+
+        var hasActiveScopedRoles = await _dbContext.UserRoleAssignments.AsNoTracking().AnyAsync(
+            assignment => assignment.SalonId == scope.SalonId &&
+                          assignment.BranchId == command.Id &&
+                          assignment.ScopeType == AdministrationScopeTypes.Branch &&
+                          assignment.IsActive,
+            cancellationToken);
+        if (hasActiveScopedRoles)
+        {
+            throw new AdministrationConflictException(
+                "Remove active branch-scoped role assignments before deactivating this branch.");
+        }
+
+        var hasEnabledTaxRates = await _dbContext.TaxRates.AsNoTracking().AnyAsync(
+            rate => rate.BranchId == command.Id && rate.IsEnabled,
+            cancellationToken);
+        if (hasEnabledTaxRates)
+        {
+            throw new AdministrationConflictException(
+                "Disable branch-scoped tax rates before deactivating this branch.");
+        }
+
+        var hasActiveNotificationTemplates = await _dbContext.NotificationTemplates.AsNoTracking().AnyAsync(
+            template => template.SalonId == scope.SalonId &&
+                        template.BranchId == command.Id &&
+                        template.IsActive &&
+                        template.DeletedAtUtc == null,
+            cancellationToken);
+        if (hasActiveNotificationTemplates)
+        {
+            throw new AdministrationConflictException(
+                "Deactivate branch-scoped notification templates before deactivating this branch.");
+        }
+
+        return await _innerService.ChangeBranchStatusAsync(command, cancellationToken);
+    }
 
     public Task<AdministrationRoleResult> CreateRoleAsync(
         CreateAdministrationRoleCommand command,
@@ -44,10 +101,39 @@ public sealed class AdministrationIntegrityService(
         CancellationToken cancellationToken = default) =>
         _innerService.UpdateRoleAsync(command, cancellationToken);
 
-    public Task<AdministrationRoleResult> ChangeRoleStatusAsync(
+    public async Task<AdministrationRoleResult> ChangeRoleStatusAsync(
         ChangeAdministrationRoleStatusCommand command,
-        CancellationToken cancellationToken = default) =>
-        _innerService.ChangeRoleStatusAsync(command, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        AdministrationValidators.ValidateAndThrow(command);
+        if (command.IsActive)
+        {
+            var scope = GetScope();
+            await RequireSalonPermissionAsync(
+                scope,
+                AdministrationPermissionCodes.RolesManage,
+                cancellationToken);
+
+            var roleState = await _dbContext.Roles.AsNoTracking()
+                .Where(role => role.Id == command.Id &&
+                               role.SalonId == scope.SalonId &&
+                               role.DeletedAtUtc == null)
+                .Select(role => new
+                {
+                    HasPermissions = role.Permissions.Any()
+                })
+                .SingleOrDefaultAsync(cancellationToken)
+                ?? throw new AdministrationNotFoundException("Role was not found.");
+
+            if (!roleState.HasPermissions)
+            {
+                throw new AdministrationConflictException(
+                    "Assign at least one permission before activating this role.");
+            }
+        }
+
+        return await _innerService.ChangeRoleStatusAsync(command, cancellationToken);
+    }
 
     public Task<AdministrationUserResult> CreateUserAsync(
         CreateAdministrationUserCommand command,
