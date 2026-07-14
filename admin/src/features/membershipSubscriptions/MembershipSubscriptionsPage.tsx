@@ -112,6 +112,8 @@ export function MembershipSubscriptionsPage() {
       })
       .catch((requestError: unknown) => {
         if (!isMounted || requestSequence.current !== requestId) return;
+        setOptions(null);
+        setList(null);
         setError(
           requestError instanceof ApiError
             ? requestError
