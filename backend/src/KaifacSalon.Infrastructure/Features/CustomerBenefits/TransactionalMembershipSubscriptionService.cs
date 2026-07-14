@@ -7,11 +7,11 @@ namespace KaifacSalon.Infrastructure.Features.CustomerBenefits;
 
 public sealed class TransactionalMembershipSubscriptionService(
     KaifacSalonDbContext dbContext,
-    MembershipSubscriptionManagementService innerService)
+    ScopedMembershipSubscriptionManagementService innerService)
     : IMembershipSubscriptionManagementService
 {
     private readonly KaifacSalonDbContext _dbContext = dbContext;
-    private readonly MembershipSubscriptionManagementService _innerService = innerService;
+    private readonly ScopedMembershipSubscriptionManagementService _innerService = innerService;
 
     public Task<MembershipSubscriptionOptionsResult> GetOptionsAsync(
         CancellationToken cancellationToken = default) =>
@@ -64,7 +64,9 @@ public sealed class TransactionalMembershipSubscriptionService(
     public Task<MembershipSubscriptionResult> CancelSubscriptionAsync(
         CancelMembershipSubscriptionCommand command,
         CancellationToken cancellationToken = default) =>
-        _innerService.CancelSubscriptionAsync(command, cancellationToken);
+        ExecuteSerializableAsync(
+            token => _innerService.CancelSubscriptionAsync(command, token),
+            cancellationToken);
 
     private async Task<T> ExecuteSerializableAsync<T>(
         Func<CancellationToken, Task<T>> operation,
