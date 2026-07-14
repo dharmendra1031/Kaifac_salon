@@ -7,6 +7,7 @@ import type { FoundationSettingsOverview } from './foundationSettingsTypes';
 import { NotificationTemplateSettingsPanel } from './NotificationTemplateSettingsPanel';
 import { TaxSettingsPanel } from './TaxSettingsPanel';
 import type { AdministrationLanguage } from './administrationTypes';
+import './foundation-settings.css';
 
 type FoundationTab = 'branch' | 'tax' | 'notifications';
 
