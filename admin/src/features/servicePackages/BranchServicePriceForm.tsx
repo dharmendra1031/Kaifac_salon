@@ -35,19 +35,30 @@ export function BranchServicePriceForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
 
-  const activeBranches = useMemo(
-    () => options.branches.filter((branch) => branch.isActive),
-    [options.branches],
-  );
-  const activeServices = useMemo(
-    () => options.services.filter(
-      (service) => service.isActive && service.isCategoryActive,
+  const selectableBranches = useMemo(
+    () => options.branches.filter(
+      (branch) => branch.isActive || branch.id === draft.branchId,
     ),
-    [options.services],
+    [draft.branchId, options.branches],
+  );
+  const selectableServices = useMemo(
+    () => options.services.filter(
+      (service) =>
+        (service.isActive && service.isCategoryActive) ||
+        service.id === draft.serviceId,
+    ),
+    [draft.serviceId, options.services],
+  );
+  const selectedBranch = options.branches.find(
+    (branch) => branch.id === draft.branchId,
   );
   const selectedService = options.services.find(
     (service) => service.id === draft.serviceId,
   );
+  const hasInactiveSelection =
+    (selectedBranch != null && !selectedBranch.isActive) ||
+    (selectedService != null &&
+      (!selectedService.isActive || !selectedService.isCategoryActive));
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -74,7 +85,7 @@ export function BranchServicePriceForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitLock.current) return;
+    if (submitLock.current || hasInactiveSelection) return;
 
     submitLock.current = true;
     setIsSubmitting(true);
@@ -127,6 +138,13 @@ export function BranchServicePriceForm({
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
+        {hasInactiveSelection && (
+          <InlineAlert
+            message="This rule references an inactive branch, service or category. Select active records before saving, or close the editor and keep the historical rule unchanged."
+            title="Inactive price reference"
+            tone="info"
+          />
+        )}
 
         <form className="editor-form branch-price-form" onSubmit={handleSubmit}>
           <div className="form-grid form-grid--two">
@@ -144,9 +162,9 @@ export function BranchServicePriceForm({
                   value={draft.branchId}
                 >
                   <option value="">Select branch</option>
-                  {activeBranches.map((branch) => (
+                  {selectableBranches.map((branch) => (
                     <option key={branch.id} value={branch.id}>
-                      {branch.name} ({branch.code})
+                      {branch.name} ({branch.code}){branch.isActive ? '' : ' — Inactive'}
                     </option>
                   ))}
                 </select>
@@ -167,9 +185,10 @@ export function BranchServicePriceForm({
                   value={draft.serviceId}
                 >
                   <option value="">Select service</option>
-                  {activeServices.map((service) => (
+                  {selectableServices.map((service) => (
                     <option key={service.id} value={service.id}>
                       {service.nameEnglish} ({service.code})
+                      {service.isActive && service.isCategoryActive ? '' : ' — Inactive'}
                     </option>
                   ))}
                 </select>
@@ -247,7 +266,7 @@ export function BranchServicePriceForm({
             <Button disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">
               Cancel
             </Button>
-            <Button isLoading={isSubmitting} type="submit">
+            <Button disabled={hasInactiveSelection} isLoading={isSubmitting} type="submit">
               {value ? 'Save price' : 'Create price'}
             </Button>
           </footer>
