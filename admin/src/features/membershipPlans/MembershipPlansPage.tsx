@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { NavLink } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { ApiError } from '../../core/apiClient';
 import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
@@ -91,6 +92,8 @@ export function MembershipPlansPage() {
       })
       .catch((requestError: unknown) => {
         if (!isMounted || requestSequence.current !== requestId) return;
+        setOptions(null);
+        setList(null);
         setError(
           requestError instanceof ApiError
             ? requestError
@@ -187,6 +190,13 @@ export function MembershipPlansPage() {
 
   return (
     <div className="dashboard-content membership-page">
+      <nav className="membership-module-tabs" aria-label="Membership sections">
+        <NavLink className="is-active" to="/membership-plans">
+          Membership Plans
+        </NavLink>
+        <NavLink to="/membership-subscriptions">Subscriptions</NavLink>
+      </nav>
+
       <section className="membership-hero">
         <div>
           <span className="eyebrow">Customer benefits</span>
