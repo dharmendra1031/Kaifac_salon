@@ -123,14 +123,24 @@ export function renewalMembershipSubscriptionDraft(
   value: MembershipSubscription,
   options: MembershipSubscriptionOptions,
 ): MembershipSubscriptionDraft {
+  const plan = options.plans.find(
+    (item) => item.id === value.membershipPlanId,
+  );
+  const availableBranchIds = new Set(
+    plan?.branches.map((branch) => branch.branchId) ?? [],
+  );
   const preferredBranch = options.branches.find(
     (branch) =>
       branch.id === value.purchaseBranchId &&
       branch.isActive &&
-      branch.canManage,
+      branch.canManage &&
+      availableBranchIds.has(branch.id),
   );
   const purchaseBranchId = preferredBranch?.id ?? options.branches.find(
-    (branch) => branch.isActive && branch.canManage,
+    (branch) =>
+      branch.isActive &&
+      branch.canManage &&
+      availableBranchIds.has(branch.id),
   )?.id ?? '';
 
   return {
