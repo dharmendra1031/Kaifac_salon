@@ -1,6 +1,7 @@
 import type { ProblemDetails } from './types';
 
 const fallbackApiBaseUrl = 'https://localhost:7001';
+const defaultTimeoutMilliseconds = 30_000;
 
 export const unauthorizedSessionEvent = 'kaifac:unauthorized-session';
 
@@ -10,6 +11,7 @@ export const apiBaseUrl = (
 
 interface ApiRequestOptions extends RequestInit {
   token?: string;
+  timeoutMilliseconds?: number;
 }
 
 export class ApiError extends Error {
@@ -35,7 +37,13 @@ export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { token, headers: suppliedHeaders, ...requestInit } = options;
+  const {
+    token,
+    headers: suppliedHeaders,
+    timeoutMilliseconds = defaultTimeoutMilliseconds,
+    signal: suppliedSignal,
+    ...requestInit
+  } = options;
   const headers = new Headers(suppliedHeaders);
 
   headers.set('Accept', 'application/json, application/problem+json');
@@ -47,26 +55,53 @@ export async function apiRequest<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
+  const controller = new AbortController();
+  const abortFromCaller = () => controller.abort(suppliedSignal?.reason);
+  if (suppliedSignal?.aborted) abortFromCaller();
+  else suppliedSignal?.addEventListener('abort', abortFromCaller, { once: true });
+
+  const timeoutId = window.setTimeout(
+    () => controller.abort(new DOMException('Request timed out.', 'TimeoutError')),
+    Math.max(1, timeoutMilliseconds),
+  );
+
   let response: Response;
   try {
     response = await fetch(`${apiBaseUrl}${path}`, {
       ...requestInit,
       headers,
       cache: 'no-store',
+      signal: controller.signal,
     });
-  } catch {
+  } catch (error) {
+    if (suppliedSignal?.aborted) {
+      throw new ApiError(0, 'Request cancelled', 'The request was cancelled.');
+    }
+    if (controller.signal.aborted) {
+      throw new ApiError(0, 'Request timed out', 'The server did not respond in time.');
+    }
     throw new ApiError(
       0,
       'Cannot connect to the server',
       'Confirm that the backend API is running and the HTTPS development certificate is trusted.',
     );
+  } finally {
+    window.clearTimeout(timeoutId);
+    suppliedSignal?.removeEventListener('abort', abortFromCaller);
   }
 
+  if (response.status === 204) return undefined as T;
+
   const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
-  const isJsonResponse = contentType.includes('json');
-  const payload = isJsonResponse
-    ? await response.json().catch(() => null)
-    : await response.text().catch(() => '');
+  const responseText = await response.text().catch(() => '');
+  let payload: unknown = responseText;
+  if (contentType.includes('json') && responseText.trim().length > 0) {
+    try {
+      payload = JSON.parse(responseText) as unknown;
+    } catch {
+      payload = null;
+    }
+  }
 
   if (!response.ok) {
     if (response.status === 401 && token) {
@@ -85,6 +120,7 @@ export async function apiRequest<T>(
     );
   }
 
+  if (responseText.trim().length === 0) return undefined as T;
   return payload as T;
 }
 
