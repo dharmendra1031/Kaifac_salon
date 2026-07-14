@@ -133,32 +133,37 @@ Read results are restricted to readable purchase branches. Purchases and renewal
 
 ## Migration baseline
 
-The merged Membership Plan feature currently has application and persistence configuration code, but its migration may not be present in the committed model snapshot. The helper detects this automatically:
+The committed EF model snapshot must contain both `MembershipPlan` and `BranchMembershipPlan` before the subscription migration is generated. The helper intentionally refuses to create a combined migration because the target database may already contain the Membership Plan tables even when their migration files were not committed.
 
-- snapshot contains Membership Plan: create `MembershipSubscriptions`
-- snapshot does not contain Membership Plan: create `MembershipPlansAndSubscriptions`
+Required order:
 
-Run:
+1. create `fix/membership-plan-migration-baseline` from `development`
+2. run `scripts/create-customer-benefits-migration.ps1` on that branch before subscription code is present
+3. inspect and commit the generated Membership Plan migration and model snapshot
+4. merge the baseline fix into `development`
+5. merge or rebase the updated `development` into `feature/membership-subscriptions`
+6. run the subscription migration helper
 
 ```powershell
 .\scripts\create-membership-subscriptions-migration.ps1
 ```
 
-Inspect the generated migration and model snapshot before applying it.
+The helper must generate only `MembershipSubscriptions`. Never bypass its baseline check or hand-create a combined migration against an unknown database state.
 
 ## Verification requirements
 
 1. backend Release build
 2. Admin lint and production build
-3. migration generation and inspection
-4. SQL Server migration apply
-5. create scheduled and active subscriptions
-6. reject inactive customer, plan or branch
-7. reject incorrect price and currency precision
-8. reject overlapping customer dates
-9. renew an active and an expired subscription
-10. reject duplicate and overlapping renewal requests
-11. cancel scheduled and active subscriptions
-12. reject expired cancellation and stale versions
-13. verify salon and branch permission scopes
-14. regression-test Customers and Membership Plans
+3. restore and commit the Membership Plan migration baseline
+4. generate and inspect the Membership Subscription migration
+5. apply migrations to SQL Server
+6. create scheduled and active subscriptions
+7. reject inactive customer, plan or branch
+8. reject incorrect price and currency precision
+9. reject overlapping customer dates
+10. renew an active and an expired subscription
+11. reject duplicate and overlapping renewal requests
+12. cancel scheduled and active subscriptions
+13. reject expired cancellation and stale versions
+14. verify salon and branch permission scopes
+15. regression-test Customers and Membership Plans
