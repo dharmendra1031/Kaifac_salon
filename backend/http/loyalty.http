@@ -1,0 +1,97 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace_with_owner_access_token
+@customerId = replace_with_customer_id
+@branchId = replace_with_branch_id
+@transactionId = replace_with_transaction_id
+@idempotencyKey = loyalty-test-{{$timestamp}}
+
+### Loyalty options
+GET {{baseUrl}}/api/loyalty/options
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Search active customers and balances
+GET {{baseUrl}}/api/loyalty/customers?search=ali&limit=20
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Customer loyalty account and visible ledger
+GET {{baseUrl}}/api/loyalty/accounts/{{customerId}}?page=1&pageSize=25
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Global readable loyalty ledger
+GET {{baseUrl}}/api/loyalty/transactions?page=1&pageSize=25&customerId={{customerId}}&branchId={{branchId}}&transactionType=EARN
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Earn points
+POST {{baseUrl}}/api/loyalty/transactions/earn
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "branchId": "{{branchId}}",
+  "points": 100,
+  "reason": "Manual opening loyalty credit.",
+  "idempotencyKey": "earn-{{idempotencyKey}}",
+  "referenceType": "MANUAL_TEST",
+  "referenceId": "opening-credit"
+}
+
+### Redeem points
+POST {{baseUrl}}/api/loyalty/transactions/redeem
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "branchId": "{{branchId}}",
+  "points": 25,
+  "reason": "Manual redemption test.",
+  "idempotencyKey": "redeem-{{idempotencyKey}}",
+  "referenceType": "MANUAL_TEST",
+  "referenceId": "redemption"
+}
+
+### Expire points
+POST {{baseUrl}}/api/loyalty/transactions/expire
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "branchId": "{{branchId}}",
+  "points": 10,
+  "reason": "Manual expiry test.",
+  "idempotencyKey": "expire-{{idempotencyKey}}",
+  "referenceType": "MANUAL_TEST",
+  "referenceId": "expiry"
+}
+
+### Adjust points up or down
+POST {{baseUrl}}/api/loyalty/transactions/adjust
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "branchId": "{{branchId}}",
+  "pointsDelta": 5,
+  "reason": "Approved customer-care adjustment.",
+  "idempotencyKey": "adjust-{{idempotencyKey}}",
+  "referenceType": "CUSTOMER_CARE",
+  "referenceId": "case-001"
+}
+
+### Reverse an original transaction
+POST {{baseUrl}}/api/loyalty/transactions/{{transactionId}}/reverse
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "reason": "Original loyalty entry was incorrect.",
+  "idempotencyKey": "reverse-{{idempotencyKey}}"
+}
