@@ -11,6 +11,7 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { MembershipPlansPage } from '../features/membershipPlans/MembershipPlansPage';
+import { MembershipSubscriptionsPage } from '../features/membershipSubscriptions/MembershipSubscriptionsPage';
 import { ServicePackagesPage } from '../features/servicePackages/ServicePackagesPage';
 import { ServicesPage } from '../features/services/ServicesPage';
 import { SetupPage } from '../features/setup/SetupPage';
@@ -37,6 +38,10 @@ export function App() {
           <Route path="/service-packages" element={<ServicePackagesPage />} />
           <Route path="/customers" element={<CustomersPage />} />
           <Route path="/membership-plans" element={<MembershipPlansPage />} />
+          <Route
+            path="/membership-subscriptions"
+            element={<MembershipSubscriptionsPage />}
+          />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
