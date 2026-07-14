@@ -18,6 +18,13 @@ function nullableNumber(value: string): number | null {
   return value.trim() === '' ? null : Number(value);
 }
 
+function normalizeServicePackage(value: ServicePackage): ServicePackage {
+  return {
+    ...value,
+    items: value.items.filter((item) => item.isActive),
+  };
+}
+
 function packagePayload(
   draft: ServicePackageDraft,
   versionNumber?: number,
@@ -85,14 +92,18 @@ export function getServicePackages(
   return apiRequest<ServicePackageListResponse>(
     `/api/service-packages?${query}`,
     { token },
-  );
+  ).then((result) => ({
+    ...result,
+    items: result.items.map(normalizeServicePackage),
+  }));
 }
 
 export function getServicePackage(
   token: string,
   id: string,
 ): Promise<ServicePackage> {
-  return apiRequest<ServicePackage>(`/api/service-packages/${id}`, { token });
+  return apiRequest<ServicePackage>(`/api/service-packages/${id}`, { token })
+    .then(normalizeServicePackage);
 }
 
 export function createServicePackage(
@@ -103,7 +114,7 @@ export function createServicePackage(
     token,
     method: 'POST',
     body: JSON.stringify(packagePayload(draft)),
-  });
+  }).then(normalizeServicePackage);
 }
 
 export function updateServicePackage(
@@ -121,7 +132,7 @@ export function updateServicePackage(
     body: JSON.stringify(
       packagePayload(draft, value.versionNumber, persistedBranchIds),
     ),
-  });
+  }).then(normalizeServicePackage);
 }
 
 export function changeServicePackageStatus(
@@ -135,7 +146,7 @@ export function changeServicePackageStatus(
       isActive: !value.isActive,
       versionNumber: value.versionNumber,
     }),
-  });
+  }).then(normalizeServicePackage);
 }
 
 export function getBranchServicePrices(
