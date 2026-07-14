@@ -1,0 +1,304 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ApiError, getFieldError } from '../../core/apiClient';
+import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { postLoyaltyMovement } from './loyaltyApi';
+import {
+  createLoyaltyIdempotencyKey,
+  createMovementDraft,
+  type LoyaltyAccountSummary,
+  type LoyaltyMovementDraft,
+  type LoyaltyMovementType,
+  type LoyaltyOptions,
+  type LoyaltyTransaction,
+} from './loyaltyTypes';
+
+interface LoyaltyMovementDialogProps {
+  token: string;
+  account: LoyaltyAccountSummary;
+  options: LoyaltyOptions;
+  type: LoyaltyMovementType;
+  onClose: () => void;
+  onSaved: (transaction: LoyaltyTransaction) => void;
+}
+
+const labels: Record<LoyaltyMovementType, {
+  title: string;
+  action: string;
+  description: string;
+  pointsLabel: string;
+}> = {
+  EARN: {
+    title: 'Earn loyalty points',
+    action: 'Add points',
+    description: 'Create a manual positive points entry for this customer.',
+    pointsLabel: 'Points to add',
+  },
+  REDEEM: {
+    title: 'Redeem loyalty points',
+    action: 'Redeem points',
+    description: 'Deduct points while preserving the immutable ledger history.',
+    pointsLabel: 'Points to redeem',
+  },
+  EXPIRE: {
+    title: 'Expire loyalty points',
+    action: 'Expire points',
+    description: 'Record an approved manual expiry. Automatic expiry jobs are not active yet.',
+    pointsLabel: 'Points to expire',
+  },
+  ADJUSTMENT: {
+    title: 'Adjust loyalty points',
+    action: 'Save adjustment',
+    description: 'Use a positive or negative signed value for an audited correction.',
+    pointsLabel: 'Signed points adjustment',
+  },
+};
+
+export function LoyaltyMovementDialog({
+  token,
+  account,
+  options,
+  type,
+  onClose,
+  onSaved,
+}: LoyaltyMovementDialogProps) {
+  const copy = labels[type];
+  const [draft, setDraft] = useState<LoyaltyMovementDraft>(() =>
+    createMovementDraft(options),
+  );
+  const [idempotencyKey] = useState(() => createLoyaltyIdempotencyKey(type));
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const submitLock = useRef(false);
+
+  const adjustableBranches = useMemo(
+    () => options.branches.filter((branch) => branch.isActive && branch.canAdjust),
+    [options.branches],
+  );
+  const parsedPoints = Number.parseInt(draft.points, 10);
+  const pointsAreValid =
+    Number.isSafeInteger(parsedPoints) &&
+    parsedPoints >= -1_000_000_000 &&
+    parsedPoints <= 1_000_000_000 &&
+    (type === 'ADJUSTMENT' ? parsedPoints !== 0 : parsedPoints > 0);
+  const canSubmit =
+    draft.branchId.length > 0 &&
+    pointsAreValid &&
+    draft.reason.trim().length >= 3;
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !submitLock.current) onClose();
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
+  function requestClose() {
+    if (!submitLock.current) onClose();
+  }
+
+  function updateDraft(change: Partial<LoyaltyMovementDraft>) {
+    setError(null);
+    setDraft((current) => ({ ...current, ...change }));
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitLock.current || !canSubmit) return;
+
+    submitLock.current = true;
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const transaction = await postLoyaltyMovement(
+        token,
+        account.customerId,
+        type,
+        draft,
+        idempotencyKey,
+      );
+      onSaved(transaction);
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, `Unable to record ${type.toLowerCase()} transaction`),
+      );
+    } finally {
+      submitLock.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
+  const pointsFieldName = type === 'ADJUSTMENT' ? 'pointsDelta' : 'points';
+
+  return (
+    <div className="editor-backdrop" role="presentation" onMouseDown={requestClose}>
+      <section
+        aria-busy={isSubmitting}
+        aria-labelledby="loyalty-movement-title"
+        aria-modal="true"
+        className="editor-panel editor-panel--compact loyalty-dialog"
+        onMouseDown={(event) => event.stopPropagation()}
+        role="dialog"
+      >
+        <header className="editor-panel__header">
+          <div>
+            <span className="eyebrow">Immutable points ledger</span>
+            <h2 id="loyalty-movement-title">{copy.title}</h2>
+            <p>{copy.description}</p>
+          </div>
+          <button
+            aria-label="Close loyalty transaction dialog"
+            className="icon-button"
+            disabled={isSubmitting}
+            onClick={requestClose}
+            type="button"
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </header>
+
+        {error && <InlineAlert title={error.title} message={error.message} />}
+
+        <div className="loyalty-dialog__customer">
+          <span className="avatar">{account.customerName.slice(0, 1).toUpperCase()}</span>
+          <span>
+            <strong>{account.customerName}</strong>
+            <small>{account.customerCode} · {account.customerMobile}</small>
+          </span>
+          <span>
+            <small>Current balance</small>
+            <strong>{account.currentPoints.toLocaleString()} pts</strong>
+          </span>
+        </div>
+
+        <form className="editor-form loyalty-dialog__form" onSubmit={handleSubmit}>
+          <Field
+            error={getFieldError(error?.fieldErrors ?? {}, 'branchId')}
+            htmlFor="loyalty-branch"
+            label="Branch"
+          >
+            <span className="select-shell">
+              <select
+                disabled={isSubmitting}
+                id="loyalty-branch"
+                onChange={(event) => updateDraft({ branchId: event.target.value })}
+                required
+                value={draft.branchId}
+              >
+                <option value="">Select an authorized branch</option>
+                {adjustableBranches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name} · {branch.code}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </Field>
+
+          <Field
+            error={getFieldError(error?.fieldErrors ?? {}, pointsFieldName)}
+            hint={type === 'ADJUSTMENT' ? 'Use a minus sign to deduct points.' : undefined}
+            htmlFor="loyalty-points"
+            label={copy.pointsLabel}
+          >
+            <TextInput
+              disabled={isSubmitting}
+              id="loyalty-points"
+              inputMode="numeric"
+              max="1000000000"
+              min={type === 'ADJUSTMENT' ? '-1000000000' : '1'}
+              onChange={(event) => updateDraft({ points: event.target.value })}
+              placeholder={type === 'ADJUSTMENT' ? 'Example: -25 or 50' : 'Example: 100'}
+              required
+              step="1"
+              type="number"
+              value={draft.points}
+            />
+          </Field>
+
+          <Field
+            error={getFieldError(error?.fieldErrors ?? {}, 'reason')}
+            htmlFor="loyalty-reason"
+            label="Reason"
+          >
+            <textarea
+              className="textarea-input"
+              disabled={isSubmitting}
+              id="loyalty-reason"
+              maxLength={500}
+              minLength={3}
+              onChange={(event) => updateDraft({ reason: event.target.value })}
+              placeholder="Explain why this points transaction is being recorded"
+              required
+              rows={4}
+              value={draft.reason}
+            />
+          </Field>
+
+          <div className="loyalty-dialog__reference-grid">
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'referenceType')}
+              htmlFor="loyalty-reference-type"
+              label="Reference type"
+              optional
+            >
+              <TextInput
+                disabled={isSubmitting}
+                id="loyalty-reference-type"
+                maxLength={80}
+                onChange={(event) => updateDraft({ referenceType: event.target.value })}
+                placeholder="CUSTOMER_CARE"
+                value={draft.referenceType}
+              />
+            </Field>
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'referenceId')}
+              htmlFor="loyalty-reference-id"
+              label="Reference ID"
+              optional
+            >
+              <TextInput
+                disabled={isSubmitting}
+                id="loyalty-reference-id"
+                maxLength={160}
+                onChange={(event) => updateDraft({ referenceId: event.target.value })}
+                placeholder="case-001"
+                value={draft.referenceId}
+              />
+            </Field>
+          </div>
+
+          <InlineAlert
+            message="Saving creates a new immutable ledger row. Existing transactions and balances are never edited directly."
+            title="Ledger protection"
+            tone="info"
+          />
+
+          <footer className="editor-panel__actions">
+            <Button
+              disabled={isSubmitting}
+              onClick={requestClose}
+              type="button"
+              variant="ghost"
+            >
+              Cancel
+            </Button>
+            <Button disabled={!canSubmit} isLoading={isSubmitting} type="submit">
+              {copy.action}
+            </Button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  );
+}

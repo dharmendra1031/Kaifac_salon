@@ -10,6 +10,7 @@ import type { InitialSetupStatus } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { LoyaltyPage } from '../features/loyalty/LoyaltyPage';
 import { MembershipPlansPage } from '../features/membershipPlans/MembershipPlansPage';
 import { MembershipSubscriptionsPage } from '../features/membershipSubscriptions/MembershipSubscriptionsPage';
 import { ServicePackagesPage } from '../features/servicePackages/ServicePackagesPage';
@@ -42,6 +43,7 @@ export function App() {
             path="/membership-subscriptions"
             element={<MembershipSubscriptionsPage />}
           />
+          <Route path="/loyalty" element={<LoyaltyPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
