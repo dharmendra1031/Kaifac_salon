@@ -9,6 +9,7 @@ import { SettingsAdministrationPanel } from './SettingsAdministrationPanel';
 import { UserAdministrationPanel } from './UserAdministrationPanel';
 import type { AdministrationOverview } from './administrationTypes';
 import './administration.css';
+import './administration-tokens.css';
 
 type AdministrationTab = 'users' | 'roles' | 'branches' | 'settings';
 
