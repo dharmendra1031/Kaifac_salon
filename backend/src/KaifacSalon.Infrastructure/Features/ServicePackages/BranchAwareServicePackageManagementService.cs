@@ -1,6 +1,7 @@
 using System.Data;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Features.ServicePackages;
+using KaifacSalon.Application.Features.Services;
 using KaifacSalon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,9 +24,9 @@ public sealed class BranchAwareServicePackageManagementService(
 
         return result with
         {
-            CanManagePackageMaster = access.HasFullSalonAccess,
+            CanManagePackageMaster = access.CanManagePackageMaster,
             Branches = result.Branches
-                .Where(item => access.AccessibleBranchIds.Contains(item.Id))
+                .Where(item => access.ReadableBranchIds.Contains(item.Id))
                 .ToArray()
         };
     }
@@ -38,7 +39,7 @@ public sealed class BranchAwareServicePackageManagementService(
     {
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
-        ValidateAccessibleBranch(access, branchId);
+        ValidateReadableBranch(access, branchId);
 
         var inner = CreateSalonWideInner(scope);
         var result = await inner.GetPackagesAsync(
@@ -49,7 +50,7 @@ public sealed class BranchAwareServicePackageManagementService(
         var options = await inner.GetOptionsAsync(cancellationToken);
 
         var items = result.Items
-            .Select(item => FilterPackage(item, access.AccessibleBranchIds, options.TodayLocalDate))
+            .Select(item => FilterPackage(item, access.ReadableBranchIds, options.TodayLocalDate))
             .Where(item => item.Branches.Count > 0)
             .ToArray();
 
@@ -65,7 +66,7 @@ public sealed class BranchAwareServicePackageManagementService(
         var inner = CreateSalonWideInner(scope);
         var result = await inner.GetPackageAsync(id, cancellationToken);
         var options = await inner.GetOptionsAsync(cancellationToken);
-        var filtered = FilterPackage(result, access.AccessibleBranchIds, options.TodayLocalDate);
+        var filtered = FilterPackage(result, access.ReadableBranchIds, options.TodayLocalDate);
 
         if (filtered.Branches.Count == 0)
         {
@@ -81,8 +82,8 @@ public sealed class BranchAwareServicePackageManagementService(
     {
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
-        RequireFullSalonAccess(access);
-        ValidateAllCommandBranches(access, command.Branches.Select(item => item.BranchId));
+        RequirePackageMasterAccess(access);
+        ValidateAllCommandBranches(access.ReadableBranchIds, command.Branches.Select(item => item.BranchId));
 
         return await CreateSalonWideInner(scope).CreatePackageAsync(command, cancellationToken);
     }
@@ -93,8 +94,8 @@ public sealed class BranchAwareServicePackageManagementService(
     {
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
-        RequireFullSalonAccess(access);
-        ValidateAllCommandBranches(access, command.Branches.Select(item => item.BranchId));
+        RequirePackageMasterAccess(access);
+        ValidateAllCommandBranches(access.ReadableBranchIds, command.Branches.Select(item => item.BranchId));
 
         return await CreateSalonWideInner(scope).UpdatePackageAsync(command, cancellationToken);
     }
@@ -105,7 +106,7 @@ public sealed class BranchAwareServicePackageManagementService(
     {
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
-        RequireFullSalonAccess(access);
+        RequirePackageMasterAccess(access);
 
         return await CreateSalonWideInner(scope).ChangePackageStatusAsync(
             command,
@@ -120,7 +121,7 @@ public sealed class BranchAwareServicePackageManagementService(
     {
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
-        ValidateAccessibleBranch(access, branchId);
+        ValidateReadableBranch(access, branchId);
 
         var result = await CreateSalonWideInner(scope).GetBranchPriceOverridesAsync(
             branchId,
@@ -131,7 +132,7 @@ public sealed class BranchAwareServicePackageManagementService(
         return result with
         {
             Items = result.Items
-                .Where(item => access.AccessibleBranchIds.Contains(item.BranchId))
+                .Where(item => access.ReadableBranchIds.Contains(item.BranchId))
                 .ToArray()
         };
     }
@@ -142,7 +143,7 @@ public sealed class BranchAwareServicePackageManagementService(
     {
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
-        ValidateAccessibleBranch(access, command.BranchId);
+        ValidateManageableBranch(access, command.BranchId);
 
         return await ExecuteSerializableAsync(
             () => CreateSalonWideInner(scope).CreateBranchPriceOverrideAsync(
@@ -157,7 +158,7 @@ public sealed class BranchAwareServicePackageManagementService(
     {
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
-        ValidateAccessibleBranch(access, command.BranchId);
+        ValidateManageableBranch(access, command.BranchId);
 
         var existingBranchId = await _dbContext.BranchServicePriceOverrides
             .AsNoTracking()
@@ -169,7 +170,7 @@ public sealed class BranchAwareServicePackageManagementService(
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new ServicePackageNotFoundException(
                 "Branch service price was not found.");
-        ValidateAccessibleBranch(access, existingBranchId);
+        ValidateManageableBranch(access, existingBranchId);
 
         return await ExecuteSerializableAsync(
             () => CreateSalonWideInner(scope).UpdateBranchPriceOverrideAsync(
@@ -194,7 +195,7 @@ public sealed class BranchAwareServicePackageManagementService(
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new ServicePackageNotFoundException(
                 "Branch service price was not found.");
-        ValidateAccessibleBranch(access, branchId);
+        ValidateManageableBranch(access, branchId);
 
         return await ExecuteSerializableAsync(
             () => CreateSalonWideInner(scope).ChangeBranchPriceOverrideStatusAsync(
@@ -246,7 +247,7 @@ public sealed class BranchAwareServicePackageManagementService(
             .Select(item => item.Id)
             .ToArrayAsync(cancellationToken);
 
-        var accessibleBranchIds = await _dbContext.UserBranchAccess
+        var userBranchIds = await _dbContext.UserBranchAccess
             .AsNoTracking()
             .Where(item =>
                 item.UserId == scope.UserId &&
@@ -257,17 +258,78 @@ public sealed class BranchAwareServicePackageManagementService(
             .Distinct()
             .ToArrayAsync(cancellationToken);
 
-        if (accessibleBranchIds.Length == 0)
+        var permissionRows = await _dbContext.UserRoleAssignments
+            .AsNoTracking()
+            .Where(item =>
+                item.UserId == scope.UserId &&
+                item.SalonId == scope.SalonId &&
+                item.IsActive &&
+                item.Role.IsActive &&
+                item.Role.DeletedAtUtc == null &&
+                (item.ScopeType == "SALON" || item.ScopeType == "BRANCH"))
+            .SelectMany(item => item.Role.Permissions
+                .Where(rolePermission =>
+                    rolePermission.Permission.IsActive &&
+                    rolePermission.Permission.DeletedAtUtc == null &&
+                    (rolePermission.Permission.Code == ServicePermissionCodes.View ||
+                     rolePermission.Permission.Code == ServicePermissionCodes.Manage))
+                .Select(rolePermission => new
+                {
+                    item.ScopeType,
+                    item.ScopeId,
+                    PermissionCode = rolePermission.Permission.Code
+                }))
+            .ToListAsync(cancellationToken);
+
+        var hasSalonView = permissionRows.Any(item =>
+            item.ScopeType == "SALON" &&
+            item.ScopeId == scope.SalonId &&
+            item.PermissionCode == ServicePermissionCodes.View);
+        var hasSalonManage = permissionRows.Any(item =>
+            item.ScopeType == "SALON" &&
+            item.ScopeId == scope.SalonId &&
+            item.PermissionCode == ServicePermissionCodes.Manage);
+        var branchViewIds = permissionRows
+            .Where(item =>
+                item.ScopeType == "BRANCH" &&
+                item.PermissionCode == ServicePermissionCodes.View)
+            .Select(item => item.ScopeId)
+            .ToHashSet();
+        var branchManageIds = permissionRows
+            .Where(item =>
+                item.ScopeType == "BRANCH" &&
+                item.PermissionCode == ServicePermissionCodes.Manage)
+            .Select(item => item.ScopeId)
+            .ToHashSet();
+
+        var userBranchSet = userBranchIds.ToHashSet();
+        var readableBranchIds = salonBranchIds
+            .Where(id =>
+                userBranchSet.Contains(id) &&
+                (hasSalonView || branchViewIds.Contains(id)))
+            .ToHashSet();
+        var manageableBranchIds = salonBranchIds
+            .Where(id =>
+                readableBranchIds.Contains(id) &&
+                (hasSalonManage || branchManageIds.Contains(id)))
+            .ToHashSet();
+
+        if (readableBranchIds.Count == 0)
         {
             throw new ServicePackageConflictException(
-                "The authenticated user has no active branch access.");
+                "The authenticated user has no readable branch access for services.");
         }
 
-        var accessibleSet = accessibleBranchIds.ToHashSet();
-        var hasFullSalonAccess = salonBranchIds.Length > 0 &&
-            salonBranchIds.All(accessibleSet.Contains);
+        var canManagePackageMaster =
+            hasSalonView &&
+            hasSalonManage &&
+            salonBranchIds.Length > 0 &&
+            salonBranchIds.All(readableBranchIds.Contains);
 
-        return new BranchAccess(accessibleSet, hasFullSalonAccess);
+        return new BranchAccess(
+            readableBranchIds,
+            manageableBranchIds,
+            canManagePackageMaster);
     }
 
     private CurrentScope GetScope()
@@ -282,43 +344,54 @@ public sealed class BranchAwareServicePackageManagementService(
         return new CurrentScope(userId, salonId);
     }
 
-    private static void ValidateAccessibleBranch(
+    private static void ValidateReadableBranch(
         BranchAccess access,
         Guid? branchId)
     {
         if (branchId is Guid requestedBranchId &&
-            !access.AccessibleBranchIds.Contains(requestedBranchId))
+            !access.ReadableBranchIds.Contains(requestedBranchId))
         {
             throw new ServicePackageNotFoundException("Branch was not found.");
+        }
+    }
+
+    private static void ValidateManageableBranch(
+        BranchAccess access,
+        Guid? branchId)
+    {
+        if (branchId is not Guid requestedBranchId ||
+            !access.ManageableBranchIds.Contains(requestedBranchId))
+        {
+            throw new ServicePackageNotFoundException("Branch was not found or cannot be managed.");
         }
     }
 
     private static void ValidateAllCommandBranches(
-        BranchAccess access,
+        IReadOnlySet<Guid> readableBranchIds,
         IEnumerable<Guid> branchIds)
     {
-        if (branchIds.Any(id => !access.AccessibleBranchIds.Contains(id)))
+        if (branchIds.Any(id => !readableBranchIds.Contains(id)))
         {
             throw new ServicePackageNotFoundException("Branch was not found.");
         }
     }
 
-    private static void RequireFullSalonAccess(BranchAccess access)
+    private static void RequirePackageMasterAccess(BranchAccess access)
     {
-        if (!access.HasFullSalonAccess)
+        if (!access.CanManagePackageMaster)
         {
             throw new ServicePackageConflictException(
-                "Service package master changes require access to every salon branch. Branch-scoped users can manage branch service prices only.");
+                "Service package master changes require a salon-scoped services role and access to every salon branch. Branch-scoped users can manage authorized branch service prices only.");
         }
     }
 
     private static ServicePackageResult FilterPackage(
         ServicePackageResult value,
-        IReadOnlySet<Guid> accessibleBranchIds,
+        IReadOnlySet<Guid> readableBranchIds,
         DateOnly today)
     {
         var branches = value.Branches
-            .Where(item => accessibleBranchIds.Contains(item.BranchId))
+            .Where(item => readableBranchIds.Contains(item.BranchId))
             .ToArray();
         var blockReason = GetOperationalBlockReason(value, branches, today);
 
@@ -359,14 +432,15 @@ public sealed class BranchAwareServicePackageManagementService(
 
         return availableBranchExists
             ? null
-            : "Package is not currently available in an accessible active branch.";
+            : "Package is not currently available in an authorized active branch.";
     }
 
     private sealed record CurrentScope(Guid UserId, Guid SalonId);
 
     private sealed record BranchAccess(
-        IReadOnlySet<Guid> AccessibleBranchIds,
-        bool HasFullSalonAccess);
+        IReadOnlySet<Guid> ReadableBranchIds,
+        IReadOnlySet<Guid> ManageableBranchIds,
+        bool CanManagePackageMaster);
 
     private sealed class SalonWideCurrentUserContext(
         Guid userId,
