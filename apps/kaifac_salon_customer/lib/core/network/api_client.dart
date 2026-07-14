@@ -1,0 +1,116 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
+import '../storage/secure_session_storage.dart';
+
+class ApiFailure implements Exception {
+  const ApiFailure({
+    required this.message,
+    this.statusCode,
+    this.fieldErrors = const <String, List<String>>{},
+  });
+
+  final String message;
+  final int? statusCode;
+  final Map<String, List<String>> fieldErrors;
+
+  @override
+  String toString() => message;
+}
+
+class ApiClient {
+  ApiClient({
+    required String baseUrl,
+    required SecureSessionStorage storage,
+    bool enableLogs = false,
+  }) : _storage = storage,
+       _dio = Dio(
+         BaseOptions(
+           baseUrl: baseUrl,
+           connectTimeout: const Duration(seconds: 15),
+           receiveTimeout: const Duration(seconds: 20),
+           sendTimeout: const Duration(seconds: 20),
+           headers: const <String, String>{'Accept': 'application/json'},
+         ),
+       ) {
+    _dio.interceptors.add(
+      QueuedInterceptorsWrapper(
+        onRequest: (options, handler) async {
+          final token = await _storage.readAccessToken();
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          handler.next(options);
+        },
+      ),
+    );
+
+    if (enableLogs && kDebugMode) {
+      _dio.interceptors.add(
+        LogInterceptor(
+          requestBody: true,
+          responseBody: true,
+          logPrint: (value) => debugPrint(value.toString()),
+        ),
+      );
+    }
+  }
+
+  final Dio _dio;
+  final SecureSessionStorage _storage;
+
+  Future<Map<String, dynamic>> getJson(String path) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(path);
+      return response.data ?? <String, dynamic>{};
+    } on DioException catch (exception) {
+      throw _toFailure(exception);
+    }
+  }
+
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(path, data: body);
+      return response.data ?? <String, dynamic>{};
+    } on DioException catch (exception) {
+      throw _toFailure(exception);
+    }
+  }
+
+  ApiFailure _toFailure(DioException exception) {
+    final data = exception.response?.data;
+    final fieldErrors = <String, List<String>>{};
+    String? detail;
+
+    if (data is Map<String, dynamic>) {
+      detail = data['detail']?.toString() ?? data['title']?.toString();
+      final errors = data['errors'];
+      if (errors is Map<String, dynamic>) {
+        for (final entry in errors.entries) {
+          final value = entry.value;
+          fieldErrors[entry.key] = value is List
+              ? value.map((item) => item.toString()).toList(growable: false)
+              : <String>[value.toString()];
+        }
+      }
+    }
+
+    return ApiFailure(
+      statusCode: exception.response?.statusCode,
+      message: detail ?? _fallbackMessage(exception),
+      fieldErrors: fieldErrors,
+    );
+  }
+
+  static String _fallbackMessage(DioException exception) => switch (exception.type) {
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.sendTimeout ||
+    DioExceptionType.receiveTimeout => 'The request timed out. Please try again.',
+    DioExceptionType.connectionError =>
+      'Unable to connect to the Keifac Salon server.',
+    _ => 'The request could not be completed.',
+  };
+}
