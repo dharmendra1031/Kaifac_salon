@@ -1,0 +1,174 @@
+name: Phase 1 Verify
+
+on:
+  pull_request:
+    branches:
+      - development
+    paths:
+      - '.github/workflows/phase1-verify.yml'
+      - 'backend/**'
+      - 'admin/**'
+      - 'pos/**'
+      - 'apps/kaifac_salon_customer/**'
+      - 'apps/kaifac_salon_owner/**'
+      - 'scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase1-verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend Release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ConnectionStrings__DefaultConnection: 'Server=localhost;Database=KaifacSalonCi;User Id=sa;Password=CiOnly-Strong-Password-123!;TrustServerCertificate=True;MultipleActiveResultSets=True;'
+      Jwt__Issuer: KaifacSalon.Api
+      Jwt__Audience: KaifacSalon.Clients
+      Jwt__Key: ci_only_random_jwt_key_with_more_than_32_characters
+      Jwt__AccessTokenMinutes: '60'
+      Cors__AllowedOrigins__0: http://localhost:5173
+      InitialSetup__Key: ci_only_random_setup_key_with_more_than_32_characters
+      ASPNETCORE_ENVIRONMENT: Development
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj
+
+      - name: Build Release
+        run: dotnet build backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj -c Release --no-restore
+
+      - name: Install EF CLI
+        run: dotnet tool install --global dotnet-ef --version 8.0.13
+
+      - name: Check pending model changes
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --project backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj
+          --startup-project backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj
+          --no-build
+          --configuration Release
+
+  admin:
+    name: Admin lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+
+      - name: Install
+        working-directory: admin
+        run: npm ci
+
+      - name: Lint
+        working-directory: admin
+        run: npm run lint
+
+      - name: Build
+        working-directory: admin
+        run: npm run build
+
+  pos:
+    name: POS lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        working-directory: pos
+        run: npm install --no-audit --no-fund
+
+      - name: Lint
+        working-directory: pos
+        run: npm run lint
+
+      - name: Build
+        working-directory: pos
+        run: npm run build
+
+  customer-flutter:
+    name: Customer Flutter analyze and web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate web runner
+        working-directory: apps/kaifac_salon_customer
+        run: flutter create --platforms=web --org com.keifac.salon --project-name kaifac_salon_customer .
+
+      - name: Get packages
+        working-directory: apps/kaifac_salon_customer
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: apps/kaifac_salon_customer
+        run: flutter analyze
+
+      - name: Build web debug
+        working-directory: apps/kaifac_salon_customer
+        run: flutter build web --debug
+
+  owner-flutter:
+    name: Owner Flutter analyze and web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate web runner
+        working-directory: apps/kaifac_salon_owner
+        run: flutter create --platforms=web --org com.keifac.salon --project-name kaifac_salon_owner .
+
+      - name: Get packages
+        working-directory: apps/kaifac_salon_owner
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: apps/kaifac_salon_owner
+        run: flutter analyze
+
+      - name: Build web debug
+        working-directory: apps/kaifac_salon_owner
+        run: flutter build web --debug
