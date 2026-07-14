@@ -58,10 +58,12 @@ export function BranchServicePriceForm({
     (service) => service.id === draft.serviceId,
   );
   const hasBlockedSelection =
-    (selectedBranch != null &&
-      (!selectedBranch.isActive || !selectedBranch.canManage)) ||
-    (selectedService != null &&
-      (!selectedService.isActive || !selectedService.isCategoryActive));
+    selectedBranch == null ||
+    selectedService == null ||
+    !selectedBranch.isActive ||
+    !selectedBranch.canManage ||
+    !selectedService.isActive ||
+    !selectedService.isCategoryActive;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -150,7 +152,7 @@ export function BranchServicePriceForm({
         )}
         {hasBlockedSelection && (
           <InlineAlert
-            message="This rule references an inactive, read-only or unavailable branch/service. Close the editor to preserve it, or reactivate the referenced records before changing its price or dates."
+            message="This rule references a missing, inactive, read-only or unavailable branch/service. Close the editor to preserve it, or restore the referenced records and permission before changing its price or dates."
             title="Price rule cannot be saved"
             tone="info"
           />
