@@ -54,17 +54,26 @@ interface RateDraft {
   versionNumber: number;
 }
 
-const emptyRate: RateDraft = {
-  id: '',
-  taxComponentId: '',
-  scopeType: 'SALON',
-  branchId: '',
-  percentage: 0,
-  effectiveFrom: new Date().toISOString().slice(0, 10),
-  effectiveTo: '',
-  isEnabled: true,
-  versionNumber: 0,
-};
+function localDateValue(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function createEmptyRate(): RateDraft {
+  return {
+    id: '',
+    taxComponentId: '',
+    scopeType: 'SALON',
+    branchId: '',
+    percentage: 0,
+    effectiveFrom: localDateValue(),
+    effectiveTo: '',
+    isEnabled: true,
+    versionNumber: 0,
+  };
+}
 
 export function TaxSettingsPanel({
   token,
@@ -74,7 +83,7 @@ export function TaxSettingsPanel({
 }: TaxSettingsPanelProps) {
   const [schemeDraft, setSchemeDraft] = useState(emptyScheme);
   const [componentDraft, setComponentDraft] = useState(emptyComponent);
-  const [rateDraft, setRateDraft] = useState<RateDraft>(emptyRate);
+  const [rateDraft, setRateDraft] = useState<RateDraft>(createEmptyRate);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -85,12 +94,20 @@ export function TaxSettingsPanel({
     [branchSettings],
   );
   const components = useMemo(
-    () => schemes.flatMap((scheme) => scheme.components.map((component) => ({ ...component, schemeName: scheme.name }))),
+    () => schemes.flatMap((scheme) =>
+      scheme.components.map((component) => ({
+        ...component,
+        schemeName: scheme.name,
+        schemeIsActive: scheme.isActive,
+      }))),
     [schemes],
   );
 
-  async function run(operation: () => Promise<unknown>, message: string) {
-    if (submitLock.current) return;
+  async function run(
+    operation: () => Promise<unknown>,
+    message: string,
+  ): Promise<boolean> {
+    if (submitLock.current) return false;
     submitLock.current = true;
     setIsSubmitting(true);
     setError(null);
@@ -99,12 +116,14 @@ export function TaxSettingsPanel({
       await operation();
       setNotice(message);
       onChanged();
+      return true;
     } catch (requestError) {
       setError(
         requestError instanceof ApiError
           ? requestError
           : new ApiError(0, 'Unable to update tax settings'),
       );
+      return false;
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -119,14 +138,17 @@ export function TaxSettingsPanel({
       pricesIncludeTax: scheme.pricesIncludeTax,
       versionNumber: scheme.versionNumber,
     });
+    setError(null);
+    setNotice(null);
   }
 
-  function submitScheme(event: FormEvent<HTMLFormElement>) {
+  async function submitScheme(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    let saved = false;
     if (schemeDraft.id) {
       const existing = schemes.find((scheme) => scheme.id === schemeDraft.id);
       if (!existing) return;
-      void run(
+      saved = await run(
         () => updateTaxScheme(token, {
           ...existing,
           name: schemeDraft.name,
@@ -136,7 +158,7 @@ export function TaxSettingsPanel({
         'Tax scheme updated.',
       );
     } else {
-      void run(
+      saved = await run(
         () => createTaxScheme(token, {
           code: schemeDraft.code,
           name: schemeDraft.name,
@@ -145,7 +167,8 @@ export function TaxSettingsPanel({
         'Tax scheme created.',
       );
     }
-    setSchemeDraft(emptyScheme);
+
+    if (saved) setSchemeDraft(emptyScheme);
   }
 
   function editComponent(component: TaxComponentSetting) {
@@ -157,14 +180,17 @@ export function TaxSettingsPanel({
       calculationOrder: component.calculationOrder,
       versionNumber: component.versionNumber,
     });
+    setError(null);
+    setNotice(null);
   }
 
-  function submitComponent(event: FormEvent<HTMLFormElement>) {
+  async function submitComponent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    let saved = false;
     if (componentDraft.id) {
       const existing = components.find((component) => component.id === componentDraft.id);
       if (!existing) return;
-      void run(
+      saved = await run(
         () => updateTaxComponent(token, {
           ...existing,
           name: componentDraft.name,
@@ -174,7 +200,7 @@ export function TaxSettingsPanel({
         'Tax component updated.',
       );
     } else {
-      void run(
+      saved = await run(
         () => createTaxComponent(token, {
           taxSchemeId: componentDraft.taxSchemeId,
           code: componentDraft.code,
@@ -184,7 +210,8 @@ export function TaxSettingsPanel({
         'Tax component created.',
       );
     }
-    setComponentDraft(emptyComponent);
+
+    if (saved) setComponentDraft(emptyComponent);
   }
 
   function editRate(rate: TaxRateSetting) {
@@ -199,14 +226,19 @@ export function TaxSettingsPanel({
       isEnabled: rate.isEnabled,
       versionNumber: rate.versionNumber,
     });
+    setError(null);
+    setNotice(null);
   }
 
-  function submitRate(event: FormEvent<HTMLFormElement>) {
+  async function submitRate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    let saved = false;
     if (rateDraft.id) {
-      const existing = components.flatMap((component) => component.rates).find((rate) => rate.id === rateDraft.id);
+      const existing = components
+        .flatMap((component) => component.rates)
+        .find((rate) => rate.id === rateDraft.id);
       if (!existing) return;
-      void run(
+      saved = await run(
         () => updateTaxRate(token, {
           ...existing,
           scopeType: rateDraft.scopeType,
@@ -220,7 +252,7 @@ export function TaxSettingsPanel({
         'Tax rate updated.',
       );
     } else {
-      void run(
+      saved = await run(
         () => createTaxRate(token, {
           taxComponentId: rateDraft.taxComponentId,
           scopeType: rateDraft.scopeType,
@@ -232,7 +264,8 @@ export function TaxSettingsPanel({
         'Effective-dated tax rate created.',
       );
     }
-    setRateDraft(emptyRate);
+
+    if (saved) setRateDraft(createEmptyRate());
   }
 
   return (
@@ -317,7 +350,7 @@ export function TaxSettingsPanel({
 
           <form className="foundation-subcard administration-form" onSubmit={submitRate}>
             <div className="administration-card__header"><div><span className="eyebrow">Effective tax rate</span><h3>{rateDraft.id ? 'Edit rate' : 'Create rate'}</h3></div></div>
-            <Field htmlFor="tax-rate-component" label="Component"><span className="select-shell"><select disabled={Boolean(rateDraft.id)} id="tax-rate-component" required value={rateDraft.taxComponentId} onChange={(event) => setRateDraft({ ...rateDraft, taxComponentId: event.target.value })}><option value="">Select active component</option>{components.filter((component) => component.isActive).map((component) => <option key={component.id} value={component.id}>{component.schemeName} · {component.name}</option>)}</select></span></Field>
+            <Field htmlFor="tax-rate-component" label="Component"><span className="select-shell"><select disabled={Boolean(rateDraft.id)} id="tax-rate-component" required value={rateDraft.taxComponentId} onChange={(event) => setRateDraft({ ...rateDraft, taxComponentId: event.target.value })}><option value="">Select active component</option>{components.filter((component) => component.isActive && component.schemeIsActive).map((component) => <option key={component.id} value={component.id}>{component.schemeName} · {component.name}</option>)}</select></span></Field>
             <div className="administration-form__grid">
               <Field htmlFor="tax-rate-scope" label="Scope"><span className="select-shell"><select id="tax-rate-scope" value={rateDraft.scopeType} onChange={(event) => setRateDraft({ ...rateDraft, scopeType: event.target.value as 'SALON' | 'BRANCH', branchId: event.target.value === 'SALON' ? '' : rateDraft.branchId })}><option value="SALON">Salon</option><option value="BRANCH">Branch</option></select></span></Field>
               {rateDraft.scopeType === 'BRANCH' && <Field htmlFor="tax-rate-branch" label="Branch"><span className="select-shell"><select id="tax-rate-branch" required value={rateDraft.branchId} onChange={(event) => setRateDraft({ ...rateDraft, branchId: event.target.value })}><option value="">Select branch</option>{activeBranches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}</option>)}</select></span></Field>}
@@ -326,7 +359,7 @@ export function TaxSettingsPanel({
               <Field htmlFor="tax-rate-to" label="Effective to" optional><TextInput id="tax-rate-to" min={rateDraft.effectiveFrom} type="date" value={rateDraft.effectiveTo} onChange={(event) => setRateDraft({ ...rateDraft, effectiveTo: event.target.value })} /></Field>
             </div>
             {rateDraft.id && <label className="administration-check"><input checked={rateDraft.isEnabled} onChange={(event) => setRateDraft({ ...rateDraft, isEnabled: event.target.checked })} type="checkbox" /><span><strong>Rate enabled</strong><small>Disabled rates remain preserved for audit history.</small></span></label>}
-            <div className="administration-form__actions">{rateDraft.id && <Button onClick={() => setRateDraft(emptyRate)} type="button" variant="ghost">Cancel</Button>}<Button disabled={!rateDraft.taxComponentId || (rateDraft.scopeType === 'BRANCH' && !rateDraft.branchId)} isLoading={isSubmitting} type="submit">{rateDraft.id ? 'Save rate' : 'Create rate'}</Button></div>
+            <div className="administration-form__actions">{rateDraft.id && <Button onClick={() => setRateDraft(createEmptyRate())} type="button" variant="ghost">Cancel</Button>}<Button disabled={!rateDraft.taxComponentId || (rateDraft.scopeType === 'BRANCH' && !rateDraft.branchId)} isLoading={isSubmitting} type="submit">{rateDraft.id ? 'Save rate' : 'Create rate'}</Button></div>
           </form>
         </div>
       </div>
