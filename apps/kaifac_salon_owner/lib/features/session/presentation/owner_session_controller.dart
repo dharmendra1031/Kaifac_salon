@@ -26,17 +26,24 @@ class OwnerSessionController extends GetxController {
   }
 
   Future<void> initialize() async {
-    final savedLocale = await _storage.readLocale();
-    if (savedLocale == 'ar') {
-      Get.updateLocale(const Locale('ar'));
-    } else if (savedLocale == 'en') {
-      Get.updateLocale(const Locale('en'));
-    }
-
+    errorMessage.value = null;
     try {
+      try {
+        final savedLocale = await _storage.readLocale();
+        if (savedLocale == 'ar') {
+          Get.updateLocale(const Locale('ar'));
+        } else if (savedLocale == 'en') {
+          Get.updateLocale(const Locale('en'));
+        }
+      } catch (_) {
+        // Session restoration must continue when locale persistence is unavailable.
+      }
+
       session.value = await _repository.restoreSession();
     } on ApiFailure catch (failure) {
-      errorMessage.value = failure.message;
+      errorMessage.value = failure.message.tr;
+    } catch (_) {
+      errorMessage.value = 'session_restore_failed'.tr;
     } finally {
       isInitializing.value = false;
     }
@@ -58,22 +65,34 @@ class OwnerSessionController extends GetxController {
       session.value = await _repository.login(login: login, password: password);
       passwordController.clear();
     } on ApiFailure catch (failure) {
-      errorMessage.value = failure.message;
+      errorMessage.value = failure.message.tr;
+    } catch (_) {
+      errorMessage.value = 'unexpected_error'.tr;
     } finally {
       isSubmitting.value = false;
     }
   }
 
   Future<void> logout() async {
-    await _repository.logout();
-    session.value = null;
-    passwordController.clear();
+    errorMessage.value = null;
+    try {
+      await _repository.logout();
+    } catch (_) {
+      errorMessage.value = 'logout_failed'.tr;
+    } finally {
+      session.value = null;
+      passwordController.clear();
+    }
   }
 
   Future<void> changeLanguage(String languageCode) async {
     final normalized = languageCode == 'ar' ? 'ar' : 'en';
-    await _storage.writeLocale(normalized);
     Get.updateLocale(Locale(normalized));
+    try {
+      await _storage.writeLocale(normalized);
+    } catch (_) {
+      // Language switching remains available even when secure storage is blocked.
+    }
   }
 
   @override
