@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Features.Administration;
 using KaifacSalon.Infrastructure.Persistence;
@@ -5,12 +6,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KaifacSalon.Infrastructure.Features.Administration;
 
-public sealed class AdministrationIntegrityService(
+public sealed partial class AdministrationIntegrityService(
     KaifacSalonDbContext dbContext,
     ICurrentUserContext currentUserContext,
     BranchLifecycleAdministrationService innerService)
     : IAdministrationManagementService
 {
+    private static readonly IReadOnlySet<string> RoundingModes = new HashSet<string>(
+        ["HALF_UP", "HALF_EVEN", "DOWN", "UP"],
+        StringComparer.OrdinalIgnoreCase);
+
     private readonly KaifacSalonDbContext _dbContext = dbContext;
     private readonly ICurrentUserContext _currentUserContext = currentUserContext;
     private readonly BranchLifecycleAdministrationService _innerService = innerService;
@@ -152,8 +157,35 @@ public sealed class AdministrationIntegrityService(
 
     public Task<AdministrationSalonSettingsResult> UpdateSalonSettingsAsync(
         UpdateAdministrationSalonSettingsCommand command,
-        CancellationToken cancellationToken = default) =>
-        _innerService.UpdateSalonSettingsAsync(command, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        AdministrationValidators.ValidateAndThrow(command);
+
+        if (!CurrencyCodePattern().IsMatch(command.CurrencyCode.Trim()))
+        {
+            throw Validation("currencyCode", "Currency code must contain exactly three letters.");
+        }
+
+        if (!RoundingModes.Contains(command.InvoiceRoundingMode.Trim()))
+        {
+            throw Validation(
+                "invoiceRoundingMode",
+                "Rounding mode must be HALF_UP, HALF_EVEN, DOWN or UP.");
+        }
+
+        if (command.FiscalYearStartMonth is >= 1 and <= 12)
+        {
+            var maximumDay = DateTime.DaysInMonth(2001, command.FiscalYearStartMonth);
+            if (command.FiscalYearStartDay > maximumDay)
+            {
+                throw Validation(
+                    "fiscalYearStartDay",
+                    $"Fiscal start day cannot exceed {maximumDay} for the selected month.");
+            }
+        }
+
+        return _innerService.UpdateSalonSettingsAsync(command, cancellationToken);
+    }
 
     public async Task<IReadOnlyCollection<AdministrationLanguageResult>> UpdateLanguagesAsync(
         UpdateAdministrationLanguagesCommand command,
@@ -240,6 +272,17 @@ public sealed class AdministrationIntegrityService(
 
         return new AdministrationScope(userId, salonId);
     }
+
+    private static AdministrationValidationException Validation(
+        string field,
+        string message) =>
+        new(new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            [field] = [message]
+        });
+
+    [GeneratedRegex("^[A-Za-z]{3}$", RegexOptions.CultureInvariant)]
+    private static partial Regex CurrencyCodePattern();
 
     private sealed record AdministrationScope(Guid UserId, Guid SalonId);
 }
