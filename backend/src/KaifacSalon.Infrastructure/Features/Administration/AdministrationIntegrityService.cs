@@ -202,6 +202,37 @@ public sealed partial class AdministrationIntegrityService(
             .Select(item => item.Trim().ToLowerInvariant())
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        var requiredLanguages = await _dbContext.SalonLanguages.AsNoTracking()
+            .Where(item => item.SalonId == scope.SalonId && item.IsRequired)
+            .Select(item => new
+            {
+                item.Language.Code,
+                IsAvailable = item.Language.IsActive && item.Language.DeletedAtUtc == null
+            })
+            .ToListAsync(cancellationToken);
+
+        var unavailableRequiredCodes = requiredLanguages
+            .Where(item => !item.IsAvailable)
+            .Select(item => item.Code)
+            .OrderBy(item => item)
+            .ToArray();
+        if (unavailableRequiredCodes.Length > 0)
+        {
+            throw new AdministrationConflictException(
+                $"Required language catalog entries are unavailable: {string.Join(", ", unavailableRequiredCodes)}.");
+        }
+
+        var disabledRequiredCodes = requiredLanguages
+            .Where(item => !enabledCodes.Contains(item.Code))
+            .Select(item => item.Code)
+            .OrderBy(item => item)
+            .ToArray();
+        if (disabledRequiredCodes.Length > 0)
+        {
+            throw new AdministrationConflictException(
+                $"Required salon languages cannot be disabled: {string.Join(", ", disabledRequiredCodes)}.");
+        }
+
         var blockedLanguageCodes = await _dbContext.NotificationTemplates
             .AsNoTracking()
             .Where(item => item.SalonId == scope.SalonId &&
