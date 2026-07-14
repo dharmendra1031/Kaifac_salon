@@ -62,13 +62,26 @@ class ApiClient {
 
     if (enableLogs && kDebugMode) {
       _dio.interceptors.add(
-        LogInterceptor(
-          requestHeader: false,
-          requestBody: false,
-          responseHeader: false,
-          responseBody: false,
-          error: true,
-          logPrint: (value) => debugPrint(value.toString()),
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            debugPrint('[API] ${options.method} ${options.uri.path}');
+            handler.next(options);
+          },
+          onResponse: (response, handler) {
+            debugPrint(
+              '[API] ${response.requestOptions.method} '
+              '${response.requestOptions.uri.path} -> ${response.statusCode}',
+            );
+            handler.next(response);
+          },
+          onError: (error, handler) {
+            debugPrint(
+              '[API] ${error.requestOptions.method} '
+              '${error.requestOptions.uri.path} -> '
+              '${error.response?.statusCode ?? error.type.name}',
+            );
+            handler.next(error);
+          },
         ),
       );
     }
