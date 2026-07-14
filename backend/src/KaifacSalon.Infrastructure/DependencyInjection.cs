@@ -1,4 +1,5 @@
 using KaifacSalon.Application.Common.Security;
+using KaifacSalon.Application.Features.Administration;
 using KaifacSalon.Application.Features.Authentication;
 using KaifacSalon.Application.Features.CustomerBenefits;
 using KaifacSalon.Application.Features.Customers;
@@ -6,6 +7,7 @@ using KaifacSalon.Application.Features.InitialSetup;
 using KaifacSalon.Application.Features.Loyalty;
 using KaifacSalon.Application.Features.ServicePackages;
 using KaifacSalon.Application.Features.Services;
+using KaifacSalon.Infrastructure.Features.Administration;
 using KaifacSalon.Infrastructure.Features.Authentication;
 using KaifacSalon.Infrastructure.Features.CustomerBenefits;
 using KaifacSalon.Infrastructure.Features.Customers;
@@ -46,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<FoundationDataSeeder>();
         services.AddScoped<IInitialSetupService, InitialSetupService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddScoped<IAdministrationManagementService, AdministrationManagementService>();
         services.AddScoped<IServiceManagementService, ServiceManagementService>();
         services.AddScoped<ScopedServicePackageManagementService>();
         services.AddScoped<IServicePackageManagementService, TransactionalServicePackageManagementService>();
