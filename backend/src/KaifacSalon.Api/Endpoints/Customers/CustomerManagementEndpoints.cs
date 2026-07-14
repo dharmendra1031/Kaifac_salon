@@ -78,7 +78,7 @@ public static class CustomerManagementEndpoints
                 pageSize ?? 20,
                 includeInactive ?? false,
                 birthdayMonth,
-                CustomerPhoneText.NormalizeSearchDigits(search),
+                search,
                 cancellationToken);
 
             return Results.Ok(CustomerListResponse.FromResult(result));
