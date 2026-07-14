@@ -18,7 +18,11 @@ function nullableNumber(value: string): number | null {
   return value.trim() === '' ? null : Number(value);
 }
 
-function packagePayload(draft: ServicePackageDraft, versionNumber?: number) {
+function packagePayload(
+  draft: ServicePackageDraft,
+  versionNumber?: number,
+  persistedBranchIds: ReadonlySet<string> = new Set<string>(),
+) {
   return {
     code: draft.code.trim(),
     nameEnglish: draft.nameEnglish.trim(),
@@ -35,13 +39,15 @@ function packagePayload(draft: ServicePackageDraft, versionNumber?: number) {
       validityDaysOverride: nullableNumber(item.validityDaysOverride),
       displayOrder: Number(item.displayOrder),
     })),
-    branches: draft.branches.map((branch) => ({
-      branchId: branch.branchId,
-      overridePrice: nullableNumber(branch.overridePrice),
-      availableFrom: nullableText(branch.availableFrom),
-      availableTo: nullableText(branch.availableTo),
-      isActive: branch.isActive,
-    })),
+    branches: draft.branches
+      .filter((branch) => branch.isActive || persistedBranchIds.has(branch.branchId))
+      .map((branch) => ({
+        branchId: branch.branchId,
+        overridePrice: nullableNumber(branch.overridePrice),
+        availableFrom: nullableText(branch.availableFrom),
+        availableTo: nullableText(branch.availableTo),
+        isActive: branch.isActive,
+      })),
   };
 }
 
@@ -105,10 +111,16 @@ export function updateServicePackage(
   value: ServicePackage,
   draft: ServicePackageDraft,
 ): Promise<ServicePackage> {
+  const persistedBranchIds = new Set(
+    value.branches.map((branch) => branch.branchId),
+  );
+
   return apiRequest<ServicePackage>(`/api/service-packages/${value.id}`, {
     token,
     method: 'PUT',
-    body: JSON.stringify(packagePayload(draft, value.versionNumber)),
+    body: JSON.stringify(
+      packagePayload(draft, value.versionNumber, persistedBranchIds),
+    ),
   });
 }
 
