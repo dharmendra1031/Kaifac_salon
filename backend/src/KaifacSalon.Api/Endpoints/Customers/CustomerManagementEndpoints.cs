@@ -30,17 +30,26 @@ public static class CustomerManagementEndpoints
         customers.MapPost("/", CreateCustomerAsync)
             .WithName("CreateCustomer")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", CustomerPermissionCodes.Manage));
+            {
+                policy.RequireClaim("permission", CustomerPermissionCodes.View);
+                policy.RequireClaim("permission", CustomerPermissionCodes.Manage);
+            });
 
         customers.MapPut("/{id:guid}", UpdateCustomerAsync)
             .WithName("UpdateCustomer")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", CustomerPermissionCodes.Manage));
+            {
+                policy.RequireClaim("permission", CustomerPermissionCodes.View);
+                policy.RequireClaim("permission", CustomerPermissionCodes.Manage);
+            });
 
         customers.MapPatch("/{id:guid}/status", ChangeCustomerStatusAsync)
             .WithName("ChangeCustomerStatus")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", CustomerPermissionCodes.Manage));
+            {
+                policy.RequireClaim("permission", CustomerPermissionCodes.View);
+                policy.RequireClaim("permission", CustomerPermissionCodes.Manage);
+            });
 
         return endpoints;
     }
@@ -69,7 +78,7 @@ public static class CustomerManagementEndpoints
                 pageSize ?? 20,
                 includeInactive ?? false,
                 birthdayMonth,
-                search,
+                CustomerPhoneText.NormalizeSearchDigits(search),
                 cancellationToken);
 
             return Results.Ok(CustomerListResponse.FromResult(result));
