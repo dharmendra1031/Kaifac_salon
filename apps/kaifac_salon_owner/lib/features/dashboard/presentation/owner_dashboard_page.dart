@@ -23,7 +23,7 @@ class OwnerDashboardPage extends GetView<OwnerSessionController> {
         title: Text('app_title'.tr),
         actions: <Widget>[
           PopupMenuButton<String>(
-            tooltip: 'Language',
+            tooltip: 'language'.tr,
             onSelected: controller.changeLanguage,
             itemBuilder: (context) => <PopupMenuEntry<String>>[
               PopupMenuItem(value: 'en', child: Text('english'.tr)),
