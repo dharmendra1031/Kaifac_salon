@@ -14,9 +14,9 @@ class CustomerSessionController extends GetxController {
   final RxBool hasAuthenticatedSession = false.obs;
 
   @override
-  Future<void> onInit() async {
+  void onInit() {
     super.onInit();
-    await initialize();
+    initialize();
   }
 
   Future<void> initialize() async {
