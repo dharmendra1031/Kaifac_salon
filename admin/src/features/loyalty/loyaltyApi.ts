@@ -49,7 +49,11 @@ export function postLoyaltyMovement(
   draft: LoyaltyMovementDraft,
   idempotencyKey: string,
 ): Promise<LoyaltyTransaction> {
-  const points = Number.parseInt(draft.points, 10);
+  const points = Number(draft.points);
+  if (!Number.isSafeInteger(points)) {
+    throw new Error('Loyalty points must be a whole number.');
+  }
+
   const isAdjustment = type === 'ADJUSTMENT';
   const endpoint = type.toLowerCase();
 
