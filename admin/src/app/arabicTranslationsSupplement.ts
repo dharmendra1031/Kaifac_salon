@@ -7,4 +7,5 @@ export const arabicTranslationsSupplement = new Map<string, string>([
   ['Tax scheme activated.', 'تم تفعيل مخطط الضريبة.'],
   ['Tax component deactivated.', 'تم تعطيل مكون الضريبة.'],
   ['Tax component activated.', 'تم تفعيل مكون الضريبة.'],
+  ['{action} {name}?', 'هل تريد {action} {name}؟'],
 ]);
