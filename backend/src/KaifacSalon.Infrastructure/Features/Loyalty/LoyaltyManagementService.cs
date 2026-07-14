@@ -329,7 +329,9 @@ public sealed class LoyaltyManagementService(
             var requestHash = string.Empty;
             try
             {
-                (scope, var access) = await GetScopeAndAccessAsync(cancellationToken);
+                var scopeAndAccess = await GetScopeAndAccessAsync(cancellationToken);
+                scope = scopeAndAccess.Scope;
+                var access = scopeAndAccess.Access;
                 ValidateAdjustableBranch(access, command.BranchId);
                 requestHash = ComputeRequestHash(
                     LoyaltyTransactionTypeCodes.Reversal,
@@ -389,6 +391,11 @@ public sealed class LoyaltyManagementService(
                             item.Id == original.LoyaltyAccountId &&
                             item.SalonId == scope.SalonId,
                         cancellationToken);
+                var customer = await GetCustomerAsync(
+                    scope.SalonId,
+                    original.CustomerId,
+                    requireActive: false,
+                    cancellationToken);
                 var balanceBefore = account.CurrentPoints;
                 var balanceAfter = AddPointsOrThrow(balanceBefore, reversalDelta);
                 var occurredAtUtc = DateTime.UtcNow;
@@ -416,7 +423,7 @@ public sealed class LoyaltyManagementService(
                     RequestHash = requestHash,
                     OccurredAtUtc = occurredAtUtc,
                     CreatedByUserId = scope.UserId,
-                    Customer = original.Customer,
+                    Customer = customer,
                     Branch = branch,
                     LoyaltyAccount = account
                 };
@@ -486,7 +493,9 @@ public sealed class LoyaltyManagementService(
             var requestHash = string.Empty;
             try
             {
-                (scope, var access) = await GetScopeAndAccessAsync(cancellationToken);
+                var scopeAndAccess = await GetScopeAndAccessAsync(cancellationToken);
+                scope = scopeAndAccess.Scope;
+                var access = scopeAndAccess.Access;
                 ValidateAdjustableBranch(access, branchId);
                 requestHash = ComputeRequestHash(
                     transactionType,
