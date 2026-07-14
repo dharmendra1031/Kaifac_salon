@@ -1,0 +1,253 @@
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { ApiError } from '../../core/apiClient';
+import { Button, Field, InlineAlert, TextInput } from '../../shared/ui';
+import {
+  updateAdministrationLanguages,
+  updateAdministrationPaymentMethods,
+  updateAdministrationSalonSettings,
+} from './administrationApi';
+import type {
+  AdministrationLanguage,
+  AdministrationPaymentMethod,
+  AdministrationSalonSettings,
+} from './administrationTypes';
+
+interface SettingsAdministrationPanelProps {
+  token: string;
+  settings: AdministrationSalonSettings;
+  languages: AdministrationLanguage[];
+  paymentMethods: AdministrationPaymentMethod[];
+  onChanged: () => void;
+}
+
+export function SettingsAdministrationPanel({
+  token,
+  settings,
+  languages,
+  paymentMethods,
+  onChanged,
+}: SettingsAdministrationPanelProps) {
+  const [settingsDraft, setSettingsDraft] = useState(settings);
+  const [languageDraft, setLanguageDraft] = useState(languages);
+  const [paymentDraft, setPaymentDraft] = useState(paymentMethods);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useRef(false);
+
+  useEffect(() => setSettingsDraft(settings), [settings]);
+  useEffect(() => setLanguageDraft(languages), [languages]);
+  useEffect(() => setPaymentDraft(paymentMethods), [paymentMethods]);
+
+  async function run(operation: () => Promise<unknown>, message: string) {
+    if (submitLock.current) return;
+    submitLock.current = true;
+    setIsSubmitting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await operation();
+      setNotice(message);
+      onChanged();
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, 'Unable to update salon settings'),
+      );
+    } finally {
+      submitLock.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
+  function submitSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void run(
+      () => updateAdministrationSalonSettings(token, settingsDraft),
+      'Currency, timezone, invoice and tax settings updated.',
+    );
+  }
+
+  function toggleLanguage(code: string) {
+    setLanguageDraft((current) => current.map((language) => {
+      if (language.code !== code || language.isRequired) return language;
+      const isEnabled = !language.isEnabled;
+      return {
+        ...language,
+        isEnabled,
+        isDefault: isEnabled ? language.isDefault : false,
+      };
+    }));
+  }
+
+  function makeDefaultLanguage(code: string) {
+    setLanguageDraft((current) => current.map((language) => ({
+      ...language,
+      isDefault: language.code === code,
+      isEnabled: language.code === code ? true : language.isEnabled,
+    })));
+  }
+
+  function submitLanguages(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const defaultLanguage = languageDraft.find((language) => language.isDefault);
+    const enabled = languageDraft.filter((language) => language.isEnabled).map((language) => language.code);
+    if (!defaultLanguage) {
+      setError(new ApiError(400, 'Default language required', 'Select one enabled default language.'));
+      return;
+    }
+    void run(
+      () => updateAdministrationLanguages(token, defaultLanguage.code, enabled),
+      'Salon languages updated.',
+    );
+  }
+
+  function updatePayment(id: string, change: Partial<AdministrationPaymentMethod>) {
+    setPaymentDraft((current) => current.map((method) =>
+      method.id === id ? { ...method, ...change } : method,
+    ));
+  }
+
+  function submitPayments(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void run(
+      () => updateAdministrationPaymentMethods(token, paymentDraft),
+      'Payment method display and provider settings updated.',
+    );
+  }
+
+  return (
+    <div className="settings-stack">
+      {error && <InlineAlert title={error.title} message={error.message} />}
+      {notice && <InlineAlert title="Saved" message={notice} tone="success" />}
+
+      <section className="administration-card">
+        <div className="administration-card__header">
+          <div>
+            <span className="eyebrow">Salon configuration</span>
+            <h2>Currency, timezone and tax</h2>
+            <p>These values are trusted backend settings and are never calculated independently by client applications.</p>
+          </div>
+          <span className="status-pill is-active">{settingsDraft.countryCode}</span>
+        </div>
+
+        <form className="administration-form" onSubmit={submitSettings}>
+          <div className="administration-form__grid administration-form__grid--three">
+            <Field htmlFor="settings-currency" label="Currency code">
+              <TextInput id="settings-currency" maxLength={3} required value={settingsDraft.currencyCode} onChange={(event) => setSettingsDraft({ ...settingsDraft, currencyCode: event.target.value })} />
+            </Field>
+            <Field htmlFor="settings-symbol" label="Currency symbol">
+              <TextInput id="settings-symbol" maxLength={12} required value={settingsDraft.currencySymbol} onChange={(event) => setSettingsDraft({ ...settingsDraft, currencySymbol: event.target.value })} />
+            </Field>
+            <Field htmlFor="settings-digits" label="Currency decimal digits">
+              <TextInput id="settings-digits" min="0" max="4" required type="number" value={settingsDraft.currencyDecimalDigits} onChange={(event) => setSettingsDraft({ ...settingsDraft, currencyDecimalDigits: Number(event.target.value) })} />
+            </Field>
+            <Field htmlFor="settings-timezone" label="Salon timezone">
+              <TextInput id="settings-timezone" maxLength={100} required value={settingsDraft.timeZoneId} onChange={(event) => setSettingsDraft({ ...settingsDraft, timeZoneId: event.target.value })} />
+            </Field>
+            <Field htmlFor="settings-date-format" label="Date format">
+              <TextInput id="settings-date-format" maxLength={40} required value={settingsDraft.dateFormat} onChange={(event) => setSettingsDraft({ ...settingsDraft, dateFormat: event.target.value })} />
+            </Field>
+            <Field htmlFor="settings-time-format" label="Time format">
+              <TextInput id="settings-time-format" maxLength={40} required value={settingsDraft.timeFormat} onChange={(event) => setSettingsDraft({ ...settingsDraft, timeFormat: event.target.value })} />
+            </Field>
+            <Field htmlFor="settings-week-start" label="Week start day">
+              <TextInput id="settings-week-start" min="0" max="6" required type="number" value={settingsDraft.weekStartDay} onChange={(event) => setSettingsDraft({ ...settingsDraft, weekStartDay: Number(event.target.value) })} />
+            </Field>
+            <Field htmlFor="settings-fiscal-month" label="Fiscal start month">
+              <TextInput id="settings-fiscal-month" min="1" max="12" required type="number" value={settingsDraft.fiscalYearStartMonth} onChange={(event) => setSettingsDraft({ ...settingsDraft, fiscalYearStartMonth: Number(event.target.value) })} />
+            </Field>
+            <Field htmlFor="settings-fiscal-day" label="Fiscal start day">
+              <TextInput id="settings-fiscal-day" min="1" max="31" required type="number" value={settingsDraft.fiscalYearStartDay} onChange={(event) => setSettingsDraft({ ...settingsDraft, fiscalYearStartDay: Number(event.target.value) })} />
+            </Field>
+            <Field htmlFor="settings-rounding" label="Invoice rounding mode">
+              <span className="select-shell">
+                <select id="settings-rounding" value={settingsDraft.invoiceRoundingMode} onChange={(event) => setSettingsDraft({ ...settingsDraft, invoiceRoundingMode: event.target.value })}>
+                  <option value="HALF_UP">Half up</option>
+                  <option value="HALF_EVEN">Half even</option>
+                  <option value="DOWN">Down</option>
+                  <option value="UP">Up</option>
+                </select>
+              </span>
+            </Field>
+            <Field htmlFor="settings-rounding-digits" label="Rounding decimal digits">
+              <TextInput id="settings-rounding-digits" min="0" max="4" required type="number" value={settingsDraft.invoiceRoundingDecimalDigits} onChange={(event) => setSettingsDraft({ ...settingsDraft, invoiceRoundingDecimalDigits: Number(event.target.value) })} />
+            </Field>
+          </div>
+
+          <div className="administration-toggle-row">
+            <label className="administration-check">
+              <input checked={settingsDraft.isTaxEnabled} onChange={(event) => setSettingsDraft({ ...settingsDraft, isTaxEnabled: event.target.checked })} type="checkbox" />
+              <span><strong>Tax enabled</strong><small>Tax rates remain effective-dated backend records.</small></span>
+            </label>
+            <label className="administration-check">
+              <input checked={settingsDraft.pricesIncludeTax} disabled={!settingsDraft.isTaxEnabled} onChange={(event) => setSettingsDraft({ ...settingsDraft, pricesIncludeTax: event.target.checked })} type="checkbox" />
+              <span><strong>Prices include tax</strong><small>Controls how invoice totals are interpreted later in POS.</small></span>
+            </label>
+          </div>
+
+          <div className="administration-form__actions">
+            <Button isLoading={isSubmitting} type="submit">Save salon settings</Button>
+          </div>
+        </form>
+      </section>
+
+      <section className="administration-card">
+        <div className="administration-card__header">
+          <div>
+            <span className="eyebrow">Localization</span>
+            <h2>Enabled salon languages</h2>
+            <p>Required languages cannot be disabled. One enabled language must remain the default.</p>
+          </div>
+        </div>
+        <form className="administration-form" onSubmit={submitLanguages}>
+          <div className="administration-check-grid">
+            {languageDraft.map((language) => (
+              <label className="administration-check" key={language.id}>
+                <input checked={language.isEnabled} disabled={language.isRequired} onChange={() => toggleLanguage(language.code)} type="checkbox" />
+                <span>
+                  <strong>{language.name} · {language.nativeName}</strong>
+                  <small>{language.code.toUpperCase()}{language.isRequired ? ' · Required' : ''}{language.isRightToLeft ? ' · RTL' : ''}</small>
+                </span>
+                <input aria-label={`Make ${language.name} default`} checked={language.isDefault} disabled={!language.isEnabled} name="default-language" onChange={() => makeDefaultLanguage(language.code)} type="radio" />
+              </label>
+            ))}
+          </div>
+          <div className="administration-form__actions">
+            <Button isLoading={isSubmitting} type="submit">Save languages</Button>
+          </div>
+        </form>
+      </section>
+
+      <section className="administration-card">
+        <div className="administration-card__header">
+          <div>
+            <span className="eyebrow">Payment foundation</span>
+            <h2>Payment methods</h2>
+            <p>Provider secrets are referenced by name only. Live KNET/card integrations still require approved provider credentials.</p>
+          </div>
+        </div>
+        <form className="administration-form" onSubmit={submitPayments}>
+          <div className="payment-method-list">
+            {paymentDraft.map((method) => (
+              <article className="payment-method-row" key={method.id}>
+                <label className="administration-check">
+                  <input checked={method.isEnabled} onChange={(event) => updatePayment(method.id, { isEnabled: event.target.checked })} type="checkbox" />
+                  <span><strong>{method.catalogName}</strong><small>{method.code}</small></span>
+                </label>
+                <TextInput aria-label={`${method.catalogName} display name`} maxLength={120} value={method.displayName} onChange={(event) => updatePayment(method.id, { displayName: event.target.value })} />
+                <TextInput aria-label={`${method.catalogName} display order`} min="0" max="9999" type="number" value={method.displayOrder} onChange={(event) => updatePayment(method.id, { displayOrder: Number(event.target.value) })} />
+                <TextInput aria-label={`${method.catalogName} provider code`} placeholder="Provider code" value={method.providerCode ?? ''} onChange={(event) => updatePayment(method.id, { providerCode: event.target.value })} />
+                <TextInput aria-label={`${method.catalogName} secret reference`} placeholder="Secret reference" value={method.secretReference ?? ''} onChange={(event) => updatePayment(method.id, { secretReference: event.target.value })} />
+              </article>
+            ))}
+          </div>
+          <div className="administration-form__actions">
+            <Button isLoading={isSubmitting} type="submit">Save payment methods</Button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
