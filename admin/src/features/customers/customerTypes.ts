@@ -10,6 +10,7 @@ export interface CustomerOptions {
   phoneCountryCode: string;
   phoneMinLength: number | null;
   phoneMaxLength: number | null;
+  timeZoneId: string;
   todayLocalDate: string;
   languages: CustomerLanguageOption[];
 }
