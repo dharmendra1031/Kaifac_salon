@@ -133,10 +133,11 @@ public sealed record PackageBranchOptionResponse(
     Guid Id,
     string Code,
     string Name,
-    bool IsActive)
+    bool IsActive,
+    bool CanManage)
 {
     public static PackageBranchOptionResponse FromResult(PackageBranchOptionResult result) =>
-        new(result.Id, result.Code, result.Name, result.IsActive);
+        new(result.Id, result.Code, result.Name, result.IsActive, result.CanManage);
 }
 
 public sealed record ServicePackageOptionsResponse(
