@@ -144,6 +144,7 @@ public sealed record ServicePackageOptionsResponse(
     string CurrencySymbol,
     int CurrencyDecimalDigits,
     DateOnly TodayLocalDate,
+    bool CanManagePackageMaster,
     IReadOnlyCollection<PackageServiceOptionResponse> Services,
     IReadOnlyCollection<PackageBranchOptionResponse> Branches)
 {
@@ -153,6 +154,7 @@ public sealed record ServicePackageOptionsResponse(
             result.CurrencySymbol,
             result.CurrencyDecimalDigits,
             result.TodayLocalDate,
+            result.CanManagePackageMaster,
             result.Services.Select(PackageServiceOptionResponse.FromResult).ToArray(),
             result.Branches.Select(PackageBranchOptionResponse.FromResult).ToArray());
 }
