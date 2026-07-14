@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '../core/apiClient';
+import { usePosLocale } from '../core/locale';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, PosSession } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
 import { PosShell } from '../features/shell/PosShell';
 
 export function App() {
+  const { locale, setLocale, t } = usePosLocale();
   const [session, setSession] = useState<PosSession | null>(() => loadSession());
   const [isRestoring, setIsRestoring] = useState(() => loadSession() !== null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
@@ -26,6 +28,13 @@ export function App() {
       session.accessToken,
     )
       .then((user) => {
+        if (!user.defaultBranchId || !user.permissions.includes('pos.view')) {
+          clearSession();
+          setSession(null);
+          setRestoreError(t('permissionRequiredDetail'));
+          return;
+        }
+
         const refreshed = { ...session, user };
         saveSession(refreshed);
         setSession(refreshed);
@@ -35,7 +44,9 @@ export function App() {
         clearSession();
         setSession(null);
         setRestoreError(
-          error instanceof ApiError ? error.message : 'Unable to restore the POS session.',
+          error instanceof ApiError && error.status !== 0
+            ? error.message
+            : t('restoreSessionFailed'),
         );
       })
       .finally(() => {
@@ -43,23 +54,42 @@ export function App() {
       });
 
     return () => controller.abort();
-    // Session verification runs only when the stored access token changes.
-  }, [session?.accessToken]);
+  }, [session?.accessToken, t]);
 
   function logout() {
     clearSession();
     setSession(null);
+    setRestoreError(null);
   }
 
+  const languageControl = (
+    <label className="locale-control">
+      <span>{t('language')}</span>
+      <select
+        aria-label={t('language')}
+        value={locale}
+        onChange={(event) => setLocale(event.target.value === 'ar' ? 'ar' : 'en')}
+      >
+        <option value="en">{t('english')}</option>
+        <option value="ar">{t('arabic')}</option>
+      </select>
+    </label>
+  );
+
   if (isRestoring) {
-    return <main className="loading-page">Verifying secure POS session…</main>;
+    return (
+      <main className="loading-page">
+        {languageControl}
+        <p>{t('verifyingSession')}</p>
+      </main>
+    );
   }
 
   if (!session) {
     return (
       <>
-        {restoreError && <div className="global-alert">{restoreError}</div>}
-        <LoginPage onAuthenticated={setSession} />
+        {restoreError && <div className="global-alert" role="alert">{restoreError}</div>}
+        <LoginPage languageControl={languageControl} onAuthenticated={setSession} />
       </>
     );
   }
@@ -68,14 +98,21 @@ export function App() {
     return (
       <main className="access-page">
         <section className="login-card">
-          <p className="eyebrow">Access denied</p>
-          <h1>POS permission required</h1>
-          <p>This account does not have the pos.view permission for the current session.</p>
-          <button onClick={logout} type="button">Log out</button>
+          {languageControl}
+          <p className="eyebrow">{t('appName')}</p>
+          <h1>{t('permissionRequired')}</h1>
+          <p>{t('permissionRequiredDetail')}</p>
+          <button onClick={logout} type="button">{t('logout')}</button>
         </section>
       </main>
     );
   }
 
-  return <PosShell session={session} onLogout={logout} />;
+  return (
+    <PosShell
+      languageControl={languageControl}
+      session={session}
+      onLogout={logout}
+    />
+  );
 }
