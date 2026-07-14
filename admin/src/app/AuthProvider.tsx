@@ -6,7 +6,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { apiRequest } from '../core/apiClient';
+import { apiRequest, unauthorizedSessionEvent } from '../core/apiClient';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, LoginResponse } from '../core/types';
 
@@ -66,6 +66,39 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // Stored session is intentionally verified only during provider startup.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    function handleUnauthorizedSession() {
+      clearSession();
+      setSession(null);
+    }
+
+    window.addEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
+    return () =>
+      window.removeEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
+  }, []);
+
+  useEffect(() => {
+    if (!session) {
+      return;
+    }
+
+    const expiresAt = Date.parse(session.expiresAtUtc);
+    const remainingMilliseconds = expiresAt - Date.now();
+
+    if (!Number.isFinite(expiresAt) || remainingMilliseconds <= 0) {
+      clearSession();
+      setSession(null);
+      return;
+    }
+
+    const expiryTimer = window.setTimeout(() => {
+      clearSession();
+      setSession(null);
+    }, remainingMilliseconds);
+
+    return () => window.clearTimeout(expiryTimer);
+  }, [session]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

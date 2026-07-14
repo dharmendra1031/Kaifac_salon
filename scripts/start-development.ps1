@@ -42,7 +42,8 @@ dotnet run --project '$escapedBackendProject' --launch-profile https
 
 $frontendCommand = @"
 Set-Location '$escapedAdminPath'
-if (-not (Test-Path 'node_modules')) { npm install }
+npm install --prefer-offline --no-audit --no-fund
+if (`$LASTEXITCODE -ne 0) { throw 'Admin dependency installation failed.' }
 npm run dev
 "@
 

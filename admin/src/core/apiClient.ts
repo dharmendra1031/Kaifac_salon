@@ -2,6 +2,8 @@ import type { ProblemDetails } from './types';
 
 const fallbackApiBaseUrl = 'https://localhost:7001';
 
+export const unauthorizedSessionEvent = 'kaifac:unauthorized-session';
+
 export const apiBaseUrl = (
   import.meta.env.VITE_API_BASE_URL?.trim() || fallbackApiBaseUrl
 ).replace(/\/+$/, '');
@@ -67,6 +69,10 @@ export async function apiRequest<T>(
     : await response.text().catch(() => '');
 
   if (!response.ok) {
+    if (response.status === 401 && token) {
+      window.dispatchEvent(new Event(unauthorizedSessionEvent));
+    }
+
     const problem = (payload && typeof payload === 'object'
       ? payload
       : {}) as ProblemDetails;

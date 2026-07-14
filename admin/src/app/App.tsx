@@ -8,9 +8,12 @@ import {
 import { ApiError, apiBaseUrl, apiRequest } from '../core/apiClient';
 import type { InitialSetupStatus } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
+import { CustomersPage } from '../features/customers/CustomersPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { ServicesPage } from '../features/services/ServicesPage';
 import { SetupPage } from '../features/setup/SetupPage';
 import { BrandMark, Button, Icon, PageLoader } from '../shared/ui';
+import { AdminShell } from './AdminShell';
 import { useAuth } from './AuthProvider';
 
 export function App() {
@@ -21,13 +24,16 @@ export function App() {
         <Route path="/setup" element={<SetupPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route
-          path="/dashboard"
           element={
             <ProtectedRoute>
-              <DashboardPage />
+              <AdminShell />
             </ProtectedRoute>
           }
-        />
+        >
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/services" element={<ServicesPage />} />
+          <Route path="/customers" element={<CustomersPage />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
