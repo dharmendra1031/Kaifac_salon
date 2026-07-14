@@ -130,9 +130,7 @@ public static class LoyaltyEndpoints
         ExecuteAsync(async () =>
         {
             var result = await service.EarnAsync(request.ToCommand(), cancellationToken);
-            return Results.Created(
-                $"/api/loyalty/transactions/{result.Id}",
-                LoyaltyTransactionResponse.FromResult(result));
+            return Results.Ok(LoyaltyTransactionResponse.FromResult(result));
         });
 
     private static Task<IResult> RedeemAsync(
@@ -142,9 +140,7 @@ public static class LoyaltyEndpoints
         ExecuteAsync(async () =>
         {
             var result = await service.RedeemAsync(request.ToCommand(), cancellationToken);
-            return Results.Created(
-                $"/api/loyalty/transactions/{result.Id}",
-                LoyaltyTransactionResponse.FromResult(result));
+            return Results.Ok(LoyaltyTransactionResponse.FromResult(result));
         });
 
     private static Task<IResult> ExpireAsync(
@@ -154,9 +150,7 @@ public static class LoyaltyEndpoints
         ExecuteAsync(async () =>
         {
             var result = await service.ExpireAsync(request.ToCommand(), cancellationToken);
-            return Results.Created(
-                $"/api/loyalty/transactions/{result.Id}",
-                LoyaltyTransactionResponse.FromResult(result));
+            return Results.Ok(LoyaltyTransactionResponse.FromResult(result));
         });
 
     private static Task<IResult> AdjustAsync(
@@ -166,9 +160,7 @@ public static class LoyaltyEndpoints
         ExecuteAsync(async () =>
         {
             var result = await service.AdjustAsync(request.ToCommand(), cancellationToken);
-            return Results.Created(
-                $"/api/loyalty/transactions/{result.Id}",
-                LoyaltyTransactionResponse.FromResult(result));
+            return Results.Ok(LoyaltyTransactionResponse.FromResult(result));
         });
 
     private static Task<IResult> ReverseAsync(
@@ -181,9 +173,7 @@ public static class LoyaltyEndpoints
             var result = await service.ReverseAsync(
                 request.ToCommand(transactionId),
                 cancellationToken);
-            return Results.Created(
-                $"/api/loyalty/transactions/{result.Id}",
-                LoyaltyTransactionResponse.FromResult(result));
+            return Results.Ok(LoyaltyTransactionResponse.FromResult(result));
         });
 
     private static async Task<IResult> ExecuteAsync(Func<Task<IResult>> operation)
