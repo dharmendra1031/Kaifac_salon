@@ -3,12 +3,14 @@ using KaifacSalon.Application.Features.Authentication;
 using KaifacSalon.Application.Features.CustomerBenefits;
 using KaifacSalon.Application.Features.Customers;
 using KaifacSalon.Application.Features.InitialSetup;
+using KaifacSalon.Application.Features.Loyalty;
 using KaifacSalon.Application.Features.ServicePackages;
 using KaifacSalon.Application.Features.Services;
 using KaifacSalon.Infrastructure.Features.Authentication;
 using KaifacSalon.Infrastructure.Features.CustomerBenefits;
 using KaifacSalon.Infrastructure.Features.Customers;
 using KaifacSalon.Infrastructure.Features.InitialSetup;
+using KaifacSalon.Infrastructure.Features.Loyalty;
 using KaifacSalon.Infrastructure.Features.ServicePackages;
 using KaifacSalon.Infrastructure.Features.Services;
 using KaifacSalon.Infrastructure.Persistence;
@@ -53,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<MembershipSubscriptionManagementService>();
         services.AddScoped<ScopedMembershipSubscriptionManagementService>();
         services.AddScoped<IMembershipSubscriptionManagementService, TransactionalMembershipSubscriptionService>();
+        services.AddScoped<ILoyaltyManagementService, LoyaltyManagementService>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         return services;
