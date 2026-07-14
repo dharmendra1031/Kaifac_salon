@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { Button, InlineAlert } from '../../shared/ui';
 import { BranchOverrideSettingsPanel } from './BranchOverrideSettingsPanel';
@@ -17,6 +18,7 @@ interface FoundationSettingsPanelProps {
 }
 
 export function FoundationSettingsPanel({ token, languages }: FoundationSettingsPanelProps) {
+  const { t } = useLocale();
   const [tab, setTab] = useState<FoundationTab>('branch');
   const [overview, setOverview] = useState<FoundationSettingsOverview | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -36,7 +38,7 @@ export function FoundationSettingsPanel({ token, languages }: FoundationSettings
         setError(
           requestError instanceof ApiError
             ? requestError
-            : new ApiError(0, 'Unable to load foundation settings'),
+            : new ApiError(0, t('Unable to load foundation settings')),
         );
       })
       .finally(() => {
@@ -46,15 +48,15 @@ export function FoundationSettingsPanel({ token, languages }: FoundationSettings
     return () => {
       active = false;
     };
-  }, [refreshKey, token]);
+  }, [refreshKey, t, token]);
 
   return (
     <section className="administration-card">
       <div className="administration-card__header">
         <div>
-          <span className="eyebrow">Advanced foundation</span>
-          <h2>Branch overrides, tax and notification templates</h2>
-          <p>These records prepare later operational modules without enabling unfinished transactions.</p>
+          <span className="eyebrow">{t('Advanced foundation')}</span>
+          <h2>{t('Branch overrides, tax and notification templates')}</h2>
+          <p>{t('These records prepare later operational modules without enabling unfinished transactions.')}</p>
         </div>
         <Button
           disabled={isLoading}
@@ -62,19 +64,19 @@ export function FoundationSettingsPanel({ token, languages }: FoundationSettings
           type="button"
           variant="secondary"
         >
-          Refresh foundation
+          {t('Refresh foundation')}
         </Button>
       </div>
 
       {error && <InlineAlert title={error.title} message={error.message} />}
 
-      <nav className="foundation-settings-tabs" aria-label="Advanced settings sections">
-        <button className={tab === 'branch' ? 'is-active' : ''} onClick={() => setTab('branch')} type="button">Branch overrides</button>
-        <button className={tab === 'tax' ? 'is-active' : ''} onClick={() => setTab('tax')} type="button">Tax structure</button>
-        <button className={tab === 'notifications' ? 'is-active' : ''} onClick={() => setTab('notifications')} type="button">Notification templates</button>
+      <nav className="foundation-settings-tabs" aria-label={t('Advanced foundation')}>
+        <button className={tab === 'branch' ? 'is-active' : ''} onClick={() => setTab('branch')} type="button">{t('Branch overrides')}</button>
+        <button className={tab === 'tax' ? 'is-active' : ''} onClick={() => setTab('tax')} type="button">{t('Tax structure')}</button>
+        <button className={tab === 'notifications' ? 'is-active' : ''} onClick={() => setTab('notifications')} type="button">{t('Notification templates')}</button>
       </nav>
 
-      {isLoading && !overview && <p className="administration-empty">Loading foundation settings…</p>}
+      {isLoading && !overview && <p className="administration-empty">{t('Loading foundation settings…')}</p>}
       {overview && tab === 'branch' && (
         <BranchOverrideSettingsPanel
           settings={overview.branchSettings}
