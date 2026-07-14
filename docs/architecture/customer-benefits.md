@@ -63,7 +63,7 @@ Rules:
 - code is unique per salon while the record is not deleted
 - price cannot be negative
 - validity is 1 to 3650 days
-- discount is 0 to 100 percent
+- discount is 0 to 100 percent with at most four decimal places
 - display order is 0 to 9999
 - currency precision follows salon settings
 
@@ -97,9 +97,8 @@ Membership Plan Master writes require:
 - `membership.manage`
 - salon-scoped view and manage assignments
 - readable access to every non-deleted salon branch
-- no branch-restricted current session
 
-This prevents a branch-scoped user from changing a salon-wide plan while still allowing authorized branch users to review the plans visible to their branches.
+The JWT default branch identifies the current login context but does not reduce a valid salon-scoped membership role to one branch. This prevents a branch-scoped role from changing a salon-wide plan while allowing an authorized salon owner to manage the master and branch-scoped users to review plans visible to their branches.
 
 ## API surface
 
