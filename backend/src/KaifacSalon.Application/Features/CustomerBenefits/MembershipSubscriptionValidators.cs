@@ -6,6 +6,7 @@ public static class MembershipSubscriptionValidators
     public const int MinimumCustomerSearchLength = 2;
     public const int MaximumCustomerSearchResults = 50;
     public const int MaximumPageSize = 100;
+    public const int MaximumPage = 1_000_000;
 
     public static void ValidateAndThrow(CreateMembershipSubscriptionCommand command)
     {
@@ -65,9 +66,9 @@ public static class MembershipSubscriptionValidators
         string? search)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (page < 1)
+        if (page is < 1 or > MaximumPage)
         {
-            errors["page"] = ["Page must be at least 1."];
+            errors["page"] = [$"Page must be between 1 and {MaximumPage:N0}."];
         }
 
         if (pageSize is < 1 or > MaximumPageSize)
