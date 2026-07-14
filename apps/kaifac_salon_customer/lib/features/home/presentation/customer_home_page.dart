@@ -29,10 +29,11 @@ class CustomerHomePage extends GetView<CustomerSessionController> {
             return const Center(child: CircularProgressIndicator());
           }
 
+          final initializationError = controller.initializationError.value;
           return ListView(
             padding: const EdgeInsets.all(20),
             children: <Widget>[
-              if (controller.initializationError.value case final message?) ...<Widget>[
+              if (initializationError != null) ...<Widget>[
                 Card(
                   color: Theme.of(context).colorScheme.errorContainer,
                   child: Padding(
@@ -47,7 +48,7 @@ class CustomerHomePage extends GetView<CustomerSessionController> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            message,
+                            initializationError,
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.onErrorContainer,
                             ),
