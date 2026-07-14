@@ -1,16 +1,30 @@
 import { useEffect, useState } from 'react';
-import { ApiError, apiRequest } from '../core/apiClient';
+import { ApiError, apiRequest, unauthorizedSessionEvent } from '../core/apiClient';
 import { usePosLocale } from '../core/locale';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, PosSession } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
 import { PosShell } from '../features/shell/PosShell';
 
+const maxTimerDelayMilliseconds = 2_147_000_000;
+
 export function App() {
   const { locale, setLocale, t } = usePosLocale();
-  const [session, setSession] = useState<PosSession | null>(() => loadSession());
-  const [isRestoring, setIsRestoring] = useState(() => loadSession() !== null);
+  const [initialSession] = useState<PosSession | null>(() => loadSession());
+  const [session, setSession] = useState<PosSession | null>(initialSession);
+  const [isRestoring, setIsRestoring] = useState(initialSession !== null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function handleUnauthorizedSession() {
+      clearSession();
+      setSession(null);
+      setRestoreError(t('sessionExpired'));
+    }
+
+    window.addEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
+    return () => window.removeEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
+  }, [t]);
 
   useEffect(() => {
     if (!session) {
@@ -55,6 +69,39 @@ export function App() {
 
     return () => controller.abort();
   }, [session?.accessToken, t]);
+
+  useEffect(() => {
+    if (!session) return;
+
+    const expiresAt = Date.parse(session.expiresAtUtc);
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      clearSession();
+      setSession(null);
+      setRestoreError(t('sessionExpired'));
+      return;
+    }
+
+    let timerId: number | undefined;
+    const scheduleExpiryCheck = () => {
+      const remainingMilliseconds = expiresAt - Date.now();
+      if (remainingMilliseconds <= 0) {
+        clearSession();
+        setSession(null);
+        setRestoreError(t('sessionExpired'));
+        return;
+      }
+
+      timerId = window.setTimeout(
+        scheduleExpiryCheck,
+        Math.min(remainingMilliseconds, maxTimerDelayMilliseconds),
+      );
+    };
+
+    scheduleExpiryCheck();
+    return () => {
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, [session, t]);
 
   function logout() {
     clearSession();
