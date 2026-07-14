@@ -28,6 +28,28 @@ function Install-NodeDependencies {
     }
 }
 
+function Restore-FlutterSource([string]$BackupPath) {
+    if (-not (Test-Path $BackupPath)) {
+        return
+    }
+
+    if (Test-Path (Join-Path $BackupPath 'lib')) {
+        if (Test-Path 'lib') {
+            Remove-Item 'lib' -Recurse -Force
+        }
+        Copy-Item (Join-Path $BackupPath 'lib') 'lib' -Recurse
+    }
+    if (Test-Path (Join-Path $BackupPath 'pubspec.yaml')) {
+        Copy-Item (Join-Path $BackupPath 'pubspec.yaml') 'pubspec.yaml' -Force
+    }
+    if (Test-Path (Join-Path $BackupPath 'analysis_options.yaml')) {
+        Copy-Item (Join-Path $BackupPath 'analysis_options.yaml') 'analysis_options.yaml' -Force
+    }
+    if (Test-Path (Join-Path $BackupPath 'README.md')) {
+        Copy-Item (Join-Path $BackupPath 'README.md') 'README.md' -Force
+    }
+}
+
 function Initialize-FlutterApp(
     [string]$RelativePath,
     [string]$ProjectName,
@@ -62,18 +84,15 @@ function Initialize-FlutterApp(
                     $ProjectName,
                     '.'
                 ) "Flutter platform generation for $ProjectName"
-
-                Remove-Item 'lib' -Recurse -Force
-                Copy-Item (Join-Path $backupPath 'lib') 'lib' -Recurse
-                Copy-Item (Join-Path $backupPath 'pubspec.yaml') 'pubspec.yaml' -Force
-                Copy-Item (Join-Path $backupPath 'analysis_options.yaml') 'analysis_options.yaml' -Force
-                if (Test-Path (Join-Path $backupPath 'README.md')) {
-                    Copy-Item (Join-Path $backupPath 'README.md') 'README.md' -Force
-                }
             }
             finally {
-                if (Test-Path $backupPath) {
-                    Remove-Item $backupPath -Recurse -Force
+                try {
+                    Restore-FlutterSource $backupPath
+                }
+                finally {
+                    if (Test-Path $backupPath) {
+                        Remove-Item $backupPath -Recurse -Force
+                    }
                 }
             }
         }
