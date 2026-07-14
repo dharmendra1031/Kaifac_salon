@@ -51,7 +51,8 @@ public static class DependencyInjection
         services.AddScoped<AdministrationManagementService>();
         services.AddScoped<AdministrationOverviewReader>();
         services.AddScoped<IAdministrationManagementService, BranchLifecycleAdministrationService>();
-        services.AddScoped<IFoundationSettingsManagementService, FoundationSettingsManagementService>();
+        services.AddScoped<FoundationSettingsManagementService>();
+        services.AddScoped<IFoundationSettingsManagementService, SafeFoundationSettingsManagementService>();
         services.AddScoped<IServiceManagementService, ServiceManagementService>();
         services.AddScoped<ScopedServicePackageManagementService>();
         services.AddScoped<IServicePackageManagementService, TransactionalServicePackageManagementService>();
