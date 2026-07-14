@@ -12,6 +12,7 @@ class CustomerSessionController extends GetxController {
 
   final RxBool isInitializing = true.obs;
   final RxBool hasAuthenticatedSession = false.obs;
+  final RxnString initializationError = RxnString();
 
   @override
   void onInit() {
@@ -20,27 +21,40 @@ class CustomerSessionController extends GetxController {
   }
 
   Future<void> initialize() async {
-    final token = await _repository.restoreAccessToken();
-    hasAuthenticatedSession.value = token != null && token.isNotEmpty;
+    initializationError.value = null;
+    try {
+      final token = await _repository.restoreAccessToken();
+      hasAuthenticatedSession.value = token != null && token.isNotEmpty;
 
-    final savedLocale = await _storage.readLocale();
-    if (savedLocale == 'ar') {
-      Get.updateLocale(const Locale('ar'));
-    } else if (savedLocale == 'en') {
-      Get.updateLocale(const Locale('en'));
+      final savedLocale = await _storage.readLocale();
+      if (savedLocale == 'ar') {
+        Get.updateLocale(const Locale('ar'));
+      } else if (savedLocale == 'en') {
+        Get.updateLocale(const Locale('en'));
+      }
+    } catch (_) {
+      hasAuthenticatedSession.value = false;
+      initializationError.value = 'session_restore_failed'.tr;
+    } finally {
+      isInitializing.value = false;
     }
-
-    isInitializing.value = false;
   }
 
   Future<void> changeLanguage(String languageCode) async {
     final normalized = languageCode == 'ar' ? 'ar' : 'en';
-    await _storage.writeLocale(normalized);
     Get.updateLocale(Locale(normalized));
+    try {
+      await _storage.writeLocale(normalized);
+    } catch (_) {
+      // Language switching remains available even when secure storage is blocked.
+    }
   }
 
   Future<void> clearSession() async {
-    await _repository.clearSession();
-    hasAuthenticatedSession.value = false;
+    try {
+      await _repository.clearSession();
+    } finally {
+      hasAuthenticatedSession.value = false;
+    }
   }
 }
