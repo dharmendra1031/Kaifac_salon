@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.RegularExpressions;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Features.Administration;
@@ -106,7 +107,9 @@ public sealed partial class FoundationSettingsIntegrityService(
         CancellationToken cancellationToken = default)
     {
         EnsureEffectiveDate(command.EffectiveFrom);
-        return _innerService.CreateTaxRateAsync(command, cancellationToken);
+        return ExecuteSerializableAsync(
+            () => _innerService.CreateTaxRateAsync(command, cancellationToken),
+            cancellationToken);
     }
 
     public Task<TaxRateResult> UpdateTaxRateAsync(
@@ -114,7 +117,9 @@ public sealed partial class FoundationSettingsIntegrityService(
         CancellationToken cancellationToken = default)
     {
         EnsureEffectiveDate(command.EffectiveFrom);
-        return _innerService.UpdateTaxRateAsync(command, cancellationToken);
+        return ExecuteSerializableAsync(
+            () => _innerService.UpdateTaxRateAsync(command, cancellationToken),
+            cancellationToken);
     }
 
     public Task<NotificationTemplateResult> CreateNotificationTemplateAsync(
@@ -131,6 +136,38 @@ public sealed partial class FoundationSettingsIntegrityService(
         ChangeNotificationTemplateStatusCommand command,
         CancellationToken cancellationToken = default) =>
         _innerService.ChangeNotificationTemplateStatusAsync(command, cancellationToken);
+
+    private async Task<T> ExecuteSerializableAsync<T>(
+        Func<Task<T>> operation,
+        CancellationToken cancellationToken)
+    {
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+            try
+            {
+                var result = await operation();
+                await transaction.CommitAsync(cancellationToken);
+                return result;
+            }
+            catch
+            {
+                try
+                {
+                    await transaction.RollbackAsync(CancellationToken.None);
+                }
+                catch
+                {
+                }
+
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
+        });
+    }
 
     private async Task RequireTaxPermissionAsync(
         FoundationScope scope,
