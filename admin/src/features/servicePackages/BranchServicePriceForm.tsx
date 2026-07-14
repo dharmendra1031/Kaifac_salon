@@ -37,7 +37,8 @@ export function BranchServicePriceForm({
 
   const selectableBranches = useMemo(
     () => options.branches.filter(
-      (branch) => branch.isActive || branch.id === draft.branchId,
+      (branch) =>
+        (branch.isActive && branch.canManage) || branch.id === draft.branchId,
     ),
     [draft.branchId, options.branches],
   );
@@ -55,8 +56,9 @@ export function BranchServicePriceForm({
   const selectedService = options.services.find(
     (service) => service.id === draft.serviceId,
   );
-  const hasInactiveSelection =
-    (selectedBranch != null && !selectedBranch.isActive) ||
+  const hasBlockedSelection =
+    (selectedBranch != null &&
+      (!selectedBranch.isActive || !selectedBranch.canManage)) ||
     (selectedService != null &&
       (!selectedService.isActive || !selectedService.isCategoryActive));
 
@@ -85,7 +87,7 @@ export function BranchServicePriceForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitLock.current || hasInactiveSelection) return;
+    if (submitLock.current || hasBlockedSelection) return;
 
     submitLock.current = true;
     setIsSubmitting(true);
@@ -124,7 +126,7 @@ export function BranchServicePriceForm({
             <h2 id="branch-price-editor-title">
               {value ? 'Edit service price' : 'Add service price'}
             </h2>
-            <p>Override the salon service price for one branch and a controlled date range.</p>
+            <p>Override the salon service price for one authorized branch and a controlled date range.</p>
           </div>
           <button
             aria-label="Close branch price editor"
@@ -138,10 +140,10 @@ export function BranchServicePriceForm({
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
-        {hasInactiveSelection && (
+        {hasBlockedSelection && (
           <InlineAlert
-            message="This rule references an inactive branch, service or category. Select active records before saving, or close the editor and keep the historical rule unchanged."
-            title="Inactive price reference"
+            message="This rule references an inactive, read-only or unavailable branch/service. Select active authorized records before saving, or close the editor to preserve the historical rule."
+            title="Price rule cannot be saved"
             tone="info"
           />
         )}
@@ -164,7 +166,12 @@ export function BranchServicePriceForm({
                   <option value="">Select branch</option>
                   {selectableBranches.map((branch) => (
                     <option key={branch.id} value={branch.id}>
-                      {branch.name} ({branch.code}){branch.isActive ? '' : ' — Inactive'}
+                      {branch.name} ({branch.code})
+                      {!branch.isActive
+                        ? ' — Inactive'
+                        : branch.canManage
+                          ? ''
+                          : ' — Read only'}
                     </option>
                   ))}
                 </select>
@@ -266,7 +273,7 @@ export function BranchServicePriceForm({
             <Button disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">
               Cancel
             </Button>
-            <Button disabled={hasInactiveSelection} isLoading={isSubmitting} type="submit">
+            <Button disabled={hasBlockedSelection} isLoading={isSubmitting} type="submit">
               {value ? 'Save price' : 'Create price'}
             </Button>
           </footer>
