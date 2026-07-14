@@ -89,6 +89,7 @@ public sealed record CustomerOptionsResponse(
     string PhoneCountryCode,
     int? PhoneMinLength,
     int? PhoneMaxLength,
+    string TimeZoneId,
     DateOnly TodayLocalDate,
     IReadOnlyCollection<CustomerLanguageOptionResponse> Languages)
 {
@@ -98,6 +99,7 @@ public sealed record CustomerOptionsResponse(
             result.PhoneCountryCode,
             result.PhoneMinLength,
             result.PhoneMaxLength,
+            result.TimeZoneId,
             result.TodayLocalDate,
             result.Languages.Select(CustomerLanguageOptionResponse.FromResult).ToArray());
 }
