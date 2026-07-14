@@ -255,17 +255,27 @@ public sealed class FoundationSettingsValidationException(
 }
 
 public sealed class FoundationSettingsNotFoundException(string message)
-    : KeyNotFoundException(message);
+    : KeyNotFoundException(message)
+{
+}
 
 public sealed class FoundationSettingsConflictException(string message)
-    : InvalidOperationException(message);
+    : InvalidOperationException(message)
+{
+}
 
 public sealed class FoundationSettingsConcurrencyException()
     : InvalidOperationException(
-        "This settings record was changed by another user. Refresh and try again.");
+        "This settings record was changed by another user. Refresh and try again.")
+{
+}
 
 public sealed class FoundationSettingsAuthenticationException()
-    : UnauthorizedAccessException("A valid authenticated salon session is required.");
+    : UnauthorizedAccessException("A valid authenticated salon session is required.")
+{
+}
 
 public sealed class FoundationSettingsAuthorizationException(string message)
-    : UnauthorizedAccessException(message);
+    : UnauthorizedAccessException(message)
+{
+}
