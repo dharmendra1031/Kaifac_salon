@@ -12,13 +12,15 @@ if (-not (Test-Path $migrationScript)) {
 }
 
 if (-not (Test-Path $modelSnapshot)) {
-    throw "Membership Subscriptions requires the committed Customer and Service Package migration baseline. Pull the latest development branch before creating this migration."
+    throw "Membership Subscriptions requires a committed EF migration baseline. Pull the latest development branch before creating this migration."
 }
 
 $snapshotContent = Get-Content $modelSnapshot -Raw
 $requiredEntities = @(
     'KaifacSalon\.Domain\.Entities\.Customer',
-    'KaifacSalon\.Domain\.Entities\.ServicePackage'
+    'KaifacSalon\.Domain\.Entities\.ServicePackage',
+    'KaifacSalon\.Domain\.Entities\.MembershipPlan',
+    'KaifacSalon\.Domain\.Entities\.BranchMembershipPlan'
 )
 
 $missingEntities = $requiredEntities | Where-Object {
@@ -26,19 +28,10 @@ $missingEntities = $requiredEntities | Where-Object {
 }
 
 if ($missingEntities.Count -gt 0) {
-    throw "The EF model snapshot is missing the Customer/Service Package baseline. Checkout development, pull the latest migrations, then recreate feature/membership-subscriptions from development or merge development into it."
+    throw "The committed EF model snapshot is missing the Membership Plan baseline. Do not generate a combined migration against a database that already contains membership_plans. Restore and commit the Membership Plan migration/model snapshot first, then generate MembershipSubscriptions."
 }
 
-$hasMembershipPlanMigration =
-    $snapshotContent -match 'KaifacSalon\.Domain\.Entities\.MembershipPlan'
-$migrationName = if ($hasMembershipPlanMigration) {
-    "MembershipSubscriptions"
-} else {
-    Write-Warning "Membership Plan entities are not present in the committed model snapshot. The generated migration will include both Membership Plan and Membership Subscription tables."
-    "MembershipPlansAndSubscriptions"
-}
-
-& $migrationScript -MigrationName $migrationName -ApplyDatabase:$ApplyDatabase
+& $migrationScript -MigrationName "MembershipSubscriptions" -ApplyDatabase:$ApplyDatabase
 if ($LASTEXITCODE -ne 0) {
     throw "Membership Subscription migration failed with exit code $LASTEXITCODE."
 }
