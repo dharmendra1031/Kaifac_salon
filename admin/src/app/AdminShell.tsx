@@ -20,6 +20,12 @@ const navigationItems: NavigationItem[] = [
     requiredPermission: 'services.view',
   },
   {
+    label: 'Packages',
+    icon: 'branch',
+    path: '/service-packages',
+    requiredPermission: 'services.view',
+  },
+  {
     label: 'Customers',
     icon: 'customers',
     path: '/customers',
