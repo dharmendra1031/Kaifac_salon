@@ -98,8 +98,8 @@ public static class CustomerManagementValidators
         ValidateRequiredText(fullName, nameof(fullName), "Full name", 160, errors);
         ValidateRequiredText(mobile, nameof(mobile), "Mobile number", 40, errors);
         ValidateOptionalText(whatsApp, nameof(whatsApp), "WhatsApp number", 40, errors);
-        ValidatePhoneText(mobile, nameof(mobile), required: true, errors);
-        ValidatePhoneText(whatsApp, nameof(whatsApp), required: false, errors);
+        ValidatePhoneText(mobile, nameof(mobile), true, errors);
+        ValidatePhoneText(whatsApp, nameof(whatsApp), false, errors);
         ValidateEmail(email, errors);
         ValidateGender(gender, errors);
         ValidateOptionalText(preferredLanguageCode, nameof(preferredLanguageCode), "Preferred language", 10, errors);
@@ -175,7 +175,7 @@ public static class CustomerManagementValidators
             return;
         }
 
-        if (!CustomerGenderCodes.All.Contains(gender.Trim()))
+        if (!CustomerGenderCodes.All.Contains(gender.Trim().ToUpperInvariant()))
         {
             errors[nameof(gender)] =
             [
