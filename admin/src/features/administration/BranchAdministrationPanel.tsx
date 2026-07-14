@@ -1,4 +1,6 @@
 import { type FormEvent, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Button, Field, InlineAlert, TextInput } from '../../shared/ui';
@@ -33,6 +35,8 @@ const emptyDraft: BranchDraft = {
 };
 
 export function BranchAdministrationPanel({ token, branches, onChanged }: BranchAdministrationPanelProps) {
+  const navigate = useNavigate();
+  const { session, signOut } = useAuth();
   const { t } = useLocale();
   const [draft, setDraft] = useState<BranchDraft>(emptyDraft);
   const [error, setError] = useState<ApiError | null>(null);
@@ -105,12 +109,24 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
 
   async function toggleStatus(branch: AdministrationBranch) {
     if (submitLock.current) return;
+
+    const action = t(branch.isActive ? 'Deactivate' : 'Activate');
+    if (!window.confirm(t('{action} {name}?', { action, name: branch.name }))) return;
+
     submitLock.current = true;
     setIsSubmitting(true);
     setError(null);
     setNotice(null);
     try {
       await changeAdministrationBranchStatus(token, branch);
+      const deactivatedCurrentBranch =
+        branch.isActive && branch.id === session?.user.defaultBranchId;
+      if (deactivatedCurrentBranch) {
+        signOut();
+        navigate('/login', { replace: true });
+        return;
+      }
+
       setNotice(t(branch.isActive ? 'Branch deactivated.' : 'Branch activated.'));
       onChanged();
     } catch (requestError) {
