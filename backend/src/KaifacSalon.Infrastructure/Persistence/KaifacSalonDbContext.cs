@@ -24,6 +24,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<MembershipPlan> MembershipPlans => Set<MembershipPlan>();
     public DbSet<BranchMembershipPlan> BranchMembershipPlans => Set<BranchMembershipPlan>();
+    public DbSet<MembershipSubscription> MembershipSubscriptions => Set<MembershipSubscription>();
 
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();

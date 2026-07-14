@@ -1,0 +1,61 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace_with_owner_access_token
+@customerId = replace_with_customer_id
+@membershipPlanId = replace_with_membership_plan_id
+@branchId = replace_with_branch_id
+@subscriptionId = replace_with_subscription_id
+
+### Subscription options
+GET {{baseUrl}}/api/membership-subscriptions/options
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Search active customers
+GET {{baseUrl}}/api/membership-subscriptions/customers?search=ali&limit=20
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### List subscriptions
+GET {{baseUrl}}/api/membership-subscriptions?page=1&pageSize=25&status=ACTIVE&search=
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create subscription
+POST {{baseUrl}}/api/membership-subscriptions
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "membershipPlanId": "{{membershipPlanId}}",
+  "purchaseBranchId": "{{branchId}}",
+  "startDate": "2026-07-14",
+  "paidAmount": 30.000
+}
+
+### Get subscription detail
+GET {{baseUrl}}/api/membership-subscriptions/{{subscriptionId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Renew subscription
+POST {{baseUrl}}/api/membership-subscriptions/{{subscriptionId}}/renew
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "purchaseBranchId": "{{branchId}}",
+  "startDate": "2027-07-14",
+  "paidAmount": 30.000,
+  "versionNumber": 1
+}
+
+### Cancel subscription
+PATCH {{baseUrl}}/api/membership-subscriptions/{{subscriptionId}}/cancel
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Customer requested cancellation.",
+  "versionNumber": 1
+}

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using KaifacSalon.Application.Common.Security;
 using KaifacSalon.Application.Features.Authentication;
+using KaifacSalon.Application.Features.Customers;
 using KaifacSalon.Domain.Entities;
 using KaifacSalon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -138,7 +139,12 @@ public sealed class AuthenticationService(
         string login,
         CancellationToken cancellationToken)
     {
-        var digits = new string(login.Where(char.IsDigit).ToArray());
+        if (!CustomerPhoneText.IsPhoneLikeSearch(login))
+        {
+            return string.Empty;
+        }
+
+        var digits = CustomerPhoneText.ExtractAsciiDigits(login);
         if (digits.Length == 0)
         {
             return string.Empty;
@@ -158,29 +164,18 @@ public sealed class AuthenticationService(
                 "Owner login requires exactly one configured salon.");
         }
 
-        var countryPrefix = new string(
-            rules[0].PhoneCountryCode.Where(char.IsDigit).ToArray());
         var maximumLocalLength = rules[0].PhoneMaxLength ?? 30;
-
-        if (countryPrefix.Length == 0)
+        if (CustomerPhoneText.ExtractAsciiDigits(rules[0].PhoneCountryCode).Length == 0 ||
+            maximumLocalLength is < 1 or > 30)
         {
-            return digits;
+            throw new AuthenticationConfigurationException(
+                "The configured salon phone country prefix or phone length is invalid.");
         }
 
-        var internationalPrefix = $"00{countryPrefix}";
-        if (digits.Length > maximumLocalLength &&
-            digits.StartsWith(internationalPrefix, StringComparison.Ordinal))
-        {
-            return digits[internationalPrefix.Length..];
-        }
-
-        if (digits.Length > maximumLocalLength &&
-            digits.StartsWith(countryPrefix, StringComparison.Ordinal))
-        {
-            return digits[countryPrefix.Length..];
-        }
-
-        return digits;
+        return CustomerPhoneText.NormalizeSearchDigits(
+            login,
+            rules[0].PhoneCountryCode,
+            maximumLocalLength);
     }
 
     private async Task<AuthenticatedUserResult> BuildSessionAsync(
@@ -193,6 +188,7 @@ public sealed class AuthenticationService(
             .Where(item =>
                 item.UserId == user.Id &&
                 item.IsActive &&
+                item.Branch.SalonId == user.SalonId &&
                 item.Branch.IsActive &&
                 item.Branch.DeletedAtUtc == null);
 
@@ -216,7 +212,7 @@ public sealed class AuthenticationService(
         if (branch is null)
         {
             throw new AuthenticationAccountUnavailableException(
-                "The user does not have access to an active branch.");
+                "The user does not have access to an active branch in this salon.");
         }
 
         var roleRows = await _dbContext.UserRoleAssignments
@@ -225,6 +221,7 @@ public sealed class AuthenticationService(
                 item.UserId == user.Id &&
                 item.SalonId == user.SalonId &&
                 item.IsActive &&
+                item.Role.SalonId == user.SalonId &&
                 item.Role.IsActive &&
                 item.Role.DeletedAtUtc == null &&
                 ((item.ScopeType == "SALON" && item.ScopeId == user.SalonId) ||
@@ -248,6 +245,7 @@ public sealed class AuthenticationService(
             .AsNoTracking()
             .Where(item =>
                 roleIds.Contains(item.RoleId) &&
+                item.Role.SalonId == user.SalonId &&
                 item.Permission.IsActive &&
                 item.Permission.DeletedAtUtc == null)
             .Select(item => item.Permission.Code)

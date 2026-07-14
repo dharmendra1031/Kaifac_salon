@@ -5,6 +5,7 @@ public static class MembershipPlanValidators
     public const int MaximumSearchLength = 100;
     public const int MaximumBranches = 100;
     public const int MaximumDiscountDecimalPlaces = 4;
+    public const decimal MaximumSupportedAmount = 999999999999999m;
 
     public static void ValidateAndThrow(CreateMembershipPlanCommand command) =>
         ThrowIfInvalid(ValidatePlan(
@@ -85,10 +86,7 @@ public static class MembershipPlanValidators
             1000,
             errors);
 
-        if (price < 0)
-        {
-            errors["price"] = ["Membership price cannot be negative."];
-        }
+        ValidateAmount(price, "price", "Membership price", errors);
 
         if (validityDays is < 1 or > 3650)
         {
@@ -154,11 +152,31 @@ public static class MembershipPlanValidators
             errors["branches"] = ["At least one membership plan branch must be active."];
         }
 
-        if (branches.Any(item => item.OverridePrice < 0))
+        if (branches.Any(item =>
+                item.OverridePrice is decimal amount &&
+                !IsSupportedAmount(amount)))
         {
-            errors["branches"] = ["Branch membership price cannot be negative."];
+            errors["branches"] =
+                ["Every branch membership price must be a supported non-negative amount with at most 4 decimal places."];
         }
     }
+
+    private static void ValidateAmount(
+        decimal amount,
+        string fieldName,
+        string displayName,
+        IDictionary<string, string[]> errors)
+    {
+        if (!IsSupportedAmount(amount))
+        {
+            errors[fieldName] =
+                [$"{displayName} must be between 0 and {MaximumSupportedAmount} with at most 4 decimal places."];
+        }
+    }
+
+    private static bool IsSupportedAmount(decimal amount) =>
+        amount is >= 0 and <= MaximumSupportedAmount &&
+        decimal.Round(amount, 4) == amount;
 
     private static void ValidateCode(
         string value,

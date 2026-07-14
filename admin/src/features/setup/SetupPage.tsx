@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ApiError, apiRequest, getFieldError } from '../../core/apiClient';
 import type {
@@ -36,6 +36,7 @@ export function SetupPage() {
   const [error, setError] = useState<ApiError | null>(null);
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
   const [result, setResult] = useState<InitializeSalonResponse | null>(null);
+  const submitLock = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -59,6 +60,10 @@ export function SetupPage() {
       isMounted = false;
     };
   }, [navigate]);
+
+  useEffect(() => {
+    if (!isSubmitting) submitLock.current = false;
+  }, [currentStep, isSubmitting]);
 
   function updateField<K extends keyof SetupFormState>(
     field: K,
@@ -97,29 +102,35 @@ export function SetupPage() {
   }
 
   function goBack() {
+    if (submitLock.current || isSubmitting || currentStep === 0) return;
+    submitLock.current = true;
     setCurrentStep((current) => Math.max(current - 1, 0) as SetupStep);
     setError(null);
     setValidationErrors({});
   }
 
-  function continueToNextStep() {
+  function continueToNextStep(): boolean {
     const errors = validateSetupStep(currentStep, form);
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
       focusFirstInvalidField(errors);
-      return;
+      return false;
     }
 
     setValidationErrors({});
     setError(null);
     setCurrentStep((current) => Math.min(current + 1, 2) as SetupStep);
+    return true;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitLock.current) return;
+    submitLock.current = true;
 
     if (currentStep < 2) {
-      continueToNextStep();
+      const advanced = continueToNextStep();
+      if (!advanced) submitLock.current = false;
       return;
     }
 
@@ -129,6 +140,7 @@ export function SetupPage() {
       setValidationErrors(errors);
       setError(null);
       focusFirstInvalidField(errors);
+      submitLock.current = false;
       return;
     }
 
@@ -153,6 +165,7 @@ export function SetupPage() {
       const errorStep = resolveServerErrorStep(apiError.fieldErrors);
       if (errorStep !== null) setCurrentStep(errorStep);
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   }

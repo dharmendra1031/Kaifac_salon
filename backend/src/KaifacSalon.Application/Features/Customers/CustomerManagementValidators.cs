@@ -98,6 +98,8 @@ public static class CustomerManagementValidators
         ValidateRequiredText(fullName, nameof(fullName), "Full name", 160, errors);
         ValidateRequiredText(mobile, nameof(mobile), "Mobile number", 40, errors);
         ValidateOptionalText(whatsApp, nameof(whatsApp), "WhatsApp number", 40, errors);
+        ValidatePhoneText(mobile, nameof(mobile), true, errors);
+        ValidatePhoneText(whatsApp, nameof(whatsApp), false, errors);
         ValidateEmail(email, errors);
         ValidateGender(gender, errors);
         ValidateOptionalText(preferredLanguageCode, nameof(preferredLanguageCode), "Preferred language", 10, errors);
@@ -114,6 +116,31 @@ public static class CustomerManagementValidators
         }
 
         return errors;
+    }
+
+    private static void ValidatePhoneText(
+        string? value,
+        string fieldName,
+        bool required,
+        IDictionary<string, string[]> errors)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            if (required && !errors.ContainsKey(fieldName))
+            {
+                errors[fieldName] = ["Mobile number is required."];
+            }
+
+            return;
+        }
+
+        if (!CustomerPhoneText.IsPhoneLikeSearch(value))
+        {
+            errors[fieldName] =
+            [
+                "Phone numbers can contain decimal digits, spaces, one leading +, -, parentheses, periods or slashes only."
+            ];
+        }
     }
 
     private static void ValidateEmail(
@@ -148,7 +175,7 @@ public static class CustomerManagementValidators
             return;
         }
 
-        if (!CustomerGenderCodes.All.Contains(gender.Trim()))
+        if (!CustomerGenderCodes.All.Contains(gender.Trim().ToUpperInvariant()))
         {
             errors[nameof(gender)] =
             [

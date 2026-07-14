@@ -177,5 +177,6 @@ app.MapServiceManagementEndpoints();
 app.MapServicePackageEndpoints();
 app.MapCustomerManagementEndpoints();
 app.MapMembershipPlanEndpoints();
+app.MapMembershipSubscriptionEndpoints();
 
 app.Run();

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
 import { createSalonService, updateSalonService } from './servicesApi';
@@ -39,21 +39,28 @@ export function ServiceForm({
   });
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useRef(false);
   const isEditing = Boolean(service);
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !isSubmitting) {
+      if (event.key === 'Escape' && !submitLock.current) {
         onClose();
       }
     }
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitting, onClose]);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
 
   function requestClose() {
-    if (!isSubmitting) {
+    if (!submitLock.current) {
       onClose();
     }
   }
@@ -64,7 +71,7 @@ export function ServiceForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmitting) return;
+    if (submitLock.current) return;
 
     setError(null);
 
@@ -95,6 +102,7 @@ export function ServiceForm({
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
     try {
       const payload = {
@@ -122,6 +130,7 @@ export function ServiceForm({
           : new ApiError(0, 'Unable to save service'),
       );
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   }

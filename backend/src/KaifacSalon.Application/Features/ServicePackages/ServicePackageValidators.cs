@@ -5,6 +5,7 @@ public static class ServicePackageValidators
     public const int MaximumSearchLength = 100;
     public const int MaximumPackageItems = 100;
     public const int MaximumPackageBranches = 100;
+    public const decimal MaximumSupportedAmount = 999999999999999m;
 
     public static void ValidateAndThrow(CreateServicePackageCommand command) =>
         ThrowIfInvalid(ValidatePackage(
@@ -99,11 +100,7 @@ public static class ServicePackageValidators
         ValidateRequiredText(nameArabic, "nameArabic", "Arabic name", 160, errors);
         ValidateOptionalText(descriptionEnglish, "descriptionEnglish", "English description", 1000, errors);
         ValidateOptionalText(descriptionArabic, "descriptionArabic", "Arabic description", 1000, errors);
-
-        if (price < 0)
-        {
-            errors["price"] = ["Package price cannot be negative."];
-        }
+        ValidateAmount(price, "price", "Package price", errors);
 
         if (validityDays is < 1 or > 3650)
         {
@@ -205,9 +202,12 @@ public static class ServicePackageValidators
             errors["branches"] = ["At least one package branch must be active."];
         }
 
-        if (branches.Any(item => item.OverridePrice < 0))
+        if (branches.Any(item =>
+                item.OverridePrice is decimal amount &&
+                !IsSupportedAmount(amount)))
         {
-            errors["branches"] = ["Branch package price cannot be negative."];
+            errors["branches"] =
+                ["Every branch package price must be a supported non-negative amount with at most 4 decimal places."];
         }
 
         if (branches.Any(item =>
@@ -239,10 +239,7 @@ public static class ServicePackageValidators
             errors["serviceId"] = ["Select a service."];
         }
 
-        if (price < 0)
-        {
-            errors["price"] = ["Branch service price cannot be negative."];
-        }
+        ValidateAmount(price, "price", "Branch service price", errors);
 
         if (effectiveFrom == default)
         {
@@ -261,6 +258,23 @@ public static class ServicePackageValidators
 
         return errors;
     }
+
+    private static void ValidateAmount(
+        decimal amount,
+        string fieldName,
+        string displayName,
+        IDictionary<string, string[]> errors)
+    {
+        if (!IsSupportedAmount(amount))
+        {
+            errors[fieldName] =
+                [$"{displayName} must be between 0 and {MaximumSupportedAmount} with at most 4 decimal places."];
+        }
+    }
+
+    private static bool IsSupportedAmount(decimal amount) =>
+        amount is >= 0 and <= MaximumSupportedAmount &&
+        decimal.Round(amount, 4) == amount;
 
     private static void ValidateCode(
         string value,
