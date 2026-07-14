@@ -145,6 +145,7 @@ export interface BranchServicePriceDraft {
 }
 
 export function emptyPackageDraft(options: ServicePackageOptions): ServicePackageDraft {
+  const firstActiveBranchId = options.branches.find((branch) => branch.isActive)?.id;
   return {
     code: '',
     nameEnglish: '',
@@ -160,7 +161,7 @@ export function emptyPackageDraft(options: ServicePackageOptions): ServicePackag
       overridePrice: '',
       availableFrom: '',
       availableTo: '',
-      isActive: branch.isActive,
+      isActive: branch.id === firstActiveBranchId,
     })),
   };
 }
