@@ -21,7 +21,7 @@ public sealed class MembershipPlanAccessService(
             throw new MembershipPlanAuthenticationException();
         }
 
-        return new MembershipPlanScope(userId, salonId, _currentUserContext.BranchId);
+        return new MembershipPlanScope(userId, salonId, BranchId: null);
     }
 
     public async Task<MembershipPlanAccess> GetAccessAsync(
