@@ -32,7 +32,7 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
                             ),
                           ),
                           PopupMenuButton<String>(
-                            tooltip: 'Language',
+                            tooltip: 'language'.tr,
                             onSelected: controller.changeLanguage,
                             itemBuilder: (context) => <PopupMenuEntry<String>>[
                               PopupMenuItem(value: 'en', child: Text('english'.tr)),
