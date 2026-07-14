@@ -55,7 +55,8 @@ public static class DependencyInjection
         services.AddScoped<MembershipSubscriptionManagementService>();
         services.AddScoped<ScopedMembershipSubscriptionManagementService>();
         services.AddScoped<IMembershipSubscriptionManagementService, TransactionalMembershipSubscriptionService>();
-        services.AddScoped<ILoyaltyManagementService, LoyaltyManagementService>();
+        services.AddScoped<LoyaltyManagementService>();
+        services.AddScoped<ILoyaltyManagementService, ScopedLoyaltyManagementService>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         return services;
