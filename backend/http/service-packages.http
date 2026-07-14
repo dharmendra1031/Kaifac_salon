@@ -1,0 +1,158 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace_with_owner_access_token
+@packageId = replace_with_package_id
+@branchId = replace_with_branch_id
+@serviceId = replace_with_service_id
+@branchPriceId = replace_with_branch_price_id
+
+### Package options
+GET {{baseUrl}}/api/service-packages/options
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### List packages
+GET {{baseUrl}}/api/service-packages?includeInactive=true&search=
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### List packages for one accessible branch
+GET {{baseUrl}}/api/service-packages?branchId={{branchId}}&includeInactive=true
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create package
+POST {{baseUrl}}/api/service-packages
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "BRIDAL-01",
+  "nameEnglish": "Bridal Essentials",
+  "nameArabic": "باقة العروس الأساسية",
+  "descriptionEnglish": "Core bridal services with controlled usage.",
+  "descriptionArabic": "خدمات العروس الأساسية مع استخدام محدد.",
+  "price": 45.000,
+  "validityDays": 60,
+  "displayOrder": 10,
+  "items": [
+    {
+      "serviceId": "{{serviceId}}",
+      "allowedQuantity": 2,
+      "validityDaysOverride": 30,
+      "displayOrder": 0
+    }
+  ],
+  "branches": [
+    {
+      "branchId": "{{branchId}}",
+      "overridePrice": 42.500,
+      "availableFrom": null,
+      "availableTo": null,
+      "isActive": true
+    }
+  ]
+}
+
+### Get package detail
+GET {{baseUrl}}/api/service-packages/{{packageId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Update package
+PUT {{baseUrl}}/api/service-packages/{{packageId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "BRIDAL-01",
+  "nameEnglish": "Bridal Essentials",
+  "nameArabic": "باقة العروس الأساسية",
+  "descriptionEnglish": "Updated bridal package.",
+  "descriptionArabic": "باقة عروس محدثة.",
+  "price": 47.000,
+  "validityDays": 60,
+  "displayOrder": 10,
+  "versionNumber": 1,
+  "items": [
+    {
+      "serviceId": "{{serviceId}}",
+      "allowedQuantity": 2,
+      "validityDaysOverride": 30,
+      "displayOrder": 0
+    }
+  ],
+  "branches": [
+    {
+      "branchId": "{{branchId}}",
+      "overridePrice": null,
+      "availableFrom": null,
+      "availableTo": null,
+      "isActive": true
+    }
+  ]
+}
+
+### Deactivate package
+PATCH {{baseUrl}}/api/service-packages/{{packageId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": 1
+}
+
+### List branch service prices
+GET {{baseUrl}}/api/branch-service-prices?branchId={{branchId}}&includeInactive=true
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create branch service price
+POST {{baseUrl}}/api/branch-service-prices
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "serviceId": "{{serviceId}}",
+  "price": 12.500,
+  "effectiveFrom": "2026-07-14",
+  "effectiveTo": null
+}
+
+### Overlapping branch service price (must return 409)
+POST {{baseUrl}}/api/branch-service-prices
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "serviceId": "{{serviceId}}",
+  "price": 13.000,
+  "effectiveFrom": "2026-07-20",
+  "effectiveTo": null
+}
+
+### Update branch service price
+PUT {{baseUrl}}/api/branch-service-prices/{{branchPriceId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "serviceId": "{{serviceId}}",
+  "price": 13.500,
+  "effectiveFrom": "2026-07-14",
+  "effectiveTo": "2026-12-31",
+  "versionNumber": 1
+}
+
+### Deactivate branch service price
+PATCH {{baseUrl}}/api/branch-service-prices/{{branchPriceId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": 1
+}
