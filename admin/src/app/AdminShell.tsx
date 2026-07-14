@@ -23,6 +23,7 @@ const administrationPermissions = [
   'settings.payments.manage',
   'settings.languages.manage',
   'settings.branch.manage',
+  'marketing.manage',
 ];
 
 const navigationItems: NavigationItem[] = [
