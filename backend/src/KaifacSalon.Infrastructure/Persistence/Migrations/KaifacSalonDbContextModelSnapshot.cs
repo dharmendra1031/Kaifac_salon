@@ -1689,6 +1689,116 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.ToTable("salon_payment_methods");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonService", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<string>("DescriptionArabic")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("description_arabic");
+
+                    b.Property<string>("DescriptionEnglish")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("description_english");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("NameArabic")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("name_arabic");
+
+                    b.Property<string>("NameEnglish")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("name_english");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("price");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<Guid>("ServiceCategoryId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("service_category_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("SalonId", "Code")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("ServiceCategoryId", "SalonId");
+
+                    b.HasIndex("SalonId", "ServiceCategoryId", "DisplayOrder", "NameEnglish");
+
+                    b.ToTable("services", t =>
+                        {
+                            t.HasCheckConstraint("ck_services_display_order", "[display_order] BETWEEN 0 AND 9999");
+
+                            t.HasCheckConstraint("ck_services_duration_minutes", "[duration_minutes] BETWEEN 5 AND 720");
+
+                            t.HasCheckConstraint("ck_services_price", "[price] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonSettingValue", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1868,6 +1978,87 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_salon_settings_rounding_decimal_digits", "[invoice_rounding_decimal_digits] BETWEEN 0 AND 4");
 
                             t.HasCheckConstraint("ck_salon_settings_week_start_day", "[week_start_day] BETWEEN 0 AND 6");
+                        });
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.ServiceCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("NameArabic")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("name_arabic");
+
+                    b.Property<string>("NameEnglish")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("name_english");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("SalonId", "Code")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "DisplayOrder", "NameEnglish");
+
+                    b.ToTable("service_categories", t =>
+                        {
+                            t.HasCheckConstraint("ck_service_categories_display_order", "[display_order] BETWEEN 0 AND 9999");
                         });
                 });
 
@@ -2622,6 +2813,26 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Navigation("Salon");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonService", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
+                        .WithMany()
+                        .HasForeignKey("SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.ServiceCategory", "Category")
+                        .WithMany("Services")
+                        .HasForeignKey("ServiceCategoryId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Salon");
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonSettingValue", b =>
                 {
                     b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
@@ -2647,6 +2858,17 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .WithOne("Settings")
                         .HasForeignKey("KaifacSalon.Domain.Entities.SalonSettings", "SalonId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Salon");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.ServiceCategory", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
+                        .WithMany()
+                        .HasForeignKey("SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Salon");
@@ -2793,6 +3015,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Settings")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.ServiceCategory", b =>
+                {
+                    b.Navigation("Services");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.TaxComponent", b =>
