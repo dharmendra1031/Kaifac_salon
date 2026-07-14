@@ -699,6 +699,156 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.ToTable("country_profiles");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.Customer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AddressLine1")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)")
+                        .HasColumnName("address_line1");
+
+                    b.Property<string>("AddressLine2")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)")
+                        .HasColumnName("address_line2");
+
+                    b.Property<string>("AdministrativeArea")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("administrative_area");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date")
+                        .HasColumnName("date_of_birth");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<string>("EmailNormalized")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)")
+                        .HasColumnName("email_normalized");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("Gender")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("gender");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastVisitAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("last_visit_at_utc");
+
+                    b.Property<string>("Locality")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("locality");
+
+                    b.Property<string>("MobileNormalized")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("mobile_normalized");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("postal_code");
+
+                    b.Property<string>("PreferredLanguageCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("preferred_language_code");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.Property<string>("WhatsAppNormalized")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("whats_app_normalized");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("SalonId", "Code")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "DateOfBirth");
+
+                    b.HasIndex("SalonId", "EmailNormalized");
+
+                    b.HasIndex("SalonId", "FullName");
+
+                    b.HasIndex("SalonId", "LastVisitAtUtc");
+
+                    b.HasIndex("SalonId", "MobileNormalized")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.ToTable("customers", t =>
+                        {
+                            t.HasCheckConstraint("ck_customers_gender", "[gender] IS NULL OR [gender] IN ('MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY')");
+
+                            t.HasCheckConstraint("ck_customers_mobile_normalized", "LEN([mobile_normalized]) BETWEEN 1 AND 30 AND [mobile_normalized] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%'");
+
+                            t.HasCheckConstraint("ck_customers_whatsapp_normalized", "[whats_app_normalized] IS NULL OR (LEN([whats_app_normalized]) BETWEEN 1 AND 30 AND [whats_app_normalized] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%')");
+                        });
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.DocumentSequence", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2621,6 +2771,17 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.Customer", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
+                        .WithMany()
+                        .HasForeignKey("SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Salon");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.DocumentSequence", b =>
