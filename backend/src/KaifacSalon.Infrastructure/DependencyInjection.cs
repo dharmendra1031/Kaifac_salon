@@ -43,7 +43,8 @@ public static class DependencyInjection
         services.AddScoped<IInitialSetupService, InitialSetupService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IServiceManagementService, ServiceManagementService>();
-        services.AddScoped<IServicePackageManagementService, ScopedServicePackageManagementService>();
+        services.AddScoped<ScopedServicePackageManagementService>();
+        services.AddScoped<IServicePackageManagementService, TransactionalServicePackageManagementService>();
         services.AddScoped<ICustomerManagementService, CustomerManagementService>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
