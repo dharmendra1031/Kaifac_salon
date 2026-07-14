@@ -29,6 +29,7 @@ public sealed record CustomerOptionsResult(
     string PhoneCountryCode,
     int? PhoneMinLength,
     int? PhoneMaxLength,
+    string TimeZoneId,
     DateOnly TodayLocalDate,
     IReadOnlyCollection<CustomerLanguageOptionResult> Languages);
 
