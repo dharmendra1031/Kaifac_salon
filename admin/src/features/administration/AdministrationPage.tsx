@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { Button, Icon, InlineAlert, PageLoader } from '../../shared/ui';
 import { getAdministrationOverview } from './administrationApi';
@@ -22,6 +23,7 @@ const tabs: Array<{ id: AdministrationTab; label: string; icon: 'user' | 'shield
 
 export function AdministrationPage() {
   const { session } = useAuth();
+  const { t } = useLocale();
   const token = session?.accessToken;
   const [tab, setTab] = useState<AdministrationTab>('users');
   const [overview, setOverview] = useState<AdministrationOverview | null>(null);
@@ -45,7 +47,7 @@ export function AdministrationPage() {
         setError(
           requestError instanceof ApiError
             ? requestError
-            : new ApiError(0, 'Unable to load administration console'),
+            : new ApiError(0, t('Unable to load administration console')),
         );
       })
       .finally(() => {
@@ -55,21 +57,18 @@ export function AdministrationPage() {
     return () => {
       active = false;
     };
-  }, [refreshKey, token]);
+  }, [refreshKey, t, token]);
 
   if (!token) return null;
-  if (isLoading && !overview) return <PageLoader label="Loading secure administration controls" />;
+  if (isLoading && !overview) return <PageLoader label={t('Loading secure administration controls')} />;
 
   return (
     <section className="administration-page">
       <header className="administration-hero">
         <div>
-          <span className="eyebrow">Phase 1 control center</span>
-          <h1>Users, access, branches and settings</h1>
-          <p>
-            Manage salon-level security and configuration. Every write is permission checked,
-            branch aware, audited and protected by optimistic concurrency.
-          </p>
+          <span className="eyebrow">{t('Phase 1 control center')}</span>
+          <h1>{t('Users, access, branches and settings')}</h1>
+          <p>{t('Manage salon-level security and configuration. Every write is permission checked, branch aware, audited and protected by optimistic concurrency.')}</p>
         </div>
         <Button
           disabled={isLoading}
@@ -77,18 +76,13 @@ export function AdministrationPage() {
           onClick={() => setRefreshKey((value) => value + 1)}
           variant="secondary"
         >
-          Refresh
+          {t('Refresh')}
         </Button>
       </header>
 
-      {error && (
-        <InlineAlert
-          title={error.title}
-          message={error.message}
-        />
-      )}
+      {error && <InlineAlert title={error.title} message={error.message} />}
 
-      <nav className="administration-tabs" aria-label="Administration sections">
+      <nav className="administration-tabs" aria-label={t('Administration sections')}>
         {tabs.map((item) => (
           <button
             className={tab === item.id ? 'is-active' : ''}
@@ -97,7 +91,7 @@ export function AdministrationPage() {
             type="button"
           >
             <Icon name={item.icon} size={18} />
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
           </button>
         ))}
       </nav>
