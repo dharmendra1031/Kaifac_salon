@@ -14,19 +14,30 @@
 10. Customer migration generation could accidentally combine Service Management and Customer Management when the service model snapshot had not been committed.
 11. Editing inactive customer profiles was unnecessarily blocked in the detail panel.
 12. Save dialogs could be dismissed during an in-flight write without explicit protection.
+13. Arabic-Indic and Persian decimal digits could be stored differently from ASCII digits, allowing the same phone number to bypass salon-level uniqueness.
+14. Letters and unsupported characters in phone fields could be silently removed before length validation.
+15. Customer write endpoints required only `customers.manage`, so a misconfigured role could write and receive profile data without `customers.view`.
+16. SQL Server had no digits-only check constraint protecting normalized phone columns from future imports or background jobs.
+17. Customer creation returned HTTP 201 without a `Location` header for the newly created resource.
+18. Arabic bidirectional format marks copied with a phone number could cause avoidable validation failures.
 
 ## Protections now in place
 
 - summary-only list contracts and on-demand full detail loading
 - salon-scoped unique normalized mobile numbers
 - country-aware local/international phone normalization
+- Arabic-Indic, Persian and other Unicode decimal digits canonicalized to ASCII `0-9`
+- unsupported phone letters rejected instead of silently discarded
+- harmless bidirectional format marks ignored during phone canonicalization
+- normalized mobile and WhatsApp columns protected by SQL digits-only check constraints
 - salon-timezone DOB validation and server-provided local date boundary
 - bounded pagination and search inputs
 - optimistic concurrency and SQL unique-race mapping to HTTP 409
 - separate settings/list/action recovery paths
 - request sequence guards for stale responses
 - privacy-conscious audit metadata
-- permission-aware read-only UI and secured APIs
+- read APIs require `customers.view`; write APIs require both `customers.view` and `customers.manage`
+- customer creation returns a discoverable resource `Location`
 - active/inactive lifecycle without hard delete
 - migration snapshot guard requiring the Service Management baseline
 - editor close, cancel, backdrop and Escape blocking during saves
@@ -37,7 +48,7 @@ Before merge:
 
 1. Commit the Service Management migration to `development` if it is still missing.
 2. Merge the updated `development` branch into `feature/customer-management`.
-3. Generate and review the `CustomerManagement` migration.
+3. Generate and review the `CustomerManagement` migration, including phone check constraints.
 4. Apply the migration to SQL Server.
 5. Run backend Release build, frontend lint and frontend production build.
-6. Complete browser smoke tests for create, detail, edit, search, birthday filtering, pagination and status changes.
+6. Complete browser smoke tests for create, detail, edit, search, Arabic-digit normalization, birthday filtering, pagination and status changes.
