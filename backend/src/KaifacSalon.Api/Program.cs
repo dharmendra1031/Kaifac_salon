@@ -176,6 +176,7 @@ app.MapSystemEndpoints();
 app.MapInitialSetupEndpoints();
 app.MapAuthenticationEndpoints();
 app.MapAdministrationEndpoints();
+app.MapFoundationSettingsEndpoints();
 app.MapServiceManagementEndpoints();
 app.MapServicePackageEndpoints();
 app.MapCustomerManagementEndpoints();
