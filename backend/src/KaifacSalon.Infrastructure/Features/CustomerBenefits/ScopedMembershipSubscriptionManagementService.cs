@@ -30,7 +30,8 @@ public sealed class ScopedMembershipSubscriptionManagementService(
         CancellationToken cancellationToken = default)
     {
         MembershipSubscriptionValidators.ValidateCustomerSearchAndThrow(search, limit);
-        var normalizedSearch = await NormalizePhoneLikeSearchAsync(search, cancellationToken);
+        var normalizedSearch = await NormalizePhoneLikeSearchAsync(search, cancellationToken)
+            ?? search.Trim();
 
         return await _innerService.SearchCustomersAsync(
             normalizedSearch,
