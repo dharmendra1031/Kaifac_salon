@@ -1,0 +1,4 @@
+.administration-page {
+  --color-text-muted: var(--color-ink-muted);
+  --shadow-soft: var(--shadow-sm);
+}
