@@ -30,13 +30,7 @@ public sealed class BranchLifecycleAdministrationService(
         ChangeAdministrationBranchStatusCommand command,
         CancellationToken cancellationToken = default)
     {
-        if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
-        {
-            throw new AdministrationAuthenticationException();
-        }
-
+        var scope = GetScope();
         var executionStrategy = _dbContext.Database.CreateExecutionStrategy();
         return await executionStrategy.ExecuteAsync(async () =>
         {
@@ -48,7 +42,7 @@ public sealed class BranchLifecycleAdministrationService(
             {
                 var branchBelongsToSalon = await _dbContext.Branches.AsNoTracking().AnyAsync(
                     branch => branch.Id == command.Id &&
-                              branch.SalonId == salonId &&
+                              branch.SalonId == scope.SalonId &&
                               branch.DeletedAtUtc == null,
                     cancellationToken);
                 if (!branchBelongsToSalon)
@@ -57,7 +51,7 @@ public sealed class BranchLifecycleAdministrationService(
                 }
 
                 var ownerAccess = await _dbContext.UserBranchAccess.SingleOrDefaultAsync(
-                    access => access.UserId == userId && access.BranchId == command.Id,
+                    access => access.UserId == scope.UserId && access.BranchId == command.Id,
                     cancellationToken);
 
                 if (!command.IsActive && ownerAccess is not null)
@@ -75,7 +69,7 @@ public sealed class BranchLifecycleAdministrationService(
                     {
                         _dbContext.UserBranchAccess.Add(new UserBranchAccess
                         {
-                            UserId = userId,
+                            UserId = scope.UserId,
                             BranchId = command.Id,
                             IsDefault = false,
                             IsActive = true
@@ -94,15 +88,7 @@ public sealed class BranchLifecycleAdministrationService(
             }
             catch
             {
-                try
-                {
-                    await transaction.RollbackAsync(CancellationToken.None);
-                }
-                catch
-                {
-                }
-
-                _dbContext.ChangeTracker.Clear();
+                await RollbackAndClearAsync(transaction);
                 throw;
             }
         });
@@ -123,8 +109,91 @@ public sealed class BranchLifecycleAdministrationService(
     public Task<AdministrationUserResult> UpdateUserAsync(UpdateAdministrationUserCommand command, CancellationToken cancellationToken = default) =>
         _innerService.UpdateUserAsync(command, cancellationToken);
 
-    public Task<AdministrationUserResult> ChangeUserStatusAsync(ChangeAdministrationUserStatusCommand command, CancellationToken cancellationToken = default) =>
-        _innerService.ChangeUserStatusAsync(command, cancellationToken);
+    public async Task<AdministrationUserResult> ChangeUserStatusAsync(
+        ChangeAdministrationUserStatusCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!command.IsActive)
+        {
+            return await _innerService.ChangeUserStatusAsync(command, cancellationToken);
+        }
+
+        var scope = GetScope();
+        var executionStrategy = _dbContext.Database.CreateExecutionStrategy();
+        return await executionStrategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            try
+            {
+                _ = await _innerService.ChangeUserStatusAsync(command, cancellationToken);
+                var user = await _dbContext.AppUsers
+                    .Include(item => item.BranchAccess)
+                        .ThenInclude(item => item.Branch)
+                    .Include(item => item.RoleAssignments)
+                        .ThenInclude(item => item.Role)
+                    .Include(item => item.RoleAssignments)
+                        .ThenInclude(item => item.Branch)
+                    .SingleAsync(
+                        item => item.Id == command.Id &&
+                                item.SalonId == scope.SalonId &&
+                                item.DeletedAtUtc == null,
+                        cancellationToken);
+
+                var activeBranchAccess = user.BranchAccess
+                    .Where(access =>
+                        access.Branch.SalonId == scope.SalonId &&
+                        access.Branch.IsActive &&
+                        access.Branch.DeletedAtUtc == null)
+                    .ToArray();
+                if (activeBranchAccess.Length == 0)
+                {
+                    throw new AdministrationConflictException(
+                        "Assign at least one active branch before activating this user.");
+                }
+
+                foreach (var access in user.BranchAccess)
+                {
+                    access.IsActive = activeBranchAccess.Contains(access);
+                }
+
+                var defaultAccess = activeBranchAccess.FirstOrDefault(access => access.IsDefault)
+                    ?? activeBranchAccess[0];
+                foreach (var access in user.BranchAccess)
+                {
+                    access.IsDefault = access == defaultAccess;
+                }
+
+                var activeBranchIds = activeBranchAccess
+                    .Select(access => access.BranchId)
+                    .ToHashSet();
+                foreach (var assignment in user.RoleAssignments)
+                {
+                    assignment.IsActive = assignment.Role.IsActive &&
+                        assignment.Role.DeletedAtUtc == null &&
+                        (assignment.ScopeType == AdministrationScopeTypes.Salon ||
+                         assignment.BranchId is Guid branchId && activeBranchIds.Contains(branchId));
+                }
+
+                if (!user.RoleAssignments.Any(assignment => assignment.IsActive))
+                {
+                    throw new AdministrationConflictException(
+                        "Assign at least one active role before activating this user.");
+                }
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return MapUser(user, scope.UserId);
+            }
+            catch
+            {
+                await RollbackAndClearAsync(transaction);
+                throw;
+            }
+        });
+    }
 
     public Task<AdministrationSalonSettingsResult> UpdateSalonSettingsAsync(UpdateAdministrationSalonSettingsCommand command, CancellationToken cancellationToken = default) =>
         _innerService.UpdateSalonSettingsAsync(command, cancellationToken);
@@ -134,4 +203,65 @@ public sealed class BranchLifecycleAdministrationService(
 
     public Task<IReadOnlyCollection<AdministrationPaymentMethodResult>> UpdatePaymentMethodsAsync(UpdateAdministrationPaymentMethodsCommand command, CancellationToken cancellationToken = default) =>
         _innerService.UpdatePaymentMethodsAsync(command, cancellationToken);
+
+    private AdministrationScope GetScope()
+    {
+        if (!_currentUserContext.IsAuthenticated ||
+            _currentUserContext.UserId is not Guid userId ||
+            _currentUserContext.SalonId is not Guid salonId)
+        {
+            throw new AdministrationAuthenticationException();
+        }
+
+        return new AdministrationScope(userId, salonId);
+    }
+
+    private async Task RollbackAndClearAsync(
+        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction)
+    {
+        try
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+        }
+        catch
+        {
+        }
+
+        _dbContext.ChangeTracker.Clear();
+    }
+
+    private static AdministrationUserResult MapUser(AppUser item, Guid currentUserId) => new(
+        item.Id,
+        item.FullName,
+        item.EmailNormalized,
+        item.PhoneNormalized,
+        item.UserType,
+        item.Id == currentUserId,
+        item.IsActive,
+        item.VersionNumber,
+        item.BranchAccess
+            .OrderByDescending(access => access.IsDefault)
+            .ThenBy(access => access.Branch.Name)
+            .Select(access => new AdministrationUserBranchResult(
+                access.BranchId,
+                access.Branch.Code,
+                access.Branch.Name,
+                access.IsDefault,
+                access.IsActive))
+            .ToArray(),
+        item.RoleAssignments
+            .OrderBy(assignment => assignment.Role.Name)
+            .Select(assignment => new AdministrationUserRoleResult(
+                assignment.Id,
+                assignment.RoleId,
+                assignment.Role.Code,
+                assignment.Role.Name,
+                assignment.ScopeType,
+                assignment.ScopeId,
+                assignment.BranchId,
+                assignment.Branch?.Name,
+                assignment.IsActive))
+            .ToArray());
+
+    private sealed record AdministrationScope(Guid UserId, Guid SalonId);
 }
