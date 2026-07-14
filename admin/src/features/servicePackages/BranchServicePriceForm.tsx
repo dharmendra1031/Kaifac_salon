@@ -34,6 +34,7 @@ export function BranchServicePriceForm({
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
+  const isEditing = value !== null;
 
   const selectableBranches = useMemo(
     () => options.branches.filter(
@@ -140,9 +141,16 @@ export function BranchServicePriceForm({
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
+        {isEditing && (
+          <InlineAlert
+            message="Branch and service are fixed for an existing price rule. Deactivate this rule and create a new one to price a different branch or service."
+            title="Historical identity protected"
+            tone="info"
+          />
+        )}
         {hasBlockedSelection && (
           <InlineAlert
-            message="This rule references an inactive, read-only or unavailable branch/service. Select active authorized records before saving, or close the editor to preserve the historical rule."
+            message="This rule references an inactive, read-only or unavailable branch/service. Close the editor to preserve it, or reactivate the referenced records before changing its price or dates."
             title="Price rule cannot be saved"
             tone="info"
           />
@@ -157,7 +165,7 @@ export function BranchServicePriceForm({
             >
               <span className="select-shell">
                 <select
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isEditing}
                   id="branch-price-branch"
                   onChange={(event) => update('branchId', event.target.value)}
                   required
@@ -185,7 +193,7 @@ export function BranchServicePriceForm({
             >
               <span className="select-shell">
                 <select
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isEditing}
                   id="branch-price-service"
                   onChange={(event) => update('serviceId', event.target.value)}
                   required
