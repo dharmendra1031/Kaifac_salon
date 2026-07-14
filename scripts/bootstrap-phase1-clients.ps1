@@ -8,6 +8,15 @@ function Assert-Command([string]$Name) {
     }
 }
 
+function Install-NodeDependencies {
+    if (Test-Path 'package-lock.json') {
+        npm ci
+    }
+    else {
+        npm install
+    }
+}
+
 function Initialize-FlutterApp(
     [string]$RelativePath,
     [string]$ProjectName,
@@ -20,7 +29,9 @@ function Initialize-FlutterApp(
 
     Push-Location $appPath
     try {
-        if (-not (Test-Path 'android')) {
+        $requiredPlatforms = @('android', 'ios', 'web')
+        $missingPlatforms = @($requiredPlatforms | Where-Object { -not (Test-Path $_) })
+        if ($missingPlatforms.Count -gt 0) {
             $backupPath = Join-Path ([System.IO.Path]::GetTempPath()) ("kaifac-" + [Guid]::NewGuid())
             New-Item -ItemType Directory -Path $backupPath | Out-Null
             Copy-Item 'lib' (Join-Path $backupPath 'lib') -Recurse
@@ -44,12 +55,6 @@ function Initialize-FlutterApp(
                 if (Test-Path (Join-Path $backupPath 'README.md')) {
                     Copy-Item (Join-Path $backupPath 'README.md') 'README.md' -Force
                 }
-
-                # The generated widget test targets Flutter's default MyApp class.
-                # Remove it because each application supplies its own GetX root widget.
-                if (Test-Path 'test') {
-                    Remove-Item 'test' -Recurse -Force
-                }
             }
             finally {
                 if (Test-Path $backupPath) {
@@ -58,12 +63,32 @@ function Initialize-FlutterApp(
             }
         }
 
-        $androidGradle = Join-Path $appPath 'android/app/build.gradle.kts'
-        if (Test-Path $androidGradle) {
-            $content = Get-Content $androidGradle -Raw
+        # Generated widget tests target Flutter's default MyApp class and are not valid
+        # for these GetX application roots. Remove them even after partial regeneration.
+        if (Test-Path 'test/widget_test.dart') {
+            Remove-Item 'test/widget_test.dart' -Force
+        }
+        if ((Test-Path 'test') -and -not (Get-ChildItem 'test' -Force | Select-Object -First 1)) {
+            Remove-Item 'test' -Force
+        }
+
+        $androidGradleKts = Join-Path $appPath 'android/app/build.gradle.kts'
+        if (Test-Path $androidGradleKts) {
+            $content = Get-Content $androidGradleKts -Raw
             $content = $content -replace 'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 23'
             [System.IO.File]::WriteAllText(
-                $androidGradle,
+                $androidGradleKts,
+                $content,
+                [System.Text.UTF8Encoding]::new($false))
+        }
+
+        $androidGradleGroovy = Join-Path $appPath 'android/app/build.gradle'
+        if (Test-Path $androidGradleGroovy) {
+            $content = Get-Content $androidGradleGroovy -Raw
+            $content = $content -replace 'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 23'
+            $content = $content -replace 'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 23'
+            [System.IO.File]::WriteAllText(
+                $androidGradleGroovy,
                 $content,
                 [System.Text.UTF8Encoding]::new($false))
         }
@@ -93,7 +118,7 @@ Initialize-FlutterApp `
 
 Push-Location (Join-Path $root 'pos')
 try {
-    npm install
+    Install-NodeDependencies
     npm run lint
     npm run build
 }
