@@ -11,6 +11,7 @@ import './styles/services.css';
 import './styles/service-packages.css';
 import './styles/customers.css';
 import './styles/membership-plans.css';
+import './styles/membership-subscriptions.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
