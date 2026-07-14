@@ -31,53 +31,56 @@ public sealed record UpdateBranchSettingsOverrideRequest(
 }
 
 public sealed record CreateTaxSchemeRequest(
-    string Code,
-    string Name,
+    string? Code,
+    string? Name,
     bool PricesIncludeTax)
 {
-    public CreateTaxSchemeCommand ToCommand() => new(Code, Name, PricesIncludeTax);
+    public CreateTaxSchemeCommand ToCommand() => new(
+        Code ?? string.Empty,
+        Name ?? string.Empty,
+        PricesIncludeTax);
 }
 
 public sealed record UpdateTaxSchemeRequest(
-    string Name,
+    string? Name,
     bool PricesIncludeTax,
     long VersionNumber)
 {
     public UpdateTaxSchemeCommand ToCommand(Guid id) => new(
         id,
-        Name,
+        Name ?? string.Empty,
         PricesIncludeTax,
         VersionNumber);
 }
 
 public sealed record CreateTaxComponentRequest(
     Guid TaxSchemeId,
-    string Code,
-    string Name,
+    string? Code,
+    string? Name,
     int CalculationOrder)
 {
     public CreateTaxComponentCommand ToCommand() => new(
         TaxSchemeId,
-        Code,
-        Name,
+        Code ?? string.Empty,
+        Name ?? string.Empty,
         CalculationOrder);
 }
 
 public sealed record UpdateTaxComponentRequest(
-    string Name,
+    string? Name,
     int CalculationOrder,
     long VersionNumber)
 {
     public UpdateTaxComponentCommand ToCommand(Guid id) => new(
         id,
-        Name,
+        Name ?? string.Empty,
         CalculationOrder,
         VersionNumber);
 }
 
 public sealed record CreateTaxRateRequest(
     Guid TaxComponentId,
-    string ScopeType,
+    string? ScopeType,
     Guid? BranchId,
     decimal Percentage,
     DateOnly EffectiveFrom,
@@ -85,15 +88,15 @@ public sealed record CreateTaxRateRequest(
 {
     public CreateTaxRateCommand ToCommand() => new(
         TaxComponentId,
-        ScopeType,
+        ScopeType ?? string.Empty,
         BranchId,
         Percentage,
-        EffectiveFrom,
+        FoundationSettingsRequestValidation.RequireDate(EffectiveFrom, nameof(EffectiveFrom)),
         EffectiveTo);
 }
 
 public sealed record UpdateTaxRateRequest(
-    string ScopeType,
+    string? ScopeType,
     Guid? BranchId,
     decimal Percentage,
     DateOnly EffectiveFrom,
@@ -103,52 +106,69 @@ public sealed record UpdateTaxRateRequest(
 {
     public UpdateTaxRateCommand ToCommand(Guid id) => new(
         id,
-        ScopeType,
+        ScopeType ?? string.Empty,
         BranchId,
         Percentage,
-        EffectiveFrom,
+        FoundationSettingsRequestValidation.RequireDate(EffectiveFrom, nameof(EffectiveFrom)),
         EffectiveTo,
         IsEnabled,
         VersionNumber);
 }
 
 public sealed record CreateNotificationTemplateRequest(
-    string ScopeType,
+    string? ScopeType,
     Guid? BranchId,
     Guid LanguageId,
-    string Code,
-    string Channel,
+    string? Code,
+    string? Channel,
     string? Subject,
-    string Body)
+    string? Body)
 {
     public CreateNotificationTemplateCommand ToCommand() => new(
-        ScopeType,
+        ScopeType ?? string.Empty,
         BranchId,
         LanguageId,
-        Code,
-        Channel,
+        Code ?? string.Empty,
+        Channel ?? string.Empty,
         Subject,
-        Body);
+        Body ?? string.Empty);
 }
 
 public sealed record UpdateNotificationTemplateRequest(
-    string ScopeType,
+    string? ScopeType,
     Guid? BranchId,
     Guid LanguageId,
-    string Code,
-    string Channel,
+    string? Code,
+    string? Channel,
     string? Subject,
-    string Body,
+    string? Body,
     long VersionNumber)
 {
     public UpdateNotificationTemplateCommand ToCommand(Guid id) => new(
         id,
-        ScopeType,
+        ScopeType ?? string.Empty,
         BranchId,
         LanguageId,
-        Code,
-        Channel,
+        Code ?? string.Empty,
+        Channel ?? string.Empty,
         Subject,
-        Body,
+        Body ?? string.Empty,
         VersionNumber);
+}
+
+internal static class FoundationSettingsRequestValidation
+{
+    public static DateOnly RequireDate(DateOnly value, string field)
+    {
+        if (value != default)
+        {
+            return value;
+        }
+
+        throw new FoundationSettingsValidationException(
+            new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+            {
+                [field] = ["A valid effective-from date is required."]
+            });
+    }
 }
