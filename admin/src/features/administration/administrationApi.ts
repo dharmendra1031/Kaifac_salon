@@ -16,12 +16,13 @@ export function getAdministrationOverview(token: string) {
 
 export function createAdministrationBranch(
   token: string,
-  payload: Omit<AdministrationBranch, 'id' | 'countryCode' | 'isActive' | 'versionNumber'>,
+  payload: Omit<AdministrationBranch, 'id' | 'countryCode' | 'isActive'>,
 ) {
+  const { versionNumber: _versionNumber, ...request } = payload;
   return apiRequest<AdministrationBranch>('/api/administration/branches', {
     token,
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(request),
   });
 }
 
