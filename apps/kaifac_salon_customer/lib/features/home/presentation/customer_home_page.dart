@@ -32,6 +32,33 @@ class CustomerHomePage extends GetView<CustomerSessionController> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: <Widget>[
+              if (controller.initializationError.value case final message?) ...<Widget>[
+                Card(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Icon(
+                          Icons.info_outline_rounded,
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            message,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onErrorContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               Text(
                 'welcome'.tr,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
