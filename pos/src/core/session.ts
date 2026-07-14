@@ -32,10 +32,10 @@ function isPosSession(value: unknown): value is PosSession {
 }
 
 export function loadSession(): PosSession | null {
-  const raw = sessionStorage.getItem(storageKey);
-  if (!raw) return null;
-
   try {
+    const raw = window.sessionStorage.getItem(storageKey);
+    if (!raw) return null;
+
     const parsed: unknown = JSON.parse(raw);
     if (!isPosSession(parsed)) {
       clearSession();
@@ -53,9 +53,18 @@ export function saveSession(session: PosSession): void {
   if (!isPosSession(session)) {
     throw new Error('Cannot persist an invalid or expired POS session.');
   }
-  sessionStorage.setItem(storageKey, JSON.stringify(session));
+
+  try {
+    window.sessionStorage.setItem(storageKey, JSON.stringify(session));
+  } catch {
+    // The in-memory POS session remains usable when browser storage is unavailable.
+  }
 }
 
 export function clearSession(): void {
-  sessionStorage.removeItem(storageKey);
+  try {
+    window.sessionStorage.removeItem(storageKey);
+  } catch {
+    // Storage can be unavailable in restricted browser contexts.
+  }
 }
