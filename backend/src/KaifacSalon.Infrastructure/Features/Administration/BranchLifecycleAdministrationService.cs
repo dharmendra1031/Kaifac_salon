@@ -10,20 +10,27 @@ namespace KaifacSalon.Infrastructure.Features.Administration;
 public sealed class BranchLifecycleAdministrationService(
     KaifacSalonDbContext dbContext,
     ICurrentUserContext currentUserContext,
-    AdministrationManagementService innerService)
+    AdministrationManagementService innerService,
+    AdministrationOverviewReader overviewReader)
     : IAdministrationManagementService
 {
     private readonly KaifacSalonDbContext _dbContext = dbContext;
     private readonly ICurrentUserContext _currentUserContext = currentUserContext;
     private readonly AdministrationManagementService _innerService = innerService;
+    private readonly AdministrationOverviewReader _overviewReader = overviewReader;
 
-    public Task<AdministrationOverviewResult> GetOverviewAsync(CancellationToken cancellationToken = default) =>
-        _innerService.GetOverviewAsync(cancellationToken);
+    public Task<AdministrationOverviewResult> GetOverviewAsync(
+        CancellationToken cancellationToken = default) =>
+        _overviewReader.GetAsync(cancellationToken);
 
-    public Task<AdministrationBranchResult> CreateBranchAsync(CreateAdministrationBranchCommand command, CancellationToken cancellationToken = default) =>
+    public Task<AdministrationBranchResult> CreateBranchAsync(
+        CreateAdministrationBranchCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.CreateBranchAsync(command, cancellationToken);
 
-    public Task<AdministrationBranchResult> UpdateBranchAsync(UpdateAdministrationBranchCommand command, CancellationToken cancellationToken = default) =>
+    public Task<AdministrationBranchResult> UpdateBranchAsync(
+        UpdateAdministrationBranchCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.UpdateBranchAsync(command, cancellationToken);
 
     public async Task<AdministrationBranchResult> ChangeBranchStatusAsync(
@@ -94,19 +101,29 @@ public sealed class BranchLifecycleAdministrationService(
         });
     }
 
-    public Task<AdministrationRoleResult> CreateRoleAsync(CreateAdministrationRoleCommand command, CancellationToken cancellationToken = default) =>
+    public Task<AdministrationRoleResult> CreateRoleAsync(
+        CreateAdministrationRoleCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.CreateRoleAsync(command, cancellationToken);
 
-    public Task<AdministrationRoleResult> UpdateRoleAsync(UpdateAdministrationRoleCommand command, CancellationToken cancellationToken = default) =>
+    public Task<AdministrationRoleResult> UpdateRoleAsync(
+        UpdateAdministrationRoleCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.UpdateRoleAsync(command, cancellationToken);
 
-    public Task<AdministrationRoleResult> ChangeRoleStatusAsync(ChangeAdministrationRoleStatusCommand command, CancellationToken cancellationToken = default) =>
+    public Task<AdministrationRoleResult> ChangeRoleStatusAsync(
+        ChangeAdministrationRoleStatusCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.ChangeRoleStatusAsync(command, cancellationToken);
 
-    public Task<AdministrationUserResult> CreateUserAsync(CreateAdministrationUserCommand command, CancellationToken cancellationToken = default) =>
+    public Task<AdministrationUserResult> CreateUserAsync(
+        CreateAdministrationUserCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.CreateUserAsync(command, cancellationToken);
 
-    public Task<AdministrationUserResult> UpdateUserAsync(UpdateAdministrationUserCommand command, CancellationToken cancellationToken = default) =>
+    public Task<AdministrationUserResult> UpdateUserAsync(
+        UpdateAdministrationUserCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.UpdateUserAsync(command, cancellationToken);
 
     public async Task<AdministrationUserResult> ChangeUserStatusAsync(
@@ -195,13 +212,19 @@ public sealed class BranchLifecycleAdministrationService(
         });
     }
 
-    public Task<AdministrationSalonSettingsResult> UpdateSalonSettingsAsync(UpdateAdministrationSalonSettingsCommand command, CancellationToken cancellationToken = default) =>
+    public Task<AdministrationSalonSettingsResult> UpdateSalonSettingsAsync(
+        UpdateAdministrationSalonSettingsCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.UpdateSalonSettingsAsync(command, cancellationToken);
 
-    public Task<IReadOnlyCollection<AdministrationLanguageResult>> UpdateLanguagesAsync(UpdateAdministrationLanguagesCommand command, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyCollection<AdministrationLanguageResult>> UpdateLanguagesAsync(
+        UpdateAdministrationLanguagesCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.UpdateLanguagesAsync(command, cancellationToken);
 
-    public Task<IReadOnlyCollection<AdministrationPaymentMethodResult>> UpdatePaymentMethodsAsync(UpdateAdministrationPaymentMethodsCommand command, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyCollection<AdministrationPaymentMethodResult>> UpdatePaymentMethodsAsync(
+        UpdateAdministrationPaymentMethodsCommand command,
+        CancellationToken cancellationToken = default) =>
         _innerService.UpdatePaymentMethodsAsync(command, cancellationToken);
 
     private AdministrationScope GetScope()
