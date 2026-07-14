@@ -20,9 +20,9 @@ class OwnerSessionController extends GetxController {
   final RxnString errorMessage = RxnString();
 
   @override
-  Future<void> onInit() async {
+  void onInit() {
     super.onInit();
-    await initialize();
+    initialize();
   }
 
   Future<void> initialize() async {
