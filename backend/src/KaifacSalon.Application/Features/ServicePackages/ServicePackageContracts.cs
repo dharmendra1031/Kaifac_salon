@@ -13,7 +13,10 @@ public sealed record PackageBranchOptionResult(
     Guid Id,
     string Code,
     string Name,
-    bool IsActive);
+    bool IsActive)
+{
+    public bool CanManage { get; init; } = true;
+}
 
 public sealed record ServicePackageOptionsResult(
     string CurrencyCode,
