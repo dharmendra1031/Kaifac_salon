@@ -50,8 +50,7 @@ class ApiClient {
           handler.next(options);
         },
         onError: (error, handler) async {
-          final statusCode = error.response?.statusCode;
-          if (statusCode == 401 || statusCode == 403) {
+          if (error.response?.statusCode == 401) {
             try {
               await _storage.clearSession();
             } catch (_) {
