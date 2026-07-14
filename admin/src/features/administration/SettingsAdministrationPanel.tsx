@@ -258,7 +258,7 @@ export function SettingsAdministrationPanel({
         </form>
       </section>
 
-      <FoundationSettingsPanel token={token} languages={languageDraft} />
+      <FoundationSettingsPanel token={token} languages={languages} />
     </div>
   );
 }
