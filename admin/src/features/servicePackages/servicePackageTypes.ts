@@ -13,6 +13,7 @@ export interface PackageBranchOption {
   code: string;
   name: string;
   isActive: boolean;
+  canManage: boolean;
 }
 
 export interface ServicePackageOptions {
@@ -210,7 +211,9 @@ export function emptyBranchPriceDraft(
   options: ServicePackageOptions,
 ): BranchServicePriceDraft {
   return {
-    branchId: options.branches.find((branch) => branch.isActive)?.id ?? '',
+    branchId: options.branches.find(
+      (branch) => branch.isActive && branch.canManage,
+    )?.id ?? '',
     serviceId: options.services.find(
       (service) => service.isActive && service.isCategoryActive,
     )?.id ?? '',
