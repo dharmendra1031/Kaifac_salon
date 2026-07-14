@@ -1,42 +1,54 @@
+import type { ReactNode } from 'react';
+import { usePosLocale } from '../../core/locale';
 import type { PosSession } from '../../core/types';
 import { PosSaleProvider, usePosSale } from '../sale/PosSaleProvider';
 
 export function PosShell({
+  languageControl,
   session,
   onLogout,
 }: {
+  languageControl: ReactNode;
   session: PosSession;
   onLogout: () => void;
 }) {
   return (
     <PosSaleProvider branchId={session.user.defaultBranchId}>
-      <PosWorkspace session={session} onLogout={onLogout} />
+      <PosWorkspace
+        languageControl={languageControl}
+        session={session}
+        onLogout={onLogout}
+      />
     </PosSaleProvider>
   );
 }
 
 function PosWorkspace({
+  languageControl,
   session,
   onLogout,
 }: {
+  languageControl: ReactNode;
   session: PosSession;
   onLogout: () => void;
 }) {
+  const { t } = usePosLocale();
   const { draft, reset } = usePosSale();
 
   return (
     <div className="pos-app">
       <header className="pos-header">
         <div>
-          <p className="eyebrow">Keifac Salon POS</p>
-          <h1>New sale</h1>
-          <span>Branch context: {draft.branchId}</span>
+          <p className="eyebrow">{t('appName')} POS</p>
+          <h1>{t('newSale')}</h1>
+          <span>{t('branchContext', { branchId: draft.branchId })}</span>
         </div>
         <div className="user-box">
+          {languageControl}
           <strong>{session.user.fullName}</strong>
           <span>{session.user.roles.join(' · ') || session.user.userType}</span>
           <button className="button-secondary" onClick={onLogout} type="button">
-            Log out
+            {t('logout')}
           </button>
         </div>
       </header>
@@ -45,45 +57,45 @@ function PosWorkspace({
         <section className="workspace-panel catalog-panel">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">Customer and catalog</p>
-              <h2>Build the sale</h2>
+              <p className="eyebrow">{t('customerCatalog')}</p>
+              <h2>{t('buildSale')}</h2>
             </div>
-            <input aria-label="Search customer, service or product" placeholder="Search or scan barcode" />
+            <input
+              aria-label={t('searchLabel')}
+              placeholder={t('searchPlaceholder')}
+            />
           </div>
 
           <div className="boundary-grid">
-            <BoundaryCard title="Customer" description="Customer search and walk-in selection boundary." />
-            <BoundaryCard title="Services" description="Service selection and employee assignment boundary." />
-            <BoundaryCard title="Products" description="Product and barcode lookup boundary." />
-            <BoundaryCard title="Scanner" description="Hardware adapter is isolated from React components." />
+            <BoundaryCard title={t('customer')} description={t('customerBoundary')} />
+            <BoundaryCard title={t('services')} description={t('servicesBoundary')} />
+            <BoundaryCard title={t('products')} description={t('productsBoundary')} />
+            <BoundaryCard title={t('scanner')} description={t('scannerBoundary')} />
           </div>
         </section>
 
         <aside className="workspace-panel cart-panel">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">Server-authoritative cart</p>
-              <h2>Current draft</h2>
+              <p className="eyebrow">{t('serverCart')}</p>
+              <h2>{t('currentDraft')}</h2>
             </div>
             <button className="button-secondary" onClick={reset} type="button">
-              Clear
+              {t('clear')}
             </button>
           </div>
 
           <dl className="draft-stats">
-            <div><dt>Customer</dt><dd>{draft.customer?.fullName ?? 'Walk-in / not selected'}</dd></div>
-            <div><dt>Service lines</dt><dd>{draft.services.length}</dd></div>
-            <div><dt>Product lines</dt><dd>{draft.products.length}</dd></div>
-            <div><dt>Payments</dt><dd>{draft.payments.length}</dd></div>
+            <div><dt>{t('customer')}</dt><dd>{draft.customer?.fullName ?? t('walkIn')}</dd></div>
+            <div><dt>{t('serviceLines')}</dt><dd>{draft.services.length}</dd></div>
+            <div><dt>{t('productLines')}</dt><dd>{draft.products.length}</dd></div>
+            <div><dt>{t('payments')}</dt><dd>{draft.payments.length}</dd></div>
           </dl>
 
-          <div className="notice">
-            The browser does not finalize trusted totals. Price, tax, discount permission,
-            stock, loyalty, packages, payment and commission will be validated by one backend transaction.
-          </div>
+          <div className="notice">{t('trustedTotalsNotice')}</div>
 
           <button className="button-primary" disabled type="button">
-            Complete sale after POS API
+            {t('completeAfterApi')}
           </button>
         </aside>
       </main>
@@ -92,12 +104,13 @@ function PosWorkspace({
 }
 
 function BoundaryCard({ title, description }: { title: string; description: string }) {
+  const { t } = usePosLocale();
   return (
     <article className="boundary-card">
       <span className="status-dot" aria-hidden="true" />
       <h3>{title}</h3>
       <p>{description}</p>
-      <small>Foundation ready · business API deferred</small>
+      <small>{t('foundationReady')}</small>
     </article>
   );
 }
