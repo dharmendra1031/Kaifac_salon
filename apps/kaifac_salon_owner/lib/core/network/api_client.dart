@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
 
 import '../storage/secure_owner_storage.dart';
 
@@ -108,9 +109,8 @@ class ApiClient {
   static String _fallbackMessage(DioException exception) => switch (exception.type) {
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
-    DioExceptionType.receiveTimeout => 'The request timed out. Please try again.',
-    DioExceptionType.connectionError =>
-      'Unable to connect to the Keifac Salon server.',
-    _ => 'The request could not be completed.',
+    DioExceptionType.receiveTimeout => 'request_timeout'.tr,
+    DioExceptionType.connectionError => 'server_unavailable'.tr,
+    _ => 'request_failed'.tr,
   };
 }
