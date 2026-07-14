@@ -44,6 +44,7 @@ export function MembershipSubscriptionForm({
     MembershipSubscriptionCustomerOption[]
   >([]);
   const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
+  const [customerSearchError, setCustomerSearchError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const submitLock = useRef(false);
@@ -106,20 +107,25 @@ export function MembershipSubscriptionForm({
     if (isRenewal || customerSearch.trim().length < 2) {
       searchSequence.current += 1;
       setCustomerResults([]);
+      setCustomerSearchError(null);
       setIsSearchingCustomers(false);
       return;
     }
 
     const timer = window.setTimeout(() => {
       const requestId = ++searchSequence.current;
+      setCustomerSearchError(null);
       setIsSearchingCustomers(true);
       searchMembershipSubscriptionCustomers(token, customerSearch)
         .then((results) => {
-          if (searchSequence.current === requestId) setCustomerResults(results);
+          if (searchSequence.current !== requestId) return;
+          setCustomerResults(results);
+          setCustomerSearchError(null);
         })
         .catch((requestError: unknown) => {
           if (searchSequence.current !== requestId) return;
-          setError(
+          setCustomerResults([]);
+          setCustomerSearchError(
             requestError instanceof ApiError
               ? requestError
               : new ApiError(0, 'Unable to search customers'),
@@ -169,6 +175,7 @@ export function MembershipSubscriptionForm({
     setDraft((current) => ({ ...current, customer }));
     setCustomerSearch('');
     setCustomerResults([]);
+    setCustomerSearchError(null);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -265,7 +272,7 @@ export function MembershipSubscriptionForm({
             ) : (
               <div className="customer-lookup">
                 <Field
-                  error={getFieldError(error?.fieldErrors ?? {}, 'customerId')}
+                  error={getFieldError(customerSearchError?.fieldErrors ?? {}, 'search')}
                   htmlFor="subscription-customer-search"
                   label="Search customer"
                 >
@@ -275,31 +282,42 @@ export function MembershipSubscriptionForm({
                     disabled={isSubmitting}
                     id="subscription-customer-search"
                     maxLength={100}
-                    onChange={(event) => setCustomerSearch(event.target.value)}
+                    onChange={(event) => {
+                      setCustomerSearchError(null);
+                      setCustomerSearch(event.target.value);
+                    }}
                     placeholder="Name, customer code or mobile"
                     value={customerSearch}
                   />
                 </Field>
 
+                {customerSearchError && (
+                  <InlineAlert
+                    title={customerSearchError.title}
+                    message={customerSearchError.message}
+                  />
+                )}
                 {isSearchingCustomers && (
                   <p className="customer-search-state">Searching customers…</p>
                 )}
-                {!isSearchingCustomers && customerSearch.trim().length >= 2 && (
-                  <div className="customer-search-results">
-                    {customerResults.length ? customerResults.map((customer) => (
-                      <button
-                        key={customer.id}
-                        onClick={() => selectCustomer(customer)}
-                        type="button"
-                      >
-                        <strong>{customer.fullName}</strong>
-                        <small>{customer.code} · {customer.mobile}</small>
-                      </button>
-                    )) : (
-                      <p>No active customers matched this search.</p>
-                    )}
-                  </div>
-                )}
+                {!isSearchingCustomers &&
+                  !customerSearchError &&
+                  customerSearch.trim().length >= 2 && (
+                    <div className="customer-search-results">
+                      {customerResults.length ? customerResults.map((customer) => (
+                        <button
+                          key={customer.id}
+                          onClick={() => selectCustomer(customer)}
+                          type="button"
+                        >
+                          <strong>{customer.fullName}</strong>
+                          <small>{customer.code} · {customer.mobile}</small>
+                        </button>
+                      )) : (
+                        <p>No active customers matched this search.</p>
+                      )}
+                    </div>
+                  )}
               </div>
             )}
           </section>
