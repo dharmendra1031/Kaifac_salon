@@ -86,12 +86,17 @@ function Initialize-FlutterApp(
                 ) "Flutter platform generation for $ProjectName"
             }
             finally {
+                $restoreSucceeded = $false
                 try {
                     Restore-FlutterSource $backupPath
+                    $restoreSucceeded = $true
                 }
                 finally {
-                    if (Test-Path $backupPath) {
+                    if ($restoreSucceeded -and (Test-Path $backupPath)) {
                         Remove-Item $backupPath -Recurse -Force
+                    }
+                    elseif (Test-Path $backupPath) {
+                        Write-Warning "Flutter source restore failed. Backup preserved at '$backupPath'."
                     }
                 }
             }
