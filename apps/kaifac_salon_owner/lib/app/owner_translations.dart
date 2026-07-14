@@ -19,8 +19,12 @@ class OwnerTranslations extends Translations {
       'alerts': 'Alerts',
       'secured_api_pending': 'Live data will appear when its secured reporting API is available.',
       'logout': 'Log out',
+      'language': 'Language',
       'english': 'English',
       'arabic': 'Arabic',
+      'request_timeout': 'The request timed out. Please try again.',
+      'server_unavailable': 'Unable to connect to the Keifac Salon server.',
+      'request_failed': 'The request could not be completed.',
     },
     'ar': <String, String>{
       'app_title': 'لوحة مالك كيفاك',
@@ -38,8 +42,12 @@ class OwnerTranslations extends Translations {
       'alerts': 'التنبيهات',
       'secured_api_pending': 'ستظهر البيانات الحية عند توفر واجهة التقارير الآمنة.',
       'logout': 'تسجيل الخروج',
+      'language': 'اللغة',
       'english': 'الإنجليزية',
       'arabic': 'العربية',
+      'request_timeout': 'انتهت مهلة الطلب. حاول مرة أخرى.',
+      'server_unavailable': 'تعذر الاتصال بخادم صالون كيفاك.',
+      'request_failed': 'تعذر إكمال الطلب.',
     },
   };
 }
