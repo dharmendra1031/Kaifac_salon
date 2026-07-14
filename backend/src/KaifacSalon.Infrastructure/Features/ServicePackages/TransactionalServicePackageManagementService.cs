@@ -1,6 +1,7 @@
 using System.Data;
 using KaifacSalon.Application.Features.ServicePackages;
 using KaifacSalon.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace KaifacSalon.Infrastructure.Features.ServicePackages;
 
