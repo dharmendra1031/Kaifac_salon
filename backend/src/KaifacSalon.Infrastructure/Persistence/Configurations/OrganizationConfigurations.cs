@@ -86,6 +86,7 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
     public void Configure(EntityTypeBuilder<Branch> builder)
     {
         builder.ConfigureMasterEntity();
+        builder.HasAlternateKey(x => new { x.Id, x.SalonId });
         builder.HasIndex(x => new { x.SalonId, x.Code }).IsUnique();
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(160).IsRequired();

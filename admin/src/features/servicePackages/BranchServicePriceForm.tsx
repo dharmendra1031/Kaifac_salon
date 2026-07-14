@@ -1,0 +1,294 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ApiError, getFieldError } from '../../core/apiClient';
+import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import {
+  createBranchServicePrice,
+  updateBranchServicePrice,
+} from './servicePackagesApi';
+import {
+  branchPriceToDraft,
+  emptyBranchPriceDraft,
+  type BranchServicePrice,
+  type BranchServicePriceDraft,
+  type ServicePackageOptions,
+} from './servicePackageTypes';
+
+interface BranchServicePriceFormProps {
+  token: string;
+  value: BranchServicePrice | null;
+  options: ServicePackageOptions;
+  onClose: () => void;
+  onSaved: (value: BranchServicePrice) => void;
+}
+
+export function BranchServicePriceForm({
+  token,
+  value,
+  options,
+  onClose,
+  onSaved,
+}: BranchServicePriceFormProps) {
+  const [draft, setDraft] = useState<BranchServicePriceDraft>(() =>
+    value ? branchPriceToDraft(value) : emptyBranchPriceDraft(options),
+  );
+  const [error, setError] = useState<ApiError | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useRef(false);
+  const isEditing = value !== null;
+
+  const selectableBranches = useMemo(
+    () => options.branches.filter(
+      (branch) =>
+        (branch.isActive && branch.canManage) || branch.id === draft.branchId,
+    ),
+    [draft.branchId, options.branches],
+  );
+  const selectableServices = useMemo(
+    () => options.services.filter(
+      (service) =>
+        (service.isActive && service.isCategoryActive) ||
+        service.id === draft.serviceId,
+    ),
+    [draft.serviceId, options.services],
+  );
+  const selectedBranch = options.branches.find(
+    (branch) => branch.id === draft.branchId,
+  );
+  const selectedService = options.services.find(
+    (service) => service.id === draft.serviceId,
+  );
+  const hasBlockedSelection =
+    selectedBranch == null ||
+    selectedService == null ||
+    !selectedBranch.isActive ||
+    !selectedBranch.canManage ||
+    !selectedService.isActive ||
+    !selectedService.isCategoryActive;
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !submitLock.current) onClose();
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
+  function requestClose() {
+    if (!submitLock.current) onClose();
+  }
+
+  function update(field: keyof BranchServicePriceDraft, next: string) {
+    setDraft((current) => ({ ...current, [field]: next }));
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitLock.current || hasBlockedSelection) return;
+
+    submitLock.current = true;
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const saved = value
+        ? await updateBranchServicePrice(token, value, draft)
+        : await createBranchServicePrice(token, draft);
+      onSaved(saved);
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, 'Unable to save branch service price'),
+      );
+    } finally {
+      submitLock.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="editor-backdrop" role="presentation" onMouseDown={requestClose}>
+      <section
+        aria-busy={isSubmitting}
+        aria-labelledby="branch-price-editor-title"
+        aria-modal="true"
+        className="editor-panel branch-price-editor"
+        onMouseDown={(event) => event.stopPropagation()}
+        role="dialog"
+      >
+        <header className="editor-panel__header">
+          <div>
+            <span className="eyebrow">Branch pricing</span>
+            <h2 id="branch-price-editor-title">
+              {value ? 'Edit service price' : 'Add service price'}
+            </h2>
+            <p>Override the salon service price for one authorized branch and a controlled date range.</p>
+          </div>
+          <button
+            aria-label="Close branch price editor"
+            className="icon-button"
+            disabled={isSubmitting}
+            onClick={requestClose}
+            type="button"
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </header>
+
+        {error && <InlineAlert title={error.title} message={error.message} />}
+        {isEditing && (
+          <InlineAlert
+            message="Branch and service are fixed for an existing price rule. Deactivate this rule and create a new one to price a different branch or service."
+            title="Historical identity protected"
+            tone="info"
+          />
+        )}
+        {hasBlockedSelection && (
+          <InlineAlert
+            message="This rule references a missing, inactive, read-only or unavailable branch/service. Close the editor to preserve it, or restore the referenced records and permission before changing its price or dates."
+            title="Price rule cannot be saved"
+            tone="info"
+          />
+        )}
+
+        <form className="editor-form branch-price-form" onSubmit={handleSubmit}>
+          <div className="form-grid form-grid--two">
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'branchId')}
+              htmlFor="branch-price-branch"
+              label="Branch"
+            >
+              <span className="select-shell">
+                <select
+                  disabled={isSubmitting || isEditing}
+                  id="branch-price-branch"
+                  onChange={(event) => update('branchId', event.target.value)}
+                  required
+                  value={draft.branchId}
+                >
+                  <option value="">Select branch</option>
+                  {selectableBranches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.name} ({branch.code})
+                      {!branch.isActive
+                        ? ' — Inactive'
+                        : branch.canManage
+                          ? ''
+                          : ' — Read only'}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </Field>
+
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'serviceId')}
+              htmlFor="branch-price-service"
+              label="Service"
+            >
+              <span className="select-shell">
+                <select
+                  disabled={isSubmitting || isEditing}
+                  id="branch-price-service"
+                  onChange={(event) => update('serviceId', event.target.value)}
+                  required
+                  value={draft.serviceId}
+                >
+                  <option value="">Select service</option>
+                  {selectableServices.map((service) => (
+                    <option key={service.id} value={service.id}>
+                      {service.nameEnglish} ({service.code})
+                      {service.isActive && service.isCategoryActive ? '' : ' — Inactive'}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </Field>
+          </div>
+
+          <div className="branch-price-comparison">
+            <span>
+              <small>Salon default</small>
+              <strong>
+                {options.currencySymbol}{' '}
+                {(selectedService?.defaultPrice ?? 0).toFixed(options.currencyDecimalDigits)}
+              </strong>
+            </span>
+            <Icon name="arrow" size={20} />
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'price')}
+              htmlFor="branch-price-value"
+              label={`Branch price (${options.currencyCode})`}
+            >
+              <TextInput
+                disabled={isSubmitting}
+                id="branch-price-value"
+                min="0"
+                onChange={(event) => update('price', event.target.value)}
+                required
+                step={10 ** -options.currencyDecimalDigits}
+                type="number"
+                value={draft.price}
+              />
+            </Field>
+          </div>
+
+          <div className="form-grid form-grid--two">
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'effectiveFrom')}
+              htmlFor="branch-price-from"
+              label="Effective from"
+            >
+              <TextInput
+                disabled={isSubmitting}
+                id="branch-price-from"
+                onChange={(event) => update('effectiveFrom', event.target.value)}
+                required
+                type="date"
+                value={draft.effectiveFrom}
+              />
+            </Field>
+
+            <Field
+              error={getFieldError(error?.fieldErrors ?? {}, 'effectiveTo')}
+              htmlFor="branch-price-to"
+              label="Effective to"
+              optional
+            >
+              <TextInput
+                disabled={isSubmitting}
+                id="branch-price-to"
+                min={draft.effectiveFrom || undefined}
+                onChange={(event) => update('effectiveTo', event.target.value)}
+                type="date"
+                value={draft.effectiveTo}
+              />
+            </Field>
+          </div>
+
+          <InlineAlert
+            message="Overlapping active price periods for the same branch and service are blocked."
+            title="Date-range protection"
+            tone="info"
+          />
+
+          <footer className="editor-panel__actions">
+            <Button disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">
+              Cancel
+            </Button>
+            <Button disabled={hasBlockedSelection} isLoading={isSubmitting} type="submit">
+              {value ? 'Save price' : 'Create price'}
+            </Button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  );
+}

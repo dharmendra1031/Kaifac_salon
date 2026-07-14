@@ -9,6 +9,7 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
     public void Configure(EntityTypeBuilder<AppUser> builder)
     {
         builder.ConfigureMasterEntity();
+        builder.HasAlternateKey(x => new { x.Id, x.SalonId });
         builder.HasIndex(x => new { x.SalonId, x.EmailNormalized })
             .IsUnique()
             .HasFilter("[email_normalized] IS NOT NULL");
@@ -39,6 +40,9 @@ internal sealed class UserBranchAccessConfiguration : IEntityTypeConfiguration<U
     {
         builder.HasKey(x => new { x.UserId, x.BranchId });
         builder.HasIndex(x => new { x.BranchId, x.IsActive });
+        builder.HasIndex(x => x.UserId)
+            .IsUnique()
+            .HasFilter("[is_default] = 1 AND [is_active] = 1");
         builder.HasOne(x => x.User)
             .WithMany(x => x.BranchAccess)
             .HasForeignKey(x => x.UserId)
@@ -55,6 +59,7 @@ internal sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
     public void Configure(EntityTypeBuilder<Role> builder)
     {
         builder.ConfigureMasterEntity();
+        builder.HasAlternateKey(x => new { x.Id, x.SalonId });
         builder.HasIndex(x => new { x.SalonId, x.Code }).IsUnique();
         builder.Property(x => x.Code).HasMaxLength(80).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(120).IsRequired();
@@ -103,21 +108,34 @@ internal sealed class UserRoleAssignmentConfiguration : IEntityTypeConfiguration
         builder.HasIndex(x => new { x.UserId, x.RoleId, x.ScopeType, x.ScopeId }).IsUnique();
         builder.HasIndex(x => new { x.SalonId, x.BranchId, x.IsActive });
         builder.Property(x => x.ScopeType).HasMaxLength(20).IsRequired();
+
         builder.HasOne(x => x.User)
             .WithMany(x => x.RoleAssignments)
-            .HasForeignKey(x => x.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .HasForeignKey(x => new { x.UserId, x.SalonId })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId })
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne(x => x.Role)
             .WithMany(x => x.UserAssignments)
-            .HasForeignKey(x => x.RoleId)
+            .HasForeignKey(x => new { x.RoleId, x.SalonId })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId })
             .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne(x => x.Salon)
             .WithMany()
             .HasForeignKey(x => x.SalonId)
             .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne(x => x.Branch)
             .WithMany()
-            .HasForeignKey(x => x.BranchId)
+            .HasForeignKey(x => new { x.BranchId, x.SalonId })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId })
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.ToTable(table =>
+            table.HasCheckConstraint(
+                "ck_user_role_assignment_scope",
+                "([scope_type] = 'SALON' AND [branch_id] IS NULL AND [scope_id] = [salon_id]) OR " +
+                "([scope_type] = 'BRANCH' AND [branch_id] IS NOT NULL AND [scope_id] = [branch_id])"));
     }
 }

@@ -20,10 +20,28 @@ const navigationItems: NavigationItem[] = [
     requiredPermission: 'services.view',
   },
   {
+    label: 'Packages',
+    icon: 'branch',
+    path: '/service-packages',
+    requiredPermission: 'services.view',
+  },
+  {
     label: 'Customers',
     icon: 'customers',
     path: '/customers',
     requiredPermission: 'customers.view',
+  },
+  {
+    label: 'Membership Plans',
+    icon: 'customers',
+    path: '/membership-plans',
+    requiredPermission: 'membership.view',
+  },
+  {
+    label: 'Subscriptions',
+    icon: 'customers',
+    path: '/membership-subscriptions',
+    requiredPermission: 'membership.view',
   },
   { label: 'Appointments', icon: 'calendar', badge: 'Next' },
   { label: 'Reports', icon: 'reports', badge: 'Next' },

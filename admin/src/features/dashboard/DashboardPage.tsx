@@ -32,8 +32,8 @@ export function DashboardPage() {
           <span className="eyebrow">Secure session active</span>
           <h1>Good to see you, {firstName}.</h1>
           <p>
-            Your salon foundation is connected. Service management is the first
-            live business module inside this workspace.
+            Your salon foundation and current master-data modules are connected.
+            Continue through the permission-aware workspace navigation.
           </p>
         </div>
         <div className="welcome-panel__seal">
@@ -87,9 +87,9 @@ export function DashboardPage() {
         <section className="panel module-panel">
           <div className="panel__header">
             <div>
-              <span className="eyebrow">Build sequence</span>
+              <span className="eyebrow">Implementation status</span>
               <h2>Business modules</h2>
-              <p>Modules activate only after their backend contracts are ready.</p>
+              <p>Only completed modules are marked live. Transactional modules remain planned.</p>
             </div>
             <span className="panel-status">
               <span className="status-dot" /> Foundation live
@@ -100,14 +100,26 @@ export function DashboardPage() {
               {
                 icon: 'services' as IconName,
                 title: 'Services & Pricing',
-                description: 'Categories, Arabic/English names, duration and KWD pricing.',
-                status: 'In progress',
+                description: 'Bilingual categories, services, duration and base pricing.',
+                status: 'Live',
+              },
+              {
+                icon: 'branch' as IconName,
+                title: 'Service Packages',
+                description: 'Package items, branch availability and branch price rules.',
+                status: 'Live',
               },
               {
                 icon: 'customers' as IconName,
                 title: 'Customer Management',
-                description: 'Profiles, history, notes and salon-level customer records.',
-                status: 'Planned',
+                description: 'Privacy-aware profiles, contact details, notes and lifecycle.',
+                status: 'Live',
+              },
+              {
+                icon: 'customers' as IconName,
+                title: 'Memberships',
+                description: 'Membership plans, customer subscriptions, renewals and cancellations.',
+                status: 'Live',
               },
               {
                 icon: 'calendar' as IconName,

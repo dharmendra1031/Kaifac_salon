@@ -309,6 +309,80 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.ToTable("branches");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchMembershipPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("MembershipPlanId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("membership_plan_id");
+
+                    b.Property<decimal?>("OverridePrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("override_price");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "SalonId");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("MembershipPlanId", "SalonId");
+
+                    b.HasIndex("SalonId", "BranchId", "MembershipPlanId")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.ToTable("branch_membership_plans", t =>
+                        {
+                            t.HasCheckConstraint("ck_branch_membership_plans_price", "[override_price] IS NULL OR [override_price] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchModuleOverride", b =>
                 {
                     b.Property<Guid>("Id")
@@ -419,6 +493,176 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("branch_payment_method_overrides");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchServicePackage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly?>("AvailableFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("available_from");
+
+                    b.Property<DateOnly?>("AvailableTo")
+                        .HasColumnType("date")
+                        .HasColumnName("available_to");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<decimal?>("OverridePrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("override_price");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<Guid>("ServicePackageId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("service_package_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "SalonId");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("ServicePackageId", "SalonId");
+
+                    b.HasIndex("SalonId", "BranchId", "ServicePackageId")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.ToTable("branch_service_packages", t =>
+                        {
+                            t.HasCheckConstraint("ck_branch_service_packages_dates", "[available_to] IS NULL OR [available_from] IS NULL OR [available_to] >= [available_from]");
+
+                            t.HasCheckConstraint("ck_branch_service_packages_price", "[override_price] IS NULL OR [override_price] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchServicePriceOverride", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_from");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_to");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("price");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("service_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "SalonId");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("ServiceId", "SalonId");
+
+                    b.HasIndex("SalonId", "BranchId", "ServiceId", "EffectiveFrom")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "BranchId", "ServiceId", "EffectiveTo");
+
+                    b.ToTable("branch_service_price_overrides", t =>
+                        {
+                            t.HasCheckConstraint("ck_branch_service_price_overrides_dates", "[effective_to] IS NULL OR [effective_to] >= [effective_from]");
+
+                            t.HasCheckConstraint("ck_branch_service_price_overrides_price", "[price] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchSettingValue", b =>
@@ -1067,6 +1311,269 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
                     b.ToTable("languages");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.MembershipPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<string>("DescriptionArabic")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("description_arabic");
+
+                    b.Property<string>("DescriptionEnglish")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("description_english");
+
+                    b.Property<decimal>("DiscountPercentage")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("decimal(7,4)")
+                        .HasColumnName("discount_percentage");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("NameArabic")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("name_arabic");
+
+                    b.Property<string>("NameEnglish")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("name_english");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("price");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("ValidityDays")
+                        .HasColumnType("int")
+                        .HasColumnName("validity_days");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("SalonId", "Code")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "DisplayOrder", "NameEnglish");
+
+                    b.ToTable("membership_plans", t =>
+                        {
+                            t.HasCheckConstraint("ck_membership_plans_discount", "[discount_percentage] BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_membership_plans_display_order", "[display_order] BETWEEN 0 AND 9999");
+
+                            t.HasCheckConstraint("ck_membership_plans_price", "[price] >= 0");
+
+                            t.HasCheckConstraint("ck_membership_plans_validity_days", "[validity_days] BETWEEN 1 AND 3650");
+                        });
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.MembershipSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("cancelled_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<decimal>("DiscountPercentageSnapshot")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("decimal(7,4)")
+                        .HasColumnName("discount_percentage_snapshot");
+
+                    b.Property<DateOnly>("ExpiryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("expiry_date");
+
+                    b.Property<Guid>("MembershipPlanId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("membership_plan_id");
+
+                    b.Property<decimal>("PaidAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("paid_amount");
+
+                    b.Property<string>("PlanCodeSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("plan_code_snapshot");
+
+                    b.Property<string>("PlanNameArabicSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("plan_name_arabic_snapshot");
+
+                    b.Property<string>("PlanNameEnglishSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("plan_name_english_snapshot");
+
+                    b.Property<decimal>("PlanPriceSnapshot")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("plan_price_snapshot");
+
+                    b.Property<Guid>("PurchaseBranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("purchase_branch_id");
+
+                    b.Property<DateOnly>("PurchaseDate")
+                        .HasColumnType("date")
+                        .HasColumnName("purchase_date");
+
+                    b.Property<decimal>("PurchasedPrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("purchased_price");
+
+                    b.Property<Guid?>("RenewedFromSubscriptionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("renewed_from_subscription_id");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("ValidityDaysSnapshot")
+                        .HasColumnType("int")
+                        .HasColumnName("validity_days_snapshot");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "SalonId");
+
+                    b.HasIndex("MembershipPlanId", "SalonId");
+
+                    b.HasIndex("PurchaseBranchId", "SalonId");
+
+                    b.HasIndex("RenewedFromSubscriptionId", "SalonId");
+
+                    b.HasIndex("SalonId", "RenewedFromSubscriptionId")
+                        .IsUnique()
+                        .HasFilter("[renewed_from_subscription_id] IS NOT NULL");
+
+                    b.HasIndex("SalonId", "MembershipPlanId", "PurchaseDate");
+
+                    b.HasIndex("SalonId", "PurchaseBranchId", "PurchaseDate");
+
+                    b.HasIndex("SalonId", "CustomerId", "StartDate", "ExpiryDate");
+
+                    b.ToTable("membership_subscriptions", t =>
+                        {
+                            t.HasCheckConstraint("ck_membership_subscriptions_cancellation", "([cancelled_at_utc] IS NULL AND [cancellation_reason] IS NULL) OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_membership_subscriptions_dates", "[purchase_date] <= [start_date] AND [expiry_date] >= [start_date] AND DATEDIFF(day, [start_date], [expiry_date]) + 1 = [validity_days_snapshot]");
+
+                            t.HasCheckConstraint("ck_membership_subscriptions_discount", "[discount_percentage_snapshot] BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_membership_subscriptions_paid_amount", "[paid_amount] = [purchased_price]");
+
+                            t.HasCheckConstraint("ck_membership_subscriptions_plan_price", "[plan_price_snapshot] >= 0");
+
+                            t.HasCheckConstraint("ck_membership_subscriptions_purchased_price", "[purchased_price] >= 0");
+
+                            t.HasCheckConstraint("ck_membership_subscriptions_validity_days", "[validity_days_snapshot] BETWEEN 1 AND 3650");
+                        });
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.ModuleCatalog", b =>
@@ -2212,6 +2719,197 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.ServicePackage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<string>("DescriptionArabic")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("description_arabic");
+
+                    b.Property<string>("DescriptionEnglish")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("description_english");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("NameArabic")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("name_arabic");
+
+                    b.Property<string>("NameEnglish")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("name_english");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("price");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("ValidityDays")
+                        .HasColumnType("int")
+                        .HasColumnName("validity_days");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("SalonId", "Code")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "DisplayOrder", "NameEnglish");
+
+                    b.ToTable("service_packages", t =>
+                        {
+                            t.HasCheckConstraint("ck_service_packages_display_order", "[display_order] BETWEEN 0 AND 9999");
+
+                            t.HasCheckConstraint("ck_service_packages_price", "[price] >= 0");
+
+                            t.HasCheckConstraint("ck_service_packages_validity_days", "[validity_days] BETWEEN 1 AND 3650");
+                        });
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.ServicePackageItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AllowedQuantity")
+                        .HasColumnType("int")
+                        .HasColumnName("allowed_quantity");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("service_id");
+
+                    b.Property<Guid>("ServicePackageId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("service_package_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int?>("ValidityDaysOverride")
+                        .HasColumnType("int")
+                        .HasColumnName("validity_days_override");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("ServiceId", "SalonId");
+
+                    b.HasIndex("ServicePackageId", "SalonId");
+
+                    b.HasIndex("SalonId", "ServicePackageId", "DisplayOrder");
+
+                    b.HasIndex("SalonId", "ServicePackageId", "ServiceId")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.ToTable("service_package_items", t =>
+                        {
+                            t.HasCheckConstraint("ck_service_package_items_display_order", "[display_order] BETWEEN 0 AND 9999");
+
+                            t.HasCheckConstraint("ck_service_package_items_quantity", "[allowed_quantity] BETWEEN 1 AND 999");
+
+                            t.HasCheckConstraint("ck_service_package_items_validity_override", "[validity_days_override] IS NULL OR [validity_days_override] BETWEEN 1 AND 3650");
+                        });
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SettingChangeHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2604,6 +3302,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasKey("UserId", "BranchId");
 
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("[is_default] = 1 AND [is_active] = 1");
+
                     b.HasIndex("BranchId", "IsActive");
 
                     b.ToTable("user_branch_access");
@@ -2671,16 +3373,21 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BranchId");
+                    b.HasIndex("BranchId", "SalonId");
 
-                    b.HasIndex("RoleId");
+                    b.HasIndex("RoleId", "SalonId");
+
+                    b.HasIndex("UserId", "SalonId");
 
                     b.HasIndex("SalonId", "BranchId", "IsActive");
 
                     b.HasIndex("UserId", "RoleId", "ScopeType", "ScopeId")
                         .IsUnique();
 
-                    b.ToTable("user_role_assignments");
+                    b.ToTable("user_role_assignments", t =>
+                        {
+                            t.HasCheckConstraint("ck_user_role_assignment_scope", "([scope_type] = 'SALON' AND [branch_id] IS NULL AND [scope_id] = [salon_id]) OR ([scope_type] = 'BRANCH' AND [branch_id] IS NOT NULL AND [scope_id] = [branch_id])");
+                        });
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.AppUser", b =>
@@ -2703,6 +3410,27 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Salon");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchMembershipPlan", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.MembershipPlan", "MembershipPlan")
+                        .WithMany("BranchAvailability")
+                        .HasForeignKey("MembershipPlanId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("MembershipPlan");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchModuleOverride", b =>
@@ -2741,6 +3469,48 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Navigation("Branch");
 
                     b.Navigation("PaymentMethod");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchServicePackage", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.ServicePackage", "Package")
+                        .WithMany("BranchAvailability")
+                        .HasForeignKey("ServicePackageId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Package");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchServicePriceOverride", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.SalonService", "Service")
+                        .WithMany("BranchPriceOverrides")
+                        .HasForeignKey("ServiceId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchSettingValue", b =>
@@ -2800,6 +3570,55 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Navigation("Branch");
 
                     b.Navigation("Salon");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.MembershipPlan", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
+                        .WithMany()
+                        .HasForeignKey("SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Salon");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.MembershipSubscription", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.MembershipPlan", "MembershipPlan")
+                        .WithMany()
+                        .HasForeignKey("MembershipPlanId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "PurchaseBranch")
+                        .WithMany()
+                        .HasForeignKey("PurchaseBranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.MembershipSubscription", "RenewedFromSubscription")
+                        .WithMany("Renewals")
+                        .HasForeignKey("RenewedFromSubscriptionId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("MembershipPlan");
+
+                    b.Navigation("PurchaseBranch");
+
+                    b.Navigation("RenewedFromSubscription");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.ModuleCatalog", b =>
@@ -3035,6 +3854,38 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Navigation("Salon");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.ServicePackage", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
+                        .WithMany()
+                        .HasForeignKey("SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Salon");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.ServicePackageItem", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.SalonService", "Service")
+                        .WithMany("PackageItems")
+                        .HasForeignKey("ServiceId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.ServicePackage", "Package")
+                        .WithMany("Items")
+                        .HasForeignKey("ServicePackageId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Package");
+
+                    b.Navigation("Service");
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.TaxComponent", b =>
                 {
                     b.HasOne("KaifacSalon.Domain.Entities.TaxScheme", "TaxScheme")
@@ -3096,27 +3947,30 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.UserRoleAssignment", b =>
                 {
-                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "Branch")
-                        .WithMany()
-                        .HasForeignKey("BranchId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("KaifacSalon.Domain.Entities.Role", "Role")
-                        .WithMany("UserAssignments")
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
                         .WithMany()
                         .HasForeignKey("SalonId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KaifacSalon.Domain.Entities.Role", "Role")
+                        .WithMany("UserAssignments")
+                        .HasForeignKey("RoleId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("KaifacSalon.Domain.Entities.AppUser", "User")
                         .WithMany("RoleAssignments")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("UserId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Branch");
@@ -3151,6 +4005,16 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Navigation("Salons");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.MembershipPlan", b =>
+                {
+                    b.Navigation("BranchAvailability");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.MembershipSubscription", b =>
+                {
+                    b.Navigation("Renewals");
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.ModuleCatalog", b =>
                 {
                     b.Navigation("Children");
@@ -3178,9 +4042,23 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonService", b =>
+                {
+                    b.Navigation("BranchPriceOverrides");
+
+                    b.Navigation("PackageItems");
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.ServiceCategory", b =>
                 {
                     b.Navigation("Services");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.ServicePackage", b =>
+                {
+                    b.Navigation("BranchAvailability");
+
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.TaxComponent", b =>
