@@ -20,6 +20,7 @@ export interface ServicePackageOptions {
   currencySymbol: string;
   currencyDecimalDigits: number;
   todayLocalDate: string;
+  canManagePackageMaster: boolean;
   services: PackageServiceOption[];
   branches: PackageBranchOption[];
 }
