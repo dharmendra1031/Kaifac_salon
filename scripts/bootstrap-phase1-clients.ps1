@@ -30,31 +30,47 @@ function Initialize-FlutterApp(
                 Copy-Item 'README.md' (Join-Path $backupPath 'README.md')
             }
 
-            flutter create `
-                --platforms=android,ios,web `
-                --org $Organization `
-                --project-name $ProjectName `
-                .
+            try {
+                flutter create `
+                    --platforms=android,ios,web `
+                    --org $Organization `
+                    --project-name $ProjectName `
+                    .
 
-            Remove-Item 'lib' -Recurse -Force
-            Copy-Item (Join-Path $backupPath 'lib') 'lib' -Recurse
-            Copy-Item (Join-Path $backupPath 'pubspec.yaml') 'pubspec.yaml' -Force
-            Copy-Item (Join-Path $backupPath 'analysis_options.yaml') 'analysis_options.yaml' -Force
-            if (Test-Path (Join-Path $backupPath 'README.md')) {
-                Copy-Item (Join-Path $backupPath 'README.md') 'README.md' -Force
+                Remove-Item 'lib' -Recurse -Force
+                Copy-Item (Join-Path $backupPath 'lib') 'lib' -Recurse
+                Copy-Item (Join-Path $backupPath 'pubspec.yaml') 'pubspec.yaml' -Force
+                Copy-Item (Join-Path $backupPath 'analysis_options.yaml') 'analysis_options.yaml' -Force
+                if (Test-Path (Join-Path $backupPath 'README.md')) {
+                    Copy-Item (Join-Path $backupPath 'README.md') 'README.md' -Force
+                }
+
+                # The generated widget test targets Flutter's default MyApp class.
+                # Remove it because each application supplies its own GetX root widget.
+                if (Test-Path 'test') {
+                    Remove-Item 'test' -Recurse -Force
+                }
             }
-            Remove-Item $backupPath -Recurse -Force
+            finally {
+                if (Test-Path $backupPath) {
+                    Remove-Item $backupPath -Recurse -Force
+                }
+            }
         }
 
         $androidGradle = Join-Path $appPath 'android/app/build.gradle.kts'
         if (Test-Path $androidGradle) {
             $content = Get-Content $androidGradle -Raw
             $content = $content -replace 'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 23'
-            Set-Content -Path $androidGradle -Value $content -NoNewline
+            [System.IO.File]::WriteAllText(
+                $androidGradle,
+                $content,
+                [System.Text.UTF8Encoding]::new($false))
         }
 
         flutter pub get
         flutter analyze
+        flutter build web --debug
     }
     finally {
         Pop-Location
