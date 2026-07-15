@@ -1,0 +1,161 @@
+.foundation-settings-panel,
+.tax-editor-stack,
+.tax-scheme-list,
+.tax-component-list,
+.tax-rate-list {
+  display: grid;
+  gap: 16px;
+}
+
+.foundation-settings-tabs {
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  padding: 7px;
+}
+
+.foundation-settings-tabs button {
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  font-weight: 800;
+  padding: 10px 14px;
+}
+
+.foundation-settings-tabs button.is-active {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  color: var(--color-ink);
+}
+
+.foundation-settings-toolbar {
+  align-items: end;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.foundation-settings-toolbar > :first-child {
+  flex: 1;
+  max-width: 480px;
+}
+
+.foundation-subcard {
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  min-width: 0;
+  padding: 18px;
+}
+
+.foundation-subcard > fieldset,
+.administration-form > fieldset:not(.administration-fieldset):not(.permission-group) {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.foundation-subcard h3,
+.tax-scheme-card h4 {
+  margin: 0;
+}
+
+.tax-settings-layout {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(340px, .8fr);
+}
+
+.tax-scheme-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.tax-scheme-card__header,
+.tax-component-card {
+  align-items: flex-start;
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+}
+
+.tax-scheme-card h4 {
+  margin-top: 9px;
+}
+
+.tax-scheme-card small,
+.tax-component-card small,
+.tax-rate-chip small,
+.tax-rate-chip span {
+  color: var(--color-ink-muted);
+}
+
+.tax-component-card {
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  flex-wrap: wrap;
+  padding: 13px;
+}
+
+.tax-component-card > :first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.tax-rate-list {
+  flex-basis: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.tax-rate-chip {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  cursor: pointer;
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  text-align: left;
+}
+
+.tax-rate-chip:hover {
+  border-color: var(--color-border-strong);
+}
+
+.tax-rate-chip:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+@media (max-width: 1180px) {
+  .tax-settings-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .foundation-settings-toolbar,
+  .tax-scheme-card__header,
+  .tax-component-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .foundation-settings-toolbar > :first-child {
+    max-width: none;
+  }
+}

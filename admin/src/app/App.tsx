@@ -6,10 +6,13 @@ import {
   Routes,
 } from 'react-router';
 import { ApiError, apiBaseUrl, apiRequest } from '../core/apiClient';
+import { administrationConsolePermissions } from '../core/permissions';
 import type { InitialSetupStatus } from '../core/types';
+import { AdministrationPage } from '../features/administration/AdministrationPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { LoyaltyPage } from '../features/loyalty/LoyaltyPage';
 import { MembershipPlansPage } from '../features/membershipPlans/MembershipPlansPage';
 import { MembershipSubscriptionsPage } from '../features/membershipSubscriptions/MembershipSubscriptionsPage';
 import { ServicePackagesPage } from '../features/servicePackages/ServicePackagesPage';
@@ -18,6 +21,7 @@ import { SetupPage } from '../features/setup/SetupPage';
 import { BrandMark, Button, Icon, PageLoader } from '../shared/ui';
 import { AdminShell } from './AdminShell';
 import { useAuth } from './AuthProvider';
+import { useLocale } from './LocaleProvider';
 
 export function App() {
   return (
@@ -34,14 +38,16 @@ export function App() {
           }
         >
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/services" element={<ServicesPage />} />
-          <Route path="/service-packages" element={<ServicePackagesPage />} />
-          <Route path="/customers" element={<CustomersPage />} />
-          <Route path="/membership-plans" element={<MembershipPlansPage />} />
+          <Route path="/services" element={<PermissionRoute required={['services.view']}><ServicesPage /></PermissionRoute>} />
+          <Route path="/service-packages" element={<PermissionRoute required={['services.view']}><ServicePackagesPage /></PermissionRoute>} />
+          <Route path="/customers" element={<PermissionRoute required={['customers.view']}><CustomersPage /></PermissionRoute>} />
+          <Route path="/membership-plans" element={<PermissionRoute required={['membership.view']}><MembershipPlansPage /></PermissionRoute>} />
           <Route
             path="/membership-subscriptions"
-            element={<MembershipSubscriptionsPage />}
+            element={<PermissionRoute required={['membership.view']}><MembershipSubscriptionsPage /></PermissionRoute>}
           />
+          <Route path="/loyalty" element={<PermissionRoute required={['loyalty.view']}><LoyaltyPage /></PermissionRoute>} />
+          <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -51,34 +57,42 @@ export function App() {
 
 function StartupGate() {
   const { session, isBootstrapping } = useAuth();
+  const { t } = useLocale();
   const [status, setStatus] = useState<InitialSetupStatus | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
     let isMounted = true;
+    setStatus(null);
     setError(null);
 
-    apiRequest<InitialSetupStatus>('/api/setup/status')
+    apiRequest<InitialSetupStatus>('/api/setup/status', { signal: controller.signal })
       .then((response) => {
-        if (isMounted) setStatus(response);
+        if (!isMounted) return;
+        if (!isInitialSetupStatus(response)) {
+          throw new ApiError(502, t('Invalid setup status'), t('The server returned an invalid setup status response.'));
+        }
+        setStatus(response);
       })
       .catch((requestError: unknown) => {
-        if (!isMounted) return;
+        if (!isMounted || controller.signal.aborted) return;
         setError(
           requestError instanceof ApiError
             ? requestError
-            : new ApiError(0, 'Cannot connect to the API'),
+            : new ApiError(0, t('Cannot connect to the API')),
         );
       });
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
-  }, [retryKey]);
+  }, [retryKey, t]);
 
   if (isBootstrapping || (!status && !error)) {
-    return <PageLoader />;
+    return <PageLoader label={t('Checking salon setup')} />;
   }
 
   if (error) {
@@ -87,15 +101,15 @@ function StartupGate() {
         <div className="connection-card">
           <BrandMark />
           <span className="connection-card__icon"><Icon name="alert" size={28} /></span>
-          <span className="eyebrow">Connection required</span>
-          <h1>We could not reach the Kaifac API.</h1>
-          <p>{error.message}</p>
+          <span className="eyebrow">{t('Connection required')}</span>
+          <h1>{t('We could not reach the Kaifac API.')}</h1>
+          <p>{t(error.message)}</p>
           <div className="connection-card__details">
-            <small>Configured API</small>
-            <code>{apiBaseUrl}</code>
+            <small>{t('Configured API')}</small>
+            <code dir="ltr">{apiBaseUrl}</code>
           </div>
           <Button onClick={() => setRetryKey((value) => value + 1)} leadingIcon="arrow">
-            Try again
+            {t('Try again')}
           </Button>
         </div>
       </main>
@@ -111,9 +125,10 @@ function StartupGate() {
 
 function ProtectedRoute({ children }: PropsWithChildren) {
   const { session, isBootstrapping } = useAuth();
+  const { t } = useLocale();
 
   if (isBootstrapping) {
-    return <PageLoader label="Verifying secure session" />;
+    return <PageLoader label={t('Verifying secure session')} />;
   }
 
   if (!session) {
@@ -121,4 +136,39 @@ function ProtectedRoute({ children }: PropsWithChildren) {
   }
 
   return children;
+}
+
+function PermissionRoute({
+  required,
+  children,
+}: PropsWithChildren<{ required: readonly string[] }>) {
+  const { session } = useAuth();
+  const { t } = useLocale();
+  const granted = new Set(session?.user.permissions ?? []);
+  const missing = required.filter((permission) => !granted.has(permission));
+
+  if (missing.length === 0) return children;
+
+  return (
+    <section className="dashboard-content">
+      <div className="connection-card">
+        <span className="connection-card__icon"><Icon name="shield" size={28} /></span>
+        <span className="eyebrow">{t('Access denied')}</span>
+        <h1>{t('You do not have permission to open this module.')}</h1>
+        <p>{t('Ask the salon owner to update your active role and branch access.')}</p>
+        <div className="connection-card__details">
+          <small>{t('Missing permissions')}</small>
+          <code dir="ltr">{missing.join(', ')}</code>
+        </div>
+        <Button onClick={() => window.history.back()} variant="secondary">
+          {t('Go back')}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function isInitialSetupStatus(value: unknown): value is InitialSetupStatus {
+  return Boolean(value && typeof value === 'object' &&
+    typeof (value as Partial<InitialSetupStatus>).isSetupCompleted === 'boolean');
 }

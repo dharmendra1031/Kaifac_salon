@@ -18,6 +18,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const maxTimerDelayMilliseconds = 2_147_000_000;
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<LoginResponse | null>(() => loadSession());
@@ -28,9 +29,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     async function verifyStoredSession() {
       if (!session) {
-        if (isMounted) {
-          setIsBootstrapping(false);
-        }
+        if (isMounted) setIsBootstrapping(false);
         return;
       }
 
@@ -39,22 +38,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
           token: session.accessToken,
         });
 
-        if (!isMounted) {
-          return;
-        }
-
+        if (!isMounted) return;
         const refreshedSession = { ...session, user };
         saveSession(refreshedSession);
         setSession(refreshedSession);
       } catch {
         clearSession();
-        if (isMounted) {
-          setSession(null);
-        }
+        if (isMounted) setSession(null);
       } finally {
-        if (isMounted) {
-          setIsBootstrapping(false);
-        }
+        if (isMounted) setIsBootstrapping(false);
       }
     }
 
@@ -79,25 +71,34 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   useEffect(() => {
-    if (!session) {
-      return;
-    }
+    if (!session) return;
 
     const expiresAt = Date.parse(session.expiresAtUtc);
-    const remainingMilliseconds = expiresAt - Date.now();
-
-    if (!Number.isFinite(expiresAt) || remainingMilliseconds <= 0) {
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
       clearSession();
       setSession(null);
       return;
     }
 
-    const expiryTimer = window.setTimeout(() => {
-      clearSession();
-      setSession(null);
-    }, remainingMilliseconds);
+    let timerId: number | undefined;
+    const scheduleExpiryCheck = () => {
+      const remainingMilliseconds = expiresAt - Date.now();
+      if (remainingMilliseconds <= 0) {
+        clearSession();
+        setSession(null);
+        return;
+      }
 
-    return () => window.clearTimeout(expiryTimer);
+      timerId = window.setTimeout(
+        scheduleExpiryCheck,
+        Math.min(remainingMilliseconds, maxTimerDelayMilliseconds),
+      );
+    };
+
+    scheduleExpiryCheck();
+    return () => {
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
   }, [session]);
 
   const value = useMemo<AuthContextValue>(

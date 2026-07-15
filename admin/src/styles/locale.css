@@ -1,0 +1,86 @@
+.language-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-ink-soft);
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.language-select select {
+  min-height: 36px;
+  padding: 0 10px;
+  color: var(--color-ink);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.language-select--compact select {
+  width: 100%;
+  min-height: 40px;
+  color: var(--color-sidebar-text);
+  border-color: rgb(255 255 255 / .16);
+  background: rgb(255 255 255 / .07);
+}
+
+.language-select--compact select option {
+  color: var(--color-ink);
+}
+
+.sidebar__locale {
+  padding: 0 16px 14px;
+}
+
+.login-language-control {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+html[dir='rtl'] body {
+  text-align: right;
+}
+
+html[dir='rtl'] .eyebrow,
+html[dir='rtl'] .brand-mark__text strong,
+html[dir='rtl'] .brand-panel__footer {
+  letter-spacing: 0;
+}
+
+html[dir='rtl'] .sidebar-link small,
+html[dir='rtl'] .administration-check input[type='radio'] {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+}
+
+html[dir='rtl'] .sidebar-user,
+html[dir='rtl'] .administration-list-item,
+html[dir='rtl'] .administration-card__header,
+html[dir='rtl'] .administration-hero,
+html[dir='rtl'] .administration-form__actions,
+html[dir='rtl'] .panel-heading {
+  text-align: right;
+}
+
+html[dir='rtl'] input,
+html[dir='rtl'] textarea,
+html[dir='rtl'] select {
+  text-align: right;
+}
+
+html[dir='rtl'] input[type='email'],
+html[dir='rtl'] input[type='tel'],
+html[dir='rtl'] input[type='number'],
+html[dir='rtl'] input[type='date'],
+html[dir='rtl'] code {
+  direction: ltr;
+  text-align: left;
+}
+
+@media (max-width: 720px) {
+  .language-select:not(.language-select--compact) {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

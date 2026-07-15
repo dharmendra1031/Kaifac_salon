@@ -2,9 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { AuthProvider } from './app/AuthProvider';
+import { LocaleProvider } from './app/LocaleProvider';
 import './styles/tokens.css';
 import './styles/global.css';
+import './styles/locale.css';
 import './styles/setup-wizard.css';
+import './features/setup/setup-hardening.css';
 import './styles/brand.css';
 import './styles/dashboard.css';
 import './styles/services.css';
@@ -12,6 +15,7 @@ import './styles/service-packages.css';
 import './styles/customers.css';
 import './styles/membership-plans.css';
 import './styles/membership-subscriptions.css';
+import './styles/loyalty.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -20,8 +24,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    <LocaleProvider>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </LocaleProvider>
   </StrictMode>,
 );

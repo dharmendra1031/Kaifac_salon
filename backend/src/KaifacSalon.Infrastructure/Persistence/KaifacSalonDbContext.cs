@@ -25,6 +25,8 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<MembershipPlan> MembershipPlans => Set<MembershipPlan>();
     public DbSet<BranchMembershipPlan> BranchMembershipPlans => Set<BranchMembershipPlan>();
     public DbSet<MembershipSubscription> MembershipSubscriptions => Set<MembershipSubscription>();
+    public DbSet<LoyaltyAccount> LoyaltyAccounts => Set<LoyaltyAccount>();
+    public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
 
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();
@@ -66,6 +68,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
 
     public override int SaveChanges()
     {
+        EnforceImmutableLoyaltyTransactions();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChanges();
@@ -73,9 +76,20 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        EnforceImmutableLoyaltyTransactions();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void EnforceImmutableLoyaltyTransactions()
+    {
+        if (ChangeTracker.Entries<LoyaltyTransaction>().Any(entry =>
+                entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Loyalty transactions are immutable. Create a reversal transaction instead of modifying or deleting a ledger entry.");
+        }
     }
 
     private void TouchAffectedServiceCategories()

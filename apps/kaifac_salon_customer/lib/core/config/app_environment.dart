@@ -1,0 +1,22 @@
+import 'package:flutter/foundation.dart';
+
+abstract final class AppEnvironment {
+  static const String _configuredApiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+  );
+
+  static String get apiBaseUrl {
+    final configured = _configuredApiBaseUrl.trim();
+    if (configured.isNotEmpty) return configured;
+
+    if (kIsWeb) return 'http://localhost:5001';
+    return defaultTargetPlatform == TargetPlatform.android
+        ? 'http://10.0.2.2:5001'
+        : 'http://localhost:5001';
+  }
+
+  static const bool enableNetworkLogs = bool.fromEnvironment(
+    'ENABLE_NETWORK_LOGS',
+    defaultValue: false,
+  );
+}
