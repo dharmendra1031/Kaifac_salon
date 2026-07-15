@@ -28,6 +28,34 @@ function Install-NodeDependencies {
     }
 }
 
+function Get-MissingFlutterPlatforms {
+    $missingPlatforms = @()
+
+    $androidComplete =
+        (Test-Path 'android/app/src/main/AndroidManifest.xml') -and
+        ((Test-Path 'android/app/build.gradle.kts') -or (Test-Path 'android/app/build.gradle')) -and
+        ((Test-Path 'android/settings.gradle.kts') -or (Test-Path 'android/settings.gradle'))
+    if (-not $androidComplete) {
+        $missingPlatforms += 'android'
+    }
+
+    $iosComplete =
+        (Test-Path 'ios/Runner/Info.plist') -and
+        (Test-Path 'ios/Runner.xcodeproj/project.pbxproj')
+    if (-not $iosComplete) {
+        $missingPlatforms += 'ios'
+    }
+
+    $webComplete =
+        (Test-Path 'web/index.html') -and
+        (Test-Path 'web/manifest.json')
+    if (-not $webComplete) {
+        $missingPlatforms += 'web'
+    }
+
+    return $missingPlatforms
+}
+
 function Restore-FlutterSource([string]$BackupPath) {
     if (-not (Test-Path $BackupPath)) {
         return
@@ -133,8 +161,7 @@ function Initialize-FlutterApp(
 
     Push-Location $appPath
     try {
-        $requiredPlatforms = @('android', 'ios', 'web')
-        $missingPlatforms = @($requiredPlatforms | Where-Object { -not (Test-Path $_) })
+        $missingPlatforms = @(Get-MissingFlutterPlatforms)
         if ($missingPlatforms.Count -gt 0) {
             $backupPath = Join-Path ([System.IO.Path]::GetTempPath()) ("kaifac-" + [Guid]::NewGuid())
             New-Item -ItemType Directory -Path $backupPath | Out-Null
@@ -148,7 +175,7 @@ function Initialize-FlutterApp(
             try {
                 Invoke-Checked 'flutter' @(
                     'create',
-                    '--platforms=android,ios,web',
+                    "--platforms=$($missingPlatforms -join ',')",
                     '--org',
                     $Organization,
                     '--project-name',
