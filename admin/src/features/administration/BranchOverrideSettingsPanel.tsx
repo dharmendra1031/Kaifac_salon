@@ -63,9 +63,9 @@ export function BranchOverrideSettingsPanel({ token, settings, onChanged }: Bran
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSubmit || submitLock.current) return;
+    if (!draft || !canSubmit || submitLock.current) return;
 
-    const currentDraft = draft;
+    const currentDraft: BranchSettingsOverride = draft;
     const currentEffectiveTaxEnabled = currentDraft.isTaxEnabled ?? currentDraft.salonIsTaxEnabled;
 
     submitLock.current = true;
