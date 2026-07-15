@@ -50,12 +50,12 @@ export function BranchOverrideSettingsPanel({ token, settings, onChanged }: Bran
 
   const effectiveTaxEnabled = draft.isTaxEnabled ?? draft.salonIsTaxEnabled;
   const canSubmit =
-    (draft.currencyCode === null || /^[A-Za-z]{3}$/.test(draft.currencyCode.trim())) &&
-    (draft.currencyDecimalDigits === null ||
+    (draft.currencyCode == null || /^[A-Za-z]{3}$/.test(draft.currencyCode.trim())) &&
+    (draft.currencyDecimalDigits == null ||
       (Number.isInteger(draft.currencyDecimalDigits) &&
         draft.currencyDecimalDigits >= 0 &&
         draft.currencyDecimalDigits <= 4)) &&
-    (draft.invoiceRoundingDecimalDigits === null ||
+    (draft.invoiceRoundingDecimalDigits == null ||
       (Number.isInteger(draft.invoiceRoundingDecimalDigits) &&
         draft.invoiceRoundingDecimalDigits >= 0 &&
         draft.invoiceRoundingDecimalDigits <= 4)) &&
@@ -64,20 +64,27 @@ export function BranchOverrideSettingsPanel({ token, settings, onChanged }: Bran
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit || submitLock.current) return;
+
+    const currentDraft = draft;
+    const currentEffectiveTaxEnabled = currentDraft.isTaxEnabled ?? currentDraft.salonIsTaxEnabled;
+
     submitLock.current = true;
     setIsSubmitting(true);
     setError(null);
     setNotice(null);
     try {
       await updateBranchSettingsOverride(token, {
-        ...draft,
-        currencyCode: optionalText(draft.currencyCode)?.toUpperCase() ?? null,
-        currencySymbol: optionalText(draft.currencySymbol),
-        timeZoneId: optionalText(draft.timeZoneId),
-        dateFormat: optionalText(draft.dateFormat),
-        timeFormat: optionalText(draft.timeFormat),
-        invoiceRoundingMode: optionalText(draft.invoiceRoundingMode)?.toUpperCase() ?? null,
-        pricesIncludeTax: effectiveTaxEnabled ? draft.pricesIncludeTax : false,
+        ...currentDraft,
+        currencyCode: optionalText(currentDraft.currencyCode)?.toUpperCase() ?? null,
+        currencySymbol: optionalText(currentDraft.currencySymbol),
+        currencyDecimalDigits: currentDraft.currencyDecimalDigits ?? null,
+        timeZoneId: optionalText(currentDraft.timeZoneId),
+        dateFormat: optionalText(currentDraft.dateFormat),
+        timeFormat: optionalText(currentDraft.timeFormat),
+        invoiceRoundingMode: optionalText(currentDraft.invoiceRoundingMode)?.toUpperCase() ?? null,
+        invoiceRoundingDecimalDigits: currentDraft.invoiceRoundingDecimalDigits ?? null,
+        isTaxEnabled: currentDraft.isTaxEnabled ?? null,
+        pricesIncludeTax: currentEffectiveTaxEnabled ? currentDraft.pricesIncludeTax ?? null : false,
       });
       setNotice(t('Branch overrides saved. Empty fields continue to inherit salon settings.'));
       onChanged();
