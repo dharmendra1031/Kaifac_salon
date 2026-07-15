@@ -86,6 +86,7 @@ public static class DependencyInjection
         services.AddScoped<AppointmentRuntimeResolver>();
         services.AddScoped<AppointmentSchedulingService>();
         services.AddScoped<IAppointmentManagementService, AppointmentManagementService>();
+        services.AddScoped<IAppointmentAvailabilityService, AppointmentAvailabilityService>();
         services.AddScoped<EmployeeManagementService>();
         services.AddScoped<IEmployeeManagementService, GuardedEmployeeManagementService>();
         services.AddScoped<ProductManagementService>();
