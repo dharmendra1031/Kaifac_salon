@@ -35,11 +35,15 @@ public sealed class AppointmentAvailabilityService(
             cancellationToken);
         if (command.From < runtime.TodayLocalDate)
         {
-            throw Validation("from", "Available-slot search cannot start before the branch-local current date.");
+            throw Validation(
+                "from",
+                "Available-slot search cannot start before the branch-local current date.");
         }
         if (command.To == DateOnly.MaxValue)
         {
-            throw Validation("to", "Available-slot search end date is outside the supported range.");
+            throw Validation(
+                "to",
+                "Available-slot search end date is outside the supported range.");
         }
 
         var serviceSets = await LoadCandidateSetsAsync(
@@ -58,59 +62,30 @@ public sealed class AppointmentAvailabilityService(
             .Select(item => item.Employee.Id)
             .Distinct()
             .ToArray();
-        var shifts = await _dbContext.EmployeeShifts
-            .AsNoTracking()
-            .Where(item =>
-                employeeIds.Contains(item.EmployeeId) &&
-                item.SalonId == scope.SalonId &&
-                item.ShiftDate >= command.From &&
-                item.ShiftDate <= command.To &&
-                item.IsActive &&
-                item.DeletedAtUtc == null)
-            .ToListAsync(cancellationToken);
-        var rules = await _dbContext.EmployeeAvailabilityRules
-            .AsNoTracking()
-            .Where(item =>
-                employeeIds.Contains(item.EmployeeId) &&
-                item.SalonId == scope.SalonId &&
-                item.EffectiveFrom <= command.To &&
-                (!item.EffectiveTo.HasValue || item.EffectiveTo.Value >= command.From) &&
-                item.IsActive &&
-                item.DeletedAtUtc == null &&
-                (!item.BranchId.HasValue || item.BranchId == runtime.BranchId))
-            .ToListAsync(cancellationToken);
-
-        var searchStartUtc = _runtimeResolver.ConvertLocalToUtc(
+        var shifts = await LoadShiftsAsync(
+            scope.SalonId,
+            employeeIds,
+            command.From,
+            command.To,
+            cancellationToken);
+        var rules = await LoadAvailabilityRulesAsync(
+            scope.SalonId,
+            runtime.BranchId,
+            employeeIds,
+            command.From,
+            command.To,
+            cancellationToken);
+        var reservations = await LoadReservationsAsync(
+            scope.SalonId,
+            employeeIds,
             runtime,
             command.From,
-            TimeOnly.MinValue,
-            "from");
-        var searchEndUtc = _runtimeResolver.ConvertLocalToUtc(
-            runtime,
-            command.To.AddDays(1),
-            TimeOnly.MinValue,
-            "to");
-        var reservations = await _dbContext.AppointmentServiceEmployees
-            .AsNoTracking()
-            .Where(item =>
-                item.SalonId == scope.SalonId &&
-                employeeIds.Contains(item.EmployeeId) &&
-                item.DeletedAtUtc == null &&
-                item.AppointmentService.DeletedAtUtc == null &&
-                item.AppointmentService.Appointment.DeletedAtUtc == null &&
-                item.AppointmentService.Appointment.Status != AppointmentStatuses.Cancelled &&
-                item.AppointmentService.Appointment.Status != AppointmentStatuses.NoShow &&
-                item.AssignedStartAtUtc < searchEndUtc &&
-                item.AssignedEndAtUtc > searchStartUtc)
-            .Select(item => new ExistingReservation(
-                item.EmployeeId,
-                item.AssignedStartAtUtc,
-                item.AssignedEndAtUtc))
-            .ToListAsync(cancellationToken);
+            command.To,
+            cancellationToken);
 
         var nowUtc = DateTime.UtcNow;
-        var results = new List<AppointmentAvailableSlotResult>();
-        var truncated = false;
+        var slots = new List<AppointmentAvailableSlotResult>();
+        var isTruncated = false;
         for (var dayNumber = command.From.DayNumber;
              dayNumber <= command.To.DayNumber;
              dayNumber++)
@@ -120,9 +95,9 @@ public sealed class AppointmentAvailabilityService(
                  startMinutes < 24 * 60;
                  startMinutes += runtime.SlotIntervalMinutes)
             {
-                if (results.Count >= MaximumReturnedSlots)
+                if (slots.Count >= MaximumReturnedSlots)
                 {
-                    truncated = true;
+                    isTruncated = true;
                     break;
                 }
 
@@ -138,43 +113,34 @@ public sealed class AppointmentAvailabilityService(
                     continue;
                 }
 
-                var slotCombinations = new List<AppointmentSlotCombinationResult>();
-                foreach (var combination in combinations)
-                {
-                    if (slotCombinations.Count >= MaximumCombinationsPerSlot)
-                    {
-                        break;
-                    }
-
-                    var candidate = TryBuildCombination(
+                var validCombinations = combinations
+                    .Select(combination => TryBuildCombination(
                         runtime,
                         date,
                         localStart,
                         combination,
                         shifts,
                         rules,
-                        reservations);
-                    if (candidate is not null)
-                    {
-                        slotCombinations.Add(candidate);
-                    }
-                }
+                        reservations))
+                    .Where(item => item is not null)
+                    .Select(item => item!)
+                    .OrderBy(item => item.TotalDurationMinutes)
+                    .ThenBy(item => string.Join(
+                        "|",
+                        item.Assignments.Select(assignment => assignment.EmployeeCode)))
+                    .Take(MaximumCombinationsPerSlot)
+                    .ToArray();
 
-                if (slotCombinations.Count > 0)
+                if (validCombinations.Length > 0)
                 {
-                    results.Add(new AppointmentAvailableSlotResult(
+                    slots.Add(new AppointmentAvailableSlotResult(
                         date,
                         localStartTime,
-                        slotCombinations
-                            .OrderBy(item => item.TotalDurationMinutes)
-                            .ThenBy(item => string.Join(
-                                '|',
-                                item.Assignments.Select(assignment => assignment.EmployeeCode)))
-                            .ToArray()));
+                        validCombinations));
                 }
             }
 
-            if (truncated)
+            if (isTruncated)
             {
                 break;
             }
@@ -188,8 +154,8 @@ public sealed class AppointmentAvailabilityService(
             runtime.SlotIntervalMinutes,
             command.From,
             command.To,
-            truncated,
-            results);
+            isTruncated,
+            slots);
     }
 
     private async Task<IReadOnlyCollection<SlotServiceCandidateSet>> LoadCandidateSetsAsync(
@@ -211,7 +177,9 @@ public sealed class AppointmentAvailabilityService(
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         if (services.Count != serviceIds.Length)
         {
-            throw Validation("services", "Select active services from the current salon.");
+            throw Validation(
+                "services",
+                "Select active services from the current salon.");
         }
 
         var employees = await _dbContext.Employees
@@ -255,6 +223,7 @@ public sealed class AppointmentAvailabilityService(
                 })
                 .Where(item => item.Skill is not null)
                 .Select(item => new SlotEmployeeCandidate(
+                    service,
                     item.Employee,
                     item.Skill!,
                     item.Skill!.CustomDurationMinutes ?? service.DurationMinutes))
@@ -277,6 +246,80 @@ public sealed class AppointmentAvailabilityService(
         }
 
         return result;
+    }
+
+    private async Task<IReadOnlyCollection<EmployeeShift>> LoadShiftsAsync(
+        Guid salonId,
+        IReadOnlyCollection<Guid> employeeIds,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken) =>
+        await _dbContext.EmployeeShifts
+            .AsNoTracking()
+            .Where(item =>
+                employeeIds.Contains(item.EmployeeId) &&
+                item.SalonId == salonId &&
+                item.ShiftDate >= from &&
+                item.ShiftDate <= to &&
+                item.IsActive &&
+                item.DeletedAtUtc == null)
+            .ToListAsync(cancellationToken);
+
+    private async Task<IReadOnlyCollection<EmployeeAvailabilityRule>> LoadAvailabilityRulesAsync(
+        Guid salonId,
+        Guid branchId,
+        IReadOnlyCollection<Guid> employeeIds,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken) =>
+        await _dbContext.EmployeeAvailabilityRules
+            .AsNoTracking()
+            .Where(item =>
+                employeeIds.Contains(item.EmployeeId) &&
+                item.SalonId == salonId &&
+                item.EffectiveFrom <= to &&
+                (!item.EffectiveTo.HasValue || item.EffectiveTo.Value >= from) &&
+                item.IsActive &&
+                item.DeletedAtUtc == null &&
+                (!item.BranchId.HasValue || item.BranchId == branchId))
+            .ToListAsync(cancellationToken);
+
+    private async Task<IReadOnlyCollection<ExistingReservation>> LoadReservationsAsync(
+        Guid salonId,
+        IReadOnlyCollection<Guid> employeeIds,
+        AppointmentBranchRuntime runtime,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        var searchStartUtc = _runtimeResolver.ConvertLocalToUtc(
+            runtime,
+            from,
+            TimeOnly.MinValue,
+            "from");
+        var searchEndUtc = _runtimeResolver.ConvertLocalToUtc(
+            runtime,
+            to.AddDays(1),
+            TimeOnly.MinValue,
+            "to");
+
+        return await _dbContext.AppointmentServiceEmployees
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == salonId &&
+                employeeIds.Contains(item.EmployeeId) &&
+                item.DeletedAtUtc == null &&
+                item.AppointmentService.DeletedAtUtc == null &&
+                item.AppointmentService.Appointment.DeletedAtUtc == null &&
+                item.AppointmentService.Appointment.Status != AppointmentStatuses.Cancelled &&
+                item.AppointmentService.Appointment.Status != AppointmentStatuses.NoShow &&
+                item.AssignedStartAtUtc < searchEndUtc &&
+                item.AssignedEndAtUtc > searchStartUtc)
+            .Select(item => new ExistingReservation(
+                item.EmployeeId,
+                item.AssignedStartAtUtc,
+                item.AssignedEndAtUtc))
+            .ToListAsync(cancellationToken);
     }
 
     private static IReadOnlyCollection<SlotCandidateCombination> BuildCandidateCombinations(
@@ -347,7 +390,7 @@ public sealed class AppointmentAvailabilityService(
             }
 
             assignments.Add(new AppointmentSlotAssignmentResult(
-                candidate.Skill.ServiceId,
+                candidate.Service.Id,
                 candidate.Service.Code,
                 candidate.Service.NameEnglish,
                 candidate.Service.NameArabic,
@@ -381,7 +424,9 @@ public sealed class AppointmentAvailabilityService(
         IReadOnlyCollection<EmployeeAvailabilityRule> rules)
     {
         var datedShifts = shifts
-            .Where(item => item.EmployeeId == employeeId && item.ShiftDate == date)
+            .Where(item =>
+                item.EmployeeId == employeeId &&
+                item.ShiftDate == date)
             .ToArray();
         if (datedShifts.Length > 0)
         {
@@ -454,12 +499,10 @@ public sealed class AppointmentAvailabilityService(
         IReadOnlyCollection<SlotEmployeeCandidate> Candidates);
 
     private sealed record SlotEmployeeCandidate(
+        SalonService Service,
         EmployeeProfile Employee,
         EmployeeSkill Skill,
-        int DurationMinutes)
-    {
-        public SalonService Service => Skill.Service;
-    }
+        int DurationMinutes);
 
     private sealed record SlotCandidateCombination(
         IReadOnlyCollection<SlotEmployeeCandidate> Employees);
