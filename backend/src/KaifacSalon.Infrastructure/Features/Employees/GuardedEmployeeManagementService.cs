@@ -62,11 +62,13 @@ public sealed class GuardedEmployeeManagementService(
         CreateEmployeeAvailabilityRuleCommand command,
         CancellationToken cancellationToken = default)
     {
+        var employee = await LoadEmployeeWithAssignmentsAsync(
+            command.EmployeeId,
+            cancellationToken);
+        EnsureActiveEmployee(employee);
+
         if (command.BranchId is Guid branchId)
         {
-            var employee = await LoadEmployeeWithAssignmentsAsync(
-                command.EmployeeId,
-                cancellationToken);
             EnsureActiveBranchAssignment(employee, branchId);
         }
 
@@ -92,6 +94,7 @@ public sealed class GuardedEmployeeManagementService(
         var employee = await LoadEmployeeWithAssignmentsAsync(
             employeeId,
             cancellationToken);
+        EnsureActiveEmployee(employee);
 
         if (command.BranchId is Guid branchId)
         {
@@ -119,13 +122,17 @@ public sealed class GuardedEmployeeManagementService(
             ?? throw new EmployeeManagementNotFoundException(
                 "Employee availability rule was not found.");
 
-        var employee = await LoadEmployeeWithAssignmentsAsync(
-            rule.EmployeeId,
-            cancellationToken);
-
-        if (command.IsActive && rule.BranchId is Guid branchId)
+        if (command.IsActive)
         {
-            EnsureActiveBranchAssignment(employee, branchId);
+            var employee = await LoadEmployeeWithAssignmentsAsync(
+                rule.EmployeeId,
+                cancellationToken);
+            EnsureActiveEmployee(employee);
+
+            if (rule.BranchId is Guid branchId)
+            {
+                EnsureActiveBranchAssignment(employee, branchId);
+            }
         }
 
         return await _inner.ChangeAvailabilityRuleStatusAsync(
@@ -178,10 +185,35 @@ public sealed class GuardedEmployeeManagementService(
         return await _inner.UpdateShiftAsync(command, cancellationToken);
     }
 
-    public Task<EmployeeShiftResult> ChangeShiftStatusAsync(
+    public async Task<EmployeeShiftResult> ChangeShiftStatusAsync(
         ChangeEmployeeShiftStatusCommand command,
-        CancellationToken cancellationToken = default) =>
-        _inner.ChangeShiftStatusAsync(command, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        if (command.IsActive)
+        {
+            var salonId = GetSalonId();
+            var shift = await _dbContext.EmployeeShifts
+                .AsNoTracking()
+                .Where(item =>
+                    item.Id == command.Id &&
+                    item.SalonId == salonId &&
+                    item.DeletedAtUtc == null)
+                .Select(item => new ShiftIdentity(
+                    item.EmployeeId,
+                    item.BranchId))
+                .SingleOrDefaultAsync(cancellationToken)
+                ?? throw new EmployeeManagementNotFoundException(
+                    "Employee shift was not found.");
+
+            var employee = await LoadEmployeeWithAssignmentsAsync(
+                shift.EmployeeId,
+                cancellationToken);
+            EnsureActiveEmployee(employee);
+            EnsureActiveBranchAssignment(employee, shift.BranchId);
+        }
+
+        return await _inner.ChangeShiftStatusAsync(command, cancellationToken);
+    }
 
     private async Task<EmployeeProfile> LoadEmployeeWithAssignmentsAsync(
         Guid employeeId,
@@ -200,18 +232,28 @@ public sealed class GuardedEmployeeManagementService(
                 "Employee was not found.");
     }
 
+    private static void EnsureActiveEmployee(EmployeeProfile employee)
+    {
+        if (!employee.IsActive)
+        {
+            throw new EmployeeManagementConflictException(
+                "The employee must be active before availability or shifts can be activated.");
+        }
+    }
+
     private static void EnsureActiveBranchAssignment(
         EmployeeProfile employee,
         Guid branchId)
     {
-        if (!employee.IsActive ||
-            !employee.BranchAssignments.Any(item =>
+        EnsureActiveEmployee(employee);
+
+        if (!employee.BranchAssignments.Any(item =>
                 item.BranchId == branchId &&
                 item.IsActive &&
                 item.DeletedAtUtc == null))
         {
             throw new EmployeeManagementConflictException(
-                "The active employee must be assigned to the selected branch before branch-specific availability can be saved.");
+                "The active employee must be assigned to the selected branch before branch-specific availability or shifts can be saved.");
         }
     }
 
@@ -229,4 +271,8 @@ public sealed class GuardedEmployeeManagementService(
     private sealed record AvailabilityIdentity(
         Guid EmployeeId,
         Guid? BranchId);
+
+    private sealed record ShiftIdentity(
+        Guid EmployeeId,
+        Guid BranchId);
 }
