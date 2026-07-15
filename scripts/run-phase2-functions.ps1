@@ -119,6 +119,20 @@ $failureText
 # preserved and the script can be parsed reliably on every supported shell.
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $source = [System.IO.File]::ReadAllText($testScriptPath, $utf8)
+
+# Windows PowerShell 5.1 does not support `return if (...)` as an expression.
+# Normalize the helper before compiling the UTF-8 test source. PowerShell 7
+# also accepts the compatible form, so the same runner works in both shells.
+$legacyReturnExpression = 'return if ($null -eq $property) { $null } else { $property.Value }'
+$compatibleReturnExpression = @'
+if ($null -eq $property) {
+        return $null
+    }
+
+    return $property.Value
+'@
+$source = $source.Replace($legacyReturnExpression, $compatibleReturnExpression)
+
 $testScript = [ScriptBlock]::Create($source)
 
 $arguments = @{
