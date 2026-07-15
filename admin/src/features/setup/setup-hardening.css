@@ -1,0 +1,21 @@
+.setup-wizard__form > fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.setup-wizard__form > fieldset:disabled {
+  opacity: 0.72;
+}
+
+[dir='rtl'] .setup-wizard__heading > p,
+[dir='rtl'] .setup-wizard__stage-heading,
+[dir='rtl'] .setup-wizard__security-card {
+  text-align: start;
+}
+
+[dir='rtl'] .setup-stepper__item,
+[dir='rtl'] .setup-wizard__security-card {
+  direction: rtl;
+}
