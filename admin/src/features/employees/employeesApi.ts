@@ -10,6 +10,27 @@ import type {
   SaveShiftPayload,
 } from './employeeTypes';
 
+function normalizeTimeOnly(value: string): string {
+  const trimmed = value.trim();
+  return /^\d{2}:\d{2}$/.test(trimmed) ? `${trimmed}:00` : trimmed;
+}
+
+function normalizeAvailabilityPayload(payload: SaveAvailabilityPayload): SaveAvailabilityPayload {
+  return {
+    ...payload,
+    startTime: normalizeTimeOnly(payload.startTime),
+    endTime: normalizeTimeOnly(payload.endTime),
+  };
+}
+
+function normalizeShiftPayload(payload: SaveShiftPayload): SaveShiftPayload {
+  return {
+    ...payload,
+    startTime: normalizeTimeOnly(payload.startTime),
+    endTime: normalizeTimeOnly(payload.endTime),
+  };
+}
+
 export function getEmployeeOptions(token: string): Promise<EmployeeOptions> {
   return apiRequest<EmployeeOptions>('/api/employees/options', { token });
 }
@@ -78,7 +99,7 @@ export function createAvailability(
   return apiRequest<EmployeeAvailabilityRule>('/api/employee-availability', {
     token,
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizeAvailabilityPayload(payload)),
   });
 }
 
@@ -90,7 +111,7 @@ export function updateAvailability(
   return apiRequest<EmployeeAvailabilityRule>(`/api/employee-availability/${id}`, {
     token,
     method: 'PUT',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizeAvailabilityPayload(payload)),
   });
 }
 
@@ -126,7 +147,7 @@ export function createShift(token: string, payload: SaveShiftPayload): Promise<E
   return apiRequest<EmployeeShift>('/api/employee-shifts', {
     token,
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizeShiftPayload(payload)),
   });
 }
 
@@ -134,7 +155,7 @@ export function updateShift(token: string, id: string, payload: SaveShiftPayload
   return apiRequest<EmployeeShift>(`/api/employee-shifts/${id}`, {
     token,
     method: 'PUT',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizeShiftPayload(payload)),
   });
 }
 
