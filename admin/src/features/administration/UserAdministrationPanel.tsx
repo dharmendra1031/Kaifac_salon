@@ -109,15 +109,24 @@ export function UserAdministrationPanel({
     [assignableRoles],
   );
 
+  function fieldError(fieldName: string): string | undefined {
+    const message = getFieldError(error?.fieldErrors ?? {}, fieldName);
+    return message ? t(message) : undefined;
+  }
+
   function reset() {
+    if (isSubmitting) return;
     setDraft(emptyDraft);
     setError(null);
     setNotice(null);
   }
 
   function edit(user: AdministrationUser) {
+    if (isSubmitting) return;
+
     const availableBranches = user.branches.filter((branch) =>
-      assignableBranchIds.has(branch.branchId),
+      assignableBranchIds.has(branch.branchId) &&
+      (!user.isActive || branch.isActive),
     );
     const availableBranchIds = new Set(availableBranches.map((branch) => branch.branchId));
     const defaultBranchId = availableBranches.find((branch) => branch.isDefault)?.branchId
@@ -126,6 +135,7 @@ export function UserAdministrationPanel({
 
     const availableRoles = user.roles.filter((assignment) =>
       assignableRoleIds.has(assignment.roleId) &&
+      (!user.isActive || assignment.isActive) &&
       (assignment.scopeType === 'SALON' ||
         (assignment.branchId != null && availableBranchIds.has(assignment.branchId))),
     );
@@ -246,7 +256,7 @@ export function UserAdministrationPanel({
     setNotice(null);
 
     const payload = {
-      fullName: draft.fullName,
+      fullName: draft.fullName.trim(),
       email: draft.email.trim() || null,
       phone: draft.phone.trim() || null,
       userType: draft.userType,
@@ -294,6 +304,7 @@ export function UserAdministrationPanel({
     try {
       await changeAdministrationUserStatus(token, user);
       setNotice(t(user.isActive ? 'User deactivated.' : 'User activated.'));
+      if (draft.id === user.id) setDraft(emptyDraft);
       onChanged();
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to change user status')));
@@ -312,7 +323,7 @@ export function UserAdministrationPanel({
             <h2>{t('{count} users', { count: users.length })}</h2>
             <p>{t('Each staff account requires one default branch and at least one scoped role.')}</p>
           </div>
-          <Button onClick={reset} type="button" variant="ghost">{t('New user')}</Button>
+          <Button disabled={isSubmitting} onClick={reset} type="button" variant="ghost">{t('New user')}</Button>
         </div>
 
         <div className="administration-list">
@@ -337,7 +348,7 @@ export function UserAdministrationPanel({
                   </small>
                 </div>
                 <div className="administration-list-item__actions">
-                  <Button onClick={() => edit(user)} type="button" variant="secondary">
+                  <Button disabled={isSubmitting} onClick={() => edit(user)} type="button" variant="secondary">
                     {t(user.isCurrentUser || user.userType.toUpperCase() === 'OWNER' ? 'View' : 'Edit')}
                   </Button>
                   {!user.isCurrentUser && user.userType.toUpperCase() !== 'OWNER' && (
@@ -383,98 +394,100 @@ export function UserAdministrationPanel({
         {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
         <form className="administration-form" onSubmit={submit}>
-          <div className="administration-form__grid">
-            <Field htmlFor="admin-user-name" label={t('Full name')} error={getFieldError(error?.fieldErrors ?? {}, 'fullName')}>
-              <TextInput disabled={draft.isProtected} id="admin-user-name" maxLength={160} required value={draft.fullName} onChange={(event) => setDraft({ ...draft, fullName: event.target.value })} />
-            </Field>
-            <Field htmlFor="admin-user-type" label={t('User type')} error={getFieldError(error?.fieldErrors ?? {}, 'userType')}>
-              <span className="select-shell">
-                <select disabled={draft.isProtected} id="admin-user-type" value={draft.userType} onChange={(event) => setDraft({ ...draft, userType: event.target.value })}>
-                  <option value="ADMIN">{t('Admin')}</option>
-                  <option value="BRANCH_MANAGER">{t('Branch manager')}</option>
-                  <option value="RECEPTIONIST">{t('Receptionist')}</option>
-                  <option value="EMPLOYEE">{t('Employee')}</option>
-                </select>
-              </span>
-            </Field>
-            <Field htmlFor="admin-user-email" label={t('Email')} optional error={getFieldError(error?.fieldErrors ?? {}, 'email')}>
-              <TextInput disabled={draft.isProtected} id="admin-user-email" type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
-            </Field>
-            <Field htmlFor="admin-user-phone" label={t('Phone')} optional error={getFieldError(error?.fieldErrors ?? {}, 'phone')}>
-              <TextInput disabled={draft.isProtected} id="admin-user-phone" value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} />
-            </Field>
-          </div>
-
-          {!isEditing ? (
-            <Field htmlFor="admin-user-password" label={t('Temporary password')} hint={t('Use at least 10 characters.')} error={getFieldError(error?.fieldErrors ?? {}, 'password')}>
-              <TextInput disabled={draft.isProtected} id="admin-user-password" minLength={10} required type="password" value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} />
-            </Field>
-          ) : (
-            <Field htmlFor="admin-user-new-password" label={t('New password')} optional hint={t('Leave blank to keep the current password.')}>
-              <TextInput disabled={draft.isProtected} id="admin-user-new-password" minLength={10} type="password" value={draft.newPassword} onChange={(event) => setDraft({ ...draft, newPassword: event.target.value })} />
-            </Field>
-          )}
-
-          <fieldset className="administration-fieldset" disabled={draft.isProtected}>
-            <legend>{t('Branch access')}</legend>
-            <div className="administration-check-grid">
-              {assignableBranches.map((branch) => {
-                const selected = draft.selectedBranchIds.includes(branch.id);
-                return (
-                  <label className="administration-check" key={branch.id}>
-                    <input checked={selected} onChange={() => toggleBranch(branch.id)} type="checkbox" />
-                    <span><strong>{branch.name}</strong><small>{branch.code}</small></span>
-                    {selected && (
-                      <input
-                        aria-label={t('Make {name} default', { name: branch.name })}
-                        checked={draft.defaultBranchId === branch.id}
-                        name="default-branch"
-                        onChange={() => setDraft({ ...draft, defaultBranchId: branch.id })}
-                        type="radio"
-                      />
-                    )}
-                  </label>
-                );
-              })}
+          <fieldset disabled={isSubmitting || draft.isProtected}>
+            <div className="administration-form__grid">
+              <Field htmlFor="admin-user-name" label={t('Full name')} error={fieldError('fullName')}>
+                <TextInput id="admin-user-name" maxLength={160} required value={draft.fullName} onChange={(event) => setDraft({ ...draft, fullName: event.target.value })} />
+              </Field>
+              <Field htmlFor="admin-user-type" label={t('User type')} error={fieldError('userType')}>
+                <span className="select-shell">
+                  <select id="admin-user-type" value={draft.userType} onChange={(event) => setDraft({ ...draft, userType: event.target.value })}>
+                    <option value="ADMIN">{t('Admin')}</option>
+                    <option value="BRANCH_MANAGER">{t('Branch manager')}</option>
+                    <option value="RECEPTIONIST">{t('Receptionist')}</option>
+                    <option value="EMPLOYEE">{t('Employee')}</option>
+                  </select>
+                </span>
+              </Field>
+              <Field htmlFor="admin-user-email" label={t('Email')} optional error={fieldError('email')}>
+                <TextInput id="admin-user-email" type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
+              </Field>
+              <Field htmlFor="admin-user-phone" label={t('Phone')} optional error={fieldError('phone')}>
+                <TextInput id="admin-user-phone" value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} />
+              </Field>
             </div>
-          </fieldset>
 
-          <fieldset className="administration-fieldset" disabled={draft.isProtected}>
-            <div className="administration-fieldset__header">
-              <legend>{t('Role assignments')}</legend>
-              <Button disabled={assignableRoles.length === 0} onClick={addRoleAssignment} type="button" variant="ghost">{t('Add role')}</Button>
-            </div>
-            <div className="role-assignment-list">
-              {draft.roleAssignments.map((assignment) => (
-                <div className="role-assignment-row" key={assignment.key}>
-                  <span className="select-shell">
-                    <select value={assignment.roleId} onChange={(event) => updateRoleAssignment(assignment.key, { roleId: event.target.value })}>
-                      {assignableRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
-                    </select>
-                  </span>
-                  <span className="select-shell">
-                    <select value={assignment.scopeType} onChange={(event) => updateRoleAssignment(assignment.key, { scopeType: event.target.value as 'SALON' | 'BRANCH' })}>
-                      <option value="SALON">{t('Salon scope')}</option>
-                      <option value="BRANCH">{t('Branch scope')}</option>
-                    </select>
-                  </span>
-                  {assignment.scopeType === 'BRANCH' && (
+            {!isEditing ? (
+              <Field htmlFor="admin-user-password" label={t('Temporary password')} hint={t('Use at least 10 characters.')} error={fieldError('password')}>
+                <TextInput id="admin-user-password" minLength={10} required type="password" value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} />
+              </Field>
+            ) : (
+              <Field htmlFor="admin-user-new-password" label={t('New password')} optional hint={t('Leave blank to keep the current password.')} error={fieldError('newPassword')}>
+                <TextInput id="admin-user-new-password" minLength={10} type="password" value={draft.newPassword} onChange={(event) => setDraft({ ...draft, newPassword: event.target.value })} />
+              </Field>
+            )}
+
+            <fieldset className="administration-fieldset">
+              <legend>{t('Branch access')}</legend>
+              <div className="administration-check-grid">
+                {assignableBranches.map((branch) => {
+                  const selected = draft.selectedBranchIds.includes(branch.id);
+                  return (
+                    <label className="administration-check" key={branch.id}>
+                      <input checked={selected} onChange={() => toggleBranch(branch.id)} type="checkbox" />
+                      <span><strong>{branch.name}</strong><small>{branch.code}</small></span>
+                      {selected && (
+                        <input
+                          aria-label={t('Make {name} default', { name: branch.name })}
+                          checked={draft.defaultBranchId === branch.id}
+                          name="default-branch"
+                          onChange={() => setDraft({ ...draft, defaultBranchId: branch.id })}
+                          type="radio"
+                        />
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <fieldset className="administration-fieldset">
+              <div className="administration-fieldset__header">
+                <legend>{t('Role assignments')}</legend>
+                <Button disabled={assignableRoles.length === 0} onClick={addRoleAssignment} type="button" variant="ghost">{t('Add role')}</Button>
+              </div>
+              <div className="role-assignment-list">
+                {draft.roleAssignments.map((assignment) => (
+                  <div className="role-assignment-row" key={assignment.key}>
                     <span className="select-shell">
-                      <select required value={assignment.branchId ?? ''} onChange={(event) => updateRoleAssignment(assignment.key, { branchId: event.target.value })}>
-                        <option value="">{t('Select branch')}</option>
-                        {assignableBranches.filter((branch) => draft.selectedBranchIds.includes(branch.id)).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                      <select value={assignment.roleId} onChange={(event) => updateRoleAssignment(assignment.key, { roleId: event.target.value })}>
+                        {assignableRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
                       </select>
                     </span>
-                  )}
-                  <Button onClick={() => removeRoleAssignment(assignment.key)} type="button" variant="ghost">{t('Remove')}</Button>
-                </div>
-              ))}
-              {draft.roleAssignments.length === 0 && <p className="administration-empty">{t('Add at least one scoped role.')}</p>}
-            </div>
+                    <span className="select-shell">
+                      <select value={assignment.scopeType} onChange={(event) => updateRoleAssignment(assignment.key, { scopeType: event.target.value as 'SALON' | 'BRANCH' })}>
+                        <option value="SALON">{t('Salon scope')}</option>
+                        <option value="BRANCH">{t('Branch scope')}</option>
+                      </select>
+                    </span>
+                    {assignment.scopeType === 'BRANCH' && (
+                      <span className="select-shell">
+                        <select required value={assignment.branchId ?? ''} onChange={(event) => updateRoleAssignment(assignment.key, { branchId: event.target.value })}>
+                          <option value="">{t('Select branch')}</option>
+                          {assignableBranches.filter((branch) => draft.selectedBranchIds.includes(branch.id)).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                        </select>
+                      </span>
+                    )}
+                    <Button onClick={() => removeRoleAssignment(assignment.key)} type="button" variant="ghost">{t('Remove')}</Button>
+                  </div>
+                ))}
+                {draft.roleAssignments.length === 0 && <p className="administration-empty">{t('Add at least one scoped role.')}</p>}
+              </div>
+            </fieldset>
           </fieldset>
 
           <div className="administration-form__actions">
-            {isEditing && <Button onClick={reset} type="button" variant="ghost">{t('Close')}</Button>}
+            {isEditing && <Button disabled={isSubmitting} onClick={reset} type="button" variant="ghost">{t('Close')}</Button>}
             {!draft.isProtected && (
               <Button disabled={!canSubmit} isLoading={isSubmitting} type="submit">
                 {t(isEditing ? 'Save user' : 'Create user')}
