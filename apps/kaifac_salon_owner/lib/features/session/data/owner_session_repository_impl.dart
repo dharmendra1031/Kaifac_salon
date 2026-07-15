@@ -90,7 +90,7 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
       await _storage.clearSession();
       return null;
     } on ApiFailure catch (failure) {
-      if (failure.statusCode == 401 || failure.statusCode == 403) {
+      if (failure.statusCode == 401) {
         await _storage.clearSession();
         return null;
       }
