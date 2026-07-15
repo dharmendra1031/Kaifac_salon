@@ -13,16 +13,18 @@ The repository includes a one-command runtime suite for the Phase 2 employee, sc
 ## Run with interactive login
 
 ```powershell
-.\scripts\test-phase2-functions.ps1 `
+.\scripts\run-phase2-functions.ps1 `
   -BaseUrl "https://localhost:7001"
 ```
 
-The script securely prompts for the owner email/phone and password.
+The runner securely prompts for the owner email/phone and password.
+
+`run-phase2-functions.ps1` explicitly loads the bilingual test suite as UTF-8. Use this entry point on Windows PowerShell 5.1, where UTF-8 files without a BOM may otherwise be parsed using the local ANSI code page.
 
 ## Run with credentials
 
 ```powershell
-.\scripts\test-phase2-functions.ps1 `
+.\scripts\run-phase2-functions.ps1 `
   -BaseUrl "https://localhost:7001" `
   -Login "owner@example.com" `
   -Password "your-password"
@@ -33,10 +35,12 @@ Prefer interactive login on shared machines so the password is not stored in Pow
 ## Run with an existing token
 
 ```powershell
-.\scripts\test-phase2-functions.ps1 `
+.\scripts\run-phase2-functions.ps1 `
   -BaseUrl "https://localhost:7001" `
   -AccessToken "paste-access-token"
 ```
+
+PowerShell 7 can also execute `test-phase2-functions.ps1` directly because it reads UTF-8 source files correctly by default.
 
 ## Coverage
 
