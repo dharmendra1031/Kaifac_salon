@@ -23,13 +23,22 @@ public sealed record CreateEmployeeRequest(
     DateOnly HireDate,
     bool IsBookable,
     string? Notes,
-    IReadOnlyCollection<EmployeeBranchAssignmentRequest> Branches,
-    IReadOnlyCollection<EmployeeSkillRequest> Skills)
+    IReadOnlyCollection<EmployeeBranchAssignmentRequest>? Branches,
+    IReadOnlyCollection<EmployeeSkillRequest>? Skills)
 {
     public CreateEmployeeCommand ToCommand() => new(
-        Code, NameEnglish, NameArabic, Mobile, Email, JobTitleEnglish, JobTitleArabic, HireDate, IsBookable, Notes,
-        Branches.Select(item => item.ToInput()).ToArray(),
-        Skills.Select(item => item.ToInput()).ToArray());
+        Code,
+        NameEnglish,
+        NameArabic,
+        Mobile,
+        Email,
+        JobTitleEnglish,
+        JobTitleArabic,
+        HireDate,
+        IsBookable,
+        Notes,
+        Branches?.Select(item => item.ToInput()).ToArray() ?? [],
+        Skills?.Select(item => item.ToInput()).ToArray() ?? []);
 }
 
 public sealed record UpdateEmployeeRequest(
@@ -43,14 +52,25 @@ public sealed record UpdateEmployeeRequest(
     DateOnly HireDate,
     bool IsBookable,
     string? Notes,
-    IReadOnlyCollection<EmployeeBranchAssignmentRequest> Branches,
-    IReadOnlyCollection<EmployeeSkillRequest> Skills,
+    IReadOnlyCollection<EmployeeBranchAssignmentRequest>? Branches,
+    IReadOnlyCollection<EmployeeSkillRequest>? Skills,
     long VersionNumber)
 {
     public UpdateEmployeeCommand ToCommand(Guid id) => new(
-        id, Code, NameEnglish, NameArabic, Mobile, Email, JobTitleEnglish, JobTitleArabic, HireDate, IsBookable, Notes,
-        Branches.Select(item => item.ToInput()).ToArray(),
-        Skills.Select(item => item.ToInput()).ToArray(), VersionNumber);
+        id,
+        Code,
+        NameEnglish,
+        NameArabic,
+        Mobile,
+        Email,
+        JobTitleEnglish,
+        JobTitleArabic,
+        HireDate,
+        IsBookable,
+        Notes,
+        Branches?.Select(item => item.ToInput()).ToArray() ?? [],
+        Skills?.Select(item => item.ToInput()).ToArray() ?? [],
+        VersionNumber);
 }
 
 public sealed record ChangeEmployeeStatusRequest(bool IsActive, long VersionNumber);
