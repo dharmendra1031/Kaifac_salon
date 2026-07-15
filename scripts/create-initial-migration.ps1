@@ -8,6 +8,7 @@ $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $apiProject = "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
 $infrastructureProject = "backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj"
 $migrationsDirectory = Join-Path $repoRoot "backend/src/KaifacSalon.Infrastructure/Persistence/Migrations"
+$buildConfiguration = "Release"
 
 function Invoke-DotNet {
     param(
@@ -54,15 +55,17 @@ try {
     Write-Host "Restoring backend packages..."
     Invoke-DotNet -Arguments @("restore", $apiProject)
 
-    Write-Host "Building backend..."
-    Invoke-DotNet -Arguments @("build", $apiProject, "--configuration", "Release", "--no-restore")
+    Write-Host "Building backend in $buildConfiguration configuration..."
+    Invoke-DotNet -Arguments @("build", $apiProject, "--configuration", $buildConfiguration, "--no-restore")
 
-    Write-Host "Generating SQL Server EF Core migration '$MigrationName'..."
+    Write-Host "Generating SQL Server EF Core migration '$MigrationName' from the verified $buildConfiguration build..."
     Invoke-DotNet -Arguments @(
         "ef", "migrations", "add", $MigrationName,
         "--project", $infrastructureProject,
         "--startup-project", $apiProject,
-        "--output-dir", "Persistence/Migrations"
+        "--output-dir", "Persistence/Migrations",
+        "--configuration", $buildConfiguration,
+        "--no-build"
     )
 
     if ($ApplyDatabase) {
@@ -70,7 +73,9 @@ try {
         Invoke-DotNet -Arguments @(
             "ef", "database", "update",
             "--project", $infrastructureProject,
-            "--startup-project", $apiProject
+            "--startup-project", $apiProject,
+            "--configuration", $buildConfiguration,
+            "--no-build"
         )
     }
 
