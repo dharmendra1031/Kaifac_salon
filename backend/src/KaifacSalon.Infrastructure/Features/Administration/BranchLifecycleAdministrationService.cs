@@ -199,7 +199,6 @@ public sealed class BranchLifecycleAdministrationService(
         foreach (var access in user.BranchAccess)
         {
             access.IsActive = false;
-            access.IsDefault = false;
         }
         foreach (var assignment in user.RoleAssignments)
         {
@@ -237,6 +236,8 @@ public sealed class BranchLifecycleAdministrationService(
                         access.Branch.SalonId == scope.SalonId &&
                         access.Branch.IsActive &&
                         access.Branch.DeletedAtUtc == null)
+                    .OrderByDescending(access => access.IsDefault)
+                    .ThenBy(access => access.Branch.Name)
                     .ToArray();
                 if (activeBranchAccess.Length == 0)
                 {
