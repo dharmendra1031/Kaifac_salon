@@ -33,7 +33,14 @@ export function AdministrationPage() {
 
   useEffect(() => {
     let active = true;
-    if (!token) return;
+    if (!token) {
+      setOverview(null);
+      setError(null);
+      setIsLoading(false);
+      return () => {
+        active = false;
+      };
+    }
 
     setIsLoading(true);
     setError(null);
@@ -80,11 +87,12 @@ export function AdministrationPage() {
         </Button>
       </header>
 
-      {error && <InlineAlert title={error.title} message={error.message} />}
+      {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
       <nav className="administration-tabs" aria-label={t('Administration sections')}>
         {tabs.map((item) => (
           <button
+            aria-current={tab === item.id ? 'page' : undefined}
             className={tab === item.id ? 'is-active' : ''}
             key={item.id}
             onClick={() => setTab(item.id)}
