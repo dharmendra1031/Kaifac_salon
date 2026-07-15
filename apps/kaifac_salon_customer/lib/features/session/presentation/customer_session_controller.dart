@@ -21,20 +21,27 @@ class CustomerSessionController extends GetxController {
   }
 
   Future<void> initialize() async {
+    isInitializing.value = true;
     initializationError.value = null;
     try {
-      final token = await _repository.restoreAccessToken();
-      hasAuthenticatedSession.value = token != null && token.isNotEmpty;
-
-      final savedLocale = await _storage.readLocale();
-      if (savedLocale == 'ar') {
-        Get.updateLocale(const Locale('ar'));
-      } else if (savedLocale == 'en') {
-        Get.updateLocale(const Locale('en'));
+      try {
+        final token = await _repository.restoreAccessToken();
+        hasAuthenticatedSession.value = token != null && token.isNotEmpty;
+      } catch (_) {
+        hasAuthenticatedSession.value = false;
+        initializationError.value = 'session_restore_failed'.tr;
       }
-    } catch (_) {
-      hasAuthenticatedSession.value = false;
-      initializationError.value = 'session_restore_failed'.tr;
+
+      try {
+        final savedLocale = await _storage.readLocale();
+        if (savedLocale == 'ar') {
+          Get.updateLocale(const Locale('ar'));
+        } else if (savedLocale == 'en') {
+          Get.updateLocale(const Locale('en'));
+        }
+      } catch (_) {
+        // Locale storage failure must not invalidate an otherwise valid session.
+      }
     } finally {
       isInitializing.value = false;
     }
