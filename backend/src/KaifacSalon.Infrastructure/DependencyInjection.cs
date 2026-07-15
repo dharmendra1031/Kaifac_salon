@@ -37,7 +37,7 @@ public static class DependencyInjection
                 "SQL Server connection string 'ConnectionStrings:DefaultConnection' is not configured. Copy .env.example to .env and update the server name if required.");
         }
 
-        services.AddDbContext<KaifSalonDbContext>(options =>
+        services.AddDbContext<KaifacSalonDbContext>(options =>
             options.UseSqlServer(
                 connectionString,
                 sqlServer => sqlServer.EnableRetryOnFailure(
