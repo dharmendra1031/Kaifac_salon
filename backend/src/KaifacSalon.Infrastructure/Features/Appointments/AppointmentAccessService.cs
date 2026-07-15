@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KaifacSalon.Infrastructure.Features.Appointments;
 
-internal sealed class AppointmentAccessService(
+public sealed class AppointmentAccessService(
     KaifacSalonDbContext dbContext,
     ICurrentUserContext currentUserContext)
 {
@@ -173,12 +173,12 @@ internal sealed class AppointmentAccessService(
         string PermissionCode);
 }
 
-internal sealed record AppointmentScope(
+public sealed record AppointmentScope(
     Guid UserId,
     Guid SalonId,
     Guid? CurrentBranchId);
 
-internal sealed record AppointmentAccessSnapshot(
+public sealed record AppointmentAccessSnapshot(
     IReadOnlySet<Guid> ReadableBranchIds,
     IReadOnlySet<Guid> ManageableBranchIds,
     IReadOnlySet<Guid> AssignableBranchIds,
