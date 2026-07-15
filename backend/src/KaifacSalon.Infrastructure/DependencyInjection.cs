@@ -41,13 +41,17 @@ public static class DependencyInjection
                 "SQL Server connection string 'ConnectionStrings:DefaultConnection' is not configured. Copy .env.example to .env and update the server name if required.");
         }
 
-        services.AddDbContext<KaifacSalonDbContext>(options =>
-            options.UseSqlServer(
-                connectionString,
-                sqlServer => sqlServer.EnableRetryOnFailure(
-                    maxRetryCount: 5,
-                    maxRetryDelay: TimeSpan.FromSeconds(10),
-                    errorNumbersToAdd: null)));
+        services.AddScoped<ProductBarcodeInvariantInterceptor>();
+        services.AddDbContext<KaifacSalonDbContext>((serviceProvider, options) =>
+            options
+                .UseSqlServer(
+                    connectionString,
+                    sqlServer => sqlServer.EnableRetryOnFailure(
+                        maxRetryCount: 5,
+                        maxRetryDelay: TimeSpan.FromSeconds(10),
+                        errorNumbersToAdd: null))
+                .AddInterceptors(
+                    serviceProvider.GetRequiredService<ProductBarcodeInvariantInterceptor>()));
 
         services.AddScoped<FoundationDataSeeder>();
         services.AddScoped<IInitialSetupService, InitialSetupService>();
