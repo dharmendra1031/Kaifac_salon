@@ -54,7 +54,19 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
     return [...groups.entries()].sort(([left], [right]) => left.localeCompare(right));
   }, [permissions]);
 
+  const canSubmit =
+    !draft.isSystemOwnerRole &&
+    draft.code.trim().length > 0 &&
+    draft.name.trim().length > 0 &&
+    draft.permissionIds.length > 0;
+
+  function fieldError(fieldName: string): string | undefined {
+    const message = getFieldError(error?.fieldErrors ?? {}, fieldName);
+    return message ? t(message) : undefined;
+  }
+
   function edit(role: AdministrationRole) {
+    if (isSubmitting) return;
     setError(null);
     setNotice(null);
     setDraft({
@@ -69,6 +81,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
   }
 
   function reset() {
+    if (isSubmitting) return;
     setDraft(emptyDraft);
     setError(null);
     setNotice(null);
@@ -85,7 +98,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitLock.current || draft.isSystemOwnerRole) return;
+    if (!canSubmit || submitLock.current) return;
     submitLock.current = true;
     setIsSubmitting(true);
     setError(null);
@@ -95,9 +108,9 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
       if (isEditing) {
         await updateAdministrationRole(token, {
           id: draft.id,
-          code: draft.code,
-          name: draft.name,
-          description: draft.description || null,
+          code: draft.code.trim(),
+          name: draft.name.trim(),
+          description: draft.description.trim() || null,
           permissionIds: draft.permissionIds,
           isSystemOwnerRole: false,
           isActive: true,
@@ -106,9 +119,9 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
         setNotice(t('Role and permission assignments updated.'));
       } else {
         await createAdministrationRole(token, {
-          code: draft.code,
-          name: draft.name,
-          description: draft.description || null,
+          code: draft.code.trim(),
+          name: draft.name.trim(),
+          description: draft.description.trim() || null,
           permissionIds: draft.permissionIds,
         });
         setNotice(t('Role created.'));
@@ -125,6 +138,9 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
 
   async function toggleStatus(role: AdministrationRole) {
     if (submitLock.current || role.isSystemOwnerRole) return;
+    const action = t(role.isActive ? 'Deactivate' : 'Activate');
+    if (!window.confirm(t('{action} {name}?', { action, name: role.name }))) return;
+
     submitLock.current = true;
     setIsSubmitting(true);
     setError(null);
@@ -150,7 +166,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
             <h2>{t('{count} roles', { count: roles.length })}</h2>
             <p>{t('Roles can be assigned at salon level or for an authorized branch.')}</p>
           </div>
-          <Button onClick={reset} type="button" variant="ghost">{t('New role')}</Button>
+          <Button disabled={isSubmitting} onClick={reset} type="button" variant="ghost">{t('New role')}</Button>
         </div>
 
         <div className="administration-list">
@@ -165,11 +181,16 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
                 <small>{role.description || t('No description')}</small>
               </div>
               <div className="administration-list-item__actions">
-                <Button onClick={() => edit(role)} type="button" variant="secondary">
+                <Button disabled={isSubmitting} onClick={() => edit(role)} type="button" variant="secondary">
                   {t(role.isSystemOwnerRole ? 'View' : 'Edit')}
                 </Button>
                 {!role.isSystemOwnerRole && (
-                  <Button disabled={isSubmitting} onClick={() => void toggleStatus(role)} type="button" variant="ghost">
+                  <Button
+                    disabled={isSubmitting || (!role.isActive && role.permissionIds.length === 0)}
+                    onClick={() => void toggleStatus(role)}
+                    type="button"
+                    variant="ghost"
+                  >
                     {t(role.isActive ? 'Deactivate' : 'Activate')}
                   </Button>
                 )}
@@ -194,55 +215,56 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
             tone="info"
           />
         )}
-        {error && <InlineAlert title={error.title} message={error.message} />}
+        {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
         {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
         <form className="administration-form" onSubmit={submit}>
-          <div className="administration-form__grid">
-            <Field htmlFor="role-code" label={t('Role code')} error={getFieldError(error?.fieldErrors ?? {}, 'code')}>
-              <TextInput disabled={isEditing} id="role-code" maxLength={80} required value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} />
+          <fieldset disabled={isSubmitting || draft.isSystemOwnerRole}>
+            <div className="administration-form__grid">
+              <Field htmlFor="role-code" label={t('Role code')} error={fieldError('code')}>
+                <TextInput disabled={isEditing} id="role-code" maxLength={80} required value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} />
+              </Field>
+              <Field htmlFor="role-name" label={t('Role name')} error={fieldError('name')}>
+                <TextInput id="role-name" maxLength={120} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+              </Field>
+            </div>
+            <Field htmlFor="role-description" label={t('Description')} optional>
+              <textarea
+                className="textarea-input"
+                id="role-description"
+                maxLength={500}
+                rows={3}
+                value={draft.description}
+                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+              />
             </Field>
-            <Field htmlFor="role-name" label={t('Role name')} error={getFieldError(error?.fieldErrors ?? {}, 'name')}>
-              <TextInput disabled={draft.isSystemOwnerRole} id="role-name" maxLength={120} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-            </Field>
-          </div>
-          <Field htmlFor="role-description" label={t('Description')} optional>
-            <textarea
-              className="textarea-input"
-              disabled={draft.isSystemOwnerRole}
-              id="role-description"
-              maxLength={500}
-              rows={3}
-              value={draft.description}
-              onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-            />
-          </Field>
 
-          <div className="permission-groups">
-            {permissionGroups.map(([module, items]) => (
-              <fieldset className="permission-group" key={module} disabled={draft.isSystemOwnerRole}>
-                <legend>{module}</legend>
-                {items.map((permission) => (
-                  <label className="administration-check" key={permission.id}>
-                    <input
-                      checked={draft.permissionIds.includes(permission.id)}
-                      onChange={() => togglePermission(permission.id)}
-                      type="checkbox"
-                    />
-                    <span>
-                      <strong>{permission.name}</strong>
-                      <small>{permission.code}</small>
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            ))}
-          </div>
+            <div className="permission-groups">
+              {permissionGroups.map(([module, items]) => (
+                <fieldset className="permission-group" key={module}>
+                  <legend>{t(module)}</legend>
+                  {items.map((permission) => (
+                    <label className="administration-check" key={permission.id}>
+                      <input
+                        checked={draft.permissionIds.includes(permission.id)}
+                        onChange={() => togglePermission(permission.id)}
+                        type="checkbox"
+                      />
+                      <span>
+                        <strong>{t(permission.name)}</strong>
+                        <small>{permission.code}</small>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+            </div>
+          </fieldset>
 
           <div className="administration-form__actions">
-            {isEditing && <Button onClick={reset} type="button" variant="ghost">{t('Close')}</Button>}
+            {isEditing && <Button disabled={isSubmitting} onClick={reset} type="button" variant="ghost">{t('Close')}</Button>}
             {!draft.isSystemOwnerRole && (
-              <Button disabled={draft.permissionIds.length === 0} isLoading={isSubmitting} type="submit">
+              <Button disabled={!canSubmit} isLoading={isSubmitting} type="submit">
                 {t(isEditing ? 'Save role' : 'Create role')}
               </Button>
             )}
