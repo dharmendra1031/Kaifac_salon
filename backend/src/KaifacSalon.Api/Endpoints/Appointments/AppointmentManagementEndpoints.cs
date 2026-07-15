@@ -15,6 +15,9 @@ public static class AppointmentManagementEndpoints
         appointments.MapGet("/options", GetOptionsAsync)
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View));
+        appointments.MapPost("/available-slots", SearchAvailableSlotsAsync)
+            .RequireAuthorization(policy =>
+                policy.RequireClaim("permission", AppointmentPermissionCodes.View));
         appointments.MapGet("/", GetAppointmentsAsync)
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View));
@@ -82,6 +85,13 @@ public static class AppointmentManagementEndpoints
         CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(
             await service.GetOptionsAsync(branchId, token)));
+
+    private static Task<IResult> SearchAvailableSlotsAsync(
+        AppointmentSlotSearchRequest request,
+        IAppointmentAvailabilityService service,
+        CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(
+            await service.SearchAsync(request.ToCommand(), token)));
 
     private static Task<IResult> GetAppointmentsAsync(
         Guid? branchId,
