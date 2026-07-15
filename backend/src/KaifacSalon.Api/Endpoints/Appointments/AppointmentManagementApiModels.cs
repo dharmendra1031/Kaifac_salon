@@ -86,3 +86,27 @@ public sealed record AppointmentLifecycleRequest(
     public AppointmentLifecycleCommand ToCommand(Guid id) =>
         new(id, VersionNumber, Reason);
 }
+
+public sealed record AppointmentSlotServiceRequest(
+    Guid ServiceId,
+    Guid? PreferredEmployeeId)
+{
+    public AppointmentSlotServiceInput ToInput() =>
+        new(ServiceId, PreferredEmployeeId);
+}
+
+public sealed record AppointmentSlotSearchRequest(
+    Guid BranchId,
+    DateOnly From,
+    DateOnly To,
+    IReadOnlyCollection<AppointmentSlotServiceRequest>? Services)
+{
+    public AppointmentSlotSearchCommand ToCommand() => new(
+        BranchId,
+        From,
+        To,
+        Services?
+            .OfType<AppointmentSlotServiceRequest>()
+            .Select(item => item.ToInput())
+            .ToArray() ?? []);
+}
