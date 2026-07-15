@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KaifacSalon.Infrastructure.Features.Appointments;
 
-internal sealed class AppointmentSchedulingService(
+public sealed class AppointmentSchedulingService(
     KaifacSalonDbContext dbContext,
     AppointmentRuntimeResolver runtimeResolver)
 {
@@ -457,7 +457,7 @@ internal sealed class AppointmentSchedulingService(
         string AppointmentNumber);
 }
 
-internal sealed record AppointmentBuildPlan(
+public sealed record AppointmentBuildPlan(
     Customer? Customer,
     string? GuestName,
     string? GuestMobileNormalized,
@@ -469,7 +469,7 @@ internal sealed record AppointmentBuildPlan(
     DateTime EndAtUtc,
     IReadOnlyCollection<AppointmentPlannedService> Services);
 
-internal sealed record AppointmentPlannedService(
+public sealed record AppointmentPlannedService(
     SalonService Service,
     int DurationMinutes,
     decimal UnitPrice,
@@ -479,7 +479,7 @@ internal sealed record AppointmentPlannedService(
     string? Notes,
     IReadOnlyCollection<AppointmentPlannedEmployee> Employees);
 
-internal sealed record AppointmentPlannedEmployee(
+public sealed record AppointmentPlannedEmployee(
     EmployeeProfile Employee,
     bool IsPrimary,
     string? RoleCode,
