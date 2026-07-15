@@ -9,6 +9,7 @@ import { ApiError, apiBaseUrl, apiRequest } from '../core/apiClient';
 import { administrationConsolePermissions } from '../core/permissions';
 import type { InitialSetupStatus } from '../core/types';
 import { AdministrationPage } from '../features/administration/AdministrationPage';
+import { AppointmentsPage } from '../features/appointments/AppointmentsPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
@@ -51,6 +52,7 @@ export function App() {
           <Route path="/loyalty" element={<PermissionRoute required={['loyalty.view']}><LoyaltyPage /></PermissionRoute>} />
           <Route path="/employees" element={<PermissionRoute required={['employees.view']}><EmployeesPage /></PermissionRoute>} />
           <Route path="/products" element={<PermissionRoute required={['products.view']}><ProductsPage /></PermissionRoute>} />
+          <Route path="/appointments" element={<PermissionRoute required={['appointments.view']}><AppointmentsPage /></PermissionRoute>} />
           <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
