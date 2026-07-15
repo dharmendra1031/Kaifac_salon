@@ -50,22 +50,42 @@ function Restore-FlutterSource([string]$BackupPath) {
     }
 }
 
-function Configure-AndroidDebugNetworking([string]$AppPath) {
+function Configure-AndroidNetworking([string]$AppPath) {
+    $mainManifest = Join-Path $AppPath 'android/app/src/main/AndroidManifest.xml'
+    if (-not (Test-Path $mainManifest)) {
+        throw "Android main manifest '$mainManifest' does not exist."
+    }
+
+    $mainContent = Get-Content $mainManifest -Raw
+    if ($mainContent -notmatch 'android\.permission\.INTERNET') {
+        $updatedMain = [System.Text.RegularExpressions.Regex]::Replace(
+            $mainContent,
+            '(<manifest\b[^>]*>)',
+            '$1' + "`r`n    <uses-permission android:name=`"android.permission.INTERNET`" />",
+            1)
+        if ($updatedMain -eq $mainContent) {
+            throw "Unable to add INTERNET permission to '$mainManifest'."
+        }
+        [System.IO.File]::WriteAllText(
+            $mainManifest,
+            $updatedMain,
+            [System.Text.UTF8Encoding]::new($false))
+    }
+
     $debugManifest = Join-Path $AppPath 'android/app/src/debug/AndroidManifest.xml'
     $debugDirectory = Split-Path -Parent $debugManifest
     if (-not (Test-Path $debugDirectory)) {
         New-Item -ItemType Directory -Path $debugDirectory -Force | Out-Null
     }
 
-    $manifest = @'
+    $debugContent = @'
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />
     <application android:usesCleartextTraffic="true" />
 </manifest>
 '@
     [System.IO.File]::WriteAllText(
         $debugManifest,
-        $manifest,
+        $debugContent,
         [System.Text.UTF8Encoding]::new($false))
 }
 
@@ -183,7 +203,7 @@ function Initialize-FlutterApp(
                 [System.Text.UTF8Encoding]::new($false))
         }
 
-        Configure-AndroidDebugNetworking $appPath
+        Configure-AndroidNetworking $appPath
         Configure-IosLocalNetworking $appPath
 
         Invoke-Checked 'flutter' @('pub', 'get') "Flutter pub get for $ProjectName"
