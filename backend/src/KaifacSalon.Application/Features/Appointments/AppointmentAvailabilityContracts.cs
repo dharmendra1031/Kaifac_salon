@@ -44,6 +44,7 @@ public sealed record AppointmentSlotSearchResult(
     int SlotIntervalMinutes,
     DateOnly From,
     DateOnly To,
+    bool IsTruncated,
     IReadOnlyCollection<AppointmentAvailableSlotResult> Slots);
 
 public interface IAppointmentAvailabilityService
