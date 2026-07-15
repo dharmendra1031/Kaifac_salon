@@ -3,16 +3,20 @@ using KaifacSalon.Application.Features.Administration;
 using KaifacSalon.Application.Features.Authentication;
 using KaifacSalon.Application.Features.CustomerBenefits;
 using KaifacSalon.Application.Features.Customers;
+using KaifacSalon.Application.Features.Employees;
 using KaifacSalon.Application.Features.InitialSetup;
 using KaifacSalon.Application.Features.Loyalty;
+using KaifacSalon.Application.Features.Products;
 using KaifacSalon.Application.Features.ServicePackages;
 using KaifacSalon.Application.Features.Services;
 using KaifacSalon.Infrastructure.Features.Administration;
 using KaifacSalon.Infrastructure.Features.Authentication;
 using KaifacSalon.Infrastructure.Features.CustomerBenefits;
 using KaifacSalon.Infrastructure.Features.Customers;
+using KaifacSalon.Infrastructure.Features.Employees;
 using KaifacSalon.Infrastructure.Features.InitialSetup;
 using KaifacSalon.Infrastructure.Features.Loyalty;
+using KaifacSalon.Infrastructure.Features.Products;
 using KaifacSalon.Infrastructure.Features.ServicePackages;
 using KaifacSalon.Infrastructure.Features.Services;
 using KaifacSalon.Infrastructure.Persistence;
@@ -37,13 +41,17 @@ public static class DependencyInjection
                 "SQL Server connection string 'ConnectionStrings:DefaultConnection' is not configured. Copy .env.example to .env and update the server name if required.");
         }
 
-        services.AddDbContext<KaifacSalonDbContext>(options =>
-            options.UseSqlServer(
-                connectionString,
-                sqlServer => sqlServer.EnableRetryOnFailure(
-                    maxRetryCount: 5,
-                    maxRetryDelay: TimeSpan.FromSeconds(10),
-                    errorNumbersToAdd: null)));
+        services.AddScoped<ProductBarcodeInvariantInterceptor>();
+        services.AddDbContext<KaifacSalonDbContext>((serviceProvider, options) =>
+            options
+                .UseSqlServer(
+                    connectionString,
+                    sqlServer => sqlServer.EnableRetryOnFailure(
+                        maxRetryCount: 5,
+                        maxRetryDelay: TimeSpan.FromSeconds(10),
+                        errorNumbersToAdd: null))
+                .AddInterceptors(
+                    serviceProvider.GetRequiredService<ProductBarcodeInvariantInterceptor>()));
 
         services.AddScoped<FoundationDataSeeder>();
         services.AddScoped<IInitialSetupService, InitialSetupService>();
@@ -72,6 +80,10 @@ public static class DependencyInjection
         services.AddScoped<IMembershipSubscriptionManagementService, TransactionalMembershipSubscriptionService>();
         services.AddScoped<LoyaltyManagementService>();
         services.AddScoped<ILoyaltyManagementService, ScopedLoyaltyManagementService>();
+        services.AddScoped<EmployeeManagementService>();
+        services.AddScoped<IEmployeeManagementService, GuardedEmployeeManagementService>();
+        services.AddScoped<ProductManagementService>();
+        services.AddScoped<IProductManagementService, GuardedProductManagementService>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         return services;

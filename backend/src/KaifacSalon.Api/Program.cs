@@ -5,7 +5,9 @@ using KaifacSalon.Api.Endpoints.Administration;
 using KaifacSalon.Api.Endpoints.Authentication;
 using KaifacSalon.Api.Endpoints.CustomerBenefits;
 using KaifacSalon.Api.Endpoints.Customers;
+using KaifacSalon.Api.Endpoints.Employees;
 using KaifacSalon.Api.Endpoints.Loyalty;
+using KaifacSalon.Api.Endpoints.Products;
 using KaifacSalon.Api.Endpoints.ServicePackages;
 using KaifacSalon.Api.Endpoints.Services;
 using KaifacSalon.Api.Endpoints.Setup;
@@ -186,5 +188,7 @@ app.MapCustomerManagementEndpoints();
 app.MapMembershipPlanEndpoints();
 app.MapMembershipSubscriptionEndpoints();
 app.MapLoyaltyEndpoints();
+app.MapEmployeeManagementEndpoints();
+app.MapProductManagementEndpoints();
 
 app.Run();
