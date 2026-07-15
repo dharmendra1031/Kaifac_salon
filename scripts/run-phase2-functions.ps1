@@ -154,6 +154,44 @@ $source = $source.Replace(
     "Add-Type -AssemblyName System.Net.Http`r`n`r`n$copyHelper")
 $source = $source -replace '(\$[A-Za-z_][A-Za-z0-9_]*)\.Clone\(\)', '(Copy-Phase2Payload -Payload $1)'
 
+# Status checks must use the latest persisted id/version after update,
+# concurrency and immutable-reference requests. Reload both records immediately
+# before status changes so a stale local test reference cannot create a false 404.
+$statusMarker = '    $deactivateAvailabilityResponse = Invoke-Api -Method PATCH -Path "/api/employee-availability/$availabilityId/status" -Token $AccessToken -Body @{'
+$statusReplacement = @'
+    $availabilityRefreshResponse = Invoke-Api -Method GET -Path "/api/employees/$employeeOneId/availability?includeInactive=true" -Token $AccessToken
+    Assert-Status -Name "Refresh availability before status change" -Response $availabilityRefreshResponse -ExpectedStatus 200 -Required | Out-Null
+    $freshAvailability = @($availabilityRefreshResponse.Json | Where-Object {
+        $_.employeeId -eq $employeeOneId -and
+        $_.branchId -eq $branchId -and
+        $_.dayOfWeek -eq [int]$today.DayOfWeek -and
+        ([string]$_.startTime).StartsWith("08:30") -and
+        ([string]$_.endTime).StartsWith("17:30")
+    } | Select-Object -First 1)
+    Assert-True -Name "Updated availability remains addressable" -Condition ($freshAvailability.Count -eq 1) -Detail "Resolved the persisted availability id before status update" -Required | Out-Null
+    $availabilityId = [string]$freshAvailability[0].id
+    $availabilityVersion = [long]$freshAvailability[0].versionNumber
+
+    $shiftRefreshResponse = Invoke-Api -Method GET -Path "/api/employee-shifts?employeeId=$employeeOneId&from=$effectiveFrom&to=$($today.AddDays(30).ToString('yyyy-MM-dd'))&includeInactive=true" -Token $AccessToken
+    Assert-Status -Name "Refresh shift before status change" -Response $shiftRefreshResponse -ExpectedStatus 200 -Required | Out-Null
+    $freshShift = @($shiftRefreshResponse.Json | Where-Object {
+        $_.employeeId -eq $employeeOneId -and
+        $_.branchId -eq $branchId -and
+        $_.shiftDate -eq $shiftDate -and
+        ([string]$_.startTime).StartsWith("08:30") -and
+        ([string]$_.endTime).StartsWith("17:30")
+    } | Select-Object -First 1)
+    Assert-True -Name "Updated shift remains addressable" -Condition ($freshShift.Count -eq 1) -Detail "Resolved the persisted shift id before status update" -Required | Out-Null
+    $shiftId = [string]$freshShift[0].id
+    $shiftVersion = [long]$freshShift[0].versionNumber
+
+    $deactivateAvailabilityResponse = Invoke-Api -Method PATCH -Path "/api/employee-availability/$availabilityId/status" -Token $AccessToken -Body @{
+'@
+if (-not $source.Contains($statusMarker)) {
+    throw "Phase 2 status-test marker was not found in the test source."
+}
+$source = $source.Replace($statusMarker, $statusReplacement)
+
 $testScript = [ScriptBlock]::Create($source)
 
 $arguments = @{
