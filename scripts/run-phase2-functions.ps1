@@ -1,5 +1,5 @@
 param(
-    [string]$BaseUrl = "https://localhost:7001",
+    [string]$BaseUrl = "",
     [string]$AccessToken,
     [string]$Login,
     [string]$Password
@@ -8,9 +8,110 @@ param(
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
+Add-Type -AssemblyName System.Net.Http
+
 $testScriptPath = Join-Path $PSScriptRoot "test-phase2-functions.ps1"
 if (-not (Test-Path $testScriptPath)) {
     throw "Phase 2 test script was not found: $testScriptPath"
+}
+
+function Get-ExceptionMessage {
+    param([Parameter(Mandatory = $true)][Exception]$Exception)
+
+    $messages = [System.Collections.Generic.List[string]]::new()
+    $current = $Exception
+    while ($null -ne $current) {
+        if (-not [string]::IsNullOrWhiteSpace($current.Message)) {
+            $messages.Add($current.Message)
+        }
+        $current = $current.InnerException
+    }
+
+    return ($messages | Select-Object -Unique) -join " -> "
+}
+
+function Test-Phase2Api {
+    param([Parameter(Mandatory = $true)][string]$CandidateUrl)
+
+    $handler = [System.Net.Http.HttpClientHandler]::new()
+    if ($handler.PSObject.Properties.Name -contains "ServerCertificateCustomValidationCallback") {
+        $handler.ServerCertificateCustomValidationCallback = {
+            param($requestMessage, $certificate, $chain, $sslPolicyErrors)
+            return $true
+        }
+    }
+    else {
+        [System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
+    }
+
+    $probeClient = [System.Net.Http.HttpClient]::new($handler)
+    $probeClient.Timeout = [TimeSpan]::FromSeconds(8)
+    try {
+        $response = $probeClient.GetAsync("$($CandidateUrl.TrimEnd('/'))/health").GetAwaiter().GetResult()
+        return [pscustomobject]@{
+            Url = $CandidateUrl.TrimEnd('/')
+            Reachable = $true
+            StatusCode = [int]$response.StatusCode
+            Error = $null
+        }
+    }
+    catch {
+        return [pscustomobject]@{
+            Url = $CandidateUrl.TrimEnd('/')
+            Reachable = $false
+            StatusCode = 0
+            Error = Get-ExceptionMessage -Exception $_.Exception
+        }
+    }
+    finally {
+        $probeClient.Dispose()
+        $handler.Dispose()
+    }
+}
+
+$candidates = [System.Collections.Generic.List[string]]::new()
+if (-not [string]::IsNullOrWhiteSpace($BaseUrl)) {
+    $candidates.Add($BaseUrl.TrimEnd('/'))
+}
+
+# The API launch profile exposes both URLs. Keep the supplied URL first, then
+# fall back to the other local endpoint to avoid development-certificate issues.
+foreach ($candidate in @("https://localhost:7001", "http://localhost:5001")) {
+    if (-not $candidates.Contains($candidate)) {
+        $candidates.Add($candidate)
+    }
+}
+
+$selectedUrl = $null
+$probeFailures = [System.Collections.Generic.List[string]]::new()
+foreach ($candidate in $candidates) {
+    Write-Host "Checking API health at $candidate/health ..." -ForegroundColor Cyan
+    $probe = Test-Phase2Api -CandidateUrl $candidate
+    if ($probe.Reachable) {
+        $selectedUrl = $probe.Url
+        Write-Host "API is reachable at $selectedUrl (HTTP $($probe.StatusCode))." -ForegroundColor Green
+        break
+    }
+
+    $probeFailures.Add("$candidate -> $($probe.Error)")
+    Write-Host "API is not reachable at $candidate." -ForegroundColor Yellow
+}
+
+if ([string]::IsNullOrWhiteSpace($selectedUrl)) {
+    $failureText = $probeFailures -join [Environment]::NewLine
+    throw @"
+The Kaifac Salon API is not reachable on the configured development URLs.
+
+Start it in another PowerShell window:
+  dotnet run --project .\backend\src\KaifacSalon.Api
+
+Wait for one of these messages:
+  Now listening on: https://localhost:7001
+  Now listening on: http://localhost:5001
+
+Connection details:
+$failureText
+"@
 }
 
 # Windows PowerShell 5.1 treats UTF-8 files without a BOM as the local ANSI
@@ -21,7 +122,7 @@ $source = [System.IO.File]::ReadAllText($testScriptPath, $utf8)
 $testScript = [ScriptBlock]::Create($source)
 
 $arguments = @{
-    BaseUrl = $BaseUrl
+    BaseUrl = $selectedUrl
 }
 
 if (-not [string]::IsNullOrWhiteSpace($AccessToken)) {
