@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { arabicTranslations } from './arabicTranslations';
+import { arabicTranslationsRuntime } from './arabicTranslationsRuntime';
 import { arabicTranslationsSupplement } from './arabicTranslationsSupplement';
 
 export type AdminLocale = 'en' | 'ar';
@@ -59,7 +60,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const t = useCallback(
     (source: string, values?: TranslationValues) => {
       const translated = locale === 'ar'
-        ? arabicTranslationsSupplement.get(source) ?? arabicTranslations.get(source) ?? source
+        ? arabicTranslationsRuntime.get(source) ??
+          arabicTranslationsSupplement.get(source) ??
+          arabicTranslations.get(source) ??
+          source
         : source;
       return interpolate(translated, values);
     },
