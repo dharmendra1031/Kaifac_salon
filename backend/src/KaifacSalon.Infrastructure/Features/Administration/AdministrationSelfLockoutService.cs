@@ -58,6 +58,7 @@ public sealed class AdministrationSelfLockoutService(
         UpdateAdministrationRoleCommand command,
         CancellationToken cancellationToken = default)
     {
+        AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
         var assignedToCurrentUser = await _dbContext.UserRoleAssignments.AsNoTracking().AnyAsync(
             assignment => assignment.UserId == scope.UserId &&
