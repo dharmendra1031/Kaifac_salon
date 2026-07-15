@@ -18,13 +18,14 @@
 **/build/
 **/.flutter-plugins
 **/.flutter-plugins-dependencies
-
-# The mobile platform scaffolding for these placeholder apps is generated
-# locally and is not part of the current repository baseline.
-apps/kaifac_salon_customer/android/
-apps/kaifac_salon_customer/ios/
-apps/kaifac_salon_owner/android/
-apps/kaifac_salon_owner/ios/
+**/android/.gradle/
+**/android/local.properties
+**/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Runner/GeneratedPluginRegistrant.h
+**/ios/Runner/GeneratedPluginRegistrant.m
 
 # IDE
 .vs/
