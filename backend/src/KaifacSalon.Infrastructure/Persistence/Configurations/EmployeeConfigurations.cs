@@ -44,9 +44,7 @@ internal sealed class EmployeeBranchAssignmentConfiguration
         builder.HasIndex(item => new { item.SalonId, item.EmployeeId, item.BranchId })
             .IsUnique()
             .HasFilter("[deleted_at_utc] IS NULL");
-        builder.HasIndex(item => new { item.EmployeeId, item.IsPrimary })
-            .IsUnique()
-            .HasFilter("[is_primary] = 1 AND [is_active] = 1 AND [deleted_at_utc] IS NULL");
+        builder.HasIndex(item => new { item.SalonId, item.EmployeeId, item.IsActive, item.IsPrimary });
         builder.HasOne(item => item.Employee)
             .WithMany(item => item.BranchAssignments)
             .HasForeignKey(item => new { item.EmployeeId, item.SalonId })
