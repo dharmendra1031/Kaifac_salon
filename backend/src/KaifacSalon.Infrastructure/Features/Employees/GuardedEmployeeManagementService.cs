@@ -108,13 +108,6 @@ public sealed class GuardedEmployeeManagementService(
         ChangeEmployeeAvailabilityStatusCommand command,
         CancellationToken cancellationToken = default)
     {
-        if (!command.IsActive)
-        {
-            return await _inner.ChangeAvailabilityRuleStatusAsync(
-                command,
-                cancellationToken);
-        }
-
         var salonId = GetSalonId();
         var rule = await _dbContext.EmployeeAvailabilityRules
             .AsNoTracking()
@@ -129,14 +122,21 @@ public sealed class GuardedEmployeeManagementService(
             ?? throw new EmployeeManagementNotFoundException(
                 "Employee availability rule was not found.");
 
+        // The core service performs branch-scoped authorization through the
+        // employee's active assignments. Load them for both activation and
+        // deactivation so a valid rule is not hidden as a false 404.
         var employee = await LoadEmployeeWithAssignmentsAsync(
             rule.EmployeeId,
             cancellationToken);
-        EnsureActiveEmployee(employee);
 
-        if (rule.BranchId is Guid branchId)
+        if (command.IsActive)
         {
-            EnsureActiveBranchAssignment(employee, branchId);
+            EnsureActiveEmployee(employee);
+
+            if (rule.BranchId is Guid branchId)
+            {
+                EnsureActiveBranchAssignment(employee, branchId);
+            }
         }
 
         return await _inner.ChangeAvailabilityRuleStatusAsync(
