@@ -6,6 +6,7 @@ import {
   Routes,
 } from 'react-router';
 import { ApiError, apiBaseUrl, apiRequest } from '../core/apiClient';
+import { administrationConsolePermissions } from '../core/permissions';
 import type { InitialSetupStatus } from '../core/types';
 import { AdministrationPage } from '../features/administration/AdministrationPage';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -21,20 +22,6 @@ import { BrandMark, Button, Icon, PageLoader } from '../shared/ui';
 import { AdminShell } from './AdminShell';
 import { useAuth } from './AuthProvider';
 import { useLocale } from './LocaleProvider';
-
-const administrationPermissions = [
-  'users.view',
-  'users.manage',
-  'roles.manage',
-  'branches.view',
-  'branches.manage',
-  'settings.currency.manage',
-  'settings.tax.manage',
-  'settings.payments.manage',
-  'settings.languages.manage',
-  'settings.branch.manage',
-  'marketing.manage',
-] as const;
 
 export function App() {
   return (
@@ -60,7 +47,7 @@ export function App() {
             element={<PermissionRoute required={['membership.view']}><MembershipSubscriptionsPage /></PermissionRoute>}
           />
           <Route path="/loyalty" element={<PermissionRoute required={['loyalty.view']}><LoyaltyPage /></PermissionRoute>} />
-          <Route path="/administration" element={<PermissionRoute required={administrationPermissions}><AdministrationPage /></PermissionRoute>} />
+          <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
