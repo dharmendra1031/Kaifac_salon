@@ -1,0 +1,107 @@
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ApiError, apiRequest } from '../../core/apiClient';
+import { usePosLocale } from '../../core/locale';
+import { saveSession } from '../../core/session';
+import type { LoginResponse, PosSession } from '../../core/types';
+
+export function LoginPage({
+  languageControl,
+  onAuthenticated,
+}: {
+  languageControl: ReactNode;
+  onAuthenticated: (session: PosSession) => void;
+}) {
+  const { t } = usePosLocale();
+  const [login, setLogin] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useRef(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitLock.current || !login.trim() || !password) return;
+
+    submitLock.current = true;
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const response = await apiRequest<LoginResponse>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ login: login.trim(), password }),
+      });
+      if (!response.user.defaultBranchId || !response.user.permissions.includes('pos.view')) {
+        throw new ApiError(
+          403,
+          t('permissionRequired'),
+          t('permissionRequiredDetail'),
+        );
+      }
+
+      const session: PosSession = {
+        accessToken: response.accessToken,
+        expiresAtUtc: response.expiresAtUtc,
+        user: response.user,
+      };
+      saveSession(session);
+      onAuthenticated(session);
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError && requestError.status !== 0
+          ? requestError.message
+          : t('unableToSignIn'),
+      );
+    } finally {
+      setPassword('');
+      submitLock.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="login-page">
+      <section className="login-card">
+        <div className="login-card__toolbar">{languageControl}</div>
+        <span className="brand-mark">K</span>
+        <p className="eyebrow">{t('appName')}</p>
+        <h1>{t('pointOfSale')}</h1>
+        <p>{t('authorizedAccount')}</p>
+
+        {error && <div className="alert" role="alert">{error}</div>}
+
+        <form onSubmit={handleSubmit}>
+          <label>
+            {t('emailOrPhone')}
+            <input
+              autoComplete="username"
+              disabled={isSubmitting}
+              onChange={(event) => {
+                setError(null);
+                setLogin(event.target.value);
+              }}
+              required
+              value={login}
+            />
+          </label>
+          <label>
+            {t('password')}
+            <input
+              autoComplete="current-password"
+              disabled={isSubmitting}
+              onChange={(event) => {
+                setError(null);
+                setPassword(event.target.value);
+              }}
+              required
+              type="password"
+              value={password}
+            />
+          </label>
+          <button disabled={isSubmitting || !login.trim() || !password} type="submit">
+            {isSubmitting ? t('signingIn') : t('openPos')}
+          </button>
+        </form>
+      </section>
+    </main>
+  );
+}

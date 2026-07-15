@@ -1,0 +1,180 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace_with_owner_access_token
+@branchId = replace_with_branch_id
+@branchVersion = 1
+@roleId = replace_with_role_id
+@roleVersion = 1
+@userId = replace_with_user_id
+@userVersion = 1
+@permissionId = replace_with_permission_id
+@languageId = replace_with_enabled_language_id
+@taxSchemeId = replace_with_tax_scheme_id
+@taxSchemeVersion = 1
+@taxComponentId = replace_with_tax_component_id
+@taxComponentVersion = 1
+@taxRateId = replace_with_tax_rate_id
+@taxRateVersion = 1
+@notificationTemplateId = replace_with_notification_template_id
+@notificationTemplateVersion = 1
+
+### Administration overview
+GET {{baseUrl}}/api/administration/overview
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create branch
+POST {{baseUrl}}/api/administration/branches
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "SALMIYA",
+  "name": "Salmiya Branch",
+  "phone": "+965 2222 3333",
+  "email": "salmiya@example.com",
+  "addressLine1": "Salem Al Mubarak Street",
+  "addressLine2": null,
+  "locality": "Salmiya",
+  "administrativeArea": "Hawalli",
+  "postalCode": null,
+  "timeZoneId": "Asia/Kuwait"
+}
+
+### Create role
+POST {{baseUrl}}/api/administration/roles
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "RECEPTIONIST",
+  "name": "Receptionist",
+  "description": "Customer, booking and approved POS access.",
+  "permissionIds": ["{{permissionId}}"]
+}
+
+### Create branch-scoped user
+POST {{baseUrl}}/api/administration/users
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Reception User",
+  "email": "reception@example.com",
+  "phone": null,
+  "userType": "RECEPTIONIST",
+  "password": "Replace-With-Strong-Password-123!",
+  "branches": [
+    {
+      "branchId": "{{branchId}}",
+      "isDefault": true
+    }
+  ],
+  "roles": [
+    {
+      "roleId": "{{roleId}}",
+      "scopeType": "BRANCH",
+      "branchId": "{{branchId}}"
+    }
+  ]
+}
+
+### Update branch settings overrides; null means inherit salon value
+PUT {{baseUrl}}/api/administration/foundation-settings/branches/{{branchId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "currencyCode": null,
+  "currencySymbol": null,
+  "currencyDecimalDigits": null,
+  "timeZoneId": "Asia/Kuwait",
+  "dateFormat": null,
+  "timeFormat": null,
+  "invoiceRoundingMode": null,
+  "invoiceRoundingDecimalDigits": null,
+  "isTaxEnabled": true,
+  "pricesIncludeTax": false,
+  "versionNumber": {{branchVersion}}
+}
+
+### Foundation settings overview
+GET {{baseUrl}}/api/administration/foundation-settings/
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create tax scheme
+POST {{baseUrl}}/api/administration/foundation-settings/tax/schemes
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "VAT",
+  "name": "Value Added Tax",
+  "pricesIncludeTax": false
+}
+
+### Create tax component
+POST {{baseUrl}}/api/administration/foundation-settings/tax/components
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "taxSchemeId": "{{taxSchemeId}}",
+  "code": "VAT",
+  "name": "VAT",
+  "calculationOrder": 10
+}
+
+### Create salon tax rate
+POST {{baseUrl}}/api/administration/foundation-settings/tax/rates
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "taxComponentId": "{{taxComponentId}}",
+  "scopeType": "SALON",
+  "branchId": null,
+  "percentage": 5.0000,
+  "effectiveFrom": "2026-07-14",
+  "effectiveTo": null
+}
+
+### Disable or edit tax rate without deleting history
+PUT {{baseUrl}}/api/administration/foundation-settings/tax/rates/{{taxRateId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "scopeType": "SALON",
+  "branchId": null,
+  "percentage": 5.0000,
+  "effectiveFrom": "2026-07-14",
+  "effectiveTo": null,
+  "isEnabled": false,
+  "versionNumber": {{taxRateVersion}}
+}
+
+### Create bilingual/provider-neutral notification template
+POST {{baseUrl}}/api/administration/foundation-settings/notifications
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "scopeType": "SALON",
+  "branchId": null,
+  "languageId": "{{languageId}}",
+  "code": "APPOINTMENT_CONFIRMATION",
+  "channel": "WHATSAPP",
+  "subject": null,
+  "body": "Your appointment is confirmed."
+}
+
+### Deactivate notification template
+PATCH {{baseUrl}}/api/administration/foundation-settings/notifications/{{notificationTemplateId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": {{notificationTemplateVersion}}
+}
