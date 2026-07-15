@@ -15,9 +15,14 @@ type FoundationTab = 'branch' | 'tax' | 'notifications';
 interface FoundationSettingsPanelProps {
   token: string;
   languages: AdministrationLanguage[];
+  refreshSignal?: number;
 }
 
-export function FoundationSettingsPanel({ token, languages }: FoundationSettingsPanelProps) {
+export function FoundationSettingsPanel({
+  token,
+  languages,
+  refreshSignal = 0,
+}: FoundationSettingsPanelProps) {
   const { t } = useLocale();
   const [tab, setTab] = useState<FoundationTab>('branch');
   const [overview, setOverview] = useState<FoundationSettingsOverview | null>(null);
@@ -50,7 +55,7 @@ export function FoundationSettingsPanel({ token, languages }: FoundationSettings
     return () => {
       active = false;
     };
-  }, [refreshKey, t, token]);
+  }, [refreshKey, refreshSignal, t, token]);
 
   return (
     <section className="administration-card">
