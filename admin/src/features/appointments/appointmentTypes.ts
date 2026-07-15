@@ -45,7 +45,7 @@ export interface AppointmentOptions {
   employees: AppointmentEmployeeOption[];
 }
 
-export interface AppointmentSummary {
+interface AppointmentIdentity {
   id: string;
   appointmentNumber: string;
   branchId: string;
@@ -61,9 +61,12 @@ export interface AppointmentSummary {
   localEndTime: string;
   startAtUtc: string;
   endAtUtc: string;
+  versionNumber: number;
+}
+
+export interface AppointmentSummary extends AppointmentIdentity {
   serviceCount: number;
   employeeNames: string[];
-  versionNumber: number;
 }
 
 export interface AppointmentPageResponse {
@@ -118,7 +121,7 @@ export interface AppointmentStatusHistory {
   metadataJson: string | null;
 }
 
-export interface AppointmentDetails extends AppointmentSummary {
+export interface AppointmentDetails extends AppointmentIdentity {
   customerCode: string | null;
   guestName: string | null;
   guestMobileNormalized: string | null;
