@@ -32,6 +32,11 @@ internal sealed class EmployeeProfileConfiguration : IEntityTypeConfiguration<Em
             .WithMany()
             .HasForeignKey(item => item.SalonId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany<AppUser>()
+            .WithOne()
+            .HasForeignKey(item => new { item.EmployeeId, item.SalonId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId })
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 
