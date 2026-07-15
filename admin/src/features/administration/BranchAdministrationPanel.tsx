@@ -17,7 +17,7 @@ interface BranchAdministrationPanelProps {
   onChanged: () => void;
 }
 
-type BranchDraft = Omit<AdministrationBranch, 'countryCode' | 'isActive'>;
+type BranchDraft = Omit<AdministrationBranch, 'countryCode'>;
 
 const emptyDraft: BranchDraft = {
   id: '',
@@ -31,6 +31,7 @@ const emptyDraft: BranchDraft = {
   administrativeArea: '',
   postalCode: '',
   timeZoneId: 'Asia/Kuwait',
+  isActive: true,
   versionNumber: 0,
 };
 
@@ -76,6 +77,7 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
       administrativeArea: branch.administrativeArea ?? '',
       postalCode: branch.postalCode ?? '',
       timeZoneId: branch.timeZoneId,
+      isActive: branch.isActive,
       versionNumber: branch.versionNumber,
     });
   }
@@ -114,7 +116,7 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
           ...normalized,
           id: draft.id,
           countryCode: null,
-          isActive: true,
+          isActive: draft.isActive,
           versionNumber: draft.versionNumber,
         });
         setNotice(t('Branch details updated.'));
