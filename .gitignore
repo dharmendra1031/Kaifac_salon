@@ -19,6 +19,13 @@
 **/.flutter-plugins
 **/.flutter-plugins-dependencies
 
+# The mobile platform scaffolding for these placeholder apps is generated
+# locally and is not part of the current repository baseline.
+apps/kaifac_salon_customer/android/
+apps/kaifac_salon_customer/ios/
+apps/kaifac_salon_owner/android/
+apps/kaifac_salon_owner/ios/
+
 # IDE
 .vs/
 .vscode/
