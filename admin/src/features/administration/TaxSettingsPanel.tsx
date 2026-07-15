@@ -137,6 +137,7 @@ export function TaxSettingsPanel({ token, schemes, branchSettings, onChanged }: 
   const selectedRateComponent = componentById.get(rateDraft.taxComponentId);
   const selectedRateBranch = rateDraft.branchId ? branchById.get(rateDraft.branchId) : undefined;
   const enabledRateContextIsValid =
+    rateDraft.taxComponentId.length === 0 ||
     !rateDraft.isEnabled ||
     (selectedRateComponent?.isActive === true &&
       selectedRateComponent.schemeIsActive &&
