@@ -1,0 +1,201 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace-with-owner-or-authorized-token
+@branchId = replace-with-active-branch-id
+@secondBranchId = replace-with-second-active-branch-id
+@serviceId = replace-with-active-service-id
+@employeeId = replace-after-create
+@availabilityId = replace-after-create
+@shiftId = replace-after-create
+@employeeVersion = 1
+@availabilityVersion = 1
+@shiftVersion = 1
+
+### Employee options
+GET {{baseUrl}}/api/employees/options
+Authorization: Bearer {{accessToken}}
+
+### List employees
+GET {{baseUrl}}/api/employees?includeInactive=true
+Authorization: Bearer {{accessToken}}
+
+### Create employee with exactly one primary branch
+POST {{baseUrl}}/api/employees
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "EMP-001",
+  "nameEnglish": "Test Stylist",
+  "nameArabic": "مصفف تجريبي",
+  "mobile": "+96550000001",
+  "email": "stylist.phase2@example.com",
+  "jobTitleEnglish": "Senior Stylist",
+  "jobTitleArabic": "مصفف أول",
+  "hireDate": "2026-07-15",
+  "isBookable": true,
+  "notes": "Phase 2 runtime test employee",
+  "branches": [
+    {
+      "branchId": "{{branchId}}",
+      "isPrimary": true
+    }
+  ],
+  "skills": [
+    {
+      "serviceId": "{{serviceId}}",
+      "proficiencyLevel": 4,
+      "customDurationMinutes": null,
+      "isBookable": true
+    }
+  ]
+}
+
+### Expected 400: no primary branch
+POST {{baseUrl}}/api/employees
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "EMP-NO-PRIMARY",
+  "nameEnglish": "Invalid Employee",
+  "nameArabic": "موظف غير صالح",
+  "mobile": null,
+  "email": null,
+  "jobTitleEnglish": null,
+  "jobTitleArabic": null,
+  "hireDate": "2026-07-15",
+  "isBookable": true,
+  "notes": null,
+  "branches": [
+    {
+      "branchId": "{{branchId}}",
+      "isPrimary": false
+    }
+  ],
+  "skills": []
+}
+
+### Get employee detail
+GET {{baseUrl}}/api/employees/{{employeeId}}
+Authorization: Bearer {{accessToken}}
+
+### Update employee and branch assignments
+PUT {{baseUrl}}/api/employees/{{employeeId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "EMP-001",
+  "nameEnglish": "Test Stylist Updated",
+  "nameArabic": "مصفف تجريبي محدث",
+  "mobile": "+96550000001",
+  "email": "stylist.phase2@example.com",
+  "jobTitleEnglish": "Senior Stylist",
+  "jobTitleArabic": "مصفف أول",
+  "hireDate": "2026-07-15",
+  "isBookable": true,
+  "notes": "Updated during runtime smoke test",
+  "branches": [
+    {
+      "branchId": "{{branchId}}",
+      "isPrimary": true
+    }
+  ],
+  "skills": [
+    {
+      "serviceId": "{{serviceId}}",
+      "proficiencyLevel": 5,
+      "customDurationMinutes": 45,
+      "isBookable": true
+    }
+  ],
+  "versionNumber": {{employeeVersion}}
+}
+
+### Create recurring availability
+POST {{baseUrl}}/api/employee-availability
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "employeeId": "{{employeeId}}",
+  "branchId": "{{branchId}}",
+  "dayOfWeek": 0,
+  "startTime": "09:00:00",
+  "endTime": "18:00:00",
+  "effectiveFrom": "2026-07-15",
+  "effectiveTo": null,
+  "isAvailable": true
+}
+
+### Expected 409: overlapping recurring availability
+POST {{baseUrl}}/api/employee-availability
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "employeeId": "{{employeeId}}",
+  "branchId": "{{branchId}}",
+  "dayOfWeek": 0,
+  "startTime": "12:00:00",
+  "endTime": "20:00:00",
+  "effectiveFrom": "2026-07-15",
+  "effectiveTo": null,
+  "isAvailable": true
+}
+
+### List recurring availability
+GET {{baseUrl}}/api/employees/{{employeeId}}/availability?includeInactive=true
+Authorization: Bearer {{accessToken}}
+
+### Create dated shift
+POST {{baseUrl}}/api/employee-shifts
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "employeeId": "{{employeeId}}",
+  "branchId": "{{branchId}}",
+  "shiftDate": "2026-07-20",
+  "startTime": "09:00:00",
+  "endTime": "18:00:00",
+  "breakMinutes": 60
+}
+
+### Expected 409: overlapping shift, even if another branch is supplied
+POST {{baseUrl}}/api/employee-shifts
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "employeeId": "{{employeeId}}",
+  "branchId": "{{secondBranchId}}",
+  "shiftDate": "2026-07-20",
+  "startTime": "12:00:00",
+  "endTime": "20:00:00",
+  "breakMinutes": 30
+}
+
+### List shifts
+GET {{baseUrl}}/api/employee-shifts?employeeId={{employeeId}}&from=2026-07-15&to=2026-08-15&includeInactive=true
+Authorization: Bearer {{accessToken}}
+
+### Deactivate shift
+PATCH {{baseUrl}}/api/employee-shifts/{{shiftId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": {{shiftVersion}}
+}
+
+### Deactivate employee
+PATCH {{baseUrl}}/api/employees/{{employeeId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": {{employeeVersion}}
+}
