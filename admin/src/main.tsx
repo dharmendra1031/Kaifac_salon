@@ -7,6 +7,7 @@ import './styles/tokens.css';
 import './styles/global.css';
 import './styles/locale.css';
 import './styles/setup-wizard.css';
+import './features/setup/setup-hardening.css';
 import './styles/brand.css';
 import './styles/dashboard.css';
 import './styles/services.css';
