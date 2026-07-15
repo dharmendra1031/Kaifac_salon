@@ -55,7 +55,7 @@ export async function apiRequest<T>(
   const headers = new Headers(suppliedHeaders);
 
   headers.set('Accept', 'application/json, application/problem+json');
-  if (requestInit.body && !headers.has('Content-Type')) {
+  if (typeof requestInit.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -81,7 +81,7 @@ export async function apiRequest<T>(
       cache: 'no-store',
       signal: controller.signal,
     });
-  } catch (error) {
+  } catch {
     if (suppliedSignal?.aborted) {
       throw new ApiError(0, 'Request cancelled', 'The request was cancelled.');
     }
