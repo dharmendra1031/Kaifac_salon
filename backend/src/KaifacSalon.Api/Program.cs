@@ -167,7 +167,10 @@ if (args.Any(argument =>
 }
 
 app.UseExceptionHandler();
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors(CorsOptions.AdminFrontendPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
