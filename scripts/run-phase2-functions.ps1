@@ -133,6 +133,27 @@ if ($null -eq $property) {
 '@
 $source = $source.Replace($legacyReturnExpression, $compatibleReturnExpression)
 
+# `[ordered]@{}` creates an OrderedDictionary in Windows PowerShell 5.1 and it
+# has no Clone() method. Inject a shallow-copy helper and rewrite every payload
+# clone call before compiling the test source. Phase 2 payload copies contain
+# scalar values only, so a shallow ordered copy is sufficient and intentional.
+$copyHelper = @'
+function Copy-Phase2Payload {
+    param([Parameter(Mandatory = $true)][System.Collections.IDictionary]$Payload)
+
+    $copy = [ordered]@{}
+    foreach ($key in $Payload.Keys) {
+        $copy[$key] = $Payload[$key]
+    }
+
+    return $copy
+}
+'@
+$source = $source.Replace(
+    'Add-Type -AssemblyName System.Net.Http',
+    "Add-Type -AssemblyName System.Net.Http`r`n`r`n$copyHelper")
+$source = $source -replace '(\$[A-Za-z_][A-Za-z0-9_]*)\.Clone\(\)', '(Copy-Phase2Payload -Payload $1)'
+
 $testScript = [ScriptBlock]::Create($source)
 
 $arguments = @{
