@@ -44,9 +44,7 @@ internal sealed class ProductBarcodeConfiguration : IEntityTypeConfiguration<Pro
         builder.HasIndex(item => new { item.SalonId, item.Barcode })
             .IsUnique()
             .HasFilter("[deleted_at_utc] IS NULL");
-        builder.HasIndex(item => new { item.ProductId, item.IsPrimary })
-            .IsUnique()
-            .HasFilter("[is_primary] = 1 AND [is_active] = 1 AND [deleted_at_utc] IS NULL");
+        builder.HasIndex(item => new { item.SalonId, item.ProductId, item.IsActive, item.IsPrimary });
         builder.Property(item => item.Barcode).HasMaxLength(80).IsRequired();
         builder.Property(item => item.BarcodeType).HasMaxLength(30).IsRequired();
         builder.HasOne(item => item.Product)
