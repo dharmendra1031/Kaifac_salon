@@ -37,8 +37,8 @@ public sealed record CreateEmployeeRequest(
         HireDate,
         IsBookable,
         Notes,
-        Branches?.Select(item => item.ToInput()).ToArray() ?? [],
-        Skills?.Select(item => item.ToInput()).ToArray() ?? []);
+        Branches?.OfType<EmployeeBranchAssignmentRequest>().Select(item => item.ToInput()).ToArray() ?? [],
+        Skills?.OfType<EmployeeSkillRequest>().Select(item => item.ToInput()).ToArray() ?? []);
 }
 
 public sealed record UpdateEmployeeRequest(
@@ -68,8 +68,8 @@ public sealed record UpdateEmployeeRequest(
         HireDate,
         IsBookable,
         Notes,
-        Branches?.Select(item => item.ToInput()).ToArray() ?? [],
-        Skills?.Select(item => item.ToInput()).ToArray() ?? [],
+        Branches?.OfType<EmployeeBranchAssignmentRequest>().Select(item => item.ToInput()).ToArray() ?? [],
+        Skills?.OfType<EmployeeSkillRequest>().Select(item => item.ToInput()).ToArray() ?? [],
         VersionNumber);
 }
 
