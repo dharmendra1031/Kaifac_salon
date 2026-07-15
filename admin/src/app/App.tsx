@@ -12,9 +12,11 @@ import { AdministrationPage } from '../features/administration/AdministrationPag
 import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { EmployeesPage } from '../features/employees/EmployeesPage';
 import { LoyaltyPage } from '../features/loyalty/LoyaltyPage';
 import { MembershipPlansPage } from '../features/membershipPlans/MembershipPlansPage';
 import { MembershipSubscriptionsPage } from '../features/membershipSubscriptions/MembershipSubscriptionsPage';
+import { ProductsPage } from '../features/products/ProductsPage';
 import { ServicePackagesPage } from '../features/servicePackages/ServicePackagesPage';
 import { ServicesPage } from '../features/services/ServicesPage';
 import { SetupPage } from '../features/setup/SetupPage';
@@ -47,6 +49,8 @@ export function App() {
             element={<PermissionRoute required={['membership.view']}><MembershipSubscriptionsPage /></PermissionRoute>}
           />
           <Route path="/loyalty" element={<PermissionRoute required={['loyalty.view']}><LoyaltyPage /></PermissionRoute>} />
+          <Route path="/employees" element={<PermissionRoute required={['employees.view']}><EmployeesPage /></PermissionRoute>} />
+          <Route path="/products" element={<PermissionRoute required={['products.view']}><ProductsPage /></PermissionRoute>} />
           <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
