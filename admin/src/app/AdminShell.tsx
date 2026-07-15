@@ -1,5 +1,6 @@
+import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
-import { useState } from 'react';
+import { administrationConsolePermissions } from '../core/permissions';
 import { BrandMark, Icon, type IconName } from '../shared/ui';
 import { useAuth } from './AuthProvider';
 import { LanguageSelect, useLocale } from './LocaleProvider';
@@ -9,23 +10,9 @@ interface NavigationItem {
   icon: IconName;
   path?: string;
   requiredPermission?: string;
-  requiredPermissions?: string[];
+  requiredPermissions?: readonly string[];
   badge?: string;
 }
-
-const administrationPermissions = [
-  'users.view',
-  'users.manage',
-  'roles.manage',
-  'branches.view',
-  'branches.manage',
-  'settings.currency.manage',
-  'settings.tax.manage',
-  'settings.payments.manage',
-  'settings.languages.manage',
-  'settings.branch.manage',
-  'marketing.manage',
-];
 
 const navigationItems: NavigationItem[] = [
   { label: 'Overview', icon: 'dashboard', path: '/dashboard' },
@@ -35,7 +22,7 @@ const navigationItems: NavigationItem[] = [
   { label: 'Membership Plans', icon: 'customers', path: '/membership-plans', requiredPermission: 'membership.view' },
   { label: 'Subscriptions', icon: 'customers', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
   { label: 'Loyalty', icon: 'sparkles', path: '/loyalty', requiredPermission: 'loyalty.view' },
-  { label: 'Administration', icon: 'settings', path: '/administration', requiredPermissions: administrationPermissions },
+  { label: 'Administration', icon: 'settings', path: '/administration', requiredPermissions: administrationConsolePermissions },
   { label: 'Appointments', icon: 'calendar', badge: 'Next' },
   { label: 'Reports', icon: 'reports', badge: 'Next' },
 ];
@@ -47,15 +34,36 @@ export function AdminShell() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const user = session?.user;
 
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsSidebarOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isSidebarOpen]);
+
+  const visibleNavigationItems = useMemo(() => {
+    if (!user) return [];
+    const permissions = new Set(user.permissions);
+    return navigationItems.filter((item) => {
+      if (item.requiredPermission && !permissions.has(item.requiredPermission)) return false;
+      return !item.requiredPermissions ||
+        item.requiredPermissions.every((permission) => permissions.has(permission));
+    });
+  }, [user]);
+
   if (!user) return null;
 
-  const visibleNavigationItems = navigationItems.filter((item) => {
-    if (item.requiredPermission && !user.permissions.includes(item.requiredPermission)) return false;
-    return !item.requiredPermissions ||
-      item.requiredPermissions.every((permission) => user.permissions.includes(permission));
-  });
-
   function handleSignOut() {
+    setIsSidebarOpen(false);
     signOut();
     navigate('/login', { replace: true });
   }
@@ -63,13 +71,20 @@ export function AdminShell() {
   return (
     <div className="dashboard-shell">
       <button
+        aria-hidden={!isSidebarOpen}
         aria-label={t('Close navigation')}
         className={`sidebar-backdrop ${isSidebarOpen ? 'is-visible' : ''}`}
         onClick={() => setIsSidebarOpen(false)}
+        tabIndex={isSidebarOpen ? 0 : -1}
         type="button"
       />
 
-      <aside className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`} id="dashboard-navigation">
+      <aside
+        aria-label={t('Workspace navigation')}
+        aria-modal={isSidebarOpen ? true : undefined}
+        className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`}
+        id="dashboard-navigation"
+      >
         <div className="sidebar__header">
           <BrandMark compact />
           <button
@@ -88,7 +103,7 @@ export function AdminShell() {
             <small>{t('Current workspace')}</small>
             <strong>{t('Salon Administration')}</strong>
           </span>
-          <span className="status-dot" title="Connected" />
+          <span className="status-dot" title={t('Connected')} />
         </div>
 
         <nav className="sidebar__nav" aria-label={t('Workspace')}>
@@ -121,7 +136,7 @@ export function AdminShell() {
             <span className="avatar">{initials(user.fullName)}</span>
             <span>
               <strong>{user.fullName}</strong>
-              <small>{user.roles.join(' • ')}</small>
+              <small>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(' • ') || t('No active role')}</small>
             </span>
           </div>
           <button
