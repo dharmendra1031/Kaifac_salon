@@ -1,0 +1,58 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace-with-owner-or-authorized-token
+@branchId = replace-with-active-branch-id
+@serviceId = replace-with-active-service-id
+@employeeId = replace-with-active-skilled-employee-id
+@fromDate = 2026-07-20
+@toDate = 2026-07-20
+
+### Search slots with any eligible primary employee
+POST {{baseUrl}}/api/appointments/available-slots
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "from": "{{fromDate}}",
+  "to": "{{toDate}}",
+  "services": [
+    {
+      "serviceId": "{{serviceId}}",
+      "preferredEmployeeId": null
+    }
+  ]
+}
+
+### Search slots for a preferred employee
+POST {{baseUrl}}/api/appointments/available-slots
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "from": "{{fromDate}}",
+  "to": "{{toDate}}",
+  "services": [
+    {
+      "serviceId": "{{serviceId}}",
+      "preferredEmployeeId": "{{employeeId}}"
+    }
+  ]
+}
+
+### Expected 400: search range exceeds 31 days
+POST {{baseUrl}}/api/appointments/available-slots
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "from": "2026-07-20",
+  "to": "2026-09-01",
+  "services": [
+    {
+      "serviceId": "{{serviceId}}",
+      "preferredEmployeeId": null
+    }
+  ]
+}
