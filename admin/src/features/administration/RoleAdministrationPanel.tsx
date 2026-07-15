@@ -24,6 +24,7 @@ interface RoleDraft {
   permissionIds: string[];
   versionNumber: number;
   isSystemOwnerRole: boolean;
+  isActive: boolean;
 }
 
 const emptyDraft: RoleDraft = {
@@ -34,6 +35,7 @@ const emptyDraft: RoleDraft = {
   permissionIds: [],
   versionNumber: 0,
   isSystemOwnerRole: false,
+  isActive: true,
 };
 
 export function RoleAdministrationPanel({ token, roles, permissions, onChanged }: RoleAdministrationPanelProps) {
@@ -77,6 +79,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
       permissionIds: [...role.permissionIds],
       versionNumber: role.versionNumber,
       isSystemOwnerRole: role.isSystemOwnerRole,
+      isActive: role.isActive,
     });
   }
 
@@ -113,7 +116,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
           description: draft.description.trim() || null,
           permissionIds: draft.permissionIds,
           isSystemOwnerRole: false,
-          isActive: true,
+          isActive: draft.isActive,
           versionNumber: draft.versionNumber,
         });
         setNotice(t('Role and permission assignments updated.'));
