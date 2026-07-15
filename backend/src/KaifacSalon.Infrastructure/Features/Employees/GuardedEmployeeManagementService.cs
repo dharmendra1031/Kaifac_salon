@@ -108,6 +108,13 @@ public sealed class GuardedEmployeeManagementService(
         ChangeEmployeeAvailabilityStatusCommand command,
         CancellationToken cancellationToken = default)
     {
+        if (!command.IsActive)
+        {
+            return await _inner.ChangeAvailabilityRuleStatusAsync(
+                command,
+                cancellationToken);
+        }
+
         var salonId = GetSalonId();
         var rule = await _dbContext.EmployeeAvailabilityRules
             .AsNoTracking()
@@ -122,17 +129,14 @@ public sealed class GuardedEmployeeManagementService(
             ?? throw new EmployeeManagementNotFoundException(
                 "Employee availability rule was not found.");
 
-        if (command.IsActive)
-        {
-            var employee = await LoadEmployeeWithAssignmentsAsync(
-                rule.EmployeeId,
-                cancellationToken);
-            EnsureActiveEmployee(employee);
+        var employee = await LoadEmployeeWithAssignmentsAsync(
+            rule.EmployeeId,
+            cancellationToken);
+        EnsureActiveEmployee(employee);
 
-            if (rule.BranchId is Guid branchId)
-            {
-                EnsureActiveBranchAssignment(employee, branchId);
-            }
+        if (rule.BranchId is Guid branchId)
+        {
+            EnsureActiveBranchAssignment(employee, branchId);
         }
 
         return await _inner.ChangeAvailabilityRuleStatusAsync(
