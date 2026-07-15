@@ -50,6 +50,57 @@ function Restore-FlutterSource([string]$BackupPath) {
     }
 }
 
+function Configure-AndroidDebugNetworking([string]$AppPath) {
+    $debugManifest = Join-Path $AppPath 'android/app/src/debug/AndroidManifest.xml'
+    $debugDirectory = Split-Path -Parent $debugManifest
+    if (-not (Test-Path $debugDirectory)) {
+        New-Item -ItemType Directory -Path $debugDirectory -Force | Out-Null
+    }
+
+    $manifest = @'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:usesCleartextTraffic="true" />
+</manifest>
+'@
+    [System.IO.File]::WriteAllText(
+        $debugManifest,
+        $manifest,
+        [System.Text.UTF8Encoding]::new($false))
+}
+
+function Configure-IosLocalNetworking([string]$AppPath) {
+    $infoPlist = Join-Path $AppPath 'ios/Runner/Info.plist'
+    if (-not (Test-Path $infoPlist)) {
+        return
+    }
+
+    $content = Get-Content $infoPlist -Raw
+    if ($content -match '<key>NSAllowsLocalNetworking</key>') {
+        return
+    }
+
+    $ats = @'
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+'@
+    $updated = [System.Text.RegularExpressions.Regex]::Replace(
+        $content,
+        '\s*</dict>\s*</plist>\s*$',
+        "`r`n$ats`r`n</dict>`r`n</plist>`r`n")
+    if ($updated -eq $content) {
+        throw "Unable to add local-network settings to '$infoPlist'."
+    }
+
+    [System.IO.File]::WriteAllText(
+        $infoPlist,
+        $updated,
+        [System.Text.UTF8Encoding]::new($false))
+}
+
 function Initialize-FlutterApp(
     [string]$RelativePath,
     [string]$ProjectName,
@@ -131,6 +182,9 @@ function Initialize-FlutterApp(
                 $content,
                 [System.Text.UTF8Encoding]::new($false))
         }
+
+        Configure-AndroidDebugNetworking $appPath
+        Configure-IosLocalNetworking $appPath
 
         Invoke-Checked 'flutter' @('pub', 'get') "Flutter pub get for $ProjectName"
         Invoke-Checked 'flutter' @('analyze') "Flutter analyze for $ProjectName"
