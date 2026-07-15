@@ -34,6 +34,35 @@ function PosWorkspace({
 }) {
   const { t } = usePosLocale();
   const { draft, reset } = usePosSale();
+  const hasDraftData = Boolean(
+    draft.customer ||
+    draft.services.length ||
+    draft.products.length ||
+    draft.payments.length ||
+    draft.discountCode.trim() ||
+    draft.notes.trim(),
+  );
+  const roleLabel = session.user.roles
+    .map((role) => {
+      switch (role.toUpperCase()) {
+        case 'OWNER': return t('ownerRole');
+        case 'ADMIN': return t('adminRole');
+        case 'BRANCH_MANAGER': return t('branchManagerRole');
+        case 'RECEPTIONIST': return t('receptionistRole');
+        case 'EMPLOYEE': return t('employeeRole');
+        default: return role.replaceAll('_', ' ');
+      }
+    })
+    .join(' · ') || session.user.userType.replaceAll('_', ' ');
+
+  function handleReset() {
+    if (!hasDraftData || window.confirm(t('clearDraftConfirm'))) reset();
+  }
+
+  function handleLogout() {
+    if (hasDraftData && !window.confirm(t('logoutDraftConfirm'))) return;
+    onLogout();
+  }
 
   return (
     <div className="pos-app">
@@ -41,13 +70,13 @@ function PosWorkspace({
         <div>
           <p className="eyebrow">{t('appName')} POS</p>
           <h1>{t('newSale')}</h1>
-          <span>{t('branchContext', { branchId: draft.branchId })}</span>
+          <span dir="ltr">{t('branchContext', { branchId: draft.branchId })}</span>
         </div>
         <div className="user-box">
           {languageControl}
           <strong>{session.user.fullName}</strong>
-          <span>{session.user.roles.join(' · ') || session.user.userType}</span>
-          <button className="button-secondary" onClick={onLogout} type="button">
+          <span>{roleLabel}</span>
+          <button className="button-secondary" onClick={handleLogout} type="button">
             {t('logout')}
           </button>
         </div>
@@ -60,10 +89,15 @@ function PosWorkspace({
               <p className="eyebrow">{t('customerCatalog')}</p>
               <h2>{t('buildSale')}</h2>
             </div>
-            <input
-              aria-label={t('searchLabel')}
-              placeholder={t('searchPlaceholder')}
-            />
+            <div>
+              <input
+                aria-describedby="pos-search-deferred"
+                aria-label={t('searchLabel')}
+                disabled
+                placeholder={t('searchPlaceholder')}
+              />
+              <small id="pos-search-deferred">{t('searchDeferred')}</small>
+            </div>
           </div>
 
           <div className="boundary-grid">
@@ -80,7 +114,12 @@ function PosWorkspace({
               <p className="eyebrow">{t('serverCart')}</p>
               <h2>{t('currentDraft')}</h2>
             </div>
-            <button className="button-secondary" onClick={reset} type="button">
+            <button
+              className="button-secondary"
+              disabled={!hasDraftData}
+              onClick={handleReset}
+              type="button"
+            >
               {t('clear')}
             </button>
           </div>
