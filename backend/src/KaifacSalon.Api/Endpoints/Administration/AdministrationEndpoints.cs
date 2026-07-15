@@ -85,6 +85,8 @@ public static class AdministrationEndpoints
             {
                 policy.RequireClaim("permission", AdministrationPermissionCodes.CurrencyManage);
                 policy.RequireClaim("permission", AdministrationPermissionCodes.TaxManage);
+                policy.RequireClaim("permission", AdministrationPermissionCodes.LanguagesManage);
+                policy.RequireClaim("permission", AdministrationPermissionCodes.BranchSettingsManage);
             });
 
         group.MapPut("/settings/languages", UpdateLanguagesAsync)
