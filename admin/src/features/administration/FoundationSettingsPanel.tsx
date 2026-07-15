@@ -31,10 +31,12 @@ export function FoundationSettingsPanel({ token, languages }: FoundationSettings
     setError(null);
     getFoundationSettingsOverview(token)
       .then((result) => {
-        if (active) setOverview(result);
+        if (!active) return;
+        setOverview(result);
       })
       .catch((requestError: unknown) => {
         if (!active) return;
+        setOverview(null);
         setError(
           requestError instanceof ApiError
             ? requestError
@@ -68,7 +70,7 @@ export function FoundationSettingsPanel({ token, languages }: FoundationSettings
         </Button>
       </div>
 
-      {error && <InlineAlert title={error.title} message={error.message} />}
+      {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
       <nav className="foundation-settings-tabs" aria-label={t('Advanced foundation')}>
         <button className={tab === 'branch' ? 'is-active' : ''} onClick={() => setTab('branch')} type="button">{t('Branch overrides')}</button>
