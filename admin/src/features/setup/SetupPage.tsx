@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { LanguageSelect, useLocale } from '../../app/LocaleProvider';
 import { ApiError, apiRequest, getFieldError } from '../../core/apiClient';
 import type {
   CountryCode,
@@ -28,9 +29,12 @@ import {
 
 export function SetupPage() {
   const navigate = useNavigate();
+  const { t } = useLocale();
   const [form, setForm] = useState<SetupFormState>(initialSetupForm);
   const [currentStep, setCurrentStep] = useState<SetupStep>(0);
+  const [statusRefreshKey, setStatusRefreshKey] = useState(0);
   const [isChecking, setIsChecking] = useState(true);
+  const [statusCheckFailed, setStatusCheckFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -39,11 +43,18 @@ export function SetupPage() {
   const submitLock = useRef(false);
 
   useEffect(() => {
+    const controller = new AbortController();
     let isMounted = true;
+    setIsChecking(true);
+    setStatusCheckFailed(false);
+    setError(null);
 
-    apiRequest<InitialSetupStatus>('/api/setup/status')
+    apiRequest<InitialSetupStatus>('/api/setup/status', { signal: controller.signal })
       .then((status) => {
         if (!isMounted) return;
+        if (!isInitialSetupStatus(status)) {
+          throw new ApiError(502, t('Invalid setup status'), t('The server returned an invalid setup status response.'));
+        }
         if (status.isSetupCompleted) {
           navigate('/login', { replace: true });
           return;
@@ -51,15 +62,17 @@ export function SetupPage() {
         setIsChecking(false);
       })
       .catch((requestError: unknown) => {
-        if (!isMounted) return;
-        setError(toApiError(requestError, 'Unable to check setup status'));
+        if (!isMounted || controller.signal.aborted) return;
+        setError(toApiError(requestError, t('Unable to check setup status')));
+        setStatusCheckFailed(true);
         setIsChecking(false);
       });
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
-  }, [navigate]);
+  }, [navigate, statusRefreshKey, t]);
 
   useEffect(() => {
     if (!isSubmitting) submitLock.current = false;
@@ -125,7 +138,7 @@ export function SetupPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitLock.current) return;
+    if (submitLock.current || statusCheckFailed) return;
     submitLock.current = true;
 
     if (currentStep < 2) {
@@ -153,14 +166,26 @@ export function SetupPage() {
         '/api/setup/initialize',
         {
           method: 'POST',
-          headers: { 'X-Setup-Key': form.setupKey },
+          headers: { 'X-Setup-Key': form.setupKey.trim() },
           body: JSON.stringify(toInitializeRequest(form)),
         },
       );
+      if (!isInitializeSalonResponse(response)) {
+        throw new ApiError(502, t('Invalid setup response'), t('The server returned an incomplete setup result.'));
+      }
+
+      setForm((current) => ({
+        ...current,
+        setupKey: '',
+        password: '',
+      }));
+      setShowPassword(false);
       setResult(response);
     } catch (requestError) {
-      const apiError = toApiError(requestError, 'Unable to complete setup');
+      const apiError = toApiError(requestError, t('Unable to complete setup'));
       setError(apiError);
+      setForm((current) => ({ ...current, password: '' }));
+      setShowPassword(false);
 
       const errorStep = resolveServerErrorStep(apiError.fieldErrors);
       if (errorStep !== null) setCurrentStep(errorStep);
@@ -170,47 +195,74 @@ export function SetupPage() {
     }
   }
 
-  if (isChecking) return <PageLoader label="Checking salon setup" />;
+  if (isChecking) return <PageLoader label={t('Checking salon setup')} />;
+  if (statusCheckFailed) {
+    return (
+      <AuthLayout
+        eyebrow={t('Secure setup check')}
+        title={t('The salon setup status could not be verified.')}
+        description={t('The one-time setup form stays locked until the backend confirms that initialization is still allowed.')}
+        points={[
+          { icon: 'shield', title: t('Safe by default'), description: t('Unknown setup state never opens the initialization form.') },
+          { icon: 'building', title: t('Single salon protection'), description: t('A second salon cannot be created accidentally.') },
+          { icon: 'globe', title: t('Backend required'), description: t('Start the API and retry the secure status check.') },
+        ]}
+      >
+        <div className="form-container form-container--compact">
+          <div className="login-language-control"><LanguageSelect /></div>
+          {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
+          <Button onClick={() => setStatusRefreshKey((value) => value + 1)} trailingIcon="arrow">
+            {t('Retry setup status')}
+          </Button>
+        </div>
+      </AuthLayout>
+    );
+  }
   if (result) return <SetupSuccess result={result} onContinue={() => navigate('/login', { replace: true })} />;
 
-  const fieldError = (name: string) =>
-    validationErrors[name] ?? getFieldError(error?.fieldErrors ?? {}, name);
+  const fieldError = (name: string) => {
+    const message = validationErrors[name] ?? getFieldError(error?.fieldErrors ?? {}, name);
+    return message ? t(message) : undefined;
+  };
 
   return (
     <AuthLayout
-      eyebrow="One-time configuration"
-      title="Build the foundation once. Operate with confidence every day."
-      description="Create the real salon workspace, owner account and main branch through one protected setup flow."
+      eyebrow={t('One-time configuration')}
+      title={t('Build the foundation once. Operate with confidence every day.')}
+      description={t('Create the real salon workspace, owner account and main branch through one protected setup flow.')}
       points={[
-        { icon: 'building', title: 'Single salon deployment', description: 'A second salon is permanently blocked after setup.' },
-        { icon: 'globe', title: 'India & Kuwait ready', description: 'Currency, time zone and languages follow the selected country.' },
-        { icon: 'shield', title: 'Transactional security', description: 'Every setup record succeeds together or rolls back together.' },
+        { icon: 'building', title: t('Single salon deployment'), description: t('A second salon is permanently blocked after setup.') },
+        { icon: 'globe', title: t('India & Kuwait ready'), description: t('Currency, time zone and languages follow the selected country.') },
+        { icon: 'shield', title: t('Transactional security'), description: t('Every setup record succeeds together or rolls back together.') },
       ]}
     >
       <div className="form-container form-container--wide setup-wizard">
+        <div className="login-language-control"><LanguageSelect /></div>
         <div className="form-heading setup-wizard__heading">
           <div>
-            <span className="eyebrow">Initial setup</span>
-            <h2>Create your salon workspace</h2>
+            <span className="eyebrow">{t('Initial setup')}</span>
+            <h2>{t('Create your salon workspace')}</h2>
           </div>
-          <p>Three short steps. Use the real client details because setup can be completed only once.</p>
+          <p>{t('Three short steps. Use the real client details because setup can be completed only once.')}</p>
         </div>
 
         <SetupStepper currentStep={currentStep} />
 
-        {error && <InlineAlert title={error.title} message={error.message} />}
+        {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
         <form className="enterprise-form setup-wizard__form" noValidate onSubmit={handleSubmit}>
-          <SetupStepContent
-            currentStep={currentStep}
-            form={form}
-            showPassword={showPassword}
-            fieldError={fieldError}
-            onCountryChange={changeCountry}
-            onLanguageToggle={toggleLanguage}
-            onPasswordVisibilityToggle={() => setShowPassword((value) => !value)}
-            onFieldChange={updateField}
-          />
+          <fieldset disabled={isSubmitting}>
+            <SetupStepContent
+              currentStep={currentStep}
+              form={form}
+              showPassword={showPassword}
+              fieldError={fieldError}
+              onCountryChange={changeCountry}
+              onLanguageToggle={toggleLanguage}
+              onPasswordVisibilityToggle={() => setShowPassword((value) => !value)}
+              onFieldChange={updateField}
+            />
+          </fieldset>
 
           <div className="setup-wizard__actions">
             <Button
@@ -219,13 +271,13 @@ export function SetupPage() {
               onClick={goBack}
               disabled={currentStep === 0 || isSubmitting}
             >
-              Back
+              {t('Back')}
             </Button>
             <span className="setup-wizard__progress-copy">
-              Step {currentStep + 1} of {setupSteps.length}
+              {t('Step {current} of {total}', { current: currentStep + 1, total: setupSteps.length })}
             </span>
             <Button type="submit" isLoading={isSubmitting} trailingIcon="arrow">
-              {currentStep === 2 ? 'Create salon workspace' : 'Continue'}
+              {t(currentStep === 2 ? 'Create salon workspace' : 'Continue')}
             </Button>
           </div>
         </form>
@@ -235,8 +287,9 @@ export function SetupPage() {
 }
 
 function SetupStepper({ currentStep }: { currentStep: SetupStep }) {
+  const { t } = useLocale();
   return (
-    <div className="setup-stepper" aria-label="Initial setup progress">
+    <div className="setup-stepper" aria-label={t('Initial setup progress')}>
       {setupSteps.map((step, index) => {
         const stepIndex = index as SetupStep;
         const isActive = stepIndex === currentStep;
@@ -252,8 +305,8 @@ function SetupStepper({ currentStep }: { currentStep: SetupStep }) {
               {isComplete ? <Icon name="check" size={17} /> : step.number}
             </span>
             <span className="setup-stepper__copy">
-              <strong>{step.title}</strong>
-              <small>{step.caption}</small>
+              <strong>{t(step.title)}</strong>
+              <small>{t(step.caption)}</small>
             </span>
           </div>
         );
@@ -269,32 +322,34 @@ function SetupSuccess({
   result: InitializeSalonResponse;
   onContinue: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <AuthLayout
-      eyebrow="Workspace ready"
-      title="Your salon command centre is live."
-      description="The secure owner account, main branch and country settings have been created successfully."
+      eyebrow={t('Workspace ready')}
+      title={t('Your salon command centre is live.')}
+      description={t('The secure owner account, main branch and country settings have been created successfully.')}
       points={[
-        { icon: 'shield', title: 'Owner access secured', description: 'Password hashing and role permissions are active.' },
-        { icon: 'branch', title: 'Main branch connected', description: 'Branch-aware operations are ready for the next modules.' },
-        { icon: 'globe', title: 'Country profile applied', description: `${result.countryCode} defaults and language settings are active.` },
+        { icon: 'shield', title: t('Owner access secured'), description: t('Password hashing and role permissions are active.') },
+        { icon: 'branch', title: t('Main branch connected'), description: t('Branch-aware operations are ready for the next modules.') },
+        { icon: 'globe', title: t('Country profile applied'), description: t('{country} defaults and language settings are active.', { country: result.countryCode }) },
       ]}
     >
       <div className="form-container form-container--compact">
+        <div className="login-language-control"><LanguageSelect /></div>
         <div className="success-hero">
           <span className="success-hero__icon"><Icon name="check" size={28} /></span>
-          <span className="eyebrow">Initial setup complete</span>
-          <h2>{result.salonCode} is ready</h2>
-          <p>Your owner can now sign in and continue from the protected admin dashboard.</p>
+          <span className="eyebrow">{t('Initial setup complete')}</span>
+          <h2>{t('{salonCode} is ready', { salonCode: result.salonCode })}</h2>
+          <p>{t('Your owner can now sign in and continue from the protected admin dashboard.')}</p>
         </div>
         <div className="result-grid">
-          <div><small>Salon code</small><strong>{result.salonCode}</strong></div>
-          <div><small>Main branch</small><strong>{result.branchCode}</strong></div>
-          <div><small>Default language</small><strong>{result.defaultLanguageCode.toUpperCase()}</strong></div>
-          <div><small>Country</small><strong>{result.countryCode}</strong></div>
+          <div><small>{t('Salon code')}</small><strong>{result.salonCode}</strong></div>
+          <div><small>{t('Main branch')}</small><strong>{result.branchCode}</strong></div>
+          <div><small>{t('Default language')}</small><strong>{result.defaultLanguageCode.toUpperCase()}</strong></div>
+          <div><small>{t('Country')}</small><strong>{result.countryCode}</strong></div>
         </div>
         <Button onClick={onContinue} trailingIcon="arrow">
-          Continue to owner sign in
+          {t('Continue to owner sign in')}
         </Button>
       </div>
     </AuthLayout>
@@ -329,10 +384,24 @@ function toInitializeRequest(form: SetupFormState): InitializeSalonRequest {
     ownerEmail: emptyToNull(form.ownerEmail),
     ownerPhone: emptyToNull(form.ownerPhone),
     password: form.password,
-    enabledLanguageCodes: form.enabledLanguageCodes,
+    enabledLanguageCodes: [...form.enabledLanguageCodes],
   };
 }
 
 function toApiError(error: unknown, fallbackTitle: string): ApiError {
   return error instanceof ApiError ? error : new ApiError(0, fallbackTitle);
+}
+
+function isInitialSetupStatus(value: unknown): value is InitialSetupStatus {
+  return Boolean(value && typeof value === 'object' &&
+    typeof (value as Partial<InitialSetupStatus>).isSetupCompleted === 'boolean');
+}
+
+function isInitializeSalonResponse(value: unknown): value is InitializeSalonResponse {
+  if (!value || typeof value !== 'object') return false;
+  const result = value as Partial<InitializeSalonResponse>;
+  return typeof result.salonCode === 'string' && result.salonCode.trim().length > 0 &&
+    typeof result.branchCode === 'string' && result.branchCode.trim().length > 0 &&
+    typeof result.defaultLanguageCode === 'string' && result.defaultLanguageCode.trim().length > 0 &&
+    (result.countryCode === 'IN' || result.countryCode === 'KW');
 }
