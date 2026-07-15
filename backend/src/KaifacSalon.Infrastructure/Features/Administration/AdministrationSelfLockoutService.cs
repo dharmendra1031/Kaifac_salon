@@ -63,7 +63,9 @@ public sealed class AdministrationSelfLockoutService(
             assignment => assignment.UserId == scope.UserId &&
                           assignment.SalonId == scope.SalonId &&
                           assignment.RoleId == command.Id &&
-                          assignment.IsActive,
+                          assignment.IsActive &&
+                          assignment.ScopeType == AdministrationScopeTypes.Salon &&
+                          assignment.ScopeId == scope.SalonId,
             cancellationToken);
 
         if (assignedToCurrentUser)
@@ -87,6 +89,8 @@ public sealed class AdministrationSelfLockoutService(
                       assignment.SalonId == scope.SalonId &&
                       assignment.RoleId != command.Id &&
                       assignment.IsActive &&
+                      assignment.ScopeType == AdministrationScopeTypes.Salon &&
+                      assignment.ScopeId == scope.SalonId &&
                       role.SalonId == scope.SalonId &&
                       role.IsActive &&
                       role.DeletedAtUtc == null &&
