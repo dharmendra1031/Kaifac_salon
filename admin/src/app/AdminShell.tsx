@@ -22,9 +22,11 @@ const navigationItems: NavigationItem[] = [
   { label: 'Membership Plans', icon: 'customers', path: '/membership-plans', requiredPermission: 'membership.view' },
   { label: 'Subscriptions', icon: 'customers', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
   { label: 'Loyalty', icon: 'sparkles', path: '/loyalty', requiredPermission: 'loyalty.view' },
+  { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
+  { label: 'Products & Stock', icon: 'services', path: '/products', requiredPermission: 'products.view' },
   { label: 'Administration', icon: 'settings', path: '/administration', requiredPermissions: administrationConsolePermissions },
-  { label: 'Appointments', icon: 'calendar', badge: 'Next' },
-  { label: 'Reports', icon: 'reports', badge: 'Next' },
+  { label: 'Appointments', icon: 'calendar', badge: 'Phase 3' },
+  { label: 'Reports', icon: 'reports', badge: 'Later' },
 ];
 
 export function AdminShell() {

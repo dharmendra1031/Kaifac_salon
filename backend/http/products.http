@@ -1,0 +1,154 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace-with-owner-or-authorized-token
+@branchId = replace-with-active-branch-id
+@productId = replace-after-create
+@barcodeId = replace-after-create
+@productVersion = 1
+@barcodeVersion = 1
+@branchSettingVersion = 1
+
+### Product options and currency precision
+GET {{baseUrl}}/api/products/options
+Authorization: Bearer {{accessToken}}
+
+### List products
+GET {{baseUrl}}/api/products?includeInactive=true
+Authorization: Bearer {{accessToken}}
+
+### Create product
+POST {{baseUrl}}/api/products
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "PROD-001",
+  "nameEnglish": "Phase 2 Shampoo",
+  "nameArabic": "شامبو المرحلة الثانية",
+  "descriptionEnglish": "Runtime smoke test product",
+  "descriptionArabic": "منتج اختبار وقت التشغيل",
+  "brand": "Keifac Test",
+  "unitOfMeasure": "PCS",
+  "costPrice": 2.500,
+  "retailPrice": 4.750,
+  "displayOrder": 10,
+  "trackStock": true
+}
+
+### Expected 409: duplicate product code
+POST {{baseUrl}}/api/products
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "PROD-001",
+  "nameEnglish": "Duplicate Product",
+  "nameArabic": "منتج مكرر",
+  "descriptionEnglish": null,
+  "descriptionArabic": null,
+  "brand": null,
+  "unitOfMeasure": "PCS",
+  "costPrice": 1.000,
+  "retailPrice": 2.000,
+  "displayOrder": 20,
+  "trackStock": true
+}
+
+### Get product detail
+GET {{baseUrl}}/api/products/{{productId}}
+Authorization: Bearer {{accessToken}}
+
+### Add primary barcode
+POST {{baseUrl}}/api/products/{{productId}}/barcodes
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "barcode": "6281000000001",
+  "barcodeType": "EAN13",
+  "isPrimary": true
+}
+
+### Add alternate barcode and make it primary
+POST {{baseUrl}}/api/products/{{productId}}/barcodes
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "barcode": "PHASE2-PROD-001",
+  "barcodeType": "SKU",
+  "isPrimary": true
+}
+
+### Expected 409: duplicate barcode in the salon
+POST {{baseUrl}}/api/products/{{productId}}/barcodes
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "barcode": "6281000000001",
+  "barcodeType": "EAN13",
+  "isPrimary": false
+}
+
+### Configure branch sale availability, price and reorder level
+PUT {{baseUrl}}/api/products/{{productId}}/branches/{{branchId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "overridePrice": 4.500,
+  "reorderLevel": 5.000,
+  "isAvailableForSale": true,
+  "isActive": true,
+  "versionNumber": null
+}
+
+### Get product detail and verify zero stock foundation
+GET {{baseUrl}}/api/products/{{productId}}
+Authorization: Bearer {{accessToken}}
+
+# Expected branch balance after the first branch setting:
+# quantityOnHand = 0
+# quantityReserved = 0
+# availableQuantity = 0
+# No Phase 2 endpoint exists to edit these quantities.
+
+### Update product
+PUT {{baseUrl}}/api/products/{{productId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "PROD-001",
+  "nameEnglish": "Phase 2 Shampoo Updated",
+  "nameArabic": "شامبو المرحلة الثانية محدث",
+  "descriptionEnglish": "Updated runtime smoke test product",
+  "descriptionArabic": "منتج اختبار محدث",
+  "brand": "Keifac Test",
+  "unitOfMeasure": "PCS",
+  "costPrice": 2.500,
+  "retailPrice": 5.000,
+  "displayOrder": 10,
+  "trackStock": true,
+  "versionNumber": {{productVersion}}
+}
+
+### Disable barcode
+PATCH {{baseUrl}}/api/products/{{productId}}/barcodes/{{barcodeId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": {{barcodeVersion}}
+}
+
+### Deactivate product
+PATCH {{baseUrl}}/api/products/{{productId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false,
+  "versionNumber": {{productVersion}}
+}
