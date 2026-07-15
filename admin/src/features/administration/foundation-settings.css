@@ -56,7 +56,8 @@
   padding: 18px;
 }
 
-.foundation-subcard > fieldset {
+.foundation-subcard > fieldset,
+.administration-form > fieldset:not(.administration-fieldset):not(.permission-group) {
   border: 0;
   margin: 0;
   min-width: 0;
