@@ -26,7 +26,9 @@ class OwnerSessionController extends GetxController {
   }
 
   Future<void> initialize() async {
+    isInitializing.value = true;
     errorMessage.value = null;
+    session.value = null;
     try {
       try {
         final savedLocale = await _storage.readLocale();
@@ -63,12 +65,12 @@ class OwnerSessionController extends GetxController {
     errorMessage.value = null;
     try {
       session.value = await _repository.login(login: login, password: password);
-      passwordController.clear();
     } on ApiFailure catch (failure) {
       errorMessage.value = failure.message.tr;
     } catch (_) {
       errorMessage.value = 'unexpected_error'.tr;
     } finally {
+      passwordController.clear();
       isSubmitting.value = false;
     }
   }
