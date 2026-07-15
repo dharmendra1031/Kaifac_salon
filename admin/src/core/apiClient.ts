@@ -33,6 +33,14 @@ export class ApiError extends Error {
   }
 }
 
+function getFirstFieldError(fieldErrors: Record<string, string[]>): string | undefined {
+  for (const messages of Object.values(fieldErrors)) {
+    const message = messages.find((value) => value.trim().length > 0);
+    if (message) return message;
+  }
+  return undefined;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
@@ -111,12 +119,13 @@ export async function apiRequest<T>(
     const problem = (payload && typeof payload === 'object'
       ? payload
       : {}) as ProblemDetails;
+    const fieldErrors = problem.errors || {};
 
     throw new ApiError(
       response.status,
       problem.title || `Request failed (${response.status})`,
-      problem.detail,
-      problem.errors || {},
+      problem.detail || getFirstFieldError(fieldErrors),
+      fieldErrors,
     );
   }
 
