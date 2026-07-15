@@ -55,7 +55,7 @@ export function FoundationSettingsPanel({
     return () => {
       active = false;
     };
-  }, [refreshKey, refreshSignal, t, token]);
+  }, [languages, refreshKey, refreshSignal, t, token]);
 
   return (
     <section className="administration-card">
