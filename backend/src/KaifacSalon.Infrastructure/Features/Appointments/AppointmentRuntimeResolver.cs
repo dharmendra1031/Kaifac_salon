@@ -1,13 +1,12 @@
 using System.Text.Json;
 using KaifacSalon.Application.Features.Appointments;
 using KaifacSalon.Application.Features.Customers;
-using KaifacSalon.Domain.Entities;
 using KaifacSalon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace KaifacSalon.Infrastructure.Features.Appointments;
 
-internal sealed class AppointmentRuntimeResolver(KaifacSalonDbContext dbContext)
+public sealed class AppointmentRuntimeResolver(KaifacSalonDbContext dbContext)
 {
     private const string SlotIntervalKey = "appointments.slot_interval_minutes";
     private const string AllowWalkInKey = "appointments.allow_walk_in";
@@ -118,7 +117,7 @@ internal sealed class AppointmentRuntimeResolver(KaifacSalonDbContext dbContext)
             MaximumEmployeesKey);
         var contributionMethod = Deserialize<string>(
             EffectiveJson(definitionsByKey[ContributionMethodKey]),
-            ContributionMethodKey)?.Trim().ToUpperInvariant();
+            ContributionMethodKey).Trim().ToUpperInvariant();
 
         if (slotInterval is < 5 or > 120 ||
             maximumEmployees is < 1 or > 20 ||
@@ -165,7 +164,7 @@ internal sealed class AppointmentRuntimeResolver(KaifacSalonDbContext dbContext)
             slotInterval,
             allowWalkIn,
             maximumEmployees,
-            contributionMethod!,
+            contributionMethod,
             branch.PhoneCountryCode,
             minimumPhoneLength,
             maximumPhoneLength);
@@ -245,9 +244,13 @@ internal sealed class AppointmentRuntimeResolver(KaifacSalonDbContext dbContext)
     {
         try
         {
-            return JsonSerializer.Deserialize<T>(json)
-                ?? throw new AppointmentConflictException(
+            var value = JsonSerializer.Deserialize<T>(json);
+            if (value is null)
+            {
+                throw new AppointmentConflictException(
                     $"Appointment setting '{key}' has an empty value.");
+            }
+            return value;
         }
         catch (JsonException exception)
         {
@@ -324,7 +327,7 @@ internal sealed class AppointmentRuntimeResolver(KaifacSalonDbContext dbContext)
         string? DefaultValueJson);
 }
 
-internal sealed record AppointmentBranchRuntime(
+public sealed record AppointmentBranchRuntime(
     Guid BranchId,
     string BranchCode,
     string BranchName,
