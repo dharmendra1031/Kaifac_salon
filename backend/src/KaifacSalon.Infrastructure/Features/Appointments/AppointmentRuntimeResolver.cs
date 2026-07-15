@@ -1,6 +1,7 @@
 using System.Text.Json;
 using KaifacSalon.Application.Features.Appointments;
 using KaifacSalon.Application.Features.Customers;
+using KaifacSalon.Domain.Entities;
 using KaifacSalon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
