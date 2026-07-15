@@ -57,9 +57,15 @@ export function LoginPage() {
     };
   }, [navigate, session, t]);
 
+  function fieldError(fieldName: string): string | undefined {
+    const message = getFieldError(error?.fieldErrors ?? {}, fieldName);
+    return message ? t(message) : undefined;
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitLock.current) return;
+    const normalizedLogin = login.trim();
+    if (submitLock.current || normalizedLogin.length === 0 || password.length === 0) return;
 
     submitLock.current = true;
     setError(null);
@@ -68,7 +74,7 @@ export function LoginPage() {
     try {
       const response = await apiRequest<LoginResponse>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ login: login.trim(), password }),
+        body: JSON.stringify({ login: normalizedLogin, password }),
       });
       signIn(response);
       navigate('/dashboard', { replace: true });
@@ -79,6 +85,8 @@ export function LoginPage() {
           : new ApiError(0, t('Unable to sign in')),
       );
     } finally {
+      setPassword('');
+      setShowPassword(false);
       submitLock.current = false;
       setIsSubmitting(false);
     }
@@ -107,10 +115,10 @@ export function LoginPage() {
           <p>{t('Use the owner email address or phone number created during initial setup.')}</p>
         </div>
 
-        {error && <InlineAlert title={error.title} message={error.message} />}
+        {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
         <form className="login-form" onSubmit={handleSubmit}>
-          <Field htmlFor="login" label={t('Email or phone')} error={getFieldError(error?.fieldErrors ?? {}, 'Login')}>
+          <Field htmlFor="login" label={t('Email or phone')} error={fieldError('Login')}>
             <TextInput
               id="login"
               icon="user"
@@ -126,7 +134,7 @@ export function LoginPage() {
             />
           </Field>
 
-          <Field htmlFor="password" label={t('Password')} error={getFieldError(error?.fieldErrors ?? {}, 'Password')}>
+          <Field htmlFor="password" label={t('Password')} error={fieldError('Password')}>
             <TextInput
               id="password"
               icon="lock"
@@ -159,7 +167,12 @@ export function LoginPage() {
             <span>{t('Session ends when this browser tab session closes')}</span>
           </div>
 
-          <Button type="submit" isLoading={isSubmitting} trailingIcon="arrow">
+          <Button
+            disabled={isSubmitting || login.trim().length === 0 || password.length === 0}
+            type="submit"
+            isLoading={isSubmitting}
+            trailingIcon="arrow"
+          >
             {t('Sign in securely')}
           </Button>
         </form>
