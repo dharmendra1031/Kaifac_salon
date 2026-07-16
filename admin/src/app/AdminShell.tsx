@@ -23,9 +23,9 @@ const navigationItems: NavigationItem[] = [
   { label: 'Subscriptions', icon: 'customers', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
   { label: 'Loyalty', icon: 'sparkles', path: '/loyalty', requiredPermission: 'loyalty.view' },
   { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
+  { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
   { label: 'Products & Stock', icon: 'services', path: '/products', requiredPermission: 'products.view' },
   { label: 'Administration', icon: 'settings', path: '/administration', requiredPermissions: administrationConsolePermissions },
-  { label: 'Appointments', icon: 'calendar', badge: 'Phase 3' },
   { label: 'Reports', icon: 'reports', badge: 'Later' },
 ];
 

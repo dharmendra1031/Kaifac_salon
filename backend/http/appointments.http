@@ -1,0 +1,183 @@
+@baseUrl = https://localhost:7001
+@accessToken = replace-with-owner-or-authorized-token
+@branchId = replace-with-active-branch-id
+@customerId = replace-with-active-customer-id
+@serviceId = replace-with-active-service-id
+@employeeId = replace-with-active-skilled-employee-id
+@appointmentId = replace-after-create
+@appointmentVersion = 1
+@appointmentDate = 2026-07-20
+
+### Appointment options for one readable branch
+GET {{baseUrl}}/api/appointments/options?branchId={{branchId}}
+Authorization: Bearer {{accessToken}}
+
+### List appointments for a bounded date range
+GET {{baseUrl}}/api/appointments?branchId={{branchId}}&from={{appointmentDate}}&to={{appointmentDate}}&page=1&pageSize=50
+Authorization: Bearer {{accessToken}}
+
+### Create scheduled appointment
+POST {{baseUrl}}/api/appointments
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "customerId": "{{customerId}}",
+  "guestName": null,
+  "guestMobile": null,
+  "source": "ADMIN",
+  "localAppointmentDate": "{{appointmentDate}}",
+  "localStartTime": "10:00:00",
+  "notes": "Phase 3 scheduled appointment smoke request",
+  "customerNotes": null,
+  "idempotencyKey": "phase3-scheduled-appointment-001",
+  "versionNumber": null,
+  "services": [
+    {
+      "serviceId": "{{serviceId}}",
+      "notes": null,
+      "employees": [
+        {
+          "employeeId": "{{employeeId}}",
+          "isPrimary": true,
+          "roleCode": null,
+          "contributionMethod": "PERCENTAGE",
+          "contributionValue": 100
+        }
+      ]
+    }
+  ]
+}
+
+### Create customerless immediate walk-in
+POST {{baseUrl}}/api/appointments
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "customerId": null,
+  "guestName": "Walk-in Guest",
+  "guestMobile": null,
+  "source": "WALK_IN",
+  "localAppointmentDate": "{{appointmentDate}}",
+  "localStartTime": "11:00:00",
+  "notes": "Phase 3 quick walk-in smoke request",
+  "customerNotes": null,
+  "idempotencyKey": "phase3-walk-in-001",
+  "versionNumber": null,
+  "services": [
+    {
+      "serviceId": "{{serviceId}}",
+      "notes": null,
+      "employees": [
+        {
+          "employeeId": "{{employeeId}}",
+          "isPrimary": true,
+          "roleCode": null,
+          "contributionMethod": "PERCENTAGE",
+          "contributionValue": 100
+        }
+      ]
+    }
+  ]
+}
+
+### Get appointment detail
+GET {{baseUrl}}/api/appointments/{{appointmentId}}
+Authorization: Bearer {{accessToken}}
+
+### Update or reschedule appointment
+PUT {{baseUrl}}/api/appointments/{{appointmentId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "customerId": "{{customerId}}",
+  "guestName": null,
+  "guestMobile": null,
+  "source": "ADMIN",
+  "localAppointmentDate": "{{appointmentDate}}",
+  "localStartTime": "12:00:00",
+  "notes": "Updated Phase 3 appointment",
+  "customerNotes": null,
+  "idempotencyKey": null,
+  "versionNumber": {{appointmentVersion}},
+  "services": [
+    {
+      "serviceId": "{{serviceId}}",
+      "notes": null,
+      "employees": [
+        {
+          "employeeId": "{{employeeId}}",
+          "isPrimary": true,
+          "roleCode": null,
+          "contributionMethod": "PERCENTAGE",
+          "contributionValue": 100
+        }
+      ]
+    }
+  ]
+}
+
+### Confirm appointment
+POST {{baseUrl}}/api/appointments/{{appointmentId}}/confirm
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "versionNumber": {{appointmentVersion}},
+  "reason": null
+}
+
+### Check in appointment
+POST {{baseUrl}}/api/appointments/{{appointmentId}}/check-in
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "versionNumber": {{appointmentVersion}},
+  "reason": null
+}
+
+### Start appointment
+POST {{baseUrl}}/api/appointments/{{appointmentId}}/start
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "versionNumber": {{appointmentVersion}},
+  "reason": null
+}
+
+### Complete appointment
+POST {{baseUrl}}/api/appointments/{{appointmentId}}/complete
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "versionNumber": {{appointmentVersion}},
+  "reason": null
+}
+
+### Cancel appointment
+POST {{baseUrl}}/api/appointments/{{appointmentId}}/cancel
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "versionNumber": {{appointmentVersion}},
+  "reason": "Customer requested cancellation"
+}
+
+### Mark appointment no-show
+POST {{baseUrl}}/api/appointments/{{appointmentId}}/no-show
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "versionNumber": {{appointmentVersion}},
+  "reason": "Customer did not arrive"
+}

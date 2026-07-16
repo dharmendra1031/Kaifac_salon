@@ -131,6 +131,320 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.ToTable("app_users");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.AppointmentService", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("appointment_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
+
+                    b.Property<int>("DurationMinutesSnapshot")
+                        .HasColumnType("int")
+                        .HasColumnName("duration_minutes_snapshot");
+
+                    b.Property<DateTime>("LineEndAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("line_end_at_utc");
+
+                    b.Property<DateTime>("LineStartAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("line_start_at_utc");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<string>("ServiceCodeSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("service_code_snapshot");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("service_id");
+
+                    b.Property<string>("ServiceNameArabicSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("service_name_arabic_snapshot");
+
+                    b.Property<string>("ServiceNameEnglishSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("service_name_english_snapshot");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("UnitPriceSnapshot")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("unit_price_snapshot");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId", "SalonId");
+
+                    b.HasIndex("SalonId", "ServiceId");
+
+                    b.HasIndex("ServiceId", "SalonId");
+
+                    b.HasIndex("SalonId", "AppointmentId", "DisplayOrder")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.ToTable("appointment_services", t =>
+                        {
+                            t.HasCheckConstraint("ck_appointment_services_display_order", "[display_order] BETWEEN 0 AND 9999");
+
+                            t.HasCheckConstraint("ck_appointment_services_duration", "[duration_minutes_snapshot] BETWEEN 5 AND 720");
+
+                            t.HasCheckConstraint("ck_appointment_services_price", "[unit_price_snapshot] >= 0");
+
+                            t.HasCheckConstraint("ck_appointment_services_quantity", "[quantity] BETWEEN 1 AND 999");
+
+                            t.HasCheckConstraint("ck_appointment_services_status", "[status] IN ('PENDING','IN_SERVICE','COMPLETED','CANCELLED')");
+
+                            t.HasCheckConstraint("ck_appointment_services_time", "[line_start_at_utc] < [line_end_at_utc]");
+                        });
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.AppointmentServiceEmployee", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AppointmentServiceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("appointment_service_id");
+
+                    b.Property<DateTime>("AssignedEndAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("assigned_end_at_utc");
+
+                    b.Property<DateTime>("AssignedStartAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("assigned_start_at_utc");
+
+                    b.Property<string>("ContributionMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("contribution_method");
+
+                    b.Property<decimal?>("ContributionValue")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)")
+                        .HasColumnName("contribution_value");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("employee_id");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_primary");
+
+                    b.Property<string>("RoleCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("role_code");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentServiceId", "IsPrimary")
+                        .IsUnique()
+                        .HasFilter("[is_primary] = 1 AND [deleted_at_utc] IS NULL");
+
+                    b.HasIndex("AppointmentServiceId", "SalonId");
+
+                    b.HasIndex("EmployeeId", "SalonId");
+
+                    b.HasIndex("SalonId", "AppointmentServiceId", "EmployeeId")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "EmployeeId", "AssignedStartAtUtc", "AssignedEndAtUtc");
+
+                    b.ToTable("appointment_service_employees", t =>
+                        {
+                            t.HasCheckConstraint("ck_appointment_service_employees_contribution_method", "[contribution_method] IN ('PERCENTAGE','ROLE_BASED','INDIVIDUAL')");
+
+                            t.HasCheckConstraint("ck_appointment_service_employees_contribution_value", "[contribution_value] IS NULL OR [contribution_value] BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_appointment_service_employees_percentage_required", "[contribution_method] <> 'PERCENTAGE' OR [contribution_value] IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_appointment_service_employees_time", "[assigned_start_at_utc] < [assigned_end_at_utc]");
+                        });
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.AppointmentStatusHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("appointment_id");
+
+                    b.Property<Guid>("BranchIdSnapshot")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("branch_id_snapshot");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("changed_at_utc");
+
+                    b.Property<Guid?>("ChangedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("changed_by_user_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("from_status");
+
+                    b.Property<string>("MetadataJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("metadata_json");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("to_status");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId", "SalonId");
+
+                    b.HasIndex("SalonId", "AppointmentId", "ChangedAtUtc");
+
+                    b.ToTable("appointment_status_history", t =>
+                        {
+                            t.HasCheckConstraint("ck_appointment_status_history_from_status", "[from_status] IS NULL OR [from_status] IN ('BOOKED','CONFIRMED','CHECKED_IN','IN_SERVICE','COMPLETED','CANCELLED','NO_SHOW')");
+
+                            t.HasCheckConstraint("ck_appointment_status_history_to_status", "[to_status] IN ('BOOKED','CONFIRMED','CHECKED_IN','IN_SERVICE','COMPLETED','CANCELLED','NO_SHOW')");
+                        });
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3145,6 +3459,181 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.ToTable("salons");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonAppointment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AppointmentNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("appointment_number");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("branch_id");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("cancelled_at_utc");
+
+                    b.Property<DateTime?>("CheckedInAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("checked_in_at_utc");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("CustomerNotesSnapshot")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("customer_notes_snapshot");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<DateTime>("EndAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("end_at_utc");
+
+                    b.Property<string>("GuestMobileNormalized")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("guest_mobile_normalized");
+
+                    b.Property<string>("GuestName")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("guest_name");
+
+                    b.Property<DateOnly>("LocalAppointmentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("local_appointment_date");
+
+                    b.Property<TimeOnly>("LocalEndTimeSnapshot")
+                        .HasColumnType("time")
+                        .HasColumnName("local_end_time_snapshot");
+
+                    b.Property<TimeOnly>("LocalStartTimeSnapshot")
+                        .HasColumnType("time")
+                        .HasColumnName("local_start_time_snapshot");
+
+                    b.Property<string>("NoShowReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("no_show_reason");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("source");
+
+                    b.Property<DateTime>("StartAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("start_at_utc");
+
+                    b.Property<DateTime?>("StartedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("started_at_utc");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TimeZoneIdSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("time_zone_id_snapshot");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "SalonId");
+
+                    b.HasIndex("CustomerId", "SalonId");
+
+                    b.HasIndex("SalonId", "AppointmentNumber")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "CustomerId", "StartAtUtc");
+
+                    b.HasIndex("SalonId", "StartAtUtc", "EndAtUtc");
+
+                    b.HasIndex("SalonId", "BranchId", "LocalAppointmentDate", "Status");
+
+                    b.ToTable("appointments", t =>
+                        {
+                            t.HasCheckConstraint("ck_salon_appointments_cancelled_timestamp", "[status] <> 'CANCELLED' OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_salon_appointments_completed_timestamp", "[status] <> 'COMPLETED' OR [completed_at_utc] IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_salon_appointments_guest_identity", "[customer_id] IS NOT NULL OR ([source] = 'WALK_IN' AND [guest_name] IS NOT NULL AND LEN(LTRIM(RTRIM([guest_name]))) > 0)");
+
+                            t.HasCheckConstraint("ck_salon_appointments_source", "[source] IN ('ADMIN','WALK_IN','CUSTOMER_APP','ONLINE_BOOKING')");
+
+                            t.HasCheckConstraint("ck_salon_appointments_status", "[status] IN ('BOOKED','CONFIRMED','CHECKED_IN','IN_SERVICE','COMPLETED','CANCELLED','NO_SHOW')");
+
+                            t.HasCheckConstraint("ck_salon_appointments_time", "[start_at_utc] < [end_at_utc]");
+                        });
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonLanguage", b =>
                 {
                     b.Property<Guid>("SalonId")
@@ -4421,6 +4910,60 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Navigation("Salon");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.AppointmentService", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.SalonAppointment", "Appointment")
+                        .WithMany("Services")
+                        .HasForeignKey("AppointmentId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.SalonService", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.AppointmentServiceEmployee", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.AppointmentService", "AppointmentService")
+                        .WithMany("Employees")
+                        .HasForeignKey("AppointmentServiceId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.EmployeeProfile", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AppointmentService");
+
+                    b.Navigation("Employee");
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.AppointmentStatusHistory", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.SalonAppointment", "Appointment")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("AppointmentId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.Branch", b =>
                 {
                     b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
@@ -4946,6 +5489,34 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Navigation("CountryProfile");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonAppointment", b =>
+                {
+                    b.HasOne("KaifacSalon.Domain.Entities.Salon", "Salon")
+                        .WithMany()
+                        .HasForeignKey("SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Salon");
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonLanguage", b =>
                 {
                     b.HasOne("KaifacSalon.Domain.Entities.Language", "Language")
@@ -5218,6 +5789,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Navigation("RoleAssignments");
                 });
 
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.AppointmentService", b =>
+                {
+                    b.Navigation("Employees");
+                });
+
             modelBuilder.Entity("KaifacSalon.Domain.Entities.Branch", b =>
                 {
                     b.Navigation("Settings")
@@ -5299,6 +5875,13 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Settings")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonAppointment", b =>
+                {
+                    b.Navigation("Services");
+
+                    b.Navigation("StatusHistory");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonService", b =>

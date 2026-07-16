@@ -2,6 +2,7 @@ using System.Text;
 using KaifacSalon.Api.Authentication;
 using KaifacSalon.Api.Configuration;
 using KaifacSalon.Api.Endpoints.Administration;
+using KaifacSalon.Api.Endpoints.Appointments;
 using KaifacSalon.Api.Endpoints.Authentication;
 using KaifacSalon.Api.Endpoints.CustomerBenefits;
 using KaifacSalon.Api.Endpoints.Customers;
@@ -189,6 +190,7 @@ app.MapMembershipPlanEndpoints();
 app.MapMembershipSubscriptionEndpoints();
 app.MapLoyaltyEndpoints();
 app.MapEmployeeManagementEndpoints();
+app.MapAppointmentManagementEndpoints();
 app.MapProductManagementEndpoints();
 
 app.Run();

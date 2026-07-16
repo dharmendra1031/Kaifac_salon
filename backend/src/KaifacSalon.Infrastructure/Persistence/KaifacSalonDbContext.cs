@@ -34,6 +34,11 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<EmployeeAvailabilityRule> EmployeeAvailabilityRules => Set<EmployeeAvailabilityRule>();
     public DbSet<EmployeeShift> EmployeeShifts => Set<EmployeeShift>();
 
+    public DbSet<SalonAppointment> Appointments => Set<SalonAppointment>();
+    public DbSet<AppointmentService> AppointmentServices => Set<AppointmentService>();
+    public DbSet<AppointmentServiceEmployee> AppointmentServiceEmployees => Set<AppointmentServiceEmployee>();
+    public DbSet<AppointmentStatusHistory> AppointmentStatusHistory => Set<AppointmentStatusHistory>();
+
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
     public DbSet<BranchProductSetting> BranchProductSettings => Set<BranchProductSetting>();
@@ -80,6 +85,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public override int SaveChanges()
     {
         EnforceImmutableLoyaltyTransactions();
+        EnforceImmutableAppointmentStatusHistory();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChanges();
@@ -88,6 +94,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         EnforceImmutableLoyaltyTransactions();
+        EnforceImmutableAppointmentStatusHistory();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChangesAsync(cancellationToken);
@@ -100,6 +107,16 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         {
             throw new InvalidOperationException(
                 "Loyalty transactions are immutable. Create a reversal transaction instead of modifying or deleting a ledger entry.");
+        }
+    }
+
+    private void EnforceImmutableAppointmentStatusHistory()
+    {
+        if (ChangeTracker.Entries<AppointmentStatusHistory>().Any(entry =>
+                entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Appointment status history is immutable. Append a new lifecycle event instead of modifying or deleting history.");
         }
     }
 

@@ -1,5 +1,6 @@
 using KaifacSalon.Application.Common.Security;
 using KaifacSalon.Application.Features.Administration;
+using KaifacSalon.Application.Features.Appointments;
 using KaifacSalon.Application.Features.Authentication;
 using KaifacSalon.Application.Features.CustomerBenefits;
 using KaifacSalon.Application.Features.Customers;
@@ -10,6 +11,7 @@ using KaifacSalon.Application.Features.Products;
 using KaifacSalon.Application.Features.ServicePackages;
 using KaifacSalon.Application.Features.Services;
 using KaifacSalon.Infrastructure.Features.Administration;
+using KaifacSalon.Infrastructure.Features.Appointments;
 using KaifacSalon.Infrastructure.Features.Authentication;
 using KaifacSalon.Infrastructure.Features.CustomerBenefits;
 using KaifacSalon.Infrastructure.Features.Customers;
@@ -80,6 +82,11 @@ public static class DependencyInjection
         services.AddScoped<IMembershipSubscriptionManagementService, TransactionalMembershipSubscriptionService>();
         services.AddScoped<LoyaltyManagementService>();
         services.AddScoped<ILoyaltyManagementService, ScopedLoyaltyManagementService>();
+        services.AddScoped<AppointmentAccessService>();
+        services.AddScoped<AppointmentRuntimeResolver>();
+        services.AddScoped<AppointmentSchedulingService>();
+        services.AddScoped<IAppointmentManagementService, AppointmentManagementService>();
+        services.AddScoped<IAppointmentAvailabilityService, AppointmentAvailabilityService>();
         services.AddScoped<EmployeeManagementService>();
         services.AddScoped<IEmployeeManagementService, GuardedEmployeeManagementService>();
         services.AddScoped<ProductManagementService>();
