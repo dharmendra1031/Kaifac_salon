@@ -29,6 +29,7 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
         builder.HasIndex(item => new { item.SalonId, item.PaymentStatus, item.LocalBusinessDate });
 
         builder.Property(item => item.InvoiceNumber).HasMaxLength(60);
+        builder.Property(item => item.Source).HasMaxLength(30).IsRequired();
         builder.Property(item => item.CustomerCodeSnapshot).HasMaxLength(50);
         builder.Property(item => item.CustomerNameSnapshot).HasMaxLength(200);
         builder.Property(item => item.CustomerMobileSnapshot).HasMaxLength(30);
@@ -38,6 +39,9 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
         builder.Property(item => item.PaymentStatus).HasMaxLength(30).IsRequired();
         builder.Property(item => item.CurrencyCodeSnapshot).HasMaxLength(3).IsRequired();
         builder.Property(item => item.TimeZoneIdSnapshot).HasMaxLength(100).IsRequired();
+        builder.Property(item => item.InvoiceDiscountMethodSnapshot).HasMaxLength(30);
+        builder.Property(item => item.InvoiceDiscountValueSnapshot).HasPrecision(19, 4);
+        builder.Property(item => item.InvoiceDiscountReason).HasMaxLength(1000);
         builder.Property(item => item.Notes).HasMaxLength(2000);
         builder.Property(item => item.VoidReason).HasMaxLength(1000);
 
@@ -63,8 +67,8 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(item => item.Appointment)
             .WithMany()
-            .HasForeignKey(item => new { item.AppointmentId, item.SalonId, item.BranchId })
-            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.BranchId })
+            .HasForeignKey(item => new { item.AppointmentId, item.SalonId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId })
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(item => item.Customer)
             .WithMany()
@@ -74,6 +78,12 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
 
         builder.ToTable(table =>
         {
+            table.HasCheckConstraint(
+                "ck_invoices_source",
+                "[source] IN ('POS','APPOINTMENT')");
+            table.HasCheckConstraint(
+                "ck_invoices_source_reference",
+                "([source] = 'POS' AND [appointment_id] IS NULL) OR ([source] = 'APPOINTMENT' AND [appointment_id] IS NOT NULL)");
             table.HasCheckConstraint(
                 "ck_invoices_status",
                 "[status] IN ('DRAFT','POSTED','PAID','VOIDED')");
@@ -95,20 +105,34 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
                 "ck_invoices_discount_limit",
                 "[line_discount_amount] + [invoice_discount_amount] <= [subtotal_amount]");
             table.HasCheckConstraint(
+                "ck_invoices_discount_snapshot",
+                "([invoice_discount_method_snapshot] IS NULL AND [invoice_discount_value_snapshot] IS NULL AND [invoice_discount_amount] = 0) " +
+                "OR ([invoice_discount_method_snapshot] IN ('AMOUNT','PERCENTAGE') AND [invoice_discount_value_snapshot] IS NOT NULL AND [invoice_discount_value_snapshot] >= 0)");
+            table.HasCheckConstraint(
+                "ck_invoices_percentage_discount",
+                "[invoice_discount_method_snapshot] <> 'PERCENTAGE' OR [invoice_discount_value_snapshot] <= 100");
+            table.HasCheckConstraint(
+                "ck_invoices_paid_limit",
+                "[paid_amount] <= [grand_total_amount]");
+            table.HasCheckConstraint(
                 "ck_invoices_refund_limit",
                 "[refunded_amount] <= [paid_amount]");
+            table.HasCheckConstraint(
+                "ck_invoices_balance",
+                "[balance_due_amount] = [grand_total_amount] - [paid_amount]");
             table.HasCheckConstraint(
                 "ck_invoices_posted_fields",
                 "[status] NOT IN ('POSTED','PAID') OR ([invoice_number] IS NOT NULL AND LEN(LTRIM(RTRIM([invoice_number]))) > 0 AND [posted_at_utc] IS NOT NULL)");
             table.HasCheckConstraint(
                 "ck_invoices_paid_fields",
-                "[status] <> 'PAID' OR ([paid_at_utc] IS NOT NULL AND [balance_due_amount] = 0)");
+                "[status] <> 'PAID' OR ([paid_at_utc] IS NOT NULL AND [balance_due_amount] = 0 AND [payment_status] IN ('PAID','PARTIALLY_REFUNDED','REFUNDED'))");
             table.HasCheckConstraint(
                 "ck_invoices_void_fields",
                 "[status] <> 'VOIDED' OR ([voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([void_reason]))) > 0)");
             table.HasCheckConstraint(
                 "ck_invoices_draft_fields",
-                "[status] <> 'DRAFT' OR ([invoice_number] IS NULL AND [posted_at_utc] IS NULL AND [paid_at_utc] IS NULL AND [voided_at_utc] IS NULL)");
+                "[status] <> 'DRAFT' OR ([invoice_number] IS NULL AND [posted_at_utc] IS NULL AND [paid_at_utc] IS NULL AND [voided_at_utc] IS NULL " +
+                "AND [payment_status] = 'UNPAID' AND [paid_amount] = 0 AND [refunded_amount] = 0 AND [tip_amount] = 0)");
         });
     }
 
@@ -132,9 +156,14 @@ internal sealed class InvoiceLineConfiguration : IEntityTypeConfiguration<Invoic
         builder.Property(item => item.ItemNameEnglishSnapshot).HasMaxLength(160).IsRequired();
         builder.Property(item => item.ItemNameArabicSnapshot).HasMaxLength(160).IsRequired();
         builder.Property(item => item.UnitOfMeasureSnapshot).HasMaxLength(30);
+        builder.Property(item => item.PriceOverrideReason).HasMaxLength(1000);
+        builder.Property(item => item.DiscountMethodSnapshot).HasMaxLength(30);
+        builder.Property(item => item.DiscountValueSnapshot).HasPrecision(19, 4);
+        builder.Property(item => item.DiscountReason).HasMaxLength(1000);
         builder.Property(item => item.Notes).HasMaxLength(1000);
 
         ConfigureMoney(builder.Property(item => item.Quantity));
+        ConfigureMoney(builder.Property(item => item.CatalogUnitPriceSnapshot));
         ConfigureMoney(builder.Property(item => item.UnitPriceSnapshot));
         ConfigureMoney(builder.Property(item => item.GrossAmount));
         ConfigureMoney(builder.Property(item => item.DiscountAmount));
@@ -176,11 +205,21 @@ internal sealed class InvoiceLineConfiguration : IEntityTypeConfiguration<Invoic
                 "[quantity] > 0 AND [quantity] <= 999999");
             table.HasCheckConstraint(
                 "ck_invoice_lines_amounts",
-                "[unit_price_snapshot] >= 0 AND [gross_amount] >= 0 AND [discount_amount] >= 0 " +
-                "AND [tax_amount] >= 0 AND [net_amount] >= 0");
+                "[catalog_unit_price_snapshot] >= 0 AND [unit_price_snapshot] >= 0 AND [gross_amount] >= 0 " +
+                "AND [discount_amount] >= 0 AND [tax_amount] >= 0 AND [net_amount] >= 0");
+            table.HasCheckConstraint(
+                "ck_invoice_lines_price_override_reason",
+                "[unit_price_snapshot] = [catalog_unit_price_snapshot] OR ([price_override_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([price_override_reason]))) > 0)");
             table.HasCheckConstraint(
                 "ck_invoice_lines_discount_limit",
                 "[discount_amount] <= [gross_amount]");
+            table.HasCheckConstraint(
+                "ck_invoice_lines_discount_snapshot",
+                "([discount_method_snapshot] IS NULL AND [discount_value_snapshot] IS NULL AND [discount_amount] = 0) " +
+                "OR ([discount_method_snapshot] IN ('AMOUNT','PERCENTAGE') AND [discount_value_snapshot] IS NOT NULL AND [discount_value_snapshot] >= 0)");
+            table.HasCheckConstraint(
+                "ck_invoice_lines_percentage_discount",
+                "[discount_method_snapshot] <> 'PERCENTAGE' OR [discount_value_snapshot] <= 100");
             table.HasCheckConstraint(
                 "ck_invoice_lines_net_total",
                 "[net_amount] = [gross_amount] - [discount_amount] + [tax_amount]");
@@ -257,13 +296,11 @@ internal sealed class InvoiceLineTaxComponentConfiguration
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<TaxScheme>()
             .WithMany()
-            .HasForeignKey(item => new { item.TaxSchemeId, item.SalonId })
-            .HasPrincipalKey(item => new { item.Id, item.SalonId })
+            .HasForeignKey(item => item.TaxSchemeId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<TaxComponent>()
             .WithMany()
-            .HasForeignKey(item => new { item.TaxComponentId, item.TaxSchemeId })
-            .HasPrincipalKey(item => new { item.Id, item.TaxSchemeId })
+            .HasForeignKey(item => item.TaxComponentId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.ToTable(table =>
@@ -294,8 +331,10 @@ internal sealed class InvoicePaymentConfiguration : IEntityTypeConfiguration<Inv
         builder.HasIndex(item => new { item.SalonId, item.IdempotencyKey })
             .IsUnique()
             .HasFilter("[idempotency_key] IS NOT NULL");
+        builder.HasIndex(item => new { item.SalonId, item.ProviderCodeSnapshot, item.ExternalReference })
+            .IsUnique()
+            .HasFilter("[provider_code_snapshot] IS NOT NULL AND [external_reference] IS NOT NULL");
         builder.HasIndex(item => new { item.SalonId, item.InvoiceId, item.ReceivedAtUtc });
-        builder.HasIndex(item => new { item.SalonId, item.ExternalReference });
 
         builder.Property(item => item.PaymentNumber).HasMaxLength(60).IsRequired();
         builder.Property(item => item.PaymentMethodCodeSnapshot).HasMaxLength(50).IsRequired();
@@ -306,6 +345,7 @@ internal sealed class InvoicePaymentConfiguration : IEntityTypeConfiguration<Inv
         builder.Property(item => item.ProviderCodeSnapshot).HasMaxLength(80);
         builder.Property(item => item.ExternalReference).HasMaxLength(160);
         builder.Property(item => item.IdempotencyKey).HasMaxLength(160);
+        builder.Property(item => item.Reason).HasMaxLength(1000);
         builder.Property(item => item.FailureReason).HasMaxLength(1000);
         builder.Property(item => item.MetadataJson).HasColumnType("nvarchar(max)");
         builder.Property(item => item.Amount).HasPrecision(19, 4).IsRequired();
@@ -349,8 +389,14 @@ internal sealed class InvoicePaymentConfiguration : IEntityTypeConfiguration<Inv
                 "ck_invoice_payments_parent",
                 "([direction] = 'PAYMENT' AND [parent_payment_id] IS NULL) OR ([direction] = 'REFUND' AND [parent_payment_id] IS NOT NULL)");
             table.HasCheckConstraint(
+                "ck_invoice_payments_refund_reason",
+                "[direction] <> 'REFUND' OR ([reason] IS NOT NULL AND LEN(LTRIM(RTRIM([reason]))) > 0)");
+            table.HasCheckConstraint(
+                "ck_invoice_payments_failure_reason",
+                "[status] <> 'FAILED' OR ([failure_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([failure_reason]))) > 0)");
+            table.HasCheckConstraint(
                 "ck_invoice_payments_settled",
-                "[status] <> 'SUCCEEDED' OR [settled_at_utc] IS NOT NULL");
+                "([status] = 'SUCCEEDED' AND [settled_at_utc] IS NOT NULL) OR ([status] <> 'SUCCEEDED' AND [settled_at_utc] IS NULL)");
         });
     }
 }
