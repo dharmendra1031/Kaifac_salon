@@ -6,6 +6,7 @@ public sealed class SalonInvoice : AuditableEntity
     public Guid BranchId { get; set; }
     public Guid? AppointmentId { get; set; }
     public string? InvoiceNumber { get; set; }
+    public required string Source { get; set; }
     public Guid? CustomerId { get; set; }
     public string? CustomerCodeSnapshot { get; set; }
     public string? CustomerNameSnapshot { get; set; }
@@ -20,6 +21,9 @@ public sealed class SalonInvoice : AuditableEntity
     public DateOnly LocalBusinessDate { get; set; }
     public decimal SubtotalAmount { get; set; }
     public decimal LineDiscountAmount { get; set; }
+    public string? InvoiceDiscountMethodSnapshot { get; set; }
+    public decimal? InvoiceDiscountValueSnapshot { get; set; }
+    public string? InvoiceDiscountReason { get; set; }
     public decimal InvoiceDiscountAmount { get; set; }
     public decimal TaxAmount { get; set; }
     public decimal RoundingAmount { get; set; }
@@ -57,8 +61,13 @@ public sealed class InvoiceLine : AuditableEntity
     public required string ItemNameArabicSnapshot { get; set; }
     public string? UnitOfMeasureSnapshot { get; set; }
     public decimal Quantity { get; set; }
+    public decimal CatalogUnitPriceSnapshot { get; set; }
     public decimal UnitPriceSnapshot { get; set; }
+    public string? PriceOverrideReason { get; set; }
     public decimal GrossAmount { get; set; }
+    public string? DiscountMethodSnapshot { get; set; }
+    public decimal? DiscountValueSnapshot { get; set; }
+    public string? DiscountReason { get; set; }
     public decimal DiscountAmount { get; set; }
     public decimal TaxAmount { get; set; }
     public decimal NetAmount { get; set; }
@@ -100,6 +109,7 @@ public sealed class InvoiceLineTaxComponent : Entity
     public required string TaxCodeSnapshot { get; set; }
     public required string TaxNameEnglishSnapshot { get; set; }
     public required string TaxNameArabicSnapshot { get; set; }
+    public bool PricesIncludeTaxSnapshot { get; set; }
     public decimal RateSnapshot { get; set; }
     public decimal TaxableAmount { get; set; }
     public decimal TaxAmount { get; set; }
@@ -128,6 +138,7 @@ public sealed class InvoicePayment : AuditableEntity
     public string? IdempotencyKey { get; set; }
     public DateTime ReceivedAtUtc { get; set; }
     public DateTime? SettledAtUtc { get; set; }
+    public string? Reason { get; set; }
     public string? FailureReason { get; set; }
     public string? MetadataJson { get; set; }
 
@@ -150,6 +161,20 @@ public sealed class InvoiceStatusHistory : Entity
     public string? MetadataJson { get; set; }
 
     public SalonInvoice Invoice { get; set; } = null!;
+}
+
+public static class InvoiceSources
+{
+    public const string Pos = "POS";
+    public const string Appointment = "APPOINTMENT";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Pos,
+        Appointment
+    };
+
+    public static bool IsSupported(string? value) => value is not null && All.Contains(value);
 }
 
 public static class InvoiceStatuses
@@ -284,6 +309,8 @@ public static class InvoiceLifecycle
     public static bool CanEditDraft(string status) => status == InvoiceStatuses.Draft;
 
     public static bool CanCollectPayment(string status) => status == InvoiceStatuses.Posted;
+
+    public static bool CanRefundPayment(string status) => status == InvoiceStatuses.Paid;
 
     public static bool RequiresNumber(string status) =>
         status == InvoiceStatuses.Posted || status == InvoiceStatuses.Paid;
