@@ -44,6 +44,20 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<BranchProductSetting> BranchProductSettings => Set<BranchProductSetting>();
     public DbSet<BranchStockBalance> BranchStockBalances => Set<BranchStockBalance>();
 
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+    public DbSet<PurchaseOrderStatusHistory> PurchaseOrderStatusHistory => Set<PurchaseOrderStatusHistory>();
+    public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
+    public DbSet<GoodsReceiptLine> GoodsReceiptLines => Set<GoodsReceiptLine>();
+    public DbSet<GoodsReceiptStatusHistory> GoodsReceiptStatusHistory => Set<GoodsReceiptStatusHistory>();
+    public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<InventoryTransfer> InventoryTransfers => Set<InventoryTransfer>();
+    public DbSet<InventoryTransferLine> InventoryTransferLines => Set<InventoryTransferLine>();
+    public DbSet<InventoryTransferStatusHistory> InventoryTransferStatusHistory =>
+        Set<InventoryTransferStatusHistory>();
+
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();
     public DbSet<Role> Roles => Set<Role>();
@@ -86,6 +100,9 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     {
         EnforceImmutableLoyaltyTransactions();
         EnforceImmutableAppointmentStatusHistory();
+        EnforceImmutableInventoryLedgers();
+        EnforceImmutableInventoryStatusHistory();
+        EnforceProtectedInventoryDocuments();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChanges();
@@ -95,6 +112,9 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     {
         EnforceImmutableLoyaltyTransactions();
         EnforceImmutableAppointmentStatusHistory();
+        EnforceImmutableInventoryLedgers();
+        EnforceImmutableInventoryStatusHistory();
+        EnforceProtectedInventoryDocuments();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChangesAsync(cancellationToken);
@@ -117,6 +137,52 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         {
             throw new InvalidOperationException(
                 "Appointment status history is immutable. Append a new lifecycle event instead of modifying or deleting history.");
+        }
+    }
+
+    private void EnforceImmutableInventoryLedgers()
+    {
+        if (ChangeTracker.Entries<StockTransaction>().Any(entry =>
+                entry.State is EntityState.Modified or EntityState.Deleted) ||
+            ChangeTracker.Entries<StockMovement>().Any(entry =>
+                entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Posted stock transactions and movements are immutable. Create a linked reversal transaction instead of modifying or deleting inventory history.");
+        }
+    }
+
+    private void EnforceImmutableInventoryStatusHistory()
+    {
+        var invalidHistoryChange =
+            ChangeTracker.Entries<PurchaseOrderStatusHistory>().Any(entry =>
+                entry.State is EntityState.Modified or EntityState.Deleted) ||
+            ChangeTracker.Entries<GoodsReceiptStatusHistory>().Any(entry =>
+                entry.State is EntityState.Modified or EntityState.Deleted) ||
+            ChangeTracker.Entries<InventoryTransferStatusHistory>().Any(entry =>
+                entry.State is EntityState.Modified or EntityState.Deleted);
+
+        if (invalidHistoryChange)
+        {
+            throw new InvalidOperationException(
+                "Inventory and purchase status history is immutable. Append a new lifecycle event instead of modifying or deleting history.");
+        }
+    }
+
+    private void EnforceProtectedInventoryDocuments()
+    {
+        var hasDirectDelete =
+            ChangeTracker.Entries<PurchaseOrder>().Any(entry => entry.State == EntityState.Deleted) ||
+            ChangeTracker.Entries<PurchaseOrderLine>().Any(entry => entry.State == EntityState.Deleted) ||
+            ChangeTracker.Entries<GoodsReceipt>().Any(entry => entry.State == EntityState.Deleted) ||
+            ChangeTracker.Entries<GoodsReceiptLine>().Any(entry => entry.State == EntityState.Deleted) ||
+            ChangeTracker.Entries<InventoryTransfer>().Any(entry => entry.State == EntityState.Deleted) ||
+            ChangeTracker.Entries<InventoryTransferLine>().Any(entry => entry.State == EntityState.Deleted);
+
+        if (hasDirectDelete)
+        {
+            throw new InvalidOperationException(
+                "Purchase, receipt and transfer documents cannot be deleted. Use their audited cancel, reject, close or void lifecycle action.");
         }
     }
 
