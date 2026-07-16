@@ -2,8 +2,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
-import { FlaticonIcon, type FlaticonAssetName } from '../../shared/FlaticonIcon';
-import { Button } from '../../shared/ui';
+import { Button, Icon, type IconName } from '../../shared/ui';
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -29,43 +28,43 @@ export function DashboardPage() {
   }
 
   const modules: Array<{
-    asset: FlaticonAssetName;
+    icon: IconName;
     title: string;
     description: string;
     status: 'Live' | 'Planned';
   }> = [
     {
-      asset: 'services',
+      icon: 'services',
       title: t('Services & Pricing'),
       description: t('Bilingual categories, services, duration and base pricing.'),
       status: 'Live',
     },
     {
-      asset: 'packages',
+      icon: 'branch',
       title: t('Service Packages'),
       description: t('Package items, branch availability and branch price rules.'),
       status: 'Live',
     },
     {
-      asset: 'customers',
+      icon: 'customers',
       title: t('Customer Management'),
       description: t('Privacy-aware profiles, contact details, notes and lifecycle.'),
       status: 'Live',
     },
     {
-      asset: 'membership',
+      icon: 'customers',
       title: t('Memberships'),
       description: t('Membership plans, customer subscriptions, renewals and cancellations.'),
       status: 'Live',
     },
     {
-      asset: 'appointments',
+      icon: 'calendar',
       title: t('Appointments'),
       description: t('Bookings, walk-ins, assignment and schedule control.'),
-      status: 'Live',
+      status: 'Planned',
     },
     {
-      asset: 'reports',
+      icon: 'reports',
       title: t('Reports'),
       description: t('Real metrics after transactional modules are active.'),
       status: 'Planned',
@@ -81,7 +80,7 @@ export function DashboardPage() {
           <p>{t('Your salon foundation and current master-data modules are connected. Continue through the permission-aware workspace navigation.')}</p>
         </div>
         <div className="welcome-panel__seal">
-          <span><FlaticonIcon name="administration" size={52} /></span>
+          <span><Icon name="shield" size={28} /></span>
           <div>
             <small>{t('Access level')}</small>
             <strong>{user.userType}</strong>
@@ -91,20 +90,20 @@ export function DashboardPage() {
       </section>
 
       <section className="metric-grid" aria-label={t('Workspace status')}>
-        <article className="metric-card metric-card--green">
-          <span className="metric-card__icon"><FlaticonIcon name="system" size={44} /></span>
+        <article className="metric-card">
+          <span className="metric-card__icon metric-card__icon--success"><Icon name="check" size={21} /></span>
           <div><small>{t('System status')}</small><strong>{t('Ready')}</strong><p>{t('Setup and authentication verified')}</p></div>
         </article>
-        <article className="metric-card metric-card--blue">
-          <span className="metric-card__icon"><FlaticonIcon name="branch" size={44} /></span>
+        <article className="metric-card">
+          <span className="metric-card__icon"><Icon name="branch" size={21} /></span>
           <div><small>{t('Default branch')}</small><strong>{t('Active')}</strong><p title={user.defaultBranchId}>{shortId(user.defaultBranchId)}</p></div>
         </article>
-        <article className="metric-card metric-card--orange">
-          <span className="metric-card__icon"><FlaticonIcon name="permissions" size={44} /></span>
+        <article className="metric-card">
+          <span className="metric-card__icon"><Icon name="shield" size={21} /></span>
           <div><small>{t('Permissions loaded')}</small><strong>{user.permissions.length}</strong><p>{t('Live from role assignments')}</p></div>
         </article>
-        <article className="metric-card metric-card--pink">
-          <span className="metric-card__icon"><FlaticonIcon name="session" size={44} /></span>
+        <article className="metric-card">
+          <span className="metric-card__icon"><Icon name="lock" size={21} /></span>
           <div><small>{t('Session expires')}</small><strong>{t('Protected')}</strong><p>{expiryLabel}</p></div>
         </article>
       </section>
@@ -123,9 +122,9 @@ export function DashboardPage() {
             {modules.map((module, index) => (
               <article className="module-row" key={module.title}>
                 <span className="module-row__index">{String(index + 1).padStart(2, '0')}</span>
-                <span className="module-row__icon"><FlaticonIcon name={module.asset} size={38} /></span>
+                <span className="module-row__icon"><Icon name={module.icon} size={20} /></span>
                 <div><strong>{module.title}</strong><p>{module.description}</p></div>
-                <span className={`module-row__badge ${module.status === 'Live' ? 'is-live' : 'is-planned'}`}>{t(module.status)}</span>
+                <span className="module-row__badge">{t(module.status)}</span>
               </article>
             ))}
           </div>
