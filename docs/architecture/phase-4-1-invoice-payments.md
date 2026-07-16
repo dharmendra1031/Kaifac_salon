@@ -2,22 +2,25 @@
 
 ## Objective
 
-Phase 4.1 introduces the commercial document foundation used by the salon POS. The design must support appointment billing, walk-in sales, service and product lines, split/partial payments, trusted tax and discount calculation, immutable posted documents, payment reversals and future stock, loyalty, package and commission integration.
+Phase 4.1 introduces the commercial document foundation used by the salon POS. The design supports appointment billing, walk-in sales, service and product lines, split/partial payments, trusted tax and discount calculation, immutable posted documents, payment reversals and future stock, loyalty, package and commission integration.
 
-This phase locks the aggregate, lifecycle, constraints, permission model and API contracts before EF configuration and migration generation.
+This phase locks the aggregate, lifecycle, constraints, permission model and API contracts before migration generation and endpoint implementation.
 
 ## Core decisions
 
 1. `SalonInvoice` is the aggregate root.
 2. Draft invoices are editable. Posted, paid and voided invoices are immutable except through explicit lifecycle/payment commands.
-3. Invoice numbers are assigned only when posting, not when creating a draft, to avoid consuming legal document numbers for abandoned drafts.
+3. Invoice numbers are assigned only when posting, not when creating a draft.
 4. One appointment can have at most one active non-voided invoice.
 5. A sale may use a saved customer or a guest identity. Guest name is required when no customer is selected.
-6. Service/product names, prices, tax, currency, customer identity and employee attribution are snapshotted so later master-data changes do not rewrite history.
-7. Server-side trusted catalog, branch, tax and permission rules calculate totals. Client totals are never authoritative.
-8. Payments are append-only financial entries. Successful payments are not edited or deleted; corrections use linked refund/reversal entries.
-9. Invoice lifecycle and settlement lifecycle are tracked separately.
-10. Direct database deletion of invoices, lines, successful payments and history is not supported.
+6. Catalog price and actual charged price are stored separately so price overrides remain auditable.
+7. Discount method, requested value, calculated amount and reason are snapshotted.
+8. Service/product names, tax mode, currency, customer identity and employee attribution are snapshotted so later master-data changes do not rewrite history.
+9. Server-side trusted catalog, branch, tax, currency, rounding and permission rules calculate totals. Client totals are never authoritative.
+10. Payments are append-only financial entries. A terminal payment is never edited or deleted; corrections use a linked refund entry.
+11. Invoice commercial lifecycle and settlement lifecycle are tracked separately.
+12. Existing `pos.*` permissions are reused. Duplicate `invoices.*` or `payments.*` permission records must not be introduced.
+13. Direct database deletion of an invoice, payment or lifecycle history is prohibited.
 
 ## Aggregate
 
@@ -26,13 +29,15 @@ This phase locks the aggregate, lifecycle, constraints, permission model and API
 The root stores:
 
 - salon and branch scope
+- derived source: `POS` or `APPOINTMENT`
 - optional appointment link
 - optional saved customer link
 - customer/guest snapshots
 - nullable legal invoice number until posting
 - local business date, timezone and currency snapshots
-- commercial status and payment status
-- subtotal, discounts, tax, rounding, grand total, paid, refunded, tip and balance totals
+- commercial and settlement statuses
+- line and invoice discount snapshots
+- subtotal, discount, tax, rounding, grand total, paid, refunded, tip and balance totals
 - notes and lifecycle timestamps
 - optimistic concurrency version from `AuditableEntity`
 
@@ -44,98 +49,101 @@ Child collections:
 
 ### Invoice number
 
-Format remains sequence-service controlled and branch-ready. Recommended pattern:
+Recommended sequence-controlled format:
 
 ```text
 INV-{BRANCH_CODE}-{YYYY}-{SEQUENCE}
 ```
 
-The database stores the final value; generation must run inside the posting transaction with serializable sequence protection.
+Generation runs inside the posting transaction with serializable sequence protection. A draft voided before posting does not consume an invoice number.
 
 ## Invoice lines
-
-### `InvoiceLine`
 
 Supported initial types:
 
 - `SERVICE`
 - `PRODUCT`
 
-A line stores exactly one trusted catalog reference according to its type:
+A line stores exactly one catalog reference matching its type:
 
 - service line: `ServiceId` required, `ProductId` null
 - product line: `ProductId` required, `ServiceId` null
 
-Optional `AppointmentServiceId` links a service line imported from an appointment.
+Optional `AppointmentServiceId` links a service line imported from the selected appointment. The service layer validates that the appointment service belongs to the invoice appointment and branch.
 
-Immutable snapshots include:
+Immutable line snapshots include:
 
-- item code
-- English and Arabic names
+- item code and bilingual names
 - unit of measure
 - quantity
-- unit price
+- trusted catalog price
+- actual charged price
+- price override reason when prices differ
 - gross amount
-- line discount
-- tax amount
+- discount method/value/reason and calculated amount
+- applied tax amount
 - net amount
 - display order
 
-### `InvoiceLineEmployee`
+### Employee attribution
 
-Employee attribution is snapshotted per service line to preserve future commission/reporting correctness:
+`InvoiceLineEmployee` preserves future commission/reporting inputs without calculating commission in this phase:
 
 - employee id and code/name snapshots
 - primary flag
 - contribution method/value snapshot
 
-This phase does not calculate commission.
+Service lines require valid employee attribution according to salon rules. Product lines do not accept service employee attribution unless a future approved product-commission rule explicitly enables it.
 
-### `InvoiceLineTaxComponent`
+### Tax snapshots
 
-Each applied tax component is snapshotted per line:
+`InvoiceLineTaxComponent` stores:
 
-- tax scheme/component ids where available
-- code and bilingual name snapshots
+- optional source tax scheme/component ids
+- tax code and bilingual name snapshots
+- inclusive/exclusive price mode snapshot
 - rate snapshot
 - taxable amount
 - tax amount
 
-The client cannot submit trusted tax amounts.
+The client cannot submit trusted tax amounts. The service validates that a selected component belongs to the selected scheme and salon before snapshotting.
 
-## Discounts and totals
+## Discounts, totals and settlement
 
 Supported discount methods:
 
 - `AMOUNT`
 - `PERCENTAGE`
 
-Line and invoice discounts are separate. The server calculates totals in this order:
+Line and invoice discounts are separate. Calculation order:
 
 ```text
-Gross line amount = Quantity × Unit price
+Gross line amount = Quantity × Charged unit price
 Line taxable base = Gross line amount − Line discount
 Invoice taxable base = Sum(line taxable base) − Allocated invoice discount
 Tax total = Sum(trusted tax components)
-Grand total = Taxable base + Tax total + Rounding adjustment
-Balance due = Grand total − Successful payments + Successful refunds
+Grand total = Invoice taxable base + Tax total + Rounding adjustment
+Balance due = Grand total − Successful payment amount
 ```
+
+Refunds do not reopen receivable balance. They are tracked separately through `RefundedAmount` and settlement status. This avoids showing a fully paid invoice as customer debt after a refund.
 
 Rules:
 
-- no negative quantities or prices
-- discount cannot exceed its applicable base
-- percentage must be between 0 and 100
-- totals use salon currency decimal digits and rounding settings
-- direct client-provided totals are rejected/ignored
+- quantity must be greater than zero
+- prices and calculated amounts cannot be negative
+- discounts cannot exceed their applicable base
+- percentage values must be between 0 and 100
+- charged price differing from catalog price requires a reason
+- `PaidAmount <= GrandTotalAmount`
+- `RefundedAmount <= PaidAmount`
+- `BalanceDueAmount = GrandTotalAmount - PaidAmount`
+- totals use salon currency decimal digits and configured rounding
+- client-provided totals are rejected or ignored
 
 ## Payment relationship
 
-### `InvoicePayment`
-
-Payments belong to one invoice and branch. Entries use:
-
-Directions:
+`InvoicePayment` belongs to one invoice and the same branch. Directions:
 
 - `PAYMENT`
 - `REFUND`
@@ -147,17 +155,21 @@ Statuses:
 - `FAILED`
 - `CANCELLED`
 
-Important rules:
+Rules:
 
-- amount is always positive; direction provides the sign
-- a refund must reference a successful parent payment
-- cumulative successful refunds cannot exceed the successful parent payment amount
-- successful payment entries are immutable
-- provider/external reference and idempotency key are preserved
-- cash, card, KNET and future methods use the same aggregate boundary
-- tip amount is payment-side and remains separate from invoice receivable
+- amount is always positive; direction provides the financial meaning
+- a refund requires a successful parent payment from the same invoice
+- refund reason is mandatory
+- cumulative successful refunds cannot exceed the refundable parent amount
+- tip is allowed only on payment entries, not refund entries
+- payment number is salon-unique
+- idempotency key is salon-unique when present
+- provider code plus external reference is unique when both are present
+- pending provider attempts may transition to a terminal status
+- payment identity, amount, method, direction and ownership fields never change after creation
+- terminal payments cannot be modified or deleted
 
-Settlement status is derived/synchronized from successful entries:
+Settlement status is synchronized from successful entries:
 
 - `UNPAID`
 - `PARTIALLY_PAID`
@@ -181,68 +193,63 @@ DRAFT  -> POSTED
 DRAFT  -> VOIDED
 POSTED -> PAID
 POSTED -> VOIDED
-PAID   -> VOIDED only after all successful payment value is reversed/refunded
+PAID   -> VOIDED only after all successful payment value is refunded/reversed
 ```
 
 Lifecycle rules:
 
-- only draft lines/customer/discount data can be edited
+- only draft customer, appointment, lines, discount and note data can be edited
 - posting requires at least one valid line and positive grand total
-- posting assigns invoice number and freezes snapshots/totals
-- payment collection requires `POSTED` or partially settled state
+- posting assigns invoice number and freezes trusted snapshots/totals
+- payment collection is allowed only while commercial status is `POSTED`
 - invoice becomes `PAID` when balance reaches zero within currency precision
+- refunds are allowed only against a paid invoice and a successful parent payment
 - void requires a reason
-- paid invoice cannot be directly voided while net settled value remains
-- void does not delete financial history
-- appointment-to-invoice duplicate prevention applies to all statuses except `VOIDED`
+- paid invoice cannot be voided while net settled value remains
+- void never deletes financial history
+- duplicate appointment invoice prevention applies to all statuses except `VOIDED`
 
-Every transition creates `InvoiceStatusHistory` with user, branch, timestamp, reason and optional metadata.
+Every transition appends `InvoiceStatusHistory` with user, branch, timestamp, reason and optional metadata.
 
-## Database constraints and indexes
+## Persistence rules
 
-Required persistence rules:
+Implemented/required database protections:
 
-1. Composite salon-scoped alternate keys for invoice and child references.
-2. Unique filtered index on `(SalonId, InvoiceNumber)` where invoice number is not null.
-3. Unique filtered index on `(SalonId, AppointmentId)` for non-voided appointment invoices.
-4. Invoice status and payment status check constraints.
-5. Draft must not have posted/paid timestamps; posted/paid statuses require corresponding timestamps.
-6. Posted/paid invoice requires non-empty invoice number.
-7. Customer identity constraint: `CustomerId` or non-empty guest name.
-8. Currency code length 3; decimal digits between 0 and 4.
-9. All monetary totals non-negative except rounding adjustment, which may be signed within configured bounds.
-10. `PaidAmount - RefundedAmount + BalanceDueAmount = GrandTotalAmount` within currency precision, enforced primarily by service transaction logic.
-11. Line type/reference check: exactly one service/product reference matching line type.
-12. Quantity greater than zero; monetary values non-negative.
-13. `DiscountAmount <= GrossAmount` and `NetAmount >= 0`.
-14. Unique active display order per invoice.
-15. One primary employee attribution per invoice line.
-16. Payment amount greater than zero; tip amount non-negative.
-17. Payment direction/status/provider code check constraints.
-18. Refund requires `ParentPaymentId`; payment direction forbids parent id.
-19. Unique payment idempotency key per salon when present.
-20. Indexes for branch/business date/status, customer/date, appointment, invoice number and payment provider reference.
-21. Restrict deletes for all invoice relationships.
+1. Salon-scoped alternate keys for aggregate child references.
+2. Same-branch composite invoice/payment relationship.
+3. Unique filtered `(SalonId, InvoiceNumber)` where invoice number is not null.
+4. Unique filtered `(SalonId, AppointmentId)` for non-voided appointment invoices.
+5. Source, commercial status and settlement status constraints.
+6. Source-to-appointment consistency constraint.
+7. Customer id or non-empty guest name requirement.
+8. Draft, posted, paid and void lifecycle timestamp constraints.
+9. Currency code length and decimal-digit validation.
+10. Non-negative totals, discount caps, paid/refund caps and balance equation.
+11. Line type/reference consistency.
+12. Catalog/charged price snapshots and mandatory override reason.
+13. Discount method/value consistency.
+14. Unique display order per invoice and tax component list.
+15. At most one primary employee per invoice line.
+16. Payment direction/status/parent/reason/settlement constraints.
+17. Unique payment number, idempotency key and provider reference protections.
+18. Restrict deletes for aggregate relationships.
+19. DbContext guard against invoice deletion, payment deletion, terminal payment edits and lifecycle history edits.
 
-Cross-row constraints such as refund caps, trusted totals and state immutability are enforced in serializable application transactions because SQL check constraints cannot safely evaluate aggregate collections.
+Cross-row rules such as aggregate totals, employee requirements, appointment-line ownership and cumulative refund caps run inside serializable application transactions because SQL check constraints cannot safely evaluate aggregate collections.
 
-## Required permissions
+## Permission model
 
-All permissions are salon/branch scoped through existing role assignments.
+The repository already seeds the approved POS permissions. Phase 4 reuses them:
 
-| Permission | Purpose |
+| Existing permission | Phase 4 usage |
 |---|---|
-| `invoices.view` | View invoice lists/details/receipts |
-| `invoices.create` | Create draft invoice |
-| `invoices.manage_draft` | Edit draft customer, lines and notes |
-| `invoices.apply_discount` | Apply line/invoice discount or price override |
-| `invoices.post` | Post/finalize draft and assign invoice number |
-| `payments.collect` | Record cash/card/KNET payment |
-| `payments.refund` | Create linked refund/reversal entry |
-| `invoices.void` | Void eligible invoice with reason |
-| `invoices.print` | Generate/reprint receipt |
+| `pos.view` | Open POS, view invoices/details and print/reprint receipts |
+| `pos.create_sale` | Create/update/post a draft and collect payment |
+| `pos.apply_discount` | Apply line/invoice discounts or price overrides |
+| `pos.refund` | Create a linked payment refund |
+| `pos.void` | Void an eligible invoice with reason |
 
-`pos.view` remains the shell-entry permission; invoice/payment permissions control actions inside POS.
+All permissions remain salon/branch scoped through existing role assignments. No new permission seed is required for Phase 4.1.
 
 ## API contract
 
@@ -256,17 +263,17 @@ Base route:
 
 | Method | Route | Permission |
 |---|---|---|
-| `GET` | `/api/invoices/options?branchId=` | `invoices.view` or `invoices.create` |
-| `GET` | `/api/invoices` | `invoices.view` |
-| `GET` | `/api/invoices/{id}` | `invoices.view` |
-| `GET` | `/api/invoices/{id}/receipt` | `invoices.print` |
+| `GET` | `/api/invoices/options?branchId=` | `pos.view` or `pos.create_sale` |
+| `GET` | `/api/invoices` | `pos.view` |
+| `GET` | `/api/invoices/{id}` | `pos.view` |
+| `GET` | `/api/invoices/{id}/receipt` | `pos.view` |
 
 List filters:
 
 - branch
 - local business date range
 - commercial status
-- payment status
+- settlement status
 - customer
 - appointment
 - invoice number/search
@@ -276,18 +283,20 @@ List filters:
 
 | Method | Route | Permission | Notes |
 |---|---|---|---|
-| `POST` | `/api/invoices` | `invoices.create` | Create draft; supports idempotency key |
-| `PUT` | `/api/invoices/{id}` | `invoices.manage_draft` | Draft only; version required |
-| `POST` | `/api/invoices/{id}/post` | `invoices.post` | Trusted recalc, number assignment, snapshot freeze |
-| `POST` | `/api/invoices/{id}/payments` | `payments.collect` | Partial/split payment; idempotent |
-| `POST` | `/api/invoices/{id}/payments/{paymentId}/refund` | `payments.refund` | Linked refund; cannot exceed remaining refundable amount |
-| `POST` | `/api/invoices/{id}/void` | `invoices.void` | Reason and version required |
+| `POST` | `/api/invoices` | `pos.create_sale` | Create draft; supports idempotency key |
+| `PUT` | `/api/invoices/{id}` | `pos.create_sale` | Draft only; version required |
+| `POST` | `/api/invoices/{id}/post` | `pos.create_sale` | Trusted recalc, number assignment and freeze |
+| `POST` | `/api/invoices/{id}/payments` | `pos.create_sale` | Partial/split payment; idempotent |
+| `POST` | `/api/invoices/{id}/payments/{paymentId}/refund` | `pos.refund` | Linked refund; bounded by refundable value |
+| `POST` | `/api/invoices/{id}/void` | `pos.void` | Reason and version required |
+
+Discount or price override fields additionally require `pos.apply_discount`.
 
 ### Concurrency and idempotency
 
 - draft updates, post and void require `VersionNumber`
-- create draft and collect payment accept an idempotency key
-- duplicate idempotent request returns the original result
+- create draft, collect payment and refund accept an idempotency key
+- duplicate equivalent request returns the original result
 - conflicting payload with reused key returns `409 Conflict`
 - stale version returns `409 Conflict`
 
@@ -297,7 +306,7 @@ List filters:
 - `401` unauthenticated
 - `404` hides inaccessible salon/branch resources
 - `409` lifecycle, duplicate appointment invoice, idempotency or concurrency conflict
-- `422` may be used for gateway/provider settlement rejection where request syntax is valid
+- `422` provider settlement rejection where request syntax is valid
 
 ## Transaction boundaries
 
@@ -306,34 +315,37 @@ Posting transaction:
 1. lock/reload draft and version
 2. validate branch/customer/appointment/catalog access
 3. prevent active duplicate appointment invoice
-4. resolve trusted prices, discounts, tax, currency and rounding
-5. snapshot lines, tax components and employee attribution
-6. allocate legal invoice number serializably
-7. set `POSTED`, totals and timestamp
-8. append status history, audit and outbox event
-9. commit
+4. resolve trusted catalog and charged prices
+5. validate discount permission/reasons and calculate discounts
+6. resolve trusted tax, currency and rounding
+7. snapshot lines, tax mode/components and employee attribution
+8. allocate legal invoice number serializably
+9. set `POSTED`, totals and timestamp
+10. append status history, audit and outbox event
+11. commit
 
-Payment transaction:
+Payment/refund transaction:
 
 1. lock invoice/payment aggregate
-2. validate lifecycle, permission, method and idempotency
-3. append payment/refund
-4. recalculate settlement totals/status
-5. transition invoice to `PAID` where appropriate
-6. append history/audit/outbox
-7. commit
+2. validate lifecycle, branch permission, method and idempotency
+3. validate payment limit or refundable parent balance
+4. append payment/refund or settle a pending provider attempt
+5. recalculate settlement totals/status
+6. transition invoice to `PAID` where appropriate
+7. append history/audit/outbox
+8. commit
 
 ## Deferred from Phase 4.1
 
-The architecture reserves clean integration points but does not yet implement:
+The architecture reserves integration points but does not yet implement:
 
 - stock deduction/reversal
 - package or membership consumption
 - loyalty earn/redeem
 - employee commission calculation
-- gateway provider SDK/webhook settlement
+- gateway SDK/webhook settlement transport
 - receipt printer transport
-- refund credit notes required by a future jurisdiction-specific compliance rule
+- jurisdiction-specific credit notes
 - full POS React screen
 
-Those features must consume posted invoice/payment events rather than mutating invoice history directly.
+Deferred modules must consume posted invoice/payment events instead of mutating invoice history directly.
