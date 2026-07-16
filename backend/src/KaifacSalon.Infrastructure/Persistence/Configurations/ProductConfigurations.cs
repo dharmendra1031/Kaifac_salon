@@ -97,6 +97,7 @@ internal sealed class BranchStockBalanceConfiguration
         builder.HasIndex(item => new { item.SalonId, item.BranchId, item.ProductId }).IsUnique();
         builder.Property(item => item.QuantityOnHand).HasPrecision(19, 4).IsRequired();
         builder.Property(item => item.QuantityReserved).HasPrecision(19, 4).IsRequired();
+        builder.Property(item => item.AverageCost).HasPrecision(19, 4).IsRequired();
         builder.HasOne(item => item.Branch)
             .WithMany()
             .HasForeignKey(item => new { item.BranchId, item.SalonId })
@@ -111,6 +112,7 @@ internal sealed class BranchStockBalanceConfiguration
         {
             table.HasCheckConstraint("ck_branch_stock_on_hand", "[quantity_on_hand] >= 0");
             table.HasCheckConstraint("ck_branch_stock_reserved", "[quantity_reserved] >= 0");
+            table.HasCheckConstraint("ck_branch_stock_average_cost", "[average_cost] >= 0");
             table.HasCheckConstraint(
                 "ck_branch_stock_reserved_not_exceed_on_hand",
                 "[quantity_reserved] <= [quantity_on_hand]");
