@@ -16,6 +16,7 @@ import './styles/customers.css';
 import './styles/membership-plans.css';
 import './styles/membership-subscriptions.css';
 import './styles/loyalty.css';
+import './styles/premium-theme.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
