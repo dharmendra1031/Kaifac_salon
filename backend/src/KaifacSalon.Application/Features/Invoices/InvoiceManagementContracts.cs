@@ -2,15 +2,16 @@ namespace KaifacSalon.Application.Features.Invoices;
 
 public static class InvoicePermissionCodes
 {
-    public const string View = "invoices.view";
-    public const string Create = "invoices.create";
-    public const string ManageDraft = "invoices.manage_draft";
-    public const string ApplyDiscount = "invoices.apply_discount";
-    public const string Post = "invoices.post";
-    public const string CollectPayment = "payments.collect";
-    public const string RefundPayment = "payments.refund";
-    public const string Void = "invoices.void";
-    public const string Print = "invoices.print";
+    // Reuse the established POS permission catalog instead of introducing duplicate invoice permissions.
+    public const string View = "pos.view";
+    public const string Create = "pos.create_sale";
+    public const string ManageDraft = "pos.create_sale";
+    public const string ApplyDiscount = "pos.apply_discount";
+    public const string Post = "pos.create_sale";
+    public const string CollectPayment = "pos.create_sale";
+    public const string RefundPayment = "pos.refund";
+    public const string Void = "pos.void";
+    public const string Print = "pos.view";
 }
 
 public sealed record InvoiceBranchOptionResult(
@@ -92,6 +93,7 @@ public sealed record InvoiceLineInput(
     Guid? AppointmentServiceId,
     decimal Quantity,
     decimal? UnitPriceOverride,
+    string? UnitPriceOverrideReason,
     InvoiceDiscountInput? Discount,
     string? Notes,
     IReadOnlyCollection<InvoiceLineEmployeeInput> Employees);
@@ -176,6 +178,7 @@ public sealed record InvoiceLineTaxComponentResult(
     string Code,
     string NameEnglish,
     string NameArabic,
+    bool PricesIncludeTax,
     decimal Rate,
     decimal TaxableAmount,
     decimal TaxAmount,
@@ -192,8 +195,13 @@ public sealed record InvoiceLineResult(
     string ItemNameArabic,
     string? UnitOfMeasure,
     decimal Quantity,
+    decimal CatalogUnitPrice,
     decimal UnitPrice,
+    string? PriceOverrideReason,
     decimal GrossAmount,
+    string? DiscountMethod,
+    decimal? DiscountValue,
+    string? DiscountReason,
     decimal DiscountAmount,
     decimal TaxAmount,
     decimal NetAmount,
@@ -219,6 +227,7 @@ public sealed record InvoicePaymentResult(
     string? ExternalReference,
     DateTime ReceivedAtUtc,
     DateTime? SettledAtUtc,
+    string? Reason,
     string? FailureReason,
     long VersionNumber);
 
@@ -235,6 +244,7 @@ public sealed record InvoiceStatusHistoryResult(
 public sealed record InvoiceSummaryResult(
     Guid Id,
     string? InvoiceNumber,
+    string Source,
     Guid BranchId,
     string BranchCode,
     string BranchName,
@@ -257,6 +267,7 @@ public sealed record InvoiceSummaryResult(
 public sealed record InvoiceDetailsResult(
     Guid Id,
     string? InvoiceNumber,
+    string Source,
     Guid BranchId,
     string BranchCode,
     string BranchName,
@@ -276,6 +287,9 @@ public sealed record InvoiceDetailsResult(
     string TimeZoneId,
     decimal SubtotalAmount,
     decimal LineDiscountAmount,
+    string? InvoiceDiscountMethod,
+    decimal? InvoiceDiscountValue,
+    string? InvoiceDiscountReason,
     decimal InvoiceDiscountAmount,
     decimal TaxAmount,
     decimal RoundingAmount,
