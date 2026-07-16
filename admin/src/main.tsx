@@ -18,6 +18,7 @@ import './styles/membership-subscriptions.css';
 import './styles/loyalty.css';
 import './styles/premium-theme.css';
 import './styles/premium-contrast.css';
+import './styles/flaticon-premium.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
