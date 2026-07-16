@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { administrationConsolePermissions } from '../core/permissions';
-import { FlaticonIcon, type FlaticonAssetName } from '../shared/FlaticonIcon';
-import { BrandMark, Icon } from '../shared/ui';
+import { BrandMark, Icon, type IconName } from '../shared/ui';
 import { useAuth } from './AuthProvider';
 import { LanguageSelect, useLocale } from './LocaleProvider';
 
 interface NavigationItem {
   label: string;
-  asset: FlaticonAssetName;
+  icon: IconName;
   path?: string;
   requiredPermission?: string;
   requiredPermissions?: readonly string[];
@@ -16,18 +15,18 @@ interface NavigationItem {
 }
 
 const navigationItems: NavigationItem[] = [
-  { label: 'Overview', asset: 'overview', path: '/dashboard' },
-  { label: 'Services', asset: 'services', path: '/services', requiredPermission: 'services.view' },
-  { label: 'Packages', asset: 'packages', path: '/service-packages', requiredPermission: 'services.view' },
-  { label: 'Customers', asset: 'customers', path: '/customers', requiredPermission: 'customers.view' },
-  { label: 'Membership Plans', asset: 'membership', path: '/membership-plans', requiredPermission: 'membership.view' },
-  { label: 'Subscriptions', asset: 'subscriptions', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
-  { label: 'Loyalty', asset: 'loyalty', path: '/loyalty', requiredPermission: 'loyalty.view' },
-  { label: 'Employees', asset: 'employees', path: '/employees', requiredPermission: 'employees.view' },
-  { label: 'Appointments', asset: 'appointments', path: '/appointments', requiredPermission: 'appointments.view' },
-  { label: 'Products & Stock', asset: 'products', path: '/products', requiredPermission: 'products.view' },
-  { label: 'Administration', asset: 'administration', path: '/administration', requiredPermissions: administrationConsolePermissions },
-  { label: 'Reports', asset: 'reports', badge: 'Later' },
+  { label: 'Overview', icon: 'dashboard', path: '/dashboard' },
+  { label: 'Services', icon: 'services', path: '/services', requiredPermission: 'services.view' },
+  { label: 'Packages', icon: 'branch', path: '/service-packages', requiredPermission: 'services.view' },
+  { label: 'Customers', icon: 'customers', path: '/customers', requiredPermission: 'customers.view' },
+  { label: 'Membership Plans', icon: 'customers', path: '/membership-plans', requiredPermission: 'membership.view' },
+  { label: 'Subscriptions', icon: 'customers', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
+  { label: 'Loyalty', icon: 'sparkles', path: '/loyalty', requiredPermission: 'loyalty.view' },
+  { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
+  { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
+  { label: 'Products & Stock', icon: 'services', path: '/products', requiredPermission: 'products.view' },
+  { label: 'Administration', icon: 'settings', path: '/administration', requiredPermissions: administrationConsolePermissions },
+  { label: 'Reports', icon: 'reports', badge: 'Later' },
 ];
 
 export function AdminShell() {
@@ -101,7 +100,7 @@ export function AdminShell() {
         </div>
 
         <div className="sidebar__workspace">
-          <span className="sidebar__workspace-icon"><FlaticonIcon name="branch" size={28} /></span>
+          <span className="sidebar__workspace-icon"><Icon name="building" size={18} /></span>
           <span>
             <small>{t('Current workspace')}</small>
             <strong>{t('Salon Administration')}</strong>
@@ -119,12 +118,12 @@ export function AdminShell() {
                 onClick={() => setIsSidebarOpen(false)}
                 to={item.path}
               >
-                <span className="sidebar-link__asset"><FlaticonIcon name={item.asset} size={29} /></span>
+                <Icon name={item.icon} size={19} />
                 <span>{t(item.label)}</span>
               </NavLink>
             ) : (
               <button className="sidebar-link" disabled key={item.label} type="button">
-                <span className="sidebar-link__asset"><FlaticonIcon name={item.asset} size={29} /></span>
+                <Icon name={item.icon} size={19} />
                 <span>{t(item.label)}</span>
                 {item.badge && <small>{t(item.badge)}</small>}
               </button>
@@ -133,14 +132,6 @@ export function AdminShell() {
         </nav>
 
         <div className="sidebar__locale"><LanguageSelect compact /></div>
-        <a
-          className="flaticon-attribution"
-          href="https://www.flaticon.com/stickers-pack/creativity-10"
-          rel="noreferrer"
-          target="_blank"
-        >
-          Icons by Flaticon
-        </a>
 
         <div className="sidebar__footer">
           <div className="sidebar-user">
