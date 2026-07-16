@@ -343,6 +343,7 @@ public sealed class FoundationDataSeeder(KaifacSalonDbContext dbContext)
         Permission("purchase.view", "View purchases", "PURCHASE", "View suppliers and purchase orders."),
         Permission("purchase.manage", "Manage purchases", "PURCHASE", "Create and update suppliers and purchase orders."),
         Permission("purchase.approve", "Approve purchases", "PURCHASE", "Approve or reject purchase orders."),
+        Permission("purchase.receive", "Receive purchases", "PURCHASE", "Post or void goods receipts and update branch stock through the inventory ledger."),
         Permission("employees.view", "View employees", "EMPLOYEES", "View employee profiles, skills and schedules."),
         Permission("employees.manage", "Manage employees", "EMPLOYEES", "Create and update employees, branches and service skills."),
         Permission("attendance.view", "View attendance", "ATTENDANCE", "View attendance and time-off records."),
