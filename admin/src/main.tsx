@@ -21,6 +21,7 @@ import './styles/premium-contrast.css';
 import './styles/premium-shine.css';
 import './styles/loyalty-contrast-fix.css';
 import './styles/official-logo.css';
+import './styles/keifac-brand-theme.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
