@@ -283,8 +283,8 @@ public static class InvoiceLifecycle
 
     public static bool CanEditDraft(string status) => status == InvoiceStatuses.Draft;
 
-    public static bool CanCollectPayment(string status) =>
-        status == InvoiceStatuses.Posted || status == InvoiceStatuses.Paid;
+    public static bool CanCollectPayment(string status) => status == InvoiceStatuses.Posted;
 
-    public static bool RequiresNumber(string status) => status != InvoiceStatuses.Draft;
+    public static bool RequiresNumber(string status) =>
+        status == InvoiceStatuses.Posted || status == InvoiceStatuses.Paid;
 }
