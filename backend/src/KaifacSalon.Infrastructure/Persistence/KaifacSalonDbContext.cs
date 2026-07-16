@@ -39,6 +39,13 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<AppointmentServiceEmployee> AppointmentServiceEmployees => Set<AppointmentServiceEmployee>();
     public DbSet<AppointmentStatusHistory> AppointmentStatusHistory => Set<AppointmentStatusHistory>();
 
+    public DbSet<SalonInvoice> Invoices => Set<SalonInvoice>();
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<InvoiceLineEmployee> InvoiceLineEmployees => Set<InvoiceLineEmployee>();
+    public DbSet<InvoiceLineTaxComponent> InvoiceLineTaxComponents => Set<InvoiceLineTaxComponent>();
+    public DbSet<InvoicePayment> InvoicePayments => Set<InvoicePayment>();
+    public DbSet<InvoiceStatusHistory> InvoiceStatusHistory => Set<InvoiceStatusHistory>();
+
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
     public DbSet<BranchProductSetting> BranchProductSettings => Set<BranchProductSetting>();
@@ -86,6 +93,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     {
         EnforceImmutableLoyaltyTransactions();
         EnforceImmutableAppointmentStatusHistory();
+        EnforceInvoiceFinancialHistory();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChanges();
@@ -95,6 +103,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     {
         EnforceImmutableLoyaltyTransactions();
         EnforceImmutableAppointmentStatusHistory();
+        EnforceInvoiceFinancialHistory();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChangesAsync(cancellationToken);
@@ -117,6 +126,72 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         {
             throw new InvalidOperationException(
                 "Appointment status history is immutable. Append a new lifecycle event instead of modifying or deleting history.");
+        }
+    }
+
+    private void EnforceInvoiceFinancialHistory()
+    {
+        if (ChangeTracker.Entries<SalonInvoice>().Any(entry => entry.State == EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Invoices cannot be deleted. Void an eligible invoice so the commercial audit trail remains intact.");
+        }
+
+        if (ChangeTracker.Entries<InvoiceStatusHistory>().Any(entry =>
+                entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Invoice status history is immutable. Append a new lifecycle event instead of modifying or deleting history.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<InvoicePayment>())
+        {
+            if (entry.State == EntityState.Deleted)
+            {
+                throw new InvalidOperationException(
+                    "Invoice payments cannot be deleted. Create a linked refund entry instead.");
+            }
+
+            if (entry.State != EntityState.Modified)
+            {
+                continue;
+            }
+
+            var originalStatus = entry.Property(item => item.Status).OriginalValue;
+            if (!string.Equals(
+                    originalStatus,
+                    InvoicePaymentStatuses.Pending,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "A settled, failed or cancelled payment is immutable. Append a linked refund or a new payment attempt instead.");
+            }
+
+            string[] immutableProperties =
+            [
+                nameof(InvoicePayment.SalonId),
+                nameof(InvoicePayment.BranchId),
+                nameof(InvoicePayment.InvoiceId),
+                nameof(InvoicePayment.ParentPaymentId),
+                nameof(InvoicePayment.PaymentNumber),
+                nameof(InvoicePayment.PaymentMethodId),
+                nameof(InvoicePayment.PaymentMethodCodeSnapshot),
+                nameof(InvoicePayment.PaymentMethodNameSnapshot),
+                nameof(InvoicePayment.Direction),
+                nameof(InvoicePayment.Amount),
+                nameof(InvoicePayment.TipAmount),
+                nameof(InvoicePayment.CurrencyCodeSnapshot),
+                nameof(InvoicePayment.IdempotencyKey),
+                nameof(InvoicePayment.ReceivedAtUtc),
+                nameof(InvoicePayment.CreatedAtUtc),
+                nameof(InvoicePayment.CreatedByUserId)
+            ];
+
+            if (immutableProperties.Any(propertyName => entry.Property(propertyName).IsModified))
+            {
+                throw new InvalidOperationException(
+                    "Payment identity, ownership and financial amount fields cannot be changed after creation.");
+            }
         }
     }
 
