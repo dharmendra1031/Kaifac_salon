@@ -138,6 +138,7 @@ public sealed class GoodsReceiptLine : AuditableEntity
 {
     public Guid SalonId { get; set; }
     public Guid GoodsReceiptId { get; set; }
+    public Guid PurchaseOrderId { get; set; }
     public Guid PurchaseOrderLineId { get; set; }
     public Guid ProductId { get; set; }
     public required string ProductCodeSnapshot { get; set; }
