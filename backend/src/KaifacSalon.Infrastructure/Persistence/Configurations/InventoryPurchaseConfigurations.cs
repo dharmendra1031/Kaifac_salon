@@ -121,10 +121,10 @@ internal sealed class PurchaseOrderConfiguration : IEntityTypeConfiguration<Purc
                 "[discount_amount] <= [subtotal_amount]");
             table.HasCheckConstraint(
                 "ck_purchase_orders_number",
-                "[status] = 'DRAFT' OR ([purchase_order_number] IS NOT NULL AND LEN(LTRIM(RTRIM([purchase_order_number]))) > 0)");
+                "[status] IN ('DRAFT','CANCELLED') OR ([purchase_order_number] IS NOT NULL AND LEN(LTRIM(RTRIM([purchase_order_number]))) > 0)");
             table.HasCheckConstraint(
                 "ck_purchase_orders_submitted",
-                "[status] = 'DRAFT' OR [submitted_at_utc] IS NOT NULL");
+                "[status] NOT IN ('SUBMITTED','APPROVED','PARTIALLY_RECEIVED','RECEIVED','CLOSED','REJECTED') OR [submitted_at_utc] IS NOT NULL");
             table.HasCheckConstraint(
                 "ck_purchase_orders_approved",
                 "[status] NOT IN ('APPROVED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR [approved_at_utc] IS NOT NULL");
@@ -136,7 +136,10 @@ internal sealed class PurchaseOrderConfiguration : IEntityTypeConfiguration<Purc
                 "[status] <> 'CANCELLED' OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([cancellation_reason]))) > 0)");
             table.HasCheckConstraint(
                 "ck_purchase_orders_closed",
-                "[status] <> 'CLOSED' OR ([closed_at_utc] IS NOT NULL AND [close_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([close_reason]))) > 0)");
+                "[status] <> 'CLOSED' OR [closed_at_utc] IS NOT NULL");
+            table.HasCheckConstraint(
+                "ck_purchase_orders_draft_fields",
+                "[status] <> 'DRAFT' OR ([purchase_order_number] IS NULL AND [submitted_at_utc] IS NULL AND [approved_at_utc] IS NULL AND [rejected_at_utc] IS NULL AND [cancelled_at_utc] IS NULL AND [closed_at_utc] IS NULL)");
         });
     }
 
@@ -688,7 +691,7 @@ internal sealed class InventoryTransferConfiguration : IEntityTypeConfiguration<
                 "[source_branch_id] <> [destination_branch_id]");
             table.HasCheckConstraint(
                 "ck_inventory_transfers_number",
-                "[status] = 'DRAFT' OR ([transfer_number] IS NOT NULL AND LEN(LTRIM(RTRIM([transfer_number]))) > 0)");
+                "[status] IN ('DRAFT','CANCELLED') OR ([transfer_number] IS NOT NULL AND LEN(LTRIM(RTRIM([transfer_number]))) > 0)");
             table.HasCheckConstraint(
                 "ck_inventory_transfers_approved",
                 "[status] NOT IN ('APPROVED','IN_TRANSIT','RECEIVED') OR [approved_at_utc] IS NOT NULL");
@@ -701,6 +704,9 @@ internal sealed class InventoryTransferConfiguration : IEntityTypeConfiguration<
             table.HasCheckConstraint(
                 "ck_inventory_transfers_cancelled",
                 "[status] <> 'CANCELLED' OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([cancellation_reason]))) > 0)");
+            table.HasCheckConstraint(
+                "ck_inventory_transfers_draft_fields",
+                "[status] <> 'DRAFT' OR ([transfer_number] IS NULL AND [approved_at_utc] IS NULL AND [shipped_at_utc] IS NULL AND [received_at_utc] IS NULL AND [cancelled_at_utc] IS NULL AND [outbound_stock_transaction_id] IS NULL AND [inbound_stock_transaction_id] IS NULL)");
         });
     }
 }
