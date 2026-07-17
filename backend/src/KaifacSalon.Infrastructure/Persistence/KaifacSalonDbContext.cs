@@ -14,7 +14,6 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<BranchSettings> BranchSettings => Set<BranchSettings>();
     public DbSet<SalonLanguage> SalonLanguages => Set<SalonLanguage>();
-
     public DbSet<ServiceCategory> ServiceCategories => Set<ServiceCategory>();
     public DbSet<SalonService> Services => Set<SalonService>();
     public DbSet<ServicePackage> ServicePackages => Set<ServicePackage>();
@@ -27,23 +26,19 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<MembershipSubscription> MembershipSubscriptions => Set<MembershipSubscription>();
     public DbSet<LoyaltyAccount> LoyaltyAccounts => Set<LoyaltyAccount>();
     public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
-
     public DbSet<EmployeeProfile> Employees => Set<EmployeeProfile>();
     public DbSet<EmployeeBranchAssignment> EmployeeBranchAssignments => Set<EmployeeBranchAssignment>();
     public DbSet<EmployeeSkill> EmployeeSkills => Set<EmployeeSkill>();
     public DbSet<EmployeeAvailabilityRule> EmployeeAvailabilityRules => Set<EmployeeAvailabilityRule>();
     public DbSet<EmployeeShift> EmployeeShifts => Set<EmployeeShift>();
-
     public DbSet<SalonAppointment> Appointments => Set<SalonAppointment>();
     public DbSet<AppointmentService> AppointmentServices => Set<AppointmentService>();
     public DbSet<AppointmentServiceEmployee> AppointmentServiceEmployees => Set<AppointmentServiceEmployee>();
     public DbSet<AppointmentStatusHistory> AppointmentStatusHistory => Set<AppointmentStatusHistory>();
-
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
     public DbSet<BranchProductSetting> BranchProductSettings => Set<BranchProductSetting>();
     public DbSet<BranchStockBalance> BranchStockBalances => Set<BranchStockBalance>();
-
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
@@ -55,16 +50,13 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<InventoryTransfer> InventoryTransfers => Set<InventoryTransfer>();
     public DbSet<InventoryTransferLine> InventoryTransferLines => Set<InventoryTransferLine>();
-    public DbSet<InventoryTransferStatusHistory> InventoryTransferStatusHistory =>
-        Set<InventoryTransferStatusHistory>();
-
+    public DbSet<InventoryTransferStatusHistory> InventoryTransferStatusHistory => Set<InventoryTransferStatusHistory>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<UserRoleAssignment> UserRoleAssignments => Set<UserRoleAssignment>();
-
     public DbSet<SettingDefinition> SettingDefinitions => Set<SettingDefinition>();
     public DbSet<SalonSettingValue> SalonSettingValues => Set<SalonSettingValue>();
     public DbSet<BranchSettingValue> BranchSettingValues => Set<BranchSettingValue>();
@@ -73,7 +65,6 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<SalonModuleEntitlement> SalonModuleEntitlements => Set<SalonModuleEntitlement>();
     public DbSet<SalonModuleSetting> SalonModuleSettings => Set<SalonModuleSetting>();
     public DbSet<BranchModuleOverride> BranchModuleOverrides => Set<BranchModuleOverride>();
-
     public DbSet<PaymentMethodCatalog> PaymentMethodCatalog => Set<PaymentMethodCatalog>();
     public DbSet<SalonPaymentMethod> SalonPaymentMethods => Set<SalonPaymentMethod>();
     public DbSet<BranchPaymentMethodOverride> BranchPaymentMethodOverrides => Set<BranchPaymentMethodOverride>();
@@ -81,7 +72,6 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<TaxComponent> TaxComponents => Set<TaxComponent>();
     public DbSet<TaxRate> TaxRates => Set<TaxRate>();
     public DbSet<NotificationTemplate> NotificationTemplates => Set<NotificationTemplate>();
-
     public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<SettingChangeHistory> SettingChangeHistory => Set<SettingChangeHistory>();
@@ -121,75 +111,48 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
 
     private void EnforceImmutableLoyaltyTransactions()
     {
-        if (ChangeTracker.Entries<LoyaltyTransaction>().Any(entry =>
-                entry.State is EntityState.Modified or EntityState.Deleted))
-        {
-            throw new InvalidOperationException(
-                "Loyalty transactions are immutable. Create a reversal transaction instead of modifying or deleting a ledger entry.");
-        }
+        if (ChangeTracker.Entries<LoyaltyTransaction>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Loyalty transactions are immutable. Create a reversal transaction instead of modifying or deleting a ledger entry.");
     }
 
     private void EnforceImmutableAppointmentStatusHistory()
     {
-        if (ChangeTracker.Entries<AppointmentStatusHistory>().Any(entry =>
-                entry.State is EntityState.Modified or EntityState.Deleted))
-        {
-            throw new InvalidOperationException(
-                "Appointment status history is immutable. Append a new lifecycle event instead of modifying or deleting history.");
-        }
+        if (ChangeTracker.Entries<AppointmentStatusHistory>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Appointment status history is immutable. Append a new lifecycle event instead of modifying or deleting history.");
     }
 
     private void EnforceImmutableInventoryLedgers()
     {
-        if (ChangeTracker.Entries<StockTransaction>().Any(entry =>
-                entry.State is EntityState.Modified or EntityState.Deleted) ||
-            ChangeTracker.Entries<StockMovement>().Any(entry =>
-                entry.State is EntityState.Modified or EntityState.Deleted))
-        {
-            throw new InvalidOperationException(
-                "Posted stock transactions and movements are immutable. Create a linked reversal transaction instead of modifying or deleting inventory history.");
-        }
+        if (ChangeTracker.Entries<StockTransaction>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted) ||
+            ChangeTracker.Entries<StockMovement>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Posted stock transactions and movements are immutable. Create a linked reversal transaction instead of modifying or deleting inventory history.");
     }
 
     private void EnforceImmutableInventoryStatusHistory()
     {
-        var invalidHistoryChange =
-            ChangeTracker.Entries<PurchaseOrderStatusHistory>().Any(entry =>
-                entry.State is EntityState.Modified or EntityState.Deleted) ||
-            ChangeTracker.Entries<GoodsReceiptStatusHistory>().Any(entry =>
-                entry.State is EntityState.Modified or EntityState.Deleted) ||
-            ChangeTracker.Entries<InventoryTransferStatusHistory>().Any(entry =>
-                entry.State is EntityState.Modified or EntityState.Deleted);
-
-        if (invalidHistoryChange)
-        {
-            throw new InvalidOperationException(
-                "Inventory and purchase status history is immutable. Append a new lifecycle event instead of modifying or deleting history.");
-        }
+        if (ChangeTracker.Entries<PurchaseOrderStatusHistory>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted) ||
+            ChangeTracker.Entries<GoodsReceiptStatusHistory>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted) ||
+            ChangeTracker.Entries<InventoryTransferStatusHistory>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Inventory and purchase status history is immutable. Append a new lifecycle event instead of modifying or deleting history.");
     }
 
     private void EnforceProtectedInventoryDocuments()
     {
-        var hasHeaderDelete =
-            ChangeTracker.Entries<PurchaseOrder>().Any(entry => entry.State == EntityState.Deleted) ||
+        if (ChangeTracker.Entries<PurchaseOrder>().Any(entry => entry.State == EntityState.Deleted) ||
             ChangeTracker.Entries<GoodsReceipt>().Any(entry => entry.State == EntityState.Deleted) ||
-            ChangeTracker.Entries<InventoryTransfer>().Any(entry => entry.State == EntityState.Deleted);
-        if (hasHeaderDelete)
-        {
-            throw new InvalidOperationException(
-                "Purchase, receipt and transfer documents cannot be deleted. Use their audited cancel, reject, close or void lifecycle action.");
-        }
+            ChangeTracker.Entries<InventoryTransfer>().Any(entry => entry.State == EntityState.Deleted))
+            throw new InvalidOperationException("Purchase, receipt and transfer documents cannot be deleted. Use their audited cancel, reject, close or void lifecycle action.");
 
         foreach (var entry in ChangeTracker.Entries<PurchaseOrderLine>()
                      .Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
         {
             var parent = ChangeTracker.Entries<PurchaseOrder>()
                 .FirstOrDefault(item => item.Entity.Id == entry.Entity.PurchaseOrderId)?.Entity;
-            if (parent is null || parent.Status != PurchaseOrderStatuses.Draft)
-            {
-                throw new InvalidOperationException(
-                    "Purchase-order lines can be changed only while the tracked purchase order is in DRAFT status.");
-            }
+            if (parent is null)
+                throw new InvalidOperationException("Tracked purchase-order parent is required for line changes.");
+            if (parent.Status == PurchaseOrderStatuses.Draft) continue;
+            if (entry.State == EntityState.Deleted || HasDisallowedChanges(entry, PurchaseOrderOperationalFields))
+                throw new InvalidOperationException("Posted purchase-order lines are immutable except for controlled received-quantity updates.");
         }
 
         foreach (var entry in ChangeTracker.Entries<GoodsReceiptLine>()
@@ -198,10 +161,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
             var parent = ChangeTracker.Entries<GoodsReceipt>()
                 .FirstOrDefault(item => item.Entity.Id == entry.Entity.GoodsReceiptId)?.Entity;
             if (parent is null || parent.Status != GoodsReceiptStatuses.Draft)
-            {
-                throw new InvalidOperationException(
-                    "Goods-receipt lines can be changed only while the tracked receipt is in DRAFT status.");
-            }
+                throw new InvalidOperationException("Goods-receipt lines can be changed only while the tracked receipt is in DRAFT status.");
         }
 
         foreach (var entry in ChangeTracker.Entries<InventoryTransferLine>()
@@ -209,13 +169,35 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         {
             var parent = ChangeTracker.Entries<InventoryTransfer>()
                 .FirstOrDefault(item => item.Entity.Id == entry.Entity.InventoryTransferId)?.Entity;
-            if (parent is null || parent.Status != InventoryTransferStatuses.Draft)
-            {
-                throw new InvalidOperationException(
-                    "Inventory-transfer lines can be changed only while the tracked transfer is in DRAFT status.");
-            }
+            if (parent is null)
+                throw new InvalidOperationException("Tracked inventory-transfer parent is required for line changes.");
+            if (parent.Status == InventoryTransferStatuses.Draft) continue;
+            if (entry.State == EntityState.Deleted || HasDisallowedChanges(entry, TransferOperationalFields))
+                throw new InvalidOperationException("Posted transfer lines are immutable except for controlled shipment and receipt quantities.");
         }
     }
+
+    private static readonly IReadOnlySet<string> PurchaseOrderOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(PurchaseOrderLine.ReceivedQuantity),
+            nameof(PurchaseOrderLine.UpdatedByUserId)
+        };
+
+    private static readonly IReadOnlySet<string> TransferOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(InventoryTransferLine.ShippedQuantity),
+            nameof(InventoryTransferLine.ReceivedQuantity),
+            nameof(InventoryTransferLine.UnitCostSnapshot),
+            nameof(InventoryTransferLine.UpdatedByUserId)
+        };
+
+    private static bool HasDisallowedChanges<TEntity>(
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<TEntity> entry,
+        IReadOnlySet<string> allowedFields)
+        where TEntity : class =>
+        entry.Properties.Any(property => property.IsModified && !allowedFields.Contains(property.Metadata.Name));
 
     private void TouchAffectedServiceCategories()
     {
@@ -230,8 +212,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         if (affectedCategoryIds.Count == 0) return;
         foreach (var categoryEntry in ChangeTracker.Entries<ServiceCategory>())
         {
-            if (!affectedCategoryIds.Contains(categoryEntry.Entity.Id) ||
-                categoryEntry.State != EntityState.Unchanged) continue;
+            if (!affectedCategoryIds.Contains(categoryEntry.Entity.Id) || categoryEntry.State != EntityState.Unchanged) continue;
             categoryEntry.Property(item => item.UpdatedAtUtc).IsModified = true;
         }
     }
@@ -265,8 +246,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
             {
                 property.SetColumnName(ToSnakeCase(property.Name));
                 var clrType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
-                if (clrType == typeof(DateTime) || clrType == typeof(DateTimeOffset))
-                    property.SetPrecision(6);
+                if (clrType == typeof(DateTime) || clrType == typeof(DateTimeOffset)) property.SetPrecision(6);
                 else if (clrType == typeof(decimal) && property.GetPrecision() is null)
                 {
                     property.SetPrecision(19);
