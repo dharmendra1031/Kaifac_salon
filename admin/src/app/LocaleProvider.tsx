@@ -10,6 +10,7 @@ import {
 import { translateArabicAdministrationApiMessage } from './arabicAdministrationApiMessages';
 import { arabicPhase2Translations } from './arabicPhase2Translations';
 import { arabicPhase3Translations } from './arabicPhase3Translations';
+import { arabicPhase4Translations } from './arabicPhase4Translations';
 import { arabicTranslations } from './arabicTranslations';
 import { arabicTranslationsRuntime } from './arabicTranslationsRuntime';
 import { arabicTranslationsSupplement } from './arabicTranslationsSupplement';
@@ -63,7 +64,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const t = useCallback(
     (source: string, values?: TranslationValues) => {
       const translated = locale === 'ar'
-        ? arabicPhase3Translations.get(source) ??
+        ? arabicPhase4Translations.get(source) ??
+          arabicPhase3Translations.get(source) ??
           arabicPhase2Translations.get(source) ??
           arabicTranslationsRuntime.get(source) ??
           arabicTranslationsSupplement.get(source) ??
