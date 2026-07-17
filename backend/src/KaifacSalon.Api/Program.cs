@@ -193,6 +193,7 @@ app.MapLoyaltyEndpoints();
 app.MapEmployeeManagementEndpoints();
 app.MapAppointmentManagementEndpoints();
 app.MapProductManagementEndpoints();
+app.MapInventoryWorkspaceOptionsEndpoints();
 app.MapInventoryPurchaseEndpoints();
 
 app.Run();
