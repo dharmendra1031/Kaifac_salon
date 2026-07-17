@@ -1,0 +1,241 @@
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
+import { Button, InlineAlert, TextInput } from '../../shared/ui';
+import {
+  createSupplier,
+  getSupplier,
+  getSuppliers,
+  setSupplierStatus,
+  updateSupplier,
+} from './inventoryApi';
+import type { SupplierDetails, SupplierSummary } from './inventoryTypes';
+import { asApiError } from './InventoryPurchasePage';
+import type { InventoryTabProps } from './InventoryPurchasePage';
+
+interface SupplierDraft {
+  id: string;
+  code: string;
+  nameEnglish: string;
+  nameArabic: string;
+  contactPerson: string;
+  mobile: string;
+  email: string;
+  taxRegistrationNumber: string;
+  addressEnglish: string;
+  addressArabic: string;
+  paymentTermsDays: number;
+  notes: string;
+  versionNumber: number;
+}
+
+const emptySupplier: SupplierDraft = {
+  id: '',
+  code: '',
+  nameEnglish: '',
+  nameArabic: '',
+  contactPerson: '',
+  mobile: '',
+  email: '',
+  taxRegistrationNumber: '',
+  addressEnglish: '',
+  addressArabic: '',
+  paymentTermsDays: 0,
+  notes: '',
+  versionNumber: 0,
+};
+
+export function SuppliersTab({ branch, permissions, token, onSupplierChanged }: Omit<InventoryTabProps, 'options'> & {
+  onSupplierChanged: () => void;
+}) {
+  const { t, locale } = useLocale();
+  const canManage = permissions.has('purchase.manage') && branch.canManagePurchases;
+  const [items, setItems] = useState<SupplierSummary[]>([]);
+  const [selected, setSelected] = useState<SupplierDetails | null>(null);
+  const [draft, setDraft] = useState<SupplierDraft>(emptySupplier);
+  const [search, setSearch] = useState('');
+  const [includeInactive, setIncludeInactive] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState<ReturnType<typeof asApiError> | null>(null);
+
+  const loadList = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await getSuppliers(token, {
+        search,
+        isActive: includeInactive ? undefined : true,
+        pageSize: 200,
+      });
+      setItems(result.items);
+    } catch (requestError) {
+      setError(asApiError(requestError, t('Unable to load suppliers')));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [includeInactive, search, t, token]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadList(), 200);
+    return () => window.clearTimeout(timer);
+  }, [loadList]);
+
+  async function selectSupplier(id: string) {
+    setError(null);
+    try {
+      const result = await getSupplier(token, id);
+      setSelected(result);
+      setDraft(toDraft(result));
+    } catch (requestError) {
+      setError(asApiError(requestError, t('Unable to load supplier details')));
+    }
+  }
+
+  async function submitSupplier(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canManage || isSaving) return;
+    setIsSaving(true);
+    setError(null);
+    setNotice('');
+    const payload = {
+      code: draft.code.trim(),
+      nameEnglish: draft.nameEnglish.trim(),
+      nameArabic: draft.nameArabic.trim(),
+      contactPerson: draft.contactPerson.trim() || null,
+      mobile: draft.mobile.trim() || null,
+      email: draft.email.trim() || null,
+      taxRegistrationNumber: draft.taxRegistrationNumber.trim() || null,
+      addressEnglish: draft.addressEnglish.trim() || null,
+      addressArabic: draft.addressArabic.trim() || null,
+      paymentTermsDays: draft.paymentTermsDays,
+      notes: draft.notes.trim() || null,
+      ...(draft.id ? { versionNumber: draft.versionNumber } : {}),
+    };
+    try {
+      const result = draft.id
+        ? await updateSupplier(token, draft.id, payload)
+        : await createSupplier(token, payload);
+      setSelected(result);
+      setDraft(toDraft(result));
+      setNotice(t(draft.id ? 'Supplier updated.' : 'Supplier created.'));
+      await loadList();
+      onSupplierChanged();
+    } catch (requestError) {
+      setError(asApiError(requestError, t('Unable to save supplier')));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function toggleStatus() {
+    if (!selected || !canManage || isSaving) return;
+    setIsSaving(true);
+    setError(null);
+    try {
+      const result = await setSupplierStatus(token, selected);
+      setSelected(result);
+      setDraft(toDraft(result));
+      setNotice(t(result.isActive ? 'Supplier activated.' : 'Supplier deactivated.'));
+      await loadList();
+      onSupplierChanged();
+    } catch (requestError) {
+      setError(asApiError(requestError, t('Unable to change supplier status')));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <div className="inventory-workspace inventory-two-column">
+      <aside className="inventory-panel inventory-list-panel">
+        <div className="inventory-panel__header">
+          <div><span className="eyebrow">{t('Supplier master')}</span><h2>{t('Suppliers')}</h2></div>
+          {canManage && (
+            <Button onClick={() => { setSelected(null); setDraft(emptySupplier); setNotice(''); }} variant="secondary">
+              {t('New supplier')}
+            </Button>
+          )}
+        </div>
+        <div className="inventory-filter-row">
+          <TextInput
+            aria-label={t('Search suppliers')}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('Code, name, mobile or email')}
+            value={search}
+          />
+          <label className="inventory-check">
+            <input checked={includeInactive} onChange={(event) => setIncludeInactive(event.target.checked)} type="checkbox" />
+            {t('Show inactive')}
+          </label>
+        </div>
+        {isLoading && <p>{t('Loading suppliers…')}</p>}
+        {!isLoading && items.length === 0 && <p className="inventory-empty">{t('No suppliers match the current filters.')}</p>}
+        <div className="inventory-card-list">
+          {items.map((item) => (
+            <button
+              className={`inventory-list-card ${selected?.id === item.id ? 'is-selected' : ''}`}
+              key={item.id}
+              onClick={() => void selectSupplier(item.id)}
+              type="button"
+            >
+              <span><strong>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</strong><small>{item.code} · {item.contactPerson || t('No contact person')}</small></span>
+              <span className={`inventory-status ${item.isActive ? 'is-active' : ''}`}>{t(item.isActive ? 'Active' : 'Inactive')}</span>
+              <small>{item.mobile || item.email || t('No contact details')}</small>
+            </button>
+          ))}
+        </div>
+      </aside>
+
+      <section className="inventory-panel">
+        <div className="inventory-panel__header">
+          <div><span className="eyebrow">{t(draft.id ? 'Edit supplier' : 'Create supplier')}</span><h2>{t('Supplier details')}</h2></div>
+          {selected && canManage && (
+            <Button disabled={isSaving} onClick={() => void toggleStatus()} type="button" variant="ghost">
+              {t(selected.isActive ? 'Deactivate' : 'Activate')}
+            </Button>
+          )}
+        </div>
+        {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
+        {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
+        {!canManage && !selected && <p className="inventory-empty">{t('Select a supplier to review its details.')}</p>}
+        {(canManage || selected) && (
+          <form className="inventory-form" onSubmit={submitSupplier}>
+            <div className="inventory-form-grid">
+              <label>{t('Supplier code')}<input disabled={!canManage} maxLength={50} required value={draft.code} onChange={(event) => setDraft((value) => ({ ...value, code: event.target.value }))} /></label>
+              <label>{t('Contact person')}<input disabled={!canManage} value={draft.contactPerson} onChange={(event) => setDraft((value) => ({ ...value, contactPerson: event.target.value }))} /></label>
+              <label>{t('English name')}<input disabled={!canManage} required value={draft.nameEnglish} onChange={(event) => setDraft((value) => ({ ...value, nameEnglish: event.target.value }))} /></label>
+              <label>{t('Arabic name')}<input disabled={!canManage} dir="rtl" required value={draft.nameArabic} onChange={(event) => setDraft((value) => ({ ...value, nameArabic: event.target.value }))} /></label>
+              <label>{t('Mobile')}<input disabled={!canManage} value={draft.mobile} onChange={(event) => setDraft((value) => ({ ...value, mobile: event.target.value }))} /></label>
+              <label>{t('Email')}<input disabled={!canManage} type="email" value={draft.email} onChange={(event) => setDraft((value) => ({ ...value, email: event.target.value }))} /></label>
+              <label>{t('Tax registration number')}<input disabled={!canManage} value={draft.taxRegistrationNumber} onChange={(event) => setDraft((value) => ({ ...value, taxRegistrationNumber: event.target.value }))} /></label>
+              <label>{t('Payment terms days')}<input disabled={!canManage} min={0} max={3650} type="number" value={draft.paymentTermsDays} onChange={(event) => setDraft((value) => ({ ...value, paymentTermsDays: Number(event.target.value) }))} /></label>
+              <label className="inventory-span-2">{t('English address')}<textarea disabled={!canManage} value={draft.addressEnglish} onChange={(event) => setDraft((value) => ({ ...value, addressEnglish: event.target.value }))} /></label>
+              <label className="inventory-span-2">{t('Arabic address')}<textarea disabled={!canManage} dir="rtl" value={draft.addressArabic} onChange={(event) => setDraft((value) => ({ ...value, addressArabic: event.target.value }))} /></label>
+              <label className="inventory-span-2">{t('Notes')}<textarea disabled={!canManage} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
+            </div>
+            {canManage && <Button disabled={isSaving} type="submit">{t(isSaving ? 'Saving…' : 'Save supplier')}</Button>}
+          </form>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function toDraft(item: SupplierDetails): SupplierDraft {
+  return {
+    id: item.id,
+    code: item.code,
+    nameEnglish: item.nameEnglish,
+    nameArabic: item.nameArabic,
+    contactPerson: item.contactPerson ?? '',
+    mobile: item.mobile ?? '',
+    email: item.email ?? '',
+    taxRegistrationNumber: item.taxRegistrationNumber ?? '',
+    addressEnglish: item.addressEnglish ?? '',
+    addressArabic: item.addressArabic ?? '',
+    paymentTermsDays: item.paymentTermsDays,
+    notes: item.notes ?? '',
+    versionNumber: item.versionNumber,
+  };
+}
