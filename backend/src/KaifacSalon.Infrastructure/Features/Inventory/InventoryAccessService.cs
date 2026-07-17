@@ -32,7 +32,6 @@ public sealed class InventoryAccessService(
         {
             throw new InventoryPurchaseAuthenticationException();
         }
-
         return new InventoryScope(userId, salonId, _currentUserContext.BranchId);
     }
 
@@ -63,12 +62,9 @@ public sealed class InventoryAccessService(
 
         var permissionRows = await (
             from assignment in _dbContext.UserRoleAssignments.AsNoTracking()
-            join role in _dbContext.Roles.AsNoTracking()
-                on assignment.RoleId equals role.Id
-            join rolePermission in _dbContext.RolePermissions.AsNoTracking()
-                on role.Id equals rolePermission.RoleId
-            join permission in _dbContext.Permissions.AsNoTracking()
-                on rolePermission.PermissionId equals permission.Id
+            join role in _dbContext.Roles.AsNoTracking() on assignment.RoleId equals role.Id
+            join rolePermission in _dbContext.RolePermissions.AsNoTracking() on role.Id equals rolePermission.RoleId
+            join permission in _dbContext.Permissions.AsNoTracking() on rolePermission.PermissionId equals permission.Id
             where assignment.UserId == scope.UserId &&
                   assignment.SalonId == scope.SalonId &&
                   assignment.IsActive &&
@@ -78,15 +74,12 @@ public sealed class InventoryAccessService(
                   permission.IsActive &&
                   permission.DeletedAtUtc == null &&
                   PermissionCodes.Contains(permission.Code)
-            select new ScopedPermission(
-                assignment.ScopeType,
-                assignment.ScopeId,
-                permission.Code))
+            select new ScopedPermission(assignment.ScopeType, assignment.ScopeId, permission.Code))
             .ToListAsync(cancellationToken);
 
-        var available = salonBranchIds
-            .Where(userBranchIds.ToHashSet().Contains)
-            .ToHashSet();
+        var salonBranches = salonBranchIds.ToHashSet();
+        var userBranches = userBranchIds.ToHashSet();
+        var available = salonBranches.Where(userBranches.Contains).ToHashSet();
 
         HashSet<Guid> Resolve(string permissionCode)
         {
@@ -95,18 +88,14 @@ public sealed class InventoryAccessService(
                 item.ScopeId == scope.SalonId &&
                 item.PermissionCode == permissionCode);
             var branchScopes = permissionRows
-                .Where(item =>
-                    item.ScopeType == "BRANCH" &&
-                    item.PermissionCode == permissionCode)
+                .Where(item => item.ScopeType == "BRANCH" && item.PermissionCode == permissionCode)
                 .Select(item => item.ScopeId)
                 .ToHashSet();
-
-            return available
-                .Where(id => hasSalonScope || branchScopes.Contains(id))
-                .ToHashSet();
+            return available.Where(id => hasSalonScope || branchScopes.Contains(id)).ToHashSet();
         }
 
         return new InventoryAccessSnapshot(
+            salonBranches,
             available,
             Resolve(InventoryPurchasePermissionCodes.ProductsView),
             Resolve(InventoryPurchasePermissionCodes.InventoryView),
@@ -116,6 +105,16 @@ public sealed class InventoryAccessService(
             Resolve(InventoryPurchasePermissionCodes.PurchaseManage),
             Resolve(InventoryPurchasePermissionCodes.PurchaseApprove),
             Resolve(InventoryPurchasePermissionCodes.PurchaseReceive));
+    }
+
+    public static void EnsureWorkspaceReadable(InventoryAccessSnapshot access, Guid branchId)
+    {
+        if (!access.ProductsReadableBranchIds.Contains(branchId) &&
+            !access.InventoryReadableBranchIds.Contains(branchId) &&
+            !access.PurchaseReadableBranchIds.Contains(branchId))
+        {
+            throw new InventoryPurchaseNotFoundException("Inventory, purchase workspace or branch was not found.");
+        }
     }
 
     public static void EnsureProductsReadable(InventoryAccessSnapshot access, Guid branchId) =>
@@ -164,24 +163,20 @@ public sealed class InventoryAccessService(
         if (!access.CanManageSupplierMaster)
         {
             throw new InventoryPurchaseNotFoundException(
-                "Supplier master was not found or cannot be managed with the current salon-wide branch access.");
+                "Supplier master was not found or cannot be managed without active access and purchase management permission across every active salon branch.");
         }
     }
 
     public static void EnsureAnyPurchaseReadable(InventoryAccessSnapshot access)
     {
         if (access.PurchaseReadableBranchIds.Count == 0)
-        {
             throw new InventoryPurchaseNotFoundException("No readable purchase branch access is available.");
-        }
     }
 
     private static void Ensure(IReadOnlySet<Guid> allowed, Guid branchId, string message)
     {
         if (branchId == Guid.Empty || !allowed.Contains(branchId))
-        {
             throw new InventoryPurchaseNotFoundException(message);
-        }
     }
 
     private sealed record ScopedPermission(string ScopeType, Guid ScopeId, string PermissionCode);
@@ -190,6 +185,7 @@ public sealed class InventoryAccessService(
 public sealed record InventoryScope(Guid UserId, Guid SalonId, Guid? CurrentBranchId);
 
 public sealed record InventoryAccessSnapshot(
+    IReadOnlySet<Guid> SalonBranchIds,
     IReadOnlySet<Guid> AvailableBranchIds,
     IReadOnlySet<Guid> ProductsReadableBranchIds,
     IReadOnlySet<Guid> InventoryReadableBranchIds,
@@ -201,6 +197,7 @@ public sealed record InventoryAccessSnapshot(
     IReadOnlySet<Guid> PurchaseReceivableBranchIds)
 {
     public bool CanManageSupplierMaster =>
-        AvailableBranchIds.Count > 0 &&
-        PurchaseManageableBranchIds.Count == AvailableBranchIds.Count;
+        SalonBranchIds.Count > 0 &&
+        AvailableBranchIds.SetEquals(SalonBranchIds) &&
+        PurchaseManageableBranchIds.SetEquals(SalonBranchIds);
 }
