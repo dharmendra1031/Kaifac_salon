@@ -48,19 +48,20 @@ public sealed record SavePurchaseOrderRequest(
     decimal DiscountAmount,
     decimal TaxAmount,
     string? Notes,
-    IReadOnlyCollection<SavePurchaseOrderLineRequest> Lines,
+    IReadOnlyCollection<SavePurchaseOrderLineRequest>? Lines,
     string? IdempotencyKey,
     long? VersionNumber)
 {
+    private IReadOnlyCollection<PurchaseOrderLineInput> SafeLines() =>
+        Lines?.Select(item => item.ToInput()).ToArray() ?? [];
+
     public CreatePurchaseOrderCommand ToCreateCommand() => new(
         BranchId, SupplierId, LocalOrderDate, ExpectedDeliveryDate,
-        DiscountAmount, TaxAmount, Notes, Lines.Select(item => item.ToInput()).ToArray(),
-        IdempotencyKey);
+        DiscountAmount, TaxAmount, Notes, SafeLines(), IdempotencyKey);
 
     public UpdatePurchaseOrderCommand ToUpdateCommand(Guid id) => new(
         id, BranchId, SupplierId, LocalOrderDate, ExpectedDeliveryDate,
-        DiscountAmount, TaxAmount, Notes, Lines.Select(item => item.ToInput()).ToArray(),
-        VersionNumber ?? 0);
+        DiscountAmount, TaxAmount, Notes, SafeLines(), VersionNumber ?? 0);
 }
 
 public sealed record PurchaseOrderLifecycleRequest(long VersionNumber, string? Reason)
@@ -88,18 +89,20 @@ public sealed record SaveGoodsReceiptRequest(
     string? SupplierInvoiceNumber,
     DateOnly? SupplierInvoiceDate,
     string? Notes,
-    IReadOnlyCollection<SaveGoodsReceiptLineRequest> Lines,
+    IReadOnlyCollection<SaveGoodsReceiptLineRequest>? Lines,
     string? IdempotencyKey,
     long? VersionNumber)
 {
+    private IReadOnlyCollection<GoodsReceiptLineInput> SafeLines() =>
+        Lines?.Select(item => item.ToInput()).ToArray() ?? [];
+
     public CreateGoodsReceiptCommand ToCreateCommand() => new(
         PurchaseOrderId ?? Guid.Empty, LocalReceiptDate, SupplierInvoiceNumber,
-        SupplierInvoiceDate, Notes, Lines.Select(item => item.ToInput()).ToArray(),
-        IdempotencyKey);
+        SupplierInvoiceDate, Notes, SafeLines(), IdempotencyKey);
 
     public UpdateGoodsReceiptCommand ToUpdateCommand(Guid id) => new(
         id, LocalReceiptDate, SupplierInvoiceNumber, SupplierInvoiceDate,
-        Notes, Lines.Select(item => item.ToInput()).ToArray(), VersionNumber ?? 0);
+        Notes, SafeLines(), VersionNumber ?? 0);
 }
 
 public sealed record PostGoodsReceiptRequest(long VersionNumber, string? IdempotencyKey)
@@ -126,12 +129,12 @@ public sealed record PostInventoryAdjustmentRequest(
     DateOnly LocalBusinessDate,
     string TransactionType,
     string Reason,
-    IReadOnlyCollection<InventoryAdjustmentLineRequest> Lines,
+    IReadOnlyCollection<InventoryAdjustmentLineRequest>? Lines,
     string? IdempotencyKey)
 {
     public PostInventoryAdjustmentCommand ToCommand() => new(
         BranchId, LocalBusinessDate, TransactionType, Reason,
-        Lines.Select(item => item.ToInput()).ToArray(), IdempotencyKey);
+        Lines?.Select(item => item.ToInput()).ToArray() ?? [], IdempotencyKey);
 }
 
 public sealed record SaveInventoryTransferLineRequest(Guid ProductId, decimal Quantity, string? Notes)
@@ -144,17 +147,20 @@ public sealed record SaveInventoryTransferRequest(
     Guid DestinationBranchId,
     DateOnly LocalTransferDate,
     string? Notes,
-    IReadOnlyCollection<SaveInventoryTransferLineRequest> Lines,
+    IReadOnlyCollection<SaveInventoryTransferLineRequest>? Lines,
     string? IdempotencyKey,
     long? VersionNumber)
 {
+    private IReadOnlyCollection<InventoryTransferLineInput> SafeLines() =>
+        Lines?.Select(item => item.ToInput()).ToArray() ?? [];
+
     public CreateInventoryTransferCommand ToCreateCommand() => new(
         SourceBranchId, DestinationBranchId, LocalTransferDate, Notes,
-        Lines.Select(item => item.ToInput()).ToArray(), IdempotencyKey);
+        SafeLines(), IdempotencyKey);
 
     public UpdateInventoryTransferCommand ToUpdateCommand(Guid id) => new(
         id, SourceBranchId, DestinationBranchId, LocalTransferDate, Notes,
-        Lines.Select(item => item.ToInput()).ToArray(), VersionNumber ?? 0);
+        SafeLines(), VersionNumber ?? 0);
 }
 
 public sealed record InventoryTransferLifecycleRequest(
@@ -168,10 +174,10 @@ public sealed record InventoryTransferLifecycleRequest(
 
 public sealed record BarcodeLabelRequest(
     Guid BranchId,
-    IReadOnlyCollection<Guid> ProductIds,
+    IReadOnlyCollection<Guid>? ProductIds,
     int CopiesPerProduct,
     bool UsePrimaryBarcode)
 {
     public BarcodeLabelQuery ToQuery() => new(
-        BranchId, ProductIds, CopiesPerProduct, UsePrimaryBarcode);
+        BranchId, ProductIds?.ToArray() ?? [], CopiesPerProduct, UsePrimaryBarcode);
 }
