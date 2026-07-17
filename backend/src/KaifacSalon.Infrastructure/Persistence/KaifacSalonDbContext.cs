@@ -91,7 +91,6 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(KaifacSalonDbContext).Assembly);
         ApplySqlServerConventions(modelBuilder);
     }
@@ -171,53 +170,68 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
 
     private void EnforceProtectedInventoryDocuments()
     {
-        var hasDirectDelete =
+        var hasHeaderDelete =
             ChangeTracker.Entries<PurchaseOrder>().Any(entry => entry.State == EntityState.Deleted) ||
-            ChangeTracker.Entries<PurchaseOrderLine>().Any(entry => entry.State == EntityState.Deleted) ||
             ChangeTracker.Entries<GoodsReceipt>().Any(entry => entry.State == EntityState.Deleted) ||
-            ChangeTracker.Entries<GoodsReceiptLine>().Any(entry => entry.State == EntityState.Deleted) ||
-            ChangeTracker.Entries<InventoryTransfer>().Any(entry => entry.State == EntityState.Deleted) ||
-            ChangeTracker.Entries<InventoryTransferLine>().Any(entry => entry.State == EntityState.Deleted);
-
-        if (hasDirectDelete)
+            ChangeTracker.Entries<InventoryTransfer>().Any(entry => entry.State == EntityState.Deleted);
+        if (hasHeaderDelete)
         {
             throw new InvalidOperationException(
                 "Purchase, receipt and transfer documents cannot be deleted. Use their audited cancel, reject, close or void lifecycle action.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<PurchaseOrderLine>()
+                     .Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            var parent = ChangeTracker.Entries<PurchaseOrder>()
+                .FirstOrDefault(item => item.Entity.Id == entry.Entity.PurchaseOrderId)?.Entity;
+            if (parent is null || parent.Status != PurchaseOrderStatuses.Draft)
+            {
+                throw new InvalidOperationException(
+                    "Purchase-order lines can be changed only while the tracked purchase order is in DRAFT status.");
+            }
+        }
+
+        foreach (var entry in ChangeTracker.Entries<GoodsReceiptLine>()
+                     .Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            var parent = ChangeTracker.Entries<GoodsReceipt>()
+                .FirstOrDefault(item => item.Entity.Id == entry.Entity.GoodsReceiptId)?.Entity;
+            if (parent is null || parent.Status != GoodsReceiptStatuses.Draft)
+            {
+                throw new InvalidOperationException(
+                    "Goods-receipt lines can be changed only while the tracked receipt is in DRAFT status.");
+            }
+        }
+
+        foreach (var entry in ChangeTracker.Entries<InventoryTransferLine>()
+                     .Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            var parent = ChangeTracker.Entries<InventoryTransfer>()
+                .FirstOrDefault(item => item.Entity.Id == entry.Entity.InventoryTransferId)?.Entity;
+            if (parent is null || parent.Status != InventoryTransferStatuses.Draft)
+            {
+                throw new InvalidOperationException(
+                    "Inventory-transfer lines can be changed only while the tracked transfer is in DRAFT status.");
+            }
         }
     }
 
     private void TouchAffectedServiceCategories()
     {
         var affectedCategoryIds = new HashSet<Guid>();
-
         foreach (var serviceEntry in ChangeTracker.Entries<SalonService>())
         {
-            if (serviceEntry.State is not (EntityState.Added or EntityState.Modified))
-            {
-                continue;
-            }
-
+            if (serviceEntry.State is not (EntityState.Added or EntityState.Modified)) continue;
             affectedCategoryIds.Add(serviceEntry.Entity.ServiceCategoryId);
             if (serviceEntry.State == EntityState.Modified)
-            {
-                affectedCategoryIds.Add(
-                    serviceEntry.Property(item => item.ServiceCategoryId).OriginalValue);
-            }
+                affectedCategoryIds.Add(serviceEntry.Property(item => item.ServiceCategoryId).OriginalValue);
         }
-
-        if (affectedCategoryIds.Count == 0)
-        {
-            return;
-        }
-
+        if (affectedCategoryIds.Count == 0) return;
         foreach (var categoryEntry in ChangeTracker.Entries<ServiceCategory>())
         {
             if (!affectedCategoryIds.Contains(categoryEntry.Entity.Id) ||
-                categoryEntry.State != EntityState.Unchanged)
-            {
-                continue;
-            }
-
+                categoryEntry.State != EntityState.Unchanged) continue;
             categoryEntry.Property(item => item.UpdatedAtUtc).IsModified = true;
         }
     }
@@ -225,7 +239,6 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     private void ApplyAuditAndConcurrencyValues()
     {
         var now = DateTime.UtcNow;
-
         foreach (var entry in ChangeTracker.Entries<Entity>())
         {
             if (entry.State == EntityState.Added)
@@ -244,24 +257,16 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     private static void ApplySqlServerConventions(ModelBuilder modelBuilder)
     {
         modelBuilder.Model.SetMaxIdentifierLength(128);
-
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             var tableName = entityType.GetTableName();
-            if (!string.IsNullOrWhiteSpace(tableName))
-            {
-                entityType.SetTableName(ToSnakeCase(tableName));
-            }
-
+            if (!string.IsNullOrWhiteSpace(tableName)) entityType.SetTableName(ToSnakeCase(tableName));
             foreach (var property in entityType.GetProperties())
             {
                 property.SetColumnName(ToSnakeCase(property.Name));
-
                 var clrType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
                 if (clrType == typeof(DateTime) || clrType == typeof(DateTimeOffset))
-                {
                     property.SetPrecision(6);
-                }
                 else if (clrType == typeof(decimal) && property.GetPrecision() is null)
                 {
                     property.SetPrecision(19);
@@ -273,30 +278,18 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
 
     private static string ToSnakeCase(string value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return value;
-        }
-
+        if (string.IsNullOrWhiteSpace(value)) return value;
         var builder = new StringBuilder(value.Length + 10);
         for (var index = 0; index < value.Length; index++)
         {
             var character = value[index];
             if (char.IsUpper(character))
             {
-                if (index > 0 && value[index - 1] != '_')
-                {
-                    builder.Append('_');
-                }
-
+                if (index > 0 && value[index - 1] != '_') builder.Append('_');
                 builder.Append(char.ToLowerInvariant(character));
             }
-            else
-            {
-                builder.Append(character);
-            }
+            else builder.Append(character);
         }
-
         return builder.ToString();
     }
 }
