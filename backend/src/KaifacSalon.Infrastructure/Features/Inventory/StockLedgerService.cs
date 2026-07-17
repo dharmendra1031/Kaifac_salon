@@ -144,33 +144,28 @@ public sealed class StockLedgerService(KaifacSalonDbContext dbContext)
             var before = balance.QuantityOnHand;
             var after = before + line.QuantityDelta;
             if (after < 0)
-            {
                 throw new InventoryPurchaseConflictException(
                     $"Product '{products[line.ProductId].Code}' has insufficient stock at branch '{runtime.BranchCode}'.");
-            }
             if (balance.QuantityReserved > after)
-            {
                 throw new InventoryPurchaseConflictException(
                     $"Product '{products[line.ProductId].Code}' cannot move below its reserved quantity.");
-            }
 
             var averageBefore = balance.AverageUnitCost;
             var unitCost = line.UnitCost ?? averageBefore;
             if (unitCost < 0)
                 throw new InventoryPurchaseConflictException("Stock unit cost cannot be negative.");
 
-            decimal averageAfter;
-            if (line.QuantityDelta > 0)
+            var priorValue = before * averageBefore;
+            var movementValue = line.QuantityDelta * unitCost;
+            var valueAfter = priorValue + movementValue;
+            if (valueAfter < 0)
             {
-                var priorValue = before * averageBefore;
-                var incomingValue = line.QuantityDelta * unitCost;
-                averageAfter = after == 0 ? 0 : decimal.Round(
-                    (priorValue + incomingValue) / after, 4, MidpointRounding.AwayFromZero);
+                throw new InventoryPurchaseConflictException(
+                    $"Product '{products[line.ProductId].Code}' stock value would become negative. Review the reversal or unit cost.");
             }
-            else
-            {
-                averageAfter = averageBefore;
-            }
+            var averageAfter = after == 0
+                ? 0
+                : decimal.Round(valueAfter / after, 4, MidpointRounding.AwayFromZero);
 
             balance.QuantityOnHand = after;
             balance.AverageUnitCost = averageAfter;
