@@ -229,6 +229,7 @@ public sealed class InventoryTransfer : AuditableEntity
     public DateOnly LocalTransferDate { get; set; }
     public required string TimeZoneIdSnapshot { get; set; }
     public string? Notes { get; set; }
+    public string? IdempotencyKey { get; set; }
     public string? CancellationReason { get; set; }
     public DateTime? ApprovedAtUtc { get; set; }
     public DateTime? ShippedAtUtc { get; set; }
@@ -296,14 +297,7 @@ public static class PurchaseOrderStatuses
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        Draft,
-        Submitted,
-        Approved,
-        PartiallyReceived,
-        Received,
-        Closed,
-        Rejected,
-        Cancelled
+        Draft, Submitted, Approved, PartiallyReceived, Received, Closed, Rejected, Cancelled
     };
 
     public static bool IsSupported(string? value) => value is not null && All.Contains(value);
@@ -316,20 +310,15 @@ public static class PurchaseOrderLifecycle
         {
             [PurchaseOrderStatuses.Draft] = new HashSet<string>(StringComparer.Ordinal)
             {
-                PurchaseOrderStatuses.Submitted,
-                PurchaseOrderStatuses.Cancelled
+                PurchaseOrderStatuses.Submitted, PurchaseOrderStatuses.Cancelled
             },
             [PurchaseOrderStatuses.Submitted] = new HashSet<string>(StringComparer.Ordinal)
             {
-                PurchaseOrderStatuses.Approved,
-                PurchaseOrderStatuses.Rejected,
-                PurchaseOrderStatuses.Cancelled
+                PurchaseOrderStatuses.Approved, PurchaseOrderStatuses.Rejected, PurchaseOrderStatuses.Cancelled
             },
             [PurchaseOrderStatuses.Approved] = new HashSet<string>(StringComparer.Ordinal)
             {
-                PurchaseOrderStatuses.PartiallyReceived,
-                PurchaseOrderStatuses.Received,
-                PurchaseOrderStatuses.Cancelled
+                PurchaseOrderStatuses.PartiallyReceived, PurchaseOrderStatuses.Received, PurchaseOrderStatuses.Cancelled
             },
             [PurchaseOrderStatuses.PartiallyReceived] = new HashSet<string>(StringComparer.Ordinal)
             {
@@ -361,9 +350,7 @@ public static class GoodsReceiptStatuses
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        Draft,
-        Posted,
-        Voided
+        Draft, Posted, Voided
     };
 
     public static bool IsSupported(string? value) => value is not null && All.Contains(value);
@@ -379,11 +366,7 @@ public static class InventoryTransferStatuses
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        Draft,
-        Approved,
-        InTransit,
-        Received,
-        Cancelled
+        Draft, Approved, InTransit, Received, Cancelled
     };
 
     public static bool IsSupported(string? value) => value is not null && All.Contains(value);
@@ -396,13 +379,11 @@ public static class InventoryTransferLifecycle
         {
             [InventoryTransferStatuses.Draft] = new HashSet<string>(StringComparer.Ordinal)
             {
-                InventoryTransferStatuses.Approved,
-                InventoryTransferStatuses.Cancelled
+                InventoryTransferStatuses.Approved, InventoryTransferStatuses.Cancelled
             },
             [InventoryTransferStatuses.Approved] = new HashSet<string>(StringComparer.Ordinal)
             {
-                InventoryTransferStatuses.InTransit,
-                InventoryTransferStatuses.Cancelled
+                InventoryTransferStatuses.InTransit, InventoryTransferStatuses.Cancelled
             },
             [InventoryTransferStatuses.InTransit] = new HashSet<string>(StringComparer.Ordinal)
             {
@@ -432,17 +413,9 @@ public static class StockTransactionTypes
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        OpeningBalance,
-        PurchaseReceipt,
-        PurchaseReceiptReversal,
-        ManualAdjustment,
-        DamageWastage,
-        TransferOut,
-        TransferIn,
-        SupplierReturn,
-        PosSale,
-        PosVoid,
-        CustomerReturn
+        OpeningBalance, PurchaseReceipt, PurchaseReceiptReversal,
+        ManualAdjustment, DamageWastage, TransferOut, TransferIn,
+        SupplierReturn, PosSale, PosVoid, CustomerReturn
     };
 
     public static bool IsSupported(string? value) => value is not null && All.Contains(value);
@@ -458,11 +431,7 @@ public static class StockReferenceTypes
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        GoodsReceipt,
-        InventoryAdjustment,
-        InventoryTransfer,
-        Invoice,
-        OpeningBalance
+        GoodsReceipt, InventoryAdjustment, InventoryTransfer, Invoice, OpeningBalance
     };
 
     public static bool IsSupported(string? value) => value is not null && All.Contains(value);
