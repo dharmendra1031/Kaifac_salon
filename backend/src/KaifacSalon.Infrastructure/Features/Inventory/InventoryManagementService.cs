@@ -87,8 +87,6 @@ public sealed class InventoryManagementService(
         if (query.BranchId.HasValue) InventoryAccessService.EnsureInventoryReadable(access, query.BranchId.Value);
         var type = NormalizeCodeOptional(query.TransactionType);
         var search = NormalizeOptional(query.Search);
-        var fromUtc = query.From.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var toUtc = query.To.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var movements = _dbContext.StockMovements
             .AsNoTracking()
             .Include(item => item.StockTransaction)
@@ -97,7 +95,8 @@ public sealed class InventoryManagementService(
             .Where(item =>
                 item.SalonId == scope.SalonId &&
                 access.InventoryReadableBranchIds.Contains(item.BranchId) &&
-                item.OccurredAtUtc >= fromUtc && item.OccurredAtUtc < toUtc);
+                item.StockTransaction.LocalBusinessDate >= query.From &&
+                item.StockTransaction.LocalBusinessDate <= query.To);
         if (query.BranchId.HasValue) movements = movements.Where(item => item.BranchId == query.BranchId.Value);
         if (query.ProductId.HasValue) movements = movements.Where(item => item.ProductId == query.ProductId.Value);
         if (type is not null) movements = movements.Where(item => item.StockTransaction.TransactionType == type);
@@ -131,6 +130,17 @@ public sealed class InventoryManagementService(
             if (transactionType == StockTransactionTypes.DamageWastage && command.Lines.Any(item => item.QuantityDelta > 0))
                 throw new InventoryPurchaseConflictException("Damage/wastage lines must reduce stock.");
             var key = NormalizeOptional(command.IdempotencyKey) ?? $"inventory-adjustment:{Guid.NewGuid():N}";
+            var replay = await _stockLedger.FindIdempotentAsync(scope.SalonId, key, token);
+            if (replay is not null)
+            {
+                if (replay.BranchId != runtime.BranchId ||
+                    replay.TransactionType != transactionType ||
+                    replay.SourceReferenceType != StockReferenceTypes.InventoryAdjustment)
+                    throw new InventoryPurchaseConflictException(
+                        "The idempotency key was already used for a different inventory transaction.");
+                return await MapTransactionPageAsync(scope.SalonId, replay.Id, token);
+            }
+
             var transaction = await _stockLedger.PostAsync(
                 scope, runtime, transactionType, command.LocalBusinessDate,
                 StockReferenceTypes.InventoryAdjustment, null, null,
@@ -145,9 +155,7 @@ public sealed class InventoryManagementService(
                 transaction.SalonId, transaction.BranchId, transaction.TransactionType
             });
             await SaveWithWriteHandlingAsync("Inventory adjustment idempotency or stock relation conflict occurred.", token);
-            var loaded = await LoadTransactionAsync(scope.SalonId, transaction.Id, token);
-            var items = loaded.Movements.Select(item => MapMovement(item, loaded)).ToArray();
-            return new StockMovementPageResult(items, 1, items.Length, items.Length, items.Length == 0 ? 0 : 1);
+            return await MapTransactionPageAsync(scope.SalonId, transaction.Id, token);
         }, cancellationToken);
 
     public async Task<InventoryTransferPageResult> GetTransfersAsync(
@@ -213,13 +221,14 @@ public sealed class InventoryManagementService(
             var existingKey = NormalizeOptional(command.IdempotencyKey);
             if (existingKey is not null)
             {
-                var existing = await _dbContext.InventoryTransfers.AsNoTracking()
-                    .SingleOrDefaultAsync(item => item.SalonId == scope.SalonId && item.IdempotencyKey == existingKey, token);
+                var existing = await TransferQuery(false).SingleOrDefaultAsync(item =>
+                    item.SalonId == scope.SalonId && item.IdempotencyKey == existingKey, token);
                 if (existing is not null)
                 {
-                    if (existing.SourceBranchId != command.SourceBranchId || existing.DestinationBranchId != command.DestinationBranchId)
-                        throw new InventoryPurchaseConflictException("The idempotency key was already used for another transfer.");
-                    return await ReloadTransferAsync(scope.SalonId, existing.Id, token);
+                    if (!MatchesCreateTransfer(existing, command))
+                        throw new InventoryPurchaseConflictException(
+                            "The idempotency key was already used with a different inventory-transfer request.");
+                    return MapTransferDetails(existing);
                 }
             }
             var lines = await BuildTransferLinesAsync(scope, command.Lines, token);
@@ -471,11 +480,39 @@ public sealed class InventoryManagementService(
             .Include(item => item.Movements).ThenInclude(item => item.Product)
             .SingleAsync(item => item.Id == id && item.SalonId == salonId, token);
 
+    private async Task<StockMovementPageResult> MapTransactionPageAsync(
+        Guid salonId,
+        Guid transactionId,
+        CancellationToken token)
+    {
+        var loaded = await LoadTransactionAsync(salonId, transactionId, token);
+        var items = loaded.Movements.Select(item => MapMovement(item, loaded)).ToArray();
+        return new StockMovementPageResult(items, 1, items.Length, items.Length, items.Length == 0 ? 0 : 1);
+    }
+
+    private static bool MatchesCreateTransfer(
+        InventoryTransfer existing,
+        CreateInventoryTransferCommand command)
+    {
+        if (existing.SourceBranchId != command.SourceBranchId ||
+            existing.DestinationBranchId != command.DestinationBranchId ||
+            existing.LocalTransferDate != command.LocalTransferDate ||
+            existing.Notes != NormalizeOptional(command.Notes) ||
+            existing.Lines.Count != command.Lines.Count)
+            return false;
+
+        var existingByProduct = existing.Lines.ToDictionary(item => item.ProductId);
+        return command.Lines.All(input =>
+            existingByProduct.TryGetValue(input.ProductId, out var line) &&
+            line.RequestedQuantity == input.Quantity &&
+            line.Notes == NormalizeOptional(input.Notes));
+    }
+
     private static StockMovementResult MapMovement(StockMovement item) => MapMovement(item, item.StockTransaction);
 
     private static StockMovementResult MapMovement(StockMovement item, StockTransaction transaction) => new(
         item.Id, item.StockTransactionId, transaction.TransactionNumber,
-        transaction.TransactionType, item.BranchId, item.Branch.Code,
+        transaction.TransactionType, item.BranchId, transaction.Branch.Code,
         item.ProductId, item.Product.Code, item.Product.NameEnglish,
         item.QuantityDelta, item.QuantityBefore, item.QuantityAfter,
         item.UnitCostSnapshot, item.AverageCostBefore, item.AverageCostAfter,
