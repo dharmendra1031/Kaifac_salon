@@ -6,6 +6,7 @@ using KaifacSalon.Application.Features.CustomerBenefits;
 using KaifacSalon.Application.Features.Customers;
 using KaifacSalon.Application.Features.Employees;
 using KaifacSalon.Application.Features.InitialSetup;
+using KaifacSalon.Application.Features.Inventory;
 using KaifacSalon.Application.Features.Loyalty;
 using KaifacSalon.Application.Features.Products;
 using KaifacSalon.Application.Features.ServicePackages;
@@ -17,6 +18,7 @@ using KaifacSalon.Infrastructure.Features.CustomerBenefits;
 using KaifacSalon.Infrastructure.Features.Customers;
 using KaifacSalon.Infrastructure.Features.Employees;
 using KaifacSalon.Infrastructure.Features.InitialSetup;
+using KaifacSalon.Infrastructure.Features.Inventory;
 using KaifacSalon.Infrastructure.Features.Loyalty;
 using KaifacSalon.Infrastructure.Features.Products;
 using KaifacSalon.Infrastructure.Features.ServicePackages;
@@ -91,6 +93,11 @@ public static class DependencyInjection
         services.AddScoped<IEmployeeManagementService, GuardedEmployeeManagementService>();
         services.AddScoped<ProductManagementService>();
         services.AddScoped<IProductManagementService, GuardedProductManagementService>();
+        services.AddScoped<InventoryAccessService>();
+        services.AddScoped<InventoryRuntimeResolver>();
+        services.AddScoped<StockLedgerService>();
+        services.AddScoped<IPurchaseManagementService, PurchaseManagementService>();
+        services.AddScoped<IInventoryManagementService, InventoryManagementService>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         return services;
