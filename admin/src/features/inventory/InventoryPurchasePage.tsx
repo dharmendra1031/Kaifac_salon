@@ -5,8 +5,8 @@ import { ApiError } from '../../core/apiClient';
 import { InlineAlert } from '../../shared/ui';
 import { BarcodeLabelsTab } from './BarcodeLabelsTab';
 import { GoodsReceiptsTab } from './GoodsReceiptsTab';
-import { getInventoryOptions } from './inventoryApi';
 import type { InventoryBranchOption, InventoryPurchaseOptions } from './inventoryTypes';
+import { getInventoryWorkspaceOptions } from './inventoryWorkspaceApi';
 import { PurchaseOrdersTab } from './PurchaseOrdersTab';
 import { StockTab } from './StockTab';
 import { SuppliersTab } from './SuppliersTab';
@@ -48,11 +48,10 @@ export function InventoryPurchasePage() {
 
   useEffect(() => {
     if (!token || !branchId) return;
-    const controller = new AbortController();
     let mounted = true;
     setIsLoading(true);
     setError(null);
-    getInventoryOptions(token, branchId)
+    getInventoryWorkspaceOptions(token, branchId)
       .then((result) => {
         if (!mounted) return;
         setOptions(result);
@@ -63,13 +62,12 @@ export function InventoryPurchasePage() {
         }
       })
       .catch((requestError: unknown) => {
-        if (!mounted || controller.signal.aborted) return;
+        if (!mounted) return;
         setError(asApiError(requestError, t('Unable to load inventory workspace')));
       })
       .finally(() => mounted && setIsLoading(false));
     return () => {
       mounted = false;
-      controller.abort();
     };
   }, [branchId, refreshKey, session?.user.defaultBranchId, t, token]);
 
