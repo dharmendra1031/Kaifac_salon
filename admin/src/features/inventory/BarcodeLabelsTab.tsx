@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { Button, InlineAlert, TextInput } from '../../shared/ui';
+import { renderCode128Svg } from './barcodeSvg';
 import { getBarcodeLabels } from './inventoryApi';
 import type { BarcodeLabel } from './inventoryTypes';
 import { asApiError } from './InventoryPurchasePage';
@@ -37,12 +38,14 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
     setIsLoading(true);
     setError(null);
     try {
-      setLabels(await getBarcodeLabels(token, {
+      const result = await getBarcodeLabels(token, {
         branchId: branch.id,
         productIds: selectedIds,
         copiesPerProduct: copies,
         usePrimaryBarcode: usePrimary,
-      }));
+      });
+      result.forEach((label) => renderCode128Svg(label.barcode));
+      setLabels(result);
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to prepare barcode labels')));
     } finally {
@@ -52,20 +55,29 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
 
   function printLabels() {
     if (labels.length === 0) return;
-    const windowRef = window.open('', '_blank', 'noopener,noreferrer,width=980,height=760');
+    let cards: string;
+    try {
+      cards = labels.flatMap((label) => Array.from({ length: label.copies }, () => `
+        <article class="label">
+          <strong>${escapeHtml(locale === 'ar' ? label.productNameArabic : label.productNameEnglish)}</strong>
+          <small>${escapeHtml(label.productCode)} · ${escapeHtml(label.branchName)}</small>
+          <div class="barcode">${renderCode128Svg(label.barcode, 62)}</div>
+          <small class="barcode-text">${escapeHtml(label.barcode)}</small>
+          <small>${escapeHtml(label.barcodeType)} · ${escapeHtml(label.currencyCode)} ${label.price.toFixed(branch.currencyDecimalDigits)}</small>
+        </article>`)).join('');
+    } catch (renderError) {
+      setError(asApiError(renderError, t('Unable to render one or more barcode values.')));
+      return;
+    }
+
+    const windowRef = window.open('', '_blank', 'width=980,height=760');
     if (!windowRef) {
       setError(asApiError(new Error(), t('Allow pop-ups to print barcode labels.')));
       return;
     }
-    const cards = labels.flatMap((label) => Array.from({ length: label.copies }, () => `
-      <article class="label">
-        <strong>${escapeHtml(locale === 'ar' ? label.productNameArabic : label.productNameEnglish)}</strong>
-        <small>${escapeHtml(label.productCode)} · ${escapeHtml(label.branchName)}</small>
-        <div class="barcode">${escapeHtml(label.barcode)}</div>
-        <small>${escapeHtml(label.barcodeType)} · ${escapeHtml(label.currencyCode)} ${label.price.toFixed(branch.currencyDecimalDigits)}</small>
-      </article>`)).join('');
+    windowRef.opener = null;
     windowRef.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Kaifac barcode labels</title><style>
-      *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:12mm;color:#07191b}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.label{height:38mm;border:1px solid #8ba9a6;border-radius:3mm;padding:4mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;break-inside:avoid}.label strong{font-size:12px}.label small{font-size:9px;color:#365b5f}.barcode{font-family:"Courier New",monospace;font-size:20px;letter-spacing:2px;margin:3mm 0;border-block:2px solid #07191b;padding:2mm 1mm}@media print{body{padding:0}.label{border-color:#111}}</style></head><body><main class="sheet">${cards}</main><script>window.onload=()=>window.print();</script></body></html>`);
+      *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:12mm;color:#07191b}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.label{height:42mm;border:1px solid #8ba9a6;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;break-inside:avoid}.label strong{font-size:11px}.label small{font-size:8px;color:#365b5f}.barcode{height:17mm;margin:2mm 0 1mm;width:100%}.barcode svg{display:block;height:100%;width:100%}.barcode-text{color:#07191b!important;font-family:monospace;letter-spacing:1px}@media print{body{padding:0}.label{border-color:#111}}</style></head><body><main class="sheet">${cards}</main><script>window.onload=()=>window.print();</script></body></html>`);
     windowRef.document.close();
   }
 
@@ -101,7 +113,8 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
             <article key={`${label.productId}-${index}`}>
               <strong>{locale === 'ar' ? label.productNameArabic : label.productNameEnglish}</strong>
               <small>{label.productCode} · {label.branchName}</small>
-              <div>{label.barcode}</div>
+              <span className="inventory-barcode-svg" dangerouslySetInnerHTML={{ __html: renderCode128Svg(label.barcode) }} />
+              <small className="inventory-barcode-text">{label.barcode}</small>
               <small>{label.barcodeType} · {label.currencyCode} {label.price.toFixed(branch.currencyDecimalDigits)}</small>
             </article>
           )))}
