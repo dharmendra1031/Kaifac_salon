@@ -26,6 +26,7 @@ interface OrderDraft {
   taxAmount: number;
   notes: string;
   lines: PurchaseOrderLinePayload[];
+  idempotencyKey: string;
   versionNumber: number;
 }
 
@@ -48,6 +49,7 @@ function emptyDraft(today: string): OrderDraft {
     taxAmount: 0,
     notes: '',
     lines: [emptyLine()],
+    idempotencyKey: requestKey('admin-po'),
     versionNumber: 0,
   };
 }
@@ -127,15 +129,16 @@ export function PurchaseOrdersTab({ branch, options, permissions, token, onOrder
         taxAmount: draft.taxAmount,
         notes: draft.notes.trim() || null,
         lines: draft.lines.map((line) => ({ ...line, notes: line.notes?.trim() || null })),
-        idempotencyKey: draft.id ? null : requestKey('admin-po'),
+        idempotencyKey: draft.id ? null : draft.idempotencyKey,
         ...(draft.id ? { versionNumber: draft.versionNumber } : {}),
       };
-      const result = draft.id
+      const wasUpdate = Boolean(draft.id);
+      const result = wasUpdate
         ? await updatePurchaseOrder(token, draft.id, payload)
         : await createPurchaseOrder(token, payload);
       setSelected(result);
       setDraft(toDraft(result));
-      setNotice(t(draft.id ? 'Purchase order updated.' : 'Purchase order created.'));
+      setNotice(t(wasUpdate ? 'Purchase order updated.' : 'Purchase order created.'));
       await loadList();
       onOrderChanged();
     } catch (requestError) {
@@ -174,6 +177,8 @@ export function PurchaseOrdersTab({ branch, options, permissions, token, onOrder
   const grandTotal = subtotal - draft.discountAmount + draft.taxAmount;
   const editable = !selected || selected.status === 'DRAFT';
   const actions = selected ? orderActions(selected.status, canManage, canApprove) : [];
+  const selectedSupplierMissing = Boolean(selected) &&
+    !options.suppliers.some((supplier) => supplier.id === selected?.supplierId);
 
   return (
     <div className="inventory-workspace inventory-two-column inventory-two-column--wide">
@@ -213,7 +218,7 @@ export function PurchaseOrdersTab({ branch, options, permissions, token, onOrder
         {(canManage || selected) && (
           <form className="inventory-form" onSubmit={submitOrder}>
             <div className="inventory-form-grid">
-              <label>{t('Supplier')}<select disabled={!canManage || !editable} required value={draft.supplierId} onChange={(event) => setDraft((value) => ({ ...value, supplierId: event.target.value }))}><option value="">{t('Select supplier')}</option>{options.suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{locale === 'ar' ? supplier.nameArabic : supplier.nameEnglish} · {supplier.code}</option>)}</select></label>
+              <label>{t('Supplier')}<select disabled={!canManage || !editable} required value={draft.supplierId} onChange={(event) => setDraft((value) => ({ ...value, supplierId: event.target.value }))}><option value="">{t('Select supplier')}</option>{selectedSupplierMissing && selected && <option value={selected.supplierId}>{locale === 'ar' ? selected.supplierNameArabic : selected.supplierNameEnglish} · {selected.supplierCode}</option>}{options.suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{locale === 'ar' ? supplier.nameArabic : supplier.nameEnglish} · {supplier.code}</option>)}</select></label>
               <label>{t('Order date')}<input disabled={!canManage || !editable} required type="date" value={draft.localOrderDate} onChange={(event) => setDraft((value) => ({ ...value, localOrderDate: event.target.value }))} /></label>
               <label>{t('Expected delivery')}<input disabled={!canManage || !editable} type="date" value={draft.expectedDeliveryDate} onChange={(event) => setDraft((value) => ({ ...value, expectedDeliveryDate: event.target.value }))} /></label>
               <label>{t('Header discount')}<input disabled={!canManage || !editable} min="0" step="0.0001" type="number" value={draft.discountAmount} onChange={(event) => setDraft((value) => ({ ...value, discountAmount: Number(event.target.value) }))} /></label>
@@ -223,20 +228,25 @@ export function PurchaseOrdersTab({ branch, options, permissions, token, onOrder
 
             <div className="inventory-line-editor">
               <div className="inventory-line-heading"><h3>{t('Products')}</h3>{canManage && editable && <Button onClick={() => setDraft((value) => ({ ...value, lines: [...value.lines, emptyLine()] }))} type="button" variant="ghost">{t('Add product')}</Button>}</div>
-              {draft.lines.map((line, index) => (
-                <div className="inventory-line-row inventory-line-row--order" key={`${index}-${line.productId}`}>
-                  <label>{t('Product')}<select disabled={!canManage || !editable} required value={line.productId} onChange={(event) => {
-                    const product = options.products.find((item) => item.id === event.target.value);
-                    updateLine(index, { productId: event.target.value, unitCost: product?.averageUnitCost ?? 0 });
-                  }}><option value="">{t('Select product')}</option>{options.products.map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code}</option>)}</select></label>
-                  <label>{t('Quantity')}<input disabled={!canManage || !editable} min="0.0001" required step="0.0001" type="number" value={line.orderedQuantity} onChange={(event) => updateLine(index, { orderedQuantity: Number(event.target.value) })} /></label>
-                  <label>{t('Unit cost')}<input disabled={!canManage || !editable} min="0" required step="0.0001" type="number" value={line.unitCost} onChange={(event) => updateLine(index, { unitCost: Number(event.target.value) })} /></label>
-                  <label>{t('Discount')}<input disabled={!canManage || !editable} min="0" step="0.0001" type="number" value={line.discountAmount} onChange={(event) => updateLine(index, { discountAmount: Number(event.target.value) })} /></label>
-                  <label>{t('Tax')}<input disabled={!canManage || !editable} min="0" step="0.0001" type="number" value={line.taxAmount} onChange={(event) => updateLine(index, { taxAmount: Number(event.target.value) })} /></label>
-                  <output>{money(lineTotal(line))}</output>
-                  {canManage && editable && <button aria-label={t('Remove line')} disabled={draft.lines.length === 1} onClick={() => setDraft((value) => ({ ...value, lines: value.lines.filter((_, lineIndex) => lineIndex !== index) }))} type="button">×</button>}
-                </div>
-              ))}
+              {draft.lines.map((line, index) => {
+                const selectedLine = selected?.lines.find((item) => item.productId === line.productId);
+                const productMissing = Boolean(line.productId) &&
+                  !options.products.some((product) => product.id === line.productId);
+                return (
+                  <div className="inventory-line-row inventory-line-row--order" key={`${index}-${line.productId}`}>
+                    <label>{t('Product')}<select disabled={!canManage || !editable} required value={line.productId} onChange={(event) => {
+                      const product = options.products.find((item) => item.id === event.target.value);
+                      updateLine(index, { productId: event.target.value, unitCost: product?.averageUnitCost ?? 0 });
+                    }}><option value="">{t('Select product')}</option>{productMissing && selectedLine && <option value={selectedLine.productId}>{locale === 'ar' ? selectedLine.productNameArabic : selectedLine.productNameEnglish} · {selectedLine.productCode}</option>}{options.products.map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code}</option>)}</select></label>
+                    <label>{t('Quantity')}<input disabled={!canManage || !editable} min="0.0001" required step="0.0001" type="number" value={line.orderedQuantity} onChange={(event) => updateLine(index, { orderedQuantity: Number(event.target.value) })} /></label>
+                    <label>{t('Unit cost')}<input disabled={!canManage || !editable} min="0" required step="0.0001" type="number" value={line.unitCost} onChange={(event) => updateLine(index, { unitCost: Number(event.target.value) })} /></label>
+                    <label>{t('Discount')}<input disabled={!canManage || !editable} min="0" step="0.0001" type="number" value={line.discountAmount} onChange={(event) => updateLine(index, { discountAmount: Number(event.target.value) })} /></label>
+                    <label>{t('Tax')}<input disabled={!canManage || !editable} min="0" step="0.0001" type="number" value={line.taxAmount} onChange={(event) => updateLine(index, { taxAmount: Number(event.target.value) })} /></label>
+                    <output>{money(lineTotal(line))}</output>
+                    {canManage && editable && <button aria-label={t('Remove line')} disabled={draft.lines.length === 1} onClick={() => setDraft((value) => ({ ...value, lines: value.lines.filter((_, lineIndex) => lineIndex !== index) }))} type="button">×</button>}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="inventory-document-totals">
@@ -281,6 +291,7 @@ function toDraft(item: PurchaseOrderDetails): OrderDraft {
       taxAmount: line.taxAmount,
       notes: line.notes,
     })),
+    idempotencyKey: '',
     versionNumber: item.versionNumber,
   };
 }
