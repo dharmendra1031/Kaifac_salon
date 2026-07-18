@@ -1,0 +1,237 @@
+@baseUrl = https://localhost:7001
+@token = paste-bearer-token
+@branchId = paste-branch-id
+@destinationBranchId = paste-second-branch-id
+@productId = paste-stock-product-id
+@supplierId = paste-supplier-id
+@purchaseOrderId = paste-purchase-order-id
+@purchaseOrderLineId = paste-purchase-order-line-id
+@goodsReceiptId = paste-goods-receipt-id
+@transferId = paste-transfer-id
+
+### Shared workspace options
+GET {{baseUrl}}/api/inventory/options?branchId={{branchId}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Supplier list
+GET {{baseUrl}}/api/purchase/suppliers?page=1&pageSize=50&isActive=true
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Create supplier
+POST {{baseUrl}}/api/purchase/suppliers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "SUP-DEMO-001",
+  "nameEnglish": "Demo Supplier",
+  "nameArabic": "مورد تجريبي",
+  "contactPerson": "Demo Contact",
+  "mobile": "+96550000000",
+  "email": "supplier@example.com",
+  "taxRegistrationNumber": null,
+  "addressEnglish": "Kuwait",
+  "addressArabic": "الكويت",
+  "paymentTermsDays": 30,
+  "notes": "Phase 4 API sample"
+}
+
+### Create purchase order draft
+POST {{baseUrl}}/api/purchase/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "supplierId": "{{supplierId}}",
+  "localOrderDate": "2026-07-18",
+  "expectedDeliveryDate": "2026-07-20",
+  "discountAmount": 0,
+  "taxAmount": 0,
+  "notes": "Sample purchase order",
+  "lines": [
+    {
+      "productId": "{{productId}}",
+      "orderedQuantity": 5,
+      "unitCost": 1.5000,
+      "discountAmount": 0,
+      "taxAmount": 0,
+      "notes": null
+    }
+  ],
+  "idempotencyKey": "sample-po-001"
+}
+
+### List purchase orders
+GET {{baseUrl}}/api/purchase/orders?branchId={{branchId}}&from=2026-01-01&to=2026-12-31&page=1&pageSize=50
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Submit purchase order (use latest version)
+POST {{baseUrl}}/api/purchase/orders/{{purchaseOrderId}}/submit
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "versionNumber": 1,
+  "reason": null
+}
+
+### Approve purchase order (use latest version)
+POST {{baseUrl}}/api/purchase/orders/{{purchaseOrderId}}/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "versionNumber": 2,
+  "reason": null
+}
+
+### Create goods receipt draft
+POST {{baseUrl}}/api/purchase/receipts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "purchaseOrderId": "{{purchaseOrderId}}",
+  "localReceiptDate": "2026-07-20",
+  "supplierInvoiceNumber": "INV-DEMO-001",
+  "supplierInvoiceDate": "2026-07-20",
+  "notes": "Sample goods receipt",
+  "lines": [
+    {
+      "purchaseOrderLineId": "{{purchaseOrderLineId}}",
+      "acceptedQuantity": 5,
+      "rejectedQuantity": 0,
+      "unitCost": 1.5000,
+      "taxAmount": 0,
+      "rejectionReason": null,
+      "notes": null
+    }
+  ],
+  "idempotencyKey": "sample-grn-001"
+}
+
+### Post goods receipt and update stock (use latest version)
+POST {{baseUrl}}/api/purchase/receipts/{{goodsReceiptId}}/post
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "versionNumber": 1,
+  "idempotencyKey": "sample-grn-post-001"
+}
+
+### Void posted receipt and reverse stock (use latest version)
+POST {{baseUrl}}/api/purchase/receipts/{{goodsReceiptId}}/void
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "versionNumber": 2,
+  "reason": "Sample correction",
+  "idempotencyKey": "sample-grn-void-001"
+}
+
+### Branch stock balances
+GET {{baseUrl}}/api/inventory/balances?branchId={{branchId}}&page=1&pageSize=100&activeOnly=true
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Low-stock balances
+GET {{baseUrl}}/api/inventory/balances?branchId={{branchId}}&lowStockOnly=true&page=1&pageSize=100&activeOnly=true
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Stock movement ledger
+GET {{baseUrl}}/api/inventory/movements?branchId={{branchId}}&from=2026-01-01&to=2026-12-31&page=1&pageSize=100
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Post manual adjustment
+POST {{baseUrl}}/api/inventory/adjustments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "localBusinessDate": "2026-07-20",
+  "transactionType": "MANUAL_ADJUSTMENT",
+  "reason": "Opening count correction",
+  "lines": [
+    {
+      "productId": "{{productId}}",
+      "quantityDelta": 2,
+      "unitCost": 1.5000,
+      "notes": null
+    }
+  ],
+  "idempotencyKey": "sample-adjustment-001"
+}
+
+### Create inventory transfer
+POST {{baseUrl}}/api/inventory/transfers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "sourceBranchId": "{{branchId}}",
+  "destinationBranchId": "{{destinationBranchId}}",
+  "localTransferDate": "2026-07-20",
+  "notes": "Sample branch transfer",
+  "lines": [
+    {
+      "productId": "{{productId}}",
+      "quantity": 1,
+      "notes": null
+    }
+  ],
+  "idempotencyKey": "sample-transfer-001"
+}
+
+### Approve transfer (use latest version)
+POST {{baseUrl}}/api/inventory/transfers/{{transferId}}/approve
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "versionNumber": 1,
+  "reason": null,
+  "idempotencyKey": null
+}
+
+### Ship transfer and reduce source stock (use latest version)
+POST {{baseUrl}}/api/inventory/transfers/{{transferId}}/ship
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "versionNumber": 2,
+  "reason": null,
+  "idempotencyKey": "sample-transfer-ship-001"
+}
+
+### Receive transfer and add destination stock (use latest version)
+POST {{baseUrl}}/api/inventory/transfers/{{transferId}}/receive
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "versionNumber": 3,
+  "reason": null,
+  "idempotencyKey": "sample-transfer-receive-001"
+}
+
+### Prepare barcode labels
+POST {{baseUrl}}/api/inventory/barcode-labels
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "productIds": ["{{productId}}"],
+  "copiesPerProduct": 2,
+  "usePrimaryBarcode": true
+}
