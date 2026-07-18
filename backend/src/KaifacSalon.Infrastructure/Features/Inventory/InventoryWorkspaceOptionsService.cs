@@ -15,21 +15,20 @@ public sealed class InventoryWorkspaceOptionsService(
     private readonly InventoryRuntimeResolver _runtimeResolver = runtimeResolver;
 
     public async Task<InventoryPurchaseOptionsResult> GetOptionsAsync(
-        Guid branchId,
+        Guid? branchId,
         CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
         var access = await _accessService.GetAccessAsync(scope, cancellationToken);
-        InventoryAccessService.EnsureWorkspaceReadable(access, branchId);
-        var runtime = await _runtimeResolver.ResolveBranchAsync(
-            scope.SalonId,
-            branchId,
-            cancellationToken);
-
         var workspaceBranches = access.ProductsReadableBranchIds
             .Concat(access.InventoryReadableBranchIds)
             .Concat(access.PurchaseReadableBranchIds)
             .ToHashSet();
+        if (workspaceBranches.Count == 0)
+        {
+            throw new InventoryPurchaseNotFoundException(
+                "No accessible inventory, purchase or product branch is available.");
+        }
 
         var branches = await _dbContext.Branches
             .AsNoTracking()
@@ -53,15 +52,33 @@ public sealed class InventoryWorkspaceOptionsService(
                 access.PurchaseApprovableBranchIds.Contains(item.Id),
                 access.PurchaseReceivableBranchIds.Contains(item.Id)))
             .ToListAsync(cancellationToken);
+        if (branches.Count == 0)
+        {
+            throw new InventoryPurchaseNotFoundException(
+                "No active branch is available for the inventory workspace.");
+        }
 
-        var canReadProducts = access.ProductsReadableBranchIds.Contains(branchId) ||
-                              access.InventoryReadableBranchIds.Contains(branchId) ||
-                              access.PurchaseReadableBranchIds.Contains(branchId);
+        var resolvedBranchId = branchId is Guid requestedBranchId &&
+                               requestedBranchId != Guid.Empty &&
+                               workspaceBranches.Contains(requestedBranchId)
+            ? requestedBranchId
+            : scope.CurrentBranchId is Guid currentBranchId &&
+              workspaceBranches.Contains(currentBranchId)
+                ? currentBranchId
+                : branches[0].Id;
+        var runtime = await _runtimeResolver.ResolveBranchAsync(
+            scope.SalonId,
+            resolvedBranchId,
+            cancellationToken);
+
+        var canReadProducts = access.ProductsReadableBranchIds.Contains(resolvedBranchId) ||
+                              access.InventoryReadableBranchIds.Contains(resolvedBranchId) ||
+                              access.PurchaseReadableBranchIds.Contains(resolvedBranchId);
         var productOptions = canReadProducts
-            ? await LoadProductsAsync(scope.SalonId, branchId, cancellationToken)
+            ? await LoadProductsAsync(scope.SalonId, resolvedBranchId, cancellationToken)
             : [];
 
-        var supplierOptions = access.PurchaseReadableBranchIds.Contains(branchId)
+        var supplierOptions = access.PurchaseReadableBranchIds.Contains(resolvedBranchId)
             ? await _dbContext.Suppliers
                 .AsNoTracking()
                 .Where(item =>
