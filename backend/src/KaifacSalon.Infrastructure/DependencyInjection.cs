@@ -98,7 +98,8 @@ public static class DependencyInjection
         services.AddScoped<StockLedgerService>();
         services.AddScoped<IInventoryWorkspaceOptionsService, InventoryWorkspaceOptionsService>();
         services.AddScoped<PurchaseManagementService>();
-        services.AddScoped<IPurchaseManagementService, GuardedPurchaseManagementService>();
+        services.AddScoped<GuardedPurchaseManagementService>();
+        services.AddScoped<IPurchaseManagementService, StockTrackedPurchaseManagementService>();
         services.AddScoped<InventoryManagementService>();
         services.AddScoped<IInventoryManagementService, GuardedInventoryManagementService>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
