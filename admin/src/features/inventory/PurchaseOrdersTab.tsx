@@ -179,6 +179,7 @@ export function PurchaseOrdersTab({ branch, options, permissions, token, onOrder
   const actions = selected ? orderActions(selected.status, canManage, canApprove) : [];
   const selectedSupplierMissing = Boolean(selected) &&
     !options.suppliers.some((supplier) => supplier.id === selected?.supplierId);
+  const purchasableProducts = options.products.filter((product) => product.trackStock);
 
   return (
     <div className="inventory-workspace inventory-two-column inventory-two-column--wide">
@@ -231,13 +232,13 @@ export function PurchaseOrdersTab({ branch, options, permissions, token, onOrder
               {draft.lines.map((line, index) => {
                 const selectedLine = selected?.lines.find((item) => item.productId === line.productId);
                 const productMissing = Boolean(line.productId) &&
-                  !options.products.some((product) => product.id === line.productId);
+                  !purchasableProducts.some((product) => product.id === line.productId);
                 return (
                   <div className="inventory-line-row inventory-line-row--order" key={`${index}-${line.productId}`}>
                     <label>{t('Product')}<select disabled={!canManage || !editable} required value={line.productId} onChange={(event) => {
-                      const product = options.products.find((item) => item.id === event.target.value);
+                      const product = purchasableProducts.find((item) => item.id === event.target.value);
                       updateLine(index, { productId: event.target.value, unitCost: product?.averageUnitCost ?? 0 });
-                    }}><option value="">{t('Select product')}</option>{productMissing && selectedLine && <option value={selectedLine.productId}>{locale === 'ar' ? selectedLine.productNameArabic : selectedLine.productNameEnglish} · {selectedLine.productCode}</option>}{options.products.map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code}</option>)}</select></label>
+                    }}><option value="">{t('Select product')}</option>{productMissing && selectedLine && <option value={selectedLine.productId}>{locale === 'ar' ? selectedLine.productNameArabic : selectedLine.productNameEnglish} · {selectedLine.productCode}</option>}{purchasableProducts.map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code}</option>)}</select></label>
                     <label>{t('Quantity')}<input disabled={!canManage || !editable} min="0.0001" required step="0.0001" type="number" value={line.orderedQuantity} onChange={(event) => updateLine(index, { orderedQuantity: Number(event.target.value) })} /></label>
                     <label>{t('Unit cost')}<input disabled={!canManage || !editable} min="0" required step="0.0001" type="number" value={line.unitCost} onChange={(event) => updateLine(index, { unitCost: Number(event.target.value) })} /></label>
                     <label>{t('Discount')}<input disabled={!canManage || !editable} min="0" step="0.0001" type="number" value={line.discountAmount} onChange={(event) => updateLine(index, { discountAmount: Number(event.target.value) })} /></label>
