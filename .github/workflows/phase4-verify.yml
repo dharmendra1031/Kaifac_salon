@@ -1,0 +1,61 @@
+name: Phase 4 Verify
+
+on:
+  push:
+    branches:
+      - feature/phase4-inventory-purchase
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'backend/**'
+      - 'admin/**'
+      - 'scripts/**'
+      - '.github/workflows/phase4-verify.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase4-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Backend and Admin
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore backend
+        run: dotnet restore backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj
+
+      - name: Build backend Release
+        run: dotnet build backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj --configuration Release --no-restore
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+
+      - name: Restore Admin dependencies
+        working-directory: admin
+        run: npm ci
+
+      - name: Lint Admin
+        working-directory: admin
+        run: npm run lint
+
+      - name: Build Admin production bundle
+        working-directory: admin
+        run: npm run build
