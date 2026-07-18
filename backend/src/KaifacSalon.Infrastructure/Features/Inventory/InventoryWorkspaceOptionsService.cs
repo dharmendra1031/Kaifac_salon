@@ -14,7 +14,7 @@ public sealed class InventoryWorkspaceOptionsService(
     private readonly InventoryAccessService _accessService = accessService;
     private readonly InventoryRuntimeResolver _runtimeResolver = runtimeResolver;
 
-    public async Task<InventoryPurchaseOptionsResult> GetOptionsAsync(
+    public async Task<InventoryWorkspaceOptionsResult> GetOptionsAsync(
         Guid? branchId,
         CancellationToken cancellationToken = default)
     {
@@ -38,14 +38,16 @@ public sealed class InventoryWorkspaceOptionsService(
                 item.DeletedAtUtc == null &&
                 workspaceBranches.Contains(item.Id))
             .OrderBy(item => item.Name)
-            .Select(item => new InventoryBranchOptionResult(
+            .Select(item => new InventoryWorkspaceBranchOptionResult(
                 item.Id,
                 item.Code,
                 item.Name,
                 item.Settings.CurrencyCode ?? item.Salon.Settings.CurrencyCode,
                 item.Settings.CurrencyDecimalDigits ?? item.Salon.Settings.CurrencyDecimalDigits,
                 item.Settings.TimeZoneId ?? item.TimeZoneId,
+                access.ProductsReadableBranchIds.Contains(item.Id),
                 access.InventoryReadableBranchIds.Contains(item.Id),
+                access.PurchaseReadableBranchIds.Contains(item.Id),
                 access.AdjustableBranchIds.Contains(item.Id),
                 access.TransferableBranchIds.Contains(item.Id),
                 access.PurchaseManageableBranchIds.Contains(item.Id),
@@ -96,11 +98,12 @@ public sealed class InventoryWorkspaceOptionsService(
                 .ToListAsync(cancellationToken)
             : [];
 
-        return new InventoryPurchaseOptionsResult(
+        return new InventoryWorkspaceOptionsResult(
             runtime.TodayLocalDate,
             branches,
             productOptions,
-            supplierOptions);
+            supplierOptions,
+            access.CanManageSupplierMaster);
     }
 
     private async Task<IReadOnlyCollection<InventoryProductOptionResult>> LoadProductsAsync(
