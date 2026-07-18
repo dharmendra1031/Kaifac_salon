@@ -14,7 +14,7 @@ public static class InventoryWorkspaceOptionsEndpoints
     }
 
     private static async Task<IResult> GetOptionsAsync(
-        Guid branchId,
+        Guid? branchId,
         IInventoryWorkspaceOptionsService service,
         CancellationToken token)
     {
