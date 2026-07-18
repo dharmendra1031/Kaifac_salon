@@ -202,7 +202,8 @@ public sealed partial class PurchaseManagementService
             order.Status = ResolvePurchaseReceiptStatus(order);
             order.UpdatedByUserId = scope.UserId;
             if (order.Status != previousOrderStatus)
-                order.StatusHistory.Add(NewPurchaseHistory(order, previousOrderStatus, order.Status, null, scope.UserId));
+                _dbContext.PurchaseOrderStatusHistory.Add(
+                    NewPurchaseHistory(order, previousOrderStatus, order.Status, null, scope.UserId));
 
             var previous = receipt.Status;
             var now = DateTime.UtcNow;
@@ -212,7 +213,8 @@ public sealed partial class PurchaseManagementService
             receipt.PostedAtUtc = now;
             receipt.PostedStockTransactionId = transaction.Id;
             receipt.UpdatedByUserId = scope.UserId;
-            receipt.StatusHistory.Add(NewReceiptHistory(receipt, previous, receipt.Status, null, scope.UserId));
+            _dbContext.GoodsReceiptStatusHistory.Add(
+                NewReceiptHistory(receipt, previous, receipt.Status, null, scope.UserId));
             AddAudit(scope, receipt.BranchId, "GOODS_RECEIPT_POSTED", nameof(GoodsReceipt), receipt.Id,
                 new { receipt.ReceiptNumber, receipt.PurchaseOrderId, StockTransactionId = transaction.Id, receipt.TotalAmount });
             AddOutbox("GoodsReceiptPosted", new
@@ -262,8 +264,9 @@ public sealed partial class PurchaseManagementService
             order.Status = ResolvePurchaseReceiptStatus(order);
             order.UpdatedByUserId = scope.UserId;
             if (order.Status != previousOrderStatus)
-                order.StatusHistory.Add(NewPurchaseHistory(order, previousOrderStatus, order.Status,
-                    "Goods receipt voided", scope.UserId));
+                _dbContext.PurchaseOrderStatusHistory.Add(
+                    NewPurchaseHistory(order, previousOrderStatus, order.Status,
+                        "Goods receipt voided", scope.UserId));
 
             var previous = receipt.Status;
             receipt.Status = GoodsReceiptStatuses.Voided;
@@ -271,7 +274,8 @@ public sealed partial class PurchaseManagementService
             receipt.VoidReason = command.Reason.Trim();
             receipt.ReversalStockTransactionId = reversal.Id;
             receipt.UpdatedByUserId = scope.UserId;
-            receipt.StatusHistory.Add(NewReceiptHistory(receipt, previous, receipt.Status, receipt.VoidReason, scope.UserId));
+            _dbContext.GoodsReceiptStatusHistory.Add(
+                NewReceiptHistory(receipt, previous, receipt.Status, receipt.VoidReason, scope.UserId));
             AddAudit(scope, receipt.BranchId, "GOODS_RECEIPT_VOIDED", nameof(GoodsReceipt), receipt.Id,
                 new { receipt.ReceiptNumber, OriginalStockTransactionId = original.Id, ReversalStockTransactionId = reversal.Id, receipt.VoidReason });
             AddOutbox("GoodsReceiptVoided", new

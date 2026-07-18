@@ -472,7 +472,8 @@ public sealed partial class PurchaseManagementService : IPurchaseManagementServi
                 case PurchaseOrderStatuses.Cancelled: order.CancelledAtUtc = now; order.CancellationReason = reason; break;
                 case PurchaseOrderStatuses.Closed: order.ClosedAtUtc = now; order.CloseReason = reason; break;
             }
-            order.StatusHistory.Add(NewPurchaseHistory(order, previous, targetStatus, reason, scope.UserId));
+            _dbContext.PurchaseOrderStatusHistory.Add(
+                NewPurchaseHistory(order, previous, targetStatus, reason, scope.UserId));
             AddAudit(scope, order.BranchId, $"PURCHASE_ORDER_{targetStatus}", nameof(PurchaseOrder), order.Id,
                 new { order.PurchaseOrderNumber, PreviousStatus = previous, NewStatus = targetStatus, Reason = reason });
             AddOutbox("PurchaseOrderStatusChanged", new

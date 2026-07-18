@@ -372,7 +372,8 @@ public sealed class InventoryManagementService(
 
             transfer.Status = targetStatus;
             transfer.UpdatedByUserId = scope.UserId;
-            transfer.StatusHistory.Add(NewTransferHistory(transfer, previous, targetStatus, reason, scope.UserId));
+            _dbContext.InventoryTransferStatusHistory.Add(
+                NewTransferHistory(transfer, previous, targetStatus, reason, scope.UserId));
             AddAudit(scope, transfer.SourceBranchId, $"INVENTORY_TRANSFER_{targetStatus}", nameof(InventoryTransfer), transfer.Id,
                 new { transfer.TransferNumber, PreviousStatus = previous, NewStatus = targetStatus, Reason = reason,
                     transfer.OutboundStockTransactionId, transfer.InboundStockTransactionId });
