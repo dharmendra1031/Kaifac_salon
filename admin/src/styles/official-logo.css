@@ -1,0 +1,89 @@
+/*
+ * Official Keifac brand lock.
+ * Loaded after all premium presentation layers so the repository logo is never
+ * replaced by a gradient placeholder.
+ */
+
+.brand-mark {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0;
+}
+
+.brand-mark__symbol,
+.sidebar__header .brand-mark__symbol,
+.sidebar__header .brand-mark--compact .brand-mark__symbol,
+.page-loader .brand-mark__symbol {
+  display: block;
+  flex: 0 0 auto;
+  padding: 0;
+  color: transparent;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: url("../../app_images/logo.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  box-shadow: none;
+  filter: none;
+}
+
+.brand-mark__symbol {
+  width: 190px;
+  height: 68px;
+}
+
+.brand-mark__symbol > svg {
+  display: none;
+}
+
+.brand-mark__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.brand-mark--compact .brand-mark__symbol,
+.sidebar__header .brand-mark--compact .brand-mark__symbol {
+  width: 132px;
+  height: 48px;
+}
+
+.sidebar__header .brand-mark {
+  flex: 0 1 auto;
+}
+
+.page-loader .brand-mark__symbol {
+  width: 178px;
+  height: 64px;
+}
+
+/* Keep the real logo readable on dark authentication artwork. */
+.auth-layout__brand-panel .brand-mark {
+  width: fit-content;
+  padding: 7px 11px;
+  border: 1px solid rgb(255 255 255 / 0.38);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 14px 32px rgb(2 6 23 / 0.2);
+}
+
+@media (max-width: 480px) {
+  .brand-mark__symbol {
+    width: 160px;
+    height: 58px;
+  }
+
+  .brand-mark--compact .brand-mark__symbol,
+  .sidebar__header .brand-mark--compact .brand-mark__symbol {
+    width: 122px;
+    height: 44px;
+  }
+}

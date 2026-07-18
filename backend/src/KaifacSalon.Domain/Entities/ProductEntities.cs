@@ -52,6 +52,8 @@ public sealed class BranchStockBalance : AuditableEntity
     public Guid ProductId { get; set; }
     public decimal QuantityOnHand { get; set; }
     public decimal QuantityReserved { get; set; }
+    public decimal AverageUnitCost { get; set; }
+    public DateTime? LastMovementAtUtc { get; set; }
 
     public Branch Branch { get; set; } = null!;
     public Product Product { get; set; } = null!;

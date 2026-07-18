@@ -9,10 +9,12 @@ import { ApiError, apiBaseUrl, apiRequest } from '../core/apiClient';
 import { administrationConsolePermissions } from '../core/permissions';
 import type { InitialSetupStatus } from '../core/types';
 import { AdministrationPage } from '../features/administration/AdministrationPage';
+import { AppointmentsPage } from '../features/appointments/AppointmentsPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { EmployeesPage } from '../features/employees/EmployeesPage';
+import { InventoryPurchasePage } from '../features/inventory/InventoryPurchasePage';
 import { LoyaltyPage } from '../features/loyalty/LoyaltyPage';
 import { MembershipPlansPage } from '../features/membershipPlans/MembershipPlansPage';
 import { MembershipSubscriptionsPage } from '../features/membershipSubscriptions/MembershipSubscriptionsPage';
@@ -51,6 +53,15 @@ export function App() {
           <Route path="/loyalty" element={<PermissionRoute required={['loyalty.view']}><LoyaltyPage /></PermissionRoute>} />
           <Route path="/employees" element={<PermissionRoute required={['employees.view']}><EmployeesPage /></PermissionRoute>} />
           <Route path="/products" element={<PermissionRoute required={['products.view']}><ProductsPage /></PermissionRoute>} />
+          <Route
+            path="/inventory"
+            element={
+              <PermissionRoute anyOf={['inventory.view', 'purchase.view', 'products.view']}>
+                <InventoryPurchasePage />
+              </PermissionRoute>
+            }
+          />
+          <Route path="/appointments" element={<PermissionRoute required={['appointments.view']}><AppointmentsPage /></PermissionRoute>} />
           <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -143,15 +154,22 @@ function ProtectedRoute({ children }: PropsWithChildren) {
 }
 
 function PermissionRoute({
-  required,
+  required = [],
+  anyOf = [],
   children,
-}: PropsWithChildren<{ required: readonly string[] }>) {
+}: PropsWithChildren<{ required?: readonly string[]; anyOf?: readonly string[] }>) {
   const { session } = useAuth();
   const { t } = useLocale();
   const granted = new Set(session?.user.permissions ?? []);
-  const missing = required.filter((permission) => !granted.has(permission));
+  const missingRequired = required.filter((permission) => !granted.has(permission));
+  const hasAnyRequired = anyOf.length === 0 || anyOf.some((permission) => granted.has(permission));
 
-  if (missing.length === 0) return children;
+  if (missingRequired.length === 0 && hasAnyRequired) return children;
+
+  const missing = [
+    ...missingRequired,
+    ...(!hasAnyRequired ? [`any of: ${anyOf.join(', ')}`] : []),
+  ];
 
   return (
     <section className="dashboard-content">
