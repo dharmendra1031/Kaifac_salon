@@ -10,6 +10,7 @@ public sealed class StockTrackedPurchaseManagementService(
     InventoryAccessService accessService)
     : IPurchaseManagementService
 {
+    private const string PurchaseOrderCreateScope = "PURCHASE_ORDER_CREATE";
     private readonly GuardedPurchaseManagementService _inner = inner;
     private readonly KaifacSalonDbContext _dbContext = dbContext;
     private readonly InventoryAccessService _accessService = accessService;
@@ -43,7 +44,12 @@ public sealed class StockTrackedPurchaseManagementService(
         CancellationToken cancellationToken = default)
     {
         InventoryPurchaseValidators.ValidateAndThrow(command);
-        await EnsureStockTrackedProductsAsync(command.Lines.Select(item => item.ProductId), cancellationToken);
+        if (!await HasStoredCreateRequestAsync(command.IdempotencyKey, cancellationToken))
+        {
+            await EnsureStockTrackedProductsAsync(
+                command.Lines.Select(item => item.ProductId),
+                cancellationToken);
+        }
         return await _inner.CreatePurchaseOrderAsync(command, cancellationToken);
     }
 
@@ -88,6 +94,22 @@ public sealed class StockTrackedPurchaseManagementService(
 
     public Task<GoodsReceiptDetailsResult> VoidGoodsReceiptAsync(VoidGoodsReceiptCommand command, CancellationToken cancellationToken = default) =>
         _inner.VoidGoodsReceiptAsync(command, cancellationToken);
+
+    private async Task<bool> HasStoredCreateRequestAsync(
+        string? idempotencyKey,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(idempotencyKey)) return false;
+        var scope = _accessService.GetScope();
+        var requestScope = $"{PurchaseOrderCreateScope}:{scope.SalonId:N}";
+        var key = idempotencyKey.Trim();
+        return await _dbContext.IdempotencyRecords
+            .AsNoTracking()
+            .AnyAsync(item =>
+                item.Scope == requestScope &&
+                item.IdempotencyKey == key,
+                cancellationToken);
+    }
 
     private async Task EnsureStockTrackedProductsAsync(
         IEnumerable<Guid> productIds,
