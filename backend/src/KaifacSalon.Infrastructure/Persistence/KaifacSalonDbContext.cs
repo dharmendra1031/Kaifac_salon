@@ -1,12 +1,18 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using KaifacSalon.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace KaifacSalon.Infrastructure.Persistence;
 
 public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> options)
     : DbContext(options)
 {
+    private static readonly Regex BracketedSqlIdentifierRegex = new(
+        @"\[([^\]]+)\]",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     public DbSet<CountryProfile> CountryProfiles => Set<CountryProfile>();
     public DbSet<Language> Languages => Set<Language>();
     public DbSet<Salon> Salons => Set<Salon>();
@@ -83,6 +89,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(KaifacSalonDbContext).Assembly);
         ApplySqlServerConventions(modelBuilder);
+        ValidateRelationalCheckConstraints(modelBuilder);
     }
 
     public override int SaveChanges()
@@ -244,14 +251,60 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
             if (!string.IsNullOrWhiteSpace(tableName)) entityType.SetTableName(ToSnakeCase(tableName));
             foreach (var property in entityType.GetProperties())
             {
-                property.SetColumnName(ToSnakeCase(property.Name));
+                if (property.FindAnnotation(RelationalAnnotationNames.ColumnName) is null)
+                    property.SetColumnName(ToSnakeCase(property.Name));
+
                 var clrType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
-                if (clrType == typeof(DateTime) || clrType == typeof(DateTimeOffset)) property.SetPrecision(6);
+                if ((clrType == typeof(DateTime) || clrType == typeof(DateTimeOffset)) &&
+                    property.GetPrecision() is null)
+                {
+                    property.SetPrecision(6);
+                }
                 else if (clrType == typeof(decimal) && property.GetPrecision() is null)
                 {
                     property.SetPrecision(19);
                     property.SetScale(4);
                 }
+            }
+        }
+    }
+
+    private static void ValidateRelationalCheckConstraints(ModelBuilder modelBuilder)
+    {
+        var tableMappings = modelBuilder.Model.GetEntityTypes()
+            .Select(entityType => new
+            {
+                EntityType = entityType,
+                TableName = entityType.GetTableName(),
+                Schema = entityType.GetSchema()
+            })
+            .Where(item => !string.IsNullOrWhiteSpace(item.TableName))
+            .GroupBy(item => new { item.TableName, item.Schema });
+
+        foreach (var tableMapping in tableMappings)
+        {
+            var tableName = tableMapping.Key.TableName!;
+            var storeObject = StoreObjectIdentifier.Table(tableName, tableMapping.Key.Schema);
+            var columnNames = tableMapping
+                .SelectMany(item => item.EntityType.GetProperties())
+                .Select(property => property.GetColumnName(storeObject))
+                .Where(columnName => !string.IsNullOrWhiteSpace(columnName))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var checkConstraint in tableMapping
+                         .SelectMany(item => item.EntityType.GetCheckConstraints())
+                         .DistinctBy(item => item.Name))
+            {
+                var missingColumns = BracketedSqlIdentifierRegex
+                    .Matches(checkConstraint.Sql)
+                    .Select(match => match.Groups[1].Value)
+                    .Where(identifier => !columnNames.Contains(identifier))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                if (missingColumns.Length == 0) continue;
+
+                throw new InvalidOperationException(
+                    $"Check constraint '{checkConstraint.Name}' on table '{tableName}' references unmapped column(s): {string.Join(", ", missingColumns)}.");
             }
         }
     }
