@@ -252,6 +252,7 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
   }
 
   const editable = !selected || selected.status === 'DRAFT';
+  const hasAcceptedQuantity = draft.lines.some((line) => line.acceptedQuantity > 0);
   const money = (value: number) => `${branch.currencyCode} ${value.toFixed(branch.currencyDecimalDigits)}`;
   const subtotal = draft.lines.reduce((sum, line) => sum + line.acceptedQuantity * line.unitCost, 0);
   const tax = draft.lines.reduce((sum, line) => sum + line.taxAmount, 0);
@@ -303,8 +304,8 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
               {draft.lines.map((line, index) => (
                 <div className="inventory-line-row inventory-line-row--receipt" key={line.purchaseOrderLineId}>
                   <div><strong>{line.productName}</strong><small>{line.productCode} · {t('Remaining')} {line.remainingQuantity}</small></div>
-                  <label>{t('Accepted')}<input disabled={!canReceive || !editable} min="0" max={line.remainingQuantity} step="0.0001" type="number" value={line.acceptedQuantity} onChange={(event) => updateLine(index, { acceptedQuantity: Number(event.target.value) })} /></label>
-                  <label>{t('Rejected')}<input disabled={!canReceive || !editable} min="0" step="0.0001" type="number" value={line.rejectedQuantity} onChange={(event) => updateLine(index, { rejectedQuantity: Number(event.target.value) })} /></label>
+                  <label>{t('Accepted')}<input disabled={!canReceive || !editable} min="0" max={Math.max(0, line.remainingQuantity - line.rejectedQuantity)} step="0.0001" type="number" value={line.acceptedQuantity} onChange={(event) => updateLine(index, { acceptedQuantity: Number(event.target.value) })} /></label>
+                  <label>{t('Rejected')}<input disabled={!canReceive || !editable} min="0" max={Math.max(0, line.remainingQuantity - line.acceptedQuantity)} step="0.0001" type="number" value={line.rejectedQuantity} onChange={(event) => updateLine(index, { rejectedQuantity: Number(event.target.value) })} /></label>
                   <label>{t('Unit cost')}<input disabled={!canReceive || !editable} min="0" step="0.0001" type="number" value={line.unitCost} onChange={(event) => updateLine(index, { unitCost: Number(event.target.value) })} /></label>
                   <label>{t('Tax')}<input disabled={!canReceive || !editable} min="0" step="0.0001" type="number" value={line.taxAmount} onChange={(event) => updateLine(index, { taxAmount: Number(event.target.value) })} /></label>
                   <label>{t('Rejection reason')}<input disabled={!canReceive || !editable} required={line.rejectedQuantity > 0} value={line.rejectionReason} onChange={(event) => updateLine(index, { rejectionReason: event.target.value })} /></label>
@@ -321,7 +322,7 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
 
             <div className="inventory-form-actions">
               {canReceive && editable && <Button disabled={isSaving || !draft.purchaseOrderId || draft.lines.length === 0} type="submit">{t(isSaving ? 'Saving…' : 'Save receipt draft')}</Button>}
-              {canReceive && selected?.status === 'DRAFT' && <Button disabled={isSaving} onClick={() => void postReceipt()} type="button" variant="secondary">{t('Post and update stock')}</Button>}
+              {canReceive && selected?.status === 'DRAFT' && <Button disabled={isSaving || !hasAcceptedQuantity} onClick={() => void postReceipt()} type="button" variant="secondary">{t('Post and update stock')}</Button>}
               {canReceive && selected?.status === 'POSTED' && <Button disabled={isSaving} onClick={() => void voidReceipt()} type="button" variant="ghost">{t('Void and reverse stock')}</Button>}
             </div>
           </form>
@@ -341,11 +342,14 @@ function toDraft(receipt: GoodsReceiptDetails, order: PurchaseOrderDetails, loca
     notes: receipt.notes ?? '',
     lines: receipt.lines.map((line) => {
       const orderLine = order.lines.find((item) => item.id === line.purchaseOrderLineId);
+      const remainingQuantity = orderLine?.remainingQuantity ?? 0;
       return {
         purchaseOrderLineId: line.purchaseOrderLineId,
         productCode: line.productCode,
         productName: locale === 'ar' ? line.productNameArabic : line.productNameEnglish,
-        remainingQuantity: (orderLine?.remainingQuantity ?? 0) + line.acceptedQuantity,
+        remainingQuantity: receipt.status === 'POSTED'
+          ? remainingQuantity + line.acceptedQuantity
+          : remainingQuantity,
         acceptedQuantity: line.acceptedQuantity,
         rejectedQuantity: line.rejectedQuantity,
         unitCost: line.unitCost,
