@@ -97,7 +97,10 @@ internal sealed class BranchStockBalanceConfiguration
         builder.HasIndex(item => new { item.SalonId, item.BranchId, item.ProductId }).IsUnique();
         builder.Property(item => item.QuantityOnHand).HasPrecision(19, 4).IsRequired();
         builder.Property(item => item.QuantityReserved).HasPrecision(19, 4).IsRequired();
-        builder.Property(item => item.AverageCost).HasPrecision(19, 4).IsRequired();
+        builder.Property(item => item.AverageUnitCost)
+            .HasColumnName("average_cost")
+            .HasPrecision(19, 4)
+            .IsRequired();
         builder.HasOne(item => item.Branch)
             .WithMany()
             .HasForeignKey(item => new { item.BranchId, item.SalonId })
