@@ -10,7 +10,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     : DbContext(options)
 {
     private static readonly Regex BracketedSqlIdentifierRegex = new(
-        @"\[([^\]]+)\]",
+        @"\[([a-z_][a-z0-9_]*)\]",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public DbSet<CountryProfile> CountryProfiles => Set<CountryProfile>();
