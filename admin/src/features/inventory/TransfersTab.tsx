@@ -29,19 +29,29 @@ interface TransferDraft {
   localTransferDate: string;
   notes: string;
   lines: TransferLineDraft[];
+  idempotencyKey: string;
   versionNumber: number;
 }
 
 const emptyLine = (): TransferLineDraft => ({ productId: '', quantity: 1, notes: '' });
 function emptyDraft(today: string): TransferDraft {
-  return { id: '', destinationBranchId: '', localTransferDate: today, notes: '', lines: [emptyLine()], versionNumber: 0 };
+  return {
+    id: '',
+    destinationBranchId: '',
+    localTransferDate: today,
+    notes: '',
+    lines: [emptyLine()],
+    idempotencyKey: requestKey('admin-transfer'),
+    versionNumber: 0,
+  };
 }
 
 export function TransfersTab({ branch, options, permissions, token, onTransferChanged }: InventoryTabProps & {
   onTransferChanged: () => void;
 }) {
   const { t, locale } = useLocale();
-  const canTransfer = permissions.has('inventory.transfer') && branch.canTransfer;
+  const hasTransferPermission = permissions.has('inventory.transfer');
+  const canCreate = hasTransferPermission && branch.canTransfer;
   const [items, setItems] = useState<InventoryTransferSummary[]>([]);
   const [selected, setSelected] = useState<InventoryTransferDetails | null>(null);
   const [draft, setDraft] = useState<TransferDraft>(() => emptyDraft(options.todayLocalDate));
@@ -82,7 +92,7 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
     try {
       const result = await getTransfer(token, id);
       setSelected(result);
-      setDraft(toDraft(result, branch.id));
+      setDraft(toDraft(result));
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to load inventory transfer')));
     }
@@ -97,12 +107,20 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
 
   async function submitTransfer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canTransfer || isSaving) return;
+    if (!canCreate || isSaving) return;
+    const sourceBranchId = selected?.sourceBranchId ?? branch.id;
+    const sourceOption = options.branches.find((item) => item.id === sourceBranchId);
+    const destinationOption = options.branches.find((item) => item.id === draft.destinationBranchId);
+    if (!sourceOption?.canTransfer || !destinationOption?.canTransfer) {
+      setError(asApiError(new Error(), t('Both transfer branches require active transfer access.')));
+      return;
+    }
+
     setIsSaving(true);
     setError(null);
     setNotice('');
     const payload: SaveTransferPayload = {
-      sourceBranchId: branch.id,
+      sourceBranchId,
       destinationBranchId: draft.destinationBranchId,
       localTransferDate: draft.localTransferDate,
       notes: draft.notes.trim() || null,
@@ -111,16 +129,17 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
         quantity: line.quantity,
         notes: line.notes.trim() || null,
       })),
-      idempotencyKey: draft.id ? null : requestKey('admin-transfer'),
+      idempotencyKey: draft.id ? null : draft.idempotencyKey,
       ...(draft.id ? { versionNumber: draft.versionNumber } : {}),
     };
     try {
-      const result = draft.id
+      const wasUpdate = Boolean(draft.id);
+      const result = wasUpdate
         ? await updateTransfer(token, draft.id, payload)
         : await createTransfer(token, payload);
       setSelected(result);
-      setDraft(toDraft(result, branch.id));
-      setNotice(t(draft.id ? 'Inventory transfer updated.' : 'Inventory transfer created.'));
+      setDraft(toDraft(result));
+      setNotice(t(wasUpdate ? 'Inventory transfer updated.' : 'Inventory transfer created.'));
       await loadList();
       onTransferChanged();
     } catch (requestError) {
@@ -132,6 +151,12 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
 
   async function runAction(action: TransferAction) {
     if (!selected || isSaving) return;
+    const sourceOption = options.branches.find((item) => item.id === selected.sourceBranchId);
+    const destinationOption = options.branches.find((item) => item.id === selected.destinationBranchId);
+    if (!hasTransferPermission || !sourceOption?.canTransfer || !destinationOption?.canTransfer) {
+      setError(asApiError(new Error(), t('Both transfer branches require active transfer access.')));
+      return;
+    }
     const reason = action === 'cancel' ? window.prompt(t('Enter the cancellation reason')) : null;
     if (action === 'cancel' && !reason?.trim()) return;
     setIsSaving(true);
@@ -140,7 +165,7 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
     try {
       const result = await changeTransferStatus(token, selected, action, reason?.trim() || null);
       setSelected(result);
-      setDraft(toDraft(result, branch.id));
+      setDraft(toDraft(result));
       setNotice(t(transferNotice(action)));
       await loadList();
       onTransferChanged();
@@ -151,16 +176,29 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
     }
   }
 
-  const editable = !selected || selected.status === 'DRAFT';
-  const actions = selected ? transferActions(selected.status) : [];
-  const destinationBranches = options.branches.filter((item) => item.id !== branch.id && item.canTransfer);
+  const sourceBranch = selected
+    ? options.branches.find((item) => item.id === selected.sourceBranchId) ?? null
+    : branch;
+  const destinationBranch = options.branches.find((item) => item.id === draft.destinationBranchId) ?? null;
+  const canManageSelected = hasTransferPermission &&
+    Boolean(sourceBranch?.canTransfer) &&
+    Boolean(destinationBranch?.canTransfer);
+  const editable = canManageSelected &&
+    Boolean(selected) &&
+    selected?.status === 'DRAFT' &&
+    selected.sourceBranchId === branch.id;
+  const creating = !selected;
+  const canEditForm = creating ? canCreate : editable;
+  const actions = selected && canManageSelected ? transferActions(selected.status) : [];
+  const destinationBranches = options.branches.filter((item) =>
+    item.id !== (sourceBranch?.id ?? branch.id) && item.canTransfer);
 
   return (
     <div className="inventory-workspace inventory-two-column inventory-two-column--wide">
       <aside className="inventory-panel inventory-list-panel">
         <div className="inventory-panel__header">
           <div><span className="eyebrow">{t('Inter-branch movement')}</span><h2>{t('Stock transfers')}</h2></div>
-          {canTransfer && <Button onClick={() => { setSelected(null); setDraft(emptyDraft(options.todayLocalDate)); setNotice(''); }} variant="secondary">{t('New transfer')}</Button>}
+          {canCreate && <Button onClick={() => { setSelected(null); setDraft(emptyDraft(options.todayLocalDate)); setNotice(''); }} variant="secondary">{t('New transfer')}</Button>}
         </div>
         <div className="inventory-filter-row">
           <TextInput aria-label={t('Search inventory transfers')} onChange={(event) => setSearch(event.target.value)} placeholder={t('Transfer number or branch')} value={search} />
@@ -187,31 +225,31 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
         {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
         {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
-        {(canTransfer || selected) && (
+        {(canCreate || selected) && (
           <form className="inventory-form" onSubmit={submitTransfer}>
             <div className="inventory-form-grid">
-              <label>{t('Source branch')}<input disabled value={`${branch.code} · ${branch.name}`} /></label>
-              <label>{t('Destination branch')}<select disabled={!canTransfer || !editable} required value={draft.destinationBranchId} onChange={(event) => setDraft((value) => ({ ...value, destinationBranchId: event.target.value }))}><option value="">{t('Select destination')}</option>{destinationBranches.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
-              <label>{t('Transfer date')}<input disabled={!canTransfer || !editable} required type="date" value={draft.localTransferDate} onChange={(event) => setDraft((value) => ({ ...value, localTransferDate: event.target.value }))} /></label>
-              <label className="inventory-span-2">{t('Notes')}<textarea disabled={!canTransfer || !editable} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
+              <label>{t('Source branch')}<input disabled value={`${sourceBranch?.code ?? selected?.sourceBranchCode ?? branch.code} · ${sourceBranch?.name ?? selected?.sourceBranchName ?? branch.name}`} /></label>
+              <label>{t('Destination branch')}<select disabled={!canEditForm} required value={draft.destinationBranchId} onChange={(event) => setDraft((value) => ({ ...value, destinationBranchId: event.target.value }))}><option value="">{t('Select destination')}</option>{destinationBranches.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
+              <label>{t('Transfer date')}<input disabled={!canEditForm} required type="date" value={draft.localTransferDate} onChange={(event) => setDraft((value) => ({ ...value, localTransferDate: event.target.value }))} /></label>
+              <label className="inventory-span-2">{t('Notes')}<textarea disabled={!canEditForm} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
             </div>
 
             <div className="inventory-line-editor">
-              <div className="inventory-line-heading"><h3>{t('Transfer products')}</h3>{canTransfer && editable && <Button onClick={() => setDraft((value) => ({ ...value, lines: [...value.lines, emptyLine()] }))} type="button" variant="ghost">{t('Add product')}</Button>}</div>
+              <div className="inventory-line-heading"><h3>{t('Transfer products')}</h3>{canEditForm && <Button onClick={() => setDraft((value) => ({ ...value, lines: [...value.lines, emptyLine()] }))} type="button" variant="ghost">{t('Add product')}</Button>}</div>
               {draft.lines.map((line, index) => (
                 <div className="inventory-line-row inventory-line-row--transfer" key={`${index}-${line.productId}`}>
-                  <label>{t('Product')}<select disabled={!canTransfer || !editable} required value={line.productId} onChange={(event) => updateLine(index, { productId: event.target.value })}><option value="">{t('Select product')}</option>{options.products.filter((product) => product.trackStock).map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code} · {t('Available')} {product.availableQuantity}</option>)}</select></label>
-                  <label>{t('Quantity')}<input disabled={!canTransfer || !editable} min="0.0001" required step="0.0001" type="number" value={line.quantity} onChange={(event) => updateLine(index, { quantity: Number(event.target.value) })} /></label>
-                  <label>{t('Notes')}<input disabled={!canTransfer || !editable} value={line.notes} onChange={(event) => updateLine(index, { notes: event.target.value })} /></label>
+                  <label>{t('Product')}<select disabled={!canEditForm} required value={line.productId} onChange={(event) => updateLine(index, { productId: event.target.value })}><option value="">{t('Select product')}</option>{options.products.filter((product) => product.trackStock).map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code} · {t('Available')} {product.availableQuantity}</option>)}</select></label>
+                  <label>{t('Quantity')}<input disabled={!canEditForm} min="0.0001" required step="0.0001" type="number" value={line.quantity} onChange={(event) => updateLine(index, { quantity: Number(event.target.value) })} /></label>
+                  <label>{t('Notes')}<input disabled={!canEditForm} value={line.notes} onChange={(event) => updateLine(index, { notes: event.target.value })} /></label>
                   {selected && <div className="inventory-transfer-progress"><small>{t('Shipped')} {selected.lines[index]?.shippedQuantity ?? 0}</small><small>{t('Received')} {selected.lines[index]?.receivedQuantity ?? 0}</small></div>}
-                  {canTransfer && editable && <button aria-label={t('Remove line')} disabled={draft.lines.length === 1} onClick={() => setDraft((value) => ({ ...value, lines: value.lines.filter((_, lineIndex) => lineIndex !== index) }))} type="button">×</button>}
+                  {canEditForm && <button aria-label={t('Remove line')} disabled={draft.lines.length === 1} onClick={() => setDraft((value) => ({ ...value, lines: value.lines.filter((_, lineIndex) => lineIndex !== index) }))} type="button">×</button>}
                 </div>
               ))}
             </div>
 
             <div className="inventory-form-actions">
-              {canTransfer && editable && <Button disabled={isSaving} type="submit">{t(isSaving ? 'Saving…' : 'Save transfer draft')}</Button>}
-              {canTransfer && actions.map((action) => <Button disabled={isSaving} key={action} onClick={() => void runAction(action)} type="button" variant={action === 'cancel' ? 'ghost' : 'secondary'}>{t(transferActionLabel(action))}</Button>)}
+              {canEditForm && <Button disabled={isSaving} type="submit">{t(isSaving ? 'Saving…' : 'Save transfer draft')}</Button>}
+              {actions.map((action) => <Button disabled={isSaving} key={action} onClick={() => void runAction(action)} type="button" variant={action === 'cancel' ? 'ghost' : 'secondary'}>{t(transferActionLabel(action))}</Button>)}
             </div>
           </form>
         )}
@@ -227,14 +265,14 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
   );
 }
 
-function toDraft(item: InventoryTransferDetails, workingBranchId: string): TransferDraft {
-  const destination = item.sourceBranchId === workingBranchId ? item.destinationBranchId : item.sourceBranchId;
+function toDraft(item: InventoryTransferDetails): TransferDraft {
   return {
     id: item.id,
-    destinationBranchId: destination,
+    destinationBranchId: item.destinationBranchId,
     localTransferDate: item.localTransferDate,
     notes: item.notes ?? '',
     lines: item.lines.map((line) => ({ productId: line.productId, quantity: line.requestedQuantity, notes: line.notes ?? '' })),
+    idempotencyKey: '',
     versionNumber: item.versionNumber,
   };
 }
