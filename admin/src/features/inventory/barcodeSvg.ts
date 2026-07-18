@@ -12,6 +12,14 @@ const code128Patterns = [
   '114131','311141','411131','211412','211214','211232','2331112',
 ] as const;
 
+const htmlEscapes: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  "'": '&#39;',
+  '"': '&quot;',
+};
+
 export function renderCode128Svg(value: string, height = 54): string {
   const normalized = value.trim();
   if (!normalized) return '';
@@ -55,11 +63,5 @@ export function renderCode128Svg(value: string, height = 54): string {
 }
 
 function escapeAttribute(value: string): string {
-  return value.replace(/[&<>'"]/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    "'": '&#39;',
-    '"': '&quot;',
-  })[character] ?? character);
+  return value.replace(/[&<>'"]/g, (character) => htmlEscapes[character] ?? character);
 }
