@@ -56,6 +56,8 @@ if ($IncludeMigrationCheck) {
         'ef',
         'migrations',
         'has-pending-model-changes',
+        '--configuration',
+        'Release',
         '--project',
         $infrastructureProject,
         '--startup-project',
