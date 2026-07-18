@@ -42,6 +42,7 @@ interface ReceiptDraft {
   supplierInvoiceDate: string;
   notes: string;
   lines: ReceiptLineDraft[];
+  idempotencyKey: string;
   versionNumber: number;
 }
 
@@ -54,6 +55,7 @@ function emptyReceipt(today: string): ReceiptDraft {
     supplierInvoiceDate: '',
     notes: '',
     lines: [],
+    idempotencyKey: requestKey('admin-grn'),
     versionNumber: 0,
   };
 }
@@ -138,8 +140,9 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
     try {
       const order = await getPurchaseOrder(token, purchaseOrderId);
       setSelected(null);
-      setDraft({
+      setDraft((current) => ({
         ...emptyReceipt(options.todayLocalDate),
+        idempotencyKey: current.id ? requestKey('admin-grn') : current.idempotencyKey,
         purchaseOrderId: order.id,
         lines: order.lines
           .filter((line) => line.remainingQuantity > 0)
@@ -155,7 +158,7 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
             rejectionReason: '',
             notes: '',
           })),
-      });
+      }));
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to load purchase order for receiving')));
     }
@@ -191,17 +194,18 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
           rejectionReason: line.rejectionReason.trim() || null,
           notes: line.notes.trim() || null,
         })),
-      idempotencyKey: draft.id ? null : requestKey('admin-grn'),
+      idempotencyKey: draft.id ? null : draft.idempotencyKey,
       ...(draft.id ? { versionNumber: draft.versionNumber } : {}),
     };
     try {
-      const result = draft.id
+      const wasUpdate = Boolean(draft.id);
+      const result = wasUpdate
         ? await updateGoodsReceipt(token, draft.id, payload)
         : await createGoodsReceipt(token, payload);
       const order = await getPurchaseOrder(token, result.purchaseOrderId);
       setSelected(result);
       setDraft(toDraft(result, order, locale));
-      setNotice(t(draft.id ? 'Goods receipt updated.' : 'Goods receipt created.'));
+      setNotice(t(wasUpdate ? 'Goods receipt updated.' : 'Goods receipt created.'));
       await loadList();
       onReceiptChanged();
     } catch (requestError) {
@@ -358,6 +362,7 @@ function toDraft(receipt: GoodsReceiptDetails, order: PurchaseOrderDetails, loca
         notes: line.notes ?? '',
       };
     }),
+    idempotencyKey: '',
     versionNumber: receipt.versionNumber,
   };
 }
