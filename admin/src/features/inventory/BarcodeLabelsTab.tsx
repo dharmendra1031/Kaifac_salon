@@ -2,10 +2,19 @@ import { type FormEvent, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { Button, InlineAlert, TextInput } from '../../shared/ui';
 import { renderCode128Svg } from './barcodeSvg';
+import './barcode-labels.css';
 import { getBarcodeLabels } from './inventoryApi';
 import type { BarcodeLabel } from './inventoryTypes';
 import { asApiError } from './InventoryPurchasePage';
 import type { InventoryTabProps } from './InventoryPurchasePage';
+
+const htmlEscapes: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  "'": '&#39;',
+  '"': '&quot;',
+};
 
 export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabProps, 'permissions'>) {
   const { t, locale } = useLocale();
@@ -23,7 +32,7 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
     return product.code.toLocaleLowerCase().includes(term)
       || product.nameEnglish.toLocaleLowerCase().includes(term)
       || product.nameArabic.toLocaleLowerCase().includes(term)
-      || product.primaryBarcode?.toLocaleLowerCase().includes(term);
+      || Boolean(product.primaryBarcode?.toLocaleLowerCase().includes(term));
   });
 
   function toggleProduct(productId: string) {
@@ -127,11 +136,5 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
 }
 
 function escapeHtml(value: string): string {
-  return value.replace(/[&<>'"]/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    "'": '&#39;',
-    '"': '&quot;',
-  })[character] ?? character);
+  return value.replace(/[&<>'"]/g, (character) => htmlEscapes[character] ?? character);
 }
