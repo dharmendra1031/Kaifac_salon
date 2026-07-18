@@ -44,14 +44,14 @@ const emptySupplier: SupplierDraft = {
   versionNumber: 0,
 };
 
-export function SuppliersTab({ branch, permissions, token, onSupplierChanged }: Omit<InventoryTabProps, 'options'> & {
+export function SuppliersTab({ options, permissions, token, onSupplierChanged }: InventoryTabProps & {
   onSupplierChanged: () => void;
 }) {
   const { t, locale } = useLocale();
-  const canManage = permissions.has('purchase.manage') && branch.canManagePurchases;
+  const canManage = permissions.has('purchase.manage') && options.canManageSupplierMaster;
   const [items, setItems] = useState<SupplierSummary[]>([]);
   const [selected, setSelected] = useState<SupplierDetails | null>(null);
-  const [draft, setDraft] = useState<SupplierDraft>(emptySupplier);
+  const [draft, setDraft] = useState<SupplierDraft>({ ...emptySupplier });
   const [search, setSearch] = useState('');
   const [includeInactive, setIncludeInactive] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -113,12 +113,13 @@ export function SuppliersTab({ branch, permissions, token, onSupplierChanged }: 
       ...(draft.id ? { versionNumber: draft.versionNumber } : {}),
     };
     try {
-      const result = draft.id
+      const wasUpdate = Boolean(draft.id);
+      const result = wasUpdate
         ? await updateSupplier(token, draft.id, payload)
         : await createSupplier(token, payload);
       setSelected(result);
       setDraft(toDraft(result));
-      setNotice(t(draft.id ? 'Supplier updated.' : 'Supplier created.'));
+      setNotice(t(wasUpdate ? 'Supplier updated.' : 'Supplier created.'));
       await loadList();
       onSupplierChanged();
     } catch (requestError) {
@@ -152,7 +153,7 @@ export function SuppliersTab({ branch, permissions, token, onSupplierChanged }: 
         <div className="inventory-panel__header">
           <div><span className="eyebrow">{t('Supplier master')}</span><h2>{t('Suppliers')}</h2></div>
           {canManage && (
-            <Button onClick={() => { setSelected(null); setDraft(emptySupplier); setNotice(''); }} variant="secondary">
+            <Button onClick={() => { setSelected(null); setDraft({ ...emptySupplier }); setNotice(''); }} variant="secondary">
               {t('New supplier')}
             </Button>
           )}
@@ -198,6 +199,13 @@ export function SuppliersTab({ branch, permissions, token, onSupplierChanged }: 
         </div>
         {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
         {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
+        {!canManage && (
+          <InlineAlert
+            title={t('Read-only supplier master')}
+            message={t('Supplier changes require purchase management access across every active salon branch.')}
+            tone="info"
+          />
+        )}
         {!canManage && !selected && <p className="inventory-empty">{t('Select a supplier to review its details.')}</p>}
         {(canManage || selected) && (
           <form className="inventory-form" onSubmit={submitSupplier}>
