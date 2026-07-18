@@ -5,8 +5,11 @@ import { ApiError } from '../../core/apiClient';
 import { InlineAlert } from '../../shared/ui';
 import { BarcodeLabelsTab } from './BarcodeLabelsTab';
 import { GoodsReceiptsTab } from './GoodsReceiptsTab';
-import type { InventoryBranchOption, InventoryPurchaseOptions } from './inventoryTypes';
-import { getInventoryWorkspaceOptions } from './inventoryWorkspaceApi';
+import {
+  getInventoryWorkspaceOptions,
+  type InventoryWorkspaceBranchOption,
+  type InventoryWorkspaceOptions,
+} from './inventoryWorkspaceApi';
 import { PurchaseOrdersTab } from './PurchaseOrdersTab';
 import { StockTab } from './StockTab';
 import { SuppliersTab } from './SuppliersTab';
@@ -29,16 +32,23 @@ export function InventoryPurchasePage() {
   const { t } = useLocale();
   const token = session?.accessToken;
   const granted = useMemo(() => new Set(session?.user.permissions ?? []), [session]);
-  const visibleTabs = useMemo(
+  const grantedTabs = useMemo(
     () => tabs.filter((tab) => tab.permissions.some((permission) => granted.has(permission))),
     [granted],
   );
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => visibleTabs[0]?.id ?? 'stock');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => grantedTabs[0]?.id ?? 'stock');
   const [branchId, setBranchId] = useState(session?.user.defaultBranchId ?? '');
-  const [options, setOptions] = useState<InventoryPurchaseOptions | null>(null);
+  const [options, setOptions] = useState<InventoryWorkspaceOptions | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  const branch = options?.branches.find((item) => item.id === branchId) ?? null;
+  const visibleTabs = useMemo(
+    () => branch
+      ? grantedTabs.filter((tab) => isTabAllowedForBranch(tab.id, branch))
+      : grantedTabs,
+    [branch, grantedTabs],
+  );
 
   useEffect(() => {
     if (!visibleTabs.some((tab) => tab.id === activeTab)) {
@@ -55,8 +65,8 @@ export function InventoryPurchasePage() {
       .then((result) => {
         if (!mounted) return;
         setOptions(result);
-        if (!result.branches.some((branch) => branch.id === branchId)) {
-          const nextBranch = result.branches.find((branch) => branch.id === session?.user.defaultBranchId)
+        if (!result.branches.some((item) => item.id === branchId)) {
+          const nextBranch = result.branches.find((item) => item.id === session?.user.defaultBranchId)
             ?? result.branches[0];
           if (nextBranch) setBranchId(nextBranch.id);
         }
@@ -71,10 +81,9 @@ export function InventoryPurchasePage() {
     };
   }, [branchId, refreshKey, session?.user.defaultBranchId, t, token]);
 
-  const branch = options?.branches.find((item) => item.id === branchId) ?? null;
   const refreshOptions = () => setRefreshKey((value) => value + 1);
 
-  if (visibleTabs.length === 0) {
+  if (grantedTabs.length === 0) {
     return (
       <section className="dashboard-content inventory-page">
         <InlineAlert
@@ -108,9 +117,15 @@ export function InventoryPurchasePage() {
       </header>
 
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
-      {isLoading && !options && <p className="inventory-loading">{t('Loading inventory workspace…')}</p>}
+      {isLoading && <p className="inventory-loading">{t('Loading inventory workspace…')}</p>}
+      {!isLoading && branch && visibleTabs.length === 0 && (
+        <InlineAlert
+          title={t('Access denied')}
+          message={t('This branch does not allow any Inventory & Purchase workspace section for your active role.')}
+        />
+      )}
 
-      {options && branch && (
+      {!isLoading && options && branch && visibleTabs.length > 0 && (
         <>
           <div className="inventory-tabs" role="tablist" aria-label={t('Inventory workspace sections')}>
             {visibleTabs.map((tab) => (
@@ -130,6 +145,7 @@ export function InventoryPurchasePage() {
           {activeTab === 'stock' && (
             <StockTab
               branch={branch}
+              key={`stock-${branch.id}`}
               options={options}
               permissions={granted}
               token={token ?? ''}
@@ -139,6 +155,8 @@ export function InventoryPurchasePage() {
           {activeTab === 'suppliers' && (
             <SuppliersTab
               branch={branch}
+              key={`suppliers-${branch.id}`}
+              options={options}
               permissions={granted}
               token={token ?? ''}
               onSupplierChanged={refreshOptions}
@@ -147,6 +165,7 @@ export function InventoryPurchasePage() {
           {activeTab === 'orders' && (
             <PurchaseOrdersTab
               branch={branch}
+              key={`orders-${branch.id}`}
               options={options}
               permissions={granted}
               token={token ?? ''}
@@ -156,6 +175,7 @@ export function InventoryPurchasePage() {
           {activeTab === 'receipts' && (
             <GoodsReceiptsTab
               branch={branch}
+              key={`receipts-${branch.id}`}
               options={options}
               permissions={granted}
               token={token ?? ''}
@@ -165,6 +185,7 @@ export function InventoryPurchasePage() {
           {activeTab === 'transfers' && (
             <TransfersTab
               branch={branch}
+              key={`transfers-${branch.id}`}
               options={options}
               permissions={granted}
               token={token ?? ''}
@@ -174,6 +195,7 @@ export function InventoryPurchasePage() {
           {activeTab === 'labels' && (
             <BarcodeLabelsTab
               branch={branch}
+              key={`labels-${branch.id}`}
               options={options}
               token={token ?? ''}
             />
@@ -185,10 +207,19 @@ export function InventoryPurchasePage() {
 }
 
 export interface InventoryTabProps {
-  branch: InventoryBranchOption;
-  options: InventoryPurchaseOptions;
+  branch: InventoryWorkspaceBranchOption;
+  options: InventoryWorkspaceOptions;
   permissions: ReadonlySet<string>;
   token: string;
+}
+
+function isTabAllowedForBranch(
+  tab: WorkspaceTab,
+  branch: InventoryWorkspaceBranchOption,
+): boolean {
+  if (tab === 'stock' || tab === 'transfers') return branch.canViewInventory;
+  if (tab === 'suppliers' || tab === 'orders' || tab === 'receipts') return branch.canViewPurchases;
+  return branch.canViewProducts;
 }
 
 export function asApiError(error: unknown, fallbackTitle: string): ApiError {
