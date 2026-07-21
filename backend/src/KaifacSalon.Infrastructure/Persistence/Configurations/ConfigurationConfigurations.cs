@@ -27,14 +27,8 @@ internal sealed class SalonSettingValueConfiguration : IEntityTypeConfiguration<
         builder.ConfigureAuditableEntity();
         builder.HasIndex(x => new { x.SalonId, x.SettingDefinitionId }).IsUnique();
         builder.Property(x => x.ValueJson).HasColumnType("nvarchar(max)").IsRequired();
-        builder.HasOne(x => x.Salon)
-            .WithMany()
-            .HasForeignKey(x => x.SalonId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.SettingDefinition)
-            .WithMany()
-            .HasForeignKey(x => x.SettingDefinitionId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Salon).WithMany().HasForeignKey(x => x.SalonId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.SettingDefinition).WithMany().HasForeignKey(x => x.SettingDefinitionId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -45,14 +39,8 @@ internal sealed class BranchSettingValueConfiguration : IEntityTypeConfiguration
         builder.ConfigureAuditableEntity();
         builder.HasIndex(x => new { x.BranchId, x.SettingDefinitionId }).IsUnique();
         builder.Property(x => x.ValueJson).HasColumnType("nvarchar(max)").IsRequired();
-        builder.HasOne(x => x.Branch)
-            .WithMany()
-            .HasForeignKey(x => x.BranchId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.SettingDefinition)
-            .WithMany()
-            .HasForeignKey(x => x.SettingDefinitionId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.SettingDefinition).WithMany().HasForeignKey(x => x.SettingDefinitionId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -65,10 +53,7 @@ internal sealed class ModuleCatalogConfiguration : IEntityTypeConfiguration<Modu
         builder.Property(x => x.Code).HasMaxLength(80).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(120).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(500);
-        builder.HasOne(x => x.ParentModule)
-            .WithMany(x => x.Children)
-            .HasForeignKey(x => x.ParentModuleId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.ParentModule).WithMany(x => x.Children).HasForeignKey(x => x.ParentModuleId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -77,14 +62,8 @@ internal sealed class ModuleDependencyConfiguration : IEntityTypeConfiguration<M
     public void Configure(EntityTypeBuilder<ModuleDependency> builder)
     {
         builder.HasKey(x => new { x.ModuleId, x.DependsOnModuleId });
-        builder.HasOne(x => x.Module)
-            .WithMany()
-            .HasForeignKey(x => x.ModuleId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.DependsOnModule)
-            .WithMany()
-            .HasForeignKey(x => x.DependsOnModuleId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Module).WithMany().HasForeignKey(x => x.ModuleId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.DependsOnModule).WithMany().HasForeignKey(x => x.DependsOnModuleId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -94,14 +73,8 @@ internal sealed class SalonModuleEntitlementConfiguration : IEntityTypeConfigura
     {
         builder.ConfigureAuditableEntity();
         builder.HasIndex(x => new { x.SalonId, x.ModuleId }).IsUnique();
-        builder.HasOne(x => x.Salon)
-            .WithMany()
-            .HasForeignKey(x => x.SalonId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.Module)
-            .WithMany()
-            .HasForeignKey(x => x.ModuleId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Salon).WithMany().HasForeignKey(x => x.SalonId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Module).WithMany().HasForeignKey(x => x.ModuleId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -111,14 +84,8 @@ internal sealed class SalonModuleSettingConfiguration : IEntityTypeConfiguration
     {
         builder.ConfigureAuditableEntity();
         builder.HasIndex(x => new { x.SalonId, x.ModuleId }).IsUnique();
-        builder.HasOne(x => x.Salon)
-            .WithMany()
-            .HasForeignKey(x => x.SalonId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.Module)
-            .WithMany()
-            .HasForeignKey(x => x.ModuleId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Salon).WithMany().HasForeignKey(x => x.SalonId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Module).WithMany().HasForeignKey(x => x.ModuleId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -128,14 +95,8 @@ internal sealed class BranchModuleOverrideConfiguration : IEntityTypeConfigurati
     {
         builder.ConfigureAuditableEntity();
         builder.HasIndex(x => new { x.BranchId, x.ModuleId }).IsUnique();
-        builder.HasOne(x => x.Branch)
-            .WithMany()
-            .HasForeignKey(x => x.BranchId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.Module)
-            .WithMany()
-            .HasForeignKey(x => x.ModuleId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Module).WithMany().HasForeignKey(x => x.ModuleId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -156,18 +117,13 @@ internal sealed class SalonPaymentMethodConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<SalonPaymentMethod> builder)
     {
         builder.ConfigureAuditableEntity();
+        builder.HasAlternateKey(x => new { x.Id, x.SalonId, x.PaymentMethodId });
         builder.HasIndex(x => new { x.SalonId, x.PaymentMethodId }).IsUnique();
         builder.Property(x => x.DisplayName).HasMaxLength(100).IsRequired();
         builder.Property(x => x.ProviderCode).HasMaxLength(80);
         builder.Property(x => x.SecretReference).HasMaxLength(250);
-        builder.HasOne(x => x.Salon)
-            .WithMany()
-            .HasForeignKey(x => x.SalonId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.PaymentMethod)
-            .WithMany()
-            .HasForeignKey(x => x.PaymentMethodId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Salon).WithMany().HasForeignKey(x => x.SalonId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.PaymentMethod).WithMany().HasForeignKey(x => x.PaymentMethodId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -177,14 +133,8 @@ internal sealed class BranchPaymentMethodOverrideConfiguration : IEntityTypeConf
     {
         builder.ConfigureAuditableEntity();
         builder.HasIndex(x => new { x.BranchId, x.PaymentMethodId }).IsUnique();
-        builder.HasOne(x => x.Branch)
-            .WithMany()
-            .HasForeignKey(x => x.BranchId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.PaymentMethod)
-            .WithMany()
-            .HasForeignKey(x => x.PaymentMethodId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.PaymentMethod).WithMany().HasForeignKey(x => x.PaymentMethodId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -197,10 +147,7 @@ internal sealed class TaxSchemeConfiguration : IEntityTypeConfiguration<TaxSchem
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(120).IsRequired();
         builder.Property(x => x.CountryCode).HasMaxLength(2).IsRequired();
-        builder.HasOne(x => x.Salon)
-            .WithMany()
-            .HasForeignKey(x => x.SalonId)
-            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Salon).WithMany().HasForeignKey(x => x.SalonId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -212,10 +159,7 @@ internal sealed class TaxComponentConfiguration : IEntityTypeConfiguration<TaxCo
         builder.HasIndex(x => new { x.TaxSchemeId, x.Code }).IsUnique();
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(120).IsRequired();
-        builder.HasOne(x => x.TaxScheme)
-            .WithMany(x => x.Components)
-            .HasForeignKey(x => x.TaxSchemeId)
-            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.TaxScheme).WithMany(x => x.Components).HasForeignKey(x => x.TaxSchemeId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -227,14 +171,8 @@ internal sealed class TaxRateConfiguration : IEntityTypeConfiguration<TaxRate>
         builder.HasIndex(x => new { x.TaxComponentId, x.ScopeType, x.ScopeId, x.EffectiveFrom }).IsUnique();
         builder.Property(x => x.ScopeType).HasMaxLength(20).IsRequired();
         builder.Property(x => x.Percentage).HasPrecision(7, 4);
-        builder.HasOne(x => x.TaxComponent)
-            .WithMany(x => x.Rates)
-            .HasForeignKey(x => x.TaxComponentId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.Branch)
-            .WithMany()
-            .HasForeignKey(x => x.BranchId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.TaxComponent).WithMany(x => x.Rates).HasForeignKey(x => x.TaxComponentId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -249,17 +187,8 @@ internal sealed class NotificationTemplateConfiguration : IEntityTypeConfigurati
         builder.Property(x => x.Channel).HasMaxLength(30).IsRequired();
         builder.Property(x => x.Subject).HasMaxLength(250);
         builder.Property(x => x.Body).HasColumnType("nvarchar(max)").IsRequired();
-        builder.HasOne(x => x.Salon)
-            .WithMany()
-            .HasForeignKey(x => x.SalonId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.Branch)
-            .WithMany()
-            .HasForeignKey(x => x.BranchId)
-            .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(x => x.Language)
-            .WithMany()
-            .HasForeignKey(x => x.LanguageId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Salon).WithMany().HasForeignKey(x => x.SalonId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Language).WithMany().HasForeignKey(x => x.LanguageId).OnDelete(DeleteBehavior.Restrict);
     }
 }
