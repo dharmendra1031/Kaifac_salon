@@ -242,9 +242,16 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         foreach (var entry in ChangeTracker.Entries<SalesReturnLine>()
                      .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
-            var parent = ChangeTracker.Entries<SalesReturn>().FirstOrDefault(item => item.Entity.Id == entry.Entity.SalesReturnId)?.Entity;
-            if (parent is null || parent.Status != SalesReturnStatuses.Draft)
-                throw new InvalidOperationException("Sales-return lines can be changed only while the tracked return is in DRAFT status.");
+            var parentEntry = ChangeTracker.Entries<SalesReturn>()
+                .FirstOrDefault(item => item.Entity.Id == entry.Entity.SalesReturnId);
+            if (parentEntry is null)
+                throw new InvalidOperationException("Tracked sales-return parent is required for line changes.");
+
+            var originalStatus = parentEntry.State == EntityState.Added
+                ? SalesReturnStatuses.Draft
+                : parentEntry.Property(item => item.Status).OriginalValue;
+            if (originalStatus != SalesReturnStatuses.Draft)
+                throw new InvalidOperationException("Sales-return lines can be changed only while the return originated in DRAFT status.");
         }
 
         foreach (var entry in ChangeTracker.Entries<MembershipSubscription>().Where(entry => entry.State == EntityState.Modified))
