@@ -1,36 +1,61 @@
 # Phase 5 — POS and Payment Database Design
 
-**Status:** Design review complete; implementation and migration not started  
+**Status:** Design review hardened; implementation and migration not started  
 **Branch:** `feature/phase5-pos-payments`  
 **Database:** SQL Server / EF Core 8  
-**Scope:** POS billing, payment recording, discounts, tax snapshots, inventory integration, customer history, loyalty, memberships, packages, returns and future commission/reporting handoff.
+**Scope:** POS billing, payments, discounts, tax snapshots, stock integration, customer history, loyalty, memberships, packages, returns and future commission/reporting handoff.
 
-## 1. Purpose
+## 1. Design goals
 
-This document freezes the physical database direction for Phase 5 before entities, EF Core configurations, APIs or migrations are created.
+Phase 5 must reuse the existing Phase 1–4 foundations and must not create duplicate stock, customer-history, reporting, sequence, audit, outbox or idempotency systems.
 
-The design must:
+The schema must:
 
-- reuse the existing customer, appointment, product, inventory, tax, payment-configuration, loyalty, membership, audit, outbox, sequence and idempotency foundations;
-- avoid duplicate stock, customer-history, reporting or reliability tables;
-- preserve salon and branch isolation;
-- support India and Kuwait using branch-effective country, currency, time-zone, tax and payment rules;
-- support one combined invoice containing services, products, membership purchases and package purchases;
-- support split payment;
-- record cash tendered and cash change returned without treating change as invoice payment or refund;
-- preserve immutable financial, stock, loyalty and package history;
-- provide stable source records for later commission, reports, multi-branch dashboards, marketing and mobile APIs.
+- preserve salon and branch isolation with composite foreign keys;
+- support India and Kuwait through one effective branch-runtime resolver;
+- support combined invoices containing services, products, membership purchases and package purchases;
+- support zero-total invoices when approved benefits fully cover the bill;
+- support exact split payment;
+- record cash tendered and change returned without treating change as payment or refund;
+- preserve immutable posted financial, stock, loyalty and package history;
+- separate commercial status, settlement status, payment status and return status;
+- support deterministic partial returns and benefit reversals;
+- provide stable source data for Phase 6 commission, Phase 7 reports, Phase 8 multi-branch, Phase 9 marketing and Phase 10 mobile APIs.
 
-## 2. Approved Payment Rules
+## 2. Effective branch runtime
 
-Payment availability is resolved using the transaction branch's effective country.
+All posting, payment-option and return operations use one centralized `PosBranchRuntimeResolver`.
 
-| Branch country | Allowed methods |
+Precedence is fixed as follows:
+
+```text
+effective country = Branch.CountryCode when non-empty
+                    otherwise SalonSettings.CountryCode
+
+effective currency = BranchSettings.CurrencyCode when non-empty
+                     otherwise SalonSettings.CurrencyCode
+
+effective currency digits = BranchSettings.CurrencyDecimalDigits
+                            otherwise SalonSettings.CurrencyDecimalDigits
+
+effective timezone = BranchSettings.TimeZoneId when non-empty
+                     otherwise Branch.TimeZoneId when non-empty
+                     otherwise SalonSettings.TimeZoneId
+
+effective rounding mode/digits = BranchSettings override
+                                 otherwise SalonSettings value
+```
+
+Country codes, currency codes and payment codes are normalized to uppercase. Unsupported or internally inconsistent runtime configuration causes a conflict before any commercial data is saved.
+
+## 3. Approved payment methods
+
+| Effective branch country | Allowed new-payment methods |
 |---|---|
 | India (`IN`) | `CASH`, `CARD`, `UPI` |
 | Kuwait (`KW`) | `CASH`, `CARD`, `WAMD` |
 
-Global catalog support:
+Global catalog mapping:
 
 | Code | Supported countries |
 |---|---|
@@ -39,580 +64,583 @@ Global catalog support:
 | `UPI` | `IN` |
 | `WAMD` | `KW` |
 
-Legacy catalog methods may remain for migration safety, but they must not be enabled for a salon or branch unless separately approved.
+Legacy catalog rows may remain for migration safety but are not enabled automatically.
 
-A payment method is usable only when all conditions pass:
+A **new payment** is allowed only when:
 
-1. catalog method is active;
-2. branch effective country is supported;
-3. salon payment method is enabled;
-4. branch override does not disable it;
-5. user has `pos.create_sale` or the required refund permission;
+1. the catalog method is active;
+2. the effective branch country is supported;
+3. the salon payment method is enabled;
+4. the branch override does not disable it;
+5. the user has `pos.create_sale`;
 6. method-specific validation succeeds.
 
-### 2.1 Split payment
+A **refund** inherits the method and snapshots of its successful parent payment. A later configuration change, branch-country change or method disable must not block a legitimate refund of historical payment value. Refund authorization still requires `pos.refund` and provider-specific refund capability where applicable.
 
-A completed manual POS sale may use one or multiple allowed methods. The sum of successful applied payment amounts must equal the invoice grand total after approved rounding.
+## 4. Split payment and cash change
 
-Examples:
-
-- India: Cash + Card, Cash + UPI, Card + UPI, Cash + Card + UPI.
-- Kuwait: Cash + Card, Cash + WAMD, Card + WAMD, Cash + Card + WAMD.
-
-Phase 5 does not introduce customer credit or an intentionally outstanding receivable. Partial rows may be assembled inside the completion transaction, but a successfully completed manual sale must finish fully paid.
-
-### 2.2 Cash tender and change
-
-For a cash payment:
+For a completed manual POS sale:
 
 ```text
-applied_amount = amount applied to the invoice
-cash_tendered_amount = physical cash received
-cash_change_returned_amount = cash returned immediately
-cash_change_returned_amount = cash_tendered_amount - applied_amount
+sum(successful PAYMENT amounts) = invoice grand total
+```
+
+A zero-total invoice is valid when approved membership, loyalty or package benefits fully cover it. Such an invoice posts with no payment rows and settlement status `PAID`.
+
+For successful cash payment direction:
+
+```text
+applied amount = value applied to invoice
+cash tendered amount >= applied amount
+cash change returned amount = cash tendered amount - applied amount
 ```
 
 Example:
 
 ```text
-invoice amount = 60
+invoice total = 60
 cash tendered = 100
 change returned = 40
 applied payment = 60
 ```
 
-Change returned:
+Change returned is not a refund, does not increase invoice refunded amount and has no stock effect.
 
-- is not a refund;
-- does not increase `refunded_amount`;
-- does not affect stock;
-- is included in receipt and cash-handling audit data.
+For `CARD`, `UPI`, `WAMD`, every refund direction and every non-successful payment attempt, cash tender/change values are null.
 
-For `CARD`, `UPI`, `WAMD`, and every refund entry, cash tender and change columns must be null.
+Manual `CASH` entries are created directly as `SUCCEEDED`; invalid cash collection is rejected before a payment row is inserted.
 
-## 3. Existing Tables Reused
+## 5. Existing foundations reused
 
-Phase 5 must reuse these existing areas rather than creating alternatives:
-
-- organization: salons, salon settings, branches and branch settings;
+- salons, salon settings, branches and branch settings;
 - customers;
-- services and branch service price overrides;
-- service packages and package items;
-- membership plans and membership subscriptions;
+- services and branch service prices;
+- membership plans and subscriptions;
+- service-package masters and branch availability;
 - loyalty accounts and immutable loyalty transactions;
-- employees and appointment employee assignments;
-- appointments, appointment services and status history;
+- employees and appointment assignments;
+- appointments, services and status history;
 - products, barcodes, branch product settings and branch stock balances;
-- stock transactions and stock movements;
-- payment method catalog, salon payment methods and branch payment overrides;
+- stock transactions and movements;
+- payment catalog, salon methods and branch overrides;
 - tax schemes, components and effective-dated rates;
 - document sequences;
-- audit logs;
-- outbox messages;
-- idempotency records.
+- audit logs, outbox messages and idempotency records.
 
-## 4. New Tables
+No separate customer-history table, invoice-stock link table, report table or second reliability framework is added.
 
-Phase 5 introduces the following tables:
+## 6. New tables
 
 1. `salon_invoices`
 2. `invoice_lines`
 3. `invoice_adjustments`
-4. `invoice_line_employees`
-5. `invoice_line_tax_components`
-6. `invoice_payments`
-7. `invoice_payment_status_history`
-8. `invoice_status_history`
-9. `sales_returns`
-10. `sales_return_lines`
-11. `sales_return_status_history`
-12. `customer_packages`
-13. `customer_package_balances`
-14. `customer_package_usage_transactions`
+4. `invoice_adjustment_allocations`
+5. `invoice_line_employees`
+6. `invoice_line_tax_components`
+7. `invoice_payments`
+8. `invoice_payment_status_history`
+9. `invoice_status_history`
+10. `sales_returns`
+11. `sales_return_lines`
+12. `sales_return_status_history`
+13. `customer_packages`
+14. `customer_package_balances`
+15. `customer_package_usage_transactions`
 
-No separate customer-history table, invoice-stock link table, report table, or second idempotency system is added.
+## 7. Existing-table changes
 
-## 5. Existing Table Changes
+### 7.1 Payment configuration
 
-### 5.1 Payment method catalog
+- add `WAMD` with `KW` support;
+- update `CARD` to support `IN` and `KW`;
+- retain `UPI` as `IN` only;
+- retain `CASH` as `IN` and `KW`;
+- add an alternate key on `SalonPaymentMethod` for `(Id, SalonId, PaymentMethodId)` so invoice-payment FKs cannot cross salons or catalog methods;
+- seed-integrity verification rejects unsupported country mappings.
 
-- Add `WAMD` with Kuwait support.
-- Update `CARD` to support India and Kuwait.
-- Keep `UPI` India-only.
-- Keep `CASH` India/Kuwait.
-- Seed/integrity verification must reject an unsupported country mapping.
+### 7.2 Membership subscriptions
 
-### 5.2 Membership subscriptions
+Add nullable typed source links:
 
-Add nullable source links so a membership sold through POS remains connected to its commercial record:
+- `purchase_invoice_id`;
+- `purchase_invoice_line_id`.
 
-- `purchase_invoice_id`
-- `purchase_invoice_line_id`
+A POS-created subscription must reference the same salon, customer and posted membership invoice line. `purchase_invoice_line_id` is unique when present, preventing duplicate subscription creation during retries.
 
-A subscription created from a POS membership line must reference the same salon/customer and the posted invoice line.
+### 7.3 Loyalty transactions
 
-### 5.3 Loyalty transactions
+Retain existing generic references and add nullable typed references:
 
-Keep the existing generic reference fields for compatibility, and add nullable typed references for integrity and reporting:
+- `invoice_id`;
+- `invoice_line_id`;
+- `sales_return_id`.
 
-- `invoice_id`
-- `invoice_line_id`
-- `sales_return_id`
+Every POS-generated loyalty row has an idempotency key, request hash and typed invoice or return reference.
 
-Every POS-generated loyalty transaction must have an idempotency key and a typed invoice or return reference.
+## 8. Composite-key isolation rule
 
-## 6. `salon_invoices`
+Every new transactional relationship uses a same-salon composite FK. Branch-owned relationships also use the same branch.
 
-Aggregate root for one combined commercial bill.
-
-### 6.1 Identity and scope
-
-- `id uniqueidentifier PK`
-- `salon_id uniqueidentifier NOT NULL`
-- `branch_id uniqueidentifier NOT NULL`
-- `appointment_id uniqueidentifier NULL`
-- `customer_id uniqueidentifier NULL`
-- `invoice_number nvarchar(60) NULL` until posting
-- `source nvarchar(30) NOT NULL`: `POS`, `APPOINTMENT`
-- `completion_idempotency_key nvarchar(160) NULL`
-
-### 6.2 Historical snapshots
-
-- `country_code_snapshot nvarchar(2) NOT NULL`
-- `currency_code_snapshot nvarchar(3) NOT NULL`
-- `currency_decimal_digits_snapshot int NOT NULL`
-- `time_zone_id_snapshot nvarchar(100) NOT NULL`
-- `customer_code_snapshot nvarchar(50) NULL`
-- `customer_name_snapshot nvarchar(200) NULL`
-- `customer_mobile_snapshot nvarchar(30) NULL`
-- `guest_name nvarchar(160) NULL`
-- `guest_mobile_normalized nvarchar(30) NULL`
-
-A saved customer or a non-empty guest name is required.
-
-### 6.3 Business date and lifecycle
-
-- `local_business_date date NOT NULL`
-- `status nvarchar(30) NOT NULL`
-- `settlement_status nvarchar(30) NOT NULL`
-- `posted_at_utc datetime2(6) NULL`
-- `voided_at_utc datetime2(6) NULL`
-- `void_reason nvarchar(1000) NULL`
-- `notes nvarchar(2000) NULL`
-
-Commercial statuses:
-
-- `DRAFT`
-- `POSTED`
-- `VOIDED`
-
-Settlement statuses:
-
-- `UNPAID`
-- `PAID`
-- `PARTIALLY_REFUNDED`
-- `REFUNDED`
-
-Commercial and settlement status remain separate. `PAID` is not a commercial status.
-
-### 6.4 Totals
-
-All money columns use `decimal(19,4)`:
-
-- `gross_amount`
-- `line_adjustment_amount`
-- `invoice_adjustment_amount`
-- `taxable_amount`
-- `tax_amount`
-- `rounding_amount`
-- `grand_total_amount`
-- `paid_amount`
-- `refunded_amount`
-- `balance_due_amount`
-
-Required equations are validated in the application transaction and, where row-local, with SQL check constraints:
+Examples:
 
 ```text
-grand_total_amount >= 0
-paid_amount >= 0
-refunded_amount >= 0
-refunded_amount <= paid_amount
-balance_due_amount = grand_total_amount - paid_amount
+invoice -> branch: (branch_id, salon_id)
+payment -> invoice: (invoice_id, salon_id, branch_id)
+refund -> parent payment: (parent_payment_id, salon_id, branch_id, invoice_id)
+return -> invoice: (invoice_id, salon_id, branch_id)
+line -> invoice: (invoice_id, salon_id)
+adjustment allocation -> adjustment and line of the same invoice
+package usage -> package, balance, customer, branch and invoice in the same salon
 ```
 
-For a completed manual sale:
+All transactional deletes use `DeleteBehavior.Restrict`.
+
+## 9. `salon_invoices`
+
+### 9.1 Core columns
+
+- `id uniqueidentifier PK`;
+- `salon_id`, `branch_id`;
+- nullable `appointment_id`, `customer_id`;
+- nullable `invoice_number` until posting;
+- `source`: `POS`, `APPOINTMENT`;
+- nullable `completion_idempotency_key` and `completion_request_hash`;
+- country, currency, currency-digit and timezone snapshots;
+- customer code/name/mobile snapshots;
+- guest name/mobile;
+- local business date;
+- commercial and settlement statuses;
+- totals, notes and lifecycle timestamps;
+- standard audit and `version_number` fields.
+
+### 9.2 Identity rules
+
+A draft may be incomplete. Posting requires either:
+
+- a valid saved customer with required customer snapshots; or
+- a non-empty guest name, including the approved generic walk-in identity.
+
+Membership purchase, package purchase, membership discount, loyalty earn/redemption and package usage require a saved customer. They are never allowed on a guest invoice.
+
+### 9.3 Statuses
+
+Commercial status:
+
+- `DRAFT`;
+- `POSTED`;
+- `VOIDED`.
+
+Settlement status:
+
+- `UNPAID`;
+- `PAID`;
+- `PARTIALLY_REFUNDED`;
+- `REFUNDED`.
+
+Rules:
+
+- `DRAFT` is `UNPAID` and has no successful payment/refund rows;
+- a completed posted invoice is fully settled, including a valid zero-total invoice;
+- refunds do not reopen customer debt;
+- `paid_amount` remains the original successful payment value;
+- `refunded_amount` is tracked separately;
+- `balance_due_amount = grand_total_amount - paid_amount`;
+- posted/voided invoices therefore have zero balance due.
+
+### 9.4 Totals
+
+All monetary columns use `decimal(19,4)`:
+
+- `gross_amount`;
+- `line_adjustment_amount`;
+- `invoice_adjustment_amount`;
+- `taxable_amount`;
+- `tax_amount`;
+- `rounding_amount`;
+- `grand_total_amount`;
+- `paid_amount`;
+- `refunded_amount`;
+- `balance_due_amount`.
+
+Values are stored rounded to the effective currency digits even though SQL precision retains four decimal places.
+
+### 9.5 Indexes
+
+- filtered unique `(salon_id, invoice_number)` when non-null;
+- filtered unique `(salon_id, appointment_id)` when non-null and commercial status is not `VOIDED`;
+- filtered unique `(salon_id, completion_idempotency_key)` when non-null;
+- `(salon_id, branch_id, local_business_date, status)`;
+- `(salon_id, customer_id, local_business_date)`;
+- `(salon_id, branch_id, settlement_status, local_business_date)`.
+
+## 10. `invoice_lines`
+
+Supported types:
+
+- `SERVICE`;
+- `PRODUCT`;
+- `MEMBERSHIP`;
+- `PACKAGE`.
+
+Exactly one matching catalog reference is present:
+
+- service line -> `service_id`;
+- product line -> `product_id`;
+- membership line -> `membership_plan_id`;
+- package line -> `service_package_id`.
+
+Rules:
+
+- quantity is positive;
+- membership and package purchase quantity equals exactly `1`;
+- `appointment_service_id` is allowed only for a service belonging to the invoice appointment;
+- product cost snapshots are required only for product lines and are null for other line types;
+- membership/package lines require invoice customer ID;
+- item code, bilingual names and unit snapshots are immutable after posting.
+
+Monetary columns:
+
+- catalog and charged unit price snapshots;
+- optional price-override reason;
+- product unit-cost and total-cost snapshots;
+- gross amount;
+- line-adjustment amount;
+- allocated invoice-adjustment amount;
+- discounted amount;
+- taxable-base amount;
+- tax amount;
+- line-total amount;
+- inclusive-tax snapshot.
+
+Formulas:
 
 ```text
-status = POSTED
-settlement_status = PAID
-paid_amount = grand_total_amount
-balance_due_amount = 0
-```
-
-### 6.5 Indexes and uniqueness
-
-- unique filtered `(salon_id, invoice_number)` where invoice number is not null;
-- unique filtered `(salon_id, appointment_id)` where appointment is not null and invoice is not voided;
-- unique filtered `(salon_id, completion_idempotency_key)` where key is not null;
-- reporting index `(salon_id, branch_id, local_business_date, status)`;
-- customer history index `(salon_id, customer_id, local_business_date)`;
-- settlement index `(salon_id, branch_id, settlement_status, local_business_date)`.
-
-## 7. `invoice_lines`
-
-Each line represents one billed item.
-
-### 7.1 Supported line types
-
-- `SERVICE`
-- `PRODUCT`
-- `MEMBERSHIP`
-- `PACKAGE`
-
-Exactly one catalog reference must match the line type:
-
-- `service_id`
-- `product_id`
-- `membership_plan_id`
-- `service_package_id`
-
-`appointment_service_id` is allowed only for a service line belonging to the invoice appointment.
-
-### 7.2 Columns
-
-- scope: `salon_id`, `invoice_id`
-- catalog references listed above
-- `appointment_service_id`
-- item code/name snapshots in English and Arabic
-- unit-of-measure snapshot
-- `quantity decimal(19,4)`
-- `catalog_unit_price_snapshot decimal(19,4)`
-- `charged_unit_price_snapshot decimal(19,4)`
-- `price_override_reason nvarchar(1000) NULL`
-- `unit_cost_snapshot decimal(19,4) NULL`
-- `cost_total_snapshot decimal(19,4) NULL`
-- `gross_amount decimal(19,4)`
-- `line_adjustment_amount decimal(19,4)`
-- `allocated_invoice_adjustment_amount decimal(19,4)`
-- `discounted_amount decimal(19,4)`
-- `taxable_base_amount decimal(19,4)`
-- `tax_amount decimal(19,4)`
-- `line_total_amount decimal(19,4)`
-- `prices_include_tax_snapshot bit`
-- `display_order int`
-- `notes nvarchar(1000) NULL`
-
-Product cost snapshots are required for product lines. They use the trusted branch average cost at posting time, with controlled fallback for non-stock-tracked products. These fields provide stable cost-of-goods data for the approved profit-and-loss report.
-
-### 7.3 Amount rules
-
-```text
-gross_amount = quantity × charged_unit_price_snapshot
-discounted_amount = gross_amount - line_adjustment_amount - allocated_invoice_adjustment_amount
+gross = quantity × charged unit price
+discounted = gross - line adjustments - allocated invoice adjustments
 ```
 
 Tax-exclusive:
 
 ```text
-taxable_base_amount = discounted_amount
-line_total_amount = discounted_amount + tax_amount
+taxable base = discounted
+line total = discounted + tax
 ```
 
 Tax-inclusive:
 
 ```text
-line_total_amount = discounted_amount
-taxable_base_amount = discounted_amount - tax_amount
+line total = discounted
+taxable base = discounted - tax
 ```
 
-The server calculates every amount. Client totals are ignored or rejected.
+The server calculates all amounts. Discounts cannot exceed their eligible base and line totals cannot become negative.
 
-## 8. `invoice_adjustments`
+Product cost uses the trusted branch average cost immediately before the `POS_SALE` movement. For non-stock-tracked products, the controlled fallback is the product cost master snapshot.
 
-Stores an auditable list of discounts or benefit value applied to the invoice.
+## 11. `invoice_adjustments`
 
-Columns:
+Each row records one approved value reduction.
 
-- `salon_id`
-- `invoice_id`
-- `invoice_line_id NULL`
-- `scope`: `INVOICE`, `LINE`
-- `adjustment_type`: `MANUAL_DISCOUNT`, `MEMBERSHIP_DISCOUNT`, `LOYALTY_REDEMPTION`, `PACKAGE_CREDIT`, with future `PROMOTION` support
-- `calculation_method`: `AMOUNT`, `PERCENTAGE`
-- `requested_value`
-- `calculated_amount`
-- `allocated_amount`
-- `reason`
-- optional source references: membership subscription, loyalty transaction, customer package
-- `display_order`
+Supported types in Phase 5:
 
-Manual discount and price override require `pos.apply_discount` and a reason according to configured policy.
+- `MANUAL_DISCOUNT`;
+- `MEMBERSHIP_DISCOUNT`;
+- `LOYALTY_REDEMPTION`;
+- `PACKAGE_CREDIT`.
 
-Invoice-level adjustment is allocated across eligible lines using a deterministic rounding algorithm. Allocated line amounts must sum exactly to the invoice adjustment amount.
+Fields include:
 
-## 9. `invoice_line_employees`
+- salon, invoice and optional line;
+- scope: `INVOICE`, `LINE`;
+- type and calculation method: `AMOUNT`, `PERCENTAGE`;
+- requested and calculated amounts;
+- reason;
+- typed membership, loyalty or customer-package source;
+- optional loyalty-points snapshot and conversion-rate snapshot;
+- optional package-covered quantity snapshot;
+- display order.
 
-Snapshots service delivery attribution for future commission and employee reports.
+Scope consistency:
 
-Columns:
+```text
+LINE scope -> invoice_line_id required
+INVOICE scope -> invoice_line_id null
+```
 
-- `salon_id`
-- `invoice_line_id`
-- `employee_id`
-- employee code/name snapshots
-- `is_primary`
-- contribution method snapshot
-- contribution value snapshot
-- `commission_eligible_amount_snapshot`
+Manual discount and price override require `pos.apply_discount` and the configured reason policy.
+
+Phase 9 promotions are not enabled by Phase 5. A later approved migration may add a promotion adjustment type.
+
+## 12. `invoice_adjustment_allocations`
+
+Invoice-level adjustments require normalized per-line allocation. A single amount on the parent adjustment is not sufficient for partial returns, tax reconstruction or benefit reversal.
+
+Fields:
+
+- `salon_id`, `invoice_id`;
+- `invoice_adjustment_id`;
+- `invoice_line_id`;
+- `allocated_amount decimal(19,4)`;
+- display order.
 
 Rules:
 
-- only service lines accept employee attribution;
+- adjustment and line must belong to the same invoice and salon;
+- only invoice-scope adjustments accept allocation rows;
+- one allocation per adjustment/line;
+- allocated amounts are non-negative;
+- allocations for one adjustment sum exactly to its calculated amount;
+- each line's `allocated_invoice_adjustment_amount` equals the sum of its allocation rows;
+- deterministic rounding residual is assigned to the final eligible line by stable display order.
+
+## 13. `invoice_line_employees`
+
+Stores service-delivery attribution only:
+
+- invoice line and employee;
+- employee code/name snapshots;
+- primary flag;
+- contribution method/value snapshots.
+
+Rules:
+
+- only service lines accept employees;
+- duplicate employee per line is blocked;
 - at most one primary employee per line;
-- duplicate employee assignment per line is blocked;
-- percentage contribution must total 100 when percentage mode is used;
-- completed appointment assignment is copied and validated at posting time.
+- percentage contributions total exactly 100 when percentage mode is used;
+- appointment assignments are copied and revalidated at posting.
 
-Phase 5 stores trusted commission inputs. Phase 6 owns commission rule calculation and the immutable commission ledger; it must consume these snapshots without changing invoice history.
+Phase 5 does not calculate commission or store a premature commission-eligible amount. Phase 6 uses immutable invoice-line gross, adjustment, taxable-base and tax snapshots plus employee contribution snapshots, so commission policy can choose the approved pre/post-discount basis without changing Phase 5 history.
 
-## 10. `invoice_line_tax_components`
+## 14. `invoice_line_tax_components`
 
-Stores historical line-level tax components:
+Stores historical component-level tax:
 
-- `salon_id`
-- `invoice_line_id`
-- optional `tax_scheme_id`, `tax_component_id`
-- tax code and bilingual name snapshots
-- `prices_include_tax_snapshot`
-- `rate_snapshot decimal(7,4)`
-- `taxable_amount decimal(19,4)`
-- `tax_amount decimal(19,4)`
-- `calculation_order`
-- `display_order`
+- salon and invoice line;
+- optional source scheme/component IDs;
+- code and bilingual-name snapshots;
+- inclusive-tax snapshot;
+- rate, taxable amount and tax amount;
+- calculation/display order.
 
-The resolver uses branch-specific active rate for the business date, then falls back to the salon rate. Tax configuration must match the effective branch country.
+The resolver selects an active branch rate for the business date, then salon fallback. Source IDs are validated through their scheme so a tax component from another salon cannot be attached.
 
-## 11. `invoice_payments`
+Line/component rounding follows effective currency and rounding settings. Component totals must reconcile exactly to the line tax amount, and line totals must reconcile to invoice tax amount.
 
-Append-oriented payment and refund records.
+## 15. `invoice_payments`
 
-### 11.1 Columns
+Append-oriented payment/refund rows include:
 
-- `id`
-- `salon_id`
-- `branch_id`
-- `invoice_id`
-- `sales_return_id NULL`
-- `parent_payment_id NULL`
-- `payment_number`
-- `salon_payment_method_id`
-- payment method catalog id/code/name snapshots
-- provider code snapshot
-- `direction`: `PAYMENT`, `REFUND`
-- `status`: `PENDING`, `SUCCEEDED`, `FAILED`, `CANCELLED`
-- `amount decimal(19,4)`
-- `cash_tendered_amount decimal(19,4) NULL`
-- `cash_change_returned_amount decimal(19,4) NULL`
-- currency snapshot
-- `external_reference NULL`
-- `authorization_code NULL`
-- `card_brand_snapshot NULL`
-- `masked_account_reference NULL`
-- `idempotency_key NULL`
-- `request_hash NULL`
-- `received_at_utc`
-- `settled_at_utc NULL`
-- `reason NULL`
-- `failure_reason NULL`
-- `metadata_json NULL`
+- salon, branch and invoice;
+- optional sales-return ID;
+- optional parent-payment ID;
+- payment number;
+- `salon_payment_method_id` and catalog ID;
+- method code/name/provider snapshots;
+- direction: `PAYMENT`, `REFUND`;
+- status: `PENDING`, `SUCCEEDED`, `FAILED`, `CANCELLED`;
+- positive amount;
+- optional cash tender/change;
+- currency snapshot;
+- external/provider references and safe masked display data;
+- idempotency key and request hash;
+- lifecycle times, reason, failure reason and sanitized metadata.
 
-Raw card PAN, CVV, online banking credentials, UPI PIN, WAMD credentials or payment secrets must never be stored.
+No PAN, CVV, UPI PIN, WAMD credentials, banking credentials or secrets are stored. Metadata is created from a server-side whitelist.
 
-### 11.2 Cash constraints
-
-For successful cash payment direction:
+Relationship rules:
 
 ```text
-cash_tendered_amount >= amount
-cash_change_returned_amount = cash_tendered_amount - amount
+PAYMENT -> parent_payment_id null, sales_return_id null
+REFUND  -> successful parent payment required from same salon/branch/invoice
 ```
 
-For non-cash methods and refund direction:
+Every refund has a commercial source:
 
-```text
-cash_tendered_amount IS NULL
-cash_change_returned_amount IS NULL
-```
+- a posted `sales_return`; or
+- a controlled full `INVOICE_VOID` operation.
 
-### 11.3 Financial protections
+Cumulative successful refunds cannot exceed the parent payment amount. Successful payments cannot exceed the invoice grand total. Payment number is salon-unique. Idempotency and provider references have filtered unique indexes appropriate to their operation scope.
 
-- amount is positive;
-- refund requires a successful parent payment from the same salon, branch and invoice;
-- cumulative successful refunds cannot exceed the parent payment amount;
-- payment number is salon-unique;
-- idempotency key is salon-unique when present;
-- provider/external reference is unique when both are present;
-- successful applied payments cannot exceed invoice grand total;
-- failed payment requires failure reason;
-- successful payment requires settlement time;
-- terminal payment identity, amount, method and ownership are immutable.
+Pending payment attempts are allowed only for non-cash provider methods. Terminal identity, amount, method and ownership fields are immutable.
 
-## 12. Payment and Invoice Status History
+## 16. Status history
 
 ### `invoice_payment_status_history`
 
-Append-only history for provider/manual payment lifecycle:
-
-- payment
-- previous status
-- new status
-- changed time/user
-- reason
-- metadata
+Append-only `null/PENDING -> SUCCEEDED/FAILED/CANCELLED` provider/manual lifecycle events.
 
 ### `invoice_status_history`
 
-Append-only commercial lifecycle history:
+Tracks both invoice dimensions using `event_type`:
 
-- invoice
-- previous status
-- new status
-- branch snapshot
-- changed time/user
-- reason
-- metadata
+- `COMMERCIAL` with previous/new commercial status;
+- `SETTLEMENT` with previous/new settlement status.
 
-History records cannot be updated or deleted.
+This ensures refund transitions such as `PAID -> PARTIALLY_REFUNDED -> REFUNDED` are audited even though the commercial invoice remains `POSTED`.
 
-## 13. Sales Returns
+History rows cannot be modified or deleted.
 
-Payment refund and item return are different concepts. A return identifies what commercial value is reversed; a refund records money returned.
+## 17. Sales returns
 
-### 13.1 `sales_returns`
+A return identifies reversed commercial value. A refund identifies money returned.
 
-- `salon_id`, `branch_id`, `invoice_id`, `customer_id`
-- return number
-- local business date and country/currency/time-zone snapshots
-- status: `DRAFT`, `POSTED`, `VOIDED`
-- subtotal, adjustment, tax and total refund values
-- reason
-- idempotency key
-- posted/voided timestamps
+### 17.1 `sales_returns`
 
-### 13.2 `sales_return_lines`
+Fields include:
 
-- return and original invoice line
-- returned quantity
-- gross, adjustment, tax and final return amounts
-- `restock_quantity`
-- `stock_disposition`: `RESTOCK`, `DAMAGED`, `NO_STOCK_EFFECT`
-- reason
+- salon, branch and original invoice;
+- return number;
+- local business date and country/currency/timezone snapshots;
+- status: `DRAFT`, `POSTED`, `VOIDED`;
+- gross, adjustment, tax and return-total amounts;
+- reason, idempotency key and request hash;
+- posted/voided timestamps and standard audit/version fields.
 
-Returned cumulative quantity cannot exceed the original invoice quantity.
+Customer is derived from the original invoice; no duplicate mutable return customer ID is stored.
 
-### 13.3 `sales_return_status_history`
+Lifecycle:
 
-Immutable lifecycle events for returns.
+```text
+DRAFT -> POSTED
+DRAFT -> VOIDED
+POSTED -> terminal
+```
+
+A posted return is never edited or voided because its refund, stock and benefit ledgers are already committed. Correction requires a separately approved compensating process; Phase 5 does not silently reverse posted return history.
+
+### 17.2 `sales_return_lines`
+
+Fields include:
+
+- return and original invoice line;
+- returned quantity;
+- proportional gross, adjustment-allocation, tax and final return amounts;
+- restock quantity;
+- disposition: `RESTOCK`, `DAMAGED`, `NO_STOCK_EFFECT`;
+- reason.
+
+Rules:
+
+- cumulative posted returned quantity cannot exceed original quantity;
+- return values cannot exceed remaining refundable line value;
+- restock quantity is between zero and returned quantity;
+- only product lines may have stock effect;
+- service, membership and package lines use `NO_STOCK_EFFECT`;
+- membership/package purchase returns are full-line only because purchase quantity is one;
+- return calculations reuse original immutable allocations and tax snapshots with deterministic rounding.
+
+### 17.3 Posting a return
 
 A posted return atomically:
 
-1. validates refundable line quantity/value;
-2. appends refund payment entries;
-3. posts `CUSTOMER_RETURN` stock movements for approved restock quantity;
-4. reverses related loyalty/package transactions;
-5. updates invoice refunded amount and settlement status;
-6. appends audit/outbox/history records.
+1. validates remaining returnable quantity/value;
+2. validates exact successful refund value;
+3. appends refund payment rows against original successful payments;
+4. posts `CUSTOMER_RETURN` stock movement for approved restock quantity;
+5. reverses loyalty/package effects;
+6. updates invoice refunded amount and settlement status;
+7. appends history, audit and outbox rows.
 
-A full invoice reversal without prior partial return may use controlled `POS_VOID` stock reversal and linked full refund. An invoice with partial returns cannot be silently voided; remaining value must be returned explicitly.
+Because customer credit is not introduced, the successful refund sum for a posted return equals the return total.
 
-## 14. Customer Packages
+A full invoice void is allowed only when there is no prior partial return. It requires full successful refund, `POS_VOID` stock reversal and benefit reversals before commercial status changes to `VOIDED`.
 
-The existing service package tables are master definitions. Customer ownership and usage require transactional tables.
+## 18. Customer packages
 
-### 14.1 `customer_packages`
+### 18.1 `customer_packages`
 
-- salon/customer/package
-- purchase branch
-- purchase invoice and invoice line
-- package code/name/price/validity snapshots
-- purchase, start and expiry dates
-- status: `ACTIVE`, `CONSUMED`, `EXPIRED`, `CANCELLED`
-- cancellation metadata
+Stores salon/customer/package ownership, purchase branch and invoice line, package snapshots, purchase/start/expiry dates, lifecycle status and cancellation data.
 
-### 14.2 `customer_package_balances`
+Statuses:
 
-One row per purchased package item/service:
+- `ACTIVE`;
+- `CONSUMED`;
+- `EXPIRED`;
+- `CANCELLED`.
 
-- customer package
-- package item and service
-- allowed quantity snapshot
-- consumed quantity
-- remaining quantity
-- last transaction time
-- concurrency version
+Purchase invoice line is unique, making retries idempotent.
 
-### 14.3 `customer_package_usage_transactions`
+### 18.2 `customer_package_balances`
 
-Immutable ledger:
+One row per purchased package item:
 
-- customer package and balance
-- branch/customer/service
-- invoice and invoice line
-- sales return reference when reversing
-- transaction type: `OPENING`, `CONSUME`, `REVERSAL`, `EXPIRE`, `CANCEL`
-- quantity delta
-- balance before/after
-- reverses transaction id
-- idempotency key and request hash
-- occurred time and reason
+- customer package, package item and service;
+- allowed quantity snapshot;
+- consumed quantity;
+- expired quantity;
+- cancelled quantity;
+- remaining quantity;
+- last transaction time and version.
 
-Package balance is updated inside the same serializable transaction as the immutable usage row.
-
-## 15. Membership Integration
-
-Membership purchase is represented by a `MEMBERSHIP` invoice line. Posting creates or renews the existing membership subscription and links it to the purchase invoice line.
-
-Membership discount application:
-
-- requires an active, non-cancelled subscription valid for the business date;
-- is represented by `invoice_adjustments` referencing the subscription;
-- snapshots the applied rule and calculated value;
-- is reversed by a related sales return where required.
-
-No duplicate membership balance table is created because the current membership model is validity/discount based rather than quantity based.
-
-## 16. Loyalty Integration
-
-- redemption is validated before invoice completion;
-- earn/redeem rows use the existing immutable loyalty ledger;
-- invoice and return typed references are saved;
-- each operation is idempotent;
-- full/partial returns append reversal transactions rather than editing prior loyalty rows;
-- loyalty balance cannot become negative.
-
-## 17. Customer History
-
-A separate mutable `customer_history` copy is not created.
-
-Authoritative customer history is queried from:
-
-- posted invoices and invoice lines;
-- invoice payments and returns;
-- appointments and appointment services;
-- loyalty transactions;
-- membership subscriptions;
-- customer package usage.
-
-`Customer.LastVisitAtUtc` remains a denormalized convenience value. It is updated after a completed customer invoice. If the latest sale is fully reversed, the service recalculates it from the latest remaining posted customer invoice.
-
-## 18. Inventory Integration
-
-The existing Phase 4 ledger is authoritative.
-
-Invoice posting for stock-tracked products creates:
+Invariant:
 
 ```text
-transaction_type = POS_SALE
+allowed = consumed + expired + cancelled + remaining
+```
+
+All values are non-negative.
+
+### 18.3 `customer_package_usage_transactions`
+
+Immutable ledger fields:
+
+- salon, customer package and balance;
+- branch, customer and service;
+- invoice/invoice-line and optional sales-return reference;
+- type: `OPENING`, `CONSUME`, `REVERSAL`, `EXPIRE`, `CANCEL`;
+- signed quantity delta;
+- balance before/after;
+- optional reversed transaction ID;
+- idempotency key/request hash;
+- occurred time and reason.
+
+Protections:
+
+- unique idempotency key in package-usage scope;
+- one reversal per original transaction;
+- balance update and immutable ledger row commit together under serializable isolation;
+- package cannot consume below zero;
+- package status is synchronized from all balance rows.
+
+Returning a package purchase is blocked while any consumption remains unreversed. Once all usage is reversed, the full package purchase return cancels remaining balances atomically.
+
+## 19. Membership integration
+
+A `MEMBERSHIP` invoice line creates or renews the existing subscription and links it to the purchase invoice line.
+
+Membership discount:
+
+- requires an active non-cancelled subscription valid on business date;
+- requires the same customer and salon;
+- is recorded as an adjustment with source subscription and applied-rule snapshot;
+- is allocated per line when invoice scoped;
+- is reversed through related returns where required.
+
+Returning a membership purchase is full-line only and is blocked when:
+
+- a later renewal depends on the subscription; or
+- a posted, non-reversed membership discount has already used it.
+
+This avoids refunding a benefit after it has been consumed without a defined compensating policy.
+
+## 20. Loyalty integration
+
+- loyalty requires a saved customer;
+- redemption validates points and monetary conversion before completion;
+- redemption adjustment stores points and conversion snapshots;
+- earn/redeem rows use the existing immutable ledger;
+- typed invoice/return references and idempotency are mandatory;
+- returns append reversal rows rather than editing prior entries;
+- balance cannot become negative.
+
+## 21. Inventory integration
+
+The existing Phase 4 stock ledger remains authoritative.
+
+Posting stock-tracked product lines creates one `POS_SALE` transaction:
+
+```text
 source_reference_type = INVOICE
 source_reference_id = invoice.id
 source_reference_number = invoice.invoice_number
@@ -620,102 +648,119 @@ stock_movement.source_line_id = invoice_line.id
 quantity_delta = -invoice_line.quantity
 ```
 
-Product sale is rejected when available branch stock is insufficient or movement would fall below reserved quantity.
+Insufficient or reserved stock rejects and rolls back the entire sale.
 
-Return/void uses existing ledger types:
+Returns/voids use existing types:
 
-- `CUSTOMER_RETURN` for approved returned quantity;
+- `CUSTOMER_RETURN` for posted return restock quantity;
 - `POS_VOID` for controlled full reversal.
 
-No direct edit of branch stock balance, stock transaction or stock movement is allowed.
+Branch balances and posted stock rows are never edited directly.
 
-## 19. Appointment Integration
+## 22. Appointment and customer history
 
 - invoice appointment and branch must match;
-- appointment service line must belong to the selected appointment;
+- appointment service must belong to the selected appointment;
 - one appointment has at most one active non-voided invoice;
-- service/employee snapshots are copied from trusted appointment records;
-- appointment completion and invoice posting occur in the approved atomic workflow;
-- cancelled/no-show appointments cannot be billed without an explicitly permitted walk-in correction flow.
+- service/employee data is copied from trusted appointment records;
+- appointment completion and invoice posting commit together;
+- cancelled/no-show appointments require an explicitly permitted correction path before billing.
 
-## 20. Atomic Completion Transaction
+No mutable `customer_history` table is created. History is queried from posted invoices/lines, payments, returns, appointments, loyalty, memberships and package usage.
 
-A completed manual sale runs in one serializable database transaction:
+`Customer.LastVisitAtUtc` remains a convenience value. It is updated for a completed saved-customer POS visit. If the latest sale is fully reversed, it is recalculated from the latest remaining non-fully-reversed posted customer invoice.
 
-1. load and lock draft invoice and version;
-2. validate salon, branch, customer/guest and appointment scope;
-3. resolve trusted service, product, membership and package prices;
-4. resolve branch country, currency, time-zone, rounding and tax rules;
-5. validate price override and discount permission;
-6. calculate line adjustments and allocate invoice adjustments;
-7. calculate inclusive/exclusive line tax and totals;
-8. validate product availability and cost snapshots;
-9. validate India/Kuwait payment methods;
-10. validate split totals and cash tender/change;
-11. allocate invoice and payment numbers;
-12. save/freeze invoice, lines, employees, adjustments and tax components;
-13. append successful payment rows;
-14. post `POS_SALE` stock transaction;
-15. append loyalty and customer package transactions;
-16. create/renew membership or customer package when purchased;
-17. complete the appointment;
-18. update customer last visit;
-19. append status history, audit and outbox records;
-20. commit.
+## 23. External provider boundary
 
-Any required failure rolls back the complete transaction. No partial invoice, wrong stock, duplicate payment, wrong loyalty/package balance or incomplete appointment update may remain.
+No external card, UPI or WAMD network call runs inside a serializable database transaction.
 
-## 21. Delete, Mutation and Concurrency Rules
+Current Phase 5 may record approved manual successful references. A future gateway flow must:
 
-- invoice/return drafts may be edited with `version_number`;
-- posted invoices and posted return commercial fields are immutable;
-- posted lines, adjustments, employee snapshots and tax components are immutable;
-- payment and refund records cannot be deleted;
+1. create an idempotent pending attempt in a short transaction;
+2. call the provider outside the database transaction;
+3. finalize success/failure in a second short idempotent transaction;
+4. complete/post the invoice only when required successful value is confirmed.
+
+This prevents long locks, deadlocks and duplicate settlement during provider timeouts.
+
+## 24. Atomic manual-sale completion
+
+One serializable transaction:
+
+1. loads and version-checks draft invoice;
+2. resolves effective branch runtime;
+3. validates salon/branch/customer/guest/appointment scope;
+4. resolves trusted service/product/membership/package prices;
+5. validates price override and discount permission;
+6. calculates line adjustments;
+7. allocates invoice adjustments per line;
+8. resolves inclusive/exclusive tax and rounding;
+9. validates product availability and cost snapshots;
+10. validates country-specific payment methods;
+11. validates split totals and cash tender/change;
+12. allocates invoice/payment numbers;
+13. freezes invoice, lines, adjustments, allocations, employees and tax snapshots;
+14. appends successful payment rows when total is above zero;
+15. posts `POS_SALE` stock transaction;
+16. appends loyalty/package ledger rows;
+17. creates/renews membership or purchased package;
+18. completes appointment;
+19. updates customer last visit;
+20. appends status history, audit and outbox;
+21. commits.
+
+Any required failure rolls back every step.
+
+## 25. Immutability, concurrency and idempotency
+
+- drafts use `version_number` concurrency;
+- posted invoice/return commercial fields are immutable;
+- posted lines, adjustments, allocations, employee and tax snapshots are immutable;
+- payment/refund rows cannot be deleted;
 - terminal payment identity/amount/method cannot be edited;
-- history, stock, loyalty and package usage rows are append-only;
-- transaction tables use `DeleteBehavior.Restrict`;
-- DbContext guards reject prohibited modification/deletion even if application code is incorrect;
-- stale version produces `409 Conflict`;
-- idempotent equivalent retry returns the original result;
-- reused idempotency key with a different request hash produces `409 Conflict`.
+- status history, stock, loyalty and package usage are append-only;
+- DbContext guards reject prohibited changes even if service code is wrong;
+- stale versions return `409 Conflict`;
+- equivalent idempotent retry returns original result;
+- reused key with different request hash returns `409 Conflict`;
+- document sequences are reused for invoice, payment and return numbers.
 
-## 22. Reporting and Future Modules
-
-The design provides source data for:
-
-- daily/monthly and branch sales from invoices;
-- payment totals and cash change from invoice payments;
-- tax/VAT from line tax components;
-- product revenue and cost of goods from invoice line snapshots plus stock movements;
-- profit-and-loss from invoices, purchases, payroll/commission and recorded costs;
-- employee service contribution from invoice line employees;
-- Phase 6 commission ledger from immutable invoice employee snapshots;
-- customer history and marketing segments from posted customer transactions;
-- owner dashboard and mobile APIs using branch-scoped read models.
-
-No reporting summary table is added until measured performance requires one.
-
-## 23. Required Database Verification Before API/UI Work
+## 26. Mandatory verification before API/UI work
 
 1. Backend Release build passes.
-2. EF model builds with no relationship ambiguity.
-3. Migration SQL is generated and manually reviewed.
-4. Every table, column, precision, index, filtered index, FK and delete behavior is reviewed.
+2. EF model has no relationship ambiguity or cascade cycle.
+3. Migration SQL is manually reviewed.
+4. All columns, precision, indexes, filtered indexes, FKs and delete behaviors are reviewed.
 5. Migration applies to a clean database.
 6. Migration applies to the current Phase 4 database without data loss.
-7. `dotnet ef migrations has-pending-model-changes` returns clean.
-8. India payment tests pass: Cash/Card/UPI accepted; WAMD rejected.
-9. Kuwait payment tests pass: Cash/Card/WAMD accepted; UPI rejected.
-10. Cash tender/change constraints pass.
-11. Split-payment exact-total and idempotency tests pass.
-12. Inclusive/exclusive tax and rounding tests pass for INR and KWD.
-13. Duplicate appointment invoice is blocked.
-14. Insufficient and reserved stock tests roll back the full sale.
-15. Return/refund/stock/loyalty/package reversals reconcile.
-16. Cross-salon and cross-branch FK/access tests fail safely.
-17. Posted financial/history/ledger mutation tests are rejected.
-18. Report reconciliation queries match invoice, payment, tax, cost and stock totals.
+7. Pending-model-change check is clean.
+8. India accepts Cash/Card/UPI and rejects WAMD for new payments.
+9. Kuwait accepts Cash/Card/WAMD and rejects UPI for new payments.
+10. Historical refunds still work after a method is disabled or branch country changes.
+11. Cash tender/change constraints pass.
+12. Split-payment exact-total and zero-total tests pass.
+13. Inclusive/exclusive tax and INR/KWD rounding tests pass.
+14. Adjustment allocations reconcile by adjustment, line and invoice.
+15. Duplicate appointment invoice is blocked.
+16. Cross-salon and cross-branch FK tests fail safely.
+17. Insufficient/reserved-stock failure rolls back the sale.
+18. Partial-return quantity/value limits pass under concurrent requests.
+19. Posted return cannot be modified or voided.
+20. Refund totals reconcile to returns/void and parent payments.
+21. Package consume/reversal/expire/cancel balance invariants pass.
+22. Used membership/package purchase return is blocked until dependent usage is reversed.
+23. Loyalty earn/redemption/reversal reconciles.
+24. Posted financial/history/ledger mutations are rejected.
+25. Sales, payment, tax, cost, stock and return report queries reconcile.
 
-## 24. Design Freeze Decision
+## 27. Implementation order
 
-Implementation may start only after this document is reviewed. The first implementation commit should add domain entities and EF configurations without generating a migration. The migration is generated only after the EF model builds and the schema diff is reviewed.
+1. Add domain entities and constants.
+2. Add EF configurations, alternate keys and DbContext guards.
+3. Build Release without migration.
+4. Review EF model relationships and generated schema diff.
+5. Generate one Phase 5 migration.
+6. Review migration SQL and data seed changes.
+7. Apply to clean and current Phase 4 databases.
+8. Run the mandatory database test matrix.
+9. Start application services and APIs only after database verification passes.
