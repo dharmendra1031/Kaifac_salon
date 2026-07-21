@@ -49,7 +49,7 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
             t.HasCheckConstraint("ck_salon_invoices_draft_state", "[status] <> 'DRAFT' OR ([settlement_status] = 'UNPAID' AND [invoice_number] IS NULL AND [posted_at_utc] IS NULL AND [voided_at_utc] IS NULL AND [paid_amount] = 0 AND [refunded_amount] = 0)");
             t.HasCheckConstraint("ck_salon_invoices_settled_posting", "[status] = 'DRAFT' OR ([paid_amount] = [grand_total_amount] AND [balance_due_amount] = 0)");
             t.HasCheckConstraint("ck_salon_invoices_settlement_amounts", "([status] = 'DRAFT' AND [settlement_status] = 'UNPAID') OR ([status] = 'POSTED' AND (([settlement_status] = 'PAID' AND [refunded_amount] = 0) OR ([settlement_status] = 'PARTIALLY_REFUNDED' AND [refunded_amount] > 0 AND [refunded_amount] < [paid_amount]) OR ([settlement_status] = 'REFUNDED' AND [paid_amount] > 0 AND [refunded_amount] = [paid_amount]))) OR ([status] = 'VOIDED' AND [settlement_status] = 'REFUNDED' AND [refunded_amount] = [paid_amount])");
-            t.HasCheckConstraint("ck_salon_invoices_void_state", "[status] <> 'VOIDED' OR ([voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL AND [settlement_status] = 'REFUNDED' AND [refunded_amount] = [paid_amount])");
+            t.HasCheckConstraint("ck_salon_invoices_void_state", "([status] = 'VOIDED' AND [voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([void_reason]))) > 0 AND [settlement_status] = 'REFUNDED' AND [refunded_amount] = [paid_amount]) OR ([status] <> 'VOIDED' AND [voided_at_utc] IS NULL AND [void_reason] IS NULL)");
         });
     }
 }
@@ -161,7 +161,7 @@ internal sealed class InvoiceLineEmployeeConfiguration : IEntityTypeConfiguratio
         b.ToTable(t =>
         {
             t.HasCheckConstraint("ck_invoice_line_employees_service_line", "[invoice_line_type] = 'SERVICE'");
-            t.HasCheckConstraint("ck_invoice_line_employees_contribution", "([contribution_method] = 'PERCENTAGE' AND [contribution_value] IS NOT NULL AND [contribution_value] > 0 AND [contribution_value] <= 100) OR ([contribution_method] IN ('ROLE_BASED','INDIVIDUAL') AND ([contribution_value] IS NULL OR [contribution_value] BETWEEN 0 AND 100))");
+            t.HasCheckConstraint("ck_invoice_line_employees_contribution", "([contribution_method] = 'PERCENTAGE' AND [contribution_value] IS NOT NULL AND [contribution_value] BETWEEN 0 AND 100) OR ([contribution_method] IN ('ROLE_BASED','INDIVIDUAL') AND ([contribution_value] IS NULL OR [contribution_value] BETWEEN 0 AND 100))");
         });
     }
 }

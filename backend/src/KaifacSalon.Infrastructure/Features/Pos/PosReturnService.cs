@@ -587,6 +587,8 @@ internal sealed class PosReturnService(
             .ToListAsync(cancellationToken);
         foreach (var subscription in subscriptions)
         {
+            if (subscription.CustomerId != invoice.CustomerId)
+                throw new PosConflictException("Membership purchase customer does not match the invoice customer.");
             if (await _dbContext.MembershipSubscriptions.AsNoTracking().AnyAsync(item =>
                     item.RenewedFromSubscriptionId == subscription.Id, cancellationToken))
                 throw new PosConflictException("A renewed membership purchase cannot be returned or voided.");
@@ -606,6 +608,8 @@ internal sealed class PosReturnService(
             .ToListAsync(cancellationToken);
         foreach (var package in packages)
         {
+            if (package.CustomerId != invoice.CustomerId)
+                throw new PosConflictException("Package purchase customer does not match the invoice customer.");
             var reversedIds = package.UsageTransactions
                 .Where(item => item.TransactionType == CustomerPackageUsageTypes.Reversal && item.ReversesTransactionId != null)
                 .Select(item => item.ReversesTransactionId!.Value).ToHashSet();
@@ -630,6 +634,8 @@ internal sealed class PosReturnService(
                     ServiceId = balance.ServiceId,
                     InvoiceId = invoice.Id,
                     InvoiceLineId = package.PurchaseInvoiceLineId,
+                    InvoiceLineType = InvoiceLineTypes.Package,
+                    InvoiceLineItemReferenceId = package.ServicePackageId,
                     SalesReturnId = postedReturn?.Id,
                     TransactionType = CustomerPackageUsageTypes.Cancel,
                     QuantityDelta = -before,
@@ -663,6 +669,8 @@ internal sealed class PosReturnService(
             .OrderBy(item => item.OccurredAtUtc)
             .ToListAsync(cancellationToken);
         if (transactions.Count == 0) return;
+        if (transactions.Any(item => item.CustomerId != invoice.CustomerId))
+            throw new PosConflictException("Loyalty transaction customer does not match the invoice customer.");
 
         var reversedIds = await _dbContext.LoyaltyTransactions.AsNoTracking()
             .Where(item => item.SalonId == scope.SalonId && item.ReversesTransactionId != null &&
@@ -685,6 +693,8 @@ internal sealed class PosReturnService(
         foreach (var original in eligible)
         {
             var account = accounts[original.LoyaltyAccountId];
+            if (account.CustomerId != original.CustomerId)
+                throw new PosConflictException("Loyalty account customer does not match the transaction customer.");
             var delta = -original.PointsDelta;
             var after = account.CurrentPoints + delta;
             if (after < 0)

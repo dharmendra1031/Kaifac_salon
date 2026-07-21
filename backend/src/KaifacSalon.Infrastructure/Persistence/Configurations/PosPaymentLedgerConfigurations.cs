@@ -40,7 +40,7 @@ internal sealed class InvoicePaymentConfiguration : IEntityTypeConfiguration<Inv
             t.HasCheckConstraint("ck_invoice_payments_direction", "[direction] IN ('PAYMENT','REFUND')");
             t.HasCheckConstraint("ck_invoice_payments_status", "[status] IN ('PENDING','SUCCEEDED','FAILED','CANCELLED')");
             t.HasCheckConstraint("ck_invoice_payments_amount", "[amount] > 0");
-            t.HasCheckConstraint("ck_invoice_payments_source", "([direction] = 'PAYMENT' AND [parent_payment_id] IS NULL AND [sales_return_id] IS NULL AND [refund_source_type] IS NULL) OR ([direction] = 'REFUND' AND [parent_payment_id] IS NOT NULL AND (([refund_source_type] = 'SALES_RETURN' AND [sales_return_id] IS NOT NULL) OR ([refund_source_type] = 'INVOICE_VOID' AND [sales_return_id] IS NULL)))");
+            t.HasCheckConstraint("ck_invoice_payments_source", "([direction] = 'PAYMENT' AND [parent_payment_id] IS NULL AND [sales_return_id] IS NULL AND [refund_source_type] IS NULL) OR ([direction] = 'REFUND' AND [parent_payment_id] IS NOT NULL AND [refund_source_type] IS NOT NULL AND (([refund_source_type] = 'SALES_RETURN' AND [sales_return_id] IS NOT NULL) OR ([refund_source_type] = 'INVOICE_VOID' AND [sales_return_id] IS NULL)))");
             t.HasCheckConstraint("ck_invoice_payments_cash", "([method_code_snapshot] = 'CASH' AND [direction] = 'PAYMENT' AND [status] = 'SUCCEEDED' AND [cash_tendered_amount] IS NOT NULL AND [cash_change_returned_amount] IS NOT NULL AND [cash_tendered_amount] >= [amount] AND [cash_change_returned_amount] = [cash_tendered_amount] - [amount]) OR ([method_code_snapshot] <> 'CASH' OR [direction] <> 'PAYMENT' OR [status] <> 'SUCCEEDED') AND [cash_tendered_amount] IS NULL AND [cash_change_returned_amount] IS NULL");
             t.HasCheckConstraint("ck_invoice_payments_lifecycle", "([status] = 'PENDING' AND [succeeded_at_utc] IS NULL AND [failed_at_utc] IS NULL AND [cancelled_at_utc] IS NULL) OR ([status] = 'SUCCEEDED' AND [succeeded_at_utc] IS NOT NULL AND [failed_at_utc] IS NULL AND [cancelled_at_utc] IS NULL) OR ([status] = 'FAILED' AND [succeeded_at_utc] IS NULL AND [failed_at_utc] IS NOT NULL AND [cancelled_at_utc] IS NULL) OR ([status] = 'CANCELLED' AND [succeeded_at_utc] IS NULL AND [failed_at_utc] IS NULL AND [cancelled_at_utc] IS NOT NULL)");
             t.HasCheckConstraint("ck_invoice_payments_pending_method", "[status] <> 'PENDING' OR [method_code_snapshot] <> 'CASH'");
@@ -62,6 +62,7 @@ internal sealed class InvoicePaymentStatusHistoryConfiguration : IEntityTypeConf
         {
             t.HasCheckConstraint("ck_invoice_payment_history_from", "[from_status] IS NULL OR [from_status] = 'PENDING'");
             t.HasCheckConstraint("ck_invoice_payment_history_to", "[to_status] IN ('PENDING','SUCCEEDED','FAILED','CANCELLED')");
+            t.HasCheckConstraint("ck_invoice_payment_history_transition", "[from_status] IS NULL OR [from_status] <> [to_status]");
         });
     }
 }
@@ -109,7 +110,7 @@ internal sealed class SalesReturnConfiguration : IEntityTypeConfiguration<SalesR
             t.HasCheckConstraint("ck_sales_returns_amounts", "[gross_amount] >= 0 AND [adjustment_amount] >= 0 AND [tax_amount] >= 0 AND [return_total_amount] >= 0");
             t.HasCheckConstraint("ck_sales_returns_currency_digits", "[currency_decimal_digits_snapshot] BETWEEN 0 AND 4");
             t.HasCheckConstraint("ck_sales_returns_idempotency", "([idempotency_key] IS NULL AND [request_hash] IS NULL) OR ([idempotency_key] IS NOT NULL AND [request_hash] IS NOT NULL)");
-            t.HasCheckConstraint("ck_sales_returns_lifecycle", "([status] = 'DRAFT' AND [return_number] IS NULL AND [posted_at_utc] IS NULL AND [voided_at_utc] IS NULL AND [void_reason] IS NULL) OR ([status] = 'POSTED' AND [return_number] IS NOT NULL AND [posted_at_utc] IS NOT NULL AND [idempotency_key] IS NOT NULL AND [request_hash] IS NOT NULL AND [voided_at_utc] IS NULL AND [void_reason] IS NULL) OR ([status] = 'VOIDED' AND [posted_at_utc] IS NULL AND [voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([void_reason]))) > 0)");
+            t.HasCheckConstraint("ck_sales_returns_lifecycle", "([status] = 'DRAFT' AND [return_number] IS NULL AND [posted_at_utc] IS NULL AND [voided_at_utc] IS NULL AND [void_reason] IS NULL) OR ([status] = 'POSTED' AND [return_number] IS NOT NULL AND [posted_at_utc] IS NOT NULL AND [idempotency_key] IS NOT NULL AND [request_hash] IS NOT NULL AND [voided_at_utc] IS NULL AND [void_reason] IS NULL) OR ([status] = 'VOIDED' AND [return_number] IS NULL AND [posted_at_utc] IS NULL AND [idempotency_key] IS NULL AND [request_hash] IS NULL AND [voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([void_reason]))) > 0)");
         });
     }
 }
@@ -223,7 +224,8 @@ internal sealed class CustomerPackageUsageTransactionConfiguration : IEntityType
         b.HasIndex(x => new { x.SalonId, x.IdempotencyKey }).IsUnique();
         b.HasIndex(x => new { x.SalonId, x.ReversesTransactionId }).IsUnique().HasFilter("[reverses_transaction_id] IS NOT NULL");
         b.HasIndex(x => new { x.SalonId, x.CustomerPackageId, x.OccurredAtUtc });
-        PosMap.Strings(b, (x => x.TransactionType, 20), (x => x.IdempotencyKey, 100), (x => x.RequestHash, 64), (x => x.Reason, 1000));
+        PosMap.Strings(b, (x => x.TransactionType, 20), (x => x.InvoiceLineType, 30),
+            (x => x.IdempotencyKey, 100), (x => x.RequestHash, 64), (x => x.Reason, 1000));
         b.Property(x => x.QuantityDelta).HasPrecision(19, 4); b.Property(x => x.BalanceBefore).HasPrecision(19, 4); b.Property(x => x.BalanceAfter).HasPrecision(19, 4);
         b.HasOne(x => x.CustomerPackage).WithMany(x => x.UsageTransactions)
             .HasForeignKey(x => new { x.CustomerPackageId, x.SalonId, x.CustomerId })
@@ -240,7 +242,17 @@ internal sealed class CustomerPackageUsageTransactionConfiguration : IEntityType
             .HasForeignKey(x => new { x.InvoiceId, x.SalonId, x.BranchId })
             .HasPrincipalKey(x => new { x.Id, x.SalonId, x.BranchId })
             .OnDelete(DeleteBehavior.Restrict);
-        b.HasOne(x => x.InvoiceLine).WithMany().HasForeignKey(x => new { x.InvoiceLineId, x.SalonId, x.InvoiceId }).HasPrincipalKey(x => new { x.Id, x.SalonId, x.InvoiceId }).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.InvoiceLine).WithMany()
+            .HasForeignKey(x => new
+            {
+                x.InvoiceLineId,
+                x.SalonId,
+                x.InvoiceId,
+                x.InvoiceLineType,
+                x.InvoiceLineItemReferenceId
+            })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId, x.InvoiceId, x.LineType, x.ItemReferenceId })
+            .OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.SalesReturn).WithMany()
             .HasForeignKey(x => new { x.SalesReturnId, x.SalonId, x.BranchId, x.InvoiceId })
             .HasPrincipalKey(x => new { x.Id, x.SalonId, x.BranchId, x.InvoiceId }).OnDelete(DeleteBehavior.Restrict);
@@ -270,6 +282,7 @@ internal sealed class CustomerPackageUsageTransactionConfiguration : IEntityType
             t.HasCheckConstraint("ck_customer_package_usage_balance", "[quantity_delta] <> 0 AND [balance_before] >= 0 AND [balance_after] >= 0 AND [balance_after] = [balance_before] + [quantity_delta]");
             t.HasCheckConstraint("ck_customer_package_usage_delta", "([transaction_type] IN ('OPENING','REVERSAL') AND [quantity_delta] > 0) OR ([transaction_type] IN ('CONSUME','EXPIRE','CANCEL') AND [quantity_delta] < 0)");
             t.HasCheckConstraint("ck_customer_package_usage_reversal", "([transaction_type] = 'REVERSAL' AND [reverses_transaction_id] IS NOT NULL) OR ([transaction_type] <> 'REVERSAL' AND [reverses_transaction_id] IS NULL)");
+            t.HasCheckConstraint("ck_customer_package_usage_invoice_line", "([invoice_id] IS NULL AND [invoice_line_id] IS NULL AND [invoice_line_type] IS NULL AND [invoice_line_item_reference_id] IS NULL) OR ([invoice_id] IS NOT NULL AND [invoice_line_id] IS NOT NULL AND [invoice_line_type] IS NOT NULL AND [invoice_line_type] IN ('SERVICE','PACKAGE') AND [invoice_line_item_reference_id] IS NOT NULL AND ([invoice_line_type] <> 'SERVICE' OR [invoice_line_item_reference_id] = [service_id]))");
             t.HasCheckConstraint("ck_customer_package_usage_return_source", "[sales_return_id] IS NULL OR ([invoice_id] IS NOT NULL AND [invoice_line_id] IS NOT NULL)");
         });
     }

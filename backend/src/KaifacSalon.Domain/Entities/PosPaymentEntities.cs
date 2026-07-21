@@ -372,6 +372,8 @@ public sealed class CustomerPackageUsageTransaction : AuditableEntity
     public Guid ServiceId { get; set; }
     public Guid? InvoiceId { get; set; }
     public Guid? InvoiceLineId { get; set; }
+    public string? InvoiceLineType { get; set; }
+    public Guid? InvoiceLineItemReferenceId { get; set; }
     public Guid? SalesReturnId { get; set; }
     public Guid? ReversesTransactionId { get; set; }
     public required string TransactionType { get; set; }

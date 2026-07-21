@@ -48,22 +48,24 @@ internal sealed class PosBenefitPostingService(KaifacSalonDbContext dbContext)
             .Where(item => item.SalonId == scope.SalonId && planIds.Contains(item.Id) &&
                            item.IsActive && item.DeletedAtUtc == null)
             .ToDictionaryAsync(item => item.Id, cancellationToken);
-        var priorSubscriptions = await _dbContext.MembershipSubscriptions
+        var latestSubscriptions = (await _dbContext.MembershipSubscriptions
             .Where(item => item.SalonId == scope.SalonId && item.CustomerId == customer.Id &&
                            planIds.Contains(item.MembershipPlanId) && item.CancelledAtUtc == null)
             .OrderByDescending(item => item.ExpiryDate)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken))
+            .GroupBy(item => item.MembershipPlanId)
+            .ToDictionary(group => group.Key, group => group.First());
 
         foreach (var (pricedLine, index) in membershipLines)
         {
             if (!plans.TryGetValue(pricedLine.ItemId, out var plan))
                 throw new PosConflictException("Membership plan changed while the sale was being completed.");
-            var previous = priorSubscriptions.FirstOrDefault(item => item.MembershipPlanId == plan.Id);
+            latestSubscriptions.TryGetValue(plan.Id, out var previous);
             var startDate = previous is not null && previous.ExpiryDate >= sale.LocalBusinessDate
                 ? previous.ExpiryDate.AddDays(1)
                 : sale.LocalBusinessDate;
             var invoiceLine = invoiceLines[index];
-            _dbContext.MembershipSubscriptions.Add(new MembershipSubscription
+            var subscription = new MembershipSubscription
             {
                 SalonId = scope.SalonId,
                 CustomerId = customer.Id,
@@ -85,7 +87,9 @@ internal sealed class PosBenefitPostingService(KaifacSalonDbContext dbContext)
                 StartDate = startDate,
                 ExpiryDate = startDate.AddDays(plan.ValidityDays - 1),
                 CreatedByUserId = scope.UserId
-            });
+            };
+            _dbContext.MembershipSubscriptions.Add(subscription);
+            latestSubscriptions[plan.Id] = subscription;
         }
     }
 
@@ -162,6 +166,8 @@ internal sealed class PosBenefitPostingService(KaifacSalonDbContext dbContext)
                     ServiceId = item.ServiceId,
                     InvoiceId = invoice.Id,
                     InvoiceLineId = invoiceLine.Id,
+                    InvoiceLineType = InvoiceLineTypes.Package,
+                    InvoiceLineItemReferenceId = package.Id,
                     TransactionType = CustomerPackageUsageTypes.Opening,
                     QuantityDelta = allowed,
                     BalanceBefore = 0,
