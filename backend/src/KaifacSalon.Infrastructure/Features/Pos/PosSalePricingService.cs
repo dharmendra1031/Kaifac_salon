@@ -584,8 +584,8 @@ internal sealed class PosSalePricingService(KaifacSalonDbContext dbContext)
         decimal requested,
         PosBranchRuntime runtime) => method switch
     {
-        AdjustmentCalculationMethods.Amount => PosMoney.Currency(requested, runtime),
-        AdjustmentCalculationMethods.Percentage => PosMoney.Currency(eligible * requested / 100m, runtime),
+        InvoiceAdjustmentCalculationMethods.Amount => PosMoney.Currency(requested, runtime),
+        InvoiceAdjustmentCalculationMethods.Percentage => PosMoney.Currency(eligible * requested / 100m, runtime),
         _ => throw new PosConflictException($"Discount calculation method '{method}' is not supported.")
     };
 

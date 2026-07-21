@@ -175,10 +175,10 @@ public static class PosValidators
                 if (discount.LineIndex is < 0 || discount.LineIndex >= (sale.Lines?.Count ?? 0))
                     errors[$"discounts[{index}].lineIndex"] = ["Discount line index is invalid."];
                 var method = Normalize(discount.CalculationMethod);
-                if (method is not AdjustmentCalculationMethods.Amount and not AdjustmentCalculationMethods.Percentage)
+                if (method is not InvoiceAdjustmentCalculationMethods.Amount and not InvoiceAdjustmentCalculationMethods.Percentage)
                     errors[$"discounts[{index}].calculationMethod"] = ["Select AMOUNT or PERCENTAGE."];
                 PositiveMoney(discount.Value, $"discounts[{index}].value", errors);
-                if (method == AdjustmentCalculationMethods.Percentage && discount.Value > 100)
+                if (method == InvoiceAdjustmentCalculationMethods.Percentage && discount.Value > 100)
                     errors[$"discounts[{index}].value"] = ["Percentage cannot exceed 100."];
                 RequiredText(discount.Reason, $"discounts[{index}].reason", 1000, errors);
                 index++;
