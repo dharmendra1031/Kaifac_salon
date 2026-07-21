@@ -45,6 +45,10 @@ internal sealed class MembershipSubscriptionConfiguration
         })
             .IsUnique()
             .HasFilter("[renewed_from_subscription_id] IS NOT NULL");
+        builder.HasIndex(item => new { item.SalonId, item.PurchaseInvoiceId });
+        builder.HasIndex(item => new { item.SalonId, item.PurchaseInvoiceLineId })
+            .IsUnique()
+            .HasFilter("[purchase_invoice_line_id] IS NOT NULL");
 
         builder.Property(item => item.PlanCodeSnapshot)
             .HasMaxLength(50)
@@ -93,6 +97,26 @@ internal sealed class MembershipSubscriptionConfiguration
             })
             .HasPrincipalKey(item => new { item.Id, item.SalonId })
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.PurchaseInvoice)
+            .WithMany()
+            .HasForeignKey(item => new
+            {
+                item.PurchaseInvoiceId,
+                item.SalonId,
+                item.PurchaseBranchId
+            })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.BranchId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.PurchaseInvoiceLine)
+            .WithMany()
+            .HasForeignKey(item => new
+            {
+                item.PurchaseInvoiceLineId,
+                item.SalonId,
+                item.PurchaseInvoiceId
+            })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.InvoiceId })
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.ToTable(table =>
         {
@@ -117,6 +141,10 @@ internal sealed class MembershipSubscriptionConfiguration
             table.HasCheckConstraint(
                 "ck_membership_subscriptions_cancellation",
                 "([cancelled_at_utc] IS NULL AND [cancellation_reason] IS NULL) OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL)");
+            table.HasCheckConstraint(
+                "ck_membership_subscriptions_purchase_source",
+                "([purchase_invoice_id] IS NULL AND [purchase_invoice_line_id] IS NULL) OR " +
+                "([purchase_invoice_id] IS NOT NULL AND [purchase_invoice_line_id] IS NOT NULL)");
         });
     }
 }
