@@ -57,6 +57,21 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<InventoryTransfer> InventoryTransfers => Set<InventoryTransfer>();
     public DbSet<InventoryTransferLine> InventoryTransferLines => Set<InventoryTransferLine>();
     public DbSet<InventoryTransferStatusHistory> InventoryTransferStatusHistory => Set<InventoryTransferStatusHistory>();
+    public DbSet<SalonInvoice> SalonInvoices => Set<SalonInvoice>();
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<InvoiceAdjustment> InvoiceAdjustments => Set<InvoiceAdjustment>();
+    public DbSet<InvoiceAdjustmentAllocation> InvoiceAdjustmentAllocations => Set<InvoiceAdjustmentAllocation>();
+    public DbSet<InvoiceLineEmployee> InvoiceLineEmployees => Set<InvoiceLineEmployee>();
+    public DbSet<InvoiceLineTaxComponent> InvoiceLineTaxComponents => Set<InvoiceLineTaxComponent>();
+    public DbSet<InvoicePayment> InvoicePayments => Set<InvoicePayment>();
+    public DbSet<InvoicePaymentStatusHistory> InvoicePaymentStatusHistory => Set<InvoicePaymentStatusHistory>();
+    public DbSet<InvoiceStatusHistory> InvoiceStatusHistory => Set<InvoiceStatusHistory>();
+    public DbSet<SalesReturn> SalesReturns => Set<SalesReturn>();
+    public DbSet<SalesReturnLine> SalesReturnLines => Set<SalesReturnLine>();
+    public DbSet<SalesReturnStatusHistory> SalesReturnStatusHistory => Set<SalesReturnStatusHistory>();
+    public DbSet<CustomerPackage> CustomerPackages => Set<CustomerPackage>();
+    public DbSet<CustomerPackageBalance> CustomerPackageBalances => Set<CustomerPackageBalance>();
+    public DbSet<CustomerPackageUsageTransaction> CustomerPackageUsageTransactions => Set<CustomerPackageUsageTransaction>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();
     public DbSet<Role> Roles => Set<Role>();
@@ -99,6 +114,8 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         EnforceImmutableInventoryLedgers();
         EnforceImmutableInventoryStatusHistory();
         EnforceProtectedInventoryDocuments();
+        EnforceImmutableFinancialHistory();
+        EnforceProtectedFinancialDocuments();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChanges();
@@ -111,6 +128,8 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         EnforceImmutableInventoryLedgers();
         EnforceImmutableInventoryStatusHistory();
         EnforceProtectedInventoryDocuments();
+        EnforceImmutableFinancialHistory();
+        EnforceProtectedFinancialDocuments();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChangesAsync(cancellationToken);
@@ -184,6 +203,165 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         }
     }
 
+    private void EnforceImmutableFinancialHistory()
+    {
+        if (ChangeTracker.Entries<InvoicePaymentStatusHistory>().Any(IsModifiedOrDeleted) ||
+            ChangeTracker.Entries<InvoiceStatusHistory>().Any(IsModifiedOrDeleted) ||
+            ChangeTracker.Entries<SalesReturnStatusHistory>().Any(IsModifiedOrDeleted) ||
+            ChangeTracker.Entries<CustomerPackageUsageTransaction>().Any(IsModifiedOrDeleted))
+        {
+            throw new InvalidOperationException(
+                "Financial status history and customer-package usage transactions are append-only. Add a new history or reversal row instead.");
+        }
+
+        if (ChangeTracker.Entries<InvoicePayment>().Any(entry => entry.State == EntityState.Deleted))
+            throw new InvalidOperationException("Payment and refund rows cannot be deleted.");
+
+        foreach (var entry in ChangeTracker.Entries<InvoicePayment>()
+                     .Where(entry => entry.State == EntityState.Modified))
+        {
+            var originalStatus = entry.Property(item => item.Status).OriginalValue;
+            if (InvoicePaymentStatuses.IsTerminal(originalStatus))
+                throw new InvalidOperationException("Terminal payment and refund rows are immutable.");
+
+            if (originalStatus != InvoicePaymentStatuses.Pending ||
+                HasDisallowedChanges(entry, PendingPaymentOperationalFields))
+            {
+                throw new InvalidOperationException(
+                    "Pending payment attempts may change only provider outcome, safe display and failure metadata fields.");
+            }
+        }
+    }
+
+    private void EnforceProtectedFinancialDocuments()
+    {
+        if (ChangeTracker.Entries<SalonInvoice>().Any(entry => entry.State == EntityState.Deleted) ||
+            ChangeTracker.Entries<SalesReturn>().Any(entry => entry.State == EntityState.Deleted) ||
+            ChangeTracker.Entries<CustomerPackage>().Any(entry => entry.State == EntityState.Deleted))
+        {
+            throw new InvalidOperationException(
+                "Invoices, sales returns and purchased customer packages cannot be deleted. Use their audited lifecycle or compensating operation.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<SalonInvoice>()
+                     .Where(entry => entry.State == EntityState.Modified))
+        {
+            var originalStatus = entry.Property(item => item.Status).OriginalValue;
+            if (originalStatus == InvoiceStatuses.Draft) continue;
+
+            if (originalStatus == InvoiceStatuses.Voided ||
+                HasDisallowedChanges(entry, PostedInvoiceOperationalFields))
+            {
+                throw new InvalidOperationException(
+                    "Posted and voided invoice commercial snapshots are immutable. Only controlled refund settlement or full-void fields may change.");
+            }
+
+            if (entry.Entity.Status is not (InvoiceStatuses.Posted or InvoiceStatuses.Voided))
+                throw new InvalidOperationException("A posted invoice cannot return to draft or move to an unsupported commercial status.");
+
+            if (entry.Entity.Status == InvoiceStatuses.Voided &&
+                (entry.Entity.SettlementStatus != InvoiceSettlementStatuses.Refunded ||
+                 entry.Entity.RefundedAmount != entry.Entity.PaidAmount ||
+                 entry.Entity.VoidedAtUtc is null ||
+                 string.IsNullOrWhiteSpace(entry.Entity.VoidReason)))
+            {
+                throw new InvalidOperationException(
+                    "A full invoice void requires full settlement refund plus audited void timestamp and reason.");
+            }
+        }
+
+        EnforceDraftInvoiceChildChanges<InvoiceLine>("invoice line");
+        EnforceDraftInvoiceChildChanges<InvoiceAdjustment>("invoice adjustment");
+        EnforceDraftInvoiceChildChanges<InvoiceAdjustmentAllocation>("invoice adjustment allocation");
+        EnforceDraftInvoiceChildChanges<InvoiceLineEmployee>("invoice employee snapshot");
+        EnforceDraftInvoiceChildChanges<InvoiceLineTaxComponent>("invoice tax snapshot");
+
+        foreach (var entry in ChangeTracker.Entries<SalesReturn>()
+                     .Where(entry => entry.State == EntityState.Modified))
+        {
+            var originalStatus = entry.Property(item => item.Status).OriginalValue;
+            if (originalStatus != SalesReturnStatuses.Draft)
+                throw new InvalidOperationException("Posted and voided sales returns are immutable.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<SalesReturnLine>()
+                     .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+        {
+            if (entry.State == EntityState.Modified &&
+                (entry.Property(item => item.SalesReturnId).IsModified ||
+                 entry.Property(item => item.InvoiceId).IsModified ||
+                 entry.Property(item => item.InvoiceLineId).IsModified ||
+                 entry.Property(item => item.SalonId).IsModified ||
+                 entry.Property(item => item.BranchId).IsModified))
+            {
+                throw new InvalidOperationException("Sales-return lines cannot be re-parented.");
+            }
+
+            var parentEntry = ChangeTracker.Entries<SalesReturn>()
+                .FirstOrDefault(item => item.Entity.Id == entry.Entity.SalesReturnId);
+            if (parentEntry is null)
+                throw new InvalidOperationException("Tracked sales-return parent is required for line changes.");
+
+            var parentStatus = parentEntry.State == EntityState.Modified
+                ? parentEntry.Property(item => item.Status).OriginalValue
+                : parentEntry.Entity.Status;
+            if (parentStatus != SalesReturnStatuses.Draft)
+                throw new InvalidOperationException("Sales-return lines can be changed only while the return is in DRAFT status.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<CustomerPackage>()
+                     .Where(entry => entry.State == EntityState.Modified))
+        {
+            if (HasDisallowedChanges(entry, CustomerPackageOperationalFields))
+                throw new InvalidOperationException("Purchased package identity, source and commercial snapshots are immutable.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<MembershipSubscription>()
+                     .Where(entry => entry.State == EntityState.Modified))
+        {
+            if (entry.Property(item => item.PurchaseInvoiceId).IsModified ||
+                entry.Property(item => item.PurchaseInvoiceLineId).IsModified)
+            {
+                throw new InvalidOperationException("Membership purchase invoice source links are immutable after creation.");
+            }
+        }
+    }
+
+    private void EnforceDraftInvoiceChildChanges<TEntity>(string entityDescription)
+        where TEntity : class
+    {
+        foreach (var entry in ChangeTracker.Entries<TEntity>()
+                     .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+        {
+            var invoiceIdProperty = entry.Property(nameof(InvoiceLine.InvoiceId));
+            var salonIdProperty = entry.Property(nameof(InvoiceLine.SalonId));
+            if (entry.State == EntityState.Modified &&
+                (invoiceIdProperty.IsModified || salonIdProperty.IsModified))
+            {
+                throw new InvalidOperationException($"The {entityDescription} cannot be re-parented.");
+            }
+
+            if (invoiceIdProperty.CurrentValue is not Guid invoiceId)
+                throw new InvalidOperationException($"The {entityDescription} has no valid tracked invoice identity.");
+
+            var parentEntry = ChangeTracker.Entries<SalonInvoice>()
+                .FirstOrDefault(item => item.Entity.Id == invoiceId);
+            if (parentEntry is null)
+                throw new InvalidOperationException($"Tracked invoice parent is required for {entityDescription} changes.");
+
+            var parentStatus = parentEntry.State == EntityState.Modified
+                ? parentEntry.Property(item => item.Status).OriginalValue
+                : parentEntry.Entity.Status;
+            if (parentStatus != InvoiceStatuses.Draft)
+                throw new InvalidOperationException($"The {entityDescription} can be changed only while its invoice is in DRAFT status.");
+        }
+    }
+
+    private static bool IsModifiedOrDeleted<TEntity>(
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<TEntity> entry)
+        where TEntity : class =>
+        entry.State is EntityState.Modified or EntityState.Deleted;
+
     private static readonly IReadOnlySet<string> PurchaseOrderOperationalFields =
         new HashSet<string>(StringComparer.Ordinal)
         {
@@ -198,6 +376,39 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
             nameof(InventoryTransferLine.ReceivedQuantity),
             nameof(InventoryTransferLine.UnitCostSnapshot),
             nameof(InventoryTransferLine.UpdatedByUserId)
+        };
+
+    private static readonly IReadOnlySet<string> PendingPaymentOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(InvoicePayment.Status),
+            nameof(InvoicePayment.ExternalReference),
+            nameof(InvoicePayment.ProviderTransactionId),
+            nameof(InvoicePayment.MaskedDisplayData),
+            nameof(InvoicePayment.ProcessedAtUtc),
+            nameof(InvoicePayment.FailureReason),
+            nameof(InvoicePayment.MetadataJson),
+            nameof(InvoicePayment.UpdatedByUserId)
+        };
+
+    private static readonly IReadOnlySet<string> PostedInvoiceOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(SalonInvoice.Status),
+            nameof(SalonInvoice.SettlementStatus),
+            nameof(SalonInvoice.RefundedAmount),
+            nameof(SalonInvoice.VoidedAtUtc),
+            nameof(SalonInvoice.VoidReason),
+            nameof(SalonInvoice.UpdatedByUserId)
+        };
+
+    private static readonly IReadOnlySet<string> CustomerPackageOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(CustomerPackage.Status),
+            nameof(CustomerPackage.CancelledAtUtc),
+            nameof(CustomerPackage.CancellationReason),
+            nameof(CustomerPackage.UpdatedByUserId)
         };
 
     private static bool HasDisallowedChanges<TEntity>(
