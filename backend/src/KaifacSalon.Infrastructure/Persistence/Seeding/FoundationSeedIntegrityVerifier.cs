@@ -124,6 +124,22 @@ public static class FoundationSeedIntegrityVerifier
             }
         }
 
+        var approvedPosMappings = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["CASH"] = ["IN", "KW"],
+            ["CARD"] = ["IN", "KW"],
+            ["UPI"] = ["IN"],
+            ["WAMD"] = ["KW"]
+        };
+        foreach (var (methodCode, expectedCountries) in approvedPosMappings)
+        {
+            var method = paymentMethods.SingleOrDefault(item => item.Code == methodCode)
+                ?? throw new InvalidOperationException($"Required POS payment method '{methodCode}' is missing.");
+            var actualCountries = JsonSerializer.Deserialize<string[]>(method.SupportedCountryCodesJson ?? "[]") ?? [];
+            if (!actualCountries.Order(StringComparer.Ordinal).SequenceEqual(expectedCountries.Order(StringComparer.Ordinal)))
+                throw new InvalidOperationException($"Payment method '{methodCode}' has an unsupported country mapping.");
+        }
+
         var dependencies = await dbContext.ModuleDependencies
             .AsNoTracking()
             .Select(item => new ModuleDependencyRow(item.ModuleId, item.DependsOnModuleId))
