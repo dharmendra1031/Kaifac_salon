@@ -1,0 +1,223 @@
+namespace KaifacSalon.Application.Features.Pos;
+
+public static class PosPermissionCodes
+{
+    public const string View = "pos.view";
+    public const string CreateSale = "pos.create_sale";
+    public const string ApplyDiscount = "pos.apply_discount";
+    public const string Refund = "pos.refund";
+    public const string Void = "pos.void";
+}
+
+public sealed record PosBranchResult(
+    Guid Id,
+    string Code,
+    string Name,
+    string CountryCode,
+    string CurrencyCode,
+    int CurrencyDecimalDigits,
+    string TimeZoneId,
+    DateOnly TodayLocalDate,
+    bool CanCreateSale,
+    bool CanApplyDiscount,
+    bool CanRefund,
+    bool CanVoid);
+
+public sealed record PosPaymentMethodResult(
+    Guid SalonPaymentMethodId,
+    string Code,
+    string Name,
+    int DisplayOrder,
+    bool IsCash,
+    string? ProviderCode);
+
+public sealed record PosWorkspaceResult(
+    PosBranchResult Branch,
+    IReadOnlyCollection<PosPaymentMethodResult> PaymentMethods);
+
+public sealed record PosCatalogQuery(Guid BranchId, string? Search, int Limit = 100);
+
+public sealed record PosCatalogItemResult(
+    Guid Id,
+    string Type,
+    string Code,
+    string NameEnglish,
+    string NameArabic,
+    string UnitOfMeasure,
+    decimal UnitPrice,
+    decimal AvailableQuantity,
+    bool TrackStock);
+
+public sealed record PosEmployeeInput(
+    Guid EmployeeId,
+    bool IsPrimary,
+    decimal? ContributionPercentage);
+
+public sealed record PosSaleLineInput(
+    string Type,
+    Guid ItemId,
+    decimal Quantity,
+    decimal? ChargedUnitPrice,
+    string? PriceOverrideReason,
+    string? Notes,
+    IReadOnlyCollection<PosEmployeeInput>? Employees = null);
+
+public sealed record PosDiscountInput(
+    int? LineIndex,
+    string CalculationMethod,
+    decimal Value,
+    string Reason);
+
+public sealed record PosPaymentInput(
+    Guid SalonPaymentMethodId,
+    decimal Amount,
+    decimal? CashTenderedAmount,
+    string? ExternalReference,
+    string? MaskedDisplayData);
+
+public sealed record PosSaleInput(
+    Guid BranchId,
+    Guid? CustomerId,
+    string? GuestName,
+    string? GuestMobile,
+    Guid? AppointmentId,
+    DateOnly? LocalBusinessDate,
+    string? Notes,
+    IReadOnlyCollection<PosSaleLineInput> Lines,
+    IReadOnlyCollection<PosDiscountInput>? Discounts);
+
+public sealed record QuotePosSaleCommand(PosSaleInput Sale);
+
+public sealed record CompletePosSaleCommand(
+    PosSaleInput Sale,
+    IReadOnlyCollection<PosPaymentInput> Payments,
+    string IdempotencyKey);
+
+public sealed record PosSaleLineResult(
+    Guid? Id,
+    int DisplayOrder,
+    string Type,
+    Guid ItemId,
+    string Code,
+    string NameEnglish,
+    string NameArabic,
+    decimal Quantity,
+    decimal UnitPrice,
+    decimal GrossAmount,
+    decimal DiscountAmount,
+    decimal TaxAmount,
+    decimal TotalAmount);
+
+public sealed record PosSaleTotalsResult(
+    decimal GrossAmount,
+    decimal DiscountAmount,
+    decimal TaxableAmount,
+    decimal TaxAmount,
+    decimal RoundingAmount,
+    decimal GrandTotalAmount,
+    string CurrencyCode,
+    int CurrencyDecimalDigits);
+
+public sealed record PosSaleQuoteResult(
+    DateOnly LocalBusinessDate,
+    IReadOnlyCollection<PosSaleLineResult> Lines,
+    PosSaleTotalsResult Totals);
+
+public sealed record PosPaymentResult(
+    Guid Id,
+    string PaymentNumber,
+    string MethodCode,
+    string MethodName,
+    decimal Amount,
+    decimal? CashTenderedAmount,
+    decimal? CashChangeReturnedAmount,
+    string Status);
+
+public sealed record PosInvoiceSummaryResult(
+    Guid Id,
+    string InvoiceNumber,
+    Guid BranchId,
+    string CustomerDisplayName,
+    DateOnly LocalBusinessDate,
+    string Status,
+    string SettlementStatus,
+    decimal GrandTotalAmount,
+    decimal RefundedAmount,
+    string CurrencyCode,
+    long VersionNumber);
+
+public sealed record PosInvoiceResult(
+    PosInvoiceSummaryResult Invoice,
+    IReadOnlyCollection<PosSaleLineResult> Lines,
+    IReadOnlyCollection<PosPaymentResult> Payments,
+    PosSaleTotalsResult Totals);
+
+public sealed record PosInvoiceListQuery(
+    Guid? BranchId,
+    DateOnly From,
+    DateOnly To,
+    string? Search,
+    int Page,
+    int PageSize);
+
+public sealed record PosInvoicePageResult(
+    IReadOnlyCollection<PosInvoiceSummaryResult> Items,
+    int Page,
+    int PageSize,
+    int TotalCount,
+    int TotalPages);
+
+public sealed record PosReturnLineInput(
+    Guid InvoiceLineId,
+    decimal Quantity,
+    decimal RestockQuantity,
+    string Disposition,
+    string? Reason);
+
+public sealed record PosRefundInput(
+    Guid ParentPaymentId,
+    Guid SalonPaymentMethodId,
+    decimal Amount,
+    string? ExternalReference,
+    string? MaskedDisplayData);
+
+public sealed record CreatePosReturnCommand(
+    Guid InvoiceId,
+    string Reason,
+    IReadOnlyCollection<PosReturnLineInput> Lines,
+    IReadOnlyCollection<PosRefundInput> Refunds,
+    string IdempotencyKey);
+
+public sealed record VoidPosInvoiceCommand(
+    Guid InvoiceId,
+    long VersionNumber,
+    string Reason,
+    IReadOnlyCollection<PosRefundInput> Refunds,
+    string IdempotencyKey);
+
+public interface IPosManagementService
+{
+    Task<PosWorkspaceResult> GetWorkspaceAsync(Guid branchId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyCollection<PosCatalogItemResult>> GetCatalogAsync(PosCatalogQuery query, CancellationToken cancellationToken = default);
+    Task<PosSaleQuoteResult> QuoteAsync(QuotePosSaleCommand command, CancellationToken cancellationToken = default);
+    Task<PosInvoiceResult> CompleteAsync(CompletePosSaleCommand command, CancellationToken cancellationToken = default);
+    Task<PosInvoicePageResult> GetInvoicesAsync(PosInvoiceListQuery query, CancellationToken cancellationToken = default);
+    Task<PosInvoiceResult> GetInvoiceAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<PosInvoiceResult> ReturnAsync(CreatePosReturnCommand command, CancellationToken cancellationToken = default);
+    Task<PosInvoiceResult> VoidAsync(VoidPosInvoiceCommand command, CancellationToken cancellationToken = default);
+}
+
+public sealed class PosValidationException(IReadOnlyDictionary<string, string[]> errors)
+    : ArgumentException("POS request validation failed.")
+{
+    public IReadOnlyDictionary<string, string[]> Errors { get; } = errors;
+}
+
+public sealed class PosNotFoundException(string message) : KeyNotFoundException(message);
+public sealed class PosConflictException(string message) : InvalidOperationException(message);
+public sealed class PosConcurrencyException()
+    : InvalidOperationException("This POS record changed. Refresh and try again.");
+public sealed class PosAuthenticationException()
+    : UnauthorizedAccessException("A valid authenticated salon session is required.");
+public sealed class PosAuthorizationException(string message)
+    : UnauthorizedAccessException(message);

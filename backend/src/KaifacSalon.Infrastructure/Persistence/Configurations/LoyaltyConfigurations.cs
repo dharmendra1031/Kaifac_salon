@@ -64,8 +64,6 @@ internal sealed class LoyaltyTransactionConfiguration
         })
             .IsUnique()
             .HasFilter("[reverses_transaction_id] IS NOT NULL");
-        builder.HasIndex(item => new { item.SalonId, item.InvoiceId, item.OccurredAtUtc });
-        builder.HasIndex(item => new { item.SalonId, item.SalesReturnId, item.OccurredAtUtc });
 
         builder.Property(item => item.TransactionType)
             .HasMaxLength(30)
@@ -146,14 +144,12 @@ internal sealed class LoyaltyTransactionConfiguration
                 "([transaction_type] = 'REVERSAL' AND [reverses_transaction_id] IS NOT NULL) OR " +
                 "([transaction_type] <> 'REVERSAL' AND [reverses_transaction_id] IS NULL)");
             table.HasCheckConstraint(
-                "ck_loyalty_transactions_invoice_line",
-                "[invoice_line_id] IS NULL OR [invoice_id] IS NOT NULL");
-            table.HasCheckConstraint(
-                "ck_loyalty_transactions_sales_return",
-                "[sales_return_id] IS NULL OR [invoice_id] IS NOT NULL");
-            table.HasCheckConstraint(
-                "ck_loyalty_transactions_pos_source",
+                "ck_loyalty_transactions_typed_source",
                 "[source_type] <> 'POS' OR [invoice_id] IS NOT NULL OR [sales_return_id] IS NOT NULL");
+            table.HasCheckConstraint(
+                "ck_loyalty_transactions_typed_reference",
+                "([invoice_line_id] IS NULL OR [invoice_id] IS NOT NULL) AND " +
+                "([sales_return_id] IS NULL OR [invoice_id] IS NOT NULL)");
         });
     }
 }

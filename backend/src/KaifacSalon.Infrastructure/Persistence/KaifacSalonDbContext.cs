@@ -57,7 +57,6 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<InventoryTransfer> InventoryTransfers => Set<InventoryTransfer>();
     public DbSet<InventoryTransferLine> InventoryTransferLines => Set<InventoryTransferLine>();
     public DbSet<InventoryTransferStatusHistory> InventoryTransferStatusHistory => Set<InventoryTransferStatusHistory>();
-
     public DbSet<SalonInvoice> SalonInvoices => Set<SalonInvoice>();
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
     public DbSet<InvoiceAdjustment> InvoiceAdjustments => Set<InvoiceAdjustment>();
@@ -73,7 +72,6 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<CustomerPackage> CustomerPackages => Set<CustomerPackage>();
     public DbSet<CustomerPackageBalance> CustomerPackageBalances => Set<CustomerPackageBalance>();
     public DbSet<CustomerPackageUsageTransaction> CustomerPackageUsageTransactions => Set<CustomerPackageUsageTransaction>();
-
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();
     public DbSet<Role> Roles => Set<Role>();
@@ -116,7 +114,8 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         EnforceImmutableInventoryLedgers();
         EnforceImmutableInventoryStatusHistory();
         EnforceProtectedInventoryDocuments();
-        EnforceFinancialImmutability();
+        EnforceImmutablePosHistory();
+        EnforceProtectedPosDocuments();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChanges();
@@ -129,7 +128,8 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         EnforceImmutableInventoryLedgers();
         EnforceImmutableInventoryStatusHistory();
         EnforceProtectedInventoryDocuments();
-        EnforceFinancialImmutability();
+        EnforceImmutablePosHistory();
+        EnforceProtectedPosDocuments();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChangesAsync(cancellationToken);
@@ -169,158 +169,222 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
             ChangeTracker.Entries<InventoryTransfer>().Any(entry => entry.State == EntityState.Deleted))
             throw new InvalidOperationException("Purchase, receipt and transfer documents cannot be deleted. Use their audited cancel, reject, close or void lifecycle action.");
 
-        foreach (var entry in ChangeTracker.Entries<PurchaseOrderLine>().Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        foreach (var entry in ChangeTracker.Entries<PurchaseOrderLine>()
+                     .Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
         {
-            var parent = ChangeTracker.Entries<PurchaseOrder>().FirstOrDefault(item => item.Entity.Id == entry.Entity.PurchaseOrderId)?.Entity;
-            if (parent is null) throw new InvalidOperationException("Tracked purchase-order parent is required for line changes.");
+            var parent = ChangeTracker.Entries<PurchaseOrder>()
+                .FirstOrDefault(item => item.Entity.Id == entry.Entity.PurchaseOrderId)?.Entity;
+            if (parent is null)
+                throw new InvalidOperationException("Tracked purchase-order parent is required for line changes.");
             if (parent.Status == PurchaseOrderStatuses.Draft) continue;
             if (entry.State == EntityState.Deleted || HasDisallowedChanges(entry, PurchaseOrderOperationalFields))
                 throw new InvalidOperationException("Posted purchase-order lines are immutable except for controlled received-quantity updates.");
         }
 
-        foreach (var entry in ChangeTracker.Entries<GoodsReceiptLine>().Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        foreach (var entry in ChangeTracker.Entries<GoodsReceiptLine>()
+                     .Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
         {
-            var parent = ChangeTracker.Entries<GoodsReceipt>().FirstOrDefault(item => item.Entity.Id == entry.Entity.GoodsReceiptId)?.Entity;
+            var parent = ChangeTracker.Entries<GoodsReceipt>()
+                .FirstOrDefault(item => item.Entity.Id == entry.Entity.GoodsReceiptId)?.Entity;
             if (parent is null || parent.Status != GoodsReceiptStatuses.Draft)
                 throw new InvalidOperationException("Goods-receipt lines can be changed only while the tracked receipt is in DRAFT status.");
         }
 
-        foreach (var entry in ChangeTracker.Entries<InventoryTransferLine>().Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        foreach (var entry in ChangeTracker.Entries<InventoryTransferLine>()
+                     .Where(entry => entry.State is EntityState.Modified or EntityState.Deleted))
         {
-            var parent = ChangeTracker.Entries<InventoryTransfer>().FirstOrDefault(item => item.Entity.Id == entry.Entity.InventoryTransferId)?.Entity;
-            if (parent is null) throw new InvalidOperationException("Tracked inventory-transfer parent is required for line changes.");
+            var parent = ChangeTracker.Entries<InventoryTransfer>()
+                .FirstOrDefault(item => item.Entity.Id == entry.Entity.InventoryTransferId)?.Entity;
+            if (parent is null)
+                throw new InvalidOperationException("Tracked inventory-transfer parent is required for line changes.");
             if (parent.Status == InventoryTransferStatuses.Draft) continue;
             if (entry.State == EntityState.Deleted || HasDisallowedChanges(entry, TransferOperationalFields))
                 throw new InvalidOperationException("Posted transfer lines are immutable except for controlled shipment and receipt quantities.");
         }
     }
 
-    private void EnforceFinancialImmutability()
+    private void EnforceImmutablePosHistory()
+    {
+        var changedTypes = ChangeTracker.Entries()
+            .Where(entry => (entry.State == EntityState.Modified || entry.State == EntityState.Deleted) &&
+                            (entry.Entity is InvoicePaymentStatusHistory ||
+                             entry.Entity is InvoiceStatusHistory ||
+                             entry.Entity is SalesReturnStatusHistory ||
+                             entry.Entity is CustomerPackageUsageTransaction))
+            .Select(entry => entry.Metadata.ClrType.Name)
+            .Distinct()
+            .OrderBy(name => name)
+            .ToArray();
+
+        if (changedTypes.Length > 0)
+            throw new InvalidOperationException(
+                $"POS status and package-usage history is immutable ({string.Join(", ", changedTypes)}). " +
+                "Append a compensating event instead.");
+    }
+
+    private void EnforceProtectedPosDocuments()
     {
         if (ChangeTracker.Entries<SalonInvoice>().Any(entry => entry.State == EntityState.Deleted) ||
             ChangeTracker.Entries<InvoicePayment>().Any(entry => entry.State == EntityState.Deleted) ||
             ChangeTracker.Entries<SalesReturn>().Any(entry => entry.State == EntityState.Deleted) ||
             ChangeTracker.Entries<CustomerPackage>().Any(entry => entry.State == EntityState.Deleted) ||
             ChangeTracker.Entries<CustomerPackageBalance>().Any(entry => entry.State == EntityState.Deleted))
-            throw new InvalidOperationException("Financial, return and purchased-benefit records cannot be deleted. Use an audited lifecycle or compensating transaction.");
+            throw new InvalidOperationException("Invoices, payments, returns and purchased-package records cannot be deleted. Use their audited lifecycle operations.");
 
-        if (ChangeTracker.Entries<InvoicePaymentStatusHistory>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted) ||
-            ChangeTracker.Entries<InvoiceStatusHistory>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted) ||
-            ChangeTracker.Entries<SalesReturnStatusHistory>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted) ||
-            ChangeTracker.Entries<CustomerPackageUsageTransaction>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
-            throw new InvalidOperationException("Financial status and purchased-package usage history is append-only.");
-
-        foreach (var entry in ChangeTracker.Entries<SalonInvoice>().Where(entry => entry.State == EntityState.Modified))
+        foreach (var entry in ChangeTracker.Entries<InvoiceLine>().Where(IsMutating))
         {
-            var originalStatus = entry.Property(item => item.CommercialStatus).OriginalValue;
-            if (originalStatus == InvoiceCommercialStatuses.Draft) continue;
+            if (!IsTrackedDraftInvoice(entry.Entity.InvoiceId))
+                throw new InvalidOperationException("Invoice lines can be changed only while the tracked invoice is in DRAFT status.");
+        }
+
+        foreach (var invoiceId in ChangeTracker.Entries<InvoiceAdjustment>().Where(IsMutating).Select(x => x.Entity.InvoiceId)
+                     .Concat(ChangeTracker.Entries<InvoiceAdjustmentAllocation>().Where(IsMutating).Select(x => x.Entity.InvoiceId))
+                     .Concat(ChangeTracker.Entries<InvoiceLineEmployee>().Where(IsMutating).Select(x => x.Entity.InvoiceId))
+                     .Concat(ChangeTracker.Entries<InvoiceLineTaxComponent>().Where(IsMutating).Select(x => x.Entity.InvoiceId))
+                     .Distinct())
+        {
+            if (!IsTrackedDraftInvoice(invoiceId))
+                throw new InvalidOperationException("Invoice adjustments, allocations, employee attribution and tax snapshots can change only while the tracked invoice is in DRAFT status.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<SalesReturnLine>().Where(IsMutating))
+        {
+            if (!IsTrackedDraftReturn(entry.Entity.SalesReturnId))
+                throw new InvalidOperationException("Return lines can be changed only while the tracked return is in DRAFT status.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<SalonInvoice>().Where(x => x.State == EntityState.Modified))
+        {
+            if (entry.Property(x => x.Status).OriginalValue == InvoiceStatuses.Draft) continue;
             if (HasDisallowedChanges(entry, PostedInvoiceOperationalFields))
-                throw new InvalidOperationException("Posted invoice commercial and financial snapshots are immutable. Use refund, return or controlled void lifecycle fields only.");
+                throw new InvalidOperationException("Posted invoice commercial and snapshot fields are immutable.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<SalesReturn>().Where(x => x.State == EntityState.Modified))
+        {
+            if (entry.Property(x => x.Status).OriginalValue != SalesReturnStatuses.Draft)
+                throw new InvalidOperationException("A posted or voided sales return is immutable.");
         }
 
         foreach (var entry in ChangeTracker.Entries<InvoicePayment>().Where(entry => entry.State == EntityState.Modified))
         {
-            var originalStatus = entry.Property(item => item.Status).OriginalValue;
-            if (originalStatus == InvoicePaymentStatuses.Pending && !HasDisallowedChanges(entry, PendingPaymentFinalizationFields))
-                continue;
-            throw new InvalidOperationException("Terminal payment identity, ownership, method and amount are immutable. Append status history or a linked refund instead.");
+            var allowedFields = entry.Property(item => item.Status).OriginalValue == InvoicePaymentStatuses.Pending
+                ? PendingPaymentOperationalFields
+                : NoOperationalFields;
+            if (HasDisallowedChanges(entry, allowedFields))
+                throw new InvalidOperationException("Payment ownership, method, amount, cash, idempotency and terminal snapshots are immutable.");
         }
 
-        foreach (var entry in ChangeTracker.Entries<SalesReturn>().Where(entry => entry.State == EntityState.Modified))
+        foreach (var entry in ChangeTracker.Entries<CustomerPackage>().Where(entry => entry.State == EntityState.Modified))
         {
-            var originalStatus = entry.Property(item => item.Status).OriginalValue;
-            if (originalStatus == SalesReturnStatuses.Draft) continue;
-            throw new InvalidOperationException("Posted or voided sales returns are immutable. Use a separately approved compensating process.");
+            if (HasDisallowedChanges(entry, CustomerPackageOperationalFields))
+                throw new InvalidOperationException("Purchased-package ownership, invoice links, dates and commercial snapshots are immutable.");
         }
 
-        EnforcePostedInvoiceChildImmutability<InvoiceLine>(item => item.InvoiceId);
-        EnforcePostedInvoiceChildImmutability<InvoiceAdjustment>(item => item.InvoiceId);
-        EnforcePostedInvoiceChildImmutability<InvoiceAdjustmentAllocation>(item => item.InvoiceId);
-        EnforcePostedInvoiceChildImmutability<InvoiceLineEmployee>(item => item.InvoiceId);
-        EnforcePostedInvoiceChildImmutability<InvoiceLineTaxComponent>(item => item.InvoiceId);
-
-        foreach (var entry in ChangeTracker.Entries<SalesReturnLine>()
-                     .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+        foreach (var entry in ChangeTracker.Entries<CustomerPackageBalance>().Where(entry => entry.State == EntityState.Modified))
         {
-            var parentEntry = ChangeTracker.Entries<SalesReturn>()
-                .FirstOrDefault(item => item.Entity.Id == entry.Entity.SalesReturnId);
-            if (parentEntry is null)
-                throw new InvalidOperationException("Tracked sales-return parent is required for line changes.");
+            if (HasDisallowedChanges(entry, CustomerPackageBalanceOperationalFields))
+                throw new InvalidOperationException("Purchased-package balance identity and opening quantity are immutable.");
 
-            var originalStatus = parentEntry.State == EntityState.Added
-                ? SalesReturnStatuses.Draft
-                : parentEntry.Property(item => item.Status).OriginalValue;
-            if (originalStatus != SalesReturnStatuses.Draft)
-                throw new InvalidOperationException("Sales-return lines can be changed only while the return originated in DRAFT status.");
-        }
-
-        foreach (var entry in ChangeTracker.Entries<MembershipSubscription>().Where(entry => entry.State == EntityState.Modified))
-        {
-            var invoiceLinkChanged = entry.Property(item => item.PurchaseInvoiceId).IsModified ||
-                                     entry.Property(item => item.PurchaseInvoiceLineId).IsModified;
-            var hadInvoiceLink = entry.Property(item => item.PurchaseInvoiceId).OriginalValue is not null ||
-                                 entry.Property(item => item.PurchaseInvoiceLineId).OriginalValue is not null;
-            if (invoiceLinkChanged && hadInvoiceLink)
-                throw new InvalidOperationException("Membership purchase invoice links are immutable once assigned.");
+            var hasLedgerEntry = ChangeTracker.Entries<CustomerPackageUsageTransaction>().Any(item =>
+                item.State == EntityState.Added &&
+                item.Entity.CustomerPackageBalanceId == entry.Entity.Id &&
+                item.Entity.CustomerPackageId == entry.Entity.CustomerPackageId &&
+                item.Entity.SalonId == entry.Entity.SalonId);
+            if (!hasLedgerEntry)
+                throw new InvalidOperationException("A purchased-package balance can change only with an appended package-usage transaction.");
         }
     }
 
-    private void EnforcePostedInvoiceChildImmutability<TEntity>(Func<TEntity, Guid> invoiceIdSelector)
-        where TEntity : class
+    private static bool IsChangedOrDeleted<TEntity>(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<TEntity> entry)
+        where TEntity : class => entry.State is EntityState.Modified or EntityState.Deleted;
+
+    private static bool IsMutating<TEntity>(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<TEntity> entry)
+        where TEntity : class => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted;
+
+    private bool IsTrackedDraftInvoice(Guid invoiceId)
     {
-        foreach (var entry in ChangeTracker.Entries<TEntity>()
-                     .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
-        {
-            var invoiceId = invoiceIdSelector(entry.Entity);
-            var parentEntry = ChangeTracker.Entries<SalonInvoice>().FirstOrDefault(item => item.Entity.Id == invoiceId);
-            if (parentEntry is null)
-                throw new InvalidOperationException("Tracked invoice parent is required for financial child changes.");
-            var originalStatus = parentEntry.State == EntityState.Added
-                ? InvoiceCommercialStatuses.Draft
-                : parentEntry.Property(item => item.CommercialStatus).OriginalValue;
-            if (originalStatus != InvoiceCommercialStatuses.Draft)
-                throw new InvalidOperationException("Posted invoice lines, adjustments, allocations, employee snapshots and tax snapshots are immutable.");
-        }
+        var entry = ChangeTracker.Entries<SalonInvoice>().FirstOrDefault(x => x.Entity.Id == invoiceId);
+        return entry is not null && (entry.State == EntityState.Added ||
+            (entry.State == EntityState.Modified
+                ? entry.Property(x => x.Status).OriginalValue
+                : entry.Entity.Status) == InvoiceStatuses.Draft);
     }
 
-    private static readonly IReadOnlySet<string> PostedInvoiceOperationalFields = new HashSet<string>(StringComparer.Ordinal)
+    private bool IsTrackedDraftReturn(Guid salesReturnId)
     {
-        nameof(SalonInvoice.CommercialStatus),
-        nameof(SalonInvoice.SettlementStatus),
-        nameof(SalonInvoice.RefundedAmount),
-        nameof(SalonInvoice.VoidedAtUtc),
-        nameof(SalonInvoice.VoidReason),
-        nameof(SalonInvoice.UpdatedByUserId)
-    };
+        var entry = ChangeTracker.Entries<SalesReturn>().FirstOrDefault(x => x.Entity.Id == salesReturnId);
+        return entry is not null && (entry.State == EntityState.Added ||
+            (entry.State == EntityState.Modified
+                ? entry.Property(x => x.Status).OriginalValue
+                : entry.Entity.Status) == SalesReturnStatuses.Draft);
+    }
 
-    private static readonly IReadOnlySet<string> PendingPaymentFinalizationFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        nameof(InvoicePayment.Status),
-        nameof(InvoicePayment.ExternalReference),
-        nameof(InvoicePayment.ProviderTransactionId),
-        nameof(InvoicePayment.MaskedDisplayValue),
-        nameof(InvoicePayment.SucceededAtUtc),
-        nameof(InvoicePayment.FailedAtUtc),
-        nameof(InvoicePayment.CancelledAtUtc),
-        nameof(InvoicePayment.Reason),
-        nameof(InvoicePayment.FailureReason),
-        nameof(InvoicePayment.MetadataJson),
-        nameof(InvoicePayment.UpdatedByUserId)
-    };
+    private static readonly IReadOnlySet<string> PostedInvoiceOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(SalonInvoice.Status),
+            nameof(SalonInvoice.SettlementStatus),
+            nameof(SalonInvoice.RefundedAmount),
+            nameof(SalonInvoice.VoidedAtUtc),
+            nameof(SalonInvoice.VoidReason),
+            nameof(SalonInvoice.UpdatedByUserId)
+        };
 
-    private static readonly IReadOnlySet<string> PurchaseOrderOperationalFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        nameof(PurchaseOrderLine.ReceivedQuantity),
-        nameof(PurchaseOrderLine.UpdatedByUserId)
-    };
+    private static readonly IReadOnlySet<string> NoOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal);
 
-    private static readonly IReadOnlySet<string> TransferOperationalFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        nameof(InventoryTransferLine.ShippedQuantity),
-        nameof(InventoryTransferLine.ReceivedQuantity),
-        nameof(InventoryTransferLine.UnitCostSnapshot),
-        nameof(InventoryTransferLine.UpdatedByUserId)
-    };
+    private static readonly IReadOnlySet<string> PendingPaymentOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(InvoicePayment.PaymentNumber),
+            nameof(InvoicePayment.Status),
+            nameof(InvoicePayment.ExternalReference),
+            nameof(InvoicePayment.ProviderReference),
+            nameof(InvoicePayment.MaskedDisplayData),
+            nameof(InvoicePayment.SucceededAtUtc),
+            nameof(InvoicePayment.FailedAtUtc),
+            nameof(InvoicePayment.CancelledAtUtc),
+            nameof(InvoicePayment.FailureReason),
+            nameof(InvoicePayment.MetadataJson),
+            nameof(InvoicePayment.UpdatedByUserId)
+        };
+
+    private static readonly IReadOnlySet<string> CustomerPackageOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(CustomerPackage.Status),
+            nameof(CustomerPackage.CancelledAtUtc),
+            nameof(CustomerPackage.CancellationReason),
+            nameof(CustomerPackage.UpdatedByUserId)
+        };
+
+    private static readonly IReadOnlySet<string> CustomerPackageBalanceOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(CustomerPackageBalance.ConsumedQuantity),
+            nameof(CustomerPackageBalance.ExpiredQuantity),
+            nameof(CustomerPackageBalance.CancelledQuantity),
+            nameof(CustomerPackageBalance.RemainingQuantity),
+            nameof(CustomerPackageBalance.LastTransactionAtUtc),
+            nameof(CustomerPackageBalance.UpdatedByUserId)
+        };
+
+    private static readonly IReadOnlySet<string> PurchaseOrderOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(PurchaseOrderLine.ReceivedQuantity),
+            nameof(PurchaseOrderLine.UpdatedByUserId)
+        };
+
+    private static readonly IReadOnlySet<string> TransferOperationalFields =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            nameof(InventoryTransferLine.ShippedQuantity),
+            nameof(InventoryTransferLine.ReceivedQuantity),
+            nameof(InventoryTransferLine.UnitCostSnapshot),
+            nameof(InventoryTransferLine.UpdatedByUserId)
+        };
 
     private static bool HasDisallowedChanges<TEntity>(
         Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<TEntity> entry,
@@ -375,9 +439,13 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
             {
                 if (property.FindAnnotation(RelationalAnnotationNames.ColumnName) is null)
                     property.SetColumnName(ToSnakeCase(property.Name));
+
                 var clrType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
-                if ((clrType == typeof(DateTime) || clrType == typeof(DateTimeOffset)) && property.GetPrecision() is null)
+                if ((clrType == typeof(DateTime) || clrType == typeof(DateTimeOffset)) &&
+                    property.GetPrecision() is null)
+                {
                     property.SetPrecision(6);
+                }
                 else if (clrType == typeof(decimal) && property.GetPrecision() is null)
                 {
                     property.SetPrecision(19);
@@ -390,7 +458,12 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     private static void ValidateRelationalCheckConstraints(ModelBuilder modelBuilder)
     {
         var tableMappings = modelBuilder.Model.GetEntityTypes()
-            .Select(entityType => new { EntityType = entityType, TableName = entityType.GetTableName(), Schema = entityType.GetSchema() })
+            .Select(entityType => new
+            {
+                EntityType = entityType,
+                TableName = entityType.GetTableName(),
+                Schema = entityType.GetSchema()
+            })
             .Where(item => !string.IsNullOrWhiteSpace(item.TableName))
             .GroupBy(item => new { item.TableName, item.Schema });
 
@@ -398,19 +471,24 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         {
             var tableName = tableMapping.Key.TableName!;
             var storeObject = StoreObjectIdentifier.Table(tableName, tableMapping.Key.Schema);
-            var columnNames = tableMapping.SelectMany(item => item.EntityType.GetProperties())
+            var columnNames = tableMapping
+                .SelectMany(item => item.EntityType.GetProperties())
                 .Select(property => property.GetColumnName(storeObject))
                 .Where(columnName => !string.IsNullOrWhiteSpace(columnName))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var checkConstraint in tableMapping.SelectMany(item => item.EntityType.GetCheckConstraints()).DistinctBy(item => item.Name))
+            foreach (var checkConstraint in tableMapping
+                         .SelectMany(item => item.EntityType.GetCheckConstraints())
+                         .DistinctBy(item => item.Name))
             {
-                var missingColumns = BracketedSqlIdentifierRegex.Matches(checkConstraint.Sql)
+                var missingColumns = BracketedSqlIdentifierRegex
+                    .Matches(checkConstraint.Sql)
                     .Select(match => match.Groups[1].Value)
                     .Where(identifier => !columnNames.Contains(identifier))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
                 if (missingColumns.Length == 0) continue;
+
                 throw new InvalidOperationException(
                     $"Check constraint '{checkConstraint.Name}' on table '{tableName}' references unmapped column(s): {string.Join(", ", missingColumns)}.");
             }

@@ -45,11 +45,7 @@ internal sealed class MembershipSubscriptionConfiguration
         })
             .IsUnique()
             .HasFilter("[renewed_from_subscription_id] IS NOT NULL");
-        builder.HasIndex(item => new
-        {
-            item.SalonId,
-            item.PurchaseInvoiceLineId
-        })
+        builder.HasIndex(item => new { item.SalonId, item.PurchaseInvoiceLineId })
             .IsUnique()
             .HasFilter("[purchase_invoice_line_id] IS NOT NULL");
 
@@ -75,6 +71,7 @@ internal sealed class MembershipSubscriptionConfiguration
             .HasPrecision(7, 4)
             .IsRequired();
         builder.Property(item => item.CancellationReason).HasMaxLength(500);
+        builder.Property(item => item.PurchaseInvoiceLineType).HasMaxLength(30);
 
         builder.HasOne(item => item.Customer)
             .WithMany()
@@ -116,9 +113,18 @@ internal sealed class MembershipSubscriptionConfiguration
             {
                 item.PurchaseInvoiceLineId,
                 item.SalonId,
-                item.PurchaseInvoiceId
+                item.PurchaseInvoiceId,
+                item.PurchaseInvoiceLineType,
+                item.MembershipPlanId
             })
-            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.InvoiceId })
+            .HasPrincipalKey(item => new
+            {
+                item.Id,
+                item.SalonId,
+                item.InvoiceId,
+                item.LineType,
+                item.ItemReferenceId
+            })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.ToTable(table =>
@@ -145,9 +151,8 @@ internal sealed class MembershipSubscriptionConfiguration
                 "ck_membership_subscriptions_cancellation",
                 "([cancelled_at_utc] IS NULL AND [cancellation_reason] IS NULL) OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL)");
             table.HasCheckConstraint(
-                "ck_membership_subscriptions_purchase_invoice",
-                "([purchase_invoice_id] IS NULL AND [purchase_invoice_line_id] IS NULL) OR " +
-                "([purchase_invoice_id] IS NOT NULL AND [purchase_invoice_line_id] IS NOT NULL)");
+                "ck_membership_subscriptions_purchase_source",
+                "([purchase_invoice_id] IS NULL AND [purchase_invoice_line_id] IS NULL AND [purchase_invoice_line_type] IS NULL) OR ([purchase_invoice_id] IS NOT NULL AND [purchase_invoice_line_id] IS NOT NULL AND [purchase_invoice_line_type] = 'MEMBERSHIP')");
         });
     }
 }

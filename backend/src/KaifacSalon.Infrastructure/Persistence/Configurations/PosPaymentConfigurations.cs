@@ -30,7 +30,10 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
             x => x.PaidAmount, x => x.RefundedAmount, x => x.BalanceDueAmount);
         b.HasOne(x => x.Salon).WithMany().HasForeignKey(x => x.SalonId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Branch).WithMany().HasForeignKey(x => new { x.BranchId, x.SalonId }).HasPrincipalKey(x => new { x.Id, x.SalonId }).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne(x => x.Appointment).WithMany().HasForeignKey(x => new { x.AppointmentId, x.SalonId }).HasPrincipalKey(x => new { x.Id, x.SalonId }).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Appointment).WithMany()
+            .HasForeignKey(x => new { x.AppointmentId, x.SalonId, x.BranchId })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId, x.BranchId })
+            .OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Customer).WithMany().HasForeignKey(x => new { x.CustomerId, x.SalonId }).HasPrincipalKey(x => new { x.Id, x.SalonId }).OnDelete(DeleteBehavior.Restrict);
         b.ToTable(t =>
         {
@@ -38,11 +41,14 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
             t.HasCheckConstraint("ck_salon_invoices_status", "[status] IN ('DRAFT','POSTED','VOIDED')");
             t.HasCheckConstraint("ck_salon_invoices_settlement", "[settlement_status] IN ('UNPAID','PAID','PARTIALLY_REFUNDED','REFUNDED')");
             t.HasCheckConstraint("ck_salon_invoices_currency_digits", "[currency_decimal_digits_snapshot] BETWEEN 0 AND 4");
-            t.HasCheckConstraint("ck_salon_invoices_nonnegative_totals", "[gross_amount] >= 0 AND [line_adjustment_amount] >= 0 AND [invoice_adjustment_amount] >= 0 AND [taxable_amount] >= 0 AND [tax_amount] >= 0 AND [grand_total_amount] >= 0 AND [paid_amount] >= 0 AND [refunded_amount] >= 0 AND [balance_due_amount] >= 0");
+            t.HasCheckConstraint("ck_salon_invoices_nonnegative_totals", "[gross_amount] >= 0 AND [line_adjustment_amount] >= 0 AND [invoice_adjustment_amount] >= 0 AND [taxable_amount] >= 0 AND [tax_amount] >= 0 AND [grand_total_amount] >= 0 AND [paid_amount] >= 0 AND [refunded_amount] >= 0 AND [refunded_amount] <= [paid_amount] AND [balance_due_amount] >= 0");
             t.HasCheckConstraint("ck_salon_invoices_balance", "[balance_due_amount] = [grand_total_amount] - [paid_amount]");
+            t.HasCheckConstraint("ck_salon_invoices_completion_idempotency", "([completion_idempotency_key] IS NULL AND [completion_request_hash] IS NULL) OR ([completion_idempotency_key] IS NOT NULL AND [completion_request_hash] IS NOT NULL)");
+            t.HasCheckConstraint("ck_salon_invoices_posted_identity", "[status] = 'DRAFT' OR ([customer_id] IS NOT NULL AND [customer_code_snapshot] IS NOT NULL AND [customer_name_snapshot] IS NOT NULL AND [customer_mobile_snapshot] IS NOT NULL AND [guest_name] IS NULL AND [guest_mobile_normalized] IS NULL) OR ([customer_id] IS NULL AND [customer_code_snapshot] IS NULL AND [customer_name_snapshot] IS NULL AND [customer_mobile_snapshot] IS NULL AND [guest_name] IS NOT NULL AND LEN(LTRIM(RTRIM([guest_name]))) > 0)");
             t.HasCheckConstraint("ck_salon_invoices_posting", "[status] = 'DRAFT' OR ([invoice_number] IS NOT NULL AND [posted_at_utc] IS NOT NULL)");
             t.HasCheckConstraint("ck_salon_invoices_draft_state", "[status] <> 'DRAFT' OR ([settlement_status] = 'UNPAID' AND [invoice_number] IS NULL AND [posted_at_utc] IS NULL AND [voided_at_utc] IS NULL AND [paid_amount] = 0 AND [refunded_amount] = 0)");
             t.HasCheckConstraint("ck_salon_invoices_settled_posting", "[status] = 'DRAFT' OR ([paid_amount] = [grand_total_amount] AND [balance_due_amount] = 0)");
+            t.HasCheckConstraint("ck_salon_invoices_settlement_amounts", "([status] = 'DRAFT' AND [settlement_status] = 'UNPAID') OR ([status] = 'POSTED' AND (([settlement_status] = 'PAID' AND [refunded_amount] = 0) OR ([settlement_status] = 'PARTIALLY_REFUNDED' AND [refunded_amount] > 0 AND [refunded_amount] < [paid_amount]) OR ([settlement_status] = 'REFUNDED' AND [paid_amount] > 0 AND [refunded_amount] = [paid_amount]))) OR ([status] = 'VOIDED' AND [settlement_status] = 'REFUNDED' AND [refunded_amount] = [paid_amount])");
             t.HasCheckConstraint("ck_salon_invoices_void_state", "[status] <> 'VOIDED' OR ([voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL AND [settlement_status] = 'REFUNDED' AND [refunded_amount] = [paid_amount])");
         });
     }
@@ -55,6 +61,8 @@ internal sealed class InvoiceLineConfiguration : IEntityTypeConfiguration<Invoic
         b.ConfigureAuditableEntity();
         b.HasAlternateKey(x => new { x.Id, x.SalonId });
         b.HasAlternateKey(x => new { x.Id, x.SalonId, x.InvoiceId });
+        b.HasAlternateKey(x => new { x.Id, x.SalonId, x.InvoiceId, x.LineType });
+        b.HasAlternateKey(x => new { x.Id, x.SalonId, x.InvoiceId, x.LineType, x.ItemReferenceId });
         b.HasIndex(x => new { x.SalonId, x.InvoiceId, x.DisplayOrder }).IsUnique();
         PosMap.Strings(b, (x => x.LineType, 30), (x => x.ItemCodeSnapshot, 50),
             (x => x.ItemNameEnglishSnapshot, 200), (x => x.ItemNameArabicSnapshot, 200),
@@ -69,14 +77,20 @@ internal sealed class InvoiceLineConfiguration : IEntityTypeConfiguration<Invoic
         b.HasOne(x => x.Product).WithMany().HasForeignKey(x => new { x.ProductId, x.SalonId }).HasPrincipalKey(x => new { x.Id, x.SalonId }).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.MembershipPlan).WithMany().HasForeignKey(x => new { x.MembershipPlanId, x.SalonId }).HasPrincipalKey(x => new { x.Id, x.SalonId }).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.ServicePackage).WithMany().HasForeignKey(x => new { x.ServicePackageId, x.SalonId }).HasPrincipalKey(x => new { x.Id, x.SalonId }).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne(x => x.AppointmentService).WithMany().HasForeignKey(x => new { x.AppointmentServiceId, x.SalonId }).HasPrincipalKey(x => new { x.Id, x.SalonId }).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.AppointmentService).WithMany()
+            .HasForeignKey(x => new { x.AppointmentServiceId, x.SalonId, x.AppointmentId, x.ItemReferenceId })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId, x.AppointmentId, x.ServiceId })
+            .OnDelete(DeleteBehavior.Restrict);
         b.ToTable(t =>
         {
             t.HasCheckConstraint("ck_invoice_lines_type", "[line_type] IN ('SERVICE','PRODUCT','MEMBERSHIP','PACKAGE')");
             t.HasCheckConstraint("ck_invoice_lines_reference", "([line_type] = 'SERVICE' AND [service_id] IS NOT NULL AND [product_id] IS NULL AND [membership_plan_id] IS NULL AND [service_package_id] IS NULL) OR ([line_type] = 'PRODUCT' AND [service_id] IS NULL AND [product_id] IS NOT NULL AND [membership_plan_id] IS NULL AND [service_package_id] IS NULL) OR ([line_type] = 'MEMBERSHIP' AND [service_id] IS NULL AND [product_id] IS NULL AND [membership_plan_id] IS NOT NULL AND [service_package_id] IS NULL) OR ([line_type] = 'PACKAGE' AND [service_id] IS NULL AND [product_id] IS NULL AND [membership_plan_id] IS NULL AND [service_package_id] IS NOT NULL)");
+            t.HasCheckConstraint("ck_invoice_lines_item_identity", "([line_type] = 'SERVICE' AND [item_reference_id] = [service_id]) OR ([line_type] = 'PRODUCT' AND [item_reference_id] = [product_id]) OR ([line_type] = 'MEMBERSHIP' AND [item_reference_id] = [membership_plan_id]) OR ([line_type] = 'PACKAGE' AND [item_reference_id] = [service_package_id])");
             t.HasCheckConstraint("ck_invoice_lines_quantity", "[quantity] > 0 AND ([line_type] NOT IN ('MEMBERSHIP','PACKAGE') OR [quantity] = 1)");
             t.HasCheckConstraint("ck_invoice_lines_amounts", "[catalog_unit_price_snapshot] >= 0 AND [charged_unit_price_snapshot] >= 0 AND [gross_amount] >= 0 AND [line_adjustment_amount] >= 0 AND [allocated_invoice_adjustment_amount] >= 0 AND [discounted_amount] >= 0 AND [taxable_base_amount] >= 0 AND [tax_amount] >= 0 AND [line_total_amount] >= 0");
             t.HasCheckConstraint("ck_invoice_lines_product_cost", "([line_type] = 'PRODUCT' AND [product_unit_cost_snapshot] IS NOT NULL AND [product_total_cost_snapshot] IS NOT NULL) OR ([line_type] <> 'PRODUCT' AND [product_unit_cost_snapshot] IS NULL AND [product_total_cost_snapshot] IS NULL)");
+            t.HasCheckConstraint("ck_invoice_lines_product_cost_amounts", "[product_unit_cost_snapshot] IS NULL OR ([product_unit_cost_snapshot] >= 0 AND [product_total_cost_snapshot] >= 0)");
+            t.HasCheckConstraint("ck_invoice_lines_appointment_service", "([appointment_service_id] IS NULL AND [appointment_id] IS NULL) OR ([appointment_service_id] IS NOT NULL AND [appointment_id] IS NOT NULL AND [line_type] = 'SERVICE')");
         });
     }
 }
@@ -85,7 +99,9 @@ internal sealed class InvoiceAdjustmentConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<InvoiceAdjustment> b)
     {
-        b.ConfigureEntity(); b.HasAlternateKey(x => new { x.Id, x.SalonId, x.InvoiceId });
+        b.ConfigureEntity();
+        b.HasAlternateKey(x => new { x.Id, x.SalonId, x.InvoiceId });
+        b.HasAlternateKey(x => new { x.Id, x.SalonId, x.InvoiceId, x.Scope });
         b.HasIndex(x => new { x.SalonId, x.InvoiceId, x.DisplayOrder }).IsUnique();
         PosMap.Strings(b, (x => x.Scope, 20), (x => x.AdjustmentType, 40), (x => x.CalculationMethod, 20), (x => x.Reason, 1000));
         PosMap.Money(b, x => x.RequestedValue, x => x.CalculatedAmount);
@@ -101,6 +117,8 @@ internal sealed class InvoiceAdjustmentConfiguration : IEntityTypeConfiguration<
             t.HasCheckConstraint("ck_invoice_adjustments_type", "[adjustment_type] IN ('MANUAL_DISCOUNT','MEMBERSHIP_DISCOUNT','LOYALTY_REDEMPTION','PACKAGE_CREDIT')");
             t.HasCheckConstraint("ck_invoice_adjustments_method", "[calculation_method] IN ('AMOUNT','PERCENTAGE')");
             t.HasCheckConstraint("ck_invoice_adjustments_amount", "[requested_value] >= 0 AND [calculated_amount] >= 0");
+            t.HasCheckConstraint("ck_invoice_adjustments_percentage", "[calculation_method] <> 'PERCENTAGE' OR [requested_value] <= 100");
+            t.HasCheckConstraint("ck_invoice_adjustments_source", "([adjustment_type] = 'MANUAL_DISCOUNT' AND [membership_subscription_id] IS NULL AND [loyalty_transaction_id] IS NULL AND [customer_package_id] IS NULL AND [loyalty_points_snapshot] IS NULL AND [loyalty_conversion_rate_snapshot] IS NULL AND [package_covered_quantity_snapshot] IS NULL) OR ([adjustment_type] = 'MEMBERSHIP_DISCOUNT' AND [membership_subscription_id] IS NOT NULL AND [loyalty_transaction_id] IS NULL AND [customer_package_id] IS NULL AND [loyalty_points_snapshot] IS NULL AND [loyalty_conversion_rate_snapshot] IS NULL AND [package_covered_quantity_snapshot] IS NULL) OR ([adjustment_type] = 'LOYALTY_REDEMPTION' AND [membership_subscription_id] IS NULL AND [loyalty_transaction_id] IS NOT NULL AND [customer_package_id] IS NULL AND [loyalty_points_snapshot] IS NOT NULL AND [loyalty_points_snapshot] > 0 AND [loyalty_conversion_rate_snapshot] IS NOT NULL AND [loyalty_conversion_rate_snapshot] > 0 AND [package_covered_quantity_snapshot] IS NULL) OR ([adjustment_type] = 'PACKAGE_CREDIT' AND [membership_subscription_id] IS NULL AND [loyalty_transaction_id] IS NULL AND [customer_package_id] IS NOT NULL AND [loyalty_points_snapshot] IS NULL AND [loyalty_conversion_rate_snapshot] IS NULL AND [package_covered_quantity_snapshot] IS NOT NULL AND [package_covered_quantity_snapshot] > 0)");
         });
     }
 }
@@ -111,11 +129,19 @@ internal sealed class InvoiceAdjustmentAllocationConfiguration : IEntityTypeConf
     {
         b.ConfigureEntity();
         b.HasIndex(x => new { x.SalonId, x.InvoiceAdjustmentId, x.InvoiceLineId }).IsUnique();
+        b.Property(x => x.AdjustmentScope).HasMaxLength(20).IsRequired();
         b.Property(x => x.AllocatedAmount).HasPrecision(19, 4);
         b.HasOne(x => x.Invoice).WithMany().HasForeignKey(x => new { x.InvoiceId, x.SalonId }).HasPrincipalKey(x => new { x.Id, x.SalonId }).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne(x => x.InvoiceAdjustment).WithMany(x => x.Allocations).HasForeignKey(x => new { x.InvoiceAdjustmentId, x.SalonId, x.InvoiceId }).HasPrincipalKey(x => new { x.Id, x.SalonId, x.InvoiceId }).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.InvoiceAdjustment).WithMany(x => x.Allocations)
+            .HasForeignKey(x => new { x.InvoiceAdjustmentId, x.SalonId, x.InvoiceId, x.AdjustmentScope })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId, x.InvoiceId, x.Scope })
+            .OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.InvoiceLine).WithMany(x => x.AdjustmentAllocations).HasForeignKey(x => new { x.InvoiceLineId, x.SalonId, x.InvoiceId }).HasPrincipalKey(x => new { x.Id, x.SalonId, x.InvoiceId }).OnDelete(DeleteBehavior.Restrict);
-        b.ToTable(t => t.HasCheckConstraint("ck_invoice_adjustment_allocations_amount", "[allocated_amount] >= 0"));
+        b.ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_invoice_adjustment_allocations_amount", "[allocated_amount] >= 0");
+            t.HasCheckConstraint("ck_invoice_adjustment_allocations_scope", "[adjustment_scope] = 'INVOICE'");
+        });
     }
 }
 
@@ -125,11 +151,18 @@ internal sealed class InvoiceLineEmployeeConfiguration : IEntityTypeConfiguratio
     {
         b.ConfigureEntity(); b.HasIndex(x => new { x.SalonId, x.InvoiceLineId, x.EmployeeId }).IsUnique();
         b.HasIndex(x => new { x.SalonId, x.InvoiceLineId, x.IsPrimary }).IsUnique().HasFilter("[is_primary] = 1");
-        PosMap.Strings(b, (x => x.EmployeeCodeSnapshot, 50), (x => x.EmployeeNameSnapshot, 200), (x => x.ContributionMethod, 30));
+        PosMap.Strings(b, (x => x.InvoiceLineType, 30), (x => x.EmployeeCodeSnapshot, 50), (x => x.EmployeeNameSnapshot, 200), (x => x.ContributionMethod, 30));
         b.Property(x => x.ContributionValue).HasPrecision(7, 4);
-        b.HasOne(x => x.InvoiceLine).WithMany(x => x.Employees).HasForeignKey(x => new { x.InvoiceLineId, x.SalonId, x.InvoiceId }).HasPrincipalKey(x => new { x.Id, x.SalonId, x.InvoiceId }).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.InvoiceLine).WithMany(x => x.Employees)
+            .HasForeignKey(x => new { x.InvoiceLineId, x.SalonId, x.InvoiceId, x.InvoiceLineType })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId, x.InvoiceId, x.LineType })
+            .OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Employee).WithMany().HasForeignKey(x => new { x.EmployeeId, x.SalonId }).HasPrincipalKey(x => new { x.Id, x.SalonId }).OnDelete(DeleteBehavior.Restrict);
-        b.ToTable(t => t.HasCheckConstraint("ck_invoice_line_employees_contribution", "[contribution_method] IN ('PERCENTAGE','ROLE_BASED','INDIVIDUAL') AND ([contribution_value] IS NULL OR [contribution_value] BETWEEN 0 AND 100)"));
+        b.ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_invoice_line_employees_service_line", "[invoice_line_type] = 'SERVICE'");
+            t.HasCheckConstraint("ck_invoice_line_employees_contribution", "([contribution_method] = 'PERCENTAGE' AND [contribution_value] IS NOT NULL AND [contribution_value] > 0 AND [contribution_value] <= 100) OR ([contribution_method] IN ('ROLE_BASED','INDIVIDUAL') AND ([contribution_value] IS NULL OR [contribution_value] BETWEEN 0 AND 100))");
+        });
     }
 }
 

@@ -11,6 +11,7 @@ internal sealed class SalonAppointmentConfiguration
     {
         builder.ConfigureAuditableEntity();
         builder.HasAlternateKey(item => new { item.Id, item.SalonId });
+        builder.HasAlternateKey(item => new { item.Id, item.SalonId, item.BranchId });
         builder.HasIndex(item => new { item.SalonId, item.AppointmentNumber })
             .IsUnique()
             .HasFilter("[deleted_at_utc] IS NULL");
@@ -81,6 +82,7 @@ internal sealed class AppointmentServiceConfiguration
     {
         builder.ConfigureAuditableEntity();
         builder.HasAlternateKey(item => new { item.Id, item.SalonId });
+        builder.HasAlternateKey(item => new { item.Id, item.SalonId, item.AppointmentId, item.ServiceId });
         builder.HasIndex(item => new { item.SalonId, item.AppointmentId, item.DisplayOrder })
             .IsUnique()
             .HasFilter("[deleted_at_utc] IS NULL");

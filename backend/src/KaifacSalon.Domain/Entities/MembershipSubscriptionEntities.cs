@@ -9,6 +9,7 @@ public sealed class MembershipSubscription : AuditableEntity
     public Guid? RenewedFromSubscriptionId { get; set; }
     public Guid? PurchaseInvoiceId { get; set; }
     public Guid? PurchaseInvoiceLineId { get; set; }
+    public string? PurchaseInvoiceLineType { get; set; }
 
     public required string PlanCodeSnapshot { get; set; }
     public required string PlanNameEnglishSnapshot { get; set; }

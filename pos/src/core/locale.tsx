@@ -9,23 +9,13 @@ import {
 } from 'react';
 
 export type PosLocale = 'en' | 'ar';
-
 type TranslationValues = Record<string, string | number>;
-
-interface LocaleContextValue {
-  locale: PosLocale;
-  direction: 'ltr' | 'rtl';
-  setLocale: (locale: PosLocale) => void;
-  t: (key: TranslationKey, values?: TranslationValues) => string;
-}
-
-const storageKey = 'kaifac.pos.locale';
 
 const translations = {
   en: {
-    appName: 'Keifac Salon',
+    appName: 'Kaifac Salon',
     pointOfSale: 'Point of Sale',
-    authorizedAccount: 'Sign in with an authorized branch user account.',
+    authorizedAccount: 'Sign in with an authorized branch account.',
     emailOrPhone: 'Email or phone',
     password: 'Password',
     signingIn: 'Signing in…',
@@ -38,104 +28,187 @@ const translations = {
     restoreSessionFailed: 'Unable to restore the POS session.',
     sessionExpired: 'Your POS session expired. Sign in again.',
     permissionRequired: 'POS permission required',
-    permissionRequiredDetail: 'This account does not have the pos.view permission for the current session.',
+    permissionRequiredDetail: 'This account does not have POS access for the current branch.',
     logout: 'Log out',
-    newSale: 'New sale',
-    branchContext: 'Branch context: {branchId}',
-    customerCatalog: 'Customer and catalog',
-    buildSale: 'Build the sale',
-    searchLabel: 'Search customer, service or product',
-    searchPlaceholder: 'Search activates after the POS catalog API is available',
-    searchDeferred: 'Customer, service, product and barcode search is not active in the Phase 1 foundation.',
-    customer: 'Customer',
-    customerBoundary: 'Customer search and walk-in selection boundary.',
-    services: 'Services',
-    servicesBoundary: 'Service selection and employee assignment boundary.',
-    products: 'Products',
-    productsBoundary: 'Product and barcode lookup boundary.',
-    scanner: 'Scanner',
-    scannerBoundary: 'Hardware adapter is isolated from React components.',
-    serverCart: 'Server-authoritative cart',
-    currentDraft: 'Current draft',
-    clear: 'Clear',
-    clearDraftConfirm: 'Clear the current POS draft?',
-    logoutDraftConfirm: 'This POS draft is not empty. Log out and discard it?',
-    walkIn: 'Walk-in / not selected',
-    serviceLines: 'Service lines',
-    productLines: 'Product lines',
-    payments: 'Payments',
-    trustedTotalsNotice: 'The browser does not finalize trusted totals. Price, tax, discount permission, stock, loyalty, packages, payment and commission will be validated by one backend transaction.',
-    completeAfterApi: 'Complete sale after POS API',
-    foundationReady: 'Foundation ready · business API deferred',
     ownerRole: 'Owner',
     adminRole: 'Admin',
     branchManagerRole: 'Branch manager',
     receptionistRole: 'Receptionist',
     employeeRole: 'Employee',
+    newSale: 'New sale',
+    branch: 'Branch',
+    connected: 'Connected',
+    refresh: 'Refresh',
+    loadingWorkspace: 'Loading the POS workspace…',
+    retry: 'Try again',
+    searchCatalog: 'Search service, product, membership or package',
+    all: 'All',
+    service: 'Services',
+    product: 'Products',
+    membership: 'Memberships',
+    package: 'Packages',
+    noItems: 'No catalog items match this search.',
+    available: '{quantity} available',
+    outOfStock: 'Out of stock',
+    add: 'Add',
+    guestDetails: 'Guest details',
+    guestName: 'Guest name',
+    guestMobile: 'Mobile number',
+    saleNotes: 'Sale notes',
+    optional: 'Optional',
+    cart: 'Current bill',
+    clear: 'Clear',
+    clearDraftConfirm: 'Clear the current bill?',
+    logoutDraftConfirm: 'This bill is not empty. Log out and discard it?',
+    emptyCart: 'Add an item from the catalog to start billing.',
+    quantity: 'Quantity',
+    remove: 'Remove',
+    discount: 'Discount',
+    discountType: 'Discount type',
+    amount: 'Amount',
+    percentage: 'Percentage',
+    discountValue: 'Value',
+    discountReason: 'Reason',
+    clearDiscount: 'Clear discount',
+    calculateTotal: 'Calculate total',
+    calculatingTotal: 'Calculating…',
+    quoteStale: 'The bill changed. Recalculate the server total.',
+    subtotal: 'Subtotal',
+    discountTotal: 'Discount',
+    taxable: 'Taxable',
+    tax: 'Tax',
+    rounding: 'Rounding',
+    total: 'Total',
+    payment: 'Payment',
+    method: 'Payment method',
+    cashTendered: 'Cash tendered',
+    externalReference: 'Payment reference',
+    externalReferenceHint: 'Required for non-cash payments.',
+    completeSale: 'Complete sale',
+    completingSale: 'Completing sale…',
+    cannotCreateSale: 'This account cannot create sales at this branch.',
+    saleCompleted: 'Sale completed',
+    invoice: 'Invoice',
+    status: 'Status',
+    settlement: 'Settlement',
+    paidWith: 'Paid with',
+    cashChange: 'Cash change',
+    newBilling: 'Start new bill',
+    print: 'Print receipt',
+    serverTotals: 'Prices, tax, discount, stock and payment are validated by the server.',
+    catalogLoadFailed: 'Unable to load the POS workspace.',
+    quoteFailed: 'Unable to calculate the bill total.',
+    saleFailed: 'Unable to complete the sale.',
+    walkIn: 'Walk-in guest',
   },
   ar: {
-    appName: 'صالون كيفاك',
+    appName: 'صالون كيفك',
     pointOfSale: 'نقطة البيع',
-    authorizedAccount: 'سجّل الدخول باستخدام حساب مستخدم معتمد للفرع.',
+    authorizedAccount: 'سجّل الدخول بحساب فرع مخوّل.',
     emailOrPhone: 'البريد الإلكتروني أو الهاتف',
     password: 'كلمة المرور',
     signingIn: 'جارٍ تسجيل الدخول…',
     openPos: 'فتح نقطة البيع',
-    unableToSignIn: 'تعذر تسجيل الدخول إلى نقطة البيع.',
+    unableToSignIn: 'تعذّر تسجيل الدخول إلى نقطة البيع.',
     language: 'اللغة',
     english: 'الإنجليزية',
     arabic: 'العربية',
     verifyingSession: 'جارٍ التحقق من جلسة نقطة البيع الآمنة…',
-    restoreSessionFailed: 'تعذر استعادة جلسة نقطة البيع.',
+    restoreSessionFailed: 'تعذّرت استعادة جلسة نقطة البيع.',
     sessionExpired: 'انتهت جلسة نقطة البيع. سجّل الدخول مرة أخرى.',
     permissionRequired: 'صلاحية نقطة البيع مطلوبة',
-    permissionRequiredDetail: 'لا يملك هذا الحساب صلاحية pos.view في الجلسة الحالية.',
+    permissionRequiredDetail: 'لا يملك هذا الحساب صلاحية نقطة البيع للفرع الحالي.',
     logout: 'تسجيل الخروج',
-    newSale: 'عملية بيع جديدة',
-    branchContext: 'سياق الفرع: {branchId}',
-    customerCatalog: 'العميل والكتالوج',
-    buildSale: 'إنشاء عملية البيع',
-    searchLabel: 'البحث عن عميل أو خدمة أو منتج',
-    searchPlaceholder: 'سيعمل البحث بعد توفر واجهة كتالوج نقطة البيع',
-    searchDeferred: 'بحث العملاء والخدمات والمنتجات والباركود غير مفعّل في أساس المرحلة الأولى.',
-    customer: 'العميل',
-    customerBoundary: 'حدود البحث عن العميل واختيار العميل العابر.',
-    services: 'الخدمات',
-    servicesBoundary: 'حدود اختيار الخدمة وتعيين الموظف.',
-    products: 'المنتجات',
-    productsBoundary: 'حدود البحث عن المنتج والباركود.',
-    scanner: 'الماسح',
-    scannerBoundary: 'محول الأجهزة معزول عن مكونات React.',
-    serverCart: 'سلة يتحكم بها الخادم',
-    currentDraft: 'المسودة الحالية',
-    clear: 'مسح',
-    clearDraftConfirm: 'هل تريد مسح مسودة نقطة البيع الحالية؟',
-    logoutDraftConfirm: 'مسودة نقطة البيع ليست فارغة. هل تريد تسجيل الخروج والتخلي عنها؟',
-    walkIn: 'عميل عابر / غير محدد',
-    serviceLines: 'بنود الخدمات',
-    productLines: 'بنود المنتجات',
-    payments: 'المدفوعات',
-    trustedTotalsNotice: 'لا يعتمد المتصفح الإجماليات النهائية. سيتحقق الخادم من السعر والضريبة وصلاحية الخصم والمخزون والولاء والباقات والدفع والعمولة داخل معاملة واحدة.',
-    completeAfterApi: 'إكمال البيع بعد توفر واجهة نقطة البيع',
-    foundationReady: 'الأساس جاهز · واجهة الأعمال مؤجلة',
     ownerRole: 'المالك',
-    adminRole: 'مسؤول',
-    branchManagerRole: 'مدير فرع',
-    receptionistRole: 'موظف استقبال',
-    employeeRole: 'موظف',
+    adminRole: 'المسؤول',
+    branchManagerRole: 'مدير الفرع',
+    receptionistRole: 'موظف الاستقبال',
+    employeeRole: 'الموظف',
+    newSale: 'بيع جديد',
+    branch: 'الفرع',
+    connected: 'متصل',
+    refresh: 'تحديث',
+    loadingWorkspace: 'جارٍ تحميل مساحة نقطة البيع…',
+    retry: 'إعادة المحاولة',
+    searchCatalog: 'ابحث عن خدمة أو منتج أو عضوية أو باقة',
+    all: 'الكل',
+    service: 'الخدمات',
+    product: 'المنتجات',
+    membership: 'العضويات',
+    package: 'الباقات',
+    noItems: 'لا توجد عناصر مطابقة للبحث.',
+    available: '{quantity} متاح',
+    outOfStock: 'نفدت الكمية',
+    add: 'إضافة',
+    guestDetails: 'بيانات العميل',
+    guestName: 'اسم العميل',
+    guestMobile: 'رقم الهاتف',
+    saleNotes: 'ملاحظات البيع',
+    optional: 'اختياري',
+    cart: 'الفاتورة الحالية',
+    clear: 'مسح',
+    clearDraftConfirm: 'هل تريد مسح الفاتورة الحالية؟',
+    logoutDraftConfirm: 'الفاتورة غير فارغة. هل تريد تسجيل الخروج وحذفها؟',
+    emptyCart: 'أضف عنصراً من الكتالوج لبدء الفوترة.',
+    quantity: 'الكمية',
+    remove: 'حذف',
+    discount: 'الخصم',
+    discountType: 'نوع الخصم',
+    amount: 'مبلغ',
+    percentage: 'نسبة مئوية',
+    discountValue: 'القيمة',
+    discountReason: 'السبب',
+    clearDiscount: 'مسح الخصم',
+    calculateTotal: 'حساب الإجمالي',
+    calculatingTotal: 'جارٍ الحساب…',
+    quoteStale: 'تغيّرت الفاتورة. أعد حساب إجمالي الخادم.',
+    subtotal: 'المجموع الفرعي',
+    discountTotal: 'الخصم',
+    taxable: 'الخاضع للضريبة',
+    tax: 'الضريبة',
+    rounding: 'التقريب',
+    total: 'الإجمالي',
+    payment: 'الدفع',
+    method: 'طريقة الدفع',
+    cashTendered: 'النقد المستلم',
+    externalReference: 'مرجع الدفع',
+    externalReferenceHint: 'مطلوب للمدفوعات غير النقدية.',
+    completeSale: 'إتمام البيع',
+    completingSale: 'جارٍ إتمام البيع…',
+    cannotCreateSale: 'لا يمكن لهذا الحساب إنشاء مبيعات في هذا الفرع.',
+    saleCompleted: 'تمت عملية البيع',
+    invoice: 'الفاتورة',
+    status: 'الحالة',
+    settlement: 'التسوية',
+    paidWith: 'طريقة الدفع',
+    cashChange: 'الباقي النقدي',
+    newBilling: 'بدء فاتورة جديدة',
+    print: 'طباعة الإيصال',
+    serverTotals: 'يتحقق الخادم من الأسعار والضريبة والخصم والمخزون والدفع.',
+    catalogLoadFailed: 'تعذّر تحميل مساحة نقطة البيع.',
+    quoteFailed: 'تعذّر حساب إجمالي الفاتورة.',
+    saleFailed: 'تعذّر إتمام عملية البيع.',
+    walkIn: 'عميل عابر',
   },
 } as const;
 
 type TranslationKey = keyof typeof translations.en;
+interface LocaleContextValue {
+  locale: PosLocale;
+  direction: 'ltr' | 'rtl';
+  setLocale: (locale: PosLocale) => void;
+  t: (key: TranslationKey, values?: TranslationValues) => string;
+}
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
+const storageKey = 'kaifac.pos.locale';
 
 function readInitialLocale(): PosLocale {
   try {
     const saved = localStorage.getItem(storageKey);
     if (saved === 'ar' || saved === 'en') return saved;
   } catch {
-    // Browser storage may be unavailable in restricted contexts.
+    // Restricted browser storage does not block language selection.
   }
   return navigator.language.toLowerCase().startsWith('ar') ? 'ar' : 'en';
 }
@@ -148,33 +221,27 @@ function interpolate(template: string, values?: TranslationValues): string {
 }
 
 export function PosLocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<PosLocale>(readInitialLocale);
+  const [locale, setLocale] = useState<PosLocale>(readInitialLocale);
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = direction;
     try {
       localStorage.setItem(storageKey, locale);
     } catch {
-      // Language switching still works in memory when persistence is blocked.
+      // The in-memory language choice remains usable.
     }
-    document.documentElement.lang = locale;
-    document.documentElement.dir = direction;
   }, [direction, locale]);
 
-  const setLocale = useCallback((nextLocale: PosLocale) => {
-    setLocaleState(nextLocale);
-  }, []);
-
-  const t = useCallback(
-    (key: TranslationKey, values?: TranslationValues) =>
-      interpolate(translations[locale][key], values),
-    [locale],
-  );
-
-  const value = useMemo<LocaleContextValue>(
-    () => ({ locale, direction, setLocale, t }),
-    [direction, locale, setLocale, t],
-  );
+  const translate = useCallback((key: TranslationKey, values?: TranslationValues) =>
+    interpolate(translations[locale][key], values), [locale]);
+  const value = useMemo<LocaleContextValue>(() => ({
+    locale,
+    direction,
+    setLocale,
+    t: translate,
+  }), [direction, locale, translate]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

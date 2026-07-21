@@ -52,11 +52,13 @@ public sealed class InvoiceLine : AuditableEntity
 {
     public Guid SalonId { get; set; }
     public Guid InvoiceId { get; set; }
+    public Guid ItemReferenceId { get; set; }
     public Guid? ServiceId { get; set; }
     public Guid? ProductId { get; set; }
     public Guid? MembershipPlanId { get; set; }
     public Guid? ServicePackageId { get; set; }
     public Guid? AppointmentServiceId { get; set; }
+    public Guid? AppointmentId { get; set; }
     public required string LineType { get; set; }
     public required string ItemCodeSnapshot { get; set; }
     public required string ItemNameEnglishSnapshot { get; set; }
@@ -125,6 +127,7 @@ public sealed class InvoiceAdjustmentAllocation : Entity
     public Guid InvoiceId { get; set; }
     public Guid InvoiceAdjustmentId { get; set; }
     public Guid InvoiceLineId { get; set; }
+    public required string AdjustmentScope { get; set; }
     public decimal AllocatedAmount { get; set; }
     public int DisplayOrder { get; set; }
 
@@ -138,6 +141,7 @@ public sealed class InvoiceLineEmployee : Entity
     public Guid SalonId { get; set; }
     public Guid InvoiceId { get; set; }
     public Guid InvoiceLineId { get; set; }
+    public required string InvoiceLineType { get; set; }
     public Guid EmployeeId { get; set; }
     public required string EmployeeCodeSnapshot { get; set; }
     public required string EmployeeNameSnapshot { get; set; }
@@ -279,6 +283,7 @@ public sealed class SalesReturnLine : Entity
     public Guid SalesReturnId { get; set; }
     public Guid InvoiceId { get; set; }
     public Guid InvoiceLineId { get; set; }
+    public required string InvoiceLineType { get; set; }
     public decimal ReturnedQuantity { get; set; }
     public decimal GrossAmount { get; set; }
     public decimal AdjustmentAmount { get; set; }
@@ -315,6 +320,7 @@ public sealed class CustomerPackage : AuditableEntity
     public Guid PurchaseBranchId { get; set; }
     public Guid PurchaseInvoiceId { get; set; }
     public Guid PurchaseInvoiceLineId { get; set; }
+    public required string PurchaseInvoiceLineType { get; set; }
     public required string PackageCodeSnapshot { get; set; }
     public required string PackageNameEnglishSnapshot { get; set; }
     public required string PackageNameArabicSnapshot { get; set; }

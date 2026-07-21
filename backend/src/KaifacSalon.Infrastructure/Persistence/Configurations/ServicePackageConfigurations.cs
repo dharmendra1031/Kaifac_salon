@@ -48,6 +48,13 @@ internal sealed class ServicePackageItemConfiguration
     {
         builder.ConfigureMasterEntity();
         builder.HasAlternateKey(item => new { item.Id, item.SalonId, item.ServicePackageId });
+        builder.HasAlternateKey(item => new
+        {
+            item.Id,
+            item.SalonId,
+            item.ServicePackageId,
+            item.ServiceId
+        });
         builder.HasIndex(item => new
             {
                 item.SalonId,
