@@ -1,0 +1,147 @@
+name: Phase 5 POS Database Validation
+
+on:
+  pull_request:
+    branches:
+      - feature/phase5-pos-payments
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Verify allowed scope and no migration changes
+        shell: bash
+        run: |
+          git fetch origin feature/phase5-pos-payments --no-tags
+          changed_files="$(git diff --name-only origin/feature/phase5-pos-payments...HEAD)"
+          printf '%s\n' "$changed_files"
+
+          if printf '%s\n' "$changed_files" | grep -q '^backend/src/KaifacSalon.Infrastructure/Persistence/Migrations/'; then
+            echo 'Migration files must not be generated in this phase.' >&2
+            exit 1
+          fi
+
+          invalid_files="$(printf '%s\n' "$changed_files" | grep -Ev '^($|backend/src/KaifacSalon.Domain/Entities/|backend/src/KaifacSalon.Infrastructure/Persistence/Configurations/|backend/src/KaifacSalon.Infrastructure/Persistence/KaifacSalonDbContext.cs$|\.github/workflows/phase5-pos-db-validation.yml$)' || true)"
+          if [ -n "$invalid_files" ]; then
+            echo 'Files outside the approved Phase 5 implementation scope were changed:' >&2
+            printf '%s\n' "$invalid_files" >&2
+            exit 1
+          fi
+
+      - name: Restore backend
+        working-directory: backend
+        run: dotnet restore KaifacSalon.sln
+
+      - name: Build backend Release
+        working-directory: backend
+        run: dotnet build KaifacSalon.sln --configuration Release --no-restore
+
+      - name: Validate EF Core model
+        shell: bash
+        run: |
+          validation_dir="$RUNNER_TEMP/phase5-model-validation"
+          dotnet new console --framework net8.0 --output "$validation_dir" --force
+          dotnet add "$validation_dir/phase5-model-validation.csproj" reference "$GITHUB_WORKSPACE/backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj"
+
+          cat > "$validation_dir/Program.cs" <<'CSHARP'
+          using KaifacSalon.Domain.Entities;
+          using KaifacSalon.Infrastructure.Persistence;
+          using Microsoft.EntityFrameworkCore;
+
+          var options = new DbContextOptionsBuilder<KaifacSalonDbContext>()
+              .UseSqlServer("Server=localhost;Database=KaifacSalonModelValidation;User Id=sa;Password=ModelValidationOnly!123;TrustServerCertificate=True")
+              .Options;
+
+          using var context = new KaifacSalonDbContext(options);
+          var model = context.Model;
+
+          var expectedTables = new Dictionary<Type, string>
+          {
+              [typeof(SalonInvoice)] = "salon_invoices",
+              [typeof(InvoiceLine)] = "invoice_lines",
+              [typeof(InvoiceAdjustment)] = "invoice_adjustments",
+              [typeof(InvoiceAdjustmentAllocation)] = "invoice_adjustment_allocations",
+              [typeof(InvoiceLineEmployee)] = "invoice_line_employees",
+              [typeof(InvoiceLineTaxComponent)] = "invoice_line_tax_components",
+              [typeof(InvoicePayment)] = "invoice_payments",
+              [typeof(InvoicePaymentStatusHistory)] = "invoice_payment_status_history",
+              [typeof(InvoiceStatusHistory)] = "invoice_status_history",
+              [typeof(SalesReturn)] = "sales_returns",
+              [typeof(SalesReturnLine)] = "sales_return_lines",
+              [typeof(SalesReturnStatusHistory)] = "sales_return_status_history",
+              [typeof(CustomerPackage)] = "customer_packages",
+              [typeof(CustomerPackageBalance)] = "customer_package_balances",
+              [typeof(CustomerPackageUsageTransaction)] = "customer_package_usage_transactions"
+          };
+
+          foreach (var (clrType, expectedTable) in expectedTables)
+          {
+              var entityType = model.FindEntityType(clrType)
+                  ?? throw new InvalidOperationException($"Missing EF entity: {clrType.Name}");
+              if (!string.Equals(entityType.GetTableName(), expectedTable, StringComparison.Ordinal))
+              {
+                  throw new InvalidOperationException(
+                      $"Unexpected table for {clrType.Name}: {entityType.GetTableName()} (expected {expectedTable}).");
+              }
+
+              var invalidDeleteBehaviors = entityType.GetForeignKeys()
+                  .Where(foreignKey => foreignKey.DeleteBehavior != DeleteBehavior.Restrict)
+                  .Select(foreignKey => foreignKey.PrincipalEntityType.DisplayName())
+                  .ToArray();
+              if (invalidDeleteBehaviors.Length > 0)
+              {
+                  throw new InvalidOperationException(
+                      $"{clrType.Name} has non-Restrict foreign keys: {string.Join(", ", invalidDeleteBehaviors)}");
+              }
+          }
+
+          var paymentEntity = model.FindEntityType(typeof(InvoicePayment))!;
+          foreach (var propertyName in new[]
+                   {
+                       nameof(InvoicePayment.CashTenderedAmount),
+                       nameof(InvoicePayment.CashChangeReturnedAmount)
+                   })
+          {
+              if (paymentEntity.FindProperty(propertyName) is null)
+                  throw new InvalidOperationException($"Missing cash audit property: {propertyName}");
+          }
+
+          static void Require(bool condition, string message)
+          {
+              if (!condition) throw new InvalidOperationException(message);
+          }
+
+          Require(PosPaymentMethodCodes.IsAllowedForCountry("IN", PosPaymentMethodCodes.Cash), "India CASH missing.");
+          Require(PosPaymentMethodCodes.IsAllowedForCountry("IN", PosPaymentMethodCodes.Card), "India CARD missing.");
+          Require(PosPaymentMethodCodes.IsAllowedForCountry("IN", PosPaymentMethodCodes.Upi), "India UPI missing.");
+          Require(!PosPaymentMethodCodes.IsAllowedForCountry("IN", PosPaymentMethodCodes.Wamd), "India must not allow WAMD.");
+          Require(PosPaymentMethodCodes.IsAllowedForCountry("KW", PosPaymentMethodCodes.Cash), "Kuwait CASH missing.");
+          Require(PosPaymentMethodCodes.IsAllowedForCountry("KW", PosPaymentMethodCodes.Card), "Kuwait CARD missing.");
+          Require(PosPaymentMethodCodes.IsAllowedForCountry("KW", PosPaymentMethodCodes.Wamd), "Kuwait WAMD missing.");
+          Require(!PosPaymentMethodCodes.IsAllowedForCountry("KW", PosPaymentMethodCodes.Upi), "Kuwait must not allow UPI.");
+
+          Require(model.FindEntityType(typeof(StockTransaction)) is not null, "Phase 4 StockTransaction must be reused.");
+          Require(model.FindEntityType(typeof(StockMovement)) is not null, "Phase 4 StockMovement must be reused.");
+          Require(StockTransactionTypes.PosSale == "POS_SALE", "Phase 4 POS sale stock type missing.");
+          Require(StockTransactionTypes.PosVoid == "POS_VOID", "Phase 4 POS void stock type missing.");
+          Require(StockTransactionTypes.CustomerReturn == "CUSTOMER_RETURN", "Phase 4 customer return stock type missing.");
+          Require(StockReferenceTypes.Invoice == "INVOICE", "Phase 4 invoice stock reference missing.");
+
+          Console.WriteLine($"EF model validation passed for {expectedTables.Count} hardened Phase 5 tables.");
+          CSHARP
+
+          dotnet run --project "$validation_dir/phase5-model-validation.csproj" --configuration Release
