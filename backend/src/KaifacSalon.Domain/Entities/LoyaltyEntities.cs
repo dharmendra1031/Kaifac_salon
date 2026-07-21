@@ -19,6 +19,9 @@ public sealed class LoyaltyTransaction : AuditableEntity
     public Guid CustomerId { get; set; }
     public Guid BranchId { get; set; }
     public Guid? ReversesTransactionId { get; set; }
+    public Guid? InvoiceId { get; set; }
+    public Guid? InvoiceLineId { get; set; }
+    public Guid? SalesReturnId { get; set; }
 
     public required string TransactionType { get; set; }
     public long PointsDelta { get; set; }
@@ -38,4 +41,7 @@ public sealed class LoyaltyTransaction : AuditableEntity
     public LoyaltyTransaction? ReversesTransaction { get; set; }
     public ICollection<LoyaltyTransaction> ReversalTransactions { get; set; } =
         new List<LoyaltyTransaction>();
+    public SalonInvoice? Invoice { get; set; }
+    public InvoiceLine? InvoiceLine { get; set; }
+    public SalesReturn? SalesReturn { get; set; }
 }
