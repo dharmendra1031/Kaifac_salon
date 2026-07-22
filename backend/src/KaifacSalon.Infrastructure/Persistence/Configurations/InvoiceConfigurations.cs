@@ -16,7 +16,7 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
             .HasFilter("[appointment_id] IS NOT NULL AND [commercial_status] <> 'VOIDED'");
         builder.HasIndex(item => new { item.SalonId, item.CompletionIdempotencyKey }).IsUnique()
             .HasFilter("[completion_idempotency_key] IS NOT NULL");
-        builder.HasIndex(item => new { item.SalonId, item.BranchId, item.LocalBusinessDate, item.CommercialStatus });
+        builder.HasIndex(item => new { item.SalonId, item.BranchId, item.LocalBusinessDate, item.Status });
         builder.HasIndex(item => new { item.SalonId, item.CustomerId, item.LocalBusinessDate });
         builder.HasIndex(item => new { item.SalonId, item.BranchId, item.SettlementStatus, item.LocalBusinessDate });
 
@@ -32,7 +32,7 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
         builder.Property(item => item.CustomerMobileSnapshot).HasMaxLength(30);
         builder.Property(item => item.GuestName).HasMaxLength(160);
         builder.Property(item => item.GuestMobileNormalized).HasMaxLength(30);
-        builder.Property(item => item.CommercialStatus).HasMaxLength(30).IsRequired();
+        builder.Property(item => item.Status).HasColumnName("commercial_status").HasMaxLength(30).IsRequired();
         builder.Property(item => item.SettlementStatus).HasMaxLength(30).IsRequired();
         builder.Property(item => item.Notes).HasMaxLength(2000);
         builder.Property(item => item.VoidReason).HasMaxLength(1000);
@@ -187,12 +187,12 @@ internal sealed class InvoiceAdjustmentConfiguration : IEntityTypeConfiguration<
             .HasForeignKey(item => new { item.InvoiceId, item.SalonId }).HasPrincipalKey(item => new { item.Id, item.SalonId }).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(item => item.InvoiceLine).WithMany(item => item.LineAdjustments)
             .HasForeignKey(item => new { item.InvoiceLineId, item.SalonId, item.InvoiceId }).HasPrincipalKey(item => new { item.Id, item.SalonId, item.InvoiceId }).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(item => item.SourceMembershipSubscription).WithMany()
-            .HasForeignKey(item => new { item.SourceMembershipSubscriptionId, item.SalonId }).HasPrincipalKey(item => new { item.Id, item.SalonId }).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(item => item.SourceLoyaltyTransaction).WithMany()
-            .HasForeignKey(item => new { item.SourceLoyaltyTransactionId, item.SalonId }).HasPrincipalKey(item => new { item.Id, item.SalonId }).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(item => item.SourceCustomerPackage).WithMany()
-            .HasForeignKey(item => new { item.SourceCustomerPackageId, item.SalonId }).HasPrincipalKey(item => new { item.Id, item.SalonId }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.MembershipSubscription).WithMany()
+            .HasForeignKey(item => new { item.MembershipSubscriptionId, item.SalonId }).HasPrincipalKey(item => new { item.Id, item.SalonId }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.LoyaltyTransaction).WithMany()
+            .HasForeignKey(item => new { item.LoyaltyTransactionId, item.SalonId }).HasPrincipalKey(item => new { item.Id, item.SalonId }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.CustomerPackage).WithMany()
+            .HasForeignKey(item => new { item.CustomerPackageId, item.SalonId }).HasPrincipalKey(item => new { item.Id, item.SalonId }).OnDelete(DeleteBehavior.Restrict);
 
         builder.ToTable(table =>
         {
