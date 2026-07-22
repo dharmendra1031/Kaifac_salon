@@ -7,6 +7,7 @@ import './styles.css';
 import './production-polish.css';
 import './palette-lock.css';
 import './checkout-redesign.css';
+import './checkout-components.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
