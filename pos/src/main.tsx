@@ -4,6 +4,7 @@ import { App } from './app/App';
 import { PosLocaleProvider } from './core/locale';
 import './phase5.css';
 import './styles.css';
+import './production-polish.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
