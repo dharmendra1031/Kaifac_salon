@@ -31,7 +31,7 @@ internal sealed class SalesReturnConfiguration : IEntityTypeConfiguration<SalesR
         builder.Property(item => item.RequestHash).HasMaxLength(64);
         builder.Property(item => item.VoidReason).HasMaxLength(1000);
 
-        builder.HasOne(item => item.Invoice).WithMany(item => item.SalesReturns)
+        builder.HasOne(item => item.Invoice).WithMany(item => item.Returns)
             .HasForeignKey(item => new { item.InvoiceId, item.SalonId, item.BranchId })
             .HasPrincipalKey(item => new { item.Id, item.SalonId, item.BranchId })
             .OnDelete(DeleteBehavior.Restrict);
@@ -67,7 +67,7 @@ internal sealed class SalesReturnLineConfiguration : IEntityTypeConfiguration<Sa
         builder.HasOne(item => item.SalesReturn).WithMany(item => item.Lines)
             .HasForeignKey(item => new { item.SalesReturnId, item.SalonId, item.BranchId, item.InvoiceId })
             .HasPrincipalKey(item => new { item.Id, item.SalonId, item.BranchId, item.InvoiceId }).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(item => item.InvoiceLine).WithMany(item => item.SalesReturnLines)
+        builder.HasOne(item => item.InvoiceLine).WithMany(item => item.ReturnLines)
             .HasForeignKey(item => new { item.InvoiceLineId, item.SalonId, item.InvoiceId })
             .HasPrincipalKey(item => new { item.Id, item.SalonId, item.InvoiceId }).OnDelete(DeleteBehavior.Restrict);
 
