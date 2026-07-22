@@ -5,6 +5,7 @@ import { PosLocaleProvider } from './core/locale';
 import './phase5.css';
 import './styles.css';
 import './production-polish.css';
+import './palette-lock.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
