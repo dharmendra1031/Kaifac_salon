@@ -3,6 +3,8 @@ import { usePosLocale } from '../../core/locale';
 import type { PosSession } from '../../core/types';
 import { PosShell } from './PosShell';
 
+type PosNavIconName = 'sale' | 'search' | 'cart';
+
 export function PremiumPosShell({
   languageControl,
   session,
@@ -31,15 +33,15 @@ export function PremiumPosShell({
 
         <nav className="premium-pos-nav" aria-label={t('pointOfSale')}>
           <button className="is-active" onClick={() => focusPanel('.catalog-panel')} type="button">
-            <span aria-hidden="true">▦</span>
+            <span aria-hidden="true"><PosNavIcon name="sale" /></span>
             <strong>{t('newSale')}</strong>
           </button>
           <button onClick={() => focusPanel('.catalog-panel')} type="button">
-            <span aria-hidden="true">⌕</span>
+            <span aria-hidden="true"><PosNavIcon name="search" /></span>
             <strong>{t('searchCatalog')}</strong>
           </button>
           <button onClick={() => focusPanel('.cart-panel')} type="button">
-            <span aria-hidden="true">▤</span>
+            <span aria-hidden="true"><PosNavIcon name="cart" /></span>
             <strong>{t('cart')}</strong>
           </button>
         </nav>
@@ -63,6 +65,48 @@ export function PremiumPosShell({
         />
       </div>
     </div>
+  );
+}
+
+function PosNavIcon({ name }: { name: PosNavIconName }) {
+  const paths = {
+    sale: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <path d="M14 17.5h7M17.5 14v7" />
+      </>
+    ),
+    search: (
+      <>
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4.5 4.5" />
+      </>
+    ),
+    cart: (
+      <>
+        <path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20 8H6" />
+        <circle cx="9" cy="20" r="1" />
+        <circle cx="17" cy="20" r="1" />
+      </>
+    ),
+  } satisfies Record<PosNavIconName, ReactNode>;
+
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="18"
+      viewBox="0 0 24 24"
+      width="18"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.8"
+    >
+      {paths[name]}
+    </svg>
   );
 }
 
