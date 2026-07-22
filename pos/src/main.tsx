@@ -4,7 +4,7 @@ import { App } from './app/App';
 import { PosLocaleProvider } from './core/locale';
 import './phase5.css';
 import './styles.css';
-import './shopify-pos.css';
+import './shopify-pos-v2.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
