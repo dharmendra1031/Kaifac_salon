@@ -13,6 +13,15 @@ import type {
 } from '../../core/types';
 import { PosSaleProvider, usePosSale } from '../sale/PosSaleProvider';
 
+type RoleTranslationKey =
+  | 'ownerRole'
+  | 'adminRole'
+  | 'branchManagerRole'
+  | 'receptionistRole'
+  | 'employeeRole';
+
+type CatalogTranslationKey = 'service' | 'product' | 'membership' | 'package';
+
 export function PosShell({
   languageControl,
   session,
@@ -280,6 +289,7 @@ function PosWorkspace({
 
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
   const digits = quote?.totals.currencyDecimalDigits ?? workspace?.branch.currencyDecimalDigits ?? 2;
+  const itemCountLabel = locale === 'ar' ? 'عنصر' : 'items';
   const canQuote = Boolean(
     workspace?.branch.canCreateSale &&
     draft.lines.length > 0 &&
@@ -331,7 +341,7 @@ function PosWorkspace({
             <div className="panel-heading">
               <div>
                 <h2>{t('searchCatalog')}</h2>
-                <small>{filteredCatalog.length} {t('items')}</small>
+                <small>{filteredCatalog.length} {itemCountLabel}</small>
               </div>
               <button className="button-secondary" onClick={() => void loadWorkspace()} type="button">
                 {t('refresh')}
@@ -376,7 +386,7 @@ function PosWorkspace({
                     key={`${item.type}-${item.id}`}
                   >
                     <div>
-                      <span className="catalog-card__type">{t(item.type.toLowerCase())}</span>
+                      <span className="catalog-card__type">{catalogTypeLabel(item.type, t)}</span>
                       <h3>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</h3>
                       <p>{item.code}</p>
                     </div>
@@ -397,7 +407,7 @@ function PosWorkspace({
             <div className="panel-heading">
               <div>
                 <h2>{t('cart')}</h2>
-                <small>{draft.lines.length} {t('items')}</small>
+                <small>{draft.lines.length} {itemCountLabel}</small>
               </div>
               <button
                 className="button-secondary"
@@ -412,18 +422,11 @@ function PosWorkspace({
             <div className="guest-form">
               <label>
                 <span>{t('guestName')}</span>
-                <input
-                  onChange={(event) => setGuestName(event.target.value)}
-                  value={draft.guestName}
-                />
+                <input onChange={(event) => setGuestName(event.target.value)} value={draft.guestName} />
               </label>
               <label>
                 <span>{t('guestMobile')} · {t('optional')}</span>
-                <input
-                  inputMode="tel"
-                  onChange={(event) => setGuestMobile(event.target.value)}
-                  value={draft.guestMobile}
-                />
+                <input inputMode="tel" onChange={(event) => setGuestMobile(event.target.value)} value={draft.guestMobile} />
               </label>
             </div>
 
@@ -440,37 +443,11 @@ function PosWorkspace({
                     <small>{formatMoney(line.unitPrice, workspace?.branch.currencyCode ?? '', digits)}</small>
                   </div>
                   <div className="quantity-stepper" aria-label={t('quantity')}>
-                    <button
-                      aria-label="Decrease quantity"
-                      onClick={() => changeLineQuantity(line, line.quantity - 1)}
-                      type="button"
-                    >
-                      −
-                    </button>
-                    <input
-                      aria-label={t('quantity')}
-                      min="1"
-                      onChange={(event) => changeLineQuantity(line, Number(event.target.value))}
-                      step="1"
-                      type="number"
-                      value={line.quantity}
-                    />
-                    <button
-                      aria-label="Increase quantity"
-                      onClick={() => changeLineQuantity(line, line.quantity + 1)}
-                      type="button"
-                    >
-                      +
-                    </button>
+                    <button aria-label="Decrease quantity" onClick={() => changeLineQuantity(line, line.quantity - 1)} type="button">−</button>
+                    <input aria-label={t('quantity')} min="1" onChange={(event) => changeLineQuantity(line, Number(event.target.value))} step="1" type="number" value={line.quantity} />
+                    <button aria-label="Increase quantity" onClick={() => changeLineQuantity(line, line.quantity + 1)} type="button">+</button>
                   </div>
-                  <button
-                    aria-label={t('remove')}
-                    className="cart-line__remove"
-                    onClick={() => removeItem(line.id)}
-                    type="button"
-                  >
-                    ×
-                  </button>
+                  <button aria-label={t('remove')} className="cart-line__remove" onClick={() => removeItem(line.id)} type="button">×</button>
                 </article>
               ))}
             </div>
@@ -490,20 +467,8 @@ function PosWorkspace({
                   <option value="AMOUNT">{t('amount')}</option>
                   <option value="PERCENTAGE">{t('percentage')}</option>
                 </select>
-                <input
-                  aria-label={t('discountValue')}
-                  min="0"
-                  onChange={(event) => setDiscount({ ...draft.discount, valueText: event.target.value })}
-                  placeholder={t('discountValue')}
-                  type="number"
-                  value={draft.discount.valueText}
-                />
-                <input
-                  aria-label={t('discountReason')}
-                  onChange={(event) => setDiscount({ ...draft.discount, reason: event.target.value })}
-                  placeholder={t('discountReason')}
-                  value={draft.discount.reason}
-                />
+                <input aria-label={t('discountValue')} min="0" onChange={(event) => setDiscount({ ...draft.discount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={draft.discount.valueText} />
+                <input aria-label={t('discountReason')} onChange={(event) => setDiscount({ ...draft.discount, reason: event.target.value })} placeholder={t('discountReason')} value={draft.discount.reason} />
               </div>
               <label className="notes-field">
                 <span>{t('saleNotes')} · {t('optional')}</span>
@@ -512,12 +477,7 @@ function PosWorkspace({
             </details>
 
             {!quote && (
-              <button
-                className="button-primary cart-calculate"
-                disabled={!canQuote || isQuoting}
-                onClick={() => void calculateQuote()}
-                type="button"
-              >
+              <button className="button-primary cart-calculate" disabled={!canQuote || isQuoting} onClick={() => void calculateQuote()} type="button">
                 {isQuoting ? t('calculatingTotal') : t('calculateTotal')}
               </button>
             )}
@@ -553,33 +513,19 @@ function PosWorkspace({
                     {selectedPaymentMethod?.isCash ? (
                       <label>
                         <span>{t('cashTendered')}</span>
-                        <input
-                          min={quote.totals.grandTotalAmount}
-                          onChange={(event) => setCashTendered(event.target.value)}
-                          step={10 ** -digits}
-                          type="number"
-                          value={cashTendered}
-                        />
+                        <input min={quote.totals.grandTotalAmount} onChange={(event) => setCashTendered(event.target.value)} step={10 ** -digits} type="number" value={cashTendered} />
                       </label>
                     ) : (
                       <label>
                         <span>{t('externalReference')}</span>
-                        <input
-                          onChange={(event) => setExternalReference(event.target.value)}
-                          value={externalReference}
-                        />
+                        <input onChange={(event) => setExternalReference(event.target.value)} value={externalReference} />
                         <small>{t('externalReferenceHint')}</small>
                       </label>
                     )}
                   </div>
                 )}
 
-                <button
-                  className="button-primary"
-                  disabled={!canComplete || isCompleting}
-                  onClick={() => void completeSale()}
-                  type="button"
-                >
+                <button className="button-primary" disabled={!canComplete || isCompleting} onClick={() => void completeSale()} type="button">
                   {isCompleting ? t('completingSale') : t('completeSale')}
                 </button>
               </div>
@@ -591,11 +537,7 @@ function PosWorkspace({
   );
 }
 
-function CompletedSale({
-  invoice,
-  currencyDigits,
-  onNewBilling,
-}: {
+function CompletedSale({ invoice, currencyDigits, onNewBilling }: {
   invoice: PosInvoice;
   currencyDigits: number;
   onNewBilling: () => void;
@@ -605,10 +547,7 @@ function CompletedSale({
     <main className="completed-sale workspace-panel">
       <div className="completed-sale__header">
         <span className="completed-sale__check">✓</span>
-        <div>
-          <small>{t('saleCompleted')}</small>
-          <h2>{invoice.invoice.invoiceNumber}</h2>
-        </div>
+        <div><small>{t('saleCompleted')}</small><h2>{invoice.invoice.invoiceNumber}</h2></div>
       </div>
       <dl className="draft-stats">
         <div><dt>{t('status')}</dt><dd>{invoice.invoice.status}</dd></div>
@@ -635,7 +574,18 @@ function CompletedSale({
   );
 }
 
-function localizeRole(role: string, t: (key: string) => string): string {
+function catalogTypeLabel(type: PosItemType, t: (key: CatalogTranslationKey) => string): string {
+  const key: CatalogTranslationKey = type === 'SERVICE'
+    ? 'service'
+    : type === 'PRODUCT'
+      ? 'product'
+      : type === 'MEMBERSHIP'
+        ? 'membership'
+        : 'package';
+  return t(key);
+}
+
+function localizeRole(role: string, t: (key: RoleTranslationKey) => string): string {
   switch (role.toUpperCase()) {
     case 'OWNER': return t('ownerRole');
     case 'ADMIN': return t('adminRole');
