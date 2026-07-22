@@ -19,6 +19,7 @@ import './styles/loyalty.css';
 import './styles/official-logo.css';
 import './styles/production-polish.css';
 import './styles/palette-lock.css';
+import './styles/shopify-structure.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
