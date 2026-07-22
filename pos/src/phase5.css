@@ -23,17 +23,65 @@
 }
 
 .catalog-card {
+  position: relative;
   display: grid;
-  gap: 10px;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  gap: 8px;
   min-height: 210px;
-  padding: 16px;
-  border: 1px solid #dce8e3;
-  border-radius: 18px;
-  background: #f8fbfa;
+  overflow: hidden;
+  padding: 17px;
+  border: 1px solid #d7e3de;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(23, 63, 55, 0.06);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.catalog-card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: #2d7063;
+  content: "";
+}
+
+.catalog-card:hover {
+  border-color: #9ebcb2;
+  box-shadow: 0 10px 26px rgba(23, 63, 55, 0.11);
+  transform: translateY(-2px);
 }
 
 .catalog-card h3 {
   margin: 8px 0 4px;
+  overflow: hidden;
+  color: #173f37;
+  font-size: 15px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catalog-card > strong {
+  color: #173f37;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.catalog-card > button {
+  width: 100%;
+  border: 1px solid #1f4b43;
+  background: #1f4b43;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.catalog-card > button:hover:not(:disabled) {
+  border-color: #2d7063;
+  background: #2d7063;
 }
 
 .catalog-card p,
@@ -48,10 +96,16 @@
   width: fit-content;
   padding: 4px 8px;
   border-radius: 999px;
-  background: #e3ece8;
-  color: #315d53;
+  border: 1px solid #d4e4de;
+  background: #eff6f3;
+  color: #245d51;
   font-size: 11px;
   font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+html[dir="rtl"] .catalog-card::before {
+  inset: 0 0 0 auto;
 }
 
 .empty-state {

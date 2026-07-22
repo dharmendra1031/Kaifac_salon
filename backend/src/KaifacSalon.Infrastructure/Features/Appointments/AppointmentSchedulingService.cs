@@ -7,7 +7,8 @@ namespace KaifacSalon.Infrastructure.Features.Appointments;
 
 public sealed class AppointmentSchedulingService(
     KaifacSalonDbContext dbContext,
-    AppointmentRuntimeResolver runtimeResolver)
+    AppointmentRuntimeResolver runtimeResolver
+)
 {
     private readonly KaifacSalonDbContext _dbContext = dbContext;
     private readonly AppointmentRuntimeResolver _runtimeResolver = runtimeResolver;
@@ -15,16 +16,19 @@ public sealed class AppointmentSchedulingService(
     public async Task<IReadOnlyCollection<AppointmentServiceOptionResult>> GetServiceOptionsAsync(
         Guid salonId,
         AppointmentBranchRuntime runtime,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var services = await _dbContext.Services
-            .AsNoTracking()
+        var services = await _dbContext
+            .Services.AsNoTracking()
             .Where(item =>
-                item.SalonId == salonId &&
-                item.IsActive &&
-                item.DeletedAtUtc == null &&
-                item.Category.IsActive &&
-                item.Category.DeletedAtUtc == null)
+                item.SalonId == salonId
+                && item.IsActive
+                && item.DeletedAtUtc == null
+                && item.Category.IsActive
+                && item.Category.DeletedAtUtc == null
+            )
+            .OrderBy(item => item.NameEnglish)
             .Select(item => new ServiceProjection(
                 item.Id,
                 item.Code,
@@ -32,19 +36,21 @@ public sealed class AppointmentSchedulingService(
                 item.NameArabic,
                 item.DurationMinutes,
                 item.Price,
-                item.BranchPriceOverrides
-                    .Where(overrideItem =>
-                        overrideItem.BranchId == runtime.BranchId &&
-                        overrideItem.IsActive &&
-                        overrideItem.DeletedAtUtc == null &&
-                        overrideItem.EffectiveFrom <= runtime.TodayLocalDate &&
-                        (!overrideItem.EffectiveTo.HasValue ||
-                         overrideItem.EffectiveTo.Value >= runtime.TodayLocalDate))
+                item.BranchPriceOverrides.Where(overrideItem =>
+                        overrideItem.BranchId == runtime.BranchId
+                        && overrideItem.IsActive
+                        && overrideItem.DeletedAtUtc == null
+                        && overrideItem.EffectiveFrom <= runtime.TodayLocalDate
+                        && (
+                            !overrideItem.EffectiveTo.HasValue
+                            || overrideItem.EffectiveTo.Value >= runtime.TodayLocalDate
+                        )
+                    )
                     .OrderByDescending(overrideItem => overrideItem.EffectiveFrom)
                     .ThenByDescending(overrideItem => overrideItem.CreatedAtUtc)
                     .Select(overrideItem => (decimal?)overrideItem.Price)
-                    .FirstOrDefault()))
-            .OrderBy(item => item.NameEnglish)
+                    .FirstOrDefault()
+            ))
             .ToListAsync(cancellationToken);
 
         return services
@@ -54,43 +60,48 @@ public sealed class AppointmentSchedulingService(
                 item.NameEnglish,
                 item.NameArabic,
                 item.DurationMinutes,
-                item.OverridePrice ?? item.BasePrice))
+                item.OverridePrice ?? item.BasePrice
+            ))
             .ToArray();
     }
 
     public async Task<IReadOnlyCollection<AppointmentEmployeeOptionResult>> GetEmployeeOptionsAsync(
         Guid salonId,
         Guid branchId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var employees = await _dbContext.Employees
-            .AsNoTracking()
+        var employees = await _dbContext
+            .Employees.AsNoTracking()
             .Where(item =>
-                item.SalonId == salonId &&
-                item.IsActive &&
-                item.IsBookable &&
-                item.DeletedAtUtc == null &&
-                item.BranchAssignments.Any(assignment =>
-                    assignment.BranchId == branchId &&
-                    assignment.IsActive &&
-                    assignment.DeletedAtUtc == null))
+                item.SalonId == salonId
+                && item.IsActive
+                && item.IsBookable
+                && item.DeletedAtUtc == null
+                && item.BranchAssignments.Any(assignment =>
+                    assignment.BranchId == branchId
+                    && assignment.IsActive
+                    && assignment.DeletedAtUtc == null
+                )
+            )
             .OrderBy(item => item.NameEnglish)
             .Select(item => new AppointmentEmployeeOptionResult(
                 item.Id,
                 item.Code,
                 item.NameEnglish,
                 item.NameArabic,
-                item.Skills
-                    .Where(skill =>
-                        skill.IsActive &&
-                        skill.IsBookable &&
-                        skill.DeletedAtUtc == null &&
-                        skill.Service.IsActive &&
-                        skill.Service.DeletedAtUtc == null &&
-                        skill.Service.Category.IsActive &&
-                        skill.Service.Category.DeletedAtUtc == null)
+                item.Skills.Where(skill =>
+                        skill.IsActive
+                        && skill.IsBookable
+                        && skill.DeletedAtUtc == null
+                        && skill.Service.IsActive
+                        && skill.Service.DeletedAtUtc == null
+                        && skill.Service.Category.IsActive
+                        && skill.Service.Category.DeletedAtUtc == null
+                    )
                     .Select(skill => skill.ServiceId)
-                    .ToArray()))
+                    .ToArray()
+            ))
             .ToListAsync(cancellationToken);
 
         return employees;
@@ -107,58 +118,68 @@ public sealed class AppointmentSchedulingService(
         TimeOnly localStartTime,
         IReadOnlyCollection<AppointmentServiceInput> requestedServices,
         Guid? excludedAppointmentId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var normalizedSource = source.Trim().ToUpperInvariant();
         if (normalizedSource == AppointmentSources.WalkIn && !runtime.AllowWalkIn)
         {
             throw new AppointmentConflictException(
-                "Walk-in appointments are disabled for this branch.");
+                "Walk-in appointments are disabled for this branch."
+            );
         }
-        if (localStartTime.Second != 0 ||
-            localStartTime.Millisecond != 0 ||
-            (localStartTime.Hour * 60 + localStartTime.Minute) % runtime.SlotIntervalMinutes != 0)
+        if (
+            localStartTime.Second != 0
+            || localStartTime.Millisecond != 0
+            || (localStartTime.Hour * 60 + localStartTime.Minute) % runtime.SlotIntervalMinutes != 0
+        )
         {
             throw Validation(
                 "localStartTime",
-                $"Appointment start time must align to the {runtime.SlotIntervalMinutes}-minute slot interval.");
+                $"Appointment start time must align to the {runtime.SlotIntervalMinutes}-minute slot interval."
+            );
         }
 
         var customer = customerId is Guid requestedCustomerId
-            ? await _dbContext.Customers
-                .AsNoTracking()
-                .SingleOrDefaultAsync(item =>
-                    item.Id == requestedCustomerId &&
-                    item.SalonId == scope.SalonId &&
-                    item.IsActive &&
-                    item.DeletedAtUtc == null,
-                    cancellationToken)
+            ? await _dbContext
+                .Customers.AsNoTracking()
+                .SingleOrDefaultAsync(
+                    item =>
+                        item.Id == requestedCustomerId
+                        && item.SalonId == scope.SalonId
+                        && item.IsActive
+                        && item.DeletedAtUtc == null,
+                    cancellationToken
+                )
                 ?? throw Validation(
                     "customerId",
-                    "Select an active customer from the current salon.")
+                    "Select an active customer from the current salon."
+                )
             : null;
 
         var normalizedGuestName = NormalizeOptional(guestName);
-        var normalizedGuestMobile = AppointmentRuntimeResolver.NormalizeGuestPhone(runtime, guestMobile);
+        var normalizedGuestMobile = AppointmentRuntimeResolver.NormalizeGuestPhone(
+            runtime,
+            guestMobile
+        );
 
         var serviceIds = requestedServices.Select(item => item.ServiceId).Distinct().ToArray();
-        var services = await _dbContext.Services
-            .AsNoTracking()
+        var services = await _dbContext
+            .Services.AsNoTracking()
             .Include(item => item.Category)
             .Include(item => item.BranchPriceOverrides)
             .Where(item =>
-                serviceIds.Contains(item.Id) &&
-                item.SalonId == scope.SalonId &&
-                item.IsActive &&
-                item.DeletedAtUtc == null &&
-                item.Category.IsActive &&
-                item.Category.DeletedAtUtc == null)
+                serviceIds.Contains(item.Id)
+                && item.SalonId == scope.SalonId
+                && item.IsActive
+                && item.DeletedAtUtc == null
+                && item.Category.IsActive
+                && item.Category.DeletedAtUtc == null
+            )
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         if (services.Count != serviceIds.Length)
         {
-            throw Validation(
-                "services",
-                "Select active services from the current salon.");
+            throw Validation("services", "Select active services from the current salon.");
         }
 
         var employeeIds = requestedServices
@@ -166,43 +187,44 @@ public sealed class AppointmentSchedulingService(
             .Select(item => item.EmployeeId)
             .Distinct()
             .ToArray();
-        var employees = await _dbContext.Employees
-            .AsNoTracking()
+        var employees = await _dbContext
+            .Employees.AsNoTracking()
             .Include(item => item.BranchAssignments)
             .Include(item => item.Skills)
             .Where(item =>
-                employeeIds.Contains(item.Id) &&
-                item.SalonId == scope.SalonId &&
-                item.DeletedAtUtc == null)
+                employeeIds.Contains(item.Id)
+                && item.SalonId == scope.SalonId
+                && item.DeletedAtUtc == null
+            )
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         if (employees.Count != employeeIds.Length)
         {
-            throw Validation(
-                "services",
-                "One or more selected employees were not found.");
+            throw Validation("services", "One or more selected employees were not found.");
         }
 
-        var activeShifts = await _dbContext.EmployeeShifts
-            .AsNoTracking()
+        var activeShifts = await _dbContext
+            .EmployeeShifts.AsNoTracking()
             .Where(item =>
-                employeeIds.Contains(item.EmployeeId) &&
-                item.SalonId == scope.SalonId &&
-                item.ShiftDate == localDate &&
-                item.IsActive &&
-                item.DeletedAtUtc == null)
+                employeeIds.Contains(item.EmployeeId)
+                && item.SalonId == scope.SalonId
+                && item.ShiftDate == localDate
+                && item.IsActive
+                && item.DeletedAtUtc == null
+            )
             .ToListAsync(cancellationToken);
         var dayOfWeek = (int)localDate.DayOfWeek;
-        var activeRules = await _dbContext.EmployeeAvailabilityRules
-            .AsNoTracking()
+        var activeRules = await _dbContext
+            .EmployeeAvailabilityRules.AsNoTracking()
             .Where(item =>
-                employeeIds.Contains(item.EmployeeId) &&
-                item.SalonId == scope.SalonId &&
-                item.DayOfWeek == dayOfWeek &&
-                item.EffectiveFrom <= localDate &&
-                (!item.EffectiveTo.HasValue || item.EffectiveTo.Value >= localDate) &&
-                item.IsActive &&
-                item.DeletedAtUtc == null &&
-                (!item.BranchId.HasValue || item.BranchId == runtime.BranchId))
+                employeeIds.Contains(item.EmployeeId)
+                && item.SalonId == scope.SalonId
+                && item.DayOfWeek == dayOfWeek
+                && item.EffectiveFrom <= localDate
+                && (!item.EffectiveTo.HasValue || item.EffectiveTo.Value >= localDate)
+                && item.IsActive
+                && item.DeletedAtUtc == null
+                && (!item.BranchId.HasValue || item.BranchId == runtime.BranchId)
+            )
             .ToListAsync(cancellationToken);
 
         var plannedLines = new List<AppointmentPlannedService>(requestedServices.Count);
@@ -216,48 +238,57 @@ public sealed class AppointmentSchedulingService(
             {
                 throw Validation(
                     $"{fieldPrefix}.employees",
-                    $"This branch allows at most {runtime.MaximumEmployeesPerService} employees per service.");
+                    $"This branch allows at most {runtime.MaximumEmployeesPerService} employees per service."
+                );
             }
 
-            var plannedEmployees = new List<AppointmentPlannedEmployee>(requestedService.Employees.Count);
+            var plannedEmployees = new List<AppointmentPlannedEmployee>(
+                requestedService.Employees.Count
+            );
             foreach (var requestedEmployee in requestedService.Employees)
             {
                 var employee = employees[requestedEmployee.EmployeeId];
                 var branchAssigned = employee.BranchAssignments.Any(item =>
-                    item.BranchId == runtime.BranchId &&
-                    item.IsActive &&
-                    item.DeletedAtUtc == null);
+                    item.BranchId == runtime.BranchId && item.IsActive && item.DeletedAtUtc == null
+                );
                 var skill = employee.Skills.SingleOrDefault(item =>
-                    item.ServiceId == service.Id &&
-                    item.IsActive &&
-                    item.IsBookable &&
-                    item.DeletedAtUtc == null);
+                    item.ServiceId == service.Id
+                    && item.IsActive
+                    && item.IsBookable
+                    && item.DeletedAtUtc == null
+                );
                 if (!employee.IsActive || !employee.IsBookable || !branchAssigned || skill is null)
                 {
                     throw Validation(
                         $"{fieldPrefix}.employees",
-                        $"Employee '{employee.Code}' must be active, bookable, assigned to the branch and skilled for service '{service.Code}'.");
+                        $"Employee '{employee.Code}' must be active, bookable, assigned to the branch and skilled for service '{service.Code}'."
+                    );
                 }
 
-                plannedEmployees.Add(new AppointmentPlannedEmployee(
-                    employee,
-                    requestedEmployee.IsPrimary,
-                    NormalizeOptional(requestedEmployee.RoleCode),
-                    requestedEmployee.ContributionMethod.Trim().ToUpperInvariant(),
-                    requestedEmployee.ContributionValue,
-                    skill));
+                plannedEmployees.Add(
+                    new AppointmentPlannedEmployee(
+                        employee,
+                        requestedEmployee.IsPrimary,
+                        NormalizeOptional(requestedEmployee.RoleCode),
+                        requestedEmployee.ContributionMethod.Trim().ToUpperInvariant(),
+                        requestedEmployee.ContributionValue,
+                        skill
+                    )
+                );
             }
 
-            var duration = plannedEmployees.Count == 1
-                ? plannedEmployees[0].Skill.CustomDurationMinutes ?? service.DurationMinutes
-                : service.DurationMinutes;
+            var duration =
+                plannedEmployees.Count == 1
+                    ? plannedEmployees[0].Skill.CustomDurationMinutes ?? service.DurationMinutes
+                    : service.DurationMinutes;
             var localLineStart = DateTime.SpecifyKind(localCursor, DateTimeKind.Unspecified);
             var localLineEnd = localLineStart.AddMinutes(duration);
             if (DateOnly.FromDateTime(localLineEnd) != localDate)
             {
                 throw Validation(
                     "services",
-                    "Phase 3 appointments cannot cross the branch-local calendar date.");
+                    "Phase 3 appointments cannot cross the branch-local calendar date."
+                );
             }
 
             var lineStartTime = TimeOnly.FromDateTime(localLineStart);
@@ -271,26 +302,30 @@ public sealed class AppointmentSchedulingService(
                     lineEndTime,
                     activeShifts,
                     activeRules,
-                    fieldPrefix);
+                    fieldPrefix
+                );
             }
 
             var lineStartUtc = _runtimeResolver.ConvertLocalToUtc(
                 runtime,
                 localDate,
                 lineStartTime,
-                "localStartTime");
+                "localStartTime"
+            );
             var lineEndUtc = _runtimeResolver.ConvertLocalToUtc(
                 runtime,
                 localDate,
                 lineEndTime,
-                "services");
-            var overridePrice = service.BranchPriceOverrides
-                .Where(item =>
-                    item.BranchId == runtime.BranchId &&
-                    item.IsActive &&
-                    item.DeletedAtUtc == null &&
-                    item.EffectiveFrom <= localDate &&
-                    (!item.EffectiveTo.HasValue || item.EffectiveTo.Value >= localDate))
+                "services"
+            );
+            var overridePrice = service
+                .BranchPriceOverrides.Where(item =>
+                    item.BranchId == runtime.BranchId
+                    && item.IsActive
+                    && item.DeletedAtUtc == null
+                    && item.EffectiveFrom <= localDate
+                    && (!item.EffectiveTo.HasValue || item.EffectiveTo.Value >= localDate)
+                )
                 .OrderByDescending(item => item.EffectiveFrom)
                 .ThenByDescending(item => item.CreatedAtUtc)
                 .Select(item => (decimal?)item.Price)
@@ -299,17 +334,21 @@ public sealed class AppointmentSchedulingService(
             AppointmentRuntimeResolver.EnsureCurrencyPrecision(
                 effectivePrice,
                 runtime.CurrencyDecimalDigits,
-                $"{fieldPrefix}.price");
+                $"{fieldPrefix}.price"
+            );
 
-            plannedLines.Add(new AppointmentPlannedService(
-                service,
-                duration,
-                effectivePrice,
-                lineStartUtc,
-                lineEndUtc,
-                serviceIndex,
-                NormalizeOptional(requestedService.Notes),
-                plannedEmployees));
+            plannedLines.Add(
+                new AppointmentPlannedService(
+                    service,
+                    duration,
+                    effectivePrice,
+                    lineStartUtc,
+                    lineEndUtc,
+                    serviceIndex,
+                    NormalizeOptional(requestedService.Notes),
+                    plannedEmployees
+                )
+            );
             localCursor = localLineEnd;
             serviceIndex++;
         }
@@ -318,7 +357,8 @@ public sealed class AppointmentSchedulingService(
             scope.SalonId,
             plannedLines,
             excludedAppointmentId,
-            cancellationToken);
+            cancellationToken
+        );
 
         return new AppointmentBuildPlan(
             customer,
@@ -330,7 +370,8 @@ public sealed class AppointmentSchedulingService(
             TimeOnly.FromDateTime(localCursor),
             plannedLines[0].LineStartAtUtc,
             plannedLines[^1].LineEndAtUtc,
-            plannedLines);
+            plannedLines
+        );
     }
 
     private static void EnsureWorkingWindow(
@@ -340,42 +381,38 @@ public sealed class AppointmentSchedulingService(
         TimeOnly endTime,
         IReadOnlyCollection<EmployeeShift> shifts,
         IReadOnlyCollection<EmployeeAvailabilityRule> rules,
-        string fieldPrefix)
+        string fieldPrefix
+    )
     {
-        var employeeShifts = shifts
-            .Where(item => item.EmployeeId == employee.Id)
-            .ToArray();
+        var employeeShifts = shifts.Where(item => item.EmployeeId == employee.Id).ToArray();
         if (employeeShifts.Length > 0)
         {
             var covered = employeeShifts.Any(item =>
-                item.BranchId == branchId &&
-                item.StartTime <= startTime &&
-                item.EndTime >= endTime);
+                item.BranchId == branchId && item.StartTime <= startTime && item.EndTime >= endTime
+            );
             if (!covered)
             {
                 throw Validation(
                     $"{fieldPrefix}.employees",
-                    $"Employee '{employee.Code}' does not have a dated shift covering this service time at the selected branch.");
+                    $"Employee '{employee.Code}' does not have a dated shift covering this service time at the selected branch."
+                );
             }
             return;
         }
 
-        var employeeRules = rules
-            .Where(item => item.EmployeeId == employee.Id)
-            .ToArray();
+        var employeeRules = rules.Where(item => item.EmployeeId == employee.Id).ToArray();
         var available = employeeRules.Any(item =>
-            item.IsAvailable &&
-            item.StartTime <= startTime &&
-            item.EndTime >= endTime);
+            item.IsAvailable && item.StartTime <= startTime && item.EndTime >= endTime
+        );
         var blocked = employeeRules.Any(item =>
-            !item.IsAvailable &&
-            item.StartTime < endTime &&
-            item.EndTime > startTime);
+            !item.IsAvailable && item.StartTime < endTime && item.EndTime > startTime
+        );
         if (!available || blocked)
         {
             throw Validation(
                 $"{fieldPrefix}.employees",
-                $"Employee '{employee.Code}' is not available for the complete service time.");
+                $"Employee '{employee.Code}' is not available for the complete service time."
+            );
         }
     }
 
@@ -383,7 +420,8 @@ public sealed class AppointmentSchedulingService(
         Guid salonId,
         IReadOnlyCollection<AppointmentPlannedService> lines,
         Guid? excludedAppointmentId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var employeeIds = lines
             .SelectMany(line => line.Employees)
@@ -392,25 +430,29 @@ public sealed class AppointmentSchedulingService(
             .ToArray();
         var rangeStart = lines.Min(item => item.LineStartAtUtc);
         var rangeEnd = lines.Max(item => item.LineEndAtUtc);
-        var reservations = await _dbContext.AppointmentServiceEmployees
-            .AsNoTracking()
+        var reservations = await _dbContext
+            .AppointmentServiceEmployees.AsNoTracking()
             .Where(item =>
-                item.SalonId == salonId &&
-                employeeIds.Contains(item.EmployeeId) &&
-                item.DeletedAtUtc == null &&
-                item.AppointmentService.DeletedAtUtc == null &&
-                item.AppointmentService.Appointment.DeletedAtUtc == null &&
-                item.AppointmentService.Appointment.Status != AppointmentStatuses.Cancelled &&
-                item.AppointmentService.Appointment.Status != AppointmentStatuses.NoShow &&
-                (!excludedAppointmentId.HasValue ||
-                 item.AppointmentService.AppointmentId != excludedAppointmentId.Value) &&
-                item.AssignedStartAtUtc < rangeEnd &&
-                item.AssignedEndAtUtc > rangeStart)
+                item.SalonId == salonId
+                && employeeIds.Contains(item.EmployeeId)
+                && item.DeletedAtUtc == null
+                && item.AppointmentService.DeletedAtUtc == null
+                && item.AppointmentService.Appointment.DeletedAtUtc == null
+                && item.AppointmentService.Appointment.Status != AppointmentStatuses.Cancelled
+                && item.AppointmentService.Appointment.Status != AppointmentStatuses.NoShow
+                && (
+                    !excludedAppointmentId.HasValue
+                    || item.AppointmentService.AppointmentId != excludedAppointmentId.Value
+                )
+                && item.AssignedStartAtUtc < rangeEnd
+                && item.AssignedEndAtUtc > rangeStart
+            )
             .Select(item => new ExistingReservation(
                 item.EmployeeId,
                 item.AssignedStartAtUtc,
                 item.AssignedEndAtUtc,
-                item.AppointmentService.Appointment.AppointmentNumber))
+                item.AppointmentService.Appointment.AppointmentNumber
+            ))
             .ToListAsync(cancellationToken);
 
         foreach (var line in lines)
@@ -418,13 +460,15 @@ public sealed class AppointmentSchedulingService(
             foreach (var employee in line.Employees)
             {
                 var conflict = reservations.FirstOrDefault(item =>
-                    item.EmployeeId == employee.Employee.Id &&
-                    line.LineStartAtUtc < item.EndAtUtc &&
-                    line.LineEndAtUtc > item.StartAtUtc);
+                    item.EmployeeId == employee.Employee.Id
+                    && line.LineStartAtUtc < item.EndAtUtc
+                    && line.LineEndAtUtc > item.StartAtUtc
+                );
                 if (conflict is not null)
                 {
                     throw new AppointmentConflictException(
-                        $"Employee '{employee.Employee.Code}' is already assigned to appointment '{conflict.AppointmentNumber}' during this time.");
+                        $"Employee '{employee.Employee.Code}' is already assigned to appointment '{conflict.AppointmentNumber}' during this time."
+                    );
                 }
             }
         }
@@ -433,13 +477,13 @@ public sealed class AppointmentSchedulingService(
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static AppointmentValidationException Validation(
-        string field,
-        string message) =>
-        new(new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
-        {
-            [field] = [message]
-        });
+    private static AppointmentValidationException Validation(string field, string message) =>
+        new(
+            new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+            {
+                [field] = [message],
+            }
+        );
 
     private sealed record ServiceProjection(
         Guid Id,
@@ -448,13 +492,15 @@ public sealed class AppointmentSchedulingService(
         string NameArabic,
         int DurationMinutes,
         decimal BasePrice,
-        decimal? OverridePrice);
+        decimal? OverridePrice
+    );
 
     private sealed record ExistingReservation(
         Guid EmployeeId,
         DateTime StartAtUtc,
         DateTime EndAtUtc,
-        string AppointmentNumber);
+        string AppointmentNumber
+    );
 }
 
 public sealed record AppointmentBuildPlan(
@@ -467,7 +513,8 @@ public sealed record AppointmentBuildPlan(
     TimeOnly LocalEndTime,
     DateTime StartAtUtc,
     DateTime EndAtUtc,
-    IReadOnlyCollection<AppointmentPlannedService> Services);
+    IReadOnlyCollection<AppointmentPlannedService> Services
+);
 
 public sealed record AppointmentPlannedService(
     SalonService Service,
@@ -477,7 +524,8 @@ public sealed record AppointmentPlannedService(
     DateTime LineEndAtUtc,
     int DisplayOrder,
     string? Notes,
-    IReadOnlyCollection<AppointmentPlannedEmployee> Employees);
+    IReadOnlyCollection<AppointmentPlannedEmployee> Employees
+);
 
 public sealed record AppointmentPlannedEmployee(
     EmployeeProfile Employee,
@@ -485,4 +533,5 @@ public sealed record AppointmentPlannedEmployee(
     string? RoleCode,
     string ContributionMethod,
     decimal? ContributionValue,
-    EmployeeSkill Skill);
+    EmployeeSkill Skill
+);

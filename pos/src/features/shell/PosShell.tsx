@@ -363,7 +363,10 @@ function PosWorkspace({
               ) : filteredCatalog.map((item) => {
                 const unavailable = item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0;
                 return (
-                  <article className="catalog-card" key={`${item.type}-${item.id}`}>
+                  <article
+                    className={`catalog-card catalog-card--${item.type.toLowerCase()}`}
+                    key={`${item.type}-${item.id}`}
+                  >
                     <div>
                       <span className="catalog-card__type">{item.type}</span>
                       <h3>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</h3>
