@@ -37,6 +37,12 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<EmployeeSkill> EmployeeSkills => Set<EmployeeSkill>();
     public DbSet<EmployeeAvailabilityRule> EmployeeAvailabilityRules => Set<EmployeeAvailabilityRule>();
     public DbSet<EmployeeShift> EmployeeShifts => Set<EmployeeShift>();
+    public DbSet<EmployeeTimeOff> EmployeeTimeOff => Set<EmployeeTimeOff>();
+    public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<CommissionRule> CommissionRules => Set<CommissionRule>();
+    public DbSet<EmployeeCommission> EmployeeCommissions => Set<EmployeeCommission>();
+    public DbSet<PayrollPeriod> PayrollPeriods => Set<PayrollPeriod>();
+    public DbSet<PayrollEntry> PayrollEntries => Set<PayrollEntry>();
     public DbSet<SalonAppointment> Appointments => Set<SalonAppointment>();
     public DbSet<AppointmentService> AppointmentServices => Set<AppointmentService>();
     public DbSet<AppointmentServiceEmployee> AppointmentServiceEmployees => Set<AppointmentServiceEmployee>();
@@ -116,6 +122,8 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         EnforceProtectedInventoryDocuments();
         EnforceImmutablePosHistory();
         EnforceProtectedPosDocuments();
+        EnforceImmutableEmployeeCommissions();
+        EnforceProtectedPayroll();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChanges();
@@ -130,6 +138,8 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
         EnforceProtectedInventoryDocuments();
         EnforceImmutablePosHistory();
         EnforceProtectedPosDocuments();
+        EnforceImmutableEmployeeCommissions();
+        EnforceProtectedPayroll();
         TouchAffectedServiceCategories();
         ApplyAuditAndConcurrencyValues();
         return base.SaveChangesAsync(cancellationToken);
@@ -139,6 +149,26 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     {
         if (ChangeTracker.Entries<LoyaltyTransaction>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Loyalty transactions are immutable. Create a reversal transaction instead of modifying or deleting a ledger entry.");
+    }
+
+    private void EnforceImmutableEmployeeCommissions()
+    {
+        if (ChangeTracker.Entries<EmployeeCommission>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Employee commission earnings are immutable. Create a linked reversal instead.");
+    }
+
+    private void EnforceProtectedPayroll()
+    {
+        if (ChangeTracker.Entries<PayrollPeriod>().Any(entry => entry.State == EntityState.Deleted))
+            throw new InvalidOperationException("Payroll periods cannot be deleted.");
+        if (ChangeTracker.Entries<PayrollEntry>().Any(entry => entry.State == EntityState.Deleted && entry.OriginalValues.GetValue<string>(nameof(PayrollEntry.Status)) != PayrollStatuses.Draft))
+            throw new InvalidOperationException("Only draft payroll entries may be recalculated.");
+        if (ChangeTracker.Entries<PayrollEntry>().Any(entry => entry.State == EntityState.Modified &&
+            entry.OriginalValues.GetValue<string>(nameof(PayrollEntry.Status)) is PayrollStatuses.Approved or PayrollStatuses.Paid or PayrollStatuses.Cancelled &&
+            !(entry.OriginalValues.GetValue<string>(nameof(PayrollEntry.Status)) == PayrollStatuses.Approved && entry.Entity.Status == PayrollStatuses.Paid)))
+            throw new InvalidOperationException("Approved, paid, or cancelled payroll entries are immutable.");
+        if (ChangeTracker.Entries<PayrollPeriod>().Any(entry => entry.State == EntityState.Modified && entry.OriginalValues.GetValue<string>(nameof(PayrollPeriod.Status)) is PayrollStatuses.Paid or PayrollStatuses.Cancelled))
+            throw new InvalidOperationException("Paid or cancelled payroll periods are immutable.");
     }
 
     private void EnforceImmutableAppointmentStatusHistory()

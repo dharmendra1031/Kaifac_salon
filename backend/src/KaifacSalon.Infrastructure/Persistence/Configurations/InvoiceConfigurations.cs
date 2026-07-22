@@ -236,6 +236,7 @@ internal sealed class InvoiceLineEmployeeConfiguration : IEntityTypeConfiguratio
     public void Configure(EntityTypeBuilder<InvoiceLineEmployee> builder)
     {
         builder.ConfigureAuditableEntity();
+        builder.HasAlternateKey(item => new { item.Id, item.SalonId, item.InvoiceId, item.InvoiceLineId, item.EmployeeId });
         builder.HasIndex(item => new { item.SalonId, item.InvoiceLineId, item.EmployeeId }).IsUnique();
         builder.HasIndex(item => new { item.InvoiceLineId, item.IsPrimary }).IsUnique().HasFilter("[is_primary] = 1");
         builder.Property(item => item.EmployeeCodeSnapshot).HasMaxLength(50).IsRequired();

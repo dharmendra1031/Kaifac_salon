@@ -24,6 +24,9 @@ const navigationItems: NavigationItem[] = [
   { label: 'Subscriptions', icon: 'customers', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
   { label: 'Loyalty', icon: 'sparkles', path: '/loyalty', requiredPermission: 'loyalty.view' },
   { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
+  { label: 'Attendance', icon: 'calendar', path: '/attendance', requiredPermission: 'attendance.view' },
+  { label: 'Commissions', icon: 'reports', path: '/commissions', requiredPermission: 'commission.view' },
+  { label: 'Payroll', icon: 'reports', path: '/payroll', requiredPermission: 'payroll.view' },
   { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
   { label: 'Products', icon: 'services', path: '/products', requiredPermission: 'products.view' },
   {

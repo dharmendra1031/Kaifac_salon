@@ -125,7 +125,7 @@ public sealed class AuthenticationService(
             query = query.Where(item => item.PhoneNormalized == normalizedPhone);
         }
 
-        var matches = await query.Take(2).ToListAsync(cancellationToken);
+        var matches = await query.OrderBy(item => item.Id).Take(2).ToListAsync(cancellationToken);
         if (matches.Count > 1)
         {
             throw new AuthenticationConfigurationException(
@@ -152,6 +152,7 @@ public sealed class AuthenticationService(
 
         var rules = await _dbContext.Salons
             .AsNoTracking()
+            .OrderBy(item => item.Id)
             .Select(item => new PhoneRules(
                 item.CountryProfile.PhoneCountryCode,
                 item.CountryProfile.PhoneMaxLength))

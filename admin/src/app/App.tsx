@@ -10,8 +10,10 @@ import { administrationConsolePermissions } from '../core/permissions';
 import type { InitialSetupStatus } from '../core/types';
 import { AdministrationPage } from '../features/administration/AdministrationPage';
 import { AppointmentsPage } from '../features/appointments/AppointmentsPage';
+import { AttendancePage } from '../features/attendance/AttendancePage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
+import { CommissionsPage } from '../features/commissions/CommissionsPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { EmployeesPage } from '../features/employees/EmployeesPage';
 import { InventoryPurchasePage } from '../features/inventory/InventoryPurchasePage';
@@ -19,6 +21,7 @@ import { LoyaltyPage } from '../features/loyalty/LoyaltyPage';
 import { MembershipPlansPage } from '../features/membershipPlans/MembershipPlansPage';
 import { MembershipSubscriptionsPage } from '../features/membershipSubscriptions/MembershipSubscriptionsPage';
 import { ProductsPage } from '../features/products/ProductsPage';
+import { PayrollPage } from '../features/payroll/PayrollPage';
 import { ServicePackagesPage } from '../features/servicePackages/ServicePackagesPage';
 import { ServicesPage } from '../features/services/ServicesPage';
 import { SetupPage } from '../features/setup/SetupPage';
@@ -52,6 +55,9 @@ export function App() {
           />
           <Route path="/loyalty" element={<PermissionRoute required={['loyalty.view']}><LoyaltyPage /></PermissionRoute>} />
           <Route path="/employees" element={<PermissionRoute required={['employees.view']}><EmployeesPage /></PermissionRoute>} />
+          <Route path="/attendance" element={<PermissionRoute required={['attendance.view']}><AttendancePage /></PermissionRoute>} />
+          <Route path="/commissions" element={<PermissionRoute required={['commission.view']}><CommissionsPage /></PermissionRoute>} />
+          <Route path="/payroll" element={<PermissionRoute required={['payroll.view']}><PayrollPage /></PermissionRoute>} />
           <Route path="/products" element={<PermissionRoute required={['products.view']}><ProductsPage /></PermissionRoute>} />
           <Route
             path="/inventory"
