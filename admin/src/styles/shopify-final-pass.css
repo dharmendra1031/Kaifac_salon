@@ -1,0 +1,711 @@
+/* Final Shopify-style migration for remaining Admin modules. */
+
+:root {
+  --shopify-page-max: 1560px;
+  --shopify-card-shadow: 0 1px 0 rgb(0 0 0 / 0.05), 0 2px 4px rgb(0 0 0 / 0.05);
+}
+
+.attendance-page,
+.commission-page,
+.payroll-page {
+  width: min(100%, var(--shopify-page-max));
+  margin-inline: auto;
+  padding: 24px 28px 40px;
+  color: var(--polaris-text);
+}
+
+.module-hero,
+.services-hero,
+.appointments-hero,
+.inventory-page__hero {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.module-hero > *,
+.services-hero > *,
+.appointments-hero > *,
+.inventory-page__hero > * {
+  min-width: 0;
+}
+
+.module-hero h1,
+.services-hero h1,
+.appointments-hero h1,
+.inventory-page__hero h1 {
+  margin: 0;
+  color: var(--polaris-text);
+  font-size: clamp(1.55rem, 2.4vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.module-hero p,
+.services-hero p,
+.appointments-hero p,
+.inventory-page__hero p {
+  max-width: 760px;
+  margin: 5px 0 0;
+  color: var(--polaris-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.module-hero .eyebrow,
+.services-hero .eyebrow,
+.appointments-hero .eyebrow,
+.inventory-page__hero .eyebrow {
+  display: none;
+}
+
+.services-hero__actions,
+.appointments-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Shared tabs */
+.attendance-tabs,
+.commission-tabs,
+.inventory-tabs,
+.appointments-view-toggle,
+.resource-index__tabs {
+  display: flex;
+  max-width: 100%;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 0 0 1px;
+  border: 0;
+  border-bottom: 1px solid var(--polaris-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.attendance-tabs button,
+.commission-tabs button,
+.inventory-tabs button,
+.appointments-view-toggle button {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 8px 10px;
+  color: var(--polaris-text-secondary);
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.attendance-tabs button:hover,
+.commission-tabs button:hover,
+.inventory-tabs button:hover,
+.appointments-view-toggle button:hover {
+  color: var(--polaris-text);
+  background: var(--polaris-bg-surface-secondary);
+}
+
+.attendance-tabs button.is-active,
+.commission-tabs button.is-active,
+.inventory-tabs button.is-active,
+.appointments-view-toggle button.is-active {
+  color: var(--polaris-text);
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--polaris-action);
+}
+
+/* Shared filters and form cards */
+.service-toolbar,
+.appointments-toolbar,
+.attendance-filters,
+.commission-filters,
+.payroll-create,
+.attendance-editor,
+.commission-editor,
+.attendance-list,
+.commission-list,
+.payroll-periods,
+.payroll-detail,
+.inventory-panel,
+.category-panel,
+.service-list-panel {
+  min-width: 0;
+  color: var(--polaris-text);
+  border: 1px solid var(--polaris-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shopify-card-shadow);
+}
+
+.service-toolbar,
+.appointments-toolbar,
+.attendance-filters,
+.commission-filters,
+.payroll-create {
+  padding: 12px;
+}
+
+.attendance-editor,
+.commission-editor,
+.attendance-list,
+.commission-list,
+.payroll-periods,
+.payroll-detail,
+.inventory-panel,
+.category-panel,
+.service-list-panel {
+  padding: 16px;
+}
+
+.attendance-filters,
+.commission-filters,
+.payroll-create {
+  gap: 12px;
+}
+
+.attendance-editor h2,
+.commission-editor h2,
+.attendance-list h2,
+.commission-list h2,
+.payroll-create h2,
+.payroll-periods h2,
+.payroll-detail h2,
+.inventory-panel h2,
+.inventory-panel h3 {
+  color: var(--polaris-text);
+  font-family: inherit;
+}
+
+/* Sticky save/action bars */
+.editor-panel__actions,
+.appointment-modal__footer,
+.editor-actions,
+.inventory-form-actions,
+.setup-wizard__actions {
+  position: sticky;
+  z-index: 14;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--polaris-border);
+  background: rgb(255 255 255 / 0.97);
+  box-shadow: 0 -8px 18px rgb(0 0 0 / 0.06);
+  backdrop-filter: blur(8px);
+}
+
+.attendance-editor > button[type="submit"],
+.commission-editor > button[type="submit"],
+.payroll-create > button[type="submit"] {
+  position: sticky;
+  z-index: 10;
+  bottom: 8px;
+  justify-self: end;
+  min-width: 160px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+}
+
+/* Shopify resource tables */
+.service-table,
+.appointments-table,
+.attendance-list .table-scroll,
+.commission-list .table-scroll,
+.payroll-detail .table-scroll,
+.inventory-table {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid var(--polaris-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.service-table__header,
+.service-row,
+.appointments-table__head,
+.appointments-table__row {
+  padding: 11px 14px;
+  gap: 12px;
+}
+
+.service-table__header,
+.appointments-table__head,
+.attendance-list thead,
+.commission-list thead,
+.payroll-detail thead,
+.inventory-table__head {
+  color: var(--polaris-text-secondary);
+  background: var(--polaris-bg-surface-secondary);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.service-row,
+.appointments-table__row,
+.attendance-list tbody tr,
+.commission-list tbody tr,
+.payroll-detail tbody tr,
+.inventory-table > div:not(.inventory-table__head) {
+  color: var(--polaris-text);
+  background: #fff;
+}
+
+.service-row:hover,
+.appointments-table__row:hover,
+.attendance-list tbody tr:hover,
+.commission-list tbody tr:hover,
+.payroll-detail tbody tr:hover,
+.inventory-table > div:not(.inventory-table__head):hover {
+  background: var(--polaris-bg-surface-secondary);
+}
+
+.attendance-list th,
+.attendance-list td,
+.commission-list th,
+.commission-list td,
+.payroll-detail th,
+.payroll-detail td {
+  padding: 10px 12px;
+  border-color: var(--polaris-border);
+}
+
+/* Services */
+.services-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.55fr) minmax(0, 1.45fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.category-panel {
+  position: sticky;
+  top: 14px;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+}
+
+.category-item {
+  border: 0;
+  border-bottom: 1px solid var(--polaris-border);
+  border-radius: 0;
+  background: #fff;
+}
+
+.category-item:last-child {
+  border-bottom: 0;
+}
+
+.category-item:hover {
+  background: var(--polaris-bg-surface-secondary);
+}
+
+.service-code,
+.category-code {
+  color: var(--polaris-text-secondary);
+  background: var(--polaris-bg-surface-secondary);
+}
+
+/* Appointment index/calendar */
+.appointments-viewbar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--polaris-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shopify-card-shadow);
+}
+
+.appointments-calendar {
+  gap: 10px;
+}
+
+.appointments-day,
+.appointment-card {
+  border-color: var(--polaris-border);
+  background: #fff;
+  box-shadow: none;
+}
+
+.appointment-card:hover {
+  background: var(--polaris-bg-surface-secondary);
+  transform: none;
+}
+
+/* Attendance, commission, payroll */
+.attendance-page,
+.commission-page,
+.payroll-page {
+  display: grid;
+  gap: 16px;
+}
+
+.attendance-list table,
+.commission-list table,
+.payroll-detail table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.rule-cards {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--polaris-border);
+  border-radius: 10px;
+}
+
+.rule-cards article {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--polaris-border);
+  border-radius: 0;
+  background: #fff;
+}
+
+.rule-cards article:last-child {
+  border-bottom: 0;
+}
+
+.rule-cards article:hover {
+  background: var(--polaris-bg-surface-secondary);
+}
+
+.payroll-periods {
+  gap: 0;
+  overflow: hidden;
+}
+
+.payroll-periods button {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--polaris-border);
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+}
+
+.payroll-periods button:last-child {
+  border-bottom: 0;
+}
+
+.payroll-periods button:hover,
+.payroll-periods button.is-active {
+  border-color: var(--polaris-border);
+  background: var(--polaris-bg-surface-secondary);
+  box-shadow: inset 3px 0 0 var(--polaris-action);
+}
+
+html[dir="rtl"] .payroll-periods button:hover,
+html[dir="rtl"] .payroll-periods button.is-active {
+  box-shadow: inset -3px 0 0 var(--polaris-action);
+}
+
+.payroll-totals div {
+  border: 1px solid var(--polaris-border);
+  background: var(--polaris-bg-surface-secondary);
+}
+
+/* Inventory: remove teal/gradient theme completely. */
+.inventory-page {
+  --inventory-ink: var(--polaris-text);
+  --inventory-muted: var(--polaris-text-secondary);
+  --inventory-line: var(--polaris-border);
+  --inventory-soft: var(--polaris-bg-surface-secondary);
+  --inventory-teal: var(--polaris-action);
+  --inventory-mint: var(--polaris-bg-fill);
+  --inventory-deep: var(--polaris-action);
+}
+
+.inventory-page__hero,
+.inventory-panel,
+.inventory-tabs,
+.inventory-list-card,
+.inventory-line-editor,
+.inventory-line-row,
+.inventory-document-totals {
+  color: var(--polaris-text);
+  border-color: var(--polaris-border);
+  background: #fff;
+  box-shadow: none;
+}
+
+.inventory-tabs {
+  padding: 0;
+}
+
+.inventory-list-panel {
+  top: 14px;
+  border-radius: 12px;
+}
+
+.inventory-list-card {
+  border-radius: 0;
+  border-width: 0 0 1px;
+}
+
+.inventory-list-card:hover,
+.inventory-list-card.is-selected {
+  border-color: var(--polaris-border);
+  background: var(--polaris-bg-surface-secondary);
+  box-shadow: inset 3px 0 0 var(--polaris-action);
+  transform: none;
+}
+
+html[dir="rtl"] .inventory-list-card:hover,
+html[dir="rtl"] .inventory-list-card.is-selected {
+  box-shadow: inset -3px 0 0 var(--polaris-action);
+}
+
+.inventory-branch-picker span,
+.inventory-form label,
+.inventory-adjustment label,
+.inventory-line-row label,
+.inventory-label-form label,
+.inventory-check {
+  color: var(--polaris-text-secondary);
+}
+
+.inventory-branch-picker select,
+.inventory-form input,
+.inventory-form select,
+.inventory-form textarea,
+.inventory-adjustment input,
+.inventory-adjustment select,
+.inventory-line-row input,
+.inventory-line-row select,
+.inventory-filter-row select,
+.inventory-label-form input {
+  color: var(--polaris-text);
+  border-color: var(--polaris-border-strong);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.inventory-branch-picker select:focus,
+.inventory-form input:focus,
+.inventory-form select:focus,
+.inventory-form textarea:focus,
+.inventory-adjustment input:focus,
+.inventory-adjustment select:focus,
+.inventory-line-row input:focus,
+.inventory-line-row select:focus,
+.inventory-filter-row select:focus,
+.inventory-label-form input:focus {
+  border-color: var(--polaris-focus);
+  box-shadow: 0 0 0 2px var(--polaris-focus);
+}
+
+.inventory-line-row > button {
+  color: var(--polaris-critical);
+  border: 1px solid #f5c4bf;
+  background: var(--polaris-critical-soft);
+}
+
+.inventory-document-totals {
+  border-radius: 10px;
+  background: var(--polaris-bg-surface-secondary);
+}
+
+/* Login and setup: neutral Shopify-style authentication. */
+.auth-layout {
+  min-height: 100dvh;
+  color: var(--polaris-text);
+  background: var(--polaris-bg);
+}
+
+.auth-layout__brand-panel {
+  color: var(--polaris-text);
+  border-inline-end: 1px solid var(--polaris-border);
+  background: #ebebeb;
+}
+
+.brand-panel__grid,
+.brand-panel__glow {
+  display: none;
+}
+
+.brand-panel__headline h1,
+.brand-panel__headline p,
+.brand-panel__points strong,
+.brand-panel__points p,
+.brand-panel__footer,
+.eyebrow--light {
+  color: var(--polaris-text);
+}
+
+.brand-panel__headline p,
+.brand-panel__points p,
+.brand-panel__footer {
+  color: var(--polaris-text-secondary);
+}
+
+.brand-point > span {
+  color: var(--polaris-text-secondary);
+  border: 1px solid var(--polaris-border);
+  background: #fff;
+}
+
+.auth-layout__form-panel {
+  background: var(--polaris-bg);
+}
+
+.form-container,
+.setup-wizard,
+.support-note,
+.success-hero,
+.result-grid > div {
+  color: var(--polaris-text);
+  border-color: var(--polaris-border);
+  background: #fff;
+  box-shadow: var(--shopify-card-shadow);
+}
+
+.setup-stepper__number {
+  color: var(--polaris-text-secondary);
+  border-color: var(--polaris-border-strong);
+  background: #fff;
+}
+
+.setup-stepper__item.is-active .setup-stepper__number,
+.setup-stepper__item.is-complete .setup-stepper__number {
+  color: #fff;
+  border-color: var(--polaris-action);
+  background: var(--polaris-action);
+}
+
+.setup-wizard__actions {
+  margin-inline: -4px;
+  border: 1px solid var(--polaris-border-strong);
+  border-radius: 10px;
+}
+
+/* RTL, mobile and overflow hardening. */
+html[dir="rtl"] .module-hero,
+html[dir="rtl"] .services-hero,
+html[dir="rtl"] .appointments-hero,
+html[dir="rtl"] .inventory-page__hero,
+html[dir="rtl"] .attendance-page,
+html[dir="rtl"] .commission-page,
+html[dir="rtl"] .payroll-page {
+  text-align: right;
+}
+
+html[dir="rtl"] table,
+html[dir="rtl"] .service-table,
+html[dir="rtl"] .appointments-table,
+html[dir="rtl"] .inventory-table {
+  direction: rtl;
+}
+
+@media (max-width: 1080px) {
+  .services-layout,
+  .payroll-layout,
+  .inventory-two-column,
+  .inventory-two-column--wide,
+  .inventory-label-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .category-panel,
+  .inventory-list-panel {
+    position: static;
+    max-height: 420px;
+  }
+}
+
+@media (max-width: 900px) {
+  .attendance-page,
+  .commission-page,
+  .payroll-page {
+    padding: 68px 14px 24px;
+  }
+
+  .module-hero,
+  .services-hero,
+  .appointments-hero,
+  .inventory-page__hero {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .services-hero__actions,
+  .appointments-hero__actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .services-hero__actions .button,
+  .appointments-hero__actions .button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .attendance-page,
+  .commission-page,
+  .payroll-page {
+    padding-inline: 10px;
+  }
+
+  .service-toolbar,
+  .appointments-toolbar,
+  .attendance-filters,
+  .commission-filters,
+  .payroll-create,
+  .attendance-editor,
+  .commission-editor,
+  .attendance-list,
+  .commission-list,
+  .payroll-periods,
+  .payroll-detail,
+  .inventory-panel,
+  .category-panel,
+  .service-list-panel {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .editor-panel__actions,
+  .appointment-modal__footer,
+  .editor-actions,
+  .inventory-form-actions,
+  .setup-wizard__actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .editor-panel__actions .button,
+  .appointment-modal__footer .button,
+  .editor-actions .button,
+  .inventory-form-actions .button,
+  .setup-wizard__actions .button {
+    width: 100%;
+  }
+
+  .attendance-editor > button[type="submit"],
+  .commission-editor > button[type="submit"],
+  .payroll-create > button[type="submit"] {
+    width: 100%;
+    justify-self: stretch;
+  }
+}
