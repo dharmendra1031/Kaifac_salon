@@ -1,4 +1,7 @@
 using KaifacSalon.Application.Features.Appointments;
+using KaifacSalon.Infrastructure.Features.Appointments;
+using KaifacSalon.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace KaifacSalon.Api.Endpoints.Appointments;
 
@@ -13,6 +16,9 @@ public static class AppointmentManagementEndpoints
             .RequireAuthorization();
 
         appointments.MapGet("/options", GetOptionsAsync)
+            .RequireAuthorization(policy =>
+                policy.RequireClaim("permission", AppointmentPermissionCodes.View));
+        appointments.MapGet("/editor-options", GetEditorOptionsAsync)
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View));
         appointments.MapPost("/available-slots", SearchAvailableSlotsAsync)
@@ -85,6 +91,97 @@ public static class AppointmentManagementEndpoints
         CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(
             await service.GetOptionsAsync(branchId, token)));
+
+    private static Task<IResult> GetEditorOptionsAsync(
+        Guid branchId,
+        DateOnly date,
+        KaifacSalonDbContext dbContext,
+        AppointmentAccessService accessService,
+        AppointmentRuntimeResolver runtimeResolver,
+        AppointmentSchedulingService schedulingService,
+        CancellationToken token) =>
+        ExecuteAsync(async () =>
+        {
+            var scope = accessService.GetScope();
+            var access = await accessService.GetAccessAsync(scope, token);
+            AppointmentAccessService.EnsureReadable(access, branchId);
+            var runtime = await runtimeResolver.ResolveBranchAsync(
+                scope.SalonId,
+                branchId,
+                token);
+
+            var branches = await dbContext.Branches
+                .AsNoTracking()
+                .Where(item =>
+                    item.SalonId == scope.SalonId &&
+                    item.IsActive &&
+                    item.DeletedAtUtc == null &&
+                    access.ReadableBranchIds.Contains(item.Id))
+                .OrderBy(item => item.Name)
+                .Select(item => new AppointmentBranchOptionResult(
+                    item.Id,
+                    item.Code,
+                    item.Name,
+                    access.ManageableBranchIds.Contains(item.Id) &&
+                    access.AssignableBranchIds.Contains(item.Id)))
+                .ToListAsync(token);
+
+            var serviceRows = await dbContext.Services
+                .AsNoTracking()
+                .Where(item =>
+                    item.SalonId == scope.SalonId &&
+                    item.IsActive &&
+                    item.DeletedAtUtc == null &&
+                    item.Category.IsActive &&
+                    item.Category.DeletedAtUtc == null)
+                .OrderBy(item => item.NameEnglish)
+                .Select(item => new
+                {
+                    item.Id,
+                    item.Code,
+                    item.NameEnglish,
+                    item.NameArabic,
+                    item.DurationMinutes,
+                    BasePrice = item.Price,
+                    OverridePrice = item.BranchPriceOverrides
+                        .Where(overrideItem =>
+                            overrideItem.BranchId == branchId &&
+                            overrideItem.IsActive &&
+                            overrideItem.DeletedAtUtc == null &&
+                            overrideItem.EffectiveFrom <= date &&
+                            (!overrideItem.EffectiveTo.HasValue || overrideItem.EffectiveTo.Value >= date))
+                        .OrderByDescending(overrideItem => overrideItem.EffectiveFrom)
+                        .ThenByDescending(overrideItem => overrideItem.CreatedAtUtc)
+                        .Select(overrideItem => (decimal?)overrideItem.Price)
+                        .FirstOrDefault()
+                })
+                .ToListAsync(token);
+
+            var services = serviceRows
+                .Select(item => new AppointmentServiceOptionResult(
+                    item.Id,
+                    item.Code,
+                    item.NameEnglish,
+                    item.NameArabic,
+                    item.DurationMinutes,
+                    item.OverridePrice ?? item.BasePrice))
+                .ToArray();
+            var employees = await schedulingService.GetEmployeeOptionsAsync(
+                scope.SalonId,
+                branchId,
+                token);
+
+            return Results.Ok(new AppointmentOptionsResult(
+                runtime.TodayLocalDate,
+                runtime.TimeZoneId,
+                runtime.SlotIntervalMinutes,
+                runtime.AllowWalkIn,
+                runtime.MaximumEmployeesPerService,
+                runtime.DefaultContributionMethod,
+                branches,
+                services,
+                employees));
+        });
 
     private static Task<IResult> SearchAvailableSlotsAsync(
         AppointmentSlotSearchRequest request,
