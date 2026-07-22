@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { administrationConsolePermissions } from '../core/permissions';
 import { BrandMark, Icon, type IconName } from '../shared/ui';
@@ -8,35 +8,73 @@ import { LanguageSelect, useLocale } from './LocaleProvider';
 interface NavigationItem {
   label: string;
   icon: IconName;
-  path?: string;
+  path: string;
   requiredPermission?: string;
   requiredPermissions?: readonly string[];
   anyPermissions?: readonly string[];
-  badge?: string;
 }
 
-const navigationItems: NavigationItem[] = [
-  { label: 'Overview', icon: 'dashboard', path: '/dashboard' },
-  { label: 'Services', icon: 'services', path: '/services', requiredPermission: 'services.view' },
-  { label: 'Packages', icon: 'branch', path: '/service-packages', requiredPermission: 'services.view' },
-  { label: 'Customers', icon: 'customers', path: '/customers', requiredPermission: 'customers.view' },
-  { label: 'Membership Plans', icon: 'customers', path: '/membership-plans', requiredPermission: 'membership.view' },
-  { label: 'Subscriptions', icon: 'customers', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
-  { label: 'Loyalty', icon: 'sparkles', path: '/loyalty', requiredPermission: 'loyalty.view' },
-  { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
-  { label: 'Attendance', icon: 'calendar', path: '/attendance', requiredPermission: 'attendance.view' },
-  { label: 'Commissions', icon: 'reports', path: '/commissions', requiredPermission: 'commission.view' },
-  { label: 'Payroll', icon: 'reports', path: '/payroll', requiredPermission: 'payroll.view' },
-  { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
-  { label: 'Products', icon: 'services', path: '/products', requiredPermission: 'products.view' },
+interface NavigationSection {
+  label: string;
+  items: NavigationItem[];
+}
+
+const navigationSections: NavigationSection[] = [
   {
-    label: 'Inventory & Purchase',
-    icon: 'branch',
-    path: '/inventory',
-    anyPermissions: ['inventory.view', 'purchase.view', 'products.view'],
+    label: 'Overview',
+    items: [
+      { label: 'Dashboard', icon: 'dashboard', path: '/dashboard' },
+    ],
   },
-  { label: 'Administration', icon: 'settings', path: '/administration', requiredPermissions: administrationConsolePermissions },
-  { label: 'Reports', icon: 'reports', badge: 'Later' },
+  {
+    label: 'Salon',
+    items: [
+      { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
+      { label: 'Customers', icon: 'customers', path: '/customers', requiredPermission: 'customers.view' },
+      { label: 'Services', icon: 'services', path: '/services', requiredPermission: 'services.view' },
+      { label: 'Packages', icon: 'branch', path: '/service-packages', requiredPermission: 'services.view' },
+    ],
+  },
+  {
+    label: 'Growth',
+    items: [
+      { label: 'Membership Plans', icon: 'customers', path: '/membership-plans', requiredPermission: 'membership.view' },
+      { label: 'Subscriptions', icon: 'customers', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
+      { label: 'Loyalty', icon: 'sparkles', path: '/loyalty', requiredPermission: 'loyalty.view' },
+    ],
+  },
+  {
+    label: 'Team',
+    items: [
+      { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
+      { label: 'Attendance', icon: 'calendar', path: '/attendance', requiredPermission: 'attendance.view' },
+      { label: 'Commissions', icon: 'reports', path: '/commissions', requiredPermission: 'commission.view' },
+      { label: 'Payroll', icon: 'reports', path: '/payroll', requiredPermission: 'payroll.view' },
+    ],
+  },
+  {
+    label: 'Stock',
+    items: [
+      { label: 'Products', icon: 'services', path: '/products', requiredPermission: 'products.view' },
+      {
+        label: 'Inventory & Purchase',
+        icon: 'branch',
+        path: '/inventory',
+        anyPermissions: ['inventory.view', 'purchase.view', 'products.view'],
+      },
+    ],
+  },
+  {
+    label: 'Management',
+    items: [
+      {
+        label: 'Administration',
+        icon: 'settings',
+        path: '/administration',
+        requiredPermissions: administrationConsolePermissions,
+      },
+    ],
+  },
 ];
 
 export function AdminShell() {
@@ -62,17 +100,23 @@ export function AdminShell() {
     };
   }, [isSidebarOpen]);
 
-  const visibleNavigationItems = useMemo(() => {
+  const visibleNavigationSections = useMemo(() => {
     if (!user) return [];
     const permissions = new Set(user.permissions);
-    return navigationItems.filter((item) => {
-      if (item.requiredPermission && !permissions.has(item.requiredPermission)) return false;
-      if (item.requiredPermissions &&
-          !item.requiredPermissions.every((permission) => permissions.has(permission))) return false;
-      if (item.anyPermissions &&
-          !item.anyPermissions.some((permission) => permissions.has(permission))) return false;
-      return true;
-    });
+
+    return navigationSections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => {
+          if (item.requiredPermission && !permissions.has(item.requiredPermission)) return false;
+          if (item.requiredPermissions &&
+              !item.requiredPermissions.every((permission) => permissions.has(permission))) return false;
+          if (item.anyPermissions &&
+              !item.anyPermissions.some((permission) => permissions.has(permission))) return false;
+          return true;
+        }),
+      }))
+      .filter((section) => section.items.length > 0);
   }, [user]);
 
   if (!user) return null;
@@ -116,32 +160,28 @@ export function AdminShell() {
           <span className="sidebar__workspace-icon"><Icon name="building" size={18} /></span>
           <span>
             <small>{t('Current workspace')}</small>
-            <strong>{t('Salon Administration')}</strong>
+            <strong>{t('Kaifac Salon')}</strong>
           </span>
           <span className="status-dot" title={t('Connected')} />
         </div>
 
         <nav className="sidebar__nav" aria-label={t('Workspace')}>
-          <small className="sidebar__label">{t('Workspace')}</small>
-          {visibleNavigationItems.map((item) =>
-            item.path ? (
-              <NavLink
-                className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`}
-                key={item.label}
-                onClick={() => setIsSidebarOpen(false)}
-                to={item.path}
-              >
-                <Icon name={item.icon} size={19} />
-                <span>{t(item.label)}</span>
-              </NavLink>
-            ) : (
-              <button className="sidebar-link" disabled key={item.label} type="button">
-                <Icon name={item.icon} size={19} />
-                <span>{t(item.label)}</span>
-                {item.badge && <small>{t(item.badge)}</small>}
-              </button>
-            ),
-          )}
+          {visibleNavigationSections.map((section) => (
+            <Fragment key={section.label}>
+              <small className="sidebar__label">{t(section.label)}</small>
+              {section.items.map((item) => (
+                <NavLink
+                  className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`}
+                  key={item.label}
+                  onClick={() => setIsSidebarOpen(false)}
+                  to={item.path}
+                >
+                  <Icon name={item.icon} size={19} />
+                  <span>{t(item.label)}</span>
+                </NavLink>
+              ))}
+            </Fragment>
+          ))}
         </nav>
 
         <div className="sidebar__locale"><LanguageSelect compact /></div>
