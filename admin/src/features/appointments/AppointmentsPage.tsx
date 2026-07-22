@@ -9,13 +9,14 @@ import {
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
+import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
 import { getCustomers } from '../customers/customersApi';
 import type { CustomerSummary } from '../customers/customerTypes';
-import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
 import {
   changeAppointmentLifecycle,
   createAppointment,
   getAppointment,
+  getAppointmentEditorOptions,
   getAppointmentOptions,
   getAppointments,
   searchAvailableSlots,
@@ -35,6 +36,8 @@ import './appointments.css';
 
 type WorkspaceView = 'calendar' | 'list';
 type CustomerMode = 'customer' | 'guest';
+type LifecycleAction = 'confirm' | 'check-in' | 'start' | 'complete' | 'cancel' | 'no-show';
+type Translate = (source: string, values?: Record<string, string | number>) => string;
 
 interface ServiceDraft {
   key: string;
@@ -71,12 +74,13 @@ const statuses: AppointmentStatus[] = [
   'NO_SHOW',
 ];
 
-function todayIso(): string {
+function browserTodayIso(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 function addDays(value: string, days: number): string {
+  if (!value) return '';
   const date = new Date(`${value}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
@@ -122,24 +126,25 @@ export function AppointmentsPage() {
   const canComplete = permissions.has('appointments.complete');
   const canCancel = permissions.has('appointments.cancel');
   const defaultBranchId = session?.user.defaultBranchId ?? '';
-  const initialDate = todayIso();
 
   const [view, setView] = useState<WorkspaceView>('calendar');
   const [filters, setFilters] = useState<AppointmentFilters>({
     branchId: defaultBranchId,
-    from: initialDate,
-    to: addDays(initialDate, 6),
+    from: '',
+    to: '',
     status: '',
     employeeId: '',
     source: '',
     search: '',
     page: 1,
-    pageSize: 100,
+    pageSize: 25,
   });
   const [searchInput, setSearchInput] = useState('');
   const [options, setOptions] = useState<AppointmentOptions | null>(null);
+  const [editorOptions, setEditorOptions] = useState<AppointmentOptions | null>(null);
   const [appointments, setAppointments] = useState<AppointmentSummary[]>([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [selected, setSelected] = useState<AppointmentDetails | null>(null);
   const [editor, setEditor] = useState<AppointmentDraft | null>(null);
   const [customerResults, setCustomerResults] = useState<CustomerSummary[]>([]);
@@ -147,6 +152,7 @@ export function AppointmentsPage() {
   const [slotsTruncated, setSlotsTruncated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
+  const [isEditorOptionsLoading, setIsEditorOptionsLoading] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSearchingSlots, setIsSearchingSlots] = useState(false);
@@ -154,6 +160,8 @@ export function AppointmentsPage() {
   const [notice, setNotice] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const listSequence = useRef(0);
+  const optionSequence = useRef(0);
+  const editorOptionSequence = useRef(0);
   const customerSequence = useRef(0);
 
   useEffect(() => {
@@ -163,26 +171,70 @@ export function AppointmentsPage() {
 
   useEffect(() => {
     if (!token || !filters.branchId) return;
-    let mounted = true;
+    const requestId = ++optionSequence.current;
     setIsOptionsLoading(true);
     setError(null);
     getAppointmentOptions(token, filters.branchId)
       .then((result) => {
-        if (!mounted) return;
+        if (optionSequence.current !== requestId) return;
         setOptions(result);
         setFilters((current) => {
           const from = current.from || result.todayLocalDate;
-          return {
-            ...current,
-            from,
-            to: current.to || addDays(from, 6),
-          };
+          return { ...current, from, to: current.to || addDays(from, 6) };
         });
       })
-      .catch((requestError) => mounted && setError(asApiError(requestError, t('Unable to load appointment options'))))
-      .finally(() => mounted && setIsOptionsLoading(false));
-    return () => { mounted = false; };
+      .catch((requestError) => {
+        if (optionSequence.current === requestId) {
+          setError(asApiError(requestError, t('Unable to load appointment options')));
+        }
+      })
+      .finally(() => {
+        if (optionSequence.current === requestId) setIsOptionsLoading(false);
+      });
   }, [filters.branchId, t, token]);
+
+  useEffect(() => {
+    if (!token || !editor?.branchId) {
+      setEditorOptions(null);
+      return;
+    }
+    const requestId = ++editorOptionSequence.current;
+    setIsEditorOptionsLoading(true);
+    setError(null);
+    const request = editor.date
+      ? getAppointmentEditorOptions(token, editor.branchId, editor.date)
+      : getAppointmentOptions(token, editor.branchId);
+    request
+      .then((result) => {
+        if (editorOptionSequence.current !== requestId) return;
+        setEditorOptions(result);
+        setEditor((current) => {
+          if (!current || current.branchId !== editor.branchId) return current;
+          const serviceIds = new Set(result.services.map((service) => service.id));
+          const employeesById = new Map(result.employees.map((employee) => [employee.id, employee]));
+          return {
+            ...current,
+            date: current.date || result.todayLocalDate,
+            services: current.services.map((line) => {
+              const serviceId = serviceIds.has(line.serviceId) ? line.serviceId : '';
+              const employee = employeesById.get(line.employeeId);
+              const employeeId = serviceId && employee?.serviceIds.includes(serviceId) ? line.employeeId : '';
+              return { ...line, serviceId, employeeId };
+            }),
+          };
+        });
+        setSlotResults([]);
+      })
+      .catch((requestError) => {
+        if (editorOptionSequence.current === requestId) {
+          setEditorOptions(null);
+          setError(asApiError(requestError, t('Unable to load appointment options')));
+        }
+      })
+      .finally(() => {
+        if (editorOptionSequence.current === requestId) setIsEditorOptionsLoading(false);
+      });
+  }, [editor?.branchId, editor?.date, t, token]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -201,8 +253,15 @@ export function AppointmentsPage() {
       if (listSequence.current !== requestId) return;
       setAppointments(result.items);
       setTotalCount(result.totalCount);
+      setTotalPages(Math.max(1, result.totalPages));
+      if (filters.page > Math.max(1, result.totalPages)) {
+        setFilters((current) => ({ ...current, page: Math.max(1, result.totalPages) }));
+      }
     } catch (requestError) {
       if (listSequence.current === requestId) {
+        setAppointments([]);
+        setTotalCount(0);
+        setTotalPages(1);
         setError(asApiError(requestError, t('Unable to load appointments')));
       }
     } finally {
@@ -262,12 +321,25 @@ export function AppointmentsPage() {
     setFilters((current) => ({ ...current, ...change, page: change.page ?? 1 }));
   }
 
+  function changeFilterBranch(branchId: string) {
+    setOptions(null);
+    setAppointments([]);
+    setFilters((current) => ({
+      ...current,
+      branchId,
+      employeeId: '',
+      from: '',
+      to: '',
+      page: 1,
+    }));
+  }
+
   function shiftRange(days: number) {
     changeFilters({ from: addDays(filters.from, days), to: addDays(filters.to, days) });
   }
 
   function resetToToday() {
-    const date = options?.todayLocalDate ?? todayIso();
+    const date = options?.todayLocalDate ?? browserTodayIso();
     changeFilters({ from: date, to: addDays(date, 6) });
   }
 
@@ -288,6 +360,7 @@ export function AppointmentsPage() {
     if (!options || !canManage) return;
     setSelected(null);
     setSlotResults([]);
+    setEditorOptions(options);
     setEditor(emptyDraft(filters.branchId, options.todayLocalDate, walkIn));
   }
 
@@ -295,6 +368,7 @@ export function AppointmentsPage() {
     if (!canManage || isTerminal(appointment.status)) return;
     setSlotResults([]);
     setSelected(null);
+    setEditorOptions(null);
     setEditor({
       id: appointment.id,
       branchId: appointment.branchId,
@@ -308,7 +382,7 @@ export function AppointmentsPage() {
       startTime: trimTime(appointment.localStartTime),
       notes: appointment.notes ?? '',
       customerNotes: appointment.customerNotes ?? '',
-      services: appointment.services
+      services: [...appointment.services]
         .sort((left, right) => left.displayOrder - right.displayOrder)
         .map((line) => ({
           key: line.id,
@@ -323,6 +397,37 @@ export function AppointmentsPage() {
 
   function updateDraft(change: Partial<AppointmentDraft>) {
     setEditor((current) => current ? { ...current, ...change } : current);
+  }
+
+  function changeEditorBranch(branchId: string) {
+    setEditorOptions(null);
+    setEditor((current) => current ? {
+      ...current,
+      branchId,
+      date: '',
+      services: current.services.map((service) => ({ ...service, employeeId: '' })),
+    } : current);
+    setSlotResults([]);
+  }
+
+  function changeVisitSource(source: 'ADMIN' | 'WALK_IN') {
+    setEditor((current) => {
+      if (!current) return current;
+      if (source === 'ADMIN') {
+        return {
+          ...current,
+          source,
+          customerMode: 'customer',
+          guestName: '',
+          guestMobile: '',
+        };
+      }
+      return {
+        ...current,
+        source,
+        customerMode: current.customerId ? 'customer' : 'guest',
+      };
+    });
   }
 
   function updateService(key: string, change: Partial<ServiceDraft>) {
@@ -380,18 +485,19 @@ export function AppointmentsPage() {
 
   async function saveAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || !editor || !options || isSaving) return;
+    if (!token || !editor || !editorOptions || isSaving || isEditorOptionsLoading) return;
     const validationMessage = validateDraft(editor);
     if (validationMessage) {
       setError(new ApiError(400, t('Appointment details required'), t(validationMessage)));
       return;
     }
 
+    const isGuestWalkIn = editor.source === 'WALK_IN' && editor.customerMode === 'guest';
     const payload: SaveAppointmentPayload = {
       branchId: editor.branchId,
-      customerId: editor.customerMode === 'customer' ? editor.customerId : null,
-      guestName: editor.customerMode === 'guest' ? editor.guestName.trim() : null,
-      guestMobile: editor.customerMode === 'guest' ? editor.guestMobile.trim() || null : null,
+      customerId: isGuestWalkIn ? null : editor.customerId,
+      guestName: isGuestWalkIn ? editor.guestName.trim() : null,
+      guestMobile: isGuestWalkIn ? editor.guestMobile.trim() || null : null,
       source: editor.source,
       localAppointmentDate: editor.date,
       localStartTime: editor.startTime,
@@ -404,8 +510,8 @@ export function AppointmentsPage() {
           employeeId: service.employeeId,
           isPrimary: true,
           roleCode: null,
-          contributionMethod: options.defaultContributionMethod,
-          contributionValue: options.defaultContributionMethod === 'PERCENTAGE' ? 100 : null,
+          contributionMethod: editorOptions.defaultContributionMethod,
+          contributionValue: editorOptions.defaultContributionMethod === 'PERCENTAGE' ? 100 : null,
         }],
       })),
       idempotencyKey: editor.id ? null : editor.idempotencyKey,
@@ -420,6 +526,7 @@ export function AppointmentsPage() {
         ? await updateAppointment(token, editor.id, payload)
         : await createAppointment(token, payload);
       setEditor(null);
+      setEditorOptions(null);
       setSelected(saved);
       setNotice(t(editor.id ? 'Appointment updated.' : 'Appointment created.'));
       setRefreshKey((value) => value + 1);
@@ -488,21 +595,15 @@ export function AppointmentsPage() {
           <select
             disabled={isOptionsLoading}
             value={filters.branchId}
-            onChange={(event) => changeFilters({ branchId: event.target.value, employeeId: '' })}
+            onChange={(event) => changeFilterBranch(event.target.value)}
           >
             {(options?.branches ?? []).map((branch) => (
               <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>
             ))}
           </select>
         </label>
-        <label>
-          <span>{t('From')}</span>
-          <input type="date" value={filters.from} onChange={(event) => changeFilters({ from: event.target.value })} />
-        </label>
-        <label>
-          <span>{t('To')}</span>
-          <input type="date" value={filters.to} onChange={(event) => changeFilters({ to: event.target.value })} />
-        </label>
+        <label><span>{t('From')}</span><input type="date" value={filters.from} onChange={(event) => changeFilters({ from: event.target.value })} /></label>
+        <label><span>{t('To')}</span><input type="date" value={filters.to} onChange={(event) => changeFilters({ to: event.target.value })} /></label>
         <label>
           <span>{t('Status')}</span>
           <select value={filters.status} onChange={(event) => changeFilters({ status: event.target.value })}>
@@ -521,11 +622,7 @@ export function AppointmentsPage() {
         </label>
         <div className="appointments-search">
           <span>{t('Search')}</span>
-          <TextInput
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder={t('Appointment number, customer or mobile')}
-          />
+          <TextInput value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={t('Appointment number, customer or mobile')} />
         </div>
       </section>
 
@@ -536,12 +633,8 @@ export function AppointmentsPage() {
           <Button variant="ghost" onClick={() => shiftRange(7)}>{t('Next')}</Button>
         </div>
         <div className="appointments-view-toggle" role="group" aria-label={t('View mode')}>
-          <button className={view === 'calendar' ? 'is-active' : ''} onClick={() => setView('calendar')} type="button">
-            <Icon name="calendar" size={17} /> {t('Calendar')}
-          </button>
-          <button className={view === 'list' ? 'is-active' : ''} onClick={() => setView('list')} type="button">
-            <Icon name="reports" size={17} /> {t('List')}
-          </button>
+          <button className={view === 'calendar' ? 'is-active' : ''} onClick={() => setView('calendar')} type="button"><Icon name="calendar" size={17} /> {t('Calendar')}</button>
+          <button className={view === 'list' ? 'is-active' : ''} onClick={() => setView('list')} type="button"><Icon name="reports" size={17} /> {t('List')}</button>
         </div>
         <span className="appointments-count">{totalCount} {t('appointments')}</span>
       </section>
@@ -549,20 +642,13 @@ export function AppointmentsPage() {
       {isLoading ? (
         <section className="panel appointments-loading"><span className="loader-ring" /><p>{t('Loading appointments')}</p></section>
       ) : view === 'calendar' ? (
-        <CalendarWorkspace
-          appointments={groupedAppointments}
-          dates={calendarDates}
-          locale={locale}
-          onOpen={(id) => void openDetails(id)}
-          t={t}
-        />
+        <CalendarWorkspace appointments={groupedAppointments} dates={calendarDates} locale={locale} onOpen={(id) => void openDetails(id)} t={t} />
       ) : (
-        <AppointmentList
-          appointments={appointments}
-          locale={locale}
-          onOpen={(id) => void openDetails(id)}
-          t={t}
-        />
+        <AppointmentList appointments={appointments} locale={locale} onOpen={(id) => void openDetails(id)} t={t} />
+      )}
+
+      {!isLoading && totalCount > 0 && (
+        <Pagination page={filters.page} totalPages={totalPages} onChange={(page) => changeFilters({ page })} t={t} />
       )}
 
       {isDetailLoading && <div className="appointment-overlay"><div className="appointment-modal appointment-modal--loading"><span className="loader-ring" /></div></div>}
@@ -582,39 +668,40 @@ export function AppointmentsPage() {
         />
       )}
 
-      {editor && options && (
-        <AppointmentEditor
-          customerResults={customerResults}
-          draft={editor}
-          locale={locale}
-          onAddService={() => updateDraft({ services: [...editor.services, newServiceDraft()] })}
-          onClose={() => setEditor(null)}
-          onCustomerSelect={(customer) => updateDraft({ customerId: customer.id, customerSearch: `${customer.fullName} · ${customer.mobile}` })}
-          onFindSlots={() => void findSlots()}
-          onRemoveService={removeService}
-          onSelectSlot={selectSlot}
-          onSubmit={(event) => void saveAppointment(event)}
-          onUpdate={updateDraft}
-          onUpdateService={updateService}
-          options={options}
-          saving={isSaving}
-          searchingSlots={isSearchingSlots}
-          slots={slotResults}
-          slotsTruncated={slotsTruncated}
-          t={t}
-        />
+      {editor && (
+        editorOptions ? (
+          <AppointmentEditor
+            customerResults={customerResults}
+            draft={editor}
+            locale={locale}
+            onAddService={() => updateDraft({ services: [...editor.services, newServiceDraft()] })}
+            onBranchChange={changeEditorBranch}
+            onClose={() => { setEditor(null); setEditorOptions(null); }}
+            onCustomerSelect={(customer) => updateDraft({ customerId: customer.id, customerSearch: `${customer.fullName} · ${customer.mobile}` })}
+            onFindSlots={() => void findSlots()}
+            onRemoveService={removeService}
+            onSelectSlot={selectSlot}
+            onSourceChange={changeVisitSource}
+            onSubmit={(event) => void saveAppointment(event)}
+            onUpdate={updateDraft}
+            onUpdateService={updateService}
+            options={editorOptions}
+            optionsLoading={isEditorOptionsLoading}
+            saving={isSaving}
+            searchingSlots={isSearchingSlots}
+            slots={slotResults}
+            slotsTruncated={slotsTruncated}
+            t={t}
+          />
+        ) : (
+          <div className="appointment-overlay"><div className="appointment-modal appointment-modal--loading"><span className="loader-ring" /></div></div>
+        )
       )}
     </div>
   );
 }
 
-function CalendarWorkspace({
-  appointments,
-  dates,
-  locale,
-  onOpen,
-  t,
-}: {
+function CalendarWorkspace({ appointments, dates, locale, onOpen, t }: {
   appointments: Map<string, AppointmentSummary[]>;
   dates: string[];
   locale: string;
@@ -627,26 +714,16 @@ function CalendarWorkspace({
         const items = appointments.get(date) ?? [];
         return (
           <article className="appointments-day panel" key={date}>
-            <header>
-              <div><strong>{formatWeekday(date, locale)}</strong><span>{formatDate(date, locale)}</span></div>
-              <small>{items.length}</small>
-            </header>
+            <header><div><strong>{formatWeekday(date, locale)}</strong><span>{formatDate(date, locale)}</span></div><small>{items.length}</small></header>
             <div className="appointments-day__body">
               {items.length ? items.map((appointment) => (
-                <button
-                  className={`appointment-card status-${appointment.status.toLowerCase().replace('_', '-')}`}
-                  key={appointment.id}
-                  onClick={() => onOpen(appointment.id)}
-                  type="button"
-                >
+                <button className={`appointment-card status-${statusClass(appointment.status)}`} key={appointment.id} onClick={() => onOpen(appointment.id)} type="button">
                   <span className="appointment-card__time">{trimTime(appointment.localStartTime)}</span>
                   <strong>{appointment.customerDisplayName}</strong>
                   <small>{appointment.serviceCount} {t('services')} · {appointment.employeeNames.join(', ') || t('Unassigned')}</small>
                   <span>{t(statusLabel(appointment.status))}</span>
                 </button>
-              )) : (
-                <div className="appointments-day__empty">{t('No appointments')}</div>
-              )}
+              )) : <div className="appointments-day__empty">{t('No appointments')}</div>}
             </div>
           </article>
         );
@@ -666,8 +743,7 @@ function AppointmentList({ appointments, locale, onOpen, t }: {
       {appointments.length ? (
         <div className="appointments-table" role="table">
           <div className="appointments-table__head" role="row">
-            <span>{t('Time')}</span><span>{t('Customer')}</span><span>{t('Services')}</span>
-            <span>{t('Employees')}</span><span>{t('Status')}</span><span>{t('Action')}</span>
+            <span>{t('Time')}</span><span>{t('Customer')}</span><span>{t('Services')}</span><span>{t('Employees')}</span><span>{t('Status')}</span><span>{t('Action')}</span>
           </div>
           {appointments.map((appointment) => (
             <article className="appointments-table__row" key={appointment.id} role="row">
@@ -675,7 +751,7 @@ function AppointmentList({ appointments, locale, onOpen, t }: {
               <span><strong>{appointment.customerDisplayName}</strong><small>{appointment.customerMobile || appointment.appointmentNumber}</small></span>
               <span>{appointment.serviceCount}</span>
               <span>{appointment.employeeNames.join(', ') || t('Unassigned')}</span>
-              <span><span className={`appointment-status status-${appointment.status.toLowerCase().replace('_', '-')}`}>{t(statusLabel(appointment.status))}</span></span>
+              <span><span className={`appointment-status status-${statusClass(appointment.status)}`}>{t(statusLabel(appointment.status))}</span></span>
               <span><button onClick={() => onOpen(appointment.id)} type="button">{t('Open')}</button></span>
             </article>
           ))}
@@ -687,8 +763,20 @@ function AppointmentList({ appointments, locale, onOpen, t }: {
   );
 }
 
-type LifecycleAction = 'confirm' | 'check-in' | 'start' | 'complete' | 'cancel' | 'no-show';
-type Translate = (source: string, values?: Record<string, string | number>) => string;
+function Pagination({ page, totalPages, onChange, t }: {
+  page: number;
+  totalPages: number;
+  onChange: (page: number) => void;
+  t: Translate;
+}) {
+  return (
+    <nav className="appointments-viewbar appointments-pagination" aria-label={t('Appointment pages')}>
+      <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>{t('Previous')}</Button>
+      <span>{t('Page')} {page} / {totalPages}</span>
+      <Button variant="secondary" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>{t('Next')}</Button>
+    </nav>
+  );
+}
 
 function AppointmentDetailsPanel({ appointment, canCancel, canComplete, canManage, locale, onClose, onEdit, onLifecycle, saving, t }: {
   appointment: AppointmentDetails;
@@ -703,6 +791,13 @@ function AppointmentDetailsPanel({ appointment, canCancel, canComplete, canManag
   t: Translate;
 }) {
   const actions = lifecycleActions(appointment.status, canManage, canComplete, canCancel);
+  const notes = [
+    { label: t('Internal notes'), value: appointment.notes },
+    { label: t('Customer notes'), value: appointment.customerNotes },
+    { label: t('Cancellation reason'), value: appointment.cancellationReason },
+    { label: t('No-show reason'), value: appointment.noShowReason },
+  ].filter((item) => Boolean(item.value));
+
   return (
     <div className="appointment-overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section className="appointment-modal appointment-details" role="dialog" aria-modal="true" aria-label={t('Appointment details')}>
@@ -711,7 +806,7 @@ function AppointmentDetailsPanel({ appointment, canCancel, canComplete, canManag
           <button aria-label={t('Close')} onClick={onClose} type="button"><Icon name="close" size={20} /></button>
         </header>
         <div className="appointment-detail-grid">
-          <div><small>{t('Status')}</small><strong className={`appointment-status status-${appointment.status.toLowerCase().replace('_', '-')}`}>{t(statusLabel(appointment.status))}</strong></div>
+          <div><small>{t('Status')}</small><strong className={`appointment-status status-${statusClass(appointment.status)}`}>{t(statusLabel(appointment.status))}</strong></div>
           <div><small>{t('Source')}</small><strong>{t(sourceLabel(appointment.source))}</strong></div>
           <div><small>{t('Contact')}</small><strong>{appointment.customerMobile || appointment.guestMobileNormalized || '—'}</strong></div>
           <div><small>{t('Timezone')}</small><strong>{appointment.timeZoneId}</strong></div>
@@ -725,8 +820,13 @@ function AppointmentDetailsPanel({ appointment, canCancel, canComplete, canManag
             </article>
           ))}
         </section>
-        {(appointment.notes || appointment.customerNotes || appointment.cancellationReason || appointment.noShowReason) && (
-          <section className="appointment-detail-section"><h3>{t('Notes')}</h3><p>{appointment.notes || appointment.customerNotes || appointment.cancellationReason || appointment.noShowReason}</p></section>
+        {notes.length > 0 && (
+          <section className="appointment-detail-section">
+            <h3>{t('Notes')}</h3>
+            <div className="appointment-note-list">
+              {notes.map((note) => <div key={note.label}><small>{note.label}</small><p>{note.value}</p></div>)}
+            </div>
+          </section>
         )}
         <section className="appointment-detail-section">
           <h3>{t('Status history')}</h3>
@@ -747,20 +847,23 @@ function AppointmentDetailsPanel({ appointment, canCancel, canComplete, canManag
   );
 }
 
-function AppointmentEditor({ customerResults, draft, locale, onAddService, onClose, onCustomerSelect, onFindSlots, onRemoveService, onSelectSlot, onSubmit, onUpdate, onUpdateService, options, saving, searchingSlots, slots, slotsTruncated, t }: {
+function AppointmentEditor({ customerResults, draft, locale, onAddService, onBranchChange, onClose, onCustomerSelect, onFindSlots, onRemoveService, onSelectSlot, onSourceChange, onSubmit, onUpdate, onUpdateService, options, optionsLoading, saving, searchingSlots, slots, slotsTruncated, t }: {
   customerResults: CustomerSummary[];
   draft: AppointmentDraft;
   locale: string;
   onAddService: () => void;
+  onBranchChange: (branchId: string) => void;
   onClose: () => void;
   onCustomerSelect: (customer: CustomerSummary) => void;
   onFindSlots: () => void;
   onRemoveService: (key: string) => void;
   onSelectSlot: (slot: AppointmentAvailableSlot, combination: AppointmentSlotCombination) => void;
+  onSourceChange: (source: 'ADMIN' | 'WALK_IN') => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onUpdate: (change: Partial<AppointmentDraft>) => void;
   onUpdateService: (key: string, change: Partial<ServiceDraft>) => void;
   options: AppointmentOptions;
+  optionsLoading: boolean;
   saving: boolean;
   searchingSlots: boolean;
   slots: AppointmentAvailableSlot[];
@@ -768,6 +871,8 @@ function AppointmentEditor({ customerResults, draft, locale, onAddService, onClo
   t: Translate;
 }) {
   const selectedServiceIds = new Set(draft.services.map((service) => service.serviceId).filter(Boolean));
+  const canUseGuest = draft.source === 'WALK_IN';
+
   return (
     <div className="appointment-overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <form className="appointment-modal appointment-editor" onSubmit={onSubmit} role="dialog" aria-modal="true">
@@ -779,15 +884,21 @@ function AppointmentEditor({ customerResults, draft, locale, onAddService, onClo
           <section className="appointment-editor-section">
             <h3>{t('Visit details')}</h3>
             <div className="appointment-form-grid">
-              <label><span>{t('Branch')}</span><select value={draft.branchId} disabled={Boolean(draft.id)} onChange={(event) => onUpdate({ branchId: event.target.value })}>{options.branches.filter((branch) => branch.canManage).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
-              <label><span>{t('Date')}</span><input type="date" min={options.todayLocalDate} value={draft.date} onChange={(event) => onUpdate({ date: event.target.value })} /></label>
+              <label><span>{t('Branch')}</span><select value={draft.branchId} disabled={optionsLoading} onChange={(event) => onBranchChange(event.target.value)}>{options.branches.filter((branch) => branch.canManage).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
+              <label><span>{t('Date')}</span><input type="date" min={draft.id ? undefined : options.todayLocalDate} value={draft.date} onChange={(event) => onUpdate({ date: event.target.value })} /></label>
               <label><span>{t('Start time')}</span><input type="time" step={options.slotIntervalMinutes * 60} value={draft.startTime} onChange={(event) => onUpdate({ startTime: event.target.value })} /></label>
-              <label><span>{t('Visit type')}</span><select value={draft.source} onChange={(event) => onUpdate({ source: event.target.value === 'WALK_IN' ? 'WALK_IN' : 'ADMIN', customerMode: event.target.value === 'WALK_IN' ? 'guest' : draft.customerMode })}><option value="ADMIN">{t('Scheduled')}</option>{options.allowWalkIn && <option value="WALK_IN">{t('Walk-in')}</option>}</select></label>
+              <label><span>{t('Visit type')}</span><select value={draft.source} onChange={(event) => onSourceChange(event.target.value === 'WALK_IN' ? 'WALK_IN' : 'ADMIN')}><option value="ADMIN">{t('Scheduled')}</option>{options.allowWalkIn && <option value="WALK_IN">{t('Walk-in')}</option>}</select></label>
             </div>
           </section>
 
           <section className="appointment-editor-section">
-            <div className="appointment-section-heading"><h3>{t('Customer')}</h3><div className="customer-mode-toggle"><button type="button" className={draft.customerMode === 'customer' ? 'is-active' : ''} onClick={() => onUpdate({ customerMode: 'customer', guestName: '', guestMobile: '' })}>{t('Saved customer')}</button><button type="button" className={draft.customerMode === 'guest' ? 'is-active' : ''} onClick={() => onUpdate({ customerMode: 'guest', customerId: '', customerSearch: '' })}>{t('Guest')}</button></div></div>
+            <div className="appointment-section-heading">
+              <h3>{t('Customer')}</h3>
+              <div className="customer-mode-toggle">
+                <button type="button" className={draft.customerMode === 'customer' ? 'is-active' : ''} onClick={() => onUpdate({ customerMode: 'customer', guestName: '', guestMobile: '' })}>{t('Saved customer')}</button>
+                {canUseGuest && <button type="button" className={draft.customerMode === 'guest' ? 'is-active' : ''} onClick={() => onUpdate({ customerMode: 'guest', customerId: '', customerSearch: '' })}>{t('Guest')}</button>}
+              </div>
+            </div>
             {draft.customerMode === 'customer' ? (
               <div className="appointment-customer-search">
                 <TextInput value={draft.customerSearch} onChange={(event) => onUpdate({ customerSearch: event.target.value, customerId: '' })} placeholder={t('Search customer name, code or mobile')} />
@@ -799,7 +910,7 @@ function AppointmentEditor({ customerResults, draft, locale, onAddService, onClo
           </section>
 
           <section className="appointment-editor-section">
-            <div className="appointment-section-heading"><h3>{t('Services')}</h3><Button type="button" variant="ghost" onClick={onAddService} disabled={draft.services.length >= 10}>+ {t('Add service')}</Button></div>
+            <div className="appointment-section-heading"><h3>{t('Services')}</h3><Button type="button" variant="ghost" onClick={onAddService} disabled={draft.services.length >= 10 || optionsLoading}>+ {t('Add service')}</Button></div>
             <div className="appointment-service-editor-list">
               {draft.services.map((line, index) => {
                 const service = options.services.find((item) => item.id === line.serviceId);
@@ -807,22 +918,22 @@ function AppointmentEditor({ customerResults, draft, locale, onAddService, onClo
                 return (
                   <article className="appointment-service-editor" key={line.key}>
                     <span className="appointment-service-index">{index + 1}</span>
-                    <label><span>{t('Service')}</span><select required value={line.serviceId} onChange={(event) => onUpdateService(line.key, { serviceId: event.target.value, employeeId: '' })}><option value="">{t('Select service')}</option>{options.services.map((item) => <option disabled={selectedServiceIds.has(item.id) && item.id !== line.serviceId} key={item.id} value={item.id}>{localizedName(item, locale)} · {item.durationMinutes} {t('min')} · {item.effectivePrice}</option>)}</select></label>
-                    <label><span>{t('Primary employee')}</span><select required disabled={!line.serviceId} value={line.employeeId} onChange={(event) => onUpdateService(line.key, { employeeId: event.target.value })}><option value="">{t('Any available employee')}</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{localizedName(employee, locale)} ({employee.code})</option>)}</select></label>
+                    <label><span>{t('Service')}</span><select required disabled={optionsLoading} value={line.serviceId} onChange={(event) => onUpdateService(line.key, { serviceId: event.target.value, employeeId: '' })}><option value="">{t('Select service')}</option>{options.services.map((item) => <option disabled={selectedServiceIds.has(item.id) && item.id !== line.serviceId} key={item.id} value={item.id}>{localizedName(item, locale)} · {item.durationMinutes} {t('min')} · {item.effectivePrice}</option>)}</select></label>
+                    <label><span>{t('Primary employee')}</span><select required disabled={!line.serviceId || optionsLoading} value={line.employeeId} onChange={(event) => onUpdateService(line.key, { employeeId: event.target.value })}><option value="">{t('Any available employee')}</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{localizedName(employee, locale)} ({employee.code})</option>)}</select></label>
                     <label><span>{t('Service notes')}</span><input value={line.notes} maxLength={1000} onChange={(event) => onUpdateService(line.key, { notes: event.target.value })} /></label>
                     <div className="appointment-service-meta"><small>{service ? `${service.durationMinutes} ${t('minutes')} · ${service.effectivePrice}` : t('Select a service')}</small>{draft.services.length > 1 && <button type="button" onClick={() => onRemoveService(line.key)}>{t('Remove')}</button>}</div>
                   </article>
                 );
               })}
             </div>
-            <Button type="button" variant="secondary" onClick={onFindSlots} isLoading={searchingSlots} disabled={draft.services.some((service) => !service.serviceId)} leadingIcon="calendar">{t('Find available slots')}</Button>
+            <Button type="button" variant="secondary" onClick={onFindSlots} isLoading={searchingSlots} disabled={optionsLoading || draft.services.some((service) => !service.serviceId)} leadingIcon="calendar">{t('Find available slots')}</Button>
           </section>
 
           {slots.length > 0 && <section className="appointment-editor-section appointment-slot-results"><div className="appointment-section-heading"><h3>{t('Available slots')}</h3>{slotsTruncated && <small>{t('Results were limited. Narrow the date range.')}</small>}</div>{slots.slice(0, 40).map((slot) => <article key={`${slot.date}-${slot.localStartTime}`}><strong>{formatDate(slot.date, locale)} · {trimTime(slot.localStartTime)}</strong><div>{slot.combinations.slice(0, 4).map((combination, index) => <button key={`${combination.endAtUtc}-${index}`} type="button" onClick={() => onSelectSlot(slot, combination)}><span>{trimTime(slot.localStartTime)}–{trimTime(combination.localEndTime)}</span><small>{combination.assignments.map((assignment) => locale === 'ar' ? assignment.employeeNameArabic : assignment.employeeNameEnglish).join(' → ')}</small></button>)}</div></article>)}</section>}
 
           <section className="appointment-editor-section"><h3>{t('Notes')}</h3><div className="appointment-form-grid"><label><span>{t('Internal notes')}</span><textarea value={draft.notes} maxLength={2000} onChange={(event) => onUpdate({ notes: event.target.value })} /></label><label><span>{t('Customer notes')}</span><textarea value={draft.customerNotes} maxLength={1000} onChange={(event) => onUpdate({ customerNotes: event.target.value })} /></label></div></section>
         </div>
-        <footer className="appointment-modal__footer"><Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t('Cancel')}</Button><Button type="submit" isLoading={saving}>{t(draft.id ? 'Save changes' : draft.source === 'WALK_IN' ? 'Create walk-in' : 'Book appointment')}</Button></footer>
+        <footer className="appointment-modal__footer"><Button type="button" variant="ghost" onClick={onClose} disabled={saving}>{t('Cancel')}</Button><Button type="submit" isLoading={saving} disabled={optionsLoading}>{t(draft.id ? 'Save changes' : draft.source === 'WALK_IN' ? 'Create walk-in' : 'Book appointment')}</Button></footer>
       </form>
     </div>
   );
@@ -830,6 +941,7 @@ function AppointmentEditor({ customerResults, draft, locale, onAddService, onClo
 
 function validateDraft(draft: AppointmentDraft): string | null {
   if (!draft.branchId || !draft.date || !draft.startTime) return 'Branch, date and start time are required.';
+  if (draft.source !== 'WALK_IN' && draft.customerMode !== 'customer') return 'Scheduled appointments require a saved customer.';
   if (draft.customerMode === 'customer' && !draft.customerId) return 'Select a saved customer.';
   if (draft.customerMode === 'guest' && !draft.guestName.trim()) return 'Guest name is required.';
   if (!draft.services.length || draft.services.some((service) => !service.serviceId || !service.employeeId)) return 'Select every service and its primary employee.';
@@ -850,6 +962,10 @@ function lifecycleActions(status: AppointmentStatus, canManage: boolean, canComp
 
 function isTerminal(status: AppointmentStatus): boolean {
   return status === 'COMPLETED' || status === 'CANCELLED' || status === 'NO_SHOW';
+}
+
+function statusClass(status: string): string {
+  return status.toLowerCase().replaceAll('_', '-');
 }
 
 function statusLabel(status: string): string {
