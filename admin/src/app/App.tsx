@@ -9,7 +9,7 @@ import { ApiError, apiBaseUrl, apiRequest } from '../core/apiClient';
 import { administrationConsolePermissions } from '../core/permissions';
 import type { InitialSetupStatus } from '../core/types';
 import { AdministrationPage } from '../features/administration/AdministrationPage';
-import { AppointmentsPage } from '../features/appointments/AppointmentsPage';
+import { ShopifyAppointmentsPage } from '../features/appointments/ShopifyAppointmentsPage';
 import { AttendancePage } from '../features/attendance/AttendancePage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
@@ -67,7 +67,7 @@ export function App() {
               </PermissionRoute>
             }
           />
-          <Route path="/appointments" element={<PermissionRoute required={['appointments.view']}><AppointmentsPage /></PermissionRoute>} />
+          <Route path="/appointments" element={<PermissionRoute required={['appointments.view']}><ShopifyAppointmentsPage /></PermissionRoute>} />
           <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
