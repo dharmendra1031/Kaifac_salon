@@ -77,12 +77,20 @@ export function DashboardPage() {
       anyPermissions: ['inventory.view', 'purchase.view', 'products.view'],
     },
     {
-      icon: 'sparkles',
-      title: t('Memberships & Loyalty'),
-      description: t('Manage plans, subscriptions, rewards and customer retention.'),
+      icon: 'customers',
+      title: t('Memberships'),
+      description: t('Manage membership plans, customer subscriptions and renewals.'),
       path: '/membership-plans',
       label: t('Open memberships'),
-      anyPermissions: ['membership.view', 'loyalty.view'],
+      requiredPermission: 'membership.view',
+    },
+    {
+      icon: 'sparkles',
+      title: t('Loyalty'),
+      description: t('Manage rewards, points and customer retention.'),
+      path: '/loyalty',
+      label: t('Open loyalty'),
+      requiredPermission: 'loyalty.view',
     },
   ];
 
