@@ -4,10 +4,7 @@ import { App } from './app/App';
 import { PosLocaleProvider } from './core/locale';
 import './phase5.css';
 import './styles.css';
-import './production-polish.css';
-import './palette-lock.css';
-import './checkout-redesign.css';
-import './checkout-components.css';
+import './shopify-pos.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
