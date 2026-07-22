@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
+import { PageHeader } from '../../shared/PageHeader';
 import { InlineAlert } from '../../shared/ui';
 import { BarcodeLabelsTab } from './BarcodeLabelsTab';
 import { GoodsReceiptsTab } from './GoodsReceiptsTab';
@@ -42,6 +43,7 @@ export function InventoryPurchasePage() {
   const [error, setError] = useState<ApiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+
   const branch = options?.branches.find((item) => item.id === branchId) ?? null;
   const visibleTabs = useMemo(
     () => branch
@@ -76,6 +78,7 @@ export function InventoryPurchasePage() {
         setError(asApiError(requestError, t('Unable to load inventory workspace')));
       })
       .finally(() => mounted && setIsLoading(false));
+
     return () => {
       mounted = false;
     };
@@ -94,27 +97,30 @@ export function InventoryPurchasePage() {
     );
   }
 
+  const selectedTabLabel = visibleTabs.find((tab) => tab.id === activeTab)?.label ?? 'Inventory';
+
   return (
     <section className="dashboard-content inventory-page">
-      <header className="inventory-page__hero">
-        <div>
-          <span className="eyebrow">{t('Phase 4 · Inventory & Purchase')}</span>
-          <h1>{t('Inventory and purchase management')}</h1>
-          <p>{t('Control suppliers, purchase orders, goods receiving, stock movements, transfers, low-stock alerts and barcode labels from one audited workspace.')}</p>
-        </div>
-        <label className="inventory-branch-picker">
-          <span>{t('Working branch')}</span>
-          <select
-            aria-label={t('Working branch')}
-            value={branchId}
-            onChange={(event) => setBranchId(event.target.value)}
-          >
-            {(options?.branches ?? []).map((item) => (
-              <option key={item.id} value={item.id}>{item.code} · {item.name}</option>
-            ))}
-          </select>
-        </label>
-      </header>
+      <PageHeader
+        breadcrumbs={['Operations']}
+        title={t('Inventory and purchasing')}
+        subtitle={t('Manage stock, suppliers, purchase orders, receiving, transfers and barcode labels in one audited workspace.')}
+        badge={t(selectedTabLabel)}
+        secondaryActions={(
+          <label className="inventory-branch-picker">
+            <span>{t('Working branch')}</span>
+            <select
+              aria-label={t('Working branch')}
+              value={branchId}
+              onChange={(event) => setBranchId(event.target.value)}
+            >
+              {(options?.branches ?? []).map((item) => (
+                <option key={item.id} value={item.id}>{item.code} · {item.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+      />
 
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {isLoading && <p className="inventory-loading">{t('Loading inventory workspace…')}</p>}
@@ -126,8 +132,8 @@ export function InventoryPurchasePage() {
       )}
 
       {!isLoading && options && branch && visibleTabs.length > 0 && (
-        <>
-          <div className="inventory-tabs" role="tablist" aria-label={t('Inventory workspace sections')}>
+        <section className="resource-index inventory-resource-index">
+          <div className="resource-index__tabs inventory-tabs" role="tablist" aria-label={t('Inventory workspace sections')}>
             {visibleTabs.map((tab) => (
               <button
                 aria-selected={activeTab === tab.id}
@@ -142,65 +148,67 @@ export function InventoryPurchasePage() {
             ))}
           </div>
 
-          {activeTab === 'stock' && (
-            <StockTab
-              branch={branch}
-              key={`stock-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onStockChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'suppliers' && (
-            <SuppliersTab
-              branch={branch}
-              key={`suppliers-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onSupplierChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'orders' && (
-            <PurchaseOrdersTab
-              branch={branch}
-              key={`orders-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onOrderChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'receipts' && (
-            <GoodsReceiptsTab
-              branch={branch}
-              key={`receipts-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onReceiptChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'transfers' && (
-            <TransfersTab
-              branch={branch}
-              key={`transfers-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onTransferChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'labels' && (
-            <BarcodeLabelsTab
-              branch={branch}
-              key={`labels-${branch.id}`}
-              options={options}
-              token={token ?? ''}
-            />
-          )}
-        </>
+          <div className="inventory-resource-index__body">
+            {activeTab === 'stock' && (
+              <StockTab
+                branch={branch}
+                key={`stock-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onStockChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'suppliers' && (
+              <SuppliersTab
+                branch={branch}
+                key={`suppliers-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onSupplierChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'orders' && (
+              <PurchaseOrdersTab
+                branch={branch}
+                key={`orders-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onOrderChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'receipts' && (
+              <GoodsReceiptsTab
+                branch={branch}
+                key={`receipts-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onReceiptChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'transfers' && (
+              <TransfersTab
+                branch={branch}
+                key={`transfers-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onTransferChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'labels' && (
+              <BarcodeLabelsTab
+                branch={branch}
+                key={`labels-${branch.id}`}
+                options={options}
+                token={token ?? ''}
+              />
+            )}
+          </div>
+        </section>
       )}
     </section>
   );
@@ -213,10 +221,7 @@ export interface InventoryTabProps {
   token: string;
 }
 
-function isTabAllowedForBranch(
-  tab: WorkspaceTab,
-  branch: InventoryWorkspaceBranchOption,
-): boolean {
+function isTabAllowedForBranch(tab: WorkspaceTab, branch: InventoryWorkspaceBranchOption): boolean {
   if (tab === 'stock' || tab === 'transfers') return branch.canViewInventory;
   if (tab === 'suppliers' || tab === 'orders' || tab === 'receipts') return branch.canViewPurchases;
   return branch.canViewProducts;
