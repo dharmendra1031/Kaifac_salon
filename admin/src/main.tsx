@@ -17,7 +17,7 @@ import './styles/membership-plans.css';
 import './styles/membership-subscriptions.css';
 import './styles/loyalty.css';
 import './styles/official-logo.css';
-import './styles/shopify-system.css';
+import './styles/shopify-system-v2.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
