@@ -18,6 +18,7 @@ import './styles/membership-subscriptions.css';
 import './styles/loyalty.css';
 import './styles/official-logo.css';
 import './styles/production-polish.css';
+import './styles/palette-lock.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
