@@ -29,6 +29,15 @@ export function getAppointmentOptions(
   return apiRequest<AppointmentOptions>(`/api/appointments/options?${query}`, { token });
 }
 
+export function getAppointmentEditorOptions(
+  token: string,
+  branchId: string,
+  date: string,
+): Promise<AppointmentOptions> {
+  const query = new URLSearchParams({ branchId, date });
+  return apiRequest<AppointmentOptions>(`/api/appointments/editor-options?${query}`, { token });
+}
+
 export function getAppointments(
   token: string,
   filters: AppointmentFilters,
