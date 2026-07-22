@@ -128,7 +128,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[phone_normalized] IS NOT NULL");
 
-                    b.ToTable("app_users", (string)null);
+                    b.ToTable("app_users");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.AppointmentService", b =>
@@ -236,6 +236,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("Id", "SalonId", "AppointmentId", "ServiceId");
+
                     b.HasIndex("AppointmentId", "SalonId");
 
                     b.HasIndex("SalonId", "ServiceId");
@@ -246,7 +248,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[deleted_at_utc] IS NULL");
 
-                    b.ToTable("appointment_services", null, t =>
+                    b.ToTable("appointment_services", t =>
                         {
                             t.HasCheckConstraint("ck_appointment_services_display_order", "[display_order] BETWEEN 0 AND 9999");
 
@@ -355,7 +357,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "EmployeeId", "AssignedStartAtUtc", "AssignedEndAtUtc");
 
-                    b.ToTable("appointment_service_employees", null, t =>
+                    b.ToTable("appointment_service_employees", t =>
                         {
                             t.HasCheckConstraint("ck_appointment_service_employees_contribution_method", "[contribution_method] IN ('PERCENTAGE','ROLE_BASED','INDIVIDUAL')");
 
@@ -437,7 +439,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "AppointmentId", "ChangedAtUtc");
 
-                    b.ToTable("appointment_status_history", null, t =>
+                    b.ToTable("appointment_status_history", t =>
                         {
                             t.HasCheckConstraint("ck_appointment_status_history_from_status", "[from_status] IS NULL OR [from_status] IN ('BOOKED','CONFIRMED','CHECKED_IN','IN_SERVICE','COMPLETED','CANCELLED','NO_SHOW')");
 
@@ -511,7 +513,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "BranchId", "CreatedAtUtc");
 
-                    b.ToTable("audit_logs", (string)null);
+                    b.ToTable("audit_logs");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.Branch", b =>
@@ -622,7 +624,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "Code")
                         .IsUnique();
 
-                    b.ToTable("branches", (string)null);
+                    b.ToTable("branches");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchMembershipPlan", b =>
@@ -693,7 +695,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[deleted_at_utc] IS NULL");
 
-                    b.ToTable("branch_membership_plans", null, t =>
+                    b.ToTable("branch_membership_plans", t =>
                         {
                             t.HasCheckConstraint("ck_branch_membership_plans_price", "[override_price] IS NULL OR [override_price] >= 0");
                         });
@@ -752,7 +754,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("BranchId", "ModuleId")
                         .IsUnique();
 
-                    b.ToTable("branch_module_overrides", (string)null);
+                    b.ToTable("branch_module_overrides");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchPaymentMethodOverride", b =>
@@ -808,7 +810,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("BranchId", "PaymentMethodId")
                         .IsUnique();
 
-                    b.ToTable("branch_payment_method_overrides", (string)null);
+                    b.ToTable("branch_payment_method_overrides");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchProductSetting", b =>
@@ -888,7 +890,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[deleted_at_utc] IS NULL");
 
-                    b.ToTable("branch_product_settings", null, t =>
+                    b.ToTable("branch_product_settings", t =>
                         {
                             t.HasCheckConstraint("ck_branch_product_override_price", "[override_price] IS NULL OR [override_price] >= 0");
 
@@ -972,7 +974,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[deleted_at_utc] IS NULL");
 
-                    b.ToTable("branch_service_packages", null, t =>
+                    b.ToTable("branch_service_packages", t =>
                         {
                             t.HasCheckConstraint("ck_branch_service_packages_dates", "[available_to] IS NULL OR [available_from] IS NULL OR [available_to] >= [available_from]");
 
@@ -1058,7 +1060,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "BranchId", "ServiceId", "EffectiveTo");
 
-                    b.ToTable("branch_service_price_overrides", null, t =>
+                    b.ToTable("branch_service_price_overrides", t =>
                         {
                             t.HasCheckConstraint("ck_branch_service_price_overrides_dates", "[effective_to] IS NULL OR [effective_to] >= [effective_from]");
 
@@ -1116,7 +1118,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("BranchId", "SettingDefinitionId")
                         .IsUnique();
 
-                    b.ToTable("branch_setting_values", (string)null);
+                    b.ToTable("branch_setting_values");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.BranchSettings", b =>
@@ -1204,7 +1206,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("BranchId")
                         .IsUnique();
 
-                    b.ToTable("branch_settings", null, t =>
+                    b.ToTable("branch_settings", t =>
                         {
                             t.HasCheckConstraint("ck_branch_settings_currency_decimal_digits", "[currency_decimal_digits] IS NULL OR [currency_decimal_digits] BETWEEN 0 AND 4");
 
@@ -1283,7 +1285,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "BranchId", "ProductId")
                         .IsUnique();
 
-                    b.ToTable("branch_stock_balances", null, t =>
+                    b.ToTable("branch_stock_balances", t =>
                         {
                             t.HasCheckConstraint("ck_branch_stock_average_cost", "[average_cost] >= 0");
 
@@ -1424,7 +1426,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
-                    b.ToTable("country_profiles", (string)null);
+                    b.ToTable("country_profiles");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.Customer", b =>
@@ -1567,7 +1569,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[deleted_at_utc] IS NULL");
 
-                    b.ToTable("customers", null, t =>
+                    b.ToTable("customers", t =>
                         {
                             t.HasCheckConstraint("ck_customers_gender", "[gender] IS NULL OR [gender] IN ('MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY')");
 
@@ -1619,14 +1621,14 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("PackageNameArabicSnapshot")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
                         .HasColumnName("package_name_arabic_snapshot");
 
                     b.Property<string>("PackageNameEnglishSnapshot")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
                         .HasColumnName("package_name_english_snapshot");
 
                     b.Property<decimal>("PackagePriceSnapshot")
@@ -1682,6 +1684,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("updated_by_user_id");
 
+                    b.Property<int>("ValidityDaysSnapshot")
+                        .HasColumnType("int")
+                        .HasColumnName("validity_days_snapshot");
+
                     b.Property<long>("VersionNumber")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
@@ -1702,17 +1708,19 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PurchaseInvoiceLineId", "SalonId", "PurchaseInvoiceId");
 
+                    b.HasIndex("SalonId", "PurchaseBranchId", "PurchaseDate");
+
                     b.HasIndex("SalonId", "CustomerId", "Status", "ExpiryDate");
 
-                    b.ToTable("customer_packages", null, t =>
+                    b.ToTable("customer_packages", t =>
                         {
-                            t.HasCheckConstraint("ck_customer_packages_amounts", "[package_price_snapshot] >= 0 AND [purchased_price] >= 0");
+                            t.HasCheckConstraint("ck_customer_packages_cancellation", "([status] = 'CANCELLED' AND [cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL) OR ([status] <> 'CANCELLED' AND [cancelled_at_utc] IS NULL AND [cancellation_reason] IS NULL)");
 
-                            t.HasCheckConstraint("ck_customer_packages_cancellation", "([status] = 'CANCELLED' AND [cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([cancellation_reason]))) > 0) OR ([status] <> 'CANCELLED' AND [cancelled_at_utc] IS NULL AND [cancellation_reason] IS NULL)");
-
-                            t.HasCheckConstraint("ck_customer_packages_dates", "[purchase_date] <= [start_date] AND [expiry_date] >= [start_date]");
+                            t.HasCheckConstraint("ck_customer_packages_prices", "[package_price_snapshot] >= 0 AND [purchased_price] >= 0");
 
                             t.HasCheckConstraint("ck_customer_packages_status", "[status] IN ('ACTIVE','CONSUMED','EXPIRED','CANCELLED')");
+
+                            t.HasCheckConstraint("ck_customer_packages_validity", "[validity_days_snapshot] BETWEEN 1 AND 3650 AND [purchase_date] <= [start_date] AND [expiry_date] >= [start_date] AND DATEDIFF(day, [start_date], [expiry_date]) + 1 = [validity_days_snapshot]");
                         });
                 });
 
@@ -1774,10 +1782,6 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("service_id");
 
-                    b.Property<Guid>("ServicePackageId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("service_package_id");
-
                     b.Property<Guid>("ServicePackageItemId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("service_package_item_id");
@@ -1798,20 +1802,20 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("Id", "SalonId", "CustomerPackageId");
+                    b.HasIndex("CustomerPackageId", "SalonId");
 
                     b.HasIndex("ServiceId", "SalonId");
 
-                    b.HasIndex("CustomerPackageId", "SalonId", "ServicePackageId");
+                    b.HasIndex("ServicePackageItemId", "SalonId");
 
                     b.HasIndex("SalonId", "CustomerPackageId", "ServicePackageItemId")
                         .IsUnique();
 
-                    b.HasIndex("ServicePackageItemId", "SalonId", "ServicePackageId", "ServiceId");
+                    b.HasIndex("SalonId", "ServiceId", "RemainingQuantity");
 
-                    b.ToTable("customer_package_balances", null, t =>
+                    b.ToTable("customer_package_balances", t =>
                         {
-                            t.HasCheckConstraint("ck_customer_package_balances", "[allowed_quantity_snapshot] > 0 AND [consumed_quantity] >= 0 AND [expired_quantity] >= 0 AND [cancelled_quantity] >= 0 AND [remaining_quantity] >= 0 AND [allowed_quantity_snapshot] = [consumed_quantity] + [expired_quantity] + [cancelled_quantity] + [remaining_quantity]");
+                            t.HasCheckConstraint("ck_customer_package_balances", "[allowed_quantity_snapshot] >= 0 AND [consumed_quantity] >= 0 AND [expired_quantity] >= 0 AND [cancelled_quantity] >= 0 AND [remaining_quantity] >= 0 AND [allowed_quantity_snapshot] = [consumed_quantity] + [expired_quantity] + [cancelled_quantity] + [remaining_quantity]");
                         });
                 });
 
@@ -1859,8 +1863,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
                         .HasColumnName("idempotency_key");
 
                     b.Property<Guid?>("InvoiceId")
@@ -1931,42 +1935,48 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("Id", "SalonId");
-
                     b.HasIndex("BranchId", "SalonId");
 
                     b.HasIndex("CustomerId", "SalonId");
 
-                    b.HasIndex("SalonId", "IdempotencyKey")
-                        .IsUnique();
+                    b.HasIndex("CustomerPackageId", "SalonId");
 
-                    b.HasIndex("SalonId", "ReversesTransactionId")
-                        .IsUnique()
-                        .HasFilter("[reverses_transaction_id] IS NOT NULL");
+                    b.HasIndex("SalonId", "SalesReturnId");
 
                     b.HasIndex("ServiceId", "SalonId");
 
-                    b.HasIndex("CustomerPackageId", "SalonId", "CustomerId");
+                    b.HasIndex("CustomerPackageBalanceId", "SalonId", "CustomerPackageId");
 
                     b.HasIndex("InvoiceId", "SalonId", "BranchId");
 
                     b.HasIndex("InvoiceLineId", "SalonId", "InvoiceId");
 
-                    b.HasIndex("SalonId", "CustomerPackageId", "OccurredAtUtc");
+                    b.HasIndex("ReversesTransactionId", "SalonId", "CustomerPackageId");
 
-                    b.HasIndex("CustomerPackageBalanceId", "SalonId", "CustomerPackageId", "ServiceId");
+                    b.HasIndex("SalonId", "BranchId", "OccurredAtUtc");
+
+                    b.HasIndex("SalonId", "CustomerId", "OccurredAtUtc");
+
+                    b.HasIndex("SalonId", "CustomerPackageId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("SalonId", "CustomerPackageId", "ReversesTransactionId")
+                        .IsUnique()
+                        .HasFilter("[reverses_transaction_id] IS NOT NULL");
+
+                    b.HasIndex("SalonId", "InvoiceId", "InvoiceLineId");
 
                     b.HasIndex("SalesReturnId", "SalonId", "BranchId", "InvoiceId");
 
-                    b.HasIndex("ReversesTransactionId", "SalonId", "CustomerPackageId", "CustomerPackageBalanceId", "CustomerId", "ServiceId");
-
-                    b.ToTable("customer_package_usage_transactions", null, t =>
+                    b.ToTable("customer_package_usage_transactions", t =>
                         {
-                            t.HasCheckConstraint("ck_customer_package_usage_balance", "[quantity_delta] <> 0 AND [balance_before] >= 0 AND [balance_after] >= 0 AND [balance_after] = [balance_before] + [quantity_delta]");
+                            t.HasCheckConstraint("ck_customer_package_usage_balance", "[balance_before] >= 0 AND [balance_after] >= 0 AND [balance_after] = [balance_before] + [quantity_delta] AND [quantity_delta] <> 0");
 
                             t.HasCheckConstraint("ck_customer_package_usage_delta", "([transaction_type] IN ('OPENING','REVERSAL') AND [quantity_delta] > 0) OR ([transaction_type] IN ('CONSUME','EXPIRE','CANCEL') AND [quantity_delta] < 0)");
 
-                            t.HasCheckConstraint("ck_customer_package_usage_return_source", "[sales_return_id] IS NULL OR ([invoice_id] IS NOT NULL AND [invoice_line_id] IS NOT NULL)");
+                            t.HasCheckConstraint("ck_customer_package_usage_invoice_reference", "[invoice_line_id] IS NULL OR [invoice_id] IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_customer_package_usage_return_reference", "[sales_return_id] IS NULL OR [invoice_id] IS NOT NULL");
 
                             t.HasCheckConstraint("ck_customer_package_usage_reversal", "([transaction_type] = 'REVERSAL' AND [reverses_transaction_id] IS NOT NULL) OR ([transaction_type] <> 'REVERSAL' AND [reverses_transaction_id] IS NULL)");
 
@@ -2057,7 +2067,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("ScopeType", "ScopeId", "DocumentType")
                         .IsUnique();
 
-                    b.ToTable("document_sequences", (string)null);
+                    b.ToTable("document_sequences");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.EmployeeAvailabilityRule", b =>
@@ -2145,7 +2155,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "EmployeeId", "BranchId", "DayOfWeek", "EffectiveFrom");
 
-                    b.ToTable("employee_availability_rules", null, t =>
+                    b.ToTable("employee_availability_rules", t =>
                         {
                             t.HasCheckConstraint("ck_employee_availability_dates", "[effective_to] IS NULL OR [effective_to] >= [effective_from]");
 
@@ -2224,7 +2234,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "EmployeeId", "IsActive", "IsPrimary");
 
-                    b.ToTable("employee_branch_assignments", (string)null);
+                    b.ToTable("employee_branch_assignments");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.EmployeeProfile", b =>
@@ -2339,7 +2349,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "NameEnglish");
 
-                    b.ToTable("employees", (string)null);
+                    b.ToTable("employees");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.EmployeeShift", b =>
@@ -2421,7 +2431,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "EmployeeId", "ShiftDate", "StartTime");
 
-                    b.ToTable("employee_shifts", null, t =>
+                    b.ToTable("employee_shifts", t =>
                         {
                             t.HasCheckConstraint("ck_employee_shifts_break", "[break_minutes] BETWEEN 0 AND 720");
 
@@ -2504,7 +2514,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[deleted_at_utc] IS NULL");
 
-                    b.ToTable("employee_skills", null, t =>
+                    b.ToTable("employee_skills", t =>
                         {
                             t.HasCheckConstraint("ck_employee_skills_custom_duration", "[custom_duration_minutes] IS NULL OR [custom_duration_minutes] BETWEEN 5 AND 720");
 
@@ -2674,7 +2684,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "BranchId", "LocalReceiptDate", "Status");
 
-                    b.ToTable("goods_receipts", null, t =>
+                    b.ToTable("goods_receipts", t =>
                         {
                             t.HasCheckConstraint("ck_goods_receipts_amounts", "[subtotal_amount] >= 0 AND [tax_amount] >= 0 AND [total_amount] >= 0");
 
@@ -2819,7 +2829,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PurchaseOrderLineId", "SalonId", "PurchaseOrderId", "ProductId");
 
-                    b.ToTable("goods_receipt_lines", null, t =>
+                    b.ToTable("goods_receipt_lines", t =>
                         {
                             t.HasCheckConstraint("ck_goods_receipt_lines_amounts", "[unit_cost_snapshot] >= 0 AND [tax_amount] >= 0 AND [total_amount] >= 0");
 
@@ -2901,7 +2911,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "GoodsReceiptId", "ChangedAtUtc");
 
-                    b.ToTable("goods_receipt_status_history", null, t =>
+                    b.ToTable("goods_receipt_status_history", t =>
                         {
                             t.HasCheckConstraint("ck_goods_receipt_history_from_status", "[from_status] IS NULL OR [from_status] IN ('DRAFT','POSTED','VOIDED')");
 
@@ -2969,7 +2979,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("Scope", "IdempotencyKey")
                         .IsUnique();
 
-                    b.ToTable("idempotency_records", (string)null);
+                    b.ToTable("idempotency_records");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.InventoryTransfer", b =>
@@ -3100,7 +3110,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "SourceBranchId", "LocalTransferDate", "Status");
 
-                    b.ToTable("inventory_transfers", null, t =>
+                    b.ToTable("inventory_transfers", t =>
                         {
                             t.HasCheckConstraint("ck_inventory_transfers_approved", "[status] NOT IN ('APPROVED','IN_TRANSIT','RECEIVED') OR [approved_at_utc] IS NOT NULL");
 
@@ -3229,7 +3239,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "InventoryTransferId", "ProductId")
                         .IsUnique();
 
-                    b.ToTable("inventory_transfer_lines", null, t =>
+                    b.ToTable("inventory_transfer_lines", t =>
                         {
                             t.HasCheckConstraint("ck_inventory_transfer_lines_cost", "[unit_cost_snapshot] >= 0");
 
@@ -3309,7 +3319,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "InventoryTransferId", "ChangedAtUtc");
 
-                    b.ToTable("inventory_transfer_status_history", null, t =>
+                    b.ToTable("inventory_transfer_status_history", t =>
                         {
                             t.HasCheckConstraint("ck_inventory_transfer_history_from_status", "[from_status] IS NULL OR [from_status] IN ('DRAFT','APPROVED','IN_TRANSIT','RECEIVED','CANCELLED')");
 
@@ -3346,9 +3356,13 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
                     b.Property<Guid?>("CustomerPackageId")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("customer_package_id");
+                        .HasColumnName("source_customer_package_id");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
@@ -3373,11 +3387,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("LoyaltyTransactionId")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("loyalty_transaction_id");
+                        .HasColumnName("source_loyalty_transaction_id");
 
                     b.Property<Guid?>("MembershipSubscriptionId")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("membership_subscription_id");
+                        .HasColumnName("source_membership_subscription_id");
 
                     b.Property<decimal?>("PackageCoveredQuantitySnapshot")
                         .HasPrecision(19, 4)
@@ -3409,6 +3423,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
                     b.Property<long>("VersionNumber")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
@@ -3424,24 +3442,26 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("MembershipSubscriptionId", "SalonId");
 
+                    b.HasIndex("SalonId", "InvoiceLineId");
+
                     b.HasIndex("InvoiceLineId", "SalonId", "InvoiceId");
 
                     b.HasIndex("SalonId", "InvoiceId", "DisplayOrder")
                         .IsUnique();
 
-                    b.ToTable("invoice_adjustments", null, t =>
+                    b.ToTable("invoice_adjustments", t =>
                         {
-                            t.HasCheckConstraint("ck_invoice_adjustments_amount", "[requested_value] >= 0 AND [calculated_amount] >= 0");
+                            t.HasCheckConstraint("ck_invoice_adjustments_display_order", "[display_order] BETWEEN 0 AND 9999");
 
                             t.HasCheckConstraint("ck_invoice_adjustments_method", "[calculation_method] IN ('AMOUNT','PERCENTAGE')");
 
-                            t.HasCheckConstraint("ck_invoice_adjustments_percentage", "[calculation_method] <> 'PERCENTAGE' OR [requested_value] <= 100");
-
                             t.HasCheckConstraint("ck_invoice_adjustments_scope", "([scope] = 'LINE' AND [invoice_line_id] IS NOT NULL) OR ([scope] = 'INVOICE' AND [invoice_line_id] IS NULL)");
 
-                            t.HasCheckConstraint("ck_invoice_adjustments_source", "([adjustment_type] = 'MANUAL_DISCOUNT' AND [membership_subscription_id] IS NULL AND [loyalty_transaction_id] IS NULL AND [customer_package_id] IS NULL AND [loyalty_points_snapshot] IS NULL AND [loyalty_conversion_rate_snapshot] IS NULL AND [package_covered_quantity_snapshot] IS NULL) OR ([adjustment_type] = 'MEMBERSHIP_DISCOUNT' AND [membership_subscription_id] IS NOT NULL AND [loyalty_transaction_id] IS NULL AND [customer_package_id] IS NULL AND [loyalty_points_snapshot] IS NULL AND [loyalty_conversion_rate_snapshot] IS NULL AND [package_covered_quantity_snapshot] IS NULL) OR ([adjustment_type] = 'LOYALTY_REDEMPTION' AND [membership_subscription_id] IS NULL AND [loyalty_transaction_id] IS NOT NULL AND [customer_package_id] IS NULL AND [loyalty_points_snapshot] > 0 AND [loyalty_conversion_rate_snapshot] > 0 AND [package_covered_quantity_snapshot] IS NULL) OR ([adjustment_type] = 'PACKAGE_CREDIT' AND [membership_subscription_id] IS NULL AND [loyalty_transaction_id] IS NULL AND [customer_package_id] IS NOT NULL AND [loyalty_points_snapshot] IS NULL AND [loyalty_conversion_rate_snapshot] IS NULL AND [package_covered_quantity_snapshot] > 0)");
+                            t.HasCheckConstraint("ck_invoice_adjustments_source", "([adjustment_type] = 'MANUAL_DISCOUNT' AND [source_membership_subscription_id] IS NULL AND [source_loyalty_transaction_id] IS NULL AND [source_customer_package_id] IS NULL) OR ([adjustment_type] = 'MEMBERSHIP_DISCOUNT' AND [source_membership_subscription_id] IS NOT NULL AND [source_loyalty_transaction_id] IS NULL AND [source_customer_package_id] IS NULL) OR ([adjustment_type] = 'LOYALTY_REDEMPTION' AND [source_membership_subscription_id] IS NULL AND [source_loyalty_transaction_id] IS NOT NULL AND [source_customer_package_id] IS NULL AND [loyalty_points_snapshot] IS NOT NULL AND [loyalty_points_snapshot] > 0 AND [loyalty_conversion_rate_snapshot] IS NOT NULL AND [loyalty_conversion_rate_snapshot] > 0) OR ([adjustment_type] = 'PACKAGE_CREDIT' AND [source_membership_subscription_id] IS NULL AND [source_loyalty_transaction_id] IS NULL AND [source_customer_package_id] IS NOT NULL AND [package_covered_quantity_snapshot] IS NOT NULL AND [package_covered_quantity_snapshot] > 0)");
 
                             t.HasCheckConstraint("ck_invoice_adjustments_type", "[adjustment_type] IN ('MANUAL_DISCOUNT','MEMBERSHIP_DISCOUNT','LOYALTY_REDEMPTION','PACKAGE_CREDIT')");
+
+                            t.HasCheckConstraint("ck_invoice_adjustments_values", "[requested_value] >= 0 AND [calculated_amount] >= 0 AND ([calculation_method] <> 'PERCENTAGE' OR [requested_value] <= 100)");
                         });
                 });
 
@@ -3461,6 +3481,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
@@ -3487,14 +3511,16 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
                     b.Property<long>("VersionNumber")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
                         .HasColumnName("version_number");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("InvoiceId", "SalonId");
 
                     b.HasIndex("InvoiceAdjustmentId", "SalonId", "InvoiceId");
 
@@ -3503,9 +3529,13 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "InvoiceAdjustmentId", "InvoiceLineId")
                         .IsUnique();
 
-                    b.ToTable("invoice_adjustment_allocations", null, t =>
+                    b.HasIndex("SalonId", "InvoiceId", "DisplayOrder");
+
+                    b.ToTable("invoice_adjustment_allocations", t =>
                         {
                             t.HasCheckConstraint("ck_invoice_adjustment_allocations_amount", "[allocated_amount] >= 0");
+
+                            t.HasCheckConstraint("ck_invoice_adjustment_allocations_display_order", "[display_order] BETWEEN 0 AND 9999");
                         });
                 });
 
@@ -3580,6 +3610,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("item_name_english_snapshot");
 
+                    b.Property<Guid>("ItemReferenceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("item_reference_id");
+
                     b.Property<decimal>("LineAdjustmentAmount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
@@ -3599,11 +3633,6 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("MembershipPlanId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("membership_plan_id");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)")
-                        .HasColumnName("notes");
 
                     b.Property<string>("PriceOverrideReason")
                         .HasMaxLength(1000)
@@ -3656,7 +3685,6 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("taxable_base_amount");
 
                     b.Property<string>("UnitOfMeasureSnapshot")
-                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("unit_of_measure_snapshot");
@@ -3687,6 +3715,16 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProductId", "SalonId");
 
+                    b.HasIndex("SalonId", "AppointmentServiceId");
+
+                    b.HasIndex("SalonId", "MembershipPlanId");
+
+                    b.HasIndex("SalonId", "ProductId");
+
+                    b.HasIndex("SalonId", "ServiceId");
+
+                    b.HasIndex("SalonId", "ServicePackageId");
+
                     b.HasIndex("ServiceId", "SalonId");
 
                     b.HasIndex("ServicePackageId", "SalonId");
@@ -3694,19 +3732,23 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "InvoiceId", "DisplayOrder")
                         .IsUnique();
 
-                    b.ToTable("invoice_lines", null, t =>
+                    b.ToTable("invoice_lines", t =>
                         {
-                            t.HasCheckConstraint("ck_invoice_lines_amounts", "[catalog_unit_price_snapshot] >= 0 AND [charged_unit_price_snapshot] >= 0 AND [gross_amount] >= 0 AND [line_adjustment_amount] >= 0 AND [allocated_invoice_adjustment_amount] >= 0 AND [discounted_amount] >= 0 AND [taxable_base_amount] >= 0 AND [tax_amount] >= 0 AND [line_total_amount] >= 0");
-
                             t.HasCheckConstraint("ck_invoice_lines_appointment_service", "[appointment_service_id] IS NULL OR [line_type] = 'SERVICE'");
 
-                            t.HasCheckConstraint("ck_invoice_lines_product_cost", "([line_type] = 'PRODUCT' AND [product_unit_cost_snapshot] IS NOT NULL AND [product_total_cost_snapshot] IS NOT NULL) OR ([line_type] <> 'PRODUCT' AND [product_unit_cost_snapshot] IS NULL AND [product_total_cost_snapshot] IS NULL)");
+                            t.HasCheckConstraint("ck_invoice_lines_catalog_reference", "([line_type] = 'SERVICE' AND [service_id] IS NOT NULL AND [product_id] IS NULL AND [membership_plan_id] IS NULL AND [service_package_id] IS NULL) OR ([line_type] = 'PRODUCT' AND [service_id] IS NULL AND [product_id] IS NOT NULL AND [membership_plan_id] IS NULL AND [service_package_id] IS NULL) OR ([line_type] = 'MEMBERSHIP' AND [service_id] IS NULL AND [product_id] IS NULL AND [membership_plan_id] IS NOT NULL AND [service_package_id] IS NULL) OR ([line_type] = 'PACKAGE' AND [service_id] IS NULL AND [product_id] IS NULL AND [membership_plan_id] IS NULL AND [service_package_id] IS NOT NULL)");
 
-                            t.HasCheckConstraint("ck_invoice_lines_product_cost_amounts", "[product_unit_cost_snapshot] IS NULL OR ([product_unit_cost_snapshot] >= 0 AND [product_total_cost_snapshot] >= 0)");
+                            t.HasCheckConstraint("ck_invoice_lines_cost_snapshots", "([line_type] = 'PRODUCT' AND [product_unit_cost_snapshot] IS NOT NULL AND [product_total_cost_snapshot] IS NOT NULL AND [product_unit_cost_snapshot] >= 0 AND [product_total_cost_snapshot] = [quantity] * [product_unit_cost_snapshot]) OR ([line_type] <> 'PRODUCT' AND [product_unit_cost_snapshot] IS NULL AND [product_total_cost_snapshot] IS NULL)");
+
+                            t.HasCheckConstraint("ck_invoice_lines_display_order", "[display_order] BETWEEN 0 AND 9999");
+
+                            t.HasCheckConstraint("ck_invoice_lines_formulas", "[gross_amount] = [quantity] * [charged_unit_price_snapshot] AND [discounted_amount] = [gross_amount] - [line_adjustment_amount] - [allocated_invoice_adjustment_amount] AND (([prices_include_tax_snapshot] = 1 AND [line_total_amount] = [discounted_amount] AND [taxable_base_amount] = [discounted_amount] - [tax_amount]) OR ([prices_include_tax_snapshot] = 0 AND [taxable_base_amount] = [discounted_amount] AND [line_total_amount] = [discounted_amount] + [tax_amount]))");
+
+                            t.HasCheckConstraint("ck_invoice_lines_money", "[catalog_unit_price_snapshot] >= 0 AND [charged_unit_price_snapshot] >= 0 AND [gross_amount] >= 0 AND [line_adjustment_amount] >= 0 AND [allocated_invoice_adjustment_amount] >= 0 AND [discounted_amount] >= 0 AND [taxable_base_amount] >= 0 AND [tax_amount] >= 0 AND [line_total_amount] >= 0");
+
+                            t.HasCheckConstraint("ck_invoice_lines_price_override_reason", "[catalog_unit_price_snapshot] = [charged_unit_price_snapshot] OR ([price_override_reason] IS NOT NULL AND LEN(LTRIM(RTRIM([price_override_reason]))) > 0)");
 
                             t.HasCheckConstraint("ck_invoice_lines_quantity", "[quantity] > 0 AND ([line_type] NOT IN ('MEMBERSHIP','PACKAGE') OR [quantity] = 1)");
-
-                            t.HasCheckConstraint("ck_invoice_lines_reference", "([line_type] = 'SERVICE' AND [service_id] IS NOT NULL AND [product_id] IS NULL AND [membership_plan_id] IS NULL AND [service_package_id] IS NULL) OR ([line_type] = 'PRODUCT' AND [service_id] IS NULL AND [product_id] IS NOT NULL AND [membership_plan_id] IS NULL AND [service_package_id] IS NULL) OR ([line_type] = 'MEMBERSHIP' AND [service_id] IS NULL AND [product_id] IS NULL AND [membership_plan_id] IS NOT NULL AND [service_package_id] IS NULL) OR ([line_type] = 'PACKAGE' AND [service_id] IS NULL AND [product_id] IS NULL AND [membership_plan_id] IS NULL AND [service_package_id] IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_invoice_lines_type", "[line_type] IN ('SERVICE','PRODUCT','MEMBERSHIP','PACKAGE')");
                         });
@@ -3726,14 +3768,18 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("contribution_method");
 
                     b.Property<decimal?>("ContributionValue")
-                        .HasPrecision(7, 4)
-                        .HasColumnType("decimal(7,4)")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)")
                         .HasColumnName("contribution_value");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
 
                     b.Property<string>("EmployeeCodeSnapshot")
                         .IsRequired()
@@ -3745,11 +3791,17 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("employee_id");
 
-                    b.Property<string>("EmployeeNameSnapshot")
+                    b.Property<string>("EmployeeNameArabicSnapshot")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
-                        .HasColumnName("employee_name_snapshot");
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("employee_name_arabic_snapshot");
+
+                    b.Property<string>("EmployeeNameEnglishSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("employee_name_english_snapshot");
 
                     b.Property<Guid>("InvoiceId")
                         .HasColumnType("uniqueidentifier")
@@ -3772,6 +3824,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
                     b.Property<long>("VersionNumber")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
@@ -3781,18 +3837,20 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EmployeeId", "SalonId");
 
+                    b.HasIndex("InvoiceLineId", "IsPrimary")
+                        .IsUnique()
+                        .HasFilter("[is_primary] = 1");
+
                     b.HasIndex("InvoiceLineId", "SalonId", "InvoiceId");
 
                     b.HasIndex("SalonId", "InvoiceLineId", "EmployeeId")
                         .IsUnique();
 
-                    b.HasIndex("SalonId", "InvoiceLineId", "IsPrimary")
-                        .IsUnique()
-                        .HasFilter("[is_primary] = 1");
-
-                    b.ToTable("invoice_line_employees", null, t =>
+                    b.ToTable("invoice_line_employees", t =>
                         {
-                            t.HasCheckConstraint("ck_invoice_line_employees_contribution", "([contribution_method] = 'PERCENTAGE' AND [contribution_value] > 0 AND [contribution_value] <= 100) OR ([contribution_method] IN ('ROLE_BASED','INDIVIDUAL') AND ([contribution_value] IS NULL OR [contribution_value] BETWEEN 0 AND 100))");
+                            t.HasCheckConstraint("ck_invoice_line_employees_contribution_method", "[contribution_method] IN ('PERCENTAGE','ROLE_BASED','INDIVIDUAL')");
+
+                            t.HasCheckConstraint("ck_invoice_line_employees_contribution_value", "([contribution_method] = 'PERCENTAGE' AND [contribution_value] BETWEEN 0 AND 100) OR ([contribution_method] <> 'PERCENTAGE' AND ([contribution_value] IS NULL OR [contribution_value] BETWEEN 0 AND 100))");
                         });
                 });
 
@@ -3830,6 +3888,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
                         .HasColumnName("display_order");
@@ -3846,27 +3908,27 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("prices_include_tax_snapshot");
 
-                    b.Property<decimal>("RatePercentageSnapshot")
-                        .HasPrecision(9, 4)
-                        .HasColumnType("decimal(9,4)")
-                        .HasColumnName("rate_percentage_snapshot");
-
                     b.Property<Guid>("SalonId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("salon_id");
+
+                    b.Property<Guid?>("SourceTaxComponentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("source_tax_component_id");
+
+                    b.Property<Guid?>("SourceTaxSchemeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("source_tax_scheme_id");
 
                     b.Property<decimal>("TaxAmount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("tax_amount");
 
-                    b.Property<Guid?>("TaxComponentId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("tax_component_id");
-
-                    b.Property<Guid?>("TaxSchemeId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("tax_scheme_id");
+                    b.Property<decimal>("TaxRatePercentage")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("decimal(7,4)")
+                        .HasColumnName("tax_rate_percentage");
 
                     b.Property<decimal>("TaxableAmount")
                         .HasPrecision(19, 4)
@@ -3878,6 +3940,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
                     b.Property<long>("VersionNumber")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
@@ -3885,20 +3951,26 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TaxComponentId", "TaxSchemeId");
+                    b.HasIndex("SourceTaxComponentId", "SourceTaxSchemeId");
 
-                    b.HasIndex("TaxSchemeId", "SalonId");
+                    b.HasIndex("SourceTaxSchemeId", "SalonId");
 
                     b.HasIndex("InvoiceLineId", "SalonId", "InvoiceId");
+
+                    b.HasIndex("SalonId", "InvoiceId", "DisplayOrder");
 
                     b.HasIndex("SalonId", "InvoiceLineId", "ComponentCodeSnapshot")
                         .IsUnique();
 
-                    b.ToTable("invoice_line_tax_components", null, t =>
+                    b.ToTable("invoice_line_tax_components", t =>
                         {
-                            t.HasCheckConstraint("ck_invoice_line_tax_components_amounts", "[rate_percentage_snapshot] BETWEEN 0 AND 100 AND [taxable_amount] >= 0 AND [tax_amount] >= 0");
+                            t.HasCheckConstraint("ck_invoice_line_tax_components_amounts", "[taxable_amount] >= 0 AND [tax_amount] >= 0");
 
-                            t.HasCheckConstraint("ck_invoice_line_tax_components_source", "([tax_scheme_id] IS NULL AND [tax_component_id] IS NULL) OR ([tax_scheme_id] IS NOT NULL AND [tax_component_id] IS NOT NULL)");
+                            t.HasCheckConstraint("ck_invoice_line_tax_components_order", "[calculation_order] BETWEEN 0 AND 9999 AND [display_order] BETWEEN 0 AND 9999");
+
+                            t.HasCheckConstraint("ck_invoice_line_tax_components_rate", "[tax_rate_percentage] BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_invoice_line_tax_components_source", "([source_tax_scheme_id] IS NULL AND [source_tax_component_id] IS NULL) OR ([source_tax_scheme_id] IS NOT NULL AND [source_tax_component_id] IS NOT NULL)");
                         });
                 });
 
@@ -3948,6 +4020,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(3)")
                         .HasColumnName("currency_code_snapshot");
 
+                    b.Property<int>("CurrencyDecimalDigitsSnapshot")
+                        .HasColumnType("int")
+                        .HasColumnName("currency_decimal_digits_snapshot");
+
                     b.Property<string>("Direction")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3955,8 +4031,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("direction");
 
                     b.Property<string>("ExternalReference")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
                         .HasColumnName("external_reference");
 
                     b.Property<DateTime?>("FailedAtUtc")
@@ -3971,22 +4047,26 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
                         .HasColumnName("idempotency_key");
+
+                    b.Property<DateTime>("InitiatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("initiated_at_utc");
 
                     b.Property<Guid>("InvoiceId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("invoice_id");
 
                     b.Property<string>("MaskedDisplayData")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
-                        .HasColumnName("masked_display_data");
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("masked_display_value");
 
                     b.Property<string>("MetadataJson")
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnType("nvarchar(max)")
                         .HasColumnName("metadata_json");
 
                     b.Property<string>("MethodCodeSnapshot")
@@ -3997,8 +4077,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("MethodNameSnapshot")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
                         .HasColumnName("method_name_snapshot");
 
                     b.Property<Guid?>("ParentPaymentId")
@@ -4010,6 +4090,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("payment_method_id");
 
                     b.Property<string>("PaymentNumber")
+                        .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)")
                         .HasColumnName("payment_number");
@@ -4020,19 +4101,14 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("provider_code_snapshot");
 
                     b.Property<string>("ProviderReference")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
-                        .HasColumnName("provider_reference");
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("provider_transaction_id");
 
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
-
-                    b.Property<string>("RefundSourceType")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)")
-                        .HasColumnName("refund_source_type");
 
                     b.Property<string>("RequestHash")
                         .IsRequired()
@@ -4084,17 +4160,18 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "IdempotencyKey")
                         .IsUnique();
 
+                    b.HasIndex("SalonId", "ParentPaymentId");
+
                     b.HasIndex("SalonId", "PaymentNumber")
-                        .IsUnique()
-                        .HasFilter("[payment_number] IS NOT NULL");
+                        .IsUnique();
+
+                    b.HasIndex("SalonId", "SalesReturnId");
 
                     b.HasIndex("InvoiceId", "SalonId", "BranchId");
 
-                    b.HasIndex("SalonId", "InvoiceId", "Status");
-
-                    b.HasIndex("SalonId", "ProviderCodeSnapshot", "ProviderReference")
+                    b.HasIndex("SalonId", "ExternalReference", "Direction")
                         .IsUnique()
-                        .HasFilter("[provider_reference] IS NOT NULL");
+                        .HasFilter("[external_reference] IS NOT NULL");
 
                     b.HasIndex("SalonPaymentMethodId", "SalonId", "PaymentMethodId");
 
@@ -4102,23 +4179,31 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalesReturnId", "SalonId", "BranchId", "InvoiceId");
 
-                    b.ToTable("invoice_payments", null, t =>
+                    b.HasIndex("SalonId", "InvoiceId", "Status", "Direction");
+
+                    b.HasIndex("SalonId", "ProviderCodeSnapshot", "ProviderReference", "Direction")
+                        .IsUnique()
+                        .HasFilter("[provider_transaction_id] IS NOT NULL");
+
+                    b.ToTable("invoice_payments", t =>
                         {
                             t.HasCheckConstraint("ck_invoice_payments_amount", "[amount] > 0");
 
-                            t.HasCheckConstraint("ck_invoice_payments_cash", "([method_code_snapshot] = 'CASH' AND [direction] = 'PAYMENT' AND [status] = 'SUCCEEDED' AND [cash_tendered_amount] IS NOT NULL AND [cash_change_returned_amount] IS NOT NULL AND [cash_tendered_amount] >= [amount] AND [cash_change_returned_amount] = [cash_tendered_amount] - [amount]) OR ([method_code_snapshot] <> 'CASH' OR [direction] <> 'PAYMENT' OR [status] <> 'SUCCEEDED') AND [cash_tendered_amount] IS NULL AND [cash_change_returned_amount] IS NULL");
+                            t.HasCheckConstraint("ck_invoice_payments_cash", "([direction] = 'PAYMENT' AND [status] = 'SUCCEEDED' AND [method_code_snapshot] = 'CASH' AND [cash_tendered_amount] IS NOT NULL AND [cash_change_returned_amount] IS NOT NULL AND [cash_tendered_amount] >= [amount] AND [cash_change_returned_amount] = [cash_tendered_amount] - [amount]) OR (NOT ([direction] = 'PAYMENT' AND [status] = 'SUCCEEDED' AND [method_code_snapshot] = 'CASH') AND [cash_tendered_amount] IS NULL AND [cash_change_returned_amount] IS NULL)");
+
+                            t.HasCheckConstraint("ck_invoice_payments_cash_status", "[method_code_snapshot] <> 'CASH' OR [status] = 'SUCCEEDED'");
+
+                            t.HasCheckConstraint("ck_invoice_payments_currency_digits", "[currency_decimal_digits_snapshot] BETWEEN 0 AND 4");
 
                             t.HasCheckConstraint("ck_invoice_payments_direction", "[direction] IN ('PAYMENT','REFUND')");
 
-                            t.HasCheckConstraint("ck_invoice_payments_lifecycle", "([status] = 'PENDING' AND [succeeded_at_utc] IS NULL AND [failed_at_utc] IS NULL AND [cancelled_at_utc] IS NULL) OR ([status] = 'SUCCEEDED' AND [succeeded_at_utc] IS NOT NULL AND [failed_at_utc] IS NULL AND [cancelled_at_utc] IS NULL) OR ([status] = 'FAILED' AND [succeeded_at_utc] IS NULL AND [failed_at_utc] IS NOT NULL AND [cancelled_at_utc] IS NULL) OR ([status] = 'CANCELLED' AND [succeeded_at_utc] IS NULL AND [failed_at_utc] IS NULL AND [cancelled_at_utc] IS NOT NULL)");
+                            t.HasCheckConstraint("ck_invoice_payments_method_code", "[method_code_snapshot] IN ('CASH','CARD','UPI','WAMD')");
 
-                            t.HasCheckConstraint("ck_invoice_payments_number", "[status] <> 'SUCCEEDED' OR [payment_number] IS NOT NULL");
-
-                            t.HasCheckConstraint("ck_invoice_payments_pending_method", "[status] <> 'PENDING' OR [method_code_snapshot] <> 'CASH'");
-
-                            t.HasCheckConstraint("ck_invoice_payments_source", "([direction] = 'PAYMENT' AND [parent_payment_id] IS NULL AND [sales_return_id] IS NULL AND [refund_source_type] IS NULL) OR ([direction] = 'REFUND' AND [parent_payment_id] IS NOT NULL AND (([refund_source_type] = 'SALES_RETURN' AND [sales_return_id] IS NOT NULL) OR ([refund_source_type] = 'INVOICE_VOID' AND [sales_return_id] IS NULL)))");
+                            t.HasCheckConstraint("ck_invoice_payments_relationship", "([direction] = 'PAYMENT' AND [parent_payment_id] IS NULL AND [sales_return_id] IS NULL) OR ([direction] = 'REFUND' AND [parent_payment_id] IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_invoice_payments_status", "[status] IN ('PENDING','SUCCEEDED','FAILED','CANCELLED')");
+
+                            t.HasCheckConstraint("ck_invoice_payments_status_timestamps", "([status] = 'PENDING' AND [succeeded_at_utc] IS NULL AND [failed_at_utc] IS NULL AND [cancelled_at_utc] IS NULL) OR ([status] = 'SUCCEEDED' AND [succeeded_at_utc] IS NOT NULL AND [failed_at_utc] IS NULL AND [cancelled_at_utc] IS NULL) OR ([status] = 'FAILED' AND [succeeded_at_utc] IS NULL AND [failed_at_utc] IS NOT NULL AND [cancelled_at_utc] IS NULL) OR ([status] = 'CANCELLED' AND [succeeded_at_utc] IS NULL AND [failed_at_utc] IS NULL AND [cancelled_at_utc] IS NOT NULL)");
                         });
                 });
 
@@ -4196,11 +4281,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InvoicePaymentId", "SalonId", "BranchId", "InvoiceId");
 
-                    b.ToTable("invoice_payment_status_history", null, t =>
+                    b.ToTable("invoice_payment_status_history", t =>
                         {
-                            t.HasCheckConstraint("ck_invoice_payment_history_from", "[from_status] IS NULL OR [from_status] = 'PENDING'");
+                            t.HasCheckConstraint("ck_invoice_payment_status_history_from_status", "[from_status] IS NULL OR [from_status] IN ('PENDING','SUCCEEDED','FAILED','CANCELLED')");
 
-                            t.HasCheckConstraint("ck_invoice_payment_history_to", "[to_status] IN ('PENDING','SUCCEEDED','FAILED','CANCELLED')");
+                            t.HasCheckConstraint("ck_invoice_payment_status_history_to_status", "[to_status] IN ('PENDING','SUCCEEDED','FAILED','CANCELLED')");
                         });
                 });
 
@@ -4235,10 +4320,15 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("event_type");
 
-                    b.Property<string>("FromStatus")
+                    b.Property<string>("FromCommercialStatus")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)")
-                        .HasColumnName("from_status");
+                        .HasColumnName("from_commercial_status");
+
+                    b.Property<string>("FromSettlementStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("from_settlement_status");
 
                     b.Property<Guid>("InvoiceId")
                         .HasColumnType("uniqueidentifier")
@@ -4258,11 +4348,15 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("salon_id");
 
-                    b.Property<string>("ToStatus")
-                        .IsRequired()
+                    b.Property<string>("ToCommercialStatus")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)")
-                        .HasColumnName("to_status");
+                        .HasColumnName("to_commercial_status");
+
+                    b.Property<string>("ToSettlementStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("to_settlement_status");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasPrecision(6)
@@ -4280,11 +4374,15 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "InvoiceId", "ChangedAtUtc");
 
-                    b.ToTable("invoice_status_history", null, t =>
+                    b.ToTable("invoice_status_history", t =>
                         {
-                            t.HasCheckConstraint("ck_invoice_status_history_event", "([event_type] = 'COMMERCIAL' AND ([from_status] IS NULL OR [from_status] IN ('DRAFT','POSTED','VOIDED')) AND [to_status] IN ('DRAFT','POSTED','VOIDED')) OR ([event_type] = 'SETTLEMENT' AND ([from_status] IS NULL OR [from_status] IN ('UNPAID','PAID','PARTIALLY_REFUNDED','REFUNDED')) AND [to_status] IN ('UNPAID','PAID','PARTIALLY_REFUNDED','REFUNDED'))");
+                            t.HasCheckConstraint("ck_invoice_status_history_commercial_status", "([from_commercial_status] IS NULL OR [from_commercial_status] IN ('DRAFT','POSTED','VOIDED')) AND ([to_commercial_status] IS NULL OR [to_commercial_status] IN ('DRAFT','POSTED','VOIDED'))");
 
-                            t.HasCheckConstraint("ck_invoice_status_history_transition", "[from_status] IS NULL OR [from_status] <> [to_status]");
+                            t.HasCheckConstraint("ck_invoice_status_history_dimension", "([event_type] = 'COMMERCIAL' AND [to_commercial_status] IS NOT NULL AND [from_settlement_status] IS NULL AND [to_settlement_status] IS NULL) OR ([event_type] = 'SETTLEMENT' AND [to_settlement_status] IS NOT NULL AND [from_commercial_status] IS NULL AND [to_commercial_status] IS NULL)");
+
+                            t.HasCheckConstraint("ck_invoice_status_history_event_type", "[event_type] IN ('COMMERCIAL','SETTLEMENT')");
+
+                            t.HasCheckConstraint("ck_invoice_status_history_settlement_status", "([from_settlement_status] IS NULL OR [from_settlement_status] IN ('UNPAID','PAID','PARTIALLY_REFUNDED','REFUNDED')) AND ([to_settlement_status] IS NULL OR [to_settlement_status] IN ('UNPAID','PAID','PARTIALLY_REFUNDED','REFUNDED'))");
                         });
                 });
 
@@ -4356,7 +4454,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
-                    b.ToTable("languages", (string)null);
+                    b.ToTable("languages");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.LoyaltyAccount", b =>
@@ -4408,6 +4506,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("Id", "SalonId");
+
                     b.HasIndex("CustomerId", "SalonId");
 
                     b.HasIndex("SalonId", "CustomerId")
@@ -4415,7 +4515,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "LastTransactionAtUtc");
 
-                    b.ToTable("loyalty_accounts", null, t =>
+                    b.ToTable("loyalty_accounts", t =>
                         {
                             t.HasCheckConstraint("ck_loyalty_accounts_current_points", "[current_points] >= 0");
                         });
@@ -4546,10 +4646,6 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CustomerId", "SalonId");
 
-                    b.HasIndex("LoyaltyAccountId", "SalonId");
-
-                    b.HasIndex("ReversesTransactionId", "SalonId");
-
                     b.HasIndex("SalonId", "IdempotencyKey")
                         .IsUnique();
 
@@ -4561,15 +4657,19 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InvoiceLineId", "SalonId", "InvoiceId");
 
+                    b.HasIndex("LoyaltyAccountId", "SalonId", "CustomerId");
+
                     b.HasIndex("SalonId", "BranchId", "OccurredAtUtc");
 
                     b.HasIndex("SalonId", "CustomerId", "OccurredAtUtc");
 
                     b.HasIndex("SalonId", "TransactionType", "OccurredAtUtc");
 
+                    b.HasIndex("ReversesTransactionId", "SalonId", "LoyaltyAccountId", "CustomerId");
+
                     b.HasIndex("SalesReturnId", "SalonId", "BranchId", "InvoiceId");
 
-                    b.ToTable("loyalty_transactions", null, t =>
+                    b.ToTable("loyalty_transactions", t =>
                         {
                             t.HasCheckConstraint("ck_loyalty_transactions_balance", "[balance_before] >= 0 AND [balance_after] >= 0 AND [balance_after] = [balance_before] + [points_delta]");
 
@@ -4581,7 +4681,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_loyalty_transactions_type_delta", "([transaction_type] = 'EARN' AND [points_delta] > 0) OR ([transaction_type] IN ('REDEEM', 'EXPIRE') AND [points_delta] < 0) OR ([transaction_type] IN ('ADJUSTMENT', 'REVERSAL') AND [points_delta] <> 0)");
 
-                            t.HasCheckConstraint("ck_loyalty_transactions_typed_reference", "([invoice_line_id] IS NULL OR [invoice_id] IS NOT NULL) AND ([sales_return_id] IS NULL OR [invoice_id] IS NOT NULL)");
+                            t.HasCheckConstraint("ck_loyalty_transactions_typed_reference", "([invoice_line_id] IS NULL OR [invoice_id] IS NOT NULL) AND ([sales_return_id] IS NULL OR ([invoice_id] IS NOT NULL AND [source_type] = 'POS' AND [transaction_type] = 'REVERSAL' AND [reverses_transaction_id] IS NOT NULL))");
 
                             t.HasCheckConstraint("ck_loyalty_transactions_typed_source", "[source_type] <> 'POS' OR [invoice_id] IS NOT NULL OR [sales_return_id] IS NOT NULL");
                         });
@@ -4686,7 +4786,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "DisplayOrder", "NameEnglish");
 
-                    b.ToTable("membership_plans", null, t =>
+                    b.ToTable("membership_plans", t =>
                         {
                             t.HasCheckConstraint("ck_membership_plans_discount", "[discount_percentage] BETWEEN 0 AND 100");
 
@@ -4785,6 +4885,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("purchase_invoice_line_id");
 
+                    b.Property<string>("PurchaseInvoiceLineType")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("purchase_invoice_line_type");
+
                     b.Property<decimal>("PurchasedPrice")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
@@ -4828,8 +4933,6 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PurchaseBranchId", "SalonId");
 
-                    b.HasIndex("RenewedFromSubscriptionId", "SalonId");
-
                     b.HasIndex("SalonId", "PurchaseInvoiceLineId")
                         .IsUnique()
                         .HasFilter("[purchase_invoice_line_id] IS NOT NULL");
@@ -4840,15 +4943,17 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PurchaseInvoiceId", "SalonId", "PurchaseBranchId");
 
-                    b.HasIndex("PurchaseInvoiceLineId", "SalonId", "PurchaseInvoiceId");
-
                     b.HasIndex("SalonId", "MembershipPlanId", "PurchaseDate");
 
                     b.HasIndex("SalonId", "PurchaseBranchId", "PurchaseDate");
 
+                    b.HasIndex("RenewedFromSubscriptionId", "SalonId", "CustomerId", "MembershipPlanId");
+
                     b.HasIndex("SalonId", "CustomerId", "StartDate", "ExpiryDate");
 
-                    b.ToTable("membership_subscriptions", null, t =>
+                    b.HasIndex("PurchaseInvoiceLineId", "SalonId", "PurchaseInvoiceId", "PurchaseInvoiceLineType", "MembershipPlanId");
+
+                    b.ToTable("membership_subscriptions", t =>
                         {
                             t.HasCheckConstraint("ck_membership_subscriptions_cancellation", "([cancelled_at_utc] IS NULL AND [cancellation_reason] IS NULL) OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL)");
 
@@ -4860,7 +4965,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_membership_subscriptions_plan_price", "[plan_price_snapshot] >= 0");
 
-                            t.HasCheckConstraint("ck_membership_subscriptions_purchase_source", "([purchase_invoice_id] IS NULL AND [purchase_invoice_line_id] IS NULL) OR ([purchase_invoice_id] IS NOT NULL AND [purchase_invoice_line_id] IS NOT NULL)");
+                            t.HasCheckConstraint("ck_membership_subscriptions_purchase_source", "([purchase_invoice_id] IS NULL AND [purchase_invoice_line_id] IS NULL AND [purchase_invoice_line_type] IS NULL) OR ([purchase_invoice_id] IS NOT NULL AND [purchase_invoice_line_id] IS NOT NULL AND [purchase_invoice_line_type] IS NOT NULL AND [purchase_invoice_line_type] = 'MEMBERSHIP')");
 
                             t.HasCheckConstraint("ck_membership_subscriptions_purchased_price", "[purchased_price] >= 0");
 
@@ -4941,7 +5046,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
-                    b.ToTable("module_catalog", (string)null);
+                    b.ToTable("module_catalog");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.ModuleDependency", b =>
@@ -4958,7 +5063,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DependsOnModuleId");
 
-                    b.ToTable("module_dependencies", (string)null);
+                    b.ToTable("module_dependencies");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.NotificationTemplate", b =>
@@ -5057,7 +5162,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("ScopeType", "ScopeId", "Code", "Channel", "LanguageId")
                         .IsUnique();
 
-                    b.ToTable("notification_templates", (string)null);
+                    b.ToTable("notification_templates");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.OutboxMessage", b =>
@@ -5120,7 +5225,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProcessedAtUtc", "AvailableAtUtc");
 
-                    b.ToTable("outbox_messages", (string)null);
+                    b.ToTable("outbox_messages");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.PaymentMethodCatalog", b =>
@@ -5185,7 +5290,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
-                    b.ToTable("payment_method_catalog", (string)null);
+                    b.ToTable("payment_method_catalog");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.Permission", b =>
@@ -5256,7 +5361,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
-                    b.ToTable("permissions", (string)null);
+                    b.ToTable("permissions");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.Product", b =>
@@ -5369,7 +5474,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "DisplayOrder", "NameEnglish");
 
-                    b.ToTable("products", null, t =>
+                    b.ToTable("products", t =>
                         {
                             t.HasCheckConstraint("ck_products_cost_price", "[cost_price] >= 0");
 
@@ -5454,7 +5559,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "ProductId", "IsActive", "IsPrimary");
 
-                    b.ToTable("product_barcodes", (string)null);
+                    b.ToTable("product_barcodes");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.PurchaseOrder", b =>
@@ -5641,7 +5746,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "BranchId", "LocalOrderDate", "Status");
 
-                    b.ToTable("purchase_orders", null, t =>
+                    b.ToTable("purchase_orders", t =>
                         {
                             t.HasCheckConstraint("ck_purchase_orders_amounts", "[subtotal_amount] >= 0 AND [discount_amount] >= 0 AND [tax_amount] >= 0 AND [total_amount] >= 0");
 
@@ -5788,7 +5893,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "PurchaseOrderId", "ProductId")
                         .IsUnique();
 
-                    b.ToTable("purchase_order_lines", null, t =>
+                    b.ToTable("purchase_order_lines", t =>
                         {
                             t.HasCheckConstraint("ck_purchase_order_lines_amounts", "[unit_cost_snapshot] >= 0 AND [discount_amount] >= 0 AND [tax_amount] >= 0 AND [total_amount] >= 0");
 
@@ -5868,7 +5973,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "PurchaseOrderId", "ChangedAtUtc");
 
-                    b.ToTable("purchase_order_status_history", null, t =>
+                    b.ToTable("purchase_order_status_history", t =>
                         {
                             t.HasCheckConstraint("ck_purchase_order_history_from_status", "[from_status] IS NULL OR [from_status] IN ('DRAFT','SUBMITTED','APPROVED','PARTIALLY_RECEIVED','RECEIVED','CLOSED','REJECTED','CANCELLED')");
 
@@ -5943,7 +6048,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "Code")
                         .IsUnique();
 
-                    b.ToTable("roles", (string)null);
+                    b.ToTable("roles");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.RolePermission", b =>
@@ -5960,7 +6065,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PermissionId");
 
-                    b.ToTable("role_permissions", (string)null);
+                    b.ToTable("role_permissions");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalesReturn", b =>
@@ -6010,8 +6115,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("gross_amount");
 
                     b.Property<string>("IdempotencyKey")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
                         .HasColumnName("idempotency_key");
 
                     b.Property<Guid>("InvoiceId")
@@ -6039,6 +6144,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("request_hash");
 
                     b.Property<string>("ReturnNumber")
+                        .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)")
                         .HasColumnName("return_number");
@@ -6102,24 +6208,27 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasFilter("[idempotency_key] IS NOT NULL");
 
                     b.HasIndex("SalonId", "ReturnNumber")
-                        .IsUnique()
-                        .HasFilter("[return_number] IS NOT NULL");
+                        .IsUnique();
 
                     b.HasIndex("InvoiceId", "SalonId", "BranchId");
 
+                    b.HasIndex("SalonId", "InvoiceId", "Status");
+
                     b.HasIndex("SalonId", "BranchId", "LocalBusinessDate", "Status");
 
-                    b.ToTable("sales_returns", null, t =>
+                    b.ToTable("sales_returns", t =>
                         {
-                            t.HasCheckConstraint("ck_sales_returns_amounts", "[gross_amount] >= 0 AND [adjustment_amount] >= 0 AND [tax_amount] >= 0 AND [return_total_amount] >= 0");
+                            t.HasCheckConstraint("ck_sales_returns_amounts", "[gross_amount] >= 0 AND [adjustment_amount] >= 0 AND [tax_amount] >= 0 AND [return_total_amount] >= 0 AND [adjustment_amount] <= [gross_amount]");
 
                             t.HasCheckConstraint("ck_sales_returns_currency_digits", "[currency_decimal_digits_snapshot] BETWEEN 0 AND 4");
 
-                            t.HasCheckConstraint("ck_sales_returns_posting", "[status] <> 'POSTED' OR ([return_number] IS NOT NULL AND [posted_at_utc] IS NOT NULL AND [idempotency_key] IS NOT NULL AND [request_hash] IS NOT NULL)");
+                            t.HasCheckConstraint("ck_sales_returns_idempotency", "([idempotency_key] IS NULL AND [request_hash] IS NULL) OR ([idempotency_key] IS NOT NULL AND [request_hash] IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_sales_returns_posted_state", "[status] <> 'POSTED' OR [posted_at_utc] IS NOT NULL");
 
                             t.HasCheckConstraint("ck_sales_returns_status", "[status] IN ('DRAFT','POSTED','VOIDED')");
 
-                            t.HasCheckConstraint("ck_sales_returns_void", "[status] <> 'VOIDED' OR ([voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL)");
+                            t.HasCheckConstraint("ck_sales_returns_void_state", "([status] = 'VOIDED' AND [voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL AND [posted_at_utc] IS NULL) OR ([status] <> 'VOIDED' AND [voided_at_utc] IS NULL AND [void_reason] IS NULL)");
                         });
                 });
 
@@ -6135,10 +6244,22 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("adjustment_amount");
 
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("branch_id");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
 
                     b.Property<string>("Disposition")
                         .IsRequired()
@@ -6160,6 +6281,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("invoice_line_id");
 
                     b.Property<string>("Reason")
+                        .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
@@ -6197,6 +6319,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
                     b.Property<long>("VersionNumber")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
@@ -6206,18 +6332,24 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InvoiceLineId", "SalonId", "InvoiceId");
 
-                    b.HasIndex("SalesReturnId", "SalonId", "InvoiceId");
+                    b.HasIndex("SalonId", "InvoiceId", "InvoiceLineId");
 
                     b.HasIndex("SalonId", "SalesReturnId", "InvoiceLineId")
                         .IsUnique();
 
-                    b.ToTable("sales_return_lines", null, t =>
+                    b.HasIndex("SalesReturnId", "SalonId", "BranchId", "InvoiceId");
+
+                    b.ToTable("sales_return_lines", t =>
                         {
-                            t.HasCheckConstraint("ck_sales_return_lines_amounts", "[gross_amount] >= 0 AND [adjustment_amount] >= 0 AND [tax_amount] >= 0 AND [return_total_amount] >= 0");
+                            t.HasCheckConstraint("ck_sales_return_lines_amounts", "[gross_amount] >= 0 AND [adjustment_amount] >= 0 AND [tax_amount] >= 0 AND [return_total_amount] >= 0 AND [adjustment_amount] <= [gross_amount]");
+
+                            t.HasCheckConstraint("ck_sales_return_lines_display_order", "[display_order] BETWEEN 0 AND 9999");
 
                             t.HasCheckConstraint("ck_sales_return_lines_disposition", "[disposition] IN ('RESTOCK','DAMAGED','NO_STOCK_EFFECT')");
 
-                            t.HasCheckConstraint("ck_sales_return_lines_quantities", "[returned_quantity] > 0 AND [restock_quantity] >= 0 AND [restock_quantity] <= [returned_quantity]");
+                            t.HasCheckConstraint("ck_sales_return_lines_quantity", "[returned_quantity] > 0 AND [restock_quantity] BETWEEN 0 AND [returned_quantity]");
+
+                            t.HasCheckConstraint("ck_sales_return_lines_restock", "[disposition] = 'RESTOCK' OR [restock_quantity] = 0");
                         });
                 });
 
@@ -6291,9 +6423,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "SalesReturnId", "ChangedAtUtc");
 
-                    b.ToTable("sales_return_status_history", null, t =>
+                    b.ToTable("sales_return_status_history", t =>
                         {
-                            t.HasCheckConstraint("ck_sales_return_history_transition", "([from_status] IS NULL AND [to_status] = 'DRAFT') OR ([from_status] = 'DRAFT' AND [to_status] IN ('POSTED','VOIDED'))");
+                            t.HasCheckConstraint("ck_sales_return_status_history_from_status", "[from_status] IS NULL OR [from_status] IN ('DRAFT','POSTED','VOIDED')");
+
+                            t.HasCheckConstraint("ck_sales_return_status_history_to_status", "[to_status] IN ('DRAFT','POSTED','VOIDED')");
                         });
                 });
 
@@ -6371,7 +6505,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
-                    b.ToTable("salons", (string)null);
+                    b.ToTable("salons");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonAppointment", b =>
@@ -6533,7 +6667,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "BranchId", "LocalAppointmentDate", "Status");
 
-                    b.ToTable("appointments", null, t =>
+                    b.ToTable("appointments", t =>
                         {
                             t.HasCheckConstraint("ck_salon_appointments_cancelled_timestamp", "[status] <> 'CANCELLED' OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL)");
 
@@ -6570,8 +6704,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("branch_id");
 
                     b.Property<string>("CompletionIdempotencyKey")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
                         .HasColumnName("completion_idempotency_key");
 
                     b.Property<string>("CompletionRequestHash")
@@ -6639,8 +6773,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnName("guest_mobile_normalized");
 
                     b.Property<string>("GuestName")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
                         .HasColumnName("guest_name");
 
                     b.Property<decimal>("InvoiceAdjustmentAmount")
@@ -6699,15 +6833,15 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Source")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
                         .HasColumnName("source");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)")
-                        .HasColumnName("status");
+                        .HasColumnName("commercial_status");
 
                     b.Property<decimal>("TaxAmount")
                         .HasPrecision(19, 4)
@@ -6757,7 +6891,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "AppointmentId")
                         .IsUnique()
-                        .HasFilter("[appointment_id] IS NOT NULL AND [status] <> 'VOIDED'");
+                        .HasFilter("[appointment_id] IS NOT NULL AND [commercial_status] <> 'VOIDED'");
 
                     b.HasIndex("SalonId", "CompletionIdempotencyKey")
                         .IsUnique()
@@ -6775,33 +6909,37 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "BranchId", "SettlementStatus", "LocalBusinessDate");
 
-                    b.ToTable("salon_invoices", null, t =>
+                    b.ToTable("salon_invoices", t =>
                         {
-                            t.HasCheckConstraint("ck_salon_invoices_balance", "[balance_due_amount] = [grand_total_amount] - [paid_amount]");
+                            t.HasCheckConstraint("ck_salon_invoices_adjustment_limits", "[line_adjustment_amount] + [invoice_adjustment_amount] <= [gross_amount]");
+
+                            t.HasCheckConstraint("ck_salon_invoices_commercial_status", "[commercial_status] IN ('DRAFT','POSTED','VOIDED')");
 
                             t.HasCheckConstraint("ck_salon_invoices_completion_idempotency", "([completion_idempotency_key] IS NULL AND [completion_request_hash] IS NULL) OR ([completion_idempotency_key] IS NOT NULL AND [completion_request_hash] IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_salon_invoices_currency_digits", "[currency_decimal_digits_snapshot] BETWEEN 0 AND 4");
 
-                            t.HasCheckConstraint("ck_salon_invoices_draft_state", "[status] <> 'DRAFT' OR ([settlement_status] = 'UNPAID' AND [invoice_number] IS NULL AND [posted_at_utc] IS NULL AND [voided_at_utc] IS NULL AND [paid_amount] = 0 AND [refunded_amount] = 0)");
+                            t.HasCheckConstraint("ck_salon_invoices_customer_snapshots", "[customer_id] IS NULL OR ([customer_code_snapshot] IS NOT NULL AND [customer_name_snapshot] IS NOT NULL AND [customer_mobile_snapshot] IS NOT NULL)");
 
-                            t.HasCheckConstraint("ck_salon_invoices_nonnegative_totals", "[gross_amount] >= 0 AND [line_adjustment_amount] >= 0 AND [invoice_adjustment_amount] >= 0 AND [taxable_amount] >= 0 AND [tax_amount] >= 0 AND [grand_total_amount] >= 0 AND [paid_amount] >= 0 AND [refunded_amount] >= 0 AND [refunded_amount] <= [paid_amount] AND [balance_due_amount] >= 0");
+                            t.HasCheckConstraint("ck_salon_invoices_draft_state", "[commercial_status] <> 'DRAFT' OR ([invoice_number] IS NULL AND [posted_at_utc] IS NULL AND [voided_at_utc] IS NULL AND [paid_amount] = 0 AND [refunded_amount] = 0 AND [settlement_status] = 'UNPAID')");
 
-                            t.HasCheckConstraint("ck_salon_invoices_posted_identity", "[status] = 'DRAFT' OR ([customer_id] IS NOT NULL AND [customer_code_snapshot] IS NOT NULL AND [customer_name_snapshot] IS NOT NULL AND [customer_mobile_snapshot] IS NOT NULL) OR ([customer_id] IS NULL AND [guest_name] IS NOT NULL AND LEN(LTRIM(RTRIM([guest_name]))) > 0)");
+                            t.HasCheckConstraint("ck_salon_invoices_identity", "[commercial_status] = 'DRAFT' OR [customer_id] IS NOT NULL OR ([guest_name] IS NOT NULL AND LEN(LTRIM(RTRIM([guest_name]))) > 0)");
 
-                            t.HasCheckConstraint("ck_salon_invoices_posting", "[status] = 'DRAFT' OR ([invoice_number] IS NOT NULL AND [posted_at_utc] IS NOT NULL)");
+                            t.HasCheckConstraint("ck_salon_invoices_payment_totals", "[refunded_amount] <= [paid_amount] AND [balance_due_amount] = [grand_total_amount] - [paid_amount]");
 
-                            t.HasCheckConstraint("ck_salon_invoices_settled_posting", "[status] = 'DRAFT' OR ([paid_amount] = [grand_total_amount] AND [balance_due_amount] = 0)");
+                            t.HasCheckConstraint("ck_salon_invoices_posted_state", "[commercial_status] = 'DRAFT' OR ([invoice_number] IS NOT NULL AND [posted_at_utc] IS NOT NULL AND [balance_due_amount] = 0)");
 
-                            t.HasCheckConstraint("ck_salon_invoices_settlement", "[settlement_status] IN ('UNPAID','PAID','PARTIALLY_REFUNDED','REFUNDED')");
+                            t.HasCheckConstraint("ck_salon_invoices_settlement_status", "[settlement_status] IN ('UNPAID','PAID','PARTIALLY_REFUNDED','REFUNDED')");
 
-                            t.HasCheckConstraint("ck_salon_invoices_settlement_amounts", "([status] = 'DRAFT' AND [settlement_status] = 'UNPAID') OR ([status] = 'POSTED' AND (([settlement_status] = 'PAID' AND [refunded_amount] = 0) OR ([settlement_status] = 'PARTIALLY_REFUNDED' AND [refunded_amount] > 0 AND [refunded_amount] < [paid_amount]) OR ([settlement_status] = 'REFUNDED' AND [paid_amount] > 0 AND [refunded_amount] = [paid_amount]))) OR ([status] = 'VOIDED' AND [settlement_status] = 'REFUNDED' AND [refunded_amount] = [paid_amount])");
+                            t.HasCheckConstraint("ck_salon_invoices_settlement_totals", "([settlement_status] = 'UNPAID' AND [commercial_status] = 'DRAFT' AND [paid_amount] = 0 AND [refunded_amount] = 0) OR ([settlement_status] = 'PAID' AND [paid_amount] = [grand_total_amount] AND [refunded_amount] = 0) OR ([settlement_status] = 'PARTIALLY_REFUNDED' AND [paid_amount] = [grand_total_amount] AND [refunded_amount] > 0 AND [refunded_amount] < [paid_amount]) OR ([settlement_status] = 'REFUNDED' AND [paid_amount] = [grand_total_amount] AND [refunded_amount] = [paid_amount])");
 
                             t.HasCheckConstraint("ck_salon_invoices_source", "[source] IN ('POS','APPOINTMENT')");
 
-                            t.HasCheckConstraint("ck_salon_invoices_status", "[status] IN ('DRAFT','POSTED','VOIDED')");
+                            t.HasCheckConstraint("ck_salon_invoices_totals_nonnegative", "[gross_amount] >= 0 AND [line_adjustment_amount] >= 0 AND [invoice_adjustment_amount] >= 0 AND [taxable_amount] >= 0 AND [tax_amount] >= 0 AND [grand_total_amount] >= 0 AND [paid_amount] >= 0 AND [refunded_amount] >= 0 AND [balance_due_amount] >= 0");
 
-                            t.HasCheckConstraint("ck_salon_invoices_void_state", "[status] <> 'VOIDED' OR ([voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL AND [settlement_status] = 'REFUNDED' AND [refunded_amount] = [paid_amount])");
+                            t.HasCheckConstraint("ck_salon_invoices_void_state", "([commercial_status] = 'VOIDED' AND [voided_at_utc] IS NOT NULL AND [void_reason] IS NOT NULL) OR ([commercial_status] <> 'VOIDED' AND [voided_at_utc] IS NULL AND [void_reason] IS NULL)");
+
+                            t.HasCheckConstraint("ck_salon_invoices_zero_total", "[grand_total_amount] <> 0 OR ([paid_amount] = 0 AND ([commercial_status] = 'DRAFT' OR [settlement_status] = 'PAID'))");
                         });
                 });
 
@@ -6831,7 +6969,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("LanguageId");
 
-                    b.ToTable("salon_languages", (string)null);
+                    b.ToTable("salon_languages");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonModuleEntitlement", b =>
@@ -6893,7 +7031,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "ModuleId")
                         .IsUnique();
 
-                    b.ToTable("salon_module_entitlements", (string)null);
+                    b.ToTable("salon_module_entitlements");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonModuleSetting", b =>
@@ -6945,7 +7083,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "ModuleId")
                         .IsUnique();
 
-                    b.ToTable("salon_module_settings", (string)null);
+                    b.ToTable("salon_module_settings");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonPaymentMethod", b =>
@@ -7017,7 +7155,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "PaymentMethodId")
                         .IsUnique();
 
-                    b.ToTable("salon_payment_methods", (string)null);
+                    b.ToTable("salon_payment_methods");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonService", b =>
@@ -7120,7 +7258,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "ServiceCategoryId", "DisplayOrder", "NameEnglish");
 
-                    b.ToTable("services", null, t =>
+                    b.ToTable("services", t =>
                         {
                             t.HasCheckConstraint("ck_services_display_order", "[display_order] BETWEEN 0 AND 9999");
 
@@ -7180,7 +7318,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "SettingDefinitionId")
                         .IsUnique();
 
-                    b.ToTable("salon_setting_values", (string)null);
+                    b.ToTable("salon_setting_values");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SalonSettings", b =>
@@ -7298,7 +7436,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId")
                         .IsUnique();
 
-                    b.ToTable("salon_settings", null, t =>
+                    b.ToTable("salon_settings", t =>
                         {
                             t.HasCheckConstraint("ck_salon_settings_currency_decimal_digits", "[currency_decimal_digits] BETWEEN 0 AND 4");
 
@@ -7387,7 +7525,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "DisplayOrder", "NameEnglish");
 
-                    b.ToTable("service_categories", null, t =>
+                    b.ToTable("service_categories", t =>
                         {
                             t.HasCheckConstraint("ck_service_categories_display_order", "[display_order] BETWEEN 0 AND 9999");
                         });
@@ -7487,7 +7625,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "DisplayOrder", "NameEnglish");
 
-                    b.ToTable("service_packages", null, t =>
+                    b.ToTable("service_packages", t =>
                         {
                             t.HasCheckConstraint("ck_service_packages_display_order", "[display_order] BETWEEN 0 AND 9999");
 
@@ -7564,6 +7702,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("Id", "SalonId", "ServicePackageId");
 
+                    b.HasAlternateKey("Id", "SalonId", "ServicePackageId", "ServiceId");
+
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
                     b.HasIndex("ServiceId", "SalonId");
@@ -7576,7 +7716,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[deleted_at_utc] IS NULL");
 
-                    b.ToTable("service_package_items", null, t =>
+                    b.ToTable("service_package_items", t =>
                         {
                             t.HasCheckConstraint("ck_service_package_items_display_order", "[display_order] BETWEEN 0 AND 9999");
 
@@ -7648,7 +7788,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "BranchId", "CreatedAtUtc");
 
-                    b.ToTable("setting_change_history", (string)null);
+                    b.ToTable("setting_change_history");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.SettingDefinition", b =>
@@ -7736,7 +7876,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
-                    b.ToTable("setting_definitions", (string)null);
+                    b.ToTable("setting_definitions");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.StockMovement", b =>
@@ -7829,7 +7969,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "BranchId", "ProductId", "OccurredAtUtc");
 
-                    b.ToTable("stock_movements", null, t =>
+                    b.ToTable("stock_movements", t =>
                         {
                             t.HasCheckConstraint("ck_stock_movements_costs", "[unit_cost_snapshot] >= 0 AND [average_cost_before] >= 0 AND [average_cost_after] >= 0");
 
@@ -7962,7 +8102,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[source_reference_id] IS NOT NULL");
 
-                    b.ToTable("stock_transactions", null, t =>
+                    b.ToTable("stock_transactions", t =>
                         {
                             t.HasCheckConstraint("ck_stock_transactions_reason", "[transaction_type] NOT IN ('PURCHASE_RECEIPT_REVERSAL','MANUAL_ADJUSTMENT','DAMAGE_WASTAGE','SUPPLIER_RETURN','POS_VOID','CUSTOMER_RETURN') OR ([reason] IS NOT NULL AND LEN(LTRIM(RTRIM([reason]))) > 0)");
 
@@ -8096,7 +8236,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[tax_registration_number] IS NOT NULL AND [deleted_at_utc] IS NULL");
 
-                    b.ToTable("suppliers", null, t =>
+                    b.ToTable("suppliers", t =>
                         {
                             t.HasCheckConstraint("ck_suppliers_payment_terms_days", "[payment_terms_days] BETWEEN 0 AND 3650");
                         });
@@ -8168,7 +8308,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("TaxSchemeId", "Code")
                         .IsUnique();
 
-                    b.ToTable("tax_components", (string)null);
+                    b.ToTable("tax_components");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.TaxRate", b =>
@@ -8243,7 +8383,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("TaxComponentId", "ScopeType", "ScopeId", "EffectiveFrom")
                         .IsUnique();
 
-                    b.ToTable("tax_rates", (string)null);
+                    b.ToTable("tax_rates");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.TaxScheme", b =>
@@ -8318,7 +8458,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "Code")
                         .IsUnique();
 
-                    b.ToTable("tax_schemes", (string)null);
+                    b.ToTable("tax_schemes");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.UserBranchAccess", b =>
@@ -8347,7 +8487,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId", "IsActive");
 
-                    b.ToTable("user_branch_access", (string)null);
+                    b.ToTable("user_branch_access");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.UserRoleAssignment", b =>
@@ -8423,7 +8563,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "RoleId", "ScopeType", "ScopeId")
                         .IsUnique();
 
-                    b.ToTable("user_role_assignments", null, t =>
+                    b.ToTable("user_role_assignments", t =>
                         {
                             t.HasCheckConstraint("ck_user_role_assignment_scope", "([scope_type] = 'SALON' AND [branch_id] IS NULL AND [scope_id] = [salon_id]) OR ([scope_type] = 'BRANCH' AND [branch_id] IS NOT NULL AND [scope_id] = [branch_id])");
                         });
@@ -8745,6 +8885,13 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.CustomerPackageBalance", b =>
                 {
+                    b.HasOne("KaifacSalon.Domain.Entities.CustomerPackage", "CustomerPackage")
+                        .WithMany("Balances")
+                        .HasForeignKey("CustomerPackageId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("KaifacSalon.Domain.Entities.SalonService", "Service")
                         .WithMany()
                         .HasForeignKey("ServiceId", "SalonId")
@@ -8752,17 +8899,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("KaifacSalon.Domain.Entities.CustomerPackage", "CustomerPackage")
-                        .WithMany("Balances")
-                        .HasForeignKey("CustomerPackageId", "SalonId", "ServicePackageId")
-                        .HasPrincipalKey("Id", "SalonId", "ServicePackageId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("KaifacSalon.Domain.Entities.ServicePackageItem", "ServicePackageItem")
                         .WithMany()
-                        .HasForeignKey("ServicePackageItemId", "SalonId", "ServicePackageId", "ServiceId")
-                        .HasPrincipalKey("Id", "SalonId", "ServicePackageId", "ServiceId")
+                        .HasForeignKey("ServicePackageItemId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -8789,6 +8929,13 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("KaifacSalon.Domain.Entities.CustomerPackage", "CustomerPackage")
+                        .WithMany("UsageTransactions")
+                        .HasForeignKey("CustomerPackageId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("KaifacSalon.Domain.Entities.SalonService", "Service")
                         .WithMany()
                         .HasForeignKey("ServiceId", "SalonId")
@@ -8796,10 +8943,10 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("KaifacSalon.Domain.Entities.CustomerPackage", "CustomerPackage")
+                    b.HasOne("KaifacSalon.Domain.Entities.CustomerPackageBalance", "CustomerPackageBalance")
                         .WithMany("UsageTransactions")
-                        .HasForeignKey("CustomerPackageId", "SalonId", "CustomerId")
-                        .HasPrincipalKey("Id", "SalonId", "CustomerId")
+                        .HasForeignKey("CustomerPackageBalanceId", "SalonId", "CustomerPackageId")
+                        .HasPrincipalKey("Id", "SalonId", "CustomerPackageId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -8815,23 +8962,16 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("Id", "SalonId", "InvoiceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("KaifacSalon.Domain.Entities.CustomerPackageBalance", "CustomerPackageBalance")
-                        .WithMany("UsageTransactions")
-                        .HasForeignKey("CustomerPackageBalanceId", "SalonId", "CustomerPackageId", "ServiceId")
-                        .HasPrincipalKey("Id", "SalonId", "CustomerPackageId", "ServiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                    b.HasOne("KaifacSalon.Domain.Entities.CustomerPackageUsageTransaction", "ReversesTransaction")
+                        .WithMany("ReversalTransactions")
+                        .HasForeignKey("ReversesTransactionId", "SalonId", "CustomerPackageId")
+                        .HasPrincipalKey("Id", "SalonId", "CustomerPackageId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("KaifacSalon.Domain.Entities.SalesReturn", "SalesReturn")
                         .WithMany()
                         .HasForeignKey("SalesReturnId", "SalonId", "BranchId", "InvoiceId")
                         .HasPrincipalKey("Id", "SalonId", "BranchId", "InvoiceId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("KaifacSalon.Domain.Entities.CustomerPackageUsageTransaction", "ReversesTransaction")
-                        .WithMany("ReversalTransactions")
-                        .HasForeignKey("ReversesTransactionId", "SalonId", "CustomerPackageId", "CustomerPackageBalanceId", "CustomerId", "ServiceId")
-                        .HasPrincipalKey("Id", "SalonId", "CustomerPackageId", "CustomerPackageBalanceId", "CustomerId", "ServiceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
@@ -9185,14 +9325,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.InvoiceAdjustmentAllocation", b =>
                 {
-                    b.HasOne("KaifacSalon.Domain.Entities.SalonInvoice", "Invoice")
-                        .WithMany()
-                        .HasForeignKey("InvoiceId", "SalonId")
-                        .HasPrincipalKey("Id", "SalonId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("KaifacSalon.Domain.Entities.InvoiceAdjustment", "InvoiceAdjustment")
+                    b.HasOne("KaifacSalon.Domain.Entities.InvoiceAdjustment", "Adjustment")
                         .WithMany("Allocations")
                         .HasForeignKey("InvoiceAdjustmentId", "SalonId", "InvoiceId")
                         .HasPrincipalKey("Id", "SalonId", "InvoiceId")
@@ -9206,9 +9339,7 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Invoice");
-
-                    b.Navigation("InvoiceAdjustment");
+                    b.Navigation("Adjustment");
 
                     b.Navigation("InvoiceLine");
                 });
@@ -9288,15 +9419,15 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.InvoiceLineTaxComponent", b =>
                 {
-                    b.HasOne("KaifacSalon.Domain.Entities.TaxComponent", "TaxComponent")
+                    b.HasOne("KaifacSalon.Domain.Entities.TaxComponent", "SourceTaxComponent")
                         .WithMany()
-                        .HasForeignKey("TaxComponentId", "TaxSchemeId")
+                        .HasForeignKey("SourceTaxComponentId", "SourceTaxSchemeId")
                         .HasPrincipalKey("Id", "TaxSchemeId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("KaifacSalon.Domain.Entities.TaxScheme", "TaxScheme")
+                    b.HasOne("KaifacSalon.Domain.Entities.TaxScheme", "SourceTaxScheme")
                         .WithMany()
-                        .HasForeignKey("TaxSchemeId", "SalonId")
+                        .HasForeignKey("SourceTaxSchemeId", "SalonId")
                         .HasPrincipalKey("Id", "SalonId")
                         .OnDelete(DeleteBehavior.Restrict);
 
@@ -9309,9 +9440,9 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.Navigation("InvoiceLine");
 
-                    b.Navigation("TaxComponent");
+                    b.Navigation("SourceTaxComponent");
 
-                    b.Navigation("TaxScheme");
+                    b.Navigation("SourceTaxScheme");
                 });
 
             modelBuilder.Entity("KaifacSalon.Domain.Entities.InvoicePayment", b =>
@@ -9411,19 +9542,6 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("KaifacSalon.Domain.Entities.LoyaltyAccount", "LoyaltyAccount")
-                        .WithMany("Transactions")
-                        .HasForeignKey("LoyaltyAccountId", "SalonId")
-                        .HasPrincipalKey("Id", "SalonId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("KaifacSalon.Domain.Entities.LoyaltyTransaction", "ReversesTransaction")
-                        .WithMany("ReversalTransactions")
-                        .HasForeignKey("ReversesTransactionId", "SalonId")
-                        .HasPrincipalKey("Id", "SalonId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("KaifacSalon.Domain.Entities.SalonInvoice", "Invoice")
                         .WithMany()
                         .HasForeignKey("InvoiceId", "SalonId", "BranchId")
@@ -9434,6 +9552,19 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("InvoiceLineId", "SalonId", "InvoiceId")
                         .HasPrincipalKey("Id", "SalonId", "InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KaifacSalon.Domain.Entities.LoyaltyAccount", "LoyaltyAccount")
+                        .WithMany("Transactions")
+                        .HasForeignKey("LoyaltyAccountId", "SalonId", "CustomerId")
+                        .HasPrincipalKey("Id", "SalonId", "CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KaifacSalon.Domain.Entities.LoyaltyTransaction", "ReversesTransaction")
+                        .WithMany("ReversalTransactions")
+                        .HasForeignKey("ReversesTransactionId", "SalonId", "LoyaltyAccountId", "CustomerId")
+                        .HasPrincipalKey("Id", "SalonId", "LoyaltyAccountId", "CustomerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("KaifacSalon.Domain.Entities.SalesReturn", "SalesReturn")
@@ -9491,22 +9622,22 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("KaifacSalon.Domain.Entities.MembershipSubscription", "RenewedFromSubscription")
-                        .WithMany("Renewals")
-                        .HasForeignKey("RenewedFromSubscriptionId", "SalonId")
-                        .HasPrincipalKey("Id", "SalonId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("KaifacSalon.Domain.Entities.SalonInvoice", "PurchaseInvoice")
                         .WithMany()
                         .HasForeignKey("PurchaseInvoiceId", "SalonId", "PurchaseBranchId")
                         .HasPrincipalKey("Id", "SalonId", "BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("KaifacSalon.Domain.Entities.MembershipSubscription", "RenewedFromSubscription")
+                        .WithMany("Renewals")
+                        .HasForeignKey("RenewedFromSubscriptionId", "SalonId", "CustomerId", "MembershipPlanId")
+                        .HasPrincipalKey("Id", "SalonId", "CustomerId", "MembershipPlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("KaifacSalon.Domain.Entities.InvoiceLine", "PurchaseInvoiceLine")
                         .WithMany()
-                        .HasForeignKey("PurchaseInvoiceLineId", "SalonId", "PurchaseInvoiceId")
-                        .HasPrincipalKey("Id", "SalonId", "InvoiceId")
+                        .HasForeignKey("PurchaseInvoiceLineId", "SalonId", "PurchaseInvoiceId", "PurchaseInvoiceLineType", "MembershipPlanId")
+                        .HasPrincipalKey("Id", "SalonId", "InvoiceId", "LineType", "ItemReferenceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Customer");
@@ -9715,8 +9846,8 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
 
                     b.HasOne("KaifacSalon.Domain.Entities.SalesReturn", "SalesReturn")
                         .WithMany("Lines")
-                        .HasForeignKey("SalesReturnId", "SalonId", "InvoiceId")
-                        .HasPrincipalKey("Id", "SalonId", "InvoiceId")
+                        .HasForeignKey("SalesReturnId", "SalonId", "BranchId", "InvoiceId")
+                        .HasPrincipalKey("Id", "SalonId", "BranchId", "InvoiceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
