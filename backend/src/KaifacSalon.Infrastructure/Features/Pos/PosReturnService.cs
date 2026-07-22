@@ -316,7 +316,7 @@ internal sealed class PosReturnService(
                 ReturnTotalAmount = finalQuantity ? remainingTotal : PosMoney.Currency(original.LineTotalAmount * ratio, runtime),
                 RestockQuantity = input.RestockQuantity,
                 Disposition = input.Disposition.Trim().ToUpperInvariant(),
-                Reason = NormalizeOptional(input.Reason)
+                Reason = NormalizeOptional(input.Reason) ?? string.Empty
             };
             result.Lines.Add(line);
         }
