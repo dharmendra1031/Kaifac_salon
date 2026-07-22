@@ -1,0 +1,275 @@
+:root {
+  --kuwait-plum-950: #211821;
+  --kuwait-plum-900: #2d1d2b;
+  --kuwait-plum-700: #5f3157;
+  --kuwait-plum-600: #704066;
+  --kuwait-gold-500: #c59a5d;
+  --kuwait-gold-100: #f5ead8;
+  --kuwait-ivory-50: #faf7f2;
+  --kuwait-ivory-100: #f6f2ed;
+  --kuwait-white: #ffffff;
+  --kuwait-text: #241f25;
+  --kuwait-muted: #6f6870;
+  --kuwait-border: #e8e0da;
+}
+
+html,
+body,
+#root,
+.dashboard-shell,
+.dashboard-main {
+  color: var(--kuwait-text);
+  background: var(--kuwait-ivory-100);
+}
+
+.sidebar {
+  color: #fffaf5;
+  border-color: rgb(255 255 255 / 0.08);
+  background: var(--kuwait-plum-950);
+  box-shadow: 12px 0 34px rgb(33 24 33 / 0.16);
+}
+
+html[dir="rtl"] .sidebar {
+  box-shadow: -12px 0 34px rgb(33 24 33 / 0.16);
+}
+
+.sidebar__header,
+.sidebar__locale,
+.sidebar__footer {
+  border-color: rgb(255 255 255 / 0.08);
+  background: transparent;
+}
+
+.sidebar__workspace {
+  color: #fffaf5;
+  border-color: rgb(197 154 93 / 0.22);
+  background: rgb(255 255 255 / 0.05);
+}
+
+.sidebar__workspace-icon,
+.avatar {
+  color: var(--kuwait-plum-950);
+  background: var(--kuwait-gold-500);
+}
+
+.sidebar__label {
+  color: rgb(255 250 245 / 0.48);
+}
+
+.sidebar-link {
+  color: rgb(255 250 245 / 0.76);
+  background: transparent;
+}
+
+.sidebar-link:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.07);
+}
+
+.sidebar-link.is-active {
+  color: #fff;
+  border-color: rgb(197 154 93 / 0.28);
+  background: var(--kuwait-plum-700);
+  box-shadow: none;
+}
+
+.sidebar-link.is-active svg {
+  color: #f2d6aa;
+}
+
+.dashboard-mobile-menu {
+  color: #fff;
+  background: var(--kuwait-plum-950);
+}
+
+.dashboard-content,
+.dashboard-content p,
+.dashboard-content label,
+.dashboard-content dt,
+.dashboard-content td,
+.dashboard-content th {
+  color: var(--kuwait-text);
+}
+
+.dashboard-content p,
+.dashboard-content small,
+.dashboard-content dt,
+.dashboard-content .helper-text,
+.dashboard-content [class*="description"] {
+  color: var(--kuwait-muted);
+}
+
+.dashboard-content h1,
+.dashboard-content h2,
+.dashboard-content h3,
+.dashboard-content strong {
+  color: var(--kuwait-text);
+}
+
+.eyebrow {
+  color: #8c6232;
+}
+
+.panel,
+.metric-card,
+.module-row,
+.account-card,
+[class$="-panel"],
+[class*="-panel "],
+[class$="-card"],
+[class*="-card "] {
+  border-color: var(--kuwait-border);
+  background: var(--kuwait-white);
+  box-shadow: 0 8px 24px rgb(36 31 37 / 0.06);
+}
+
+.welcome-panel {
+  color: #fff;
+  border: 1px solid rgb(197 154 93 / 0.18);
+  background: var(--kuwait-plum-950);
+  box-shadow: 0 18px 42px rgb(33 24 33 / 0.16);
+}
+
+.welcome-panel h1,
+.welcome-panel p,
+.welcome-panel strong,
+.welcome-panel small,
+.welcome-panel .eyebrow {
+  color: #fff;
+}
+
+.welcome-panel p,
+.welcome-panel small {
+  color: rgb(255 250 245 / 0.68);
+}
+
+.welcome-panel__seal,
+.metric-card__icon,
+.module-row__icon,
+.module-row__index,
+.panel-status {
+  color: var(--kuwait-plum-950);
+  border-color: #ead7bc;
+  background: var(--kuwait-gold-100);
+}
+
+button,
+.button {
+  border-radius: 12px;
+}
+
+.button--primary,
+button[type="submit"] {
+  color: #fff;
+  border-color: var(--kuwait-plum-700);
+  background: var(--kuwait-plum-700);
+  box-shadow: 0 10px 22px rgb(95 49 87 / 0.18);
+}
+
+.button--primary:hover:not(:disabled),
+button[type="submit"]:hover:not(:disabled) {
+  color: #fff;
+  border-color: var(--kuwait-plum-600);
+  background: var(--kuwait-plum-600);
+  box-shadow: 0 13px 26px rgb(95 49 87 / 0.23);
+}
+
+.button--secondary {
+  color: var(--kuwait-text);
+  border-color: #d8ccc4;
+  background: #fff;
+  box-shadow: none;
+}
+
+.button--secondary:hover:not(:disabled) {
+  color: var(--kuwait-text);
+  border-color: #c5b4aa;
+  background: var(--kuwait-ivory-50);
+}
+
+.button--ghost {
+  color: var(--kuwait-plum-700);
+  background: transparent;
+}
+
+input,
+select,
+textarea {
+  color: var(--kuwait-text);
+  border-color: #d8ccc4;
+  background: #fff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--kuwait-gold-500);
+  box-shadow: 0 0 0 4px rgb(197 154 93 / 0.16);
+}
+
+[class*="hero"]:not(.welcome-panel),
+[class*="toolbar"],
+[class*="filters"] {
+  color: var(--kuwait-text);
+  border-color: var(--kuwait-border);
+  background: #fff;
+}
+
+[class*="table"] thead,
+[class*="table__head"],
+.table-header {
+  color: var(--kuwait-text);
+  background: var(--kuwait-ivory-50);
+}
+
+[class*="table"] tr,
+[class*="table__row"] {
+  border-color: var(--kuwait-border);
+}
+
+[class*="tab"] button,
+[class*="chip"],
+[class*="filter"] button {
+  border-color: var(--kuwait-border);
+}
+
+[class*="tab"] button.is-active,
+[class*="chip"].is-active,
+[class*="filter"] button.is-active {
+  color: #fff;
+  border-color: var(--kuwait-plum-700);
+  background: var(--kuwait-plum-700);
+}
+
+.status-dot {
+  background: #2f896d;
+}
+
+.status-completed,
+.status-paid,
+.status-active,
+[class*="status-success"] {
+  color: #246f59;
+  background: #e9f5f0;
+}
+
+.status-pending,
+.status-warning,
+[class*="status-warning"] {
+  color: #925d1d;
+  background: #fff4df;
+}
+
+.status-cancelled,
+.status-failed,
+.status-danger,
+[class*="status-danger"] {
+  color: #9d3845;
+  background: #fff0f2;
+}
+
+html[dir="rtl"] .dashboard-content,
+html[dir="rtl"] .panel,
+html[dir="rtl"] [class*="card"] {
+  text-align: right;
+}
