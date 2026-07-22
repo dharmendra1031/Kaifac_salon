@@ -227,7 +227,7 @@ export function asApiError(error: unknown, fallbackTitle: string): ApiError {
 }
 
 export function localDate(offsetDays = 0): string {
-  const boundedOffset = Math.max(-365, Math.min(0, offsetDays));
+  const boundedOffset = Math.max(-3650, Math.min(3650, offsetDays));
   const date = new Date();
   date.setHours(12, 0, 0, 0);
   date.setDate(date.getDate() + boundedOffset);
