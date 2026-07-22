@@ -1,53 +1,53 @@
 :root {
   color-scheme: light;
-  font-family: Inter, "Noto Sans Arabic", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter, "Noto Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
-  --font-display: Inter, "Noto Sans Arabic", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: Inter, "Noto Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
-  --color-ink: #241f25;
-  --color-ink-soft: #6f6870;
-  --color-ink-muted: #948c94;
-  --color-border: #e8e0da;
-  --color-border-strong: #d8ccc4;
+  --color-ink: #303030;
+  --color-ink-soft: #616161;
+  --color-ink-muted: #8a8a8a;
+  --color-border: #e3e3e3;
+  --color-border-strong: #c9cccf;
   --color-surface: #ffffff;
-  --color-surface-soft: #fbf8f4;
-  --color-canvas: #f6f2ed;
-  --color-canvas-warm: #faf7f2;
+  --color-surface-soft: #f7f7f7;
+  --color-canvas: #f1f1f1;
+  --color-canvas-warm: #f6f6f6;
 
-  --color-sidebar: #211821;
-  --color-sidebar-soft: #302331;
-  --color-sidebar-text: #fffaf5;
+  --color-sidebar: #ebebeb;
+  --color-sidebar-soft: #f7f7f7;
+  --color-sidebar-text: #303030;
 
-  --color-brand: #5f3157;
-  --color-brand-strong: #4f2849;
-  --color-brand-deep: #351b32;
-  --color-brand-soft: #f2e8ef;
-  --color-brand-faint: #faf5f8;
-  --color-accent: #c59a5d;
-  --color-accent-soft: #f5ead8;
+  --color-brand: #303030;
+  --color-brand-strong: #1a1a1a;
+  --color-brand-deep: #0f0f0f;
+  --color-brand-soft: #e3e3e3;
+  --color-brand-faint: #f7f7f7;
+  --color-accent: #008060;
+  --color-accent-soft: #e3f1df;
 
-  --color-success: #2f896d;
-  --color-success-soft: #e9f5f0;
-  --color-warning: #c8842f;
-  --color-warning-soft: #fff4df;
-  --color-danger: #bd4f5c;
-  --color-danger-soft: #fff0f2;
-  --color-info: #59738c;
-  --color-info-soft: #edf3f7;
+  --color-success: #29845a;
+  --color-success-soft: #cdfee1;
+  --color-warning: #b98900;
+  --color-warning-soft: #fff5c2;
+  --color-danger: #c5280c;
+  --color-danger-soft: #fee9e8;
+  --color-info: #005bd3;
+  --color-info-soft: #eaf4ff;
 
-  --shadow-xs: 0 1px 2px rgb(36 31 37 / 0.04);
-  --shadow-sm: 0 6px 18px rgb(36 31 37 / 0.07);
-  --shadow-md: 0 14px 36px rgb(36 31 37 / 0.1);
-  --shadow-lg: 0 30px 72px rgb(33 24 33 / 0.2);
-  --shadow-brand: 0 12px 28px rgb(95 49 87 / 0.22);
+  --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.05), 0 2px 4px rgb(0 0 0 / 0.08);
+  --shadow-md: 0 2px 6px rgb(0 0 0 / 0.12);
+  --shadow-lg: 0 12px 28px rgb(0 0 0 / 0.18);
+  --shadow-brand: 0 1px 0 rgb(0 0 0 / 0.12);
 
-  --radius-xs: 8px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
   --radius-pill: 999px;
 
   --space-1: 4px;
@@ -62,7 +62,7 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  --transition-fast: 140ms ease;
-  --transition-base: 220ms ease;
-  --sidebar-width: 272px;
+  --transition-fast: 120ms ease;
+  --transition-base: 180ms ease;
+  --sidebar-width: 248px;
 }
