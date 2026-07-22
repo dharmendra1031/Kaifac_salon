@@ -24,6 +24,7 @@ import './styles/resource-index.css';
 import './styles/shopify-final-pass.css';
 import './styles/shopify-audit.css';
 import './styles/shopify-audit-last.css';
+import './styles/shopify-components-final.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
