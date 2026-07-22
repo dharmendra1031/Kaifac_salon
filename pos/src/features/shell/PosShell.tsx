@@ -5,6 +5,7 @@ import type {
   PosCatalogItem,
   PosInvoice,
   PosItemType,
+  PosPaymentMethod,
   PosSaleQuote,
   PosSaleRequest,
   PosSession,
@@ -53,6 +54,7 @@ function PosWorkspace({
     setDiscount,
     reset,
   } = usePosSale();
+
   const [workspace, setWorkspace] = useState<PosWorkspaceResult | null>(null);
   const [catalog, setCatalog] = useState<PosCatalogItem[]>([]);
   const [search, setSearch] = useState('');
@@ -77,17 +79,8 @@ function PosWorkspace({
   );
 
   const roleLabel = session.user.roles
-    .map((role) => {
-      switch (role.toUpperCase()) {
-        case 'OWNER': return t('ownerRole');
-        case 'ADMIN': return t('adminRole');
-        case 'BRANCH_MANAGER': return t('branchManagerRole');
-        case 'RECEPTIONIST': return t('receptionistRole');
-        case 'EMPLOYEE': return t('employeeRole');
-        default: return role.replaceAll('_', ' ');
-      }
-    })
-    .join(' · ') || session.user.userType.replaceAll('_', ' ');
+    .map((role) => localizeRole(role, t))
+    .join(' · ') || localizeRole(session.user.userType, t);
 
   const filteredCatalog = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase(locale);
@@ -131,10 +124,13 @@ function PosWorkspace({
           session.accessToken,
         ),
       ]);
+
       setWorkspace(workspaceResult);
       setCatalog(catalogResult);
       setSelectedPaymentMethodId((current) =>
-        workspaceResult.paymentMethods.some((method) => method.salonPaymentMethodId === current)
+        workspaceResult.paymentMethods.some(
+          (method) => method.salonPaymentMethodId === current,
+        )
           ? current
           : workspaceResult.paymentMethods[0]?.salonPaymentMethodId ?? '',
       );
@@ -248,16 +244,11 @@ function PosWorkspace({
 
   function handleReset() {
     if (!hasDraftData || window.confirm(t('clearDraftConfirm'))) {
-      reset();
-      setQuote(null);
-      setCompletedInvoice(null);
-      setCashTendered('');
-      setExternalReference('');
-      setError(null);
+      resetSale();
     }
   }
 
-  function startNewBilling() {
+  function resetSale() {
     reset();
     setQuote(null);
     setCompletedInvoice(null);
@@ -269,6 +260,22 @@ function PosWorkspace({
   function handleLogout() {
     if (hasDraftData && !window.confirm(t('logoutDraftConfirm'))) return;
     onLogout();
+  }
+
+  function changeLineQuantity(item: PosCatalogItem, next: number) {
+    if (next <= 0) {
+      removeItem(item.id);
+      return;
+    }
+    changeQuantity(item.id, next);
+  }
+
+  function selectPaymentMethod(method: PosPaymentMethod) {
+    setSelectedPaymentMethodId(method.salonPaymentMethodId);
+    setExternalReference('');
+    if (quote && method.isCash) {
+      setCashTendered(String(quote.totals.grandTotalAmount));
+    }
   }
 
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
@@ -285,7 +292,8 @@ function PosWorkspace({
     (quote.totals.grandTotalAmount === 0 || (
       selectedPaymentMethod &&
       (selectedPaymentMethod.isCash
-        ? Number.isFinite(Number(cashTendered)) && Number(cashTendered) >= quote.totals.grandTotalAmount
+        ? Number.isFinite(Number(cashTendered)) &&
+          Number(cashTendered) >= quote.totals.grandTotalAmount
         : externalReference.trim().length > 0)
     )),
   );
@@ -294,7 +302,6 @@ function PosWorkspace({
     <div className="pos-app">
       <header className="pos-header">
         <div>
-          <p className="eyebrow">{t('appName')} · {t('pointOfSale')}</p>
           <h1>{t('newSale')}</h1>
           <span>{workspace?.branch.name ?? t('branch')}</span>
         </div>
@@ -316,15 +323,15 @@ function PosWorkspace({
         <CompletedSale
           invoice={completedInvoice}
           currencyDigits={digits}
-          onNewBilling={startNewBilling}
+          onNewBilling={resetSale}
         />
       ) : (
         <main className="pos-grid">
           <section className="workspace-panel catalog-panel">
             <div className="panel-heading">
               <div>
-                <p className="eyebrow">{t('connected')}</p>
                 <h2>{t('searchCatalog')}</h2>
+                <small>{filteredCatalog.length} {t('items')}</small>
               </div>
               <button className="button-secondary" onClick={() => void loadWorkspace()} type="button">
                 {t('refresh')}
@@ -361,14 +368,15 @@ function PosWorkspace({
               {filteredCatalog.length === 0 ? (
                 <p className="empty-state">{t('noItems')}</p>
               ) : filteredCatalog.map((item) => {
-                const unavailable = item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0;
+                const unavailable = item.type === 'PRODUCT' &&
+                  item.trackStock && item.availableQuantity <= 0;
                 return (
                   <article
                     className={`catalog-card catalog-card--${item.type.toLowerCase()}`}
                     key={`${item.type}-${item.id}`}
                   >
                     <div>
-                      <span className="catalog-card__type">{item.type}</span>
+                      <span className="catalog-card__type">{t(item.type.toLowerCase())}</span>
                       <h3>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</h3>
                       <p>{item.code}</p>
                     </div>
@@ -388,10 +396,15 @@ function PosWorkspace({
           <aside className="workspace-panel cart-panel">
             <div className="panel-heading">
               <div>
-                <p className="eyebrow">{t('serverTotals')}</p>
                 <h2>{t('cart')}</h2>
+                <small>{draft.lines.length} {t('items')}</small>
               </div>
-              <button className="button-secondary" disabled={!hasDraftData} onClick={handleReset} type="button">
+              <button
+                className="button-secondary"
+                disabled={!hasDraftData}
+                onClick={handleReset}
+                type="button"
+              >
                 {t('clear')}
               </button>
             </div>
@@ -416,72 +429,98 @@ function PosWorkspace({
 
             <div className="cart-lines">
               {draft.lines.length === 0 ? (
-                <p className="empty-state">{t('emptyCart')}</p>
+                <div className="empty-state pos-empty-cart">
+                  <strong>{t('emptyCart')}</strong>
+                  <small>{t('searchCatalog')}</small>
+                </div>
               ) : draft.lines.map((line) => (
                 <article className="cart-line" key={`${line.type}-${line.id}`}>
                   <div>
                     <strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong>
                     <small>{formatMoney(line.unitPrice, workspace?.branch.currencyCode ?? '', digits)}</small>
                   </div>
-                  <label>
-                    <span>{t('quantity')}</span>
+                  <div className="quantity-stepper" aria-label={t('quantity')}>
+                    <button
+                      aria-label="Decrease quantity"
+                      onClick={() => changeLineQuantity(line, line.quantity - 1)}
+                      type="button"
+                    >
+                      −
+                    </button>
                     <input
+                      aria-label={t('quantity')}
                       min="1"
-                      onChange={(event) => changeQuantity(line.id, Number(event.target.value))}
-                      step={line.type === 'PRODUCT' ? '1' : '0.01'}
+                      onChange={(event) => changeLineQuantity(line, Number(event.target.value))}
+                      step="1"
                       type="number"
                       value={line.quantity}
                     />
-                  </label>
-                  <button className="button-secondary" onClick={() => removeItem(line.id)} type="button">
-                    {t('remove')}
+                    <button
+                      aria-label="Increase quantity"
+                      onClick={() => changeLineQuantity(line, line.quantity + 1)}
+                      type="button"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <button
+                    aria-label={t('remove')}
+                    className="cart-line__remove"
+                    onClick={() => removeItem(line.id)}
+                    type="button"
+                  >
+                    ×
                   </button>
                 </article>
               ))}
             </div>
 
-            <div className="discount-box">
-              <h3>{t('discount')}</h3>
-              <select
-                aria-label={t('discountType')}
-                onChange={(event) => setDiscount({
-                  ...draft.discount,
-                  calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT',
-                })}
-                value={draft.discount.calculationMethod}
+            <details className="cart-options">
+              <summary>{t('discount')} · {t('saleNotes')}</summary>
+              <div className="discount-box">
+                <h3>{t('discount')}</h3>
+                <select
+                  aria-label={t('discountType')}
+                  onChange={(event) => setDiscount({
+                    ...draft.discount,
+                    calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT',
+                  })}
+                  value={draft.discount.calculationMethod}
+                >
+                  <option value="AMOUNT">{t('amount')}</option>
+                  <option value="PERCENTAGE">{t('percentage')}</option>
+                </select>
+                <input
+                  aria-label={t('discountValue')}
+                  min="0"
+                  onChange={(event) => setDiscount({ ...draft.discount, valueText: event.target.value })}
+                  placeholder={t('discountValue')}
+                  type="number"
+                  value={draft.discount.valueText}
+                />
+                <input
+                  aria-label={t('discountReason')}
+                  onChange={(event) => setDiscount({ ...draft.discount, reason: event.target.value })}
+                  placeholder={t('discountReason')}
+                  value={draft.discount.reason}
+                />
+              </div>
+              <label className="notes-field">
+                <span>{t('saleNotes')} · {t('optional')}</span>
+                <input onChange={(event) => setNotes(event.target.value)} value={draft.notes} />
+              </label>
+            </details>
+
+            {!quote && (
+              <button
+                className="button-primary cart-calculate"
+                disabled={!canQuote || isQuoting}
+                onClick={() => void calculateQuote()}
+                type="button"
               >
-                <option value="AMOUNT">{t('amount')}</option>
-                <option value="PERCENTAGE">{t('percentage')}</option>
-              </select>
-              <input
-                aria-label={t('discountValue')}
-                min="0"
-                onChange={(event) => setDiscount({ ...draft.discount, valueText: event.target.value })}
-                placeholder={t('discountValue')}
-                type="number"
-                value={draft.discount.valueText}
-              />
-              <input
-                aria-label={t('discountReason')}
-                onChange={(event) => setDiscount({ ...draft.discount, reason: event.target.value })}
-                placeholder={t('discountReason')}
-                value={draft.discount.reason}
-              />
-            </div>
-
-            <label className="notes-field">
-              <span>{t('saleNotes')} · {t('optional')}</span>
-              <input onChange={(event) => setNotes(event.target.value)} value={draft.notes} />
-            </label>
-
-            <button
-              className="button-primary"
-              disabled={!canQuote || isQuoting}
-              onClick={() => void calculateQuote()}
-              type="button"
-            >
-              {isQuoting ? t('calculatingTotal') : t('calculateTotal')}
-            </button>
+                {isQuoting ? t('calculatingTotal') : t('calculateTotal')}
+              </button>
+            )}
 
             {quote && (
               <div className="quote-panel">
@@ -495,19 +534,21 @@ function PosWorkspace({
 
                 {quote.totals.grandTotalAmount > 0 && (
                   <div className="payment-box">
-                    <label>
-                      <span>{t('method')}</span>
-                      <select
-                        onChange={(event) => setSelectedPaymentMethodId(event.target.value)}
-                        value={selectedPaymentMethodId}
-                      >
-                        {workspace?.paymentMethods.map((method) => (
-                          <option key={method.salonPaymentMethodId} value={method.salonPaymentMethodId}>
-                            {method.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <span className="payment-box__label">{t('method')}</span>
+                    <div className="payment-method-grid" role="group" aria-label={t('method')}>
+                      {workspace?.paymentMethods.map((method) => (
+                        <button
+                          aria-pressed={method.salonPaymentMethodId === selectedPaymentMethodId}
+                          className={method.salonPaymentMethodId === selectedPaymentMethodId ? 'is-active' : ''}
+                          key={method.salonPaymentMethodId}
+                          onClick={() => selectPaymentMethod(method)}
+                          type="button"
+                        >
+                          <strong>{method.name}</strong>
+                          <small>{method.isCash ? t('cashTendered') : method.code}</small>
+                        </button>
+                      ))}
+                    </div>
 
                     {selectedPaymentMethod?.isCash ? (
                       <label>
@@ -559,23 +600,50 @@ function CompletedSale({
   currencyDigits: number;
   onNewBilling: () => void;
 }) {
-  const { t } = usePosLocale();
+  const { locale, t } = usePosLocale();
   return (
     <main className="completed-sale workspace-panel">
-      <p className="eyebrow">{t('saleCompleted')}</p>
-      <h2>{invoice.invoice.invoiceNumber}</h2>
+      <div className="completed-sale__header">
+        <span className="completed-sale__check">✓</span>
+        <div>
+          <small>{t('saleCompleted')}</small>
+          <h2>{invoice.invoice.invoiceNumber}</h2>
+        </div>
+      </div>
       <dl className="draft-stats">
         <div><dt>{t('status')}</dt><dd>{invoice.invoice.status}</dd></div>
         <div><dt>{t('settlement')}</dt><dd>{invoice.invoice.settlementStatus}</dd></div>
-        <div><dt>{t('total')}</dt><dd>{formatMoney(invoice.totals.grandTotalAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div>
         <div><dt>{t('paidWith')}</dt><dd>{invoice.payments.map((payment) => payment.methodName).join(', ') || '—'}</dd></div>
+        <div><dt>{t('total')}</dt><dd>{formatMoney(invoice.totals.grandTotalAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div>
       </dl>
+      <div className="completed-sale__lines">
+        {invoice.lines.map((line) => (
+          <div key={`${line.type}-${line.itemId}`}>
+            <span>
+              <strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong>
+              <small>{line.quantity} × {formatMoney(line.unitPrice, invoice.totals.currencyCode, currencyDigits)}</small>
+            </span>
+            <strong>{formatMoney(line.totalAmount, invoice.totals.currencyCode, currencyDigits)}</strong>
+          </div>
+        ))}
+      </div>
       <div className="completed-actions">
         <button className="button-secondary" onClick={() => window.print()} type="button">{t('print')}</button>
         <button onClick={onNewBilling} type="button">{t('newBilling')}</button>
       </div>
     </main>
   );
+}
+
+function localizeRole(role: string, t: (key: string) => string): string {
+  switch (role.toUpperCase()) {
+    case 'OWNER': return t('ownerRole');
+    case 'ADMIN': return t('adminRole');
+    case 'BRANCH_MANAGER': return t('branchManagerRole');
+    case 'RECEPTIONIST': return t('receptionistRole');
+    case 'EMPLOYEE': return t('employeeRole');
+    default: return role.replaceAll('_', ' ');
+  }
 }
 
 function formatMoney(value: number, currency: string, digits: number): string {
