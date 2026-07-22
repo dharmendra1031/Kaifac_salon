@@ -23,6 +23,7 @@ import './styles/shopify-structure.css';
 import './styles/resource-index.css';
 import './styles/shopify-final-pass.css';
 import './styles/shopify-audit.css';
+import './styles/shopify-audit-last.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
