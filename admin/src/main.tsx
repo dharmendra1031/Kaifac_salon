@@ -22,6 +22,7 @@ import './styles/palette-lock.css';
 import './styles/shopify-structure.css';
 import './styles/resource-index.css';
 import './styles/shopify-final-pass.css';
+import './styles/shopify-audit.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
