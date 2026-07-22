@@ -227,8 +227,8 @@ public sealed class InvoiceLineEmployee : AuditableEntity
     public Guid InvoiceLineId { get; set; }
     public Guid EmployeeId { get; set; }
     public required string EmployeeCodeSnapshot { get; set; }
-    public required string EmployeeNameEnglishSnapshot { get; set; }
-    public required string EmployeeNameArabicSnapshot { get; set; }
+    public string EmployeeNameEnglishSnapshot { get; set; } = string.Empty;
+    public string EmployeeNameArabicSnapshot { get; set; } = string.Empty;
     public bool IsPrimary { get; set; }
     public required string ContributionMethod { get; set; }
     public decimal? ContributionValue { get; set; }
@@ -240,7 +240,7 @@ public sealed class InvoiceLineEmployee : AuditableEntity
     public string? InvoiceLineType { get; set; }
 
     [NotMapped]
-    public string EmployeeNameSnapshot
+    public required string EmployeeNameSnapshot
     {
         get => EmployeeNameEnglishSnapshot;
         set
@@ -499,6 +499,8 @@ public sealed class SalesReturn : AuditableEntity
 
 public sealed class SalesReturnLine : AuditableEntity
 {
+    private string _reason = string.Empty;
+
     public Guid SalonId { get; set; }
     public Guid BranchId { get; set; }
     public Guid SalesReturnId { get; set; }
@@ -511,7 +513,11 @@ public sealed class SalesReturnLine : AuditableEntity
     public decimal ReturnTotalAmount { get; set; }
     public decimal RestockQuantity { get; set; }
     public required string Disposition { get; set; }
-    public required string Reason { get; set; }
+    public required string Reason
+    {
+        get => _reason;
+        set => _reason = value ?? string.Empty;
+    }
     public int DisplayOrder { get; set; }
 
     public SalesReturn SalesReturn { get; set; } = null!;
