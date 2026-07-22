@@ -6,14 +6,17 @@ using KaifacSalon.Api.Endpoints.Appointments;
 using KaifacSalon.Api.Endpoints.Authentication;
 using KaifacSalon.Api.Endpoints.CustomerBenefits;
 using KaifacSalon.Api.Endpoints.Customers;
+using KaifacSalon.Api.Endpoints.EmployeeOperations;
 using KaifacSalon.Api.Endpoints.Employees;
 using KaifacSalon.Api.Endpoints.Inventory;
 using KaifacSalon.Api.Endpoints.Loyalty;
+using KaifacSalon.Api.Endpoints.Pos;
 using KaifacSalon.Api.Endpoints.Products;
 using KaifacSalon.Api.Endpoints.ServicePackages;
 using KaifacSalon.Api.Endpoints.Services;
 using KaifacSalon.Api.Endpoints.Setup;
 using KaifacSalon.Api.Endpoints.System;
+using KaifacSalon.Api.ErrorHandling;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Common.Security;
 using KaifacSalon.Infrastructure;
@@ -28,18 +31,19 @@ EnvironmentFileLoader.LoadFromCurrentDirectory();
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 builder.Services.AddScoped<JwtSessionValidator>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.Configure<InitialSetupOptions>(
-    builder.Configuration.GetSection(InitialSetupOptions.SectionName));
-builder.Services.Configure<CorsOptions>(
-    builder.Configuration.GetSection(CorsOptions.SectionName));
+    builder.Configuration.GetSection(InitialSetupOptions.SectionName)
+);
+builder.Services.Configure<CorsOptions>(builder.Configuration.GetSection(CorsOptions.SectionName));
 
-var allowedOrigins = builder.Configuration
-    .GetSection($"{CorsOptions.SectionName}:AllowedOrigins")
+var allowedOrigins = builder
+    .Configuration.GetSection($"{CorsOptions.SectionName}:AllowedOrigins")
     .GetChildren()
     .Select(item => item.Value?.Trim())
     .Where(value => !string.IsNullOrWhiteSpace(value))
@@ -50,17 +54,16 @@ var allowedOrigins = builder.Configuration
 if (allowedOrigins.Length == 0)
 {
     throw new InvalidOperationException(
-        "CORS configuration is missing. Configure Cors__AllowedOrigins__0 with the admin frontend origin, for example http://localhost:5173.");
+        "CORS configuration is missing. Configure Cors__AllowedOrigins__0 with the admin frontend origin, for example http://localhost:5173."
+    );
 }
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(
         CorsOptions.AdminFrontendPolicy,
-        policy => policy
-            .WithOrigins(allowedOrigins)
-            .AllowAnyHeader()
-            .AllowAnyMethod());
+        policy => policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()
+    );
 });
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
@@ -69,20 +72,26 @@ var jwtKey = builder.Configuration["Jwt:Key"];
 var accessTokenMinutes = 60;
 var accessTokenMinutesText = builder.Configuration["Jwt:AccessTokenMinutes"];
 
-if (!string.IsNullOrWhiteSpace(accessTokenMinutesText) &&
-    !int.TryParse(accessTokenMinutesText, out accessTokenMinutes))
+if (
+    !string.IsNullOrWhiteSpace(accessTokenMinutesText)
+    && !int.TryParse(accessTokenMinutesText, out accessTokenMinutes)
+)
 {
     throw new InvalidOperationException(
-        "Jwt__AccessTokenMinutes must be a valid integer between 5 and 1440.");
+        "Jwt__AccessTokenMinutes must be a valid integer between 5 and 1440."
+    );
 }
 
-if (string.IsNullOrWhiteSpace(jwtIssuer) ||
-    string.IsNullOrWhiteSpace(jwtAudience) ||
-    !SecretValueValidator.IsConfigured(jwtKey) ||
-    accessTokenMinutes is < 5 or > 1440)
+if (
+    string.IsNullOrWhiteSpace(jwtIssuer)
+    || string.IsNullOrWhiteSpace(jwtAudience)
+    || !SecretValueValidator.IsConfigured(jwtKey)
+    || accessTokenMinutes is < 5 or > 1440
+)
 {
     throw new InvalidOperationException(
-        "JWT configuration is invalid. Configure Jwt__Issuer, Jwt__Audience, a non-placeholder Jwt__Key of at least 32 characters, and Jwt__AccessTokenMinutes between 5 and 1440.");
+        "JWT configuration is invalid. Configure Jwt__Issuer, Jwt__Audience, a non-placeholder Jwt__Key of at least 32 characters, and Jwt__AccessTokenMinutes between 5 and 1440."
+    );
 }
 
 var configuredJwtIssuer = jwtIssuer!;
@@ -99,8 +108,8 @@ builder.Services.Configure<JwtOptions>(options =>
 
 builder.Services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
 
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+builder
+    .Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
@@ -112,14 +121,13 @@ builder.Services
             ValidateAudience = true,
             ValidAudience = configuredJwtAudience,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(configuredJwtKey)),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuredJwtKey)),
             ValidateLifetime = true,
             RequireExpirationTime = true,
             RequireSignedTokens = true,
             NameClaimType = "name",
             RoleClaimType = "role",
-            ClockSkew = TimeSpan.FromMinutes(1)
+            ClockSkew = TimeSpan.FromMinutes(1),
         };
         options.Events = new JwtBearerEvents
         {
@@ -131,17 +139,18 @@ builder.Services
                     return;
                 }
 
-                var sessionValidator = context.HttpContext.RequestServices
-                    .GetRequiredService<JwtSessionValidator>();
+                var sessionValidator =
+                    context.HttpContext.RequestServices.GetRequiredService<JwtSessionValidator>();
                 var isValid = await sessionValidator.IsValidAsync(
                     context.Principal,
-                    context.HttpContext.RequestAborted);
+                    context.HttpContext.RequestAborted
+                );
 
                 if (!isValid)
                 {
                     context.Fail("The authenticated session is no longer active.");
                 }
-            }
+            },
         };
     });
 
@@ -149,8 +158,11 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-if (args.Any(argument =>
-        string.Equals(argument, "--seed-foundation", StringComparison.OrdinalIgnoreCase)))
+if (
+    args.Any(argument =>
+        string.Equals(argument, "--seed-foundation", StringComparison.OrdinalIgnoreCase)
+    )
+)
 {
     await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<KaifacSalonDbContext>();
@@ -162,11 +174,12 @@ if (args.Any(argument =>
     await FoundationSeedIntegrityVerifier.VerifyAsync(dbContext, result);
 
     Console.WriteLine(
-        $"Foundation seed completed and verified. Added: {result.Added}; updated: {result.Updated}; " +
-        $"countries: {result.Countries}; languages: {result.Languages}; modules: {result.Modules}; " +
-        $"dependencies: {result.ModuleDependencies}; payment methods: {result.PaymentMethods}; " +
-        $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}; " +
-        $"owner permission assignments added: {ownerPermissionsAdded}.");
+        $"Foundation seed completed and verified. Added: {result.Added}; updated: {result.Updated}; "
+            + $"countries: {result.Countries}; languages: {result.Languages}; modules: {result.Modules}; "
+            + $"dependencies: {result.ModuleDependencies}; payment methods: {result.PaymentMethods}; "
+            + $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}; "
+            + $"owner permission assignments added: {ownerPermissionsAdded}."
+    );
     return;
 }
 
@@ -191,9 +204,13 @@ app.MapMembershipPlanEndpoints();
 app.MapMembershipSubscriptionEndpoints();
 app.MapLoyaltyEndpoints();
 app.MapEmployeeManagementEndpoints();
+app.MapAttendanceEndpoints();
+app.MapCommissionEndpoints();
+app.MapPayrollEndpoints();
 app.MapAppointmentManagementEndpoints();
 app.MapProductManagementEndpoints();
 app.MapInventoryWorkspaceOptionsEndpoints();
 app.MapInventoryPurchaseEndpoints();
+app.MapPosEndpoints();
 
 app.Run();

@@ -43,6 +43,7 @@ appsettings.Production.json
 # Logs
 *.log
 logs/
+.runtime-logs/
 
 # OS
 .DS_Store

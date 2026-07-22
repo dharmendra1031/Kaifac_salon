@@ -26,7 +26,6 @@ import type {
   AppointmentDetails,
   AppointmentFilters,
   AppointmentOptions,
-  AppointmentServiceOption,
   AppointmentSlotCombination,
   AppointmentStatus,
   AppointmentSummary,

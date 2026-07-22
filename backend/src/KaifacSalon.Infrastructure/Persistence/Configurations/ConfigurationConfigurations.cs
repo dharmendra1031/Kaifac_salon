@@ -156,6 +156,7 @@ internal sealed class SalonPaymentMethodConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<SalonPaymentMethod> builder)
     {
         builder.ConfigureAuditableEntity();
+        builder.HasAlternateKey(x => new { x.Id, x.SalonId, x.PaymentMethodId });
         builder.HasIndex(x => new { x.SalonId, x.PaymentMethodId }).IsUnique();
         builder.Property(x => x.DisplayName).HasMaxLength(100).IsRequired();
         builder.Property(x => x.ProviderCode).HasMaxLength(80);
@@ -209,6 +210,7 @@ internal sealed class TaxComponentConfiguration : IEntityTypeConfiguration<TaxCo
     public void Configure(EntityTypeBuilder<TaxComponent> builder)
     {
         builder.ConfigureMasterEntity();
+        builder.HasAlternateKey(x => new { x.Id, x.TaxSchemeId });
         builder.HasIndex(x => new { x.TaxSchemeId, x.Code }).IsUnique();
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(120).IsRequired();

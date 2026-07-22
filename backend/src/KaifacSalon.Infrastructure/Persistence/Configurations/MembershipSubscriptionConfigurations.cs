@@ -18,6 +18,7 @@ internal sealed class MembershipSubscriptionConfiguration
     {
         builder.ConfigureAuditableEntity();
         builder.HasAlternateKey(item => new { item.Id, item.SalonId });
+        builder.HasAlternateKey(item => new { item.Id, item.SalonId, item.CustomerId, item.MembershipPlanId });
 
         builder.HasIndex(item => new
         {
@@ -45,6 +46,9 @@ internal sealed class MembershipSubscriptionConfiguration
         })
             .IsUnique()
             .HasFilter("[renewed_from_subscription_id] IS NOT NULL");
+        builder.HasIndex(item => new { item.SalonId, item.PurchaseInvoiceLineId })
+            .IsUnique()
+            .HasFilter("[purchase_invoice_line_id] IS NOT NULL");
 
         builder.Property(item => item.PlanCodeSnapshot)
             .HasMaxLength(50)
@@ -68,6 +72,7 @@ internal sealed class MembershipSubscriptionConfiguration
             .HasPrecision(7, 4)
             .IsRequired();
         builder.Property(item => item.CancellationReason).HasMaxLength(500);
+        builder.Property(item => item.PurchaseInvoiceLineType).HasMaxLength(30);
 
         builder.HasOne(item => item.Customer)
             .WithMany()
@@ -89,9 +94,40 @@ internal sealed class MembershipSubscriptionConfiguration
             .HasForeignKey(item => new
             {
                 item.RenewedFromSubscriptionId,
-                item.SalonId
+                item.SalonId,
+                item.CustomerId,
+                item.MembershipPlanId
             })
-            .HasPrincipalKey(item => new { item.Id, item.SalonId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.CustomerId, item.MembershipPlanId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.PurchaseInvoice)
+            .WithMany()
+            .HasForeignKey(item => new
+            {
+                item.PurchaseInvoiceId,
+                item.SalonId,
+                item.PurchaseBranchId
+            })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.BranchId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.PurchaseInvoiceLine)
+            .WithMany()
+            .HasForeignKey(item => new
+            {
+                item.PurchaseInvoiceLineId,
+                item.SalonId,
+                item.PurchaseInvoiceId,
+                item.PurchaseInvoiceLineType,
+                item.MembershipPlanId
+            })
+            .HasPrincipalKey(item => new
+            {
+                item.Id,
+                item.SalonId,
+                item.InvoiceId,
+                item.LineType,
+                item.ItemReferenceId
+            })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.ToTable(table =>
@@ -117,6 +153,9 @@ internal sealed class MembershipSubscriptionConfiguration
             table.HasCheckConstraint(
                 "ck_membership_subscriptions_cancellation",
                 "([cancelled_at_utc] IS NULL AND [cancellation_reason] IS NULL) OR ([cancelled_at_utc] IS NOT NULL AND [cancellation_reason] IS NOT NULL)");
+            table.HasCheckConstraint(
+                "ck_membership_subscriptions_purchase_source",
+                "([purchase_invoice_id] IS NULL AND [purchase_invoice_line_id] IS NULL AND [purchase_invoice_line_type] IS NULL) OR ([purchase_invoice_id] IS NOT NULL AND [purchase_invoice_line_id] IS NOT NULL AND [purchase_invoice_line_type] IS NOT NULL AND [purchase_invoice_line_type] = 'MEMBERSHIP')");
         });
     }
 }

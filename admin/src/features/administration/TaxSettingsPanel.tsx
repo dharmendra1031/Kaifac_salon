@@ -114,10 +114,6 @@ export function TaxSettingsPanel({ token, schemes, branchSettings, onChanged }: 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
 
-  const activeBranches = useMemo(
-    () => branchSettings.filter((branch) => branch.branchIsActive),
-    [branchSettings],
-  );
   const branchById = useMemo(
     () => new Map(branchSettings.map((branch) => [branch.branchId, branch])),
     [branchSettings],

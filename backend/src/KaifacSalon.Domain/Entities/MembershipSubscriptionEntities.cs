@@ -7,6 +7,9 @@ public sealed class MembershipSubscription : AuditableEntity
     public Guid MembershipPlanId { get; set; }
     public Guid PurchaseBranchId { get; set; }
     public Guid? RenewedFromSubscriptionId { get; set; }
+    public Guid? PurchaseInvoiceId { get; set; }
+    public Guid? PurchaseInvoiceLineId { get; set; }
+    public string? PurchaseInvoiceLineType { get; set; }
 
     public required string PlanCodeSnapshot { get; set; }
     public required string PlanNameEnglishSnapshot { get; set; }
@@ -27,6 +30,7 @@ public sealed class MembershipSubscription : AuditableEntity
     public MembershipPlan MembershipPlan { get; set; } = null!;
     public Branch PurchaseBranch { get; set; } = null!;
     public MembershipSubscription? RenewedFromSubscription { get; set; }
-    public ICollection<MembershipSubscription> Renewals { get; set; } =
-        new List<MembershipSubscription>();
+    public ICollection<MembershipSubscription> Renewals { get; set; } = new List<MembershipSubscription>();
+    public SalonInvoice? PurchaseInvoice { get; set; }
+    public InvoiceLine? PurchaseInvoiceLine { get; set; }
 }

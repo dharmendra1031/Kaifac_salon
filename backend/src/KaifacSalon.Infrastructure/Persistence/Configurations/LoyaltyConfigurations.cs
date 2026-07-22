@@ -11,6 +11,7 @@ internal sealed class LoyaltyAccountConfiguration
     {
         builder.ConfigureAuditableEntity();
         builder.HasAlternateKey(item => new { item.Id, item.SalonId });
+        builder.HasAlternateKey(item => new { item.Id, item.SalonId, item.CustomerId });
 
         builder.HasIndex(item => new { item.SalonId, item.CustomerId })
             .IsUnique();
@@ -36,6 +37,7 @@ internal sealed class LoyaltyTransactionConfiguration
     {
         builder.ConfigureAuditableEntity();
         builder.HasAlternateKey(item => new { item.Id, item.SalonId });
+        builder.HasAlternateKey(item => new { item.Id, item.SalonId, item.LoyaltyAccountId, item.CustomerId });
 
         builder.HasIndex(item => new { item.SalonId, item.IdempotencyKey })
             .IsUnique();
@@ -79,8 +81,8 @@ internal sealed class LoyaltyTransactionConfiguration
 
         builder.HasOne(item => item.LoyaltyAccount)
             .WithMany(item => item.Transactions)
-            .HasForeignKey(item => new { item.LoyaltyAccountId, item.SalonId })
-            .HasPrincipalKey(item => new { item.Id, item.SalonId })
+            .HasForeignKey(item => new { item.LoyaltyAccountId, item.SalonId, item.CustomerId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.CustomerId })
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(item => item.Customer)
             .WithMany()
@@ -97,9 +99,32 @@ internal sealed class LoyaltyTransactionConfiguration
             .HasForeignKey(item => new
             {
                 item.ReversesTransactionId,
-                item.SalonId
+                item.SalonId,
+                item.LoyaltyAccountId,
+                item.CustomerId
             })
-            .HasPrincipalKey(item => new { item.Id, item.SalonId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.LoyaltyAccountId, item.CustomerId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.Invoice)
+            .WithMany()
+            .HasForeignKey(item => new { item.InvoiceId, item.SalonId, item.BranchId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.BranchId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.InvoiceLine)
+            .WithMany()
+            .HasForeignKey(item => new { item.InvoiceLineId, item.SalonId, item.InvoiceId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.InvoiceId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.SalesReturn)
+            .WithMany()
+            .HasForeignKey(item => new
+            {
+                item.SalesReturnId,
+                item.SalonId,
+                item.BranchId,
+                item.InvoiceId
+            })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId, item.BranchId, item.InvoiceId })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.ToTable(table =>
@@ -122,6 +147,13 @@ internal sealed class LoyaltyTransactionConfiguration
                 "ck_loyalty_transactions_reversal",
                 "([transaction_type] = 'REVERSAL' AND [reverses_transaction_id] IS NOT NULL) OR " +
                 "([transaction_type] <> 'REVERSAL' AND [reverses_transaction_id] IS NULL)");
+            table.HasCheckConstraint(
+                "ck_loyalty_transactions_typed_source",
+                "[source_type] <> 'POS' OR [invoice_id] IS NOT NULL OR [sales_return_id] IS NOT NULL");
+            table.HasCheckConstraint(
+                "ck_loyalty_transactions_typed_reference",
+                "([invoice_line_id] IS NULL OR [invoice_id] IS NOT NULL) AND " +
+                "([sales_return_id] IS NULL OR ([invoice_id] IS NOT NULL AND [source_type] = 'POS' AND [transaction_type] = 'REVERSAL' AND [reverses_transaction_id] IS NOT NULL))");
         });
     }
 }
