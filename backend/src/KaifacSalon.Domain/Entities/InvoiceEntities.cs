@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace KaifacSalon.Domain.Entities;
 
 public sealed class SalonInvoice : AuditableEntity
@@ -20,7 +22,7 @@ public sealed class SalonInvoice : AuditableEntity
     public string? GuestName { get; set; }
     public string? GuestMobileNormalized { get; set; }
     public DateOnly LocalBusinessDate { get; set; }
-    public required string CommercialStatus { get; set; }
+    public required string Status { get; set; }
     public required string SettlementStatus { get; set; }
     public decimal GrossAmount { get; set; }
     public decimal LineAdjustmentAmount { get; set; }
@@ -45,11 +47,23 @@ public sealed class SalonInvoice : AuditableEntity
     public ICollection<InvoiceAdjustment> Adjustments { get; set; } = new List<InvoiceAdjustment>();
     public ICollection<InvoicePayment> Payments { get; set; } = new List<InvoicePayment>();
     public ICollection<InvoiceStatusHistory> StatusHistory { get; set; } = new List<InvoiceStatusHistory>();
-    public ICollection<SalesReturn> SalesReturns { get; set; } = new List<SalesReturn>();
+    public ICollection<SalesReturn> Returns { get; set; } = new List<SalesReturn>();
+
+    [NotMapped]
+    public string CommercialStatus
+    {
+        get => Status;
+        set => Status = value;
+    }
+
+    [NotMapped]
+    public ICollection<SalesReturn> SalesReturns => Returns;
 }
 
 public sealed class InvoiceLine : AuditableEntity
 {
+    private Guid _itemReferenceId;
+
     public Guid SalonId { get; set; }
     public Guid InvoiceId { get; set; }
     public required string LineType { get; set; }
@@ -88,7 +102,23 @@ public sealed class InvoiceLine : AuditableEntity
     public ICollection<InvoiceAdjustmentAllocation> AdjustmentAllocations { get; set; } = new List<InvoiceAdjustmentAllocation>();
     public ICollection<InvoiceLineEmployee> Employees { get; set; } = new List<InvoiceLineEmployee>();
     public ICollection<InvoiceLineTaxComponent> TaxComponents { get; set; } = new List<InvoiceLineTaxComponent>();
-    public ICollection<SalesReturnLine> SalesReturnLines { get; set; } = new List<SalesReturnLine>();
+    public ICollection<SalesReturnLine> ReturnLines { get; set; } = new List<SalesReturnLine>();
+
+    [NotMapped]
+    public Guid ItemReferenceId
+    {
+        get => ServiceId ?? ProductId ?? MembershipPlanId ?? ServicePackageId ?? _itemReferenceId;
+        set => _itemReferenceId = value;
+    }
+
+    [NotMapped]
+    public Guid? AppointmentId { get; set; }
+
+    [NotMapped]
+    public string? Notes { get; set; }
+
+    [NotMapped]
+    public ICollection<SalesReturnLine> SalesReturnLines => ReturnLines;
 }
 
 public sealed class InvoiceAdjustment : AuditableEntity
@@ -102,9 +132,16 @@ public sealed class InvoiceAdjustment : AuditableEntity
     public decimal RequestedValue { get; set; }
     public decimal CalculatedAmount { get; set; }
     public string? Reason { get; set; }
-    public Guid? SourceMembershipSubscriptionId { get; set; }
-    public Guid? SourceLoyaltyTransactionId { get; set; }
-    public Guid? SourceCustomerPackageId { get; set; }
+
+    [Column("source_membership_subscription_id")]
+    public Guid? MembershipSubscriptionId { get; set; }
+
+    [Column("source_loyalty_transaction_id")]
+    public Guid? LoyaltyTransactionId { get; set; }
+
+    [Column("source_customer_package_id")]
+    public Guid? CustomerPackageId { get; set; }
+
     public long? LoyaltyPointsSnapshot { get; set; }
     public decimal? LoyaltyConversionRateSnapshot { get; set; }
     public decimal? PackageCoveredQuantitySnapshot { get; set; }
@@ -112,10 +149,52 @@ public sealed class InvoiceAdjustment : AuditableEntity
 
     public SalonInvoice Invoice { get; set; } = null!;
     public InvoiceLine? InvoiceLine { get; set; }
-    public MembershipSubscription? SourceMembershipSubscription { get; set; }
-    public LoyaltyTransaction? SourceLoyaltyTransaction { get; set; }
-    public CustomerPackage? SourceCustomerPackage { get; set; }
+    public MembershipSubscription? MembershipSubscription { get; set; }
+    public LoyaltyTransaction? LoyaltyTransaction { get; set; }
+    public CustomerPackage? CustomerPackage { get; set; }
     public ICollection<InvoiceAdjustmentAllocation> Allocations { get; set; } = new List<InvoiceAdjustmentAllocation>();
+
+    [NotMapped]
+    public Guid? SourceMembershipSubscriptionId
+    {
+        get => MembershipSubscriptionId;
+        set => MembershipSubscriptionId = value;
+    }
+
+    [NotMapped]
+    public Guid? SourceLoyaltyTransactionId
+    {
+        get => LoyaltyTransactionId;
+        set => LoyaltyTransactionId = value;
+    }
+
+    [NotMapped]
+    public Guid? SourceCustomerPackageId
+    {
+        get => CustomerPackageId;
+        set => CustomerPackageId = value;
+    }
+
+    [NotMapped]
+    public MembershipSubscription? SourceMembershipSubscription
+    {
+        get => MembershipSubscription;
+        set => MembershipSubscription = value;
+    }
+
+    [NotMapped]
+    public LoyaltyTransaction? SourceLoyaltyTransaction
+    {
+        get => LoyaltyTransaction;
+        set => LoyaltyTransaction = value;
+    }
+
+    [NotMapped]
+    public CustomerPackage? SourceCustomerPackage
+    {
+        get => CustomerPackage;
+        set => CustomerPackage = value;
+    }
 }
 
 public sealed class InvoiceAdjustmentAllocation : AuditableEntity
@@ -129,6 +208,16 @@ public sealed class InvoiceAdjustmentAllocation : AuditableEntity
 
     public InvoiceAdjustment Adjustment { get; set; } = null!;
     public InvoiceLine InvoiceLine { get; set; } = null!;
+
+    [NotMapped]
+    public string? AdjustmentScope { get; set; }
+
+    [NotMapped]
+    public InvoiceAdjustment InvoiceAdjustment
+    {
+        get => Adjustment;
+        set => Adjustment = value;
+    }
 }
 
 public sealed class InvoiceLineEmployee : AuditableEntity
@@ -146,6 +235,20 @@ public sealed class InvoiceLineEmployee : AuditableEntity
 
     public InvoiceLine InvoiceLine { get; set; } = null!;
     public EmployeeProfile Employee { get; set; } = null!;
+
+    [NotMapped]
+    public string? InvoiceLineType { get; set; }
+
+    [NotMapped]
+    public string EmployeeNameSnapshot
+    {
+        get => EmployeeNameEnglishSnapshot;
+        set
+        {
+            EmployeeNameEnglishSnapshot = value;
+            EmployeeNameArabicSnapshot = value;
+        }
+    }
 }
 
 public sealed class InvoiceLineTaxComponent : AuditableEntity
@@ -168,10 +271,47 @@ public sealed class InvoiceLineTaxComponent : AuditableEntity
     public InvoiceLine InvoiceLine { get; set; } = null!;
     public TaxScheme? SourceTaxScheme { get; set; }
     public TaxComponent? SourceTaxComponent { get; set; }
+
+    [NotMapped]
+    public Guid? TaxSchemeId
+    {
+        get => SourceTaxSchemeId;
+        set => SourceTaxSchemeId = value;
+    }
+
+    [NotMapped]
+    public Guid? TaxComponentId
+    {
+        get => SourceTaxComponentId;
+        set => SourceTaxComponentId = value;
+    }
+
+    [NotMapped]
+    public decimal RatePercentageSnapshot
+    {
+        get => TaxRatePercentage;
+        set => TaxRatePercentage = value;
+    }
+
+    [NotMapped]
+    public TaxScheme? TaxScheme
+    {
+        get => SourceTaxScheme;
+        set => SourceTaxScheme = value;
+    }
+
+    [NotMapped]
+    public TaxComponent? TaxComponent
+    {
+        get => SourceTaxComponent;
+        set => SourceTaxComponent = value;
+    }
 }
 
 public sealed class InvoicePayment : AuditableEntity
 {
+    private string _currencyCodeSnapshot = string.Empty;
+
     public Guid SalonId { get; set; }
     public Guid BranchId { get; set; }
     public Guid InvoiceId { get; set; }
@@ -188,14 +328,34 @@ public sealed class InvoicePayment : AuditableEntity
     public decimal Amount { get; set; }
     public decimal? CashTenderedAmount { get; set; }
     public decimal? CashChangeReturnedAmount { get; set; }
-    public required string CurrencyCodeSnapshot { get; set; }
+
+    public required string CurrencyCodeSnapshot
+    {
+        get => _currencyCodeSnapshot;
+        set
+        {
+            _currencyCodeSnapshot = value;
+            if (CurrencyDecimalDigitsSnapshot == 0)
+            {
+                CurrencyDecimalDigitsSnapshot = string.Equals(value, "KWD", StringComparison.OrdinalIgnoreCase)
+                    ? 3
+                    : 2;
+            }
+        }
+    }
+
     public int CurrencyDecimalDigitsSnapshot { get; set; }
     public string? ExternalReference { get; set; }
-    public string? ProviderTransactionId { get; set; }
-    public string? MaskedDisplayValue { get; set; }
+
+    [Column("provider_transaction_id")]
+    public string? ProviderReference { get; set; }
+
+    [Column("masked_display_value")]
+    public string? MaskedDisplayData { get; set; }
+
     public required string IdempotencyKey { get; set; }
     public required string RequestHash { get; set; }
-    public DateTime InitiatedAtUtc { get; set; }
+    public DateTime InitiatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime? SucceededAtUtc { get; set; }
     public DateTime? FailedAtUtc { get; set; }
     public DateTime? CancelledAtUtc { get; set; }
@@ -210,6 +370,23 @@ public sealed class InvoicePayment : AuditableEntity
     public SalonPaymentMethod SalonPaymentMethod { get; set; } = null!;
     public PaymentMethodCatalog PaymentMethod { get; set; } = null!;
     public ICollection<InvoicePaymentStatusHistory> StatusHistory { get; set; } = new List<InvoicePaymentStatusHistory>();
+
+    [NotMapped]
+    public string? RefundSourceType { get; set; }
+
+    [NotMapped]
+    public string? ProviderTransactionId
+    {
+        get => ProviderReference;
+        set => ProviderReference = value;
+    }
+
+    [NotMapped]
+    public string? MaskedDisplayValue
+    {
+        get => MaskedDisplayData;
+        set => MaskedDisplayData = value;
+    }
 }
 
 public sealed class InvoicePaymentStatusHistory : Entity
@@ -244,6 +421,48 @@ public sealed class InvoiceStatusHistory : Entity
     public string? MetadataJson { get; set; }
 
     public SalonInvoice Invoice { get; set; } = null!;
+
+    [NotMapped]
+    public string? FromStatus
+    {
+        get => EventType == InvoiceStatusEventTypes.Commercial
+            ? FromCommercialStatus
+            : FromSettlementStatus;
+        set
+        {
+            if (EventType == InvoiceStatusEventTypes.Commercial)
+            {
+                FromCommercialStatus = value;
+                FromSettlementStatus = null;
+            }
+            else
+            {
+                FromSettlementStatus = value;
+                FromCommercialStatus = null;
+            }
+        }
+    }
+
+    [NotMapped]
+    public string? ToStatus
+    {
+        get => EventType == InvoiceStatusEventTypes.Commercial
+            ? ToCommercialStatus
+            : ToSettlementStatus;
+        set
+        {
+            if (EventType == InvoiceStatusEventTypes.Commercial)
+            {
+                ToCommercialStatus = value;
+                ToSettlementStatus = null;
+            }
+            else
+            {
+                ToSettlementStatus = value;
+                ToCommercialStatus = null;
+            }
+        }
+    }
 }
 
 public sealed class SalesReturn : AuditableEntity
@@ -272,7 +491,10 @@ public sealed class SalesReturn : AuditableEntity
     public SalonInvoice Invoice { get; set; } = null!;
     public ICollection<SalesReturnLine> Lines { get; set; } = new List<SalesReturnLine>();
     public ICollection<SalesReturnStatusHistory> StatusHistory { get; set; } = new List<SalesReturnStatusHistory>();
-    public ICollection<InvoicePayment> RefundPayments { get; set; } = new List<InvoicePayment>();
+    public ICollection<InvoicePayment> Refunds { get; set; } = new List<InvoicePayment>();
+
+    [NotMapped]
+    public ICollection<InvoicePayment> RefundPayments => Refunds;
 }
 
 public sealed class SalesReturnLine : AuditableEntity
@@ -294,6 +516,9 @@ public sealed class SalesReturnLine : AuditableEntity
 
     public SalesReturn SalesReturn { get; set; } = null!;
     public InvoiceLine InvoiceLine { get; set; } = null!;
+
+    [NotMapped]
+    public string? InvoiceLineType { get; set; }
 }
 
 public sealed class SalesReturnStatusHistory : Entity
@@ -313,6 +538,9 @@ public sealed class SalesReturnStatusHistory : Entity
 
 public sealed class CustomerPackage : AuditableEntity
 {
+    private DateOnly _startDate;
+    private DateOnly _expiryDate;
+
     public Guid SalonId { get; set; }
     public Guid CustomerId { get; set; }
     public Guid ServicePackageId { get; set; }
@@ -326,8 +554,27 @@ public sealed class CustomerPackage : AuditableEntity
     public decimal PurchasedPrice { get; set; }
     public int ValidityDaysSnapshot { get; set; }
     public DateOnly PurchaseDate { get; set; }
-    public DateOnly StartDate { get; set; }
-    public DateOnly ExpiryDate { get; set; }
+
+    public DateOnly StartDate
+    {
+        get => _startDate;
+        set
+        {
+            _startDate = value;
+            RecalculateValidityDays();
+        }
+    }
+
+    public DateOnly ExpiryDate
+    {
+        get => _expiryDate;
+        set
+        {
+            _expiryDate = value;
+            RecalculateValidityDays();
+        }
+    }
+
     public required string Status { get; set; }
     public DateTime? CancelledAtUtc { get; set; }
     public string? CancellationReason { get; set; }
@@ -339,6 +586,15 @@ public sealed class CustomerPackage : AuditableEntity
     public InvoiceLine PurchaseInvoiceLine { get; set; } = null!;
     public ICollection<CustomerPackageBalance> Balances { get; set; } = new List<CustomerPackageBalance>();
     public ICollection<CustomerPackageUsageTransaction> UsageTransactions { get; set; } = new List<CustomerPackageUsageTransaction>();
+
+    [NotMapped]
+    public string? PurchaseInvoiceLineType { get; set; }
+
+    private void RecalculateValidityDays()
+    {
+        if (_startDate == default || _expiryDate == default || _expiryDate < _startDate) return;
+        ValidityDaysSnapshot = _expiryDate.DayNumber - _startDate.DayNumber + 1;
+    }
 }
 
 public sealed class CustomerPackageBalance : AuditableEntity
@@ -358,6 +614,9 @@ public sealed class CustomerPackageBalance : AuditableEntity
     public ServicePackageItem ServicePackageItem { get; set; } = null!;
     public SalonService Service { get; set; } = null!;
     public ICollection<CustomerPackageUsageTransaction> UsageTransactions { get; set; } = new List<CustomerPackageUsageTransaction>();
+
+    [NotMapped]
+    public Guid ServicePackageId { get; set; }
 }
 
 public sealed class CustomerPackageUsageTransaction : AuditableEntity
@@ -391,6 +650,12 @@ public sealed class CustomerPackageUsageTransaction : AuditableEntity
     public SalesReturn? SalesReturn { get; set; }
     public CustomerPackageUsageTransaction? ReversesTransaction { get; set; }
     public ICollection<CustomerPackageUsageTransaction> ReversalTransactions { get; set; } = new List<CustomerPackageUsageTransaction>();
+
+    [NotMapped]
+    public string? InvoiceLineType { get; set; }
+
+    [NotMapped]
+    public Guid? InvoiceLineItemReferenceId { get; set; }
 }
 
 public static class InvoiceSources
@@ -401,13 +666,22 @@ public static class InvoiceSources
     public static bool IsSupported(string? value) => value is not null && All.Contains(value);
 }
 
-public static class InvoiceCommercialStatuses
+public static class InvoiceStatuses
 {
     public const string Draft = "DRAFT";
     public const string Posted = "POSTED";
     public const string Voided = "VOIDED";
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Draft, Posted, Voided };
     public static bool IsSupported(string? value) => value is not null && All.Contains(value);
+}
+
+public static class InvoiceCommercialStatuses
+{
+    public const string Draft = InvoiceStatuses.Draft;
+    public const string Posted = InvoiceStatuses.Posted;
+    public const string Voided = InvoiceStatuses.Voided;
+    public static readonly IReadOnlySet<string> All = InvoiceStatuses.All;
+    public static bool IsSupported(string? value) => InvoiceStatuses.IsSupported(value);
 }
 
 public static class InvoiceSettlementStatuses
@@ -444,16 +718,28 @@ public static class InvoiceAdjustmentTypes
     public const string PackageCredit = "PACKAGE_CREDIT";
 }
 
-public static class InvoiceAdjustmentCalculationMethods
+public static class AdjustmentCalculationMethods
 {
     public const string Amount = "AMOUNT";
     public const string Percentage = "PERCENTAGE";
+}
+
+public static class InvoiceAdjustmentCalculationMethods
+{
+    public const string Amount = AdjustmentCalculationMethods.Amount;
+    public const string Percentage = AdjustmentCalculationMethods.Percentage;
 }
 
 public static class InvoicePaymentDirections
 {
     public const string Payment = "PAYMENT";
     public const string Refund = "REFUND";
+}
+
+public static class InvoiceRefundSourceTypes
+{
+    public const string SalesReturn = "SALES_RETURN";
+    public const string InvoiceVoid = "INVOICE_VOID";
 }
 
 public static class InvoicePaymentStatuses
@@ -504,11 +790,20 @@ public static class CustomerPackageStatuses
     public const string Cancelled = "CANCELLED";
 }
 
-public static class CustomerPackageUsageTransactionTypes
+public static class CustomerPackageUsageTypes
 {
     public const string Opening = "OPENING";
     public const string Consume = "CONSUME";
     public const string Reversal = "REVERSAL";
     public const string Expire = "EXPIRE";
     public const string Cancel = "CANCEL";
+}
+
+public static class CustomerPackageUsageTransactionTypes
+{
+    public const string Opening = CustomerPackageUsageTypes.Opening;
+    public const string Consume = CustomerPackageUsageTypes.Consume;
+    public const string Reversal = CustomerPackageUsageTypes.Reversal;
+    public const string Expire = CustomerPackageUsageTypes.Expire;
+    public const string Cancel = CustomerPackageUsageTypes.Cancel;
 }
