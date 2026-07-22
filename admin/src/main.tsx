@@ -20,6 +20,7 @@ import './styles/official-logo.css';
 import './styles/production-polish.css';
 import './styles/palette-lock.css';
 import './styles/shopify-structure.css';
+import './features/customers/customers-shopify.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
