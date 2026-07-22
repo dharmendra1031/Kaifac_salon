@@ -12,7 +12,7 @@ internal sealed class InvoicePaymentConfiguration : IEntityTypeConfiguration<Inv
         builder.HasAlternateKey(item => new { item.Id, item.SalonId, item.BranchId, item.InvoiceId });
         builder.HasIndex(item => new { item.SalonId, item.PaymentNumber }).IsUnique();
         builder.HasIndex(item => new { item.SalonId, item.IdempotencyKey }).IsUnique();
-        builder.HasIndex(item => new { item.SalonId, item.ProviderCodeSnapshot, item.ProviderTransactionId, item.Direction })
+        builder.HasIndex(item => new { item.SalonId, item.ProviderCodeSnapshot, item.ProviderReference, item.Direction })
             .IsUnique().HasFilter("[provider_transaction_id] IS NOT NULL");
         builder.HasIndex(item => new { item.SalonId, item.ExternalReference, item.Direction })
             .IsUnique().HasFilter("[external_reference] IS NOT NULL");
@@ -31,8 +31,8 @@ internal sealed class InvoicePaymentConfiguration : IEntityTypeConfiguration<Inv
         builder.Property(item => item.CashChangeReturnedAmount).HasPrecision(19, 4);
         builder.Property(item => item.CurrencyCodeSnapshot).HasMaxLength(3).IsRequired();
         builder.Property(item => item.ExternalReference).HasMaxLength(160);
-        builder.Property(item => item.ProviderTransactionId).HasMaxLength(160);
-        builder.Property(item => item.MaskedDisplayValue).HasMaxLength(160);
+        builder.Property(item => item.ProviderReference).HasColumnName("provider_transaction_id").HasMaxLength(160);
+        builder.Property(item => item.MaskedDisplayData).HasColumnName("masked_display_value").HasMaxLength(160);
         builder.Property(item => item.IdempotencyKey).HasMaxLength(160).IsRequired();
         builder.Property(item => item.RequestHash).HasMaxLength(64).IsRequired();
         builder.Property(item => item.Reason).HasMaxLength(1000);
@@ -45,7 +45,7 @@ internal sealed class InvoicePaymentConfiguration : IEntityTypeConfiguration<Inv
             .HasPrincipalKey(item => new { item.Id, item.SalonId, item.BranchId })
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(item => item.SalesReturn)
-            .WithMany(item => item.RefundPayments)
+            .WithMany(item => item.Refunds)
             .HasForeignKey(item => new { item.SalesReturnId, item.SalonId, item.BranchId, item.InvoiceId })
             .HasPrincipalKey(item => new { item.Id, item.SalonId, item.BranchId, item.InvoiceId })
             .OnDelete(DeleteBehavior.Restrict);
