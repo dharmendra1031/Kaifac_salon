@@ -14,6 +14,9 @@ const sharedArabicTranslations = new Map<string, string>([
   ['Current branch', 'الفرع الحالي'],
   ['Switching branch', 'جارٍ تبديل الفرع'],
   ['Unable to switch branch.', 'تعذر تبديل الفرع.'],
+  ['Branches & Administration', 'الفروع والإدارة'],
+  ['Branches, users, access and settings', 'الفروع والمستخدمون والصلاحيات والإعدادات'],
+  ['Manage branches, user access and salon-level configuration. Every write is permission checked, branch aware and audited.', 'إدارة الفروع وصلاحيات المستخدمين وإعدادات الصالون. يتم التحقق من كل تعديل وتسجيله حسب الفرع والصلاحيات.'],
 ]);
 
 const arabicSources: readonly TranslationSource[] = [
