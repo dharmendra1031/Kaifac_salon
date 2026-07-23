@@ -7,6 +7,11 @@ interface AuthLayoutProps extends PropsWithChildren {
   description: string;
   wide?: boolean;
   headerAction?: ReactNode;
+  points?: readonly {
+    icon: string;
+    title: string;
+    description: string;
+  }[];
 }
 
 export function AuthLayout({
