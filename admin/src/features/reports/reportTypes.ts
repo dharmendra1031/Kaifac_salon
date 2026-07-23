@@ -1,4 +1,20 @@
 export interface ReportValue { code: string; value: number; count: number }
+export interface ReportDefinition { key: string; title: string; description: string; isAvailable: boolean; setupMessage: string | null }
+export interface ReportCategory { key: string; title: string; reports: ReportDefinition[] }
+export interface BranchPerformanceRow { branchId: string; branchCode: string; branchName: string; currencyCode: string; currencyDecimalDigits: number; invoiceCount: number; grossSales: number; discounts: number; tax: number; refunds: number; netSales: number }
+export interface BranchPerformanceReport { from: string; to: string; rows: BranchPerformanceRow[] }
+export interface TaxSummaryRow { componentCode: string; componentNameEnglish: string; componentNameArabic: string; ratePercentage: number; taxableAmount: number; taxAmount: number; lineCount: number }
+export interface TaxSummaryReport { branchId: string; from: string; to: string; currencyCode: string; currencyDecimalDigits: number; taxableAmount: number; taxAmount: number; rows: TaxSummaryRow[] }
+export interface DiscountPerformanceRow { adjustmentType: string; invoiceCount: number; adjustmentCount: number; discountAmount: number }
+export interface DiscountPerformanceReport { branchId: string; from: string; to: string; currencyCode: string; currencyDecimalDigits: number; grossSales: number; discountAmount: number; netBeforeTax: number; rows: DiscountPerformanceRow[] }
+export interface PaymentReconciliationRow { methodCode: string; methodName: string; collectionCount: number; collectedAmount: number; refundCount: number; refundedAmount: number; netCollected: number }
+export interface PaymentReconciliationReport { branchId: string; from: string; to: string; currencyCode: string; currencyDecimalDigits: number; collectedAmount: number; refundedAmount: number; netCollected: number; rows: PaymentReconciliationRow[] }
+export interface RefundReconciliationRow { date: string; refundCount: number; refundedAmount: number; invoiceCount: number }
+export interface RefundReconciliationReport { branchId: string; from: string; to: string; currencyCode: string; currencyDecimalDigits: number; refundedAmount: number; refundCount: number; rows: RefundReconciliationRow[] }
+export interface SalesPerformanceRow { type: string; code: string; name: string; quantity: number; grossSales: number; discounts: number; netSales: number }
+export interface SalesPerformanceReport { branchId: string; from: string; to: string; currencyCode: string; currencyDecimalDigits: number; netSales: number; rows: SalesPerformanceRow[] }
+export interface TabularReportRow { key: string; label: string; detail: string; count: number; value: number; secondaryValue: number }
+export interface TabularReport { reportKey: string; branchId: string; from: string; to: string; currencyCode: string; currencyDecimalDigits: number; page: number; pageSize: number; totalCount: number; rows: TabularReportRow[] }
 export interface OperationalReport {
   branchId: string; branchCode: string; branchName: string; from: string; to: string;
   currencyCode: string; currencyDecimalDigits: number; grossSales: number; discounts: number;

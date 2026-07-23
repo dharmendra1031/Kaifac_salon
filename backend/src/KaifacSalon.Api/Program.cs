@@ -1,4 +1,5 @@
 using System.Text;
+using System.Security.Claims;
 using KaifacSalon.Api.Authentication;
 using KaifacSalon.Api.Configuration;
 using KaifacSalon.Api.Endpoints.Administration;
@@ -21,6 +22,7 @@ using KaifacSalon.Api.ErrorHandling;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Common.Security;
 using KaifacSalon.Application.Features.Authentication;
+using KaifacSalon.Application.Features.Reports;
 using KaifacSalon.Infrastructure;
 using KaifacSalon.Infrastructure.Configuration;
 using KaifacSalon.Infrastructure.Persistence;
@@ -189,7 +191,26 @@ if (args.Any(argument =>
     {
     }
 
-    Console.WriteLine($"Multi-branch smoke seed and verification passed. Branch created: {seed.BranchCreated}.");
+    var owner = await dbContext.AppUsers.AsNoTracking().SingleAsync(item => item.Id == seed.OwnerUserId);
+    var httpContextAccessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+    httpContextAccessor.HttpContext = new DefaultHttpContext
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim("sub", seed.OwnerUserId.ToString()),
+            new Claim("salon_id", owner.SalonId.ToString()),
+            new Claim("branch_id", seed.PrimaryBranchId.ToString())
+        ], "ReportsSmoke"))
+    };
+    var reports = scope.ServiceProvider.GetRequiredService<IReportService>();
+    var smokeTo = DateOnly.FromDateTime(DateTime.UtcNow);
+    var smokeFrom = smokeTo.AddDays(-30);
+    var reportKeys = ReportCatalog.All.SelectMany(category => category.Reports).Where(report => report.IsAvailable).Select(report => report.Key).ToArray();
+    foreach (var reportKey in reportKeys)
+        await reports.GetTabularReportAsync(reportKey, smokeFrom, smokeTo, 1, 25);
+    if (reportKeys.Length != 29) throw new InvalidOperationException($"Expected 29 available reports, found {reportKeys.Length}.");
+
+    Console.WriteLine($"Multi-branch and {reportKeys.Length}-report smoke verification passed. Branch created: {seed.BranchCreated}.");
     return;
 }
 

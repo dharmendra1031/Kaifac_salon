@@ -8,7 +8,7 @@ The reporting UX follows the proven Quality Restaurant structure: a catalog of r
 
 | Category | Reports |
 | --- | --- |
-| Sales & Finance | Sales summary; branch performance; tax summary; discount performance; refund reconciliation; payment reconciliation |
+| Sales & Finance | Sales summary; branch performance; tax summary; discount performance; refund reconciliation; payment reconciliation; sales performance |
 | Appointments | Appointment register; status performance; source performance; cancellation/no-show analysis; completion time |
 | Services | Service performance; category performance; package performance |
 | Customers | New customers; returning customers; customer spending; membership performance; loyalty activity |
@@ -26,11 +26,13 @@ The reporting UX follows the proven Quality Restaurant structure: a catalog of r
 - `reports.view` controls viewing and `reports.export` independently controls CSV export.
 - Admin and Owner app consume the same reporting contracts.
 
-## Implementation sequence
+## Implemented architecture
 
-1. Replace the initial operational dashboard response with catalog/filter/result contracts.
-2. Implement Sales & Finance handlers and CSV export.
-3. Add Appointments and Services handlers.
-4. Add Customers, Employees and Inventory handlers.
-5. Build the catalog-driven Admin workspace.
-6. Connect the Owner app to authorized summary and drill-down contracts.
+1. The backend catalog exposes 29 available reports across six categories.
+2. Sales & Finance has dedicated summary handlers; every report also exposes a server-paged tabular query.
+3. Appointment, service, customer, employee, payroll, inventory and purchase reports query their authoritative operational ledgers.
+4. `/api/reports/detail/{reportKey}` applies validated database pagination with a maximum page size of 200.
+5. `/api/reports/export/{reportKey}` generates report-specific CSV in bounded 200-row reads and neutralizes spreadsheet formulas.
+6. The Admin workspace is catalog-driven, branch-aware, permission-protected and localized through the shared English/Arabic locale provider.
+
+Authenticated runtime coverage is provided by `scripts/test-reports.ps1`; it validates all 29 catalog entries, every paged detail route and every report-specific CSV export without printing the access token.
