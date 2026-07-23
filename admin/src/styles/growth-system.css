@@ -98,6 +98,11 @@
   gap: 10px;
 }
 
+.membership-branch-list,
+.package-branch-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .membership-branch-editor,
 .package-branch-editor {
   min-width: 0;
@@ -363,6 +368,8 @@
 }
 
 @media (max-width: 840px) {
+  .membership-branch-list,
+  .package-branch-list,
   .package-item-editor__fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -386,6 +393,8 @@
     flex-direction: column;
   }
 
+  .membership-branch-list,
+  .package-branch-list,
   .subscription-preview,
   .loyalty-reversal-summary,
   .loyalty-dialog__reference-grid,
