@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { administrationConsolePermissions } from '../core/permissions';
+import { AdminTopBar } from '../shared/AdminSystem';
 import { BrandMark, Icon, type IconName } from '../shared/ui';
 import { useAuth } from './AuthProvider';
 import { LanguageSelect, useLocale } from './LocaleProvider';
@@ -82,6 +83,7 @@ export function AdminShell() {
   const { session, signOut } = useAuth();
   const { t } = useLocale();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const user = session?.user;
 
   useEffect(() => {
@@ -119,12 +121,29 @@ export function AdminShell() {
       .filter((section) => section.items.length > 0);
   }, [user]);
 
+  const searchableItems = useMemo(
+    () => visibleNavigationSections.flatMap((section) => section.items),
+    [visibleNavigationSections],
+  );
+
   if (!user) return null;
 
   function handleSignOut() {
     setIsSidebarOpen(false);
     signOut();
     navigate('/login', { replace: true });
+  }
+
+  function submitAdminSearch() {
+    const normalized = searchQuery.trim().toLocaleLowerCase();
+    if (!normalized) return;
+    const match = searchableItems.find((item) =>
+      t(item.label).toLocaleLowerCase().includes(normalized) ||
+      item.label.toLocaleLowerCase().includes(normalized),
+    );
+    if (!match) return;
+    setSearchQuery('');
+    navigate(match.path);
   }
 
   return (
@@ -148,7 +167,7 @@ export function AdminShell() {
           <BrandMark compact />
           <button
             aria-label={t('Close menu')}
-            className="icon-button icon-button--dark sidebar__close"
+            className="icon-button sidebar__close"
             onClick={() => setIsSidebarOpen(false)}
             type="button"
           >
@@ -183,39 +202,43 @@ export function AdminShell() {
             </Fragment>
           ))}
         </nav>
-
-        <div className="sidebar__locale"><LanguageSelect compact /></div>
-
-        <div className="sidebar__footer">
-          <div className="sidebar-user">
-            <span className="avatar">{initials(user.fullName)}</span>
-            <span>
-              <strong>{user.fullName}</strong>
-              <small>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(' • ') || t('No active role')}</small>
-            </span>
-          </div>
-          <button
-            aria-label={t('Sign out')}
-            className="sidebar-logout"
-            onClick={handleSignOut}
-            type="button"
-          >
-            <Icon name="logout" size={18} />
-          </button>
-        </div>
       </aside>
 
+      <AdminTopBar
+        leading={(
+          <button
+            aria-controls="dashboard-navigation"
+            aria-expanded={isSidebarOpen}
+            aria-label={t('Open navigation')}
+            className="icon-button dashboard-mobile-menu"
+            onClick={() => setIsSidebarOpen(true)}
+            type="button"
+          >
+            <Icon name="menu" size={22} />
+          </button>
+        )}
+        onSearchChange={setSearchQuery}
+        onSearchSubmit={submitAdminSearch}
+        searchPlaceholder={t('Search admin')}
+        searchValue={searchQuery}
+        trailing={(
+          <>
+            <LanguageSelect compact />
+            <div className="admin-topbar-user">
+              <span className="avatar">{initials(user.fullName)}</span>
+              <span>
+                <strong>{user.fullName}</strong>
+                <small>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(' • ') || t('No active role')}</small>
+              </span>
+            </div>
+            <button aria-label={t('Sign out')} className="icon-button" onClick={handleSignOut} type="button">
+              <Icon name="logout" size={18} />
+            </button>
+          </>
+        )}
+      />
+
       <main className="dashboard-main">
-        <button
-          aria-controls="dashboard-navigation"
-          aria-expanded={isSidebarOpen}
-          aria-label={t('Open navigation')}
-          className="icon-button dashboard-mobile-menu"
-          onClick={() => setIsSidebarOpen(true)}
-          type="button"
-        >
-          <Icon name="menu" size={22} />
-        </button>
         <Outlet />
       </main>
     </div>
