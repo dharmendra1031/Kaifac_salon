@@ -1,0 +1,304 @@
+/* Administration routes after migration to shared AdminSystem components. */
+.administration-content,
+.settings-stack,
+.foundation-settings-panel,
+.tax-directory-stack,
+.tax-editor-stack,
+.administration-resource-stack {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.administration-content > *,
+.settings-stack > form,
+.foundation-settings-panel > form,
+.tax-editor-stack > form {
+  min-width: 0;
+}
+
+.settings-stack > form,
+.foundation-settings-panel > form,
+.tax-editor-stack > form {
+  display: grid;
+  gap: 12px;
+}
+
+.administration-panel-heading {
+  min-width: 0;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.administration-panel-heading--compact {
+  margin: 0;
+}
+
+.administration-panel-heading h2,
+.administration-panel-heading h3,
+.administration-panel-heading p {
+  margin: 0;
+}
+
+.administration-panel-heading h2,
+.administration-panel-heading h3 {
+  color: var(--ui-text);
+  font-size: 15px;
+}
+
+.administration-panel-heading p {
+  margin-top: 3px;
+  color: var(--ui-text-subdued);
+  font-size: 11px;
+}
+
+.administration-form__grid {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.administration-form__grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-form-card fieldset,
+.foundation-settings-panel fieldset,
+.administration-resource-editor fieldset,
+.tax-editor-stack fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.administration-fieldset,
+.permission-group {
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 14px !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 9px !important;
+  background: var(--ui-surface-subdued);
+}
+
+.administration-fieldset legend,
+.permission-group legend {
+  padding-inline: 6px;
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.administration-fieldset__header,
+.administration-toggle-row,
+.inventory-form-actions,
+.loyalty-account-actions {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.administration-check-grid,
+.permission-groups,
+.role-assignment-list,
+.payment-method-list {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.administration-check-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.permission-groups {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.permission-group {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.administration-check {
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  cursor: pointer;
+}
+
+.administration-check:hover {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface-hover);
+}
+
+.administration-check > input[type="checkbox"],
+.administration-check > input[type="radio"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+.administration-check > input[type="radio"] {
+  margin-inline-start: auto;
+}
+
+.administration-check > span {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.administration-check strong,
+.administration-check small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.administration-check strong {
+  color: var(--ui-text);
+  font-size: 12px;
+}
+
+.administration-check small {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.role-assignment-row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(130px, .72fr) minmax(150px, .9fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.payment-method-row {
+  min-width: 0;
+  padding: 11px;
+  display: grid;
+  grid-template-columns: minmax(180px, 1.15fr) minmax(150px, .9fr) 100px minmax(150px, .85fr) minmax(170px, 1fr);
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: var(--ui-surface-subdued);
+}
+
+.payment-method-row .administration-check {
+  background: var(--ui-surface);
+}
+
+.administration-empty {
+  margin: 0;
+  padding: 16px;
+  color: var(--ui-text-subdued);
+  font-size: 12px;
+  text-align: center;
+}
+
+.administration-settings-panel .admin-save-bar,
+.foundation-settings-panel .admin-save-bar,
+.tax-editor-stack .admin-save-bar {
+  bottom: 8px;
+}
+
+.foundation-settings-panel > .admin-tabs {
+  margin-bottom: 2px;
+}
+
+.tax-directory-stack > .admin-index {
+  max-height: 340px;
+}
+
+.tax-directory-stack > .admin-index .admin-index__header,
+.tax-directory-stack > .admin-index .admin-index__row {
+  min-width: 650px;
+}
+
+.tax-editor-stack {
+  align-content: start;
+}
+
+.administration-template-panel .admin-index__header,
+.administration-template-panel .admin-index__row {
+  min-width: 0;
+}
+
+.loyalty-customer-search,
+.loyalty-account-summary {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.loyalty-customer-search > .input-shell {
+  flex: 1 1 auto;
+}
+
+.loyalty-account-summary {
+  justify-content: space-between;
+}
+
+.loyalty-account-summary .admin-metric-card {
+  flex: 0 1 260px;
+}
+
+.loyalty-search-state {
+  margin: 0;
+  color: var(--ui-text-subdued);
+  font-size: 12px;
+}
+
+@media (max-width: 1180px) {
+  .administration-form__grid--three,
+  .payment-method-row,
+  .permission-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .role-assignment-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .administration-panel-heading,
+  .administration-fieldset__header,
+  .administration-toggle-row,
+  .loyalty-customer-search,
+  .loyalty-account-summary {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .administration-form__grid,
+  .administration-form__grid--three,
+  .administration-check-grid,
+  .permission-groups,
+  .role-assignment-row,
+  .payment-method-row {
+    grid-template-columns: 1fr;
+  }
+
+  .loyalty-account-summary .admin-metric-card {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
