@@ -30,6 +30,15 @@ public static class AuthenticationEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
+        group.MapPost("/switch-branch", SwitchBranchAsync)
+            .WithName("SwitchAuthenticatedBranch")
+            .RequireAuthorization()
+            .Accepts<SwitchBranchRequest>("application/json")
+            .Produces<LoginResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
         return endpoints;
     }
 
@@ -113,6 +122,55 @@ public static class AuthenticationEndpoints
             return Results.Problem(
                 statusCode: StatusCodes.Status403Forbidden,
                 title: "Account access unavailable",
+                detail: exception.Message);
+        }
+    }
+
+    private static async Task<IResult> SwitchBranchAsync(
+        SwitchBranchRequest request,
+        HttpResponse httpResponse,
+        ICurrentUserContext currentUserContext,
+        IAuthenticationService authenticationService,
+        CancellationToken cancellationToken)
+    {
+        httpResponse.Headers["Cache-Control"] = "no-store";
+        httpResponse.Headers["Pragma"] = "no-cache";
+
+        if (!currentUserContext.IsAuthenticated ||
+            currentUserContext.UserId is not Guid userId)
+        {
+            return Results.Unauthorized();
+        }
+
+        try
+        {
+            var result = await authenticationService.SwitchBranchAsync(
+                userId,
+                request.BranchId,
+                cancellationToken);
+
+            return Results.Ok(LoginResponse.FromResult(result));
+        }
+        catch (AuthenticationValidationException exception)
+        {
+            return Results.ValidationProblem(
+                exception.Errors.ToDictionary(
+                    pair => pair.Key,
+                    pair => pair.Value,
+                    StringComparer.OrdinalIgnoreCase));
+        }
+        catch (AuthenticationAccountUnavailableException exception)
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Branch access unavailable",
+                detail: exception.Message);
+        }
+        catch (AuthenticationConfigurationException exception)
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status503ServiceUnavailable,
+                title: "Authentication configuration error",
                 detail: exception.Message);
         }
     }
