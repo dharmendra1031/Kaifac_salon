@@ -1,0 +1,129 @@
+/* Layout for routes migrated to shared AdminSystem components. */
+.admin-topbar-user {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-topbar-user > span:last-child {
+  min-width: 0;
+  display: grid;
+}
+
+.admin-topbar-user strong,
+.admin-topbar-user small {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-topbar-user small {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.admin-resource-editor {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.admin-resource-editor__index {
+  position: sticky;
+  top: calc(var(--admin-topbar-height) + 16px);
+  max-height: calc(100vh - var(--admin-topbar-height) - 40px);
+}
+
+.admin-resource-editor__index .admin-index__header,
+.admin-resource-editor__index .admin-index__row {
+  min-width: 0;
+}
+
+.admin-resource-editor__workspace {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.admin-resource-editor__workspace > form {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.admin-index__row.is-selected {
+  background: var(--ui-surface-selected);
+  box-shadow: inset 3px 0 0 var(--ui-focus);
+}
+
+.admin-index__cell.resource-index__primary {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+}
+
+.admin-index__cell.resource-index__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.admin-index__cell.resource-index__actions button {
+  min-height: 30px;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-text-subdued);
+  cursor: pointer;
+}
+
+.admin-index__cell.resource-index__actions button:hover {
+  background: var(--ui-surface-hover);
+  color: var(--ui-text);
+}
+
+.admin-form-card .phase2-grid {
+  margin: 0;
+}
+
+.admin-form-card .phase2-check {
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .admin-resource-editor {
+    grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+  }
+
+  .admin-topbar-user span:last-child {
+    display: none;
+  }
+
+  .admin-topbar-user {
+    grid-template-columns: 32px;
+  }
+}
+
+@media (max-width: 840px) {
+  .admin-resource-editor {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-resource-editor__index {
+    position: static;
+    max-height: 420px;
+  }
+}
+
+[dir="rtl"] .admin-index__row.is-selected {
+  box-shadow: inset -3px 0 0 var(--ui-focus);
+}
