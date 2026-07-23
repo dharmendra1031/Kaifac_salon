@@ -1,4 +1,12 @@
-import { Children, type CSSProperties, type FormEvent, type PropsWithChildren, type ReactNode } from 'react';
+import {
+  Children,
+  isValidElement,
+  type CSSProperties,
+  type FormEvent,
+  type PropsWithChildren,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { PageHeader } from './PageHeader';
 
 export interface AdminPageProps extends PropsWithChildren {
@@ -139,6 +147,34 @@ export function MetricCard({
   );
 }
 
+function findFirstIndexRow(children: ReactNode): ReactElement<{ children?: ReactNode }> | null {
+  for (const child of Children.toArray(children)) {
+    if (!isValidElement<{ children?: ReactNode }>(child)) continue;
+    if (child.type === IndexRow) return child;
+
+    const nestedRow = findFirstIndexRow(child.props.children);
+    if (nestedRow) return nestedRow;
+  }
+
+  return null;
+}
+
+function getIndexAlignmentClass(cell: ReactNode): string {
+  if (!isValidElement<{ className?: string }>(cell)) return '';
+
+  const classes = new Set((cell.props.className ?? '').split(/\s+/).filter(Boolean));
+  if (classes.has('is-numeric')) return 'is-numeric';
+  if (classes.has('is-centered') || classes.has('is-center')) return 'is-centered';
+  if (
+    classes.has('is-actions')
+    || classes.has('admin-index__actions')
+    || classes.has('resource-index__actions')
+    || classes.has('row-actions')
+  ) return 'is-actions';
+
+  return '';
+}
+
 export function IndexTable({
   ariaLabel,
   columns,
@@ -155,11 +191,17 @@ export function IndexTable({
 }>) {
   const style = { '--index-columns': columns } as CSSProperties;
   const hasRows = Children.count(children) > 0;
+  const firstRow = findFirstIndexRow(children);
+  const firstRowCells = firstRow ? Children.toArray(firstRow.props.children) : [];
 
   return (
     <section aria-label={ariaLabel} className={`admin-index ${className}`.trim()} style={style}>
       <div className="admin-index__header" role="row">
-        {headers.map((header, index) => <div key={index} role="columnheader">{header}</div>)}
+        {headers.map((header, index) => (
+          <div className={getIndexAlignmentClass(firstRowCells[index]) || undefined} key={index} role="columnheader">
+            {header}
+          </div>
+        ))}
       </div>
       <div className="admin-index__body" role="rowgroup">
         {hasRows ? children : <div className="admin-index__empty">{empty}</div>}
