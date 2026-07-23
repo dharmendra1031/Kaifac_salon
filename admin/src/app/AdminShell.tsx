@@ -63,11 +63,13 @@ const navigationSections: NavigationSection[] = [
 
 export function AdminShell() {
   const navigate = useNavigate();
-  const { session, signOut } = useAuth();
+  const { session, signOut, switchBranch } = useAuth();
   const { t } = useLocale();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const user = session?.user;
+  const currentBranchId = user?.currentBranchId || user?.defaultBranchId || '';
 
   useEffect(() => {
     if (!isSidebarOpen) return;
@@ -123,6 +125,21 @@ export function AdminShell() {
     navigate('/login', { replace: true });
   }
 
+  async function handleBranchChange(branchId: string) {
+    if (!branchId || branchId === currentBranchId || isSwitchingBranch) return;
+    setIsSwitchingBranch(true);
+    try {
+      await switchBranch(branchId);
+      setSearchQuery('');
+      setIsSidebarOpen(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : t('Unable to switch branch.');
+      window.alert(t(message));
+    } finally {
+      setIsSwitchingBranch(false);
+    }
+  }
+
   function submitAdminSearch() {
     const normalized = searchQuery.trim().toLocaleLowerCase();
     if (!normalized) return;
@@ -144,10 +161,24 @@ export function AdminShell() {
           <button aria-label={t('Close menu')} className="icon-button sidebar__close" onClick={() => setIsSidebarOpen(false)} type="button"><Icon name="close" size={20} /></button>
         </div>
 
-        <div className="sidebar__workspace">
+        <div className="sidebar__workspace sidebar__workspace--selector">
           <span className="sidebar__workspace-icon"><Icon name="building" size={18} /></span>
-          <span><small>{t('Current workspace')}</small><strong>{t('Kaifac Salon')}</strong></span>
-          <span className="status-dot" title={t('Connected')} />
+          <label className="sidebar__branch-selector">
+            <small>{t('Current branch')}</small>
+            <select
+              aria-label={t('Current branch')}
+              disabled={isSwitchingBranch || user.branches.length <= 1}
+              onChange={(event) => void handleBranchChange(event.target.value)}
+              value={currentBranchId}
+            >
+              {user.branches.map((branch) => (
+                <option key={branch.branchId} value={branch.branchId}>
+                  {branch.name} · {branch.code}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className={`status-dot ${isSwitchingBranch ? 'is-loading' : ''}`} title={t(isSwitchingBranch ? 'Switching branch' : 'Connected')} />
         </div>
 
         <nav className="sidebar__nav" aria-label={t('Workspace')}>
@@ -183,7 +214,7 @@ export function AdminShell() {
         )}
       />
 
-      <main className="dashboard-main"><Outlet /></main>
+      <main className="dashboard-main"><Outlet key={currentBranchId} /></main>
     </div>
   );
 }
