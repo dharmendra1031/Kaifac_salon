@@ -39,6 +39,7 @@ import './features/appointments/appointments.css';
 //    every component above without changing routing, state or business logic.
 import './styles/premium-theme.css';
 import './styles/loyalty-contrast-fix.css';
+import './styles/sidebar-theme.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
