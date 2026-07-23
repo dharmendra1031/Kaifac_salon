@@ -1,0 +1,105 @@
+/* Full-width responsive Admin content layout.
+ * Uses the available space beside the sidebar while keeping safe screen gutters.
+ */
+:root {
+  --admin-content-gutter: clamp(14px, 1.5vw, 24px);
+}
+
+.dashboard-main {
+  width: 100%;
+  min-width: 0;
+  padding: 20px var(--admin-content-gutter) 36px !important;
+}
+
+.admin-page,
+.dashboard-content,
+.attendance-page,
+.commission-page,
+.payroll-page,
+.inventory-page,
+.shopify-appointments-page,
+.employees-page,
+.products-page,
+.services-page,
+.customers-page,
+.membership-plans-page,
+.membership-subscriptions-page,
+.loyalty-page,
+.service-packages-page,
+.administration-page {
+  width: 100% !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  min-width: 0;
+}
+
+.admin-page > *,
+.dashboard-content > *,
+.attendance-page > *,
+.commission-page > *,
+.payroll-page > *,
+.inventory-page > *,
+.shopify-appointments-page > * {
+  min-width: 0;
+}
+
+.page-header,
+.admin-tabs,
+.admin-filter-bar,
+.admin-index,
+.admin-form-layout,
+.admin-resource-editor,
+.admin-metric-grid {
+  width: 100%;
+  max-width: none;
+}
+
+/* Large screens should use the space instead of leaving wide empty margins. */
+@media (min-width: 1440px) {
+  :root {
+    --admin-content-gutter: clamp(20px, 1.75vw, 32px);
+  }
+
+  .dashboard-main {
+    padding-top: 24px !important;
+  }
+}
+
+/* Tablet: preserve comfortable gutters and allow stacked layouts. */
+@media (max-width: 1024px) {
+  :root {
+    --admin-content-gutter: 16px;
+  }
+
+  .dashboard-main {
+    padding-top: 16px !important;
+    padding-bottom: 28px !important;
+  }
+}
+
+/* Mobile: maximize usable width without touching screen edges. */
+@media (max-width: 760px) {
+  :root {
+    --admin-content-gutter: 10px;
+  }
+
+  .dashboard-main {
+    padding: 12px var(--admin-content-gutter) 24px !important;
+  }
+
+  .admin-page,
+  .dashboard-content,
+  .attendance-page,
+  .commission-page,
+  .payroll-page,
+  .inventory-page,
+  .shopify-appointments-page {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  :root {
+    --admin-content-gutter: 8px;
+  }
+}
