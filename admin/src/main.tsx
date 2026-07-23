@@ -23,6 +23,7 @@ import './styles/controls.css';
 import './styles/admin-system.css';
 import './styles/admin-routes.css';
 import './styles/admin-primitives.css';
+import './styles/inventory-system.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
