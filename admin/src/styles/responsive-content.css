@@ -21,10 +21,17 @@ body,
   overflow-x: hidden;
 }
 
+/* The shell grid already reserves the sidebar column. Old global.css also added
+ * margin-inline-start: var(--sidebar-width), which created the large empty gap
+ * on every Admin route. The main area must never apply a second sidebar offset.
+ */
 .dashboard-main {
   width: auto !important;
   max-width: 100% !important;
   min-width: 0 !important;
+  margin: 0 !important;
+  margin-inline-start: 0 !important;
+  margin-inline-end: 0 !important;
   padding: 20px var(--admin-content-gutter) 36px !important;
   overflow-x: hidden;
 }
@@ -60,7 +67,9 @@ body,
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
+  margin: 0 !important;
   margin-inline: 0 !important;
+  padding-inline: 0 !important;
   box-sizing: border-box;
 }
 
@@ -136,6 +145,7 @@ body,
   .dashboard-main {
     grid-column: 2 !important;
     grid-row: 2 !important;
+    margin: 0 !important;
   }
 }
 
@@ -173,6 +183,7 @@ body,
 
   .dashboard-main {
     width: 100% !important;
+    margin: 0 !important;
     padding: 12px var(--admin-content-gutter) 24px !important;
   }
 
