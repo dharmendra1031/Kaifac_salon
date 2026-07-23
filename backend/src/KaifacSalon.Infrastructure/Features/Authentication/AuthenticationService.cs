@@ -50,23 +50,14 @@ public sealed class AuthenticationService(
             user,
             preferredBranchId: null,
             cancellationToken);
-
-        var token = _accessTokenGenerator.Generate(
-            new AccessTokenSubject(
-                UserId: session.UserId,
-                SalonId: session.SalonId,
-                BranchId: session.DefaultBranchId,
-                FullName: session.FullName,
-                UserType: session.UserType,
-                Roles: session.Roles,
-                Permissions: session.Permissions));
+        var result = CreateLoginResult(session);
 
         user.LastLoginAtUtc = DateTime.UtcNow;
 
         _dbContext.AuditLogs.Add(new AuditLog
         {
             SalonId = session.SalonId,
-            BranchId = session.DefaultBranchId,
+            BranchId = session.CurrentBranchId,
             UserId = session.UserId,
             Action = "USER_LOGIN_SUCCEEDED",
             EntityName = nameof(AppUser),
@@ -79,12 +70,7 @@ public sealed class AuthenticationService(
         });
 
         await _dbContext.SaveChangesAsync(cancellationToken);
-
-        return new LoginResult(
-            AccessToken: token.Token,
-            TokenType: "Bearer",
-            ExpiresAtUtc: token.ExpiresAtUtc,
-            User: session);
+        return result;
     }
 
     public async Task<AuthenticatedUserResult> GetCurrentUserAsync(
@@ -98,10 +84,72 @@ public sealed class AuthenticationService(
             .SingleOrDefaultAsync(item => item.Id == userId, cancellationToken)
             ?? throw new AuthenticationAccountUnavailableException(
                 "The authenticated user no longer exists.");
-
         EnsureAccountIsActive(user);
 
         return await BuildSessionAsync(user, branchId, cancellationToken);
+    }
+
+    public async Task<LoginResult> SwitchBranchAsync(
+        Guid userId,
+        Guid branchId,
+        CancellationToken cancellationToken = default)
+    {
+        if (branchId == Guid.Empty)
+        {
+            throw new AuthenticationValidationException(
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["branchId"] = ["A valid branch ID is required."]
+                });
+        }
+
+        var user = await _dbContext.AppUsers
+            .Include(item => item.Salon)
+            .SingleOrDefaultAsync(item => item.Id == userId, cancellationToken)
+            ?? throw new AuthenticationAccountUnavailableException(
+                "The authenticated user no longer exists.");
+        EnsureAccountIsActive(user);
+
+        var session = await BuildSessionAsync(user, branchId, cancellationToken);
+        var result = CreateLoginResult(session);
+        var currentBranch = session.Branches.Single(item => item.BranchId == session.CurrentBranchId);
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            SalonId = session.SalonId,
+            BranchId = session.CurrentBranchId,
+            UserId = session.UserId,
+            Action = "USER_BRANCH_CONTEXT_CHANGED",
+            EntityName = nameof(Branch),
+            EntityId = session.CurrentBranchId.ToString(),
+            MetadataJson = JsonSerializer.Serialize(new
+            {
+                currentBranch.Code,
+                currentBranch.Name
+            })
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return result;
+    }
+
+    private LoginResult CreateLoginResult(AuthenticatedUserResult session)
+    {
+        var token = _accessTokenGenerator.Generate(
+            new AccessTokenSubject(
+                UserId: session.UserId,
+                SalonId: session.SalonId,
+                BranchId: session.CurrentBranchId,
+                FullName: session.FullName,
+                UserType: session.UserType,
+                Roles: session.Roles,
+                Permissions: session.Permissions));
+
+        return new LoginResult(
+            AccessToken: token.Token,
+            TokenType: "Bearer",
+            ExpiresAtUtc: token.ExpiresAtUtc,
+            User: session);
     }
 
     private async Task<AppUser?> FindUserAsync(
@@ -184,36 +232,38 @@ public sealed class AuthenticationService(
         Guid? preferredBranchId,
         CancellationToken cancellationToken)
     {
-        var branchQuery = _dbContext.UserBranchAccess
+        var branches = await _dbContext.UserBranchAccess
             .AsNoTracking()
             .Where(item =>
                 item.UserId == user.Id &&
                 item.IsActive &&
                 item.Branch.SalonId == user.SalonId &&
                 item.Branch.IsActive &&
-                item.Branch.DeletedAtUtc == null);
+                item.Branch.DeletedAtUtc == null)
+            .OrderByDescending(item => item.IsDefault)
+            .ThenBy(item => item.Branch.Code)
+            .Select(item => new AuthenticatedBranchResult(
+                item.BranchId,
+                item.Branch.Code,
+                item.Branch.Name,
+                item.Branch.TimeZoneId,
+                item.IsDefault))
+            .ToListAsync(cancellationToken);
 
-        BranchGrant? branch;
+        AuthenticatedBranchResult? branch;
         if (preferredBranchId is not null)
         {
-            branch = await branchQuery
-                .Where(item => item.BranchId == preferredBranchId)
-                .Select(item => new BranchGrant(item.BranchId))
-                .SingleOrDefaultAsync(cancellationToken);
+            branch = branches.SingleOrDefault(item => item.BranchId == preferredBranchId.Value);
         }
         else
         {
-            branch = await branchQuery
-                .OrderByDescending(item => item.IsDefault)
-                .ThenBy(item => item.Branch.Code)
-                .Select(item => new BranchGrant(item.BranchId))
-                .FirstOrDefaultAsync(cancellationToken);
+            branch = branches.FirstOrDefault();
         }
 
         if (branch is null)
         {
             throw new AuthenticationAccountUnavailableException(
-                "The user does not have access to an active branch in this salon.");
+                "The user does not have access to the selected active branch in this salon.");
         }
 
         var roleRows = await _dbContext.UserRoleAssignments
@@ -238,7 +288,7 @@ public sealed class AuthenticationService(
         if (roleGrants.Length == 0)
         {
             throw new AuthenticationAccountUnavailableException(
-                "The user does not have an active role assignment.");
+                "The user does not have an active role assignment for the selected branch.");
         }
 
         var roleIds = roleGrants.Select(item => item.RoleId).ToArray();
@@ -258,12 +308,14 @@ public sealed class AuthenticationService(
             UserId: user.Id,
             SalonId: user.SalonId,
             DefaultBranchId: branch.BranchId,
+            CurrentBranchId: branch.BranchId,
             FullName: user.FullName,
             UserType: user.UserType,
             Email: user.EmailNormalized,
             Phone: user.PhoneNormalized,
             Roles: roleGrants.Select(item => item.Code).ToArray(),
-            Permissions: permissions);
+            Permissions: permissions,
+            Branches: branches);
     }
 
     private static void EnsureAccountIsActive(AppUser user)
@@ -284,8 +336,6 @@ public sealed class AuthenticationService(
     private sealed record PhoneRules(
         string PhoneCountryCode,
         int? PhoneMaxLength);
-
-    private sealed record BranchGrant(Guid BranchId);
 
     private sealed record RoleGrant(
         Guid RoleId,
