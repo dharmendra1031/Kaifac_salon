@@ -1,0 +1,102 @@
+/* Shared table alignment layer.
+ * Header cells and body cells use the same grid, padding and alignment on every Admin route.
+ */
+
+.admin-index__header,
+.admin-index__row {
+  width: 100%;
+  grid-template-columns: var(--index-columns) !important;
+  column-gap: 12px !important;
+  box-sizing: border-box;
+}
+
+.admin-index__header {
+  padding-inline: 12px !important;
+}
+
+.admin-index__row {
+  padding-inline: 12px !important;
+}
+
+.admin-index__header > [role='columnheader'],
+.admin-index__row > .admin-index__cell {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: start;
+}
+
+.admin-index__header > [role='columnheader'] {
+  align-self: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-index__header > .is-numeric,
+.admin-index__row > .admin-index__cell.is-numeric {
+  text-align: end !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-index__header > .is-centered,
+.admin-index__row > .admin-index__cell.is-centered,
+.admin-index__row > .admin-index__cell.is-center {
+  text-align: center !important;
+}
+
+.admin-index__header > .is-actions,
+.admin-index__row > .admin-index__cell.is-actions,
+.admin-index__row > .admin-index__cell.admin-index__actions,
+.admin-index__row > .admin-index__cell.resource-index__actions,
+.admin-index__row > .admin-index__cell.row-actions {
+  text-align: end !important;
+}
+
+.admin-index__body,
+.admin-index__body > .admin-index__row {
+  min-width: inherit;
+}
+
+/* Native tables still used by a few detail views. */
+.dashboard-main table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.dashboard-main th,
+.dashboard-main td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  text-align: start;
+  box-sizing: border-box;
+}
+
+.dashboard-main thead th {
+  white-space: nowrap;
+}
+
+.dashboard-main th.is-numeric,
+.dashboard-main td.is-numeric,
+.dashboard-main th[data-align='end'],
+.dashboard-main td[data-align='end'] {
+  text-align: end !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-main th.is-centered,
+.dashboard-main td.is-centered,
+.dashboard-main th[data-align='center'],
+.dashboard-main td[data-align='center'] {
+  text-align: center !important;
+}
+
+[dir='rtl'] .admin-index__header > .is-numeric,
+[dir='rtl'] .admin-index__row > .admin-index__cell.is-numeric,
+[dir='rtl'] .dashboard-main th.is-numeric,
+[dir='rtl'] .dashboard-main td.is-numeric,
+[dir='rtl'] .dashboard-main th[data-align='end'],
+[dir='rtl'] .dashboard-main td[data-align='end'] {
+  text-align: start !important;
+}

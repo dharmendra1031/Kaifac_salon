@@ -1,5 +1,14 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
+import {
+  FilterBar,
+  FormCard,
+  IndexCell,
+  IndexRow,
+  IndexTable,
+  SaveBar,
+  StatusBadge,
+} from '../../shared/AdminSystem';
 import { Button, InlineAlert, TextInput } from '../../shared/ui';
 import {
   changeTransferStatus,
@@ -99,10 +108,7 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
   }
 
   function updateLine(index: number, patch: Partial<TransferLineDraft>) {
-    setDraft((value) => ({
-      ...value,
-      lines: value.lines.map((line, lineIndex) => lineIndex === index ? { ...line, ...patch } : line),
-    }));
+    setDraft((value) => ({ ...value, lines: value.lines.map((line, lineIndex) => lineIndex === index ? { ...line, ...patch } : line) }));
   }
 
   async function submitTransfer(event: FormEvent<HTMLFormElement>) {
@@ -124,19 +130,13 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
       destinationBranchId: draft.destinationBranchId,
       localTransferDate: draft.localTransferDate,
       notes: draft.notes.trim() || null,
-      lines: draft.lines.map((line) => ({
-        productId: line.productId,
-        quantity: line.quantity,
-        notes: line.notes.trim() || null,
-      })),
+      lines: draft.lines.map((line) => ({ productId: line.productId, quantity: line.quantity, notes: line.notes.trim() || null })),
       idempotencyKey: draft.id ? null : draft.idempotencyKey,
       ...(draft.id ? { versionNumber: draft.versionNumber } : {}),
     };
     try {
       const wasUpdate = Boolean(draft.id);
-      const result = wasUpdate
-        ? await updateTransfer(token, draft.id, payload)
-        : await createTransfer(token, payload);
+      const result = wasUpdate ? await updateTransfer(token, draft.id, payload) : await createTransfer(token, payload);
       setSelected(result);
       setDraft(toDraft(result));
       setNotice(t(wasUpdate ? 'Inventory transfer updated.' : 'Inventory transfer created.'));
@@ -176,91 +176,86 @@ export function TransfersTab({ branch, options, permissions, token, onTransferCh
     }
   }
 
-  const sourceBranch = selected
-    ? options.branches.find((item) => item.id === selected.sourceBranchId) ?? null
-    : branch;
+  function startNewTransfer() {
+    setSelected(null);
+    setDraft(emptyDraft(options.todayLocalDate));
+    setNotice('');
+    setError(null);
+  }
+
+  const sourceBranch = selected ? options.branches.find((item) => item.id === selected.sourceBranchId) ?? null : branch;
   const destinationBranch = options.branches.find((item) => item.id === draft.destinationBranchId) ?? null;
-  const canManageSelected = hasTransferPermission &&
-    Boolean(sourceBranch?.canTransfer) &&
-    Boolean(destinationBranch?.canTransfer);
-  const editable = canManageSelected &&
-    Boolean(selected) &&
-    selected?.status === 'DRAFT' &&
-    selected.sourceBranchId === branch.id;
+  const canManageSelected = hasTransferPermission && Boolean(sourceBranch?.canTransfer) && Boolean(destinationBranch?.canTransfer);
+  const editable = canManageSelected && Boolean(selected) && selected?.status === 'DRAFT' && selected.sourceBranchId === branch.id;
   const creating = !selected;
   const canEditForm = creating ? canCreate : editable;
   const actions = selected && canManageSelected ? transferActions(selected.status) : [];
-  const destinationBranches = options.branches.filter((item) =>
-    item.id !== (sourceBranch?.id ?? branch.id) && item.canTransfer);
+  const destinationBranches = options.branches.filter((item) => item.id !== (sourceBranch?.id ?? branch.id) && item.canTransfer);
 
   return (
-    <div className="inventory-workspace inventory-two-column inventory-two-column--wide">
-      <aside className="inventory-panel inventory-list-panel">
-        <div className="inventory-panel__header">
-          <div><span className="eyebrow">{t('Inter-branch movement')}</span><h2>{t('Stock transfers')}</h2></div>
-          {canCreate && <Button onClick={() => { setSelected(null); setDraft(emptyDraft(options.todayLocalDate)); setNotice(''); }} variant="secondary">{t('New transfer')}</Button>}
-        </div>
-        <div className="inventory-filter-row">
-          <TextInput aria-label={t('Search inventory transfers')} onChange={(event) => setSearch(event.target.value)} placeholder={t('Transfer number or branch')} value={search} />
-          <select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">{t('All statuses')}</option>{['DRAFT', 'APPROVED', 'IN_TRANSIT', 'RECEIVED', 'CANCELLED'].map((value) => <option key={value} value={value}>{t(value.replaceAll('_', ' '))}</option>)}</select>
-        </div>
-        {isLoading && <p>{t('Loading transfers…')}</p>}
-        <div className="inventory-card-list">
+    <div className="inventory-workspace">
+      <FilterBar summary={isLoading ? t('Loading transfers…') : `${items.length} ${t('Stock transfers')}`}>
+        <TextInput aria-label={t('Search inventory transfers')} onChange={(event) => setSearch(event.target.value)} placeholder={t('Transfer number or branch')} value={search} />
+        <select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">{t('All statuses')}</option>{['DRAFT', 'APPROVED', 'IN_TRANSIT', 'RECEIVED', 'CANCELLED'].map((value) => <option key={value} value={value}>{t(value.replaceAll('_', ' '))}</option>)}</select>
+        {canCreate && <Button onClick={startNewTransfer} variant="secondary">{t('New transfer')}</Button>}
+      </FilterBar>
+
+      {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
+      {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
+
+      <div className="admin-resource-editor purchase-order-resource-editor">
+        <IndexTable ariaLabel={t('Stock transfers')} className="admin-resource-editor__index" columns="minmax(220px, 1fr) 95px" empty={t('No inventory transfers found.')} headers={[t('Transfer'), t('Status')]}>
           {items.map((item) => (
-            <button className={`inventory-list-card ${selected?.id === item.id ? 'is-selected' : ''}`} key={item.id} onClick={() => void selectTransfer(item.id)} type="button">
-              <span><strong>{item.transferNumber || t('Draft transfer')}</strong><small>{item.sourceBranchName} → {item.destinationBranchName}</small></span>
-              <span className={`inventory-status status-${item.status.toLowerCase()}`}>{t(item.status.replaceAll('_', ' '))}</span>
-              <small>{item.localTransferDate} · {item.lineCount} {t('lines')}</small>
-            </button>
+            <IndexRow className={selected?.id === item.id ? 'is-selected' : ''} key={item.id} onClick={() => void selectTransfer(item.id)}>
+              <IndexCell><strong>{item.transferNumber || t('Draft transfer')}</strong><small>{item.sourceBranchName} → {item.destinationBranchName}</small><small>{item.localTransferDate} · {item.lineCount} {t('lines')}</small></IndexCell>
+              <IndexCell><StatusBadge tone={transferTone(item.status)}>{t(item.status.replaceAll('_', ' '))}</StatusBadge></IndexCell>
+            </IndexRow>
           ))}
-          {!isLoading && items.length === 0 && <p className="inventory-empty">{t('No inventory transfers found.')}</p>}
-        </div>
-      </aside>
+        </IndexTable>
 
-      <section className="inventory-panel inventory-document-panel">
-        <div className="inventory-panel__header">
-          <div><span className="eyebrow">{t(draft.id ? 'Transfer details' : 'Create stock transfer')}</span><h2>{selected?.transferNumber || t('Draft inventory transfer')}</h2></div>
-          {selected && <span className={`inventory-status status-${selected.status.toLowerCase()}`}>{t(selected.status.replaceAll('_', ' '))}</span>}
-        </div>
-        {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
-        {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
-
-        {(canCreate || selected) && (
-          <form className="inventory-form" onSubmit={submitTransfer}>
-            <div className="inventory-form-grid">
-              <label>{t('Source branch')}<input disabled value={`${sourceBranch?.code ?? selected?.sourceBranchCode ?? branch.code} · ${sourceBranch?.name ?? selected?.sourceBranchName ?? branch.name}`} /></label>
-              <label>{t('Destination branch')}<select disabled={!canEditForm} required value={draft.destinationBranchId} onChange={(event) => setDraft((value) => ({ ...value, destinationBranchId: event.target.value }))}><option value="">{t('Select destination')}</option>{destinationBranches.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
-              <label>{t('Transfer date')}<input disabled={!canEditForm} required type="date" value={draft.localTransferDate} onChange={(event) => setDraft((value) => ({ ...value, localTransferDate: event.target.value }))} /></label>
-              <label className="inventory-span-2">{t('Notes')}<textarea disabled={!canEditForm} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
-            </div>
-
-            <div className="inventory-line-editor">
-              <div className="inventory-line-heading"><h3>{t('Transfer products')}</h3>{canEditForm && <Button onClick={() => setDraft((value) => ({ ...value, lines: [...value.lines, emptyLine()] }))} type="button" variant="ghost">{t('Add product')}</Button>}</div>
-              {draft.lines.map((line, index) => (
-                <div className="inventory-line-row inventory-line-row--transfer" key={`${index}-${line.productId}`}>
-                  <label>{t('Product')}<select disabled={!canEditForm} required value={line.productId} onChange={(event) => updateLine(index, { productId: event.target.value })}><option value="">{t('Select product')}</option>{options.products.filter((product) => product.trackStock).map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code} · {t('Available')} {product.availableQuantity}</option>)}</select></label>
-                  <label>{t('Quantity')}<input disabled={!canEditForm} min="0.0001" required step="0.0001" type="number" value={line.quantity} onChange={(event) => updateLine(index, { quantity: Number(event.target.value) })} /></label>
-                  <label>{t('Notes')}<input disabled={!canEditForm} value={line.notes} onChange={(event) => updateLine(index, { notes: event.target.value })} /></label>
-                  {selected && <div className="inventory-transfer-progress"><small>{t('Shipped')} {selected.lines[index]?.shippedQuantity ?? 0}</small><small>{t('Received')} {selected.lines[index]?.receivedQuantity ?? 0}</small></div>}
-                  {canEditForm && <button aria-label={t('Remove line')} disabled={draft.lines.length === 1} onClick={() => setDraft((value) => ({ ...value, lines: value.lines.filter((_, lineIndex) => lineIndex !== index) }))} type="button">×</button>}
+        <div className="admin-resource-editor__workspace">
+          {(canCreate || selected) && (
+            <form onSubmit={submitTransfer}>
+              <FormCard title={selected?.transferNumber || t('Draft inventory transfer')} description={t(draft.id ? 'Transfer details' : 'Create stock transfer')}>
+                {selected && <StatusBadge tone={transferTone(selected.status)}>{t(selected.status.replaceAll('_', ' '))}</StatusBadge>}
+                <div className="inventory-form-grid">
+                  <label>{t('Source branch')}<input disabled value={`${sourceBranch?.code ?? selected?.sourceBranchCode ?? branch.code} · ${sourceBranch?.name ?? selected?.sourceBranchName ?? branch.name}`} /></label>
+                  <label>{t('Destination branch')}<select disabled={!canEditForm} required value={draft.destinationBranchId} onChange={(event) => setDraft((value) => ({ ...value, destinationBranchId: event.target.value }))}><option value="">{t('Select destination')}</option>{destinationBranches.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></label>
+                  <label>{t('Transfer date')}<input disabled={!canEditForm} required type="date" value={draft.localTransferDate} onChange={(event) => setDraft((value) => ({ ...value, localTransferDate: event.target.value }))} /></label>
+                  <label className="inventory-span-2">{t('Notes')}<textarea disabled={!canEditForm} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
                 </div>
-              ))}
-            </div>
 
-            <div className="inventory-form-actions">
-              {canEditForm && <Button disabled={isSaving} type="submit">{t(isSaving ? 'Saving…' : 'Save transfer draft')}</Button>}
-              {actions.map((action) => <Button disabled={isSaving} key={action} onClick={() => void runAction(action)} type="button" variant={action === 'cancel' ? 'ghost' : 'secondary'}>{t(transferActionLabel(action))}</Button>)}
-            </div>
-          </form>
-        )}
+                <div className="inventory-line-editor">
+                  <div className="inventory-line-heading"><h3>{t('Transfer products')}</h3>{canEditForm && <Button onClick={() => setDraft((value) => ({ ...value, lines: [...value.lines, emptyLine()] }))} type="button" variant="ghost">{t('Add product')}</Button>}</div>
+                  {draft.lines.map((line, index) => (
+                    <div className="inventory-line-row inventory-line-row--transfer" key={`${index}-${line.productId}`}>
+                      <label>{t('Product')}<select disabled={!canEditForm} required value={line.productId} onChange={(event) => updateLine(index, { productId: event.target.value })}><option value="">{t('Select product')}</option>{options.products.filter((product) => product.trackStock).map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code} · {t('Available')} {product.availableQuantity}</option>)}</select></label>
+                      <label>{t('Quantity')}<input disabled={!canEditForm} min="0.0001" required step="0.0001" type="number" value={line.quantity} onChange={(event) => updateLine(index, { quantity: Number(event.target.value) })} /></label>
+                      <label>{t('Notes')}<input disabled={!canEditForm} value={line.notes} onChange={(event) => updateLine(index, { notes: event.target.value })} /></label>
+                      {selected && <div className="inventory-transfer-progress"><small>{t('Shipped')} {selected.lines[index]?.shippedQuantity ?? 0}</small><small>{t('Received')} {selected.lines[index]?.receivedQuantity ?? 0}</small></div>}
+                      {canEditForm && <button aria-label={t('Remove line')} disabled={draft.lines.length === 1} onClick={() => setDraft((value) => ({ ...value, lines: value.lines.filter((_, lineIndex) => lineIndex !== index) }))} type="button">×</button>}
+                    </div>
+                  ))}
+                </div>
+              </FormCard>
 
-        {selected && (
-          <div className="inventory-document-links">
-            {selected.outboundStockTransactionId && <span>{t('Outbound stock transaction')}<code>{selected.outboundStockTransactionId}</code></span>}
-            {selected.inboundStockTransactionId && <span>{t('Inbound stock transaction')}<code>{selected.inboundStockTransactionId}</code></span>}
-          </div>
-        )}
-      </section>
+              {canEditForm && <SaveBar message={t(draft.id ? 'Save transfer draft changes.' : 'Create the inventory transfer draft.')} primaryAction={<Button disabled={isSaving} type="submit">{t(isSaving ? 'Saving…' : 'Save transfer draft')}</Button>} />}
+            </form>
+          )}
+
+          {selected && actions.length > 0 && (
+            <FormCard title={t('Transfer actions')} description={t('Move stock through approval, shipping and receiving.')}>
+              <div className="inventory-form-actions">{actions.map((action) => <Button disabled={isSaving} key={action} onClick={() => void runAction(action)} type="button" variant={action === 'cancel' ? 'ghost' : 'secondary'}>{t(transferActionLabel(action))}</Button>)}</div>
+            </FormCard>
+          )}
+
+          {selected && (selected.outboundStockTransactionId || selected.inboundStockTransactionId) && (
+            <FormCard title={t('Stock transactions')} description={t('Linked append-only inventory transactions.')}>
+              <div className="inventory-document-links">{selected.outboundStockTransactionId && <span>{t('Outbound stock transaction')}<code>{selected.outboundStockTransactionId}</code></span>}{selected.inboundStockTransactionId && <span>{t('Inbound stock transaction')}<code>{selected.inboundStockTransactionId}</code></span>}</div>
+            </FormCard>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -290,4 +285,12 @@ function transferActionLabel(action: TransferAction): string {
 
 function transferNotice(action: TransferAction): string {
   return ({ approve: 'Inventory transfer approved.', ship: 'Transfer shipped and source stock updated.', receive: 'Transfer received and destination stock updated.', cancel: 'Inventory transfer cancelled.' })[action];
+}
+
+function transferTone(status: string): 'neutral' | 'success' | 'warning' | 'critical' | 'info' {
+  if (status === 'RECEIVED') return 'success';
+  if (status === 'CANCELLED') return 'critical';
+  if (status === 'IN_TRANSIT') return 'warning';
+  if (status === 'APPROVED') return 'info';
+  return 'neutral';
 }

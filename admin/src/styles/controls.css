@@ -1,0 +1,133 @@
+/* Shared form-control system. Loaded last so every Admin screen uses one border only. */
+
+.input-shell {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  padding: 0 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--ui-border-strong) !important;
+  border-radius: 8px !important;
+  background: var(--ui-surface) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.input-shell:hover {
+  border-color: #aeb4b9 !important;
+}
+
+.input-shell:focus-within {
+  border-color: var(--ui-focus) !important;
+  box-shadow: 0 0 0 1px var(--ui-focus) !important;
+  outline: 0 !important;
+}
+
+.input-shell > .input-shell__input,
+.input-shell > input {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--ui-text) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  appearance: none;
+}
+
+.input-shell > .input-shell__input:hover,
+.input-shell > input:hover,
+.input-shell > .input-shell__input:focus,
+.input-shell > input:focus,
+.input-shell > .input-shell__input:focus-visible,
+.input-shell > input:focus-visible {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+.input-shell > .input-shell__input::placeholder,
+.input-shell > input::placeholder {
+  color: var(--ui-text-disabled) !important;
+  opacity: 1 !important;
+}
+
+.input-shell__icon {
+  flex: 0 0 auto !important;
+  width: 18px !important;
+  height: 18px !important;
+  color: var(--ui-text-subdued) !important;
+  pointer-events: none !important;
+}
+
+.input-shell__action {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+.input-shell__action .icon-button {
+  width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  margin-inline-end: -6px !important;
+}
+
+.input-shell:has(.input-shell__input:disabled),
+.input-shell:has(input:disabled) {
+  background: var(--ui-surface-subdued) !important;
+  border-color: var(--ui-border) !important;
+  opacity: .72 !important;
+}
+
+.input-shell > .input-shell__input:-webkit-autofill,
+.input-shell > input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ui-text) !important;
+  box-shadow: 0 0 0 1000px var(--ui-surface) inset !important;
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* Search toolbars must not create another visual frame around TextInput. */
+.resource-index__toolbar .input-shell,
+.attendance-filters .input-shell,
+.commission-filters .input-shell,
+.inventory-filter-row .input-shell,
+.membership-toolbar .input-shell,
+.membership-subscription-toolbar .input-shell,
+.package-toolbar .input-shell,
+.loyalty-customer-search .input-shell,
+.appointments-toolbar .input-shell {
+  margin: 0 !important;
+}
+
+/* Composite controls keep the border on the parent only. */
+.quantity-stepper > input,
+.input-group > input,
+.input-with-action > input {
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 720px) {
+  .input-shell {
+    min-height: 40px !important;
+  }
+
+  .input-shell > .input-shell__input,
+  .input-shell > input {
+    min-height: 38px !important;
+    height: 38px !important;
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
+import { AdminPage, PageTabs } from '../../shared/AdminSystem';
 import { InlineAlert } from '../../shared/ui';
 import { BarcodeLabelsTab } from './BarcodeLabelsTab';
 import { GoodsReceiptsTab } from './GoodsReceiptsTab';
@@ -14,7 +15,6 @@ import { PurchaseOrdersTab } from './PurchaseOrdersTab';
 import { StockTab } from './StockTab';
 import { SuppliersTab } from './SuppliersTab';
 import { TransfersTab } from './TransfersTab';
-import './inventory.css';
 
 type WorkspaceTab = 'stock' | 'suppliers' | 'orders' | 'receipts' | 'transfers' | 'labels';
 
@@ -37,11 +37,13 @@ export function InventoryPurchasePage() {
     [granted],
   );
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => grantedTabs[0]?.id ?? 'stock');
-  const [branchId, setBranchId] = useState(session?.user.defaultBranchId ?? '');
+  const currentBranchId = session?.user.currentBranchId ?? session?.user.defaultBranchId ?? '';
+  const [branchId, setBranchId] = useState(currentBranchId);
   const [options, setOptions] = useState<InventoryWorkspaceOptions | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+
   const branch = options?.branches.find((item) => item.id === branchId) ?? null;
   const visibleTabs = useMemo(
     () => branch
@@ -66,7 +68,7 @@ export function InventoryPurchasePage() {
         if (!mounted) return;
         setOptions(result);
         if (!result.branches.some((item) => item.id === branchId)) {
-          const nextBranch = result.branches.find((item) => item.id === session?.user.defaultBranchId)
+          const nextBranch = result.branches.find((item) => item.id === currentBranchId)
             ?? result.branches[0];
           if (nextBranch) setBranchId(nextBranch.id);
         }
@@ -76,133 +78,73 @@ export function InventoryPurchasePage() {
         setError(asApiError(requestError, t('Unable to load inventory workspace')));
       })
       .finally(() => mounted && setIsLoading(false));
+
     return () => {
       mounted = false;
     };
-  }, [branchId, refreshKey, session?.user.defaultBranchId, t, token]);
+  }, [branchId, currentBranchId, refreshKey, t, token]);
 
   const refreshOptions = () => setRefreshKey((value) => value + 1);
 
   if (grantedTabs.length === 0) {
     return (
-      <section className="dashboard-content inventory-page">
-        <InlineAlert
-          title={t('Access denied')}
-          message={t('You do not have inventory, purchase or product permissions for this workspace.')}
-        />
-      </section>
+      <AdminPage title={t('Inventory and purchasing')} subtitle={t('You do not have inventory, purchase or product permissions for this workspace.')}>
+        <InlineAlert title={t('Access denied')} message={t('You do not have inventory, purchase or product permissions for this workspace.')} />
+      </AdminPage>
     );
   }
 
+  const selectedTabLabel = visibleTabs.find((tab) => tab.id === activeTab)?.label ?? 'Inventory';
+
   return (
-    <section className="dashboard-content inventory-page">
-      <header className="inventory-page__hero">
-        <div>
-          <span className="eyebrow">{t('Phase 4 · Inventory & Purchase')}</span>
-          <h1>{t('Inventory and purchase management')}</h1>
-          <p>{t('Control suppliers, purchase orders, goods receiving, stock movements, transfers, low-stock alerts and barcode labels from one audited workspace.')}</p>
-        </div>
+    <AdminPage
+      badge={t(selectedTabLabel)}
+      breadcrumbs={['Operations']}
+      className="inventory-page"
+      secondaryActions={(
         <label className="inventory-branch-picker">
           <span>{t('Working branch')}</span>
-          <select
-            aria-label={t('Working branch')}
-            value={branchId}
-            onChange={(event) => setBranchId(event.target.value)}
-          >
-            {(options?.branches ?? []).map((item) => (
-              <option key={item.id} value={item.id}>{item.code} · {item.name}</option>
-            ))}
+          <select aria-label={t('Working branch')} value={branchId} onChange={(event) => setBranchId(event.target.value)}>
+            {(options?.branches ?? []).map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
           </select>
         </label>
-      </header>
-
+      )}
+      subtitle={t('Manage stock, suppliers, purchase orders, receiving, transfers and barcode labels in one audited workspace.')}
+      title={t('Inventory and purchasing')}
+    >
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {isLoading && <p className="inventory-loading">{t('Loading inventory workspace…')}</p>}
       {!isLoading && branch && visibleTabs.length === 0 && (
-        <InlineAlert
-          title={t('Access denied')}
-          message={t('This branch does not allow any Inventory & Purchase workspace section for your active role.')}
-        />
+        <InlineAlert title={t('Access denied')} message={t('This branch does not allow any Inventory & Purchase workspace section for your active role.')} />
       )}
 
       {!isLoading && options && branch && visibleTabs.length > 0 && (
         <>
-          <div className="inventory-tabs" role="tablist" aria-label={t('Inventory workspace sections')}>
+          <PageTabs label={t('Inventory workspace sections')}>
             {visibleTabs.map((tab) => (
               <button
                 aria-selected={activeTab === tab.id}
                 className={activeTab === tab.id ? 'is-active' : ''}
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                role="tab"
                 type="button"
               >
                 {t(tab.label)}
               </button>
             ))}
-          </div>
+          </PageTabs>
 
-          {activeTab === 'stock' && (
-            <StockTab
-              branch={branch}
-              key={`stock-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onStockChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'suppliers' && (
-            <SuppliersTab
-              branch={branch}
-              key={`suppliers-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onSupplierChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'orders' && (
-            <PurchaseOrdersTab
-              branch={branch}
-              key={`orders-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onOrderChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'receipts' && (
-            <GoodsReceiptsTab
-              branch={branch}
-              key={`receipts-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onReceiptChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'transfers' && (
-            <TransfersTab
-              branch={branch}
-              key={`transfers-${branch.id}`}
-              options={options}
-              permissions={granted}
-              token={token ?? ''}
-              onTransferChanged={refreshOptions}
-            />
-          )}
-          {activeTab === 'labels' && (
-            <BarcodeLabelsTab
-              branch={branch}
-              key={`labels-${branch.id}`}
-              options={options}
-              token={token ?? ''}
-            />
-          )}
+          <div className="inventory-workspace-body">
+            {activeTab === 'stock' && <StockTab branch={branch} key={`stock-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onStockChanged={refreshOptions} />}
+            {activeTab === 'suppliers' && <SuppliersTab branch={branch} key={`suppliers-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onSupplierChanged={refreshOptions} />}
+            {activeTab === 'orders' && <PurchaseOrdersTab branch={branch} key={`orders-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onOrderChanged={refreshOptions} />}
+            {activeTab === 'receipts' && <GoodsReceiptsTab branch={branch} key={`receipts-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onReceiptChanged={refreshOptions} />}
+            {activeTab === 'transfers' && <TransfersTab branch={branch} key={`transfers-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onTransferChanged={refreshOptions} />}
+            {activeTab === 'labels' && <BarcodeLabelsTab branch={branch} key={`labels-${branch.id}`} options={options} token={token ?? ''} />}
+          </div>
         </>
       )}
-    </section>
+    </AdminPage>
   );
 }
 
@@ -213,10 +155,7 @@ export interface InventoryTabProps {
   token: string;
 }
 
-function isTabAllowedForBranch(
-  tab: WorkspaceTab,
-  branch: InventoryWorkspaceBranchOption,
-): boolean {
+function isTabAllowedForBranch(tab: WorkspaceTab, branch: InventoryWorkspaceBranchOption): boolean {
   if (tab === 'stock' || tab === 'transfers') return branch.canViewInventory;
   if (tab === 'suppliers' || tab === 'orders' || tab === 'receipts') return branch.canViewPurchases;
   return branch.canViewProducts;
@@ -227,7 +166,7 @@ export function asApiError(error: unknown, fallbackTitle: string): ApiError {
 }
 
 export function localDate(offsetDays = 0): string {
-  const boundedOffset = Math.max(-365, Math.min(0, offsetDays));
+  const boundedOffset = Math.max(-3650, Math.min(3650, offsetDays));
   const date = new Date();
   date.setHours(12, 0, 0, 0);
   date.setDate(date.getDate() + boundedOffset);

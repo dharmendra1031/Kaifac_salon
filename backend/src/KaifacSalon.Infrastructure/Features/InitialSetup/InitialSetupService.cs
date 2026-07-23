@@ -96,7 +96,8 @@ public sealed class InitialSetupService(
                     .ToListAsync(cancellationToken);
 
                 var countryPaymentMethods = paymentMethods
-                    .Where(item => SupportsCountry(item, countryCode))
+                    .Where(item => IsApprovedPosPaymentMethod(item.Code, countryCode) &&
+                                   SupportsCountry(item, countryCode))
                     .OrderBy(item => PaymentDisplayOrder(item.Code))
                     .ThenBy(item => item.Code)
                     .ToList();
@@ -391,14 +392,23 @@ public sealed class InitialSetupService(
         }
     }
 
+    private static bool IsApprovedPosPaymentMethod(string code, string countryCode)
+    {
+        var normalizedCode = code.Trim().ToUpperInvariant();
+        return countryCode.Trim().ToUpperInvariant() switch
+        {
+            "IN" => normalizedCode is "CASH" or "CARD" or "UPI",
+            "KW" => normalizedCode is "CASH" or "CARD" or "WAMD",
+            _ => false
+        };
+    }
+
     private static int PaymentDisplayOrder(string code) =>
         code.ToUpperInvariant() switch
         {
             "CASH" => 0,
-            "UPI" or "KNET" => 10,
-            "CARD" or "VISA" or "MASTERCARD" => 20,
-            "APPLE_PAY" or "WALLET" => 30,
-            "NET_BANKING" => 40,
+            "UPI" or "WAMD" => 10,
+            "CARD" => 20,
             _ => 100
         };
 

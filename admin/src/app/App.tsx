@@ -10,8 +10,10 @@ import { administrationConsolePermissions } from '../core/permissions';
 import type { InitialSetupStatus } from '../core/types';
 import { AdministrationPage } from '../features/administration/AdministrationPage';
 import { AppointmentsPage } from '../features/appointments/AppointmentsPage';
+import { AttendancePage } from '../features/attendance/AttendancePage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CustomersPage } from '../features/customers/CustomersPage';
+import { CommissionsPage } from '../features/commissions/CommissionsPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { EmployeesPage } from '../features/employees/EmployeesPage';
 import { InventoryPurchasePage } from '../features/inventory/InventoryPurchasePage';
@@ -19,6 +21,8 @@ import { LoyaltyPage } from '../features/loyalty/LoyaltyPage';
 import { MembershipPlansPage } from '../features/membershipPlans/MembershipPlansPage';
 import { MembershipSubscriptionsPage } from '../features/membershipSubscriptions/MembershipSubscriptionsPage';
 import { ProductsPage } from '../features/products/ProductsPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
+import { PayrollPage } from '../features/payroll/PayrollPage';
 import { ServicePackagesPage } from '../features/servicePackages/ServicePackagesPage';
 import { ServicesPage } from '../features/services/ServicesPage';
 import { SetupPage } from '../features/setup/SetupPage';
@@ -46,22 +50,16 @@ export function App() {
           <Route path="/service-packages" element={<PermissionRoute required={['services.view']}><ServicePackagesPage /></PermissionRoute>} />
           <Route path="/customers" element={<PermissionRoute required={['customers.view']}><CustomersPage /></PermissionRoute>} />
           <Route path="/membership-plans" element={<PermissionRoute required={['membership.view']}><MembershipPlansPage /></PermissionRoute>} />
-          <Route
-            path="/membership-subscriptions"
-            element={<PermissionRoute required={['membership.view']}><MembershipSubscriptionsPage /></PermissionRoute>}
-          />
+          <Route path="/membership-subscriptions" element={<PermissionRoute required={['membership.view']}><MembershipSubscriptionsPage /></PermissionRoute>} />
           <Route path="/loyalty" element={<PermissionRoute required={['loyalty.view']}><LoyaltyPage /></PermissionRoute>} />
           <Route path="/employees" element={<PermissionRoute required={['employees.view']}><EmployeesPage /></PermissionRoute>} />
+          <Route path="/attendance" element={<PermissionRoute required={['attendance.view']}><AttendancePage /></PermissionRoute>} />
+          <Route path="/commissions" element={<PermissionRoute required={['commission.view']}><CommissionsPage /></PermissionRoute>} />
+          <Route path="/payroll" element={<PermissionRoute required={['payroll.view']}><PayrollPage /></PermissionRoute>} />
           <Route path="/products" element={<PermissionRoute required={['products.view']}><ProductsPage /></PermissionRoute>} />
-          <Route
-            path="/inventory"
-            element={
-              <PermissionRoute anyOf={['inventory.view', 'purchase.view', 'products.view']}>
-                <InventoryPurchasePage />
-              </PermissionRoute>
-            }
-          />
+          <Route path="/inventory" element={<PermissionRoute anyOf={['inventory.view', 'purchase.view', 'products.view']}><InventoryPurchasePage /></PermissionRoute>} />
           <Route path="/appointments" element={<PermissionRoute required={['appointments.view']}><AppointmentsPage /></PermissionRoute>} />
+          <Route path="/reports" element={<PermissionRoute required={['reports.view']}><ReportsPage /></PermissionRoute>} />
           <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -123,18 +121,13 @@ function StartupGate() {
             <small>{t('Configured API')}</small>
             <code dir="ltr">{apiBaseUrl}</code>
           </div>
-          <Button onClick={() => setRetryKey((value) => value + 1)} leadingIcon="arrow">
-            {t('Try again')}
-          </Button>
+          <Button onClick={() => setRetryKey((value) => value + 1)} leadingIcon="arrow">{t('Try again')}</Button>
         </div>
       </main>
     );
   }
 
-  if (!status?.isSetupCompleted) {
-    return <Navigate to="/setup" replace />;
-  }
-
+  if (!status?.isSetupCompleted) return <Navigate to="/setup" replace />;
   return <Navigate to={session ? '/dashboard' : '/login'} replace />;
 }
 
@@ -142,14 +135,8 @@ function ProtectedRoute({ children }: PropsWithChildren) {
   const { session, isBootstrapping } = useAuth();
   const { t } = useLocale();
 
-  if (isBootstrapping) {
-    return <PageLoader label={t('Verifying secure session')} />;
-  }
-
-  if (!session) {
-    return <Navigate to="/login" replace />;
-  }
-
+  if (isBootstrapping) return <PageLoader label={t('Verifying secure session')} />;
+  if (!session) return <Navigate to="/login" replace />;
   return children;
 }
 
@@ -172,7 +159,7 @@ function PermissionRoute({
   ];
 
   return (
-    <section className="dashboard-content">
+    <section className="admin-page">
       <div className="connection-card">
         <span className="connection-card__icon"><Icon name="shield" size={28} /></span>
         <span className="eyebrow">{t('Access denied')}</span>
@@ -182,15 +169,12 @@ function PermissionRoute({
           <small>{t('Missing permissions')}</small>
           <code dir="ltr">{missing.join(', ')}</code>
         </div>
-        <Button onClick={() => window.history.back()} variant="secondary">
-          {t('Go back')}
-        </Button>
+        <Button onClick={() => window.history.back()} variant="secondary">{t('Go back')}</Button>
       </div>
     </section>
   );
 }
 
 function isInitialSetupStatus(value: unknown): value is InitialSetupStatus {
-  return Boolean(value && typeof value === 'object' &&
-    typeof (value as Partial<InitialSetupStatus>).isSetupCompleted === 'boolean');
+  return Boolean(value && typeof value === 'object' && typeof (value as Partial<InitialSetupStatus>).isSetupCompleted === 'boolean');
 }

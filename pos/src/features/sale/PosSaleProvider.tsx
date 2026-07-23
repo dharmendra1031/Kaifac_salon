@@ -8,73 +8,96 @@ import {
   type ReactNode,
 } from 'react';
 import type {
-  PosCustomerSelection,
-  PosPaymentDraft,
-  PosProductLineDraft,
+  PosCatalogItem,
+  PosDiscountDraft,
   PosSaleDraft,
-  PosServiceLineDraft,
 } from '../../core/types';
 
 interface PosSaleContextValue {
   draft: PosSaleDraft;
-  selectCustomer: (customer: PosCustomerSelection | null) => void;
-  addService: (line: PosServiceLineDraft) => void;
-  addProduct: (line: PosProductLineDraft) => void;
-  addPayment: (payment: PosPaymentDraft) => void;
-  setBranch: (branchId: string) => void;
+  addItem: (item: PosCatalogItem) => void;
+  changeQuantity: (itemId: string, quantity: number) => void;
+  removeItem: (itemId: string) => void;
+  setGuestName: (value: string) => void;
+  setGuestMobile: (value: string) => void;
+  setNotes: (value: string) => void;
+  setDiscount: (value: PosDiscountDraft) => void;
   reset: () => void;
 }
 
 type Action =
   | { type: 'branch'; branchId: string }
-  | { type: 'customer'; customer: PosCustomerSelection | null }
-  | { type: 'service'; line: PosServiceLineDraft }
-  | { type: 'product'; line: PosProductLineDraft }
-  | { type: 'payment'; payment: PosPaymentDraft }
+  | { type: 'add'; item: PosCatalogItem }
+  | { type: 'quantity'; itemId: string; quantity: number }
+  | { type: 'remove'; itemId: string }
+  | { type: 'guestName'; value: string }
+  | { type: 'guestMobile'; value: string }
+  | { type: 'notes'; value: string }
+  | { type: 'discount'; value: PosDiscountDraft }
   | { type: 'reset'; branchId: string };
+
+const emptyDiscount: PosDiscountDraft = {
+  calculationMethod: 'AMOUNT',
+  valueText: '',
+  reason: '',
+};
 
 const PosSaleContext = createContext<PosSaleContextValue | null>(null);
 
-function normalizeRequired(value: string, fieldName: string): string {
-  const normalized = value.trim();
-  if (!normalized) throw new Error(`${fieldName} is required.`);
-  return normalized;
+function createDraft(branchId: string): PosSaleDraft {
+  const normalized = branchId.trim();
+  if (!normalized) throw new Error('A branch is required for the POS sale.');
+  return {
+    branchId: normalized,
+    guestName: '',
+    guestMobile: '',
+    notes: '',
+    lines: [],
+    discount: emptyDiscount,
+  };
 }
 
-function validateQuantity(quantity: number): number {
-  if (!Number.isFinite(quantity) || !Number.isInteger(quantity) || quantity <= 0) {
-    throw new Error('POS line quantity must be a positive whole number.');
+function clampQuantity(item: PosCatalogItem, quantity: number): number {
+  if (!Number.isFinite(quantity) || quantity <= 0) return 1;
+  if (item.type === 'PRODUCT' && item.trackStock) {
+    return Math.min(quantity, Math.max(item.availableQuantity, 1));
   }
   return quantity;
-}
-
-function createDraft(branchId: string): PosSaleDraft {
-  return {
-    branchId: normalizeRequired(branchId, 'Branch'),
-    customer: null,
-    services: [],
-    products: [],
-    payments: [],
-    discountCode: '',
-    notes: '',
-  };
 }
 
 function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
   switch (action.type) {
     case 'branch':
       return state.branchId === action.branchId ? state : createDraft(action.branchId);
-    case 'customer':
-      return { ...state, customer: action.customer };
-    case 'service':
-      if (state.services.some((line) => line.lineId === action.line.lineId)) return state;
-      return { ...state, services: [...state.services, action.line] };
-    case 'product':
-      if (state.products.some((line) => line.lineId === action.line.lineId)) return state;
-      return { ...state, products: [...state.products, action.line] };
-    case 'payment':
-      if (state.payments.some((payment) => payment.paymentId === action.payment.paymentId)) return state;
-      return { ...state, payments: [...state.payments, action.payment] };
+    case 'add': {
+      const existing = state.lines.find((line) => line.id === action.item.id);
+      if (!existing) {
+        return { ...state, lines: [...state.lines, { ...action.item, quantity: 1 }] };
+      }
+      return {
+        ...state,
+        lines: state.lines.map((line) => line.id === action.item.id
+          ? { ...line, quantity: clampQuantity(line, line.quantity + 1) }
+          : line),
+      };
+    }
+    case 'quantity':
+      return {
+        ...state,
+        lines: state.lines.map((line) => line.id === action.itemId
+          ? { ...line, quantity: clampQuantity(line, action.quantity) }
+          : line),
+      };
+    case 'remove':
+      return { ...state, lines: state.lines.filter((line) => line.id !== action.itemId) };
+    case 'guestName':
+      return { ...state, guestName: action.value };
+    case 'guestMobile':
+      return { ...state, guestMobile: action.value };
+    case 'notes':
+      return { ...state, notes: action.value };
+    case 'discount':
+      return { ...state, discount: action.value };
     case 'reset':
       return createDraft(action.branchId);
   }
@@ -87,90 +110,37 @@ export function PosSaleProvider({
   branchId: string;
   children: ReactNode;
 }) {
-  const normalizedBranchId = normalizeRequired(branchId, 'Branch');
-  const [draft, dispatch] = useReducer(reducer, normalizedBranchId, createDraft);
+  const [draft, dispatch] = useReducer(reducer, branchId, createDraft);
 
   useEffect(() => {
-    dispatch({ type: 'branch', branchId: normalizedBranchId });
-  }, [normalizedBranchId]);
+    dispatch({ type: 'branch', branchId });
+  }, [branchId]);
 
-  const selectCustomer = useCallback((customer: PosCustomerSelection | null) => {
-    if (!customer) {
-      dispatch({ type: 'customer', customer: null });
-      return;
-    }
-    dispatch({
-      type: 'customer',
-      customer: {
-        ...customer,
-        id: normalizeRequired(customer.id, 'Customer id'),
-        code: normalizeRequired(customer.code, 'Customer code'),
-        fullName: normalizeRequired(customer.fullName, 'Customer name'),
-        mobile: customer.mobile.trim(),
-      },
-    });
+  const addItem = useCallback((item: PosCatalogItem) => {
+    if (item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0) return;
+    dispatch({ type: 'add', item });
   }, []);
-
-  const addService = useCallback((line: PosServiceLineDraft) => {
-    dispatch({
-      type: 'service',
-      line: {
-        ...line,
-        lineId: normalizeRequired(line.lineId, 'Service line id'),
-        serviceId: normalizeRequired(line.serviceId, 'Service id'),
-        name: normalizeRequired(line.name, 'Service name'),
-        quantity: validateQuantity(line.quantity),
-      },
-    });
+  const changeQuantity = useCallback((itemId: string, quantity: number) => {
+    dispatch({ type: 'quantity', itemId, quantity });
   }, []);
-
-  const addProduct = useCallback((line: PosProductLineDraft) => {
-    dispatch({
-      type: 'product',
-      line: {
-        ...line,
-        lineId: normalizeRequired(line.lineId, 'Product line id'),
-        productId: normalizeRequired(line.productId, 'Product id'),
-        name: normalizeRequired(line.name, 'Product name'),
-        barcode: line.barcode?.trim() || null,
-        quantity: validateQuantity(line.quantity),
-      },
-    });
+  const removeItem = useCallback((itemId: string) => {
+    dispatch({ type: 'remove', itemId });
   }, []);
-
-  const addPayment = useCallback((payment: PosPaymentDraft) => {
-    dispatch({
-      type: 'payment',
-      payment: {
-        ...payment,
-        paymentId: normalizeRequired(payment.paymentId, 'Payment id'),
-        methodCode: normalizeRequired(payment.methodCode, 'Payment method'),
-        amountText: normalizeRequired(payment.amountText, 'Payment amount'),
-        reference: payment.reference.trim(),
-      },
-    });
-  }, []);
-
-  const setBranch = useCallback((nextBranchId: string) => {
-    dispatch({ type: 'branch', branchId: normalizeRequired(nextBranchId, 'Branch') });
-  }, []);
-
   const reset = useCallback(() => {
     dispatch({ type: 'reset', branchId: draft.branchId });
   }, [draft.branchId]);
 
-  const value = useMemo<PosSaleContextValue>(
-    () => ({
-      draft,
-      selectCustomer,
-      addService,
-      addProduct,
-      addPayment,
-      setBranch,
-      reset,
-    }),
-    [addPayment, addProduct, addService, draft, reset, selectCustomer, setBranch],
-  );
+  const value = useMemo<PosSaleContextValue>(() => ({
+    draft,
+    addItem,
+    changeQuantity,
+    removeItem,
+    setGuestName: (next) => dispatch({ type: 'guestName', value: next }),
+    setGuestMobile: (next) => dispatch({ type: 'guestMobile', value: next }),
+    setNotes: (next) => dispatch({ type: 'notes', value: next }),
+    setDiscount: (next) => dispatch({ type: 'discount', value: next }),
+    reset,
+  }), [addItem, changeQuantity, draft, removeItem, reset]);
 
   return <PosSaleContext.Provider value={value}>{children}</PosSaleContext.Provider>;
 }

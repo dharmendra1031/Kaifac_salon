@@ -9,6 +9,8 @@ import type {
   SaveAppointmentPayload,
 } from './appointmentTypes';
 
+export type LifecycleAction = 'confirm' | 'check-in' | 'start' | 'complete' | 'cancel' | 'no-show';
+
 function normalizeTimeOnly(value: string): string {
   const trimmed = value.trim();
   return /^\d{2}:\d{2}$/.test(trimmed) ? `${trimmed}:00` : trimmed;
@@ -27,6 +29,15 @@ export function getAppointmentOptions(
 ): Promise<AppointmentOptions> {
   const query = new URLSearchParams({ branchId });
   return apiRequest<AppointmentOptions>(`/api/appointments/options?${query}`, { token });
+}
+
+export function getAppointmentEditorOptions(
+  token: string,
+  branchId: string,
+  date: string,
+): Promise<AppointmentOptions> {
+  const query = new URLSearchParams({ branchId, date });
+  return apiRequest<AppointmentOptions>(`/api/appointments/editor-options?${query}`, { token });
 }
 
 export function getAppointments(
@@ -93,7 +104,7 @@ export function searchAvailableSlots(
 export function changeAppointmentLifecycle(
   token: string,
   id: string,
-  action: 'confirm' | 'check-in' | 'start' | 'complete' | 'cancel' | 'no-show',
+  action: LifecycleAction,
   versionNumber: number,
   reason: string | null,
 ): Promise<AppointmentDetails> {

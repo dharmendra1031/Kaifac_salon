@@ -310,7 +310,8 @@ public sealed class FoundationDataSeeder(KaifacSalonDbContext dbContext)
     [
         PaymentMethod("CASH", "Cash", ["IN", "KW"]),
         PaymentMethod("UPI", "UPI", ["IN"]),
-        PaymentMethod("CARD", "Card", ["IN"]),
+        PaymentMethod("CARD", "Card", ["IN", "KW"]),
+        PaymentMethod("WAMD", "WAMD", ["KW"]),
         PaymentMethod("NET_BANKING", "Net Banking", ["IN"]),
         PaymentMethod("WALLET", "Wallet", ["IN"]),
         PaymentMethod("KNET", "KNET", ["KW"]),

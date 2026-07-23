@@ -2,6 +2,7 @@
 @ownerLogin = owner@example.com
 @ownerPassword = ReplaceWithOwnerPassword
 @accessToken = PasteAccessTokenFromLoginResponse
+@branchId = PasteAccessibleBranchIdFromAuthResponse
 
 ### Owner login by email or local/international phone
 POST {{baseUrl}}/api/auth/login
@@ -12,10 +13,21 @@ Content-Type: application/json
   "password": "{{ownerPassword}}"
 }
 
-### Read the active authenticated owner/session from the database
+### Read the active authenticated owner/session and accessible branches
 GET {{baseUrl}}/api/auth/me
 Authorization: Bearer {{accessToken}}
 Accept: application/json
+
+### Switch to another assigned active branch
+# Replace @accessToken with the new token returned by this request before
+# calling branch-scoped endpoints.
+POST {{baseUrl}}/api/auth/switch-branch
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}"
+}
 
 ### Existing protected context smoke test
 GET {{baseUrl}}/api/context

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { administrationConsolePermissions } from '../core/permissions';
+import { AdminTopBar } from '../shared/AdminSystem';
 import { BrandMark, Icon, type IconName } from '../shared/ui';
 import { useAuth } from './AuthProvider';
 import { LanguageSelect, useLocale } from './LocaleProvider';
@@ -8,69 +9,117 @@ import { LanguageSelect, useLocale } from './LocaleProvider';
 interface NavigationItem {
   label: string;
   icon: IconName;
-  path?: string;
+  path: string;
   requiredPermission?: string;
   requiredPermissions?: readonly string[];
   anyPermissions?: readonly string[];
-  badge?: string;
 }
 
-const navigationItems: NavigationItem[] = [
-  { label: 'Overview', icon: 'dashboard', path: '/dashboard' },
-  { label: 'Services', icon: 'services', path: '/services', requiredPermission: 'services.view' },
-  { label: 'Packages', icon: 'branch', path: '/service-packages', requiredPermission: 'services.view' },
-  { label: 'Customers', icon: 'customers', path: '/customers', requiredPermission: 'customers.view' },
-  { label: 'Membership Plans', icon: 'customers', path: '/membership-plans', requiredPermission: 'membership.view' },
-  { label: 'Subscriptions', icon: 'customers', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
-  { label: 'Loyalty', icon: 'sparkles', path: '/loyalty', requiredPermission: 'loyalty.view' },
-  { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
-  { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
-  { label: 'Products', icon: 'services', path: '/products', requiredPermission: 'products.view' },
+interface NavigationSection {
+  label: string;
+  items: NavigationItem[];
+}
+
+const navigationSections: NavigationSection[] = [
+  { label: 'Overview', items: [{ label: 'Dashboard', icon: 'dashboard', path: '/dashboard' }] },
   {
-    label: 'Inventory & Purchase',
-    icon: 'branch',
-    path: '/inventory',
-    anyPermissions: ['inventory.view', 'purchase.view', 'products.view'],
+    label: 'Salon',
+    items: [
+      { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
+      { label: 'Customers', icon: 'customers', path: '/customers', requiredPermission: 'customers.view' },
+      { label: 'Services', icon: 'services', path: '/services', requiredPermission: 'services.view' },
+      { label: 'Packages', icon: 'branch', path: '/service-packages', requiredPermission: 'services.view' },
+    ],
   },
-  { label: 'Administration', icon: 'settings', path: '/administration', requiredPermissions: administrationConsolePermissions },
-  { label: 'Reports', icon: 'reports', badge: 'Later' },
+  {
+    label: 'Growth',
+    items: [
+      { label: 'Membership Plans', icon: 'customers', path: '/membership-plans', requiredPermission: 'membership.view' },
+      { label: 'Subscriptions', icon: 'customers', path: '/membership-subscriptions', requiredPermission: 'membership.view' },
+      { label: 'Loyalty', icon: 'sparkles', path: '/loyalty', requiredPermission: 'loyalty.view' },
+    ],
+  },
+  {
+    label: 'Team',
+    items: [
+      { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
+      { label: 'Attendance', icon: 'calendar', path: '/attendance', requiredPermission: 'attendance.view' },
+      { label: 'Commissions', icon: 'reports', path: '/commissions', requiredPermission: 'commission.view' },
+      { label: 'Payroll', icon: 'reports', path: '/payroll', requiredPermission: 'payroll.view' },
+    ],
+  },
+  {
+    label: 'Stock',
+    items: [
+      { label: 'Products', icon: 'services', path: '/products', requiredPermission: 'products.view' },
+      { label: 'Inventory & Purchase', icon: 'branch', path: '/inventory', anyPermissions: ['inventory.view', 'purchase.view', 'products.view'] },
+    ],
+  },
+  {
+    label: 'Management',
+    items: [
+      { label: 'Reports', icon: 'reports', path: '/reports', requiredPermission: 'reports.view' },
+      { label: 'Branches & Administration', icon: 'branch', path: '/administration', requiredPermissions: administrationConsolePermissions },
+    ],
+  },
 ];
 
 export function AdminShell() {
   const navigate = useNavigate();
-  const { session, signOut } = useAuth();
+  const { session, signOut, switchBranch } = useAuth();
   const { t } = useLocale();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const user = session?.user;
+  const accessibleBranches = user?.branches ?? [];
+  const currentBranchId = user?.currentBranchId || user?.defaultBranchId || '';
 
   useEffect(() => {
     if (!isSidebarOpen) return;
-
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsSidebarOpen(false);
     };
     window.addEventListener('keydown', handleKeyDown);
-
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isSidebarOpen]);
 
-  const visibleNavigationItems = useMemo(() => {
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        document.querySelector<HTMLInputElement>('[data-admin-search]')?.focus();
+      }
+    };
+    window.addEventListener('keydown', focusSearch);
+    return () => window.removeEventListener('keydown', focusSearch);
+  }, []);
+
+  const visibleNavigationSections = useMemo(() => {
     if (!user) return [];
     const permissions = new Set(user.permissions);
-    return navigationItems.filter((item) => {
-      if (item.requiredPermission && !permissions.has(item.requiredPermission)) return false;
-      if (item.requiredPermissions &&
-          !item.requiredPermissions.every((permission) => permissions.has(permission))) return false;
-      if (item.anyPermissions &&
-          !item.anyPermissions.some((permission) => permissions.has(permission))) return false;
-      return true;
-    });
+    return navigationSections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => {
+          if (item.requiredPermission && !permissions.has(item.requiredPermission)) return false;
+          if (item.requiredPermissions && !item.requiredPermissions.every((permission) => permissions.has(permission))) return false;
+          if (item.anyPermissions && !item.anyPermissions.some((permission) => permissions.has(permission))) return false;
+          return true;
+        }),
+      }))
+      .filter((section) => section.items.length > 0);
   }, [user]);
+
+  const searchableItems = useMemo(
+    () => visibleNavigationSections.flatMap((section) => section.items),
+    [visibleNavigationSections],
+  );
 
   if (!user) return null;
 
@@ -80,110 +129,100 @@ export function AdminShell() {
     navigate('/login', { replace: true });
   }
 
+  async function handleBranchChange(branchId: string) {
+    if (!branchId || branchId === currentBranchId || isSwitchingBranch) return;
+    setIsSwitchingBranch(true);
+    try {
+      await switchBranch(branchId);
+      setSearchQuery('');
+      setIsSidebarOpen(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : t('Unable to switch branch.');
+      window.alert(t(message));
+    } finally {
+      setIsSwitchingBranch(false);
+    }
+  }
+
+  function submitAdminSearch() {
+    const normalized = searchQuery.trim().toLocaleLowerCase();
+    if (!normalized) return;
+    const match = searchableItems.find((item) =>
+      t(item.label).toLocaleLowerCase().includes(normalized) || item.label.toLocaleLowerCase().includes(normalized),
+    );
+    if (!match) return;
+    setSearchQuery('');
+    navigate(match.path);
+  }
+
   return (
     <div className="dashboard-shell">
-      <button
-        aria-hidden={!isSidebarOpen}
-        aria-label={t('Close navigation')}
-        className={`sidebar-backdrop ${isSidebarOpen ? 'is-visible' : ''}`}
-        onClick={() => setIsSidebarOpen(false)}
-        tabIndex={isSidebarOpen ? 0 : -1}
-        type="button"
-      />
+      <button aria-hidden={!isSidebarOpen} aria-label={t('Close navigation')} className={`sidebar-backdrop ${isSidebarOpen ? 'is-visible' : ''}`} onClick={() => setIsSidebarOpen(false)} tabIndex={isSidebarOpen ? 0 : -1} type="button" />
 
-      <aside
-        aria-label={t('Workspace navigation')}
-        aria-modal={isSidebarOpen ? true : undefined}
-        className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`}
-        id="dashboard-navigation"
-      >
+      <aside aria-label={t('Workspace navigation')} aria-modal={isSidebarOpen ? true : undefined} className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`} id="dashboard-navigation">
         <div className="sidebar__header">
           <BrandMark compact />
-          <button
-            aria-label={t('Close menu')}
-            className="icon-button icon-button--dark sidebar__close"
-            onClick={() => setIsSidebarOpen(false)}
-            type="button"
-          >
-            <Icon name="close" size={20} />
-          </button>
+          <button aria-label={t('Close menu')} className="icon-button sidebar__close" onClick={() => setIsSidebarOpen(false)} type="button"><Icon name="close" size={20} /></button>
         </div>
 
-        <div className="sidebar__workspace">
+        <div className="sidebar__workspace sidebar__workspace--selector">
           <span className="sidebar__workspace-icon"><Icon name="building" size={18} /></span>
-          <span>
-            <small>{t('Current workspace')}</small>
-            <strong>{t('Salon Administration')}</strong>
-          </span>
-          <span className="status-dot" title={t('Connected')} />
+          <label className="sidebar__branch-selector">
+            <small>{t('Current branch')}</small>
+            <select
+              aria-label={t('Current branch')}
+              disabled={isSwitchingBranch || accessibleBranches.length <= 1}
+              onChange={(event) => void handleBranchChange(event.target.value)}
+              value={currentBranchId}
+            >
+              {accessibleBranches.map((branch) => (
+                <option key={branch.branchId} value={branch.branchId}>
+                  {branch.name} · {branch.code}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className={`status-dot ${isSwitchingBranch ? 'is-loading' : ''}`} title={t(isSwitchingBranch ? 'Switching branch' : 'Connected')} />
         </div>
 
         <nav className="sidebar__nav" aria-label={t('Workspace')}>
-          <small className="sidebar__label">{t('Workspace')}</small>
-          {visibleNavigationItems.map((item) =>
-            item.path ? (
-              <NavLink
-                className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`}
-                key={item.label}
-                onClick={() => setIsSidebarOpen(false)}
-                to={item.path}
-              >
-                <Icon name={item.icon} size={19} />
-                <span>{t(item.label)}</span>
-              </NavLink>
-            ) : (
-              <button className="sidebar-link" disabled key={item.label} type="button">
-                <Icon name={item.icon} size={19} />
-                <span>{t(item.label)}</span>
-                {item.badge && <small>{t(item.badge)}</small>}
-              </button>
-            ),
-          )}
+          {visibleNavigationSections.map((section) => (
+            <Fragment key={section.label}>
+              <small className="sidebar__label">{t(section.label)}</small>
+              {section.items.map((item) => (
+                <NavLink className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`} key={item.label} onClick={() => setIsSidebarOpen(false)} to={item.path}>
+                  <Icon name={item.icon} size={19} />
+                  <span>{t(item.label)}</span>
+                </NavLink>
+              ))}
+            </Fragment>
+          ))}
         </nav>
-
-        <div className="sidebar__locale"><LanguageSelect compact /></div>
-
-        <div className="sidebar__footer">
-          <div className="sidebar-user">
-            <span className="avatar">{initials(user.fullName)}</span>
-            <span>
-              <strong>{user.fullName}</strong>
-              <small>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(' • ') || t('No active role')}</small>
-            </span>
-          </div>
-          <button
-            aria-label={t('Sign out')}
-            className="sidebar-logout"
-            onClick={handleSignOut}
-            type="button"
-          >
-            <Icon name="logout" size={18} />
-          </button>
-        </div>
       </aside>
 
-      <main className="dashboard-main">
-        <button
-          aria-controls="dashboard-navigation"
-          aria-expanded={isSidebarOpen}
-          aria-label={t('Open navigation')}
-          className="icon-button dashboard-mobile-menu"
-          onClick={() => setIsSidebarOpen(true)}
-          type="button"
-        >
-          <Icon name="menu" size={22} />
-        </button>
-        <Outlet />
-      </main>
+      <AdminTopBar
+        leading={<button aria-controls="dashboard-navigation" aria-expanded={isSidebarOpen} aria-label={t('Open navigation')} className="icon-button dashboard-mobile-menu" onClick={() => setIsSidebarOpen(true)} type="button"><Icon name="menu" size={22} /></button>}
+        onSearchChange={setSearchQuery}
+        onSearchSubmit={submitAdminSearch}
+        searchPlaceholder={t('Search admin')}
+        searchValue={searchQuery}
+        trailing={(
+          <>
+            <LanguageSelect compact />
+            <div className="admin-topbar-user">
+              <span className="avatar">{initials(user.fullName)}</span>
+              <span><strong>{user.fullName}</strong><small>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(' • ') || t('No active role')}</small></span>
+            </div>
+            <button aria-label={t('Sign out')} className="icon-button" onClick={handleSignOut} type="button"><Icon name="logout" size={18} /></button>
+          </>
+        )}
+      />
+
+      <main className="dashboard-main"><Outlet key={currentBranchId} /></main>
     </div>
   );
 }
 
 function initials(value: string): string {
-  return value
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
+  return value.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('');
 }
