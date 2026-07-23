@@ -22,6 +22,7 @@ import './styles/project-layout-fix.css';
 import './styles/controls.css';
 import './styles/admin-system.css';
 import './styles/admin-routes.css';
+import './styles/admin-primitives.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
