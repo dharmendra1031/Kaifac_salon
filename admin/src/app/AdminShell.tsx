@@ -69,6 +69,7 @@ export function AdminShell() {
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const user = session?.user;
+  const accessibleBranches = user?.branches ?? [];
   const currentBranchId = user?.currentBranchId || user?.defaultBranchId || '';
 
   useEffect(() => {
@@ -167,11 +168,11 @@ export function AdminShell() {
             <small>{t('Current branch')}</small>
             <select
               aria-label={t('Current branch')}
-              disabled={isSwitchingBranch || user.branches.length <= 1}
+              disabled={isSwitchingBranch || accessibleBranches.length <= 1}
               onChange={(event) => void handleBranchChange(event.target.value)}
               value={currentBranchId}
             >
-              {user.branches.map((branch) => (
+              {accessibleBranches.map((branch) => (
                 <option key={branch.branchId} value={branch.branchId}>
                   {branch.name} · {branch.code}
                 </option>
