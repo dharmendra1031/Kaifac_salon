@@ -42,16 +42,26 @@ export interface InitializeSalonResponse {
   defaultLanguageCode: string;
 }
 
+export interface AuthenticatedBranch {
+  branchId: string;
+  code: string;
+  name: string;
+  timeZoneId: string;
+  isDefault: boolean;
+}
+
 export interface AuthenticatedUser {
   userId: string;
   salonId: string;
   defaultBranchId: string;
+  currentBranchId: string;
   fullName: string;
   userType: string;
   email: string | null;
   phone: string | null;
   roles: string[];
   permissions: string[];
+  branches: AuthenticatedBranch[];
 }
 
 export interface LoginResponse {
