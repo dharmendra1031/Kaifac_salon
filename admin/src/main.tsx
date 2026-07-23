@@ -20,6 +20,7 @@ import './styles/official-logo.css';
 import './styles/shopify-system-v2.css';
 import './styles/project-layout-fix.css';
 import './styles/controls.css';
+import './styles/admin-system.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
