@@ -11,11 +11,7 @@ import './features/setup/setup-hardening.css';
 import './styles/brand.css';
 import './styles/dashboard.css';
 import './styles/services.css';
-import './styles/service-packages.css';
 import './styles/customers.css';
-import './styles/membership-plans.css';
-import './styles/membership-subscriptions.css';
-import './styles/loyalty.css';
 import './styles/official-logo.css';
 import './styles/shopify-system-v2.css';
 import './styles/project-layout-fix.css';
@@ -25,6 +21,7 @@ import './styles/admin-routes.css';
 import './styles/admin-primitives.css';
 import './styles/inventory-system.css';
 import './styles/administration-system.css';
+import './styles/growth-system.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
