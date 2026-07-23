@@ -1,4 +1,4 @@
-import type { CSSProperties, FormEvent, PropsWithChildren, ReactNode } from 'react';
+import { Children, type CSSProperties, type FormEvent, type PropsWithChildren, type ReactNode } from 'react';
 import { PageHeader } from './PageHeader';
 
 export interface AdminPageProps extends PropsWithChildren {
@@ -66,36 +66,76 @@ export function AdminTopBar({
         </svg>
         <input
           aria-label={searchPlaceholder}
+          data-admin-search
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={searchPlaceholder}
           value={searchValue}
         />
+        <kbd>Ctrl K</kbd>
       </form>
       <div className="admin-topbar__trailing">{trailing}</div>
     </header>
   );
 }
 
-export function PageTabs({
-  label,
-  children,
-}: PropsWithChildren<{ label: string }>) {
-  return (
-    <nav aria-label={label} className="admin-tabs">
-      {children}
-    </nav>
-  );
+export function PageTabs({ label, children }: PropsWithChildren<{ label: string }>) {
+  return <nav aria-label={label} className="admin-tabs">{children}</nav>;
 }
 
-export function FilterBar({
-  children,
-  summary,
-}: PropsWithChildren<{ summary?: ReactNode }>) {
+export function FilterBar({ children, summary }: PropsWithChildren<{ summary?: ReactNode }>) {
   return (
     <section className="admin-filter-bar">
       <div className="admin-filter-bar__controls">{children}</div>
       {summary && <div className="admin-filter-bar__summary">{summary}</div>}
     </section>
+  );
+}
+
+export function FilterPill({
+  children,
+  active = false,
+  onRemove,
+  onClick,
+}: PropsWithChildren<{
+  active?: boolean;
+  onRemove?: () => void;
+  onClick?: () => void;
+}>) {
+  return (
+    <span className={`admin-filter-pill ${active ? 'is-active' : ''}`.trim()}>
+      <button onClick={onClick} type="button">{children}</button>
+      {onRemove && <button aria-label="Remove filter" className="admin-filter-pill__remove" onClick={onRemove} type="button">×</button>}
+    </span>
+  );
+}
+
+export type StatusTone = 'neutral' | 'success' | 'warning' | 'critical' | 'info';
+
+export function StatusBadge({ children, tone = 'neutral' }: PropsWithChildren<{ tone?: StatusTone }>) {
+  return <span className={`admin-status-badge admin-status-badge--${tone}`}>{children}</span>;
+}
+
+export function MetricGrid({ children }: PropsWithChildren) {
+  return <section className="admin-metric-grid">{children}</section>;
+}
+
+export function MetricCard({
+  label,
+  value,
+  detail,
+  tone = 'neutral',
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  detail?: ReactNode;
+  tone?: StatusTone;
+}) {
+  return (
+    <article className={`admin-metric-card admin-metric-card--${tone}`}>
+      <small>{label}</small>
+      <strong>{value}</strong>
+      {detail && <span>{detail}</span>}
+    </article>
   );
 }
 
@@ -114,14 +154,12 @@ export function IndexTable({
   className?: string;
 }>) {
   const style = { '--index-columns': columns } as CSSProperties;
-  const hasRows = Boolean(children);
+  const hasRows = Children.count(children) > 0;
 
   return (
     <section aria-label={ariaLabel} className={`admin-index ${className}`.trim()} style={style}>
       <div className="admin-index__header" role="row">
-        {headers.map((header, index) => (
-          <div key={index} role="columnheader">{header}</div>
-        ))}
+        {headers.map((header, index) => <div key={index} role="columnheader">{header}</div>)}
       </div>
       <div className="admin-index__body" role="rowgroup">
         {hasRows ? children : <div className="admin-index__empty">{empty}</div>}
@@ -150,10 +188,7 @@ export function IndexRow({
   );
 }
 
-export function IndexCell({
-  children,
-  className = '',
-}: PropsWithChildren<{ className?: string }>) {
+export function IndexCell({ children, className = '' }: PropsWithChildren<{ className?: string }>) {
   return <div className={`admin-index__cell ${className}`.trim()} role="cell">{children}</div>;
 }
 
