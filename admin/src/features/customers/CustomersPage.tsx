@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { ApiError } from '../../core/apiClient';
-import { PageHeader } from '../../shared/PageHeader';
+import {
+  AdminPage,
+  FilterBar,
+  IndexCell,
+  IndexRow,
+  IndexTable,
+  PageTabs,
+} from '../../shared/AdminSystem';
 import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
 import { CustomerDetailsPanel } from './CustomerDetailsPanel';
 import { CustomerForm } from './CustomerForm';
@@ -61,9 +68,7 @@ export function CustomersPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [optionsRetryKey, setOptionsRetryKey] = useState(0);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-  const [customerEditor, setCustomerEditor] = useState<Customer | null | undefined>(
-    undefined,
-  );
+  const [customerEditor, setCustomerEditor] = useState<Customer | null | undefined>(undefined);
   const listRequestSequence = useRef(0);
   const detailRequestSequence = useRef(0);
 
@@ -71,8 +76,7 @@ export function CustomersPage() {
   const permissions = session?.user.permissions ?? [];
   const canView = permissions.includes('customers.view');
   const canManage = permissions.includes('customers.manage');
-  const isBusy =
-    isOptionsLoading || isListLoading || isDetailLoading || isMutating;
+  const isBusy = isOptionsLoading || isListLoading || isDetailLoading || isMutating;
   const visibleError = actionError ?? optionsError;
 
   const beginListReload = useCallback(() => {
@@ -83,21 +87,14 @@ export function CustomersPage() {
     setListError(null);
   }, []);
 
-  useEffect(() => {
-    return () => {
-      detailRequestSequence.current += 1;
-    };
+  useEffect(() => () => {
+    detailRequestSequence.current += 1;
   }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setFilters((current) => ({
-        ...current,
-        page: 1,
-        search: searchInput.trim(),
-      }));
+      setFilters((current) => ({ ...current, page: 1, search: searchInput.trim() }));
     }, 300);
-
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
@@ -115,8 +112,7 @@ export function CustomersPage() {
 
     getCustomerOptions(token)
       .then((result) => {
-        if (!isMounted) return;
-        setOptions(result);
+        if (isMounted) setOptions(result);
       })
       .catch((requestError: unknown) => {
         if (!isMounted) return;
@@ -154,13 +150,11 @@ export function CustomersPage() {
     getCustomers(token, filters)
       .then((result) => {
         if (!isMounted || listRequestSequence.current !== requestId) return;
-
         if (result.totalPages > 0 && filters.page > result.totalPages) {
           beginListReload();
           setFilters((current) => ({ ...current, page: result.totalPages }));
           return;
         }
-
         setList(result);
       })
       .catch((requestError: unknown) => {
@@ -173,9 +167,7 @@ export function CustomersPage() {
         );
       })
       .finally(() => {
-        if (isMounted && listRequestSequence.current === requestId) {
-          setIsListLoading(false);
-        }
+        if (isMounted && listRequestSequence.current === requestId) setIsListLoading(false);
       });
 
     return () => {
@@ -202,13 +194,13 @@ export function CustomersPage() {
 
   if (!canView) {
     return (
-      <div className="dashboard-content customers-page">
+      <AdminPage title="Customers" subtitle="Customer access is not available.">
         <section className="panel permission-panel">
           <Icon name="shield" size={30} />
-          <h1>Customer access is not available</h1>
+          <h2>Customer access is not available</h2>
           <p>Your role does not include the customers.view permission.</p>
         </section>
-      </div>
+      </AdminPage>
     );
   }
 
@@ -228,11 +220,7 @@ export function CustomersPage() {
   function changeFilters(change: Partial<CustomerFilters>) {
     beginListReload();
     setActionError(null);
-    setFilters((current) => ({
-      ...current,
-      ...change,
-      page: change.page ?? 1,
-    }));
+    setFilters((current) => ({ ...current, ...change, page: change.page ?? 1 }));
   }
 
   function handleSearchChange(value: string) {
@@ -253,11 +241,8 @@ export function CustomersPage() {
   function toggleAllVisible() {
     setSelectedIds((current) => {
       const next = new Set(current);
-      if (allVisibleSelected) {
-        list?.items.forEach((customer) => next.delete(customer.id));
-      } else {
-        list?.items.forEach((customer) => next.add(customer.id));
-      }
+      if (allVisibleSelected) list?.items.forEach((customer) => next.delete(customer.id));
+      else list?.items.forEach((customer) => next.add(customer.id));
       return next;
     });
   }
@@ -272,7 +257,6 @@ export function CustomersPage() {
     try {
       const detail = await getCustomer(token, customer.id);
       if (detailRequestSequence.current !== requestId) return;
-
       if (mode === 'view') setSelectedCustomer(detail);
       else setCustomerEditor(detail);
     } catch (requestError) {
@@ -290,9 +274,7 @@ export function CustomersPage() {
   async function handleStatusChange(customer: CustomerSummary) {
     if (!token || isBusy) return;
     const action = customer.isActive ? 'deactivate' : 'activate';
-    if (!window.confirm(`Are you sure you want to ${action} ${customer.fullName}?`)) {
-      return;
-    }
+    if (!window.confirm(`Are you sure you want to ${action} ${customer.fullName}?`)) return;
 
     setIsMutating(true);
     setActionError(null);
@@ -341,38 +323,27 @@ export function CustomersPage() {
   const phonePrefix = options?.phoneCountryCode ?? '';
 
   return (
-    <div className="dashboard-content customers-page">
-      <PageHeader
-        badge={customerCountLabel}
-        breadcrumbs={['Customers']}
-        primaryAction={canManage ? (
-          <Button
-            disabled={isBusy || !options}
-            leadingIcon="customers"
-            onClick={() => setCustomerEditor(null)}
-          >
-            Add customer
-          </Button>
-        ) : undefined}
-        secondaryActions={(
-          <Button disabled={isBusy} onClick={refresh} variant="secondary">
-            Refresh
-          </Button>
-        )}
-        subtitle="Manage customer profiles, contact details and visit history."
-        title="Customers"
-      />
-
+    <AdminPage
+      badge={customerCountLabel}
+      breadcrumbs={['Customers']}
+      className="customers-page"
+      primaryAction={canManage ? (
+        <Button disabled={isBusy || !options} leadingIcon="customers" onClick={() => setCustomerEditor(null)}>
+          Add customer
+        </Button>
+      ) : undefined}
+      secondaryActions={(
+        <Button disabled={isBusy} onClick={refresh} variant="secondary">Refresh</Button>
+      )}
+      subtitle="Manage customer profiles, contact details and visit history."
+      title="Customers"
+    >
       {visibleError && (
         <>
           <InlineAlert title={visibleError.title} message={visibleError.message} />
           {optionsError && (
             <div className="customer-error-actions">
-              <Button
-                disabled={isOptionsLoading}
-                onClick={retryOptions}
-                variant="secondary"
-              >
+              <Button disabled={isOptionsLoading} onClick={retryOptions} variant="secondary">
                 Reload customer settings
               </Button>
             </div>
@@ -380,226 +351,138 @@ export function CustomersPage() {
         </>
       )}
 
-      <section className="resource-index" aria-label="Customers">
-        <div className="resource-index__tabs" role="tablist" aria-label="Customer views">
-          <button
-            aria-selected={!filters.includeInactive}
-            className={!filters.includeInactive ? 'is-active' : ''}
-            disabled={isMutating}
-            onClick={() => changeFilters({ includeInactive: false })}
-            role="tab"
-            type="button"
-          >
-            Active
-          </button>
-          <button
-            aria-selected={filters.includeInactive}
-            className={filters.includeInactive ? 'is-active' : ''}
-            disabled={isMutating}
-            onClick={() => changeFilters({ includeInactive: true })}
-            role="tab"
-            type="button"
-          >
-            All customers
-          </button>
-        </div>
+      <PageTabs label="Customer views">
+        <button
+          aria-selected={!filters.includeInactive}
+          className={!filters.includeInactive ? 'is-active' : ''}
+          disabled={isMutating}
+          onClick={() => changeFilters({ includeInactive: false })}
+          type="button"
+        >
+          Active
+        </button>
+        <button
+          aria-selected={filters.includeInactive}
+          className={filters.includeInactive ? 'is-active' : ''}
+          disabled={isMutating}
+          onClick={() => changeFilters({ includeInactive: true })}
+          type="button"
+        >
+          All customers
+        </button>
+      </PageTabs>
 
-        <div className="resource-index__toolbar" aria-label="Customer filters">
-          <div className="resource-index__search">
-            <TextInput
-              aria-label="Search customers"
-              disabled={isMutating}
-              maxLength={100}
-              onChange={(event) => handleSearchChange(event.target.value)}
-              placeholder="Search name, code, mobile or email"
-              value={searchInput}
-            />
+      <FilterBar summary={`Page ${list?.page ?? filters.page} · ${customerCountLabel}`}>
+        <TextInput
+          aria-label="Search customers"
+          disabled={isMutating}
+          maxLength={100}
+          onChange={(event) => handleSearchChange(event.target.value)}
+          placeholder="Search name, code, mobile or email"
+          value={searchInput}
+        />
+        <select
+          aria-label="Filter by birthday month"
+          disabled={isMutating}
+          onChange={(event) => changeFilters({ birthdayMonth: event.target.value })}
+          value={filters.birthdayMonth}
+        >
+          <option value="">All birthdays</option>
+          {months.map((month, index) => (
+            <option key={month} value={String(index + 1)}>{month} birthdays</option>
+          ))}
+        </select>
+      </FilterBar>
+
+      {selectedRows.length > 0 && canManage && (
+        <div className="resource-index__selection" role="status">
+          <strong>{selectedRows.length} selected</strong>
+          <div>
+            <Button disabled={isBusy} onClick={() => void handleBulkStatusChange(true)} variant="secondary">Activate</Button>
+            <Button disabled={isBusy} onClick={() => void handleBulkStatusChange(false)} variant="secondary">Deactivate</Button>
+            <Button onClick={() => setSelectedIds(new Set())} variant="ghost">Clear</Button>
           </div>
-
-          <select
-            aria-label="Filter by birthday month"
-            disabled={isMutating}
-            onChange={(event) => changeFilters({ birthdayMonth: event.target.value })}
-            value={filters.birthdayMonth}
-          >
-            <option value="">All birthdays</option>
-            {months.map((month, index) => (
-              <option key={month} value={String(index + 1)}>
-                {month} birthdays
-              </option>
-            ))}
-          </select>
-
-          <span className="resource-index__meta">
-            Page {list?.page ?? filters.page} · {customerCountLabel}
-          </span>
         </div>
+      )}
 
-        {selectedRows.length > 0 && canManage && (
-          <div className="resource-index__selection" role="status">
-            <strong>{selectedRows.length} selected</strong>
+      {isListLoading ? (
+        <div className="customer-loading"><span className="loader-ring" /><p>Loading customers</p></div>
+      ) : listError ? (
+        <div className="empty-state customer-empty-state">
+          <Icon name="alert" size={32} />
+          <strong>Customer directory could not be loaded</strong>
+          <p>{listError.message}</p>
+          <Button onClick={refresh} variant="secondary">Try again</Button>
+        </div>
+      ) : (
+        <IndexTable
+          ariaLabel="Customers"
+          columns="42px minmax(230px, 1.45fr) minmax(210px, 1fr) 130px 150px minmax(210px, auto)"
+          empty={(
             <div>
-              <Button
-                disabled={isBusy}
-                onClick={() => void handleBulkStatusChange(true)}
-                variant="secondary"
-              >
-                Activate
-              </Button>
-              <Button
-                disabled={isBusy}
-                onClick={() => void handleBulkStatusChange(false)}
-                variant="secondary"
-              >
-                Deactivate
-              </Button>
-              <Button onClick={() => setSelectedIds(new Set())} variant="ghost">
-                Clear
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {isListLoading ? (
-          <div className="customer-loading">
-            <span className="loader-ring" />
-            <p>Loading customers</p>
-          </div>
-        ) : listError ? (
-          <div className="empty-state customer-empty-state">
-            <Icon name="alert" size={32} />
-            <strong>Customer directory could not be loaded</strong>
-            <p>{listError.message}</p>
-            <Button onClick={refresh} variant="secondary">Try again</Button>
-          </div>
-        ) : list?.items.length ? (
-          <div className="resource-index__scroll">
-            <div className="resource-index__table" role="table" aria-label="Customers">
-              <div className="resource-index__head" role="row">
-                <label className="resource-index__checkbox">
-                  <input
-                    aria-label="Select all customers on this page"
-                    checked={allVisibleSelected}
-                    onChange={toggleAllVisible}
-                    type="checkbox"
-                  />
-                </label>
-                <span>Customer</span>
-                <span>Contact</span>
-                <span>Birthday</span>
-                <span>Last visit</span>
-                <span>Actions</span>
-              </div>
-
-              {list.items.map((customer) => (
-                <article
-                  className={`resource-index__row ${selectedIds.has(customer.id) ? 'is-selected' : ''}`}
-                  key={customer.id}
-                  role="row"
-                >
-                  <label className="resource-index__checkbox" role="cell">
-                    <input
-                      aria-label={`Select ${customer.fullName}`}
-                      checked={selectedIds.has(customer.id)}
-                      onChange={() => toggleSelection(customer.id)}
-                      type="checkbox"
-                    />
-                  </label>
-
-                  <div className="resource-index__primary" role="cell">
-                    <span className="customer-avatar">{initials(customer.fullName)}</span>
-                    <span>
-                      <button
-                        className="resource-index__primary-link"
-                        disabled={isBusy || !options}
-                        onClick={() => void openCustomer(customer, 'view')}
-                        type="button"
-                      >
-                        {customer.fullName}
-                      </button>
-                      <small>
-                        {customer.code} · {customer.isActive ? 'Active' : 'Inactive'}
-                      </small>
-                    </span>
-                  </div>
-
-                  <div className="customer-contact-cell" role="cell">
-                    <strong>{phonePrefix ? `${phonePrefix} ` : ''}{customer.mobile}</strong>
-                    <span>{customer.email || 'No email'}</span>
-                  </div>
-
-                  <span role="cell">{formatDate(customer.dateOfBirth) || '—'}</span>
-                  <span role="cell">
-                    {customer.lastVisitAtUtc
-                      ? formatDateTime(customer.lastVisitAtUtc, options?.timeZoneId)
-                      : 'No visits'}
-                  </span>
-
-                  <div className="resource-index__actions" role="cell">
-                    <button
-                      disabled={isBusy || !options}
-                      onClick={() => void openCustomer(customer, 'view')}
-                      type="button"
-                    >
-                      View
-                    </button>
-                    {canManage && (
-                      <>
-                        <button
-                          disabled={isBusy || !options}
-                          onClick={() => void openCustomer(customer, 'edit')}
-                          type="button"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          disabled={isBusy}
-                          onClick={() => void handleStatusChange(customer)}
-                          type="button"
-                        >
-                          {customer.isActive ? 'Deactivate' : 'Activate'}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="empty-state customer-empty-state">
-            <Icon name="customers" size={32} />
-            <strong>No customers found</strong>
-            <p>
-              {searchInput || filters.birthdayMonth || filters.includeInactive
+              <Icon name="customers" size={32} />
+              <strong>No customers found</strong>
+              <p>{searchInput || filters.birthdayMonth || filters.includeInactive
                 ? 'Change the filters or search term.'
-                : 'Create the first customer profile for this salon.'}
-            </p>
-          </div>
-        )}
+                : 'Create the first customer profile for this salon.'}</p>
+            </div>
+          )}
+          headers={[
+            <label className="resource-index__checkbox" key="select-all">
+              <input aria-label="Select all customers on this page" checked={allVisibleSelected} onChange={toggleAllVisible} type="checkbox" />
+            </label>,
+            'Customer',
+            'Contact',
+            'Birthday',
+            'Last visit',
+            'Actions',
+          ]}
+        >
+          {list?.items.map((customer) => (
+            <IndexRow className={selectedIds.has(customer.id) ? 'is-selected' : ''} key={customer.id}>
+              <IndexCell>
+                <label className="resource-index__checkbox">
+                  <input aria-label={`Select ${customer.fullName}`} checked={selectedIds.has(customer.id)} onChange={() => toggleSelection(customer.id)} type="checkbox" />
+                </label>
+              </IndexCell>
+              <IndexCell className="resource-index__primary">
+                <span className="customer-avatar">{initials(customer.fullName)}</span>
+                <span>
+                  <button className="resource-index__primary-link" disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">
+                    {customer.fullName}
+                  </button>
+                  <small>{customer.code} · {customer.isActive ? 'Active' : 'Inactive'}</small>
+                </span>
+              </IndexCell>
+              <IndexCell className="customer-contact-cell">
+                <strong>{phonePrefix ? `${phonePrefix} ` : ''}{customer.mobile}</strong>
+                <span>{customer.email || 'No email'}</span>
+              </IndexCell>
+              <IndexCell>{formatDate(customer.dateOfBirth) || '—'}</IndexCell>
+              <IndexCell>{customer.lastVisitAtUtc ? formatDateTime(customer.lastVisitAtUtc, options?.timeZoneId) : 'No visits'}</IndexCell>
+              <IndexCell className="resource-index__actions">
+                <button disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">View</button>
+                {canManage && (
+                  <>
+                    <button disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'edit')} type="button">Edit</button>
+                    <button disabled={isBusy} onClick={() => void handleStatusChange(customer)} type="button">
+                      {customer.isActive ? 'Deactivate' : 'Activate'}
+                    </button>
+                  </>
+                )}
+              </IndexCell>
+            </IndexRow>
+          ))}
+        </IndexTable>
+      )}
 
-        {list && list.totalPages > 1 && (
-          <footer className="resource-index__pagination" aria-label="Customer pages">
-            <Button
-              disabled={isBusy || list.page <= 1}
-              onClick={() => changeFilters({ page: list.page - 1 })}
-              variant="secondary"
-            >
-              Previous
-            </Button>
-            <span>
-              Page <strong>{list.page}</strong> of <strong>{list.totalPages}</strong>
-            </span>
-            <Button
-              disabled={isBusy || list.page >= list.totalPages}
-              onClick={() => changeFilters({ page: list.page + 1 })}
-              variant="secondary"
-            >
-              Next
-            </Button>
-          </footer>
-        )}
-      </section>
+      {list && list.totalPages > 1 && (
+        <footer className="resource-index__pagination" aria-label="Customer pages">
+          <Button disabled={isBusy || list.page <= 1} onClick={() => changeFilters({ page: list.page - 1 })} variant="secondary">Previous</Button>
+          <span>Page <strong>{list.page}</strong> of <strong>{list.totalPages}</strong></span>
+          <Button disabled={isBusy || list.page >= list.totalPages} onClick={() => changeFilters({ page: list.page + 1 })} variant="secondary">Next</Button>
+        </footer>
+      )}
 
       {selectedCustomer && options && (
         <CustomerDetailsPanel
@@ -629,7 +512,7 @@ export function CustomersPage() {
           token={token}
         />
       )}
-    </div>
+    </AdminPage>
   );
 }
 
