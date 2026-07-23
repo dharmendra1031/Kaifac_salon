@@ -1,18 +1,46 @@
-/* Full-width responsive Admin content layout.
- * Uses the available space beside the sidebar while keeping safe screen gutters.
+/* Full-width, viewport-safe Admin layout.
+ * Every Admin route uses the available space beside the sidebar without
+ * creating page-level horizontal scrolling. Wide data views scroll internally.
  */
 :root {
-  --admin-content-gutter: clamp(14px, 1.5vw, 24px);
+  --admin-content-gutter: clamp(14px, 1.35vw, 24px);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.dashboard-shell {
+  width: 100%;
+  max-width: 100vw;
+  min-width: 0;
+  overflow-x: hidden;
 }
 
 .dashboard-main {
-  width: 100%;
-  min-width: 0;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
   padding: 20px var(--admin-content-gutter) 36px !important;
+  overflow-x: hidden;
+}
+
+/* The main shell owns the page gutter. Route wrappers must not add another
+ * large inset or retain an old centered max-width.
+ */
+.dashboard-content {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 .admin-page,
-.dashboard-content,
 .attendance-page,
 .commission-page,
 .payroll-page,
@@ -26,38 +54,94 @@
 .membership-subscriptions-page,
 .loyalty-page,
 .service-packages-page,
-.administration-page {
+.administration-page,
+.dashboard-page,
+.shopify-dashboard {
   width: 100% !important;
-  max-width: none !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
   margin-inline: 0 !important;
-  min-width: 0;
+  box-sizing: border-box;
 }
 
-.admin-page > *,
+.dashboard-main > *,
 .dashboard-content > *,
+.admin-page > *,
 .attendance-page > *,
 .commission-page > *,
 .payroll-page > *,
 .inventory-page > *,
 .shopify-appointments-page > * {
   min-width: 0;
+  max-width: 100%;
 }
 
 .page-header,
 .admin-tabs,
 .admin-filter-bar,
-.admin-index,
 .admin-form-layout,
 .admin-resource-editor,
-.admin-metric-grid {
+.admin-metric-grid,
+.shopify-summary-grid,
+.shopify-dashboard-grid,
+.shopify-section,
+.inventory-workspace,
+.inventory-workspace-body,
+.admin-split-grid {
   width: 100%;
-  max-width: none;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
-/* Large screens should use the space instead of leaving wide empty margins. */
+/* Data-heavy components may be wider than a phone/tablet, but scrolling must
+ * stay inside their own surface rather than expanding the complete Admin page.
+ */
+.admin-index,
+.resource-table-wrap,
+.table-scroll,
+.inventory-table-wrap,
+.appointments-calendar,
+.products-stock-table {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+@media (min-width: 901px) {
+  .dashboard-shell {
+    display: grid !important;
+    grid-template-columns: minmax(0, var(--ui-sidebar-width, 228px)) minmax(0, 1fr) !important;
+    grid-template-rows: var(--admin-topbar-height, 56px) minmax(0, 1fr) !important;
+  }
+
+  .sidebar {
+    grid-column: 1 !important;
+    grid-row: 1 / -1 !important;
+    width: 100% !important;
+    max-width: var(--ui-sidebar-width, 228px) !important;
+    min-width: 0 !important;
+  }
+
+  .admin-topbar {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .dashboard-main {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+  }
+}
+
 @media (min-width: 1440px) {
   :root {
-    --admin-content-gutter: clamp(20px, 1.75vw, 32px);
+    --admin-content-gutter: clamp(20px, 1.55vw, 30px);
   }
 
   .dashboard-main {
@@ -65,8 +149,7 @@
   }
 }
 
-/* Tablet: preserve comfortable gutters and allow stacked layouts. */
-@media (max-width: 1024px) {
+@media (max-width: 1100px) {
   :root {
     --admin-content-gutter: 16px;
   }
@@ -75,15 +158,21 @@
     padding-top: 16px !important;
     padding-bottom: 28px !important;
   }
+
+  .shopify-dashboard-grid,
+  .admin-resource-editor,
+  .admin-form-layout.has-aside {
+    grid-template-columns: 1fr !important;
+  }
 }
 
-/* Mobile: maximize usable width without touching screen edges. */
 @media (max-width: 760px) {
   :root {
     --admin-content-gutter: 10px;
   }
 
   .dashboard-main {
+    width: 100% !important;
     padding: 12px var(--admin-content-gutter) 24px !important;
   }
 
