@@ -14,9 +14,9 @@ import type { AdministrationOverview } from './administrationTypes';
 type AdministrationTab = 'users' | 'roles' | 'branches' | 'settings';
 
 const tabs: Array<{ id: AdministrationTab; label: string; icon: 'user' | 'shield' | 'branch' | 'settings' }> = [
+  { id: 'branches', label: 'Branches', icon: 'branch' },
   { id: 'users', label: 'Users', icon: 'user' },
   { id: 'roles', label: 'Roles & permissions', icon: 'shield' },
-  { id: 'branches', label: 'Branches', icon: 'branch' },
   { id: 'settings', label: 'Salon settings', icon: 'settings' },
 ];
 
@@ -24,7 +24,7 @@ export function AdministrationPage() {
   const { session } = useAuth();
   const { t } = useLocale();
   const token = session?.accessToken;
-  const [tab, setTab] = useState<AdministrationTab>('users');
+  const [tab, setTab] = useState<AdministrationTab>('branches');
   const [overview, setOverview] = useState<AdministrationOverview | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -74,8 +74,8 @@ export function AdministrationPage() {
           {t('Refresh')}
         </Button>
       )}
-      subtitle={t('Manage salon-level security and configuration. Every write is permission checked, branch aware and audited.')}
-      title={t('Users, access, branches and settings')}
+      subtitle={t('Manage branches, user access and salon-level configuration. Every write is permission checked, branch aware and audited.')}
+      title={t('Branches, users, access and settings')}
     >
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
