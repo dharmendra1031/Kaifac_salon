@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
-import { PageHeader } from '../../shared/PageHeader';
+import { AdminPage } from '../../shared/AdminSystem';
 import { Button, Icon, type IconName } from '../../shared/ui';
 
 interface DashboardAction {
@@ -105,23 +105,22 @@ export function DashboardPage() {
   const appointmentAction = visibleActions.find((action) => action.path === '/appointments');
 
   return (
-    <div className="dashboard-content shopify-dashboard">
-      <PageHeader
-        badge={todayLabel}
-        title={t('Welcome back, {name}', { name: firstName })}
-        subtitle={t('Manage today’s salon work from one clear workspace.')}
-        primaryAction={appointmentAction ? (
-          <Button leadingIcon="calendar" onClick={() => navigate(appointmentAction.path)}>
-            {appointmentAction.label}
-          </Button>
-        ) : undefined}
-        secondaryActions={(
-          <Button leadingIcon="logout" onClick={handleSignOut} variant="secondary">
-            {t('Sign out')}
-          </Button>
-        )}
-      />
-
+    <AdminPage
+      badge={todayLabel}
+      className="shopify-dashboard"
+      primaryAction={appointmentAction ? (
+        <Button leadingIcon="calendar" onClick={() => navigate(appointmentAction.path)}>
+          {appointmentAction.label}
+        </Button>
+      ) : undefined}
+      secondaryActions={(
+        <Button leadingIcon="logout" onClick={handleSignOut} variant="secondary">
+          {t('Sign out')}
+        </Button>
+      )}
+      subtitle={t('Manage today’s salon work from one clear workspace.')}
+      title={t('Welcome back, {name}', { name: firstName })}
+    >
       {primaryActions.length > 0 && (
         <section className="shopify-summary-grid" aria-label={t('Quick actions')}>
           {primaryActions.map((action) => (
@@ -187,6 +186,6 @@ export function DashboardPage() {
           </dl>
         </aside>
       </div>
-    </div>
+    </AdminPage>
   );
 }
