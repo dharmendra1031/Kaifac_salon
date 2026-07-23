@@ -7,23 +7,18 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { translateArabicAdministrationApiMessage } from './arabicAdministrationApiMessages';
-import { arabicPhase2Translations } from './arabicPhase2Translations';
-import { arabicPhase3Translations } from './arabicPhase3Translations';
-import { arabicPhase4Translations } from './arabicPhase4Translations';
-import { arabicTranslations } from './arabicTranslations';
-import { arabicTranslationsRuntime } from './arabicTranslationsRuntime';
-import { arabicTranslationsSupplement } from './arabicTranslationsSupplement';
+import {
+  translateAdminText,
+  type AdminTranslationValues,
+} from './translations';
 
 export type AdminLocale = 'en' | 'ar';
-
-type TranslationValues = Record<string, string | number>;
 
 interface LocaleContextValue {
   locale: AdminLocale;
   direction: 'ltr' | 'rtl';
   setLocale: (locale: AdminLocale) => void;
-  t: (source: string, values?: TranslationValues) => string;
+  t: (source: string, values?: AdminTranslationValues) => string;
 }
 
 const storageKey = 'kaifac.admin.locale';
@@ -37,13 +32,6 @@ function initialLocale(): AdminLocale {
     // Browser storage may be unavailable in restricted contexts.
   }
   return navigator.language.toLowerCase().startsWith('ar') ? 'ar' : 'en';
-}
-
-function interpolate(source: string, values?: TranslationValues): string {
-  if (!values) return source;
-  return source.replace(/\{(\w+)\}/g, (match, key: string) =>
-    Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match,
-  );
 }
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
@@ -62,19 +50,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((next: AdminLocale) => setLocaleState(next), []);
   const t = useCallback(
-    (source: string, values?: TranslationValues) => {
-      const translated = locale === 'ar'
-        ? arabicPhase4Translations.get(source) ??
-          arabicPhase3Translations.get(source) ??
-          arabicPhase2Translations.get(source) ??
-          arabicTranslationsRuntime.get(source) ??
-          arabicTranslationsSupplement.get(source) ??
-          arabicTranslations.get(source) ??
-          translateArabicAdministrationApiMessage(source) ??
-          source
-        : source;
-      return interpolate(translated, values);
-    },
+    (source: string, values?: AdminTranslationValues) =>
+      translateAdminText(locale, source, values),
     [locale],
   );
   const value = useMemo<LocaleContextValue>(
