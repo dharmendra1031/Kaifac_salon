@@ -57,7 +57,10 @@ const navigationSections: NavigationSection[] = [
   },
   {
     label: 'Management',
-    items: [{ label: 'Branches & Administration', icon: 'branch', path: '/administration', requiredPermissions: administrationConsolePermissions }],
+    items: [
+      { label: 'Reports', icon: 'reports', path: '/reports', requiredPermission: 'reports.view' },
+      { label: 'Branches & Administration', icon: 'branch', path: '/administration', requiredPermissions: administrationConsolePermissions },
+    ],
   },
 ];
 

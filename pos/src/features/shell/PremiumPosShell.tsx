@@ -10,10 +10,12 @@ export function PremiumPosShell({
   languageControl,
   session,
   onLogout,
+  onSwitchBranch,
 }: {
   languageControl: ReactNode;
   session: PosSession;
   onLogout: () => void;
+  onSwitchBranch: (branchId: string) => Promise<void>;
 }) {
   const { t } = usePosLocale();
 
@@ -55,6 +57,7 @@ export function PremiumPosShell({
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}
+        onSwitchBranch={onSwitchBranch}
       />
     </PosFrame>
   );

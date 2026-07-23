@@ -37,7 +37,8 @@ export function InventoryPurchasePage() {
     [granted],
   );
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => grantedTabs[0]?.id ?? 'stock');
-  const [branchId, setBranchId] = useState(session?.user.defaultBranchId ?? '');
+  const currentBranchId = session?.user.currentBranchId ?? session?.user.defaultBranchId ?? '';
+  const [branchId, setBranchId] = useState(currentBranchId);
   const [options, setOptions] = useState<InventoryWorkspaceOptions | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -67,7 +68,7 @@ export function InventoryPurchasePage() {
         if (!mounted) return;
         setOptions(result);
         if (!result.branches.some((item) => item.id === branchId)) {
-          const nextBranch = result.branches.find((item) => item.id === session?.user.defaultBranchId)
+          const nextBranch = result.branches.find((item) => item.id === currentBranchId)
             ?? result.branches[0];
           if (nextBranch) setBranchId(nextBranch.id);
         }
@@ -81,7 +82,7 @@ export function InventoryPurchasePage() {
     return () => {
       mounted = false;
     };
-  }, [branchId, refreshKey, session?.user.defaultBranchId, t, token]);
+  }, [branchId, currentBranchId, refreshKey, t, token]);
 
   const refreshOptions = () => setRefreshKey((value) => value + 1);
 

@@ -10,6 +10,7 @@ using KaifacSalon.Application.Features.InitialSetup;
 using KaifacSalon.Application.Features.Inventory;
 using KaifacSalon.Application.Features.Loyalty;
 using KaifacSalon.Application.Features.Products;
+using KaifacSalon.Application.Features.Reports;
 using KaifacSalon.Application.Features.Pos;
 using KaifacSalon.Application.Features.ServicePackages;
 using KaifacSalon.Application.Features.Services;
@@ -24,6 +25,7 @@ using KaifacSalon.Infrastructure.Features.InitialSetup;
 using KaifacSalon.Infrastructure.Features.Inventory;
 using KaifacSalon.Infrastructure.Features.Loyalty;
 using KaifacSalon.Infrastructure.Features.Products;
+using KaifacSalon.Infrastructure.Features.Reports;
 using KaifacSalon.Infrastructure.Features.Pos;
 using KaifacSalon.Infrastructure.Features.ServicePackages;
 using KaifacSalon.Infrastructure.Features.Services;
@@ -62,6 +64,7 @@ public static class DependencyInjection
                     serviceProvider.GetRequiredService<ProductBarcodeInvariantInterceptor>()));
 
         services.AddScoped<FoundationDataSeeder>();
+        services.AddScoped<MultiBranchSmokeSeeder>();
         services.AddScoped<IInitialSetupService, InitialSetupService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<AdministrationManagementService>();
@@ -113,6 +116,7 @@ public static class DependencyInjection
         services.AddScoped<PosInvoiceReader>();
         services.AddScoped<PosReturnService>();
         services.AddScoped<IPosManagementService, PosManagementService>();
+        services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IInventoryWorkspaceOptionsService, InventoryWorkspaceOptionsService>();
         services.AddScoped<PurchaseManagementService>();
         services.AddScoped<GuardedPurchaseManagementService>();

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, apiRequest, unauthorizedSessionEvent } from '../core/apiClient';
 import { usePosLocale } from '../core/locale';
 import { clearSession, loadSession, saveSession } from '../core/session';
-import type { AuthenticatedUser, PosSession } from '../core/types';
+import type { AuthenticatedUser, LoginResponse, PosSession } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
 import { PremiumPosShell } from '../features/shell/PremiumPosShell';
 
@@ -109,6 +109,24 @@ export function App() {
     setRestoreError(null);
   }
 
+  async function switchBranch(branchId: string): Promise<void> {
+    if (!session || !branchId || branchId === session.user.currentBranchId) return;
+    const response = await apiRequest<LoginResponse>('/api/auth/switch-branch', {
+      method: 'POST',
+      body: JSON.stringify({ branchId }),
+    }, session.accessToken);
+    if (!response.user.permissions.includes('pos.view')) {
+      throw new ApiError(403, t('permissionRequired'), t('permissionRequiredDetail'));
+    }
+    const nextSession: PosSession = {
+      accessToken: response.accessToken,
+      expiresAtUtc: response.expiresAtUtc,
+      user: response.user,
+    };
+    saveSession(nextSession);
+    setSession(nextSession);
+  }
+
   const languageControl = (
     <label className="locale-control">
       <span>{t('language')}</span>
@@ -160,6 +178,7 @@ export function App() {
       languageControl={languageControl}
       session={session}
       onLogout={logout}
+      onSwitchBranch={switchBranch}
     />
   );
 }

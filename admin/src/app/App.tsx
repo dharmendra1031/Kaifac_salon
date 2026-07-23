@@ -21,6 +21,7 @@ import { LoyaltyPage } from '../features/loyalty/LoyaltyPage';
 import { MembershipPlansPage } from '../features/membershipPlans/MembershipPlansPage';
 import { MembershipSubscriptionsPage } from '../features/membershipSubscriptions/MembershipSubscriptionsPage';
 import { ProductsPage } from '../features/products/ProductsPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
 import { PayrollPage } from '../features/payroll/PayrollPage';
 import { ServicePackagesPage } from '../features/servicePackages/ServicePackagesPage';
 import { ServicesPage } from '../features/services/ServicesPage';
@@ -58,6 +59,7 @@ export function App() {
           <Route path="/products" element={<PermissionRoute required={['products.view']}><ProductsPage /></PermissionRoute>} />
           <Route path="/inventory" element={<PermissionRoute anyOf={['inventory.view', 'purchase.view', 'products.view']}><InventoryPurchasePage /></PermissionRoute>} />
           <Route path="/appointments" element={<PermissionRoute required={['appointments.view']}><AppointmentsPage /></PermissionRoute>} />
+          <Route path="/reports" element={<PermissionRoute required={['reports.view']}><ReportsPage /></PermissionRoute>} />
           <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

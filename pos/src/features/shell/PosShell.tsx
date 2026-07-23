@@ -26,17 +26,20 @@ export function PosShell({
   languageControl,
   session,
   onLogout,
+  onSwitchBranch,
 }: {
   languageControl: ReactNode;
   session: PosSession;
   onLogout: () => void;
+  onSwitchBranch: (branchId: string) => Promise<void>;
 }) {
   return (
-    <PosSaleProvider branchId={session.user.defaultBranchId}>
+    <PosSaleProvider branchId={session.user.currentBranchId || session.user.defaultBranchId}>
       <PosWorkspace
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}
+        onSwitchBranch={onSwitchBranch}
       />
     </PosSaleProvider>
   );
@@ -46,10 +49,12 @@ function PosWorkspace({
   languageControl,
   session,
   onLogout,
+  onSwitchBranch,
 }: {
   languageControl: ReactNode;
   session: PosSession;
   onLogout: () => void;
+  onSwitchBranch: (branchId: string) => Promise<void>;
 }) {
   const { locale, t } = usePosLocale();
   const {
@@ -75,6 +80,7 @@ function PosWorkspace({
   const [isLoading, setIsLoading] = useState(true);
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
+  const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
 
@@ -86,6 +92,20 @@ function PosWorkspace({
     draft.discount.valueText.trim() ||
     draft.discount.reason.trim(),
   );
+
+  async function handleBranchChange(branchId: string) {
+    if (!branchId || branchId === session.user.currentBranchId || isSwitchingBranch) return;
+    if (hasDraftData && !window.confirm(t('switchBranchDraftConfirm'))) return;
+    setIsSwitchingBranch(true);
+    setError(null);
+    try {
+      await onSwitchBranch(branchId);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : t('switchBranchFailed'));
+    } finally {
+      setIsSwitchingBranch(false);
+    }
+  }
 
   const roleLabel = session.user.roles
     .map((role) => localizeRole(role, t))
@@ -316,6 +336,12 @@ function PosWorkspace({
           <span>{workspace?.branch.name ?? t('branch')}</span>
         </div>
         <div className="user-box">
+          <label>
+            <span>{t('branch')}</span>
+            <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} value={session.user.currentBranchId}>
+              {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.code} · {branch.name}</option>)}
+            </select>
+          </label>
           {languageControl}
           <strong>{session.user.fullName}</strong>
           <span>{roleLabel}</span>

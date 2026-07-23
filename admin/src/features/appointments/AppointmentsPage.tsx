@@ -28,6 +28,7 @@ import {
   changeAppointmentLifecycle,
   createAppointment,
   getAppointment,
+  getAppointmentEditorOptions,
   getAppointmentOptions,
   getAppointments,
   searchAvailableSlots,
@@ -134,11 +135,12 @@ export function AppointmentsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [view, setView] = useState<ViewMode>('calendar');
   const [filters, setFilters] = useState<AppointmentFilters>({
-    branchId: session?.user.defaultBranchId ?? '',
+    branchId: session?.user.currentBranchId ?? session?.user.defaultBranchId ?? '',
     from: '',
     to: '',
     status: '',
     employeeId: '',
+    source: '',
     search: '',
     page: 1,
     pageSize: 100,
@@ -188,7 +190,6 @@ export function AppointmentsPage() {
         setOptions(result);
         setFilters((current) => ({
           ...current,
-          branchId: result.branchId,
           from: current.from || result.todayLocalDate,
           to: current.to || addDays(result.todayLocalDate, 6),
           employeeId: result.employees.some((employee) => employee.id === current.employeeId) ? current.employeeId : '',
@@ -209,17 +210,15 @@ export function AppointmentsPage() {
       setIsEditorOptionsLoading(false);
       return;
     }
-    if (editorOptions?.branchId === editor.branchId) return;
     const requestId = ++editorOptionsSequence.current;
     setIsEditorOptionsLoading(true);
     setError(null);
-    getAppointmentOptions(token, editor.branchId)
+    getAppointmentEditorOptions(token, editor.branchId, editor.date)
       .then((result) => {
         if (editorOptionsSequence.current !== requestId) return;
         setEditorOptions(result);
         setEditor((current) => current ? {
           ...current,
-          branchId: result.branchId,
           date: current.date || result.todayLocalDate,
         } : current);
       })
@@ -229,7 +228,7 @@ export function AppointmentsPage() {
       .finally(() => {
         if (editorOptionsSequence.current === requestId) setIsEditorOptionsLoading(false);
       });
-  }, [editor?.branchId, editorOptions?.branchId, t, token]);
+  }, [editor?.branchId, editor?.date, t, token]);
 
   const loadAppointments = useCallback(async () => {
     if (!token || !filters.branchId || !filters.from || !filters.to) return;

@@ -224,7 +224,6 @@ export function ServicePackagesPage() {
   }
 
   const currency = activeTab === 'packages' ? packageList : priceList;
-  const currencyCode = currency?.currencyCode ?? options?.currencyCode ?? 'KWD';
   const currencySymbol = currency?.currencySymbol ?? options?.currencySymbol ?? 'د.ك';
   const decimalDigits = currency?.currencyDecimalDigits ?? options?.currencyDecimalDigits ?? 3;
   const canCreateCurrentRecord = activeTab === 'packages'

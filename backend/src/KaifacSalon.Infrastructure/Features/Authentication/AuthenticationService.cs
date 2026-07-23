@@ -266,6 +266,8 @@ public sealed class AuthenticationService(
                 "The user does not have access to the selected active branch in this salon.");
         }
 
+        var defaultBranch = branches.FirstOrDefault(item => item.IsDefault) ?? branches[0];
+
         var roleRows = await _dbContext.UserRoleAssignments
             .AsNoTracking()
             .Where(item =>
@@ -307,7 +309,7 @@ public sealed class AuthenticationService(
         return new AuthenticatedUserResult(
             UserId: user.Id,
             SalonId: user.SalonId,
-            DefaultBranchId: branch.BranchId,
+            DefaultBranchId: defaultBranch.BranchId,
             CurrentBranchId: branch.BranchId,
             FullName: user.FullName,
             UserType: user.UserType,
