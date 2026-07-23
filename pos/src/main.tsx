@@ -5,6 +5,7 @@ import { PosLocaleProvider } from './core/locale';
 import './phase5.css';
 import './styles.css';
 import './shopify-pos-v2.css';
+import './controls.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
