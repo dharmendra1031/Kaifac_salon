@@ -1,0 +1,248 @@
+/* Inventory routes after migration to shared AdminSystem components. */
+.inventory-workspace > form,
+.inventory-label-layout > form,
+.admin-split-grid > form {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.inventory-span-2 {
+  grid-column: span 2;
+}
+
+.inventory-line-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inventory-line-heading h3,
+.inventory-line-heading small {
+  margin: 0;
+}
+
+.inventory-line-heading h3 {
+  color: var(--ui-text);
+  font-size: 14px;
+}
+
+.inventory-line-heading small {
+  color: var(--ui-text-subdued);
+  font-size: 11px;
+}
+
+.inventory-line-row--order {
+  grid-template-columns: minmax(220px, 1.4fr) repeat(4, minmax(105px, .62fr)) 110px 32px;
+}
+
+.inventory-line-row--receipt {
+  grid-template-columns: minmax(200px, 1.15fr) repeat(5, minmax(105px, .62fr));
+}
+
+.inventory-line-row--transfer {
+  grid-template-columns: minmax(220px, 1.3fr) 120px minmax(160px, .8fr) minmax(120px, .65fr) 32px;
+}
+
+.inventory-line-row output {
+  min-height: 36px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-document-totals {
+  margin-inline-start: auto;
+  width: min(100%, 440px);
+  display: grid;
+  gap: 6px;
+}
+
+.inventory-document-totals > span {
+  padding: 7px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--ui-text-subdued);
+  border-bottom: 1px solid var(--ui-border);
+  font-size: 12px;
+}
+
+.inventory-document-totals strong {
+  color: var(--ui-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-document-totals .is-grand {
+  color: var(--ui-text);
+  border-bottom: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.inventory-history,
+.inventory-document-links {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.inventory-history > div,
+.inventory-document-links > span {
+  min-width: 0;
+  padding: 9px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.inventory-history > div:last-child,
+.inventory-document-links > span:last-child {
+  border-bottom: 0;
+}
+
+.inventory-history small,
+.inventory-document-links code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ui-text-subdued);
+  font-size: 11px;
+}
+
+.inventory-transfer-progress {
+  min-height: 36px;
+  padding: 7px 9px;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  background: var(--ui-surface);
+}
+
+.inventory-transfer-progress small {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.inventory-label-layout {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.inventory-label-preview {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.inventory-label-preview > article {
+  min-width: 0;
+  min-height: 165px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: var(--ui-surface-subdued);
+  text-align: center;
+}
+
+.inventory-label-preview strong,
+.inventory-label-preview small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inventory-label-preview small {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.inventory-barcode-svg {
+  display: block;
+  height: 58px;
+  margin: 12px 0 5px;
+  max-width: 100%;
+  width: 220px;
+}
+
+.inventory-barcode-svg svg {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.inventory-barcode-text {
+  margin-bottom: 4px;
+  color: var(--ui-text) !important;
+  font-family: "Courier New", monospace;
+  letter-spacing: 1px;
+}
+
+.inventory-empty,
+.inventory-loading,
+.inventory-help {
+  margin: 0;
+  color: var(--ui-text-subdued);
+  font-size: 12px;
+}
+
+.admin-index__row.is-warning {
+  background: #fffaf0;
+}
+
+.admin-index__cell.is-positive {
+  color: #176b47;
+}
+
+.admin-index__cell.is-negative {
+  color: #a3202e;
+}
+
+@media (max-width: 1180px) {
+  .inventory-line-row--order,
+  .inventory-line-row--receipt,
+  .inventory-line-row--transfer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .inventory-span-2 {
+    grid-column: auto;
+  }
+
+  .inventory-line-heading,
+  .inventory-history > div,
+  .inventory-document-links > span {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .inventory-line-row--order,
+  .inventory-line-row--receipt,
+  .inventory-line-row--transfer,
+  .inventory-label-preview {
+    grid-template-columns: 1fr;
+  }
+}

@@ -9,6 +9,17 @@ import {
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
+import {
+  AdminPage,
+  FilterBar,
+  FormCard,
+  FormLayout,
+  IndexCell,
+  IndexRow,
+  IndexTable,
+  PageTabs,
+  SaveBar,
+} from '../../shared/AdminSystem';
 import { Button, InlineAlert, TextInput } from '../../shared/ui';
 import {
   changeAvailabilityStatus,
@@ -36,7 +47,6 @@ import type {
   SaveEmployeePayload,
   SaveShiftPayload,
 } from './employeeTypes';
-import './employees.css';
 
 interface EmployeeDraft {
   id: string;
@@ -82,47 +92,23 @@ const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 function emptyEmployee(today = ''): EmployeeDraft {
   return {
-    id: '',
-    code: '',
-    nameEnglish: '',
-    nameArabic: '',
-    mobile: '',
-    email: '',
-    jobTitleEnglish: '',
-    jobTitleArabic: '',
-    hireDate: today,
-    isBookable: true,
-    notes: '',
-    branchIds: [],
-    primaryBranchId: '',
-    skills: {},
-    versionNumber: 0,
+    id: '', code: '', nameEnglish: '', nameArabic: '', mobile: '', email: '',
+    jobTitleEnglish: '', jobTitleArabic: '', hireDate: today, isBookable: true,
+    notes: '', branchIds: [], primaryBranchId: '', skills: {}, versionNumber: 0,
   };
 }
 
 function emptyAvailability(today = ''): AvailabilityDraft {
   return {
-    id: '',
-    branchId: '',
-    dayOfWeek: 0,
-    startTime: '09:00',
-    endTime: '18:00',
-    effectiveFrom: today,
-    effectiveTo: '',
-    isAvailable: true,
-    versionNumber: 0,
+    id: '', branchId: '', dayOfWeek: 0, startTime: '09:00', endTime: '18:00',
+    effectiveFrom: today, effectiveTo: '', isAvailable: true, versionNumber: 0,
   };
 }
 
 function emptyShift(today = ''): ShiftDraft {
   return {
-    id: '',
-    branchId: '',
-    shiftDate: today,
-    startTime: '09:00',
-    endTime: '18:00',
-    breakMinutes: 60,
-    versionNumber: 0,
+    id: '', branchId: '', shiftDate: today, startTime: '09:00', endTime: '18:00',
+    breakMinutes: 60, versionNumber: 0,
   };
 }
 
@@ -197,13 +183,7 @@ export function EmployeesPage() {
       const from = options.todayLocalDate;
       const [rules, employeeShifts] = await Promise.all([
         getEmployeeAvailability(token, employeeId),
-        getEmployeeShifts(token, {
-          employeeId,
-          branchId: '',
-          from,
-          to: addDays(from, 30),
-          includeInactive: true,
-        }),
+        getEmployeeShifts(token, { employeeId, branchId: '', from, to: addDays(from, 30), includeInactive: true }),
       ]);
       setSelected(details);
       setAvailability(rules);
@@ -217,6 +197,23 @@ export function EmployeesPage() {
   }, [options, t, token]);
 
   const selectedBranchIds = useMemo(() => new Set(employeeDraft.branchIds), [employeeDraft.branchIds]);
+
+  function startNewEmployee() {
+    setSelected(null);
+    setAvailability([]);
+    setShifts([]);
+    setEmployeeDraft(emptyEmployee(options?.todayLocalDate));
+    setAvailabilityDraft(emptyAvailability(options?.todayLocalDate));
+    setShiftDraft(emptyShift(options?.todayLocalDate));
+    setNotice('');
+    setError(null);
+  }
+
+  function discardEmployeeChanges() {
+    setEmployeeDraft(selected ? toEmployeeDraft(selected) : emptyEmployee(options?.todayLocalDate));
+    setNotice('');
+    setError(null);
+  }
 
   async function submitEmployee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -236,10 +233,7 @@ export function EmployeesPage() {
       hireDate: employeeDraft.hireDate,
       isBookable: employeeDraft.isBookable,
       notes: employeeDraft.notes.trim() || null,
-      branches: employeeDraft.branchIds.map((id) => ({
-        branchId: id,
-        isPrimary: id === employeeDraft.primaryBranchId,
-      })),
+      branches: employeeDraft.branchIds.map((id) => ({ branchId: id, isPrimary: id === employeeDraft.primaryBranchId })),
       skills: Object.entries(employeeDraft.skills).map(([serviceId, skill]) => ({
         serviceId,
         proficiencyLevel: skill.proficiencyLevel,
@@ -345,13 +339,7 @@ export function EmployeesPage() {
       if (shiftDraft.id) await updateShift(token, shiftDraft.id, payload);
       else await createShift(token, payload);
       const from = options?.todayLocalDate ?? shiftDraft.shiftDate;
-      setShifts(await getEmployeeShifts(token, {
-        employeeId: selected.id,
-        branchId: '',
-        from,
-        to: addDays(from, 30),
-        includeInactive: true,
-      }));
+      setShifts(await getEmployeeShifts(token, { employeeId: selected.id, branchId: '', from, to: addDays(from, 30), includeInactive: true }));
       setShiftDraft(emptyShift(options?.todayLocalDate));
       setNotice(t(shiftDraft.id ? 'Shift updated.' : 'Shift created.'));
     } catch (requestError) {
@@ -368,13 +356,7 @@ export function EmployeesPage() {
     try {
       await changeShiftStatus(token, shift);
       const from = options?.todayLocalDate ?? shift.shiftDate;
-      setShifts(await getEmployeeShifts(token, {
-        employeeId: selected.id,
-        branchId: '',
-        from,
-        to: addDays(from, 30),
-        includeInactive: true,
-      }));
+      setShifts(await getEmployeeShifts(token, { employeeId: selected.id, branchId: '', from, to: addDays(from, 30), includeInactive: true }));
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to change shift status')));
     } finally {
@@ -383,135 +365,130 @@ export function EmployeesPage() {
   }
 
   return (
-    <section className="dashboard-content phase2-page">
-      <header className="phase2-page__header">
-        <div>
-          <span className="eyebrow">{t('Phase 2 · Master data')}</span>
-          <h1>{t('Employees & scheduling')}</h1>
-          <p>{t('Manage employee profiles, branch assignments, service skills, recurring availability and date-specific shifts.')}</p>
-        </div>
-        {canManage && (
-          <Button onClick={() => {
-            setSelected(null);
-            setAvailability([]);
-            setShifts([]);
-            setEmployeeDraft(emptyEmployee(options?.todayLocalDate));
-          }} variant="secondary">
-            {t('New employee')}
-          </Button>
-        )}
-      </header>
-
+    <AdminPage
+      badge={`${employees.length} ${t('employees')}`}
+      breadcrumbs={[t('Employees')]}
+      className="employees-page"
+      primaryAction={canManage ? <Button leadingIcon="user" onClick={startNewEmployee}>{t('Add employee')}</Button> : undefined}
+      subtitle={t('Manage employee profiles, branches, service skills, availability and shifts.')}
+      title={t('Employees')}
+    >
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
-      <div className="phase2-filters">
-        <TextInput
-          aria-label={t('Search employees')}
-          icon="user"
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t('Search code, name, phone or job title')}
-          value={search}
-        />
-        <select aria-label={t('Branch')} onChange={(event) => setBranchId(event.target.value)} value={branchId}>
-          <option value="">{t('All accessible branches')}</option>
-          {options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-        </select>
-        <label className="phase2-check"><input checked={includeInactive} onChange={(event) => setIncludeInactive(event.target.checked)} type="checkbox" />{t('Show inactive')}</label>
-      </div>
+      <PageTabs label={t('Employee views')}>
+        <button aria-selected={!includeInactive} className={!includeInactive ? 'is-active' : ''} onClick={() => setIncludeInactive(false)} type="button">{t('Active')}</button>
+        <button aria-selected={includeInactive} className={includeInactive ? 'is-active' : ''} onClick={() => setIncludeInactive(true)} type="button">{t('All employees')}</button>
+      </PageTabs>
 
-      <div className="phase2-layout">
-        <aside className="phase2-list">
-          {isLoading && <p>{t('Loading employees…')}</p>}
-          {!isLoading && employees.length === 0 && <p>{t('No employees match the current filters.')}</p>}
+      <FilterBar summary={isLoading ? t('Loading…') : `${employees.length} ${t('employees')}`}>
+        <TextInput aria-label={t('Search employees')} icon="user" onChange={(event) => setSearch(event.target.value)} placeholder={t('Search code, name, phone or job title')} value={search} />
+        <select aria-label={t('Branch')} onChange={(event) => setBranchId(event.target.value)} value={branchId}><option value="">{t('All accessible branches')}</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select>
+      </FilterBar>
+
+      <div className="admin-resource-editor">
+        <IndexTable
+          ariaLabel={t('Employees')}
+          className="admin-resource-editor__index"
+          columns="minmax(220px, 1fr) 92px"
+          empty={t('No employees match the current filters.')}
+          headers={[t('Employee'), t('Status')]}
+        >
           {employees.map((employee) => (
-            <button className={`phase2-list-card ${selected?.id === employee.id ? 'is-selected' : ''}`} key={employee.id} onClick={() => void loadSelected(employee.id)} type="button">
-              <span><strong>{locale === 'ar' ? employee.nameArabic : employee.nameEnglish}</strong><small>{employee.code} · {locale === 'ar' ? employee.jobTitleArabic : employee.jobTitleEnglish || t('No job title')}</small></span>
-              <span className={`phase2-status ${employee.isActive ? 'is-active' : ''}`}>{t(employee.isActive ? 'Active' : 'Inactive')}</span>
-              <small>{employee.branches.filter((item) => item.isActive).map((item) => item.branchName).join(' · ')}</small>
-            </button>
+            <IndexRow className={selected?.id === employee.id ? 'is-selected' : ''} key={employee.id} onClick={() => void loadSelected(employee.id)}>
+              <IndexCell>
+                <strong>{locale === 'ar' ? employee.nameArabic : employee.nameEnglish}</strong>
+                <small>{employee.code} · {locale === 'ar' ? employee.jobTitleArabic : employee.jobTitleEnglish || t('No job title')}</small>
+                <small>{employee.branches.filter((item) => item.isActive).map((item) => item.branchName).join(' · ') || t('No branch')}</small>
+              </IndexCell>
+              <IndexCell><span className={`phase2-status ${employee.isActive ? 'is-active' : ''}`}>{t(employee.isActive ? 'Active' : 'Inactive')}</span></IndexCell>
+            </IndexRow>
           ))}
-        </aside>
+        </IndexTable>
 
-        <div className="phase2-workspace">
+        <div className="admin-resource-editor__workspace">
           {canManage && (
-            <form className="phase2-card" onSubmit={submitEmployee}>
-              <div className="phase2-card__title"><div><span className="eyebrow">{t(employeeDraft.id ? 'Edit profile' : 'Create profile')}</span><h2>{t('Employee profile')}</h2></div>{selected && <Button disabled={isSaving} onClick={toggleEmployee} type="button" variant="ghost">{t(selected.isActive ? 'Deactivate' : 'Activate')}</Button>}</div>
-              <div className="phase2-grid">
-                <label>{t('Employee code')}<input required value={employeeDraft.code} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, code: event.target.value }))} /></label>
-                <label>{t('Hire date')}<input required type="date" value={employeeDraft.hireDate} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, hireDate: event.target.value }))} /></label>
-                <label>{t('English name')}<input required value={employeeDraft.nameEnglish} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, nameEnglish: event.target.value }))} /></label>
-                <label>{t('Arabic name')}<input dir="rtl" required value={employeeDraft.nameArabic} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, nameArabic: event.target.value }))} /></label>
-                <label>{t('Mobile')}<input value={employeeDraft.mobile} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, mobile: event.target.value }))} /></label>
-                <label>{t('Email')}<input type="email" value={employeeDraft.email} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, email: event.target.value }))} /></label>
-                <label>{t('English job title')}<input value={employeeDraft.jobTitleEnglish} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, jobTitleEnglish: event.target.value }))} /></label>
-                <label>{t('Arabic job title')}<input dir="rtl" value={employeeDraft.jobTitleArabic} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, jobTitleArabic: event.target.value }))} /></label>
-              </div>
-              <label>{t('Internal notes')}<textarea rows={3} value={employeeDraft.notes} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, notes: event.target.value }))} /></label>
-              <label className="phase2-check"><input checked={employeeDraft.isBookable} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, isBookable: event.target.checked }))} type="checkbox" />{t('Available for appointment booking')}</label>
+            <form onSubmit={submitEmployee}>
+              <FormLayout
+                main={(
+                  <>
+                    <FormCard title={t(employeeDraft.id ? 'Edit employee' : 'Add employee')} description={t('Profile and contact information.')}>
+                      <div className="phase2-grid">
+                        <label>{t('Employee code')}<input required value={employeeDraft.code} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, code: event.target.value }))} /></label>
+                        <label>{t('Hire date')}<input required type="date" value={employeeDraft.hireDate} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, hireDate: event.target.value }))} /></label>
+                        <label>{t('English name')}<input required value={employeeDraft.nameEnglish} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, nameEnglish: event.target.value }))} /></label>
+                        <label>{t('Arabic name')}<input dir="rtl" required value={employeeDraft.nameArabic} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, nameArabic: event.target.value }))} /></label>
+                        <label>{t('Mobile')}<input value={employeeDraft.mobile} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, mobile: event.target.value }))} /></label>
+                        <label>{t('Email')}<input type="email" value={employeeDraft.email} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, email: event.target.value }))} /></label>
+                        <label>{t('English job title')}<input value={employeeDraft.jobTitleEnglish} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, jobTitleEnglish: event.target.value }))} /></label>
+                        <label>{t('Arabic job title')}<input dir="rtl" value={employeeDraft.jobTitleArabic} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, jobTitleArabic: event.target.value }))} /></label>
+                      </div>
+                      <label>{t('Internal notes')}<textarea rows={3} value={employeeDraft.notes} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, notes: event.target.value }))} /></label>
+                    </FormCard>
 
-              <div className="phase2-subsection"><h3>{t('Branch assignments')}</h3><p>{t('Select assigned branches and mark exactly one primary branch.')}</p>
-                <div className="phase2-choice-grid">{options?.branches.filter((branch) => branch.canManage).map((branch) => {
-                  const checked = selectedBranchIds.has(branch.id);
-                  return <div className="phase2-choice" key={branch.id}><label><input checked={checked} onChange={(event) => setEmployeeDraft((draft) => {
-                    const next = event.target.checked ? [...draft.branchIds, branch.id] : draft.branchIds.filter((id) => id !== branch.id);
-                    return { ...draft, branchIds: next, primaryBranchId: event.target.checked ? (draft.primaryBranchId || branch.id) : (draft.primaryBranchId === branch.id ? next[0] ?? '' : draft.primaryBranchId) };
-                  })} type="checkbox" />{branch.name}</label><label><input checked={employeeDraft.primaryBranchId === branch.id} disabled={!checked} name="primaryBranch" onChange={() => setEmployeeDraft((draft) => ({ ...draft, primaryBranchId: branch.id }))} type="radio" />{t('Primary')}</label></div>;
-                })}</div>
-              </div>
+                    <FormCard title={t('Branch assignments')} description={t('Select assigned branches and one primary branch.')}>
+                      <div className="phase2-choice-grid">{options?.branches.filter((branch) => branch.canManage).map((branch) => { const checked = selectedBranchIds.has(branch.id); return <div className="phase2-choice" key={branch.id}><label><input checked={checked} onChange={(event) => setEmployeeDraft((draft) => { const next = event.target.checked ? [...draft.branchIds, branch.id] : draft.branchIds.filter((id) => id !== branch.id); return { ...draft, branchIds: next, primaryBranchId: event.target.checked ? (draft.primaryBranchId || branch.id) : (draft.primaryBranchId === branch.id ? next[0] ?? '' : draft.primaryBranchId) }; })} type="checkbox" />{branch.name}</label><label><input checked={employeeDraft.primaryBranchId === branch.id} disabled={!checked} name="primaryBranch" onChange={() => setEmployeeDraft((draft) => ({ ...draft, primaryBranchId: branch.id }))} type="radio" />{t('Primary')}</label></div>; })}</div>
+                    </FormCard>
 
-              <div className="phase2-subsection"><h3>{t('Service skills')}</h3><p>{t('Only active services can be assigned. Appointment slot calculation will use this foundation in Phase 3.')}</p>
-                <div className="phase2-skill-list">{options?.services.map((service) => {
-                  const skill = employeeDraft.skills[service.id];
-                  return <div className="phase2-skill" key={service.id}><label><input checked={Boolean(skill)} onChange={(event) => setEmployeeDraft((draft) => {
-                    const next = { ...draft.skills };
-                    if (event.target.checked) next[service.id] = { proficiencyLevel: 3, customDurationMinutes: '', isBookable: true };
-                    else delete next[service.id];
-                    return { ...draft, skills: next };
-                  })} type="checkbox" /><span><strong>{locale === 'ar' ? service.nameArabic : service.nameEnglish}</strong><small>{service.code} · {service.durationMinutes} {t('min')}</small></span></label>{skill && <><select value={skill.proficiencyLevel} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, skills: { ...draft.skills, [service.id]: { ...skill, proficiencyLevel: Number(event.target.value) } } }))}>{[1,2,3,4,5].map((level) => <option key={level} value={level}>{t('Level')} {level}</option>)}</select><input min={5} max={720} placeholder={t('Custom minutes')} type="number" value={skill.customDurationMinutes} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, skills: { ...draft.skills, [service.id]: { ...skill, customDurationMinutes: event.target.value } } }))} /></>}</div>;
-                })}</div>
-              </div>
-              <Button disabled={isSaving} isLoading={isSaving} type="submit">{t(employeeDraft.id ? 'Save employee' : 'Create employee')}</Button>
+                    <FormCard title={t('Service skills')} description={t('Choose the services this employee can perform.')}>
+                      <div className="phase2-skill-list">{options?.services.map((service) => { const skill = employeeDraft.skills[service.id]; return <div className="phase2-skill" key={service.id}><label><input checked={Boolean(skill)} onChange={(event) => setEmployeeDraft((draft) => { const next = { ...draft.skills }; if (event.target.checked) next[service.id] = { proficiencyLevel: 3, customDurationMinutes: '', isBookable: true }; else delete next[service.id]; return { ...draft, skills: next }; })} type="checkbox" /><span><strong>{locale === 'ar' ? service.nameArabic : service.nameEnglish}</strong><small>{service.code} · {service.durationMinutes} {t('min')}</small></span></label>{skill && <><select value={skill.proficiencyLevel} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, skills: { ...draft.skills, [service.id]: { ...skill, proficiencyLevel: Number(event.target.value) } } }))}>{[1,2,3,4,5].map((level) => <option key={level} value={level}>{t('Level')} {level}</option>)}</select><input min={5} max={720} placeholder={t('Custom minutes')} type="number" value={skill.customDurationMinutes} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, skills: { ...draft.skills, [service.id]: { ...skill, customDurationMinutes: event.target.value } } }))} /></>}</div>; })}</div>
+                    </FormCard>
+                  </>
+                )}
+                aside={(
+                  <FormCard title={t('Status')} description={t('Booking and account availability.')}>
+                    <label className="phase2-check"><input checked={employeeDraft.isBookable} onChange={(event) => setEmployeeDraft((draft) => ({ ...draft, isBookable: event.target.checked }))} type="checkbox" />{t('Available for appointment booking')}</label>
+                    {selected && <Button disabled={isSaving} onClick={toggleEmployee} type="button" variant="secondary">{t(selected.isActive ? 'Deactivate' : 'Activate')}</Button>}
+                  </FormCard>
+                )}
+              />
+              <SaveBar
+                message={t(employeeDraft.id ? 'Save employee changes' : 'Create the employee to continue with availability and shifts.')}
+                primaryAction={<Button disabled={isSaving} isLoading={isSaving} type="submit">{t(employeeDraft.id ? 'Save employee' : 'Create employee')}</Button>}
+                secondaryActions={<Button disabled={isSaving} onClick={discardEmployeeChanges} type="button" variant="secondary">{t('Discard')}</Button>}
+              />
             </form>
           )}
 
           {selected && (
             <div className="phase2-schedule-grid">
-              <form className="phase2-card" onSubmit={submitAvailability}>
-                <div className="phase2-card__title"><div><span className="eyebrow">{t('Recurring rules')}</span><h2>{t('Availability')}</h2></div></div>
-                <div className="phase2-grid">
-                  <label>{t('Scope')}<select value={availabilityDraft.branchId} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, branchId: event.target.value }))}><option value="">{t('All assigned branches')}</option>{selected.branches.filter((item) => item.isActive).map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}</option>)}</select></label>
-                  <label>{t('Day')}<select value={availabilityDraft.dayOfWeek} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, dayOfWeek: Number(event.target.value) }))}>{dayNames.map((day, index) => <option key={day} value={index}>{t(day)}</option>)}</select></label>
-                  <label>{t('Start time')}<input type="time" value={availabilityDraft.startTime} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, startTime: event.target.value }))} /></label>
-                  <label>{t('End time')}<input type="time" value={availabilityDraft.endTime} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, endTime: event.target.value }))} /></label>
-                  <label>{t('Effective from')}<input type="date" value={availabilityDraft.effectiveFrom} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, effectiveFrom: event.target.value }))} /></label>
-                  <label>{t('Effective to')}<input type="date" value={availabilityDraft.effectiveTo} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, effectiveTo: event.target.value }))} /></label>
-                </div>
-                <label className="phase2-check"><input checked={availabilityDraft.isAvailable} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, isAvailable: event.target.checked }))} type="checkbox" />{t('Available during this period')}</label>
-                <Button disabled={isSaving} type="submit">{t(availabilityDraft.id ? 'Update rule' : 'Add rule')}</Button>
-                <div className="phase2-record-list">{availability.map((rule) => <article key={rule.id}><span><strong>{t(dayNames[rule.dayOfWeek] ?? '')} · {rule.startTime.slice(0,5)}–{rule.endTime.slice(0,5)}</strong><small>{rule.branchName ?? t('All assigned branches')} · {rule.effectiveFrom}{rule.effectiveTo ? ` – ${rule.effectiveTo}` : ''}</small></span><div><button onClick={() => setAvailabilityDraft({ id: rule.id, branchId: rule.branchId ?? '', dayOfWeek: rule.dayOfWeek, startTime: rule.startTime.slice(0,5), endTime: rule.endTime.slice(0,5), effectiveFrom: rule.effectiveFrom, effectiveTo: rule.effectiveTo ?? '', isAvailable: rule.isAvailable, versionNumber: rule.versionNumber })} type="button">{t('Edit')}</button><button onClick={() => void toggleAvailability(rule)} type="button">{t(rule.isActive ? 'Disable' : 'Enable')}</button></div></article>)}</div>
+              <form onSubmit={submitAvailability}>
+                <FormCard title={t('Availability')} description={t('Recurring working hours and branch scope.')}>
+                  <div className="phase2-grid">
+                    <label>{t('Scope')}<select value={availabilityDraft.branchId} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, branchId: event.target.value }))}><option value="">{t('All assigned branches')}</option>{selected.branches.filter((item) => item.isActive).map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}</option>)}</select></label>
+                    <label>{t('Day')}<select value={availabilityDraft.dayOfWeek} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, dayOfWeek: Number(event.target.value) }))}>{dayNames.map((day, index) => <option key={day} value={index}>{t(day)}</option>)}</select></label>
+                    <label>{t('Start time')}<input type="time" value={availabilityDraft.startTime} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, startTime: event.target.value }))} /></label>
+                    <label>{t('End time')}<input type="time" value={availabilityDraft.endTime} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, endTime: event.target.value }))} /></label>
+                    <label>{t('Effective from')}<input type="date" value={availabilityDraft.effectiveFrom} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, effectiveFrom: event.target.value }))} /></label>
+                    <label>{t('Effective to')}<input type="date" value={availabilityDraft.effectiveTo} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, effectiveTo: event.target.value }))} /></label>
+                  </div>
+                  <label className="phase2-check"><input checked={availabilityDraft.isAvailable} onChange={(event) => setAvailabilityDraft((draft) => ({ ...draft, isAvailable: event.target.checked }))} type="checkbox" />{t('Available during this period')}</label>
+                  <Button disabled={isSaving} type="submit">{t(availabilityDraft.id ? 'Update rule' : 'Add rule')}</Button>
+                  <div className="phase2-record-list">{availability.map((rule) => <article key={rule.id}><span><strong>{t(dayNames[rule.dayOfWeek] ?? '')} · {rule.startTime.slice(0,5)}–{rule.endTime.slice(0,5)}</strong><small>{rule.branchName ?? t('All assigned branches')} · {rule.effectiveFrom}{rule.effectiveTo ? ` – ${rule.effectiveTo}` : ''}</small></span><div><button onClick={() => setAvailabilityDraft({ id: rule.id, branchId: rule.branchId ?? '', dayOfWeek: rule.dayOfWeek, startTime: rule.startTime.slice(0,5), endTime: rule.endTime.slice(0,5), effectiveFrom: rule.effectiveFrom, effectiveTo: rule.effectiveTo ?? '', isAvailable: rule.isAvailable, versionNumber: rule.versionNumber })} type="button">{t('Edit')}</button><button onClick={() => void toggleAvailability(rule)} type="button">{t(rule.isActive ? 'Disable' : 'Enable')}</button></div></article>)}</div>
+                </FormCard>
               </form>
 
-              <form className="phase2-card" onSubmit={submitShift}>
-                <div className="phase2-card__title"><div><span className="eyebrow">{t('Dated schedule')}</span><h2>{t('Shifts')}</h2></div></div>
-                <div className="phase2-grid">
-                  <label>{t('Branch')}<select required value={shiftDraft.branchId} onChange={(event) => setShiftDraft((draft) => ({ ...draft, branchId: event.target.value }))}><option value="">{t('Select branch')}</option>{selected.branches.filter((item) => item.isActive).map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}</option>)}</select></label>
-                  <label>{t('Shift date')}<input required type="date" value={shiftDraft.shiftDate} onChange={(event) => setShiftDraft((draft) => ({ ...draft, shiftDate: event.target.value }))} /></label>
-                  <label>{t('Start time')}<input type="time" value={shiftDraft.startTime} onChange={(event) => setShiftDraft((draft) => ({ ...draft, startTime: event.target.value }))} /></label>
-                  <label>{t('End time')}<input type="time" value={shiftDraft.endTime} onChange={(event) => setShiftDraft((draft) => ({ ...draft, endTime: event.target.value }))} /></label>
-                  <label>{t('Break minutes')}<input min={0} type="number" value={shiftDraft.breakMinutes} onChange={(event) => setShiftDraft((draft) => ({ ...draft, breakMinutes: Number(event.target.value) }))} /></label>
-                </div>
-                <Button disabled={isSaving} type="submit">{t(shiftDraft.id ? 'Update shift' : 'Add shift')}</Button>
-                <div className="phase2-record-list">{shifts.map((shift) => <article key={shift.id}><span><strong>{shift.shiftDate} · {shift.startTime.slice(0,5)}–{shift.endTime.slice(0,5)}</strong><small>{shift.branchName} · {shift.breakMinutes} {t('break minutes')}</small></span><div><button onClick={() => setShiftDraft({ id: shift.id, branchId: shift.branchId, shiftDate: shift.shiftDate, startTime: shift.startTime.slice(0,5), endTime: shift.endTime.slice(0,5), breakMinutes: shift.breakMinutes, versionNumber: shift.versionNumber })} type="button">{t('Edit')}</button><button onClick={() => void toggleShift(shift)} type="button">{t(shift.isActive ? 'Disable' : 'Enable')}</button></div></article>)}</div>
+              <form onSubmit={submitShift}>
+                <FormCard title={t('Shifts')} description={t('Date-specific employee schedule changes.')}>
+                  <div className="phase2-grid">
+                    <label>{t('Branch')}<select required value={shiftDraft.branchId} onChange={(event) => setShiftDraft((draft) => ({ ...draft, branchId: event.target.value }))}><option value="">{t('Select branch')}</option>{selected.branches.filter((item) => item.isActive).map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}</option>)}</select></label>
+                    <label>{t('Shift date')}<input required type="date" value={shiftDraft.shiftDate} onChange={(event) => setShiftDraft((draft) => ({ ...draft, shiftDate: event.target.value }))} /></label>
+                    <label>{t('Start time')}<input type="time" value={shiftDraft.startTime} onChange={(event) => setShiftDraft((draft) => ({ ...draft, startTime: event.target.value }))} /></label>
+                    <label>{t('End time')}<input type="time" value={shiftDraft.endTime} onChange={(event) => setShiftDraft((draft) => ({ ...draft, endTime: event.target.value }))} /></label>
+                    <label>{t('Break minutes')}<input min={0} type="number" value={shiftDraft.breakMinutes} onChange={(event) => setShiftDraft((draft) => ({ ...draft, breakMinutes: Number(event.target.value) }))} /></label>
+                  </div>
+                  <Button disabled={isSaving} type="submit">{t(shiftDraft.id ? 'Update shift' : 'Add shift')}</Button>
+                  <div className="phase2-record-list">{shifts.map((shift) => <article key={shift.id}><span><strong>{shift.shiftDate} · {shift.startTime.slice(0,5)}–{shift.endTime.slice(0,5)}</strong><small>{shift.branchName} · {shift.breakMinutes} {t('break minutes')}</small></span><div><button onClick={() => setShiftDraft({ id: shift.id, branchId: shift.branchId, shiftDate: shift.shiftDate, startTime: shift.startTime.slice(0,5), endTime: shift.endTime.slice(0,5), breakMinutes: shift.breakMinutes, versionNumber: shift.versionNumber })} type="button">{t('Edit')}</button><button onClick={() => void toggleShift(shift)} type="button">{t(shift.isActive ? 'Disable' : 'Enable')}</button></div></article>)}</div>
+                </FormCard>
               </form>
             </div>
           )}
 
           {!canManage && selected && <InlineAlert title={t('Read-only employee access')} message={t('Your current role can view employee profiles and schedules but cannot change them.')} tone="info" />}
-          {!selected && !canManage && <div className="phase2-card phase2-empty"><h2>{t('Select an employee')}</h2><p>{t('Choose an employee from the list to view branch assignments, skills and scheduling rules.')}</p></div>}
+          {!selected && !canManage && <FormCard title={t('Select an employee')}><p>{t('Open an employee to view branch assignments, skills, availability and shifts.')}</p></FormCard>}
         </div>
       </div>
-    </section>
+    </AdminPage>
   );
 }
 

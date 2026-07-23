@@ -4,16 +4,20 @@ import {
   useEffect,
   useMemo,
   useState,
-} from "react";
-import { useAuth } from "../../app/AuthProvider";
-import { ApiError } from "../../core/apiClient";
+} from 'react';
+import { useAuth } from '../../app/AuthProvider';
+import { ApiError } from '../../core/apiClient';
 import {
-  Button,
-  Field,
-  InlineAlert,
-  PageLoader,
-  TextInput,
-} from "../../shared/ui";
+  AdminPage,
+  FilterBar,
+  FormCard,
+  IndexCell,
+  IndexRow,
+  IndexTable,
+  PageTabs,
+  SaveBar,
+} from '../../shared/AdminSystem';
+import { Button, Field, InlineAlert, PageLoader, TextInput } from '../../shared/ui';
 import {
   changeRuleStatus,
   generateEarnings,
@@ -22,290 +26,240 @@ import {
   getRules,
   reverseEarning,
   saveRule,
-} from "./commissionApi";
+} from './commissionApi';
 import type {
   CommissionEarning,
   CommissionOptions,
   CommissionRule,
+  Option,
   SaveRulePayload,
-} from "./commissionTypes";
-import "./commissions.css";
-const emptyRule = (date = ""): SaveRulePayload => ({
+} from './commissionTypes';
+
+const emptyRule = (date = ''): SaveRulePayload => ({
   branchId: null,
   employeeId: null,
   serviceId: null,
   productId: null,
-  code: "",
-  name: "",
-  appliesTo: "SERVICE",
-  calculationMethod: "PERCENTAGE",
-  basis: "NET_BEFORE_TAX",
+  code: '',
+  name: '',
+  appliesTo: 'SERVICE',
+  calculationMethod: 'PERCENTAGE',
+  basis: 'NET_BEFORE_TAX',
   value: 10,
   effectiveFrom: date,
   effectiveTo: null,
   priority: 100,
   versionNumber: null,
 });
+
 export function CommissionsPage() {
   const { session } = useAuth();
-  const token = session?.accessToken ?? "";
-  const canManage =
-    session?.user.permissions.includes("commission.manage") ?? false;
-  const [tab, setTab] = useState<"rules" | "earnings">("rules");
+  const token = session?.accessToken ?? '';
+  const canManage = session?.user.permissions.includes('commission.manage') ?? false;
+  const [tab, setTab] = useState<'rules' | 'earnings'>('rules');
   const [options, setOptions] = useState<CommissionOptions | null>(null);
   const [rules, setRules] = useState<CommissionRule[]>([]);
   const [earnings, setEarnings] = useState<CommissionEarning[]>([]);
   const [draft, setDraft] = useState<SaveRulePayload>(emptyRule());
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [branchId, setBranchId] = useState("");
-  const [employeeId, setEmployeeId] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [branchId, setBranchId] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [reversing, setReversing] = useState<CommissionEarning | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState('');
+
   const employees = useMemo(
-    () =>
-      options?.employees.filter(
-        (x) => !branchId || x.branchIds.includes(branchId),
-      ) ?? [],
+    () => options?.employees.filter((item) => !branchId || item.branchIds.includes(branchId)) ?? [],
     [options, branchId],
   );
+
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     setError(null);
     try {
-      if (tab === "rules") setRules(await getRules(token));
-      else if (from && to)
-        setEarnings(
-          await getEarnings(token, { branchId, employeeId, from, to }),
-        );
-    } catch (e) {
-      setError(e as ApiError);
+      if (tab === 'rules') setRules(await getRules(token));
+      else if (from && to) setEarnings(await getEarnings(token, { branchId, employeeId, from, to }));
+    } catch (value) {
+      setError(value as ApiError);
     } finally {
       setLoading(false);
     }
   }, [token, tab, branchId, employeeId, from, to]);
+
   useEffect(() => {
     if (!token) return;
     getCommissionOptions(token)
-      .then((o) => {
-        setOptions(o);
+      .then((result) => {
+        setOptions(result);
         const now = new Date().toISOString().slice(0, 10);
         setFrom(now);
         setTo(now);
         setDraft(emptyRule(now));
       })
-      .catch((e) => setError(e as ApiError));
+      .catch((value) => setError(value as ApiError));
   }, [token]);
+
   useEffect(() => {
     if (options) void load();
   }, [options, load]);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
     setSaving(true);
     setError(null);
+    setNotice('');
     try {
       await saveRule(token, editingId, draft);
-      setNotice("Commission rule saved.");
+      setNotice('Commission rule saved.');
       setEditingId(null);
       setDraft(emptyRule(from));
       await load();
-    } catch (v) {
-      setError(v as ApiError);
+    } catch (value) {
+      setError(value as ApiError);
     } finally {
       setSaving(false);
     }
   }
-  function edit(r: CommissionRule) {
-    setEditingId(r.id);
+
+  function edit(rule: CommissionRule) {
+    setEditingId(rule.id);
     setDraft({
-      branchId: r.branchId ?? null,
-      employeeId: r.employeeId ?? null,
-      serviceId: r.serviceId ?? null,
-      productId: r.productId ?? null,
-      code: r.code,
-      name: r.name,
-      appliesTo: r.appliesTo,
-      calculationMethod: r.calculationMethod,
-      basis: r.basis,
-      value: r.value,
-      effectiveFrom: r.effectiveFrom,
-      effectiveTo: r.effectiveTo ?? null,
-      priority: r.priority,
-      versionNumber: r.versionNumber,
+      branchId: rule.branchId ?? null,
+      employeeId: rule.employeeId ?? null,
+      serviceId: rule.serviceId ?? null,
+      productId: rule.productId ?? null,
+      code: rule.code,
+      name: rule.name,
+      appliesTo: rule.appliesTo,
+      calculationMethod: rule.calculationMethod,
+      basis: rule.basis,
+      value: rule.value,
+      effectiveFrom: rule.effectiveFrom,
+      effectiveTo: rule.effectiveTo ?? null,
+      priority: rule.priority,
+      versionNumber: rule.versionNumber,
     });
-    scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  async function toggle(r: CommissionRule) {
+
+  async function toggle(rule: CommissionRule) {
     setSaving(true);
+    setError(null);
     try {
-      await changeRuleStatus(token, r);
+      await changeRuleStatus(token, rule);
       await load();
-    } catch (v) {
-      setError(v as ApiError);
+    } catch (value) {
+      setError(value as ApiError);
     } finally {
       setSaving(false);
     }
   }
+
   async function generate() {
     if (!branchId) {
-      setNotice("Select a manageable branch first.");
+      setNotice('Select a manageable branch first.');
       return;
     }
     setSaving(true);
+    setError(null);
     try {
-      const r = await generateEarnings(token, branchId, from, to);
-      setNotice(
-        `${r.createdEarnings} earnings generated · ${r.createdAmount.toFixed(2)}`,
-      );
+      const result = await generateEarnings(token, branchId, from, to);
+      setNotice(`${result.createdEarnings} earnings generated · ${result.createdAmount.toFixed(2)}`);
       await load();
-    } catch (v) {
-      setError(v as ApiError);
+    } catch (value) {
+      setError(value as ApiError);
     } finally {
       setSaving(false);
     }
   }
-  function reverse(r: CommissionEarning) {
-    setError(null);
-    setNotice("");
-    setReversing(r);
-  }
+
   async function confirmReverse(reason: string) {
     if (!reversing) return;
     setSaving(true);
     setError(null);
     try {
       await reverseEarning(token, reversing.id, reason);
-      setNotice("Commission reversal created.");
+      setNotice('Commission reversal created.');
       setReversing(null);
       await load();
-    } catch (v) {
+    } catch (value) {
       setError(
-        v instanceof ApiError
-          ? v
-          : new ApiError(
-              0,
-              "Request failed",
-              "Unable to reverse commission earning.",
-            ),
+        value instanceof ApiError
+          ? value
+          : new ApiError(0, 'Request failed', 'Unable to reverse commission earning.'),
       );
     } finally {
       setSaving(false);
     }
   }
-  if (!options && loading)
-    return <PageLoader label="Loading commission workspace..." />;
+
+  if (!options && loading) return <PageLoader label="Loading commission workspace..." />;
+
+  const visibleCount = tab === 'rules' ? rules.length : earnings.length;
+
   return (
-    <div className="commission-page">
-      <header className="module-hero">
-        <div>
-          <span className="eyebrow">Employee operations</span>
-          <h1>Commission rules & earnings</h1>
-          <p>
-            Configure deterministic rules and generate immutable earnings from
-            posted invoice assignments.
-          </p>
-        </div>
-      </header>
-      {error && <InlineAlert title="Request failed" message={error.message} />}{" "}
+    <AdminPage
+      badge={`${visibleCount} ${tab === 'rules' ? 'rules' : 'earnings'}`}
+      breadcrumbs={['Employees']}
+      className="commission-page"
+      primaryAction={tab === 'earnings' && canManage ? (
+        <Button
+          disabled={!options?.branches.find((item) => item.id === branchId)?.canManage}
+          isLoading={saving}
+          onClick={generate}
+        >
+          Generate earnings
+        </Button>
+      ) : undefined}
+      subtitle="Configure deterministic rules and review generated employee earnings."
+      title="Commissions"
+    >
+      {error && <InlineAlert title="Request failed" message={error.message} />}
       {notice && <InlineAlert title="Status" message={notice} tone="success" />}
-      <nav className="commission-tabs">
-        <button
-          type="button"
-          className={tab === "rules" ? "is-active" : ""}
-          onClick={() => setTab("rules")}
-        >
-          Rules
-        </button>
-        <button
-          type="button"
-          className={tab === "earnings" ? "is-active" : ""}
-          onClick={() => setTab("earnings")}
-        >
-          Employee earnings
-        </button>
-      </nav>
-      {tab === "rules" ? (
+
+      <PageTabs label="Commission views">
+        <button aria-selected={tab === 'rules'} className={tab === 'rules' ? 'is-active' : ''} onClick={() => setTab('rules')} type="button">Rules</button>
+        <button aria-selected={tab === 'earnings'} className={tab === 'earnings' ? 'is-active' : ''} onClick={() => setTab('earnings')} type="button">Employee earnings</button>
+      </PageTabs>
+
+      {tab === 'earnings' && (
+        <FilterBar summary={`${earnings.length} earnings`}>
+          <SelectField label="Branch" value={branchId} onChange={(value) => { setBranchId(value); setEmployeeId(''); }} options={options?.branches ?? []} all="All accessible branches" />
+          <SelectField label="Employee" value={employeeId} onChange={setEmployeeId} options={employees} all="All employees" />
+          <Field label="From" htmlFor="commission-from"><TextInput id="commission-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></Field>
+          <Field label="To" htmlFor="commission-to"><TextInput id="commission-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} /></Field>
+        </FilterBar>
+      )}
+
+      {tab === 'rules' ? (
         <>
-          <RuleForm
-            draft={draft}
-            setDraft={setDraft}
-            options={options}
-            editing={!!editingId}
-            saving={saving}
-            canManage={canManage}
-            onSubmit={submit}
-          />
-          <RuleList
-            rows={rules}
-            options={options}
-            canManage={canManage}
-            saving={saving}
-            onEdit={edit}
-            onToggle={toggle}
-          />
+          {canManage && (
+            <RuleForm
+              draft={draft}
+              setDraft={setDraft}
+              options={options}
+              editing={Boolean(editingId)}
+              saving={saving}
+              onSubmit={submit}
+              onDiscard={() => {
+                setEditingId(null);
+                setDraft(emptyRule(from));
+              }}
+            />
+          )}
+          <RuleTable rows={rules} options={options} canManage={canManage} saving={saving} onEdit={edit} onToggle={toggle} />
         </>
       ) : (
-        <>
-          <section className="commission-filters">
-            <Select
-              label="Branch"
-              value={branchId}
-              onChange={(v: string) => {
-                setBranchId(v);
-                setEmployeeId("");
-              }}
-              options={options?.branches ?? []}
-              all="All accessible branches"
-            />
-            <Select
-              label="Employee"
-              value={employeeId}
-              onChange={setEmployeeId}
-              options={employees}
-              all="All employees"
-            />
-            <Field label="From" htmlFor="commission-from">
-              <TextInput
-                id="commission-from"
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-            </Field>
-            <Field label="To" htmlFor="commission-to">
-              <TextInput
-                id="commission-to"
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </Field>
-            {canManage && (
-              <Button
-                disabled={
-                  !options?.branches.find((x) => x.id === branchId)?.canManage
-                }
-                isLoading={saving}
-                onClick={generate}
-              >
-                Generate earnings
-              </Button>
-            )}
-          </section>
-          <EarningList
-            rows={earnings}
-            canManage={canManage}
-            saving={saving}
-            onReverse={reverse}
-          />
-        </>
+        <EarningTable rows={earnings} canManage={canManage} saving={saving} onReverse={setReversing} />
       )}
+
       {loading && <PageLoader label="Loading commission data..." />}
+
       {reversing && (
         <CommissionReversalDialog
           earning={reversing}
@@ -316,412 +270,114 @@ export function CommissionsPage() {
           onSubmit={confirmReverse}
         />
       )}
-    </div>
+    </AdminPage>
   );
 }
-function Select({
-  label,
-  value,
-  onChange,
-  options,
-  all,
-}: {
+
+function SelectField({ label, value, onChange, options, all }: {
   label: string;
   value: string;
-  onChange: (v: string) => void;
-  options: Array<{ id: string; code: string; name: string }>;
+  onChange: (value: string) => void;
+  options: Option[];
   all: string;
 }) {
   const id = `commission-${label.toLowerCase()}`;
   return (
     <Field label={label} htmlFor={id}>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">{all}</option>
-        {options.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.code} · {x.name}
-          </option>
-        ))}
+        {options.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
       </select>
     </Field>
   );
 }
-function RuleForm({
-  draft,
-  setDraft,
-  options,
-  editing,
-  saving,
-  canManage,
-  onSubmit,
-}: any) {
-  if (!canManage) return null;
-  const items =
-    draft.appliesTo === "SERVICE"
-      ? options?.services
-      : draft.appliesTo === "PRODUCT"
-        ? options?.products
-        : [];
+
+function RuleForm({ draft, setDraft, options, editing, saving, onSubmit, onDiscard }: any) {
+  const items = draft.appliesTo === 'SERVICE'
+    ? options?.services
+    : draft.appliesTo === 'PRODUCT'
+      ? options?.products
+      : [];
+
   return (
-    <form className="commission-editor" onSubmit={onSubmit}>
-      <h2>{editing ? "Edit rule" : "New commission rule"}</h2>
-      <div className="commission-grid">
-        <Field label="Code" htmlFor="rule-code">
-          <TextInput
-            id="rule-code"
-            required
-            maxLength={50}
-            value={draft.code}
-            onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-          />
-        </Field>
-        <Field label="Name" htmlFor="rule-name">
-          <TextInput
-            id="rule-name"
-            required
-            maxLength={160}
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          />
-        </Field>
-        <Select
-          label="Branch"
-          value={draft.branchId ?? ""}
-          onChange={(v) => setDraft({ ...draft, branchId: v || null })}
-          options={options?.branches.filter((x: any) => x.canManage) ?? []}
-          all="All manageable branches"
-        />
-        <Select
-          label="Employee"
-          value={draft.employeeId ?? ""}
-          onChange={(v) => setDraft({ ...draft, employeeId: v || null })}
-          options={options?.employees ?? []}
-          all="All employees"
-        />
-        <Field label="Applies to" htmlFor="rule-applies">
-          <select
-            id="rule-applies"
-            value={draft.appliesTo}
-            onChange={(e) =>
-              setDraft({
-                ...draft,
-                appliesTo: e.target.value,
-                serviceId: null,
-                productId: null,
-              })
-            }
-          >
-            {["SERVICE", "PRODUCT", "ALL"].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </Field>
-        {draft.appliesTo !== "ALL" && (
-          <Select
-            label="Specific item"
-            value={draft.serviceId ?? draft.productId ?? ""}
-            onChange={(v) =>
-              setDraft({
-                ...draft,
-                serviceId: draft.appliesTo === "SERVICE" ? v || null : null,
-                productId: draft.appliesTo === "PRODUCT" ? v || null : null,
-              })
-            }
-            options={items ?? []}
-            all={`All ${draft.appliesTo.toLowerCase()}s`}
-          />
-        )}
-        <Field label="Method" htmlFor="rule-method">
-          <select
-            id="rule-method"
-            value={draft.calculationMethod}
-            onChange={(e) =>
-              setDraft({ ...draft, calculationMethod: e.target.value })
-            }
-          >
-            {["PERCENTAGE", "FIXED"].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Basis" htmlFor="rule-basis">
-          <select
-            id="rule-basis"
-            value={draft.basis}
-            onChange={(e) => setDraft({ ...draft, basis: e.target.value })}
-          >
-            {["GROSS", "NET_BEFORE_TAX", "NET_AFTER_TAX"].map((x) => (
-              <option key={x}>{x.replaceAll("_", " ")}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Value" htmlFor="rule-value">
-          <TextInput
-            id="rule-value"
-            type="number"
-            min="0"
-            step="0.01"
-            value={draft.value}
-            onChange={(e) =>
-              setDraft({ ...draft, value: Number(e.target.value) })
-            }
-          />
-        </Field>
-        <Field label="Priority" htmlFor="rule-priority">
-          <TextInput
-            id="rule-priority"
-            type="number"
-            min="0"
-            max="9999"
-            value={draft.priority}
-            onChange={(e) =>
-              setDraft({ ...draft, priority: Number(e.target.value) })
-            }
-          />
-        </Field>
-        <Field label="Effective from" htmlFor="rule-from">
-          <TextInput
-            id="rule-from"
-            required
-            type="date"
-            value={draft.effectiveFrom}
-            onChange={(e) =>
-              setDraft({ ...draft, effectiveFrom: e.target.value })
-            }
-          />
-        </Field>
-        <Field label="Effective to" htmlFor="rule-to" optional>
-          <TextInput
-            id="rule-to"
-            type="date"
-            value={draft.effectiveTo ?? ""}
-            onChange={(e) =>
-              setDraft({ ...draft, effectiveTo: e.target.value || null })
-            }
-          />
-        </Field>
-      </div>
-      <Button isLoading={saving} type="submit">
-        Save rule
-      </Button>
+    <form onSubmit={onSubmit}>
+      <FormCard title={editing ? 'Edit commission rule' : 'New commission rule'} description="Set scope, calculation method, value and effective dates.">
+        <div className="commission-grid">
+          <Field label="Code" htmlFor="rule-code"><TextInput id="rule-code" required maxLength={50} value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} /></Field>
+          <Field label="Name" htmlFor="rule-name"><TextInput id="rule-name" required maxLength={160} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></Field>
+          <Field label="Applies to" htmlFor="rule-applies"><select id="rule-applies" value={draft.appliesTo} onChange={(event) => setDraft({ ...draft, appliesTo: event.target.value, serviceId: null, productId: null })}><option value="SERVICE">Service</option><option value="PRODUCT">Product</option><option value="SALE">Whole sale</option></select></Field>
+          <Field label="Specific item" htmlFor="rule-item" optional><select id="rule-item" disabled={!items?.length} value={draft.appliesTo === 'SERVICE' ? draft.serviceId ?? '' : draft.productId ?? ''} onChange={(event) => setDraft({ ...draft, serviceId: draft.appliesTo === 'SERVICE' ? event.target.value || null : null, productId: draft.appliesTo === 'PRODUCT' ? event.target.value || null : null })}><option value="">All matching items</option>{(items ?? []).map((item: Option) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></Field>
+          <SelectField label="Branch" value={draft.branchId ?? ''} onChange={(value) => setDraft({ ...draft, branchId: value || null })} options={options?.branches ?? []} all="All branches" />
+          <SelectField label="Employee" value={draft.employeeId ?? ''} onChange={(value) => setDraft({ ...draft, employeeId: value || null })} options={options?.employees ?? []} all="All employees" />
+          <Field label="Method" htmlFor="rule-method"><select id="rule-method" value={draft.calculationMethod} onChange={(event) => setDraft({ ...draft, calculationMethod: event.target.value })}><option value="PERCENTAGE">Percentage</option><option value="FIXED_AMOUNT">Fixed amount</option></select></Field>
+          <Field label="Basis" htmlFor="rule-basis"><select id="rule-basis" value={draft.basis} onChange={(event) => setDraft({ ...draft, basis: event.target.value })}><option value="NET_BEFORE_TAX">Net before tax</option><option value="GROSS">Gross</option><option value="NET_AFTER_TAX">Net after tax</option></select></Field>
+          <Field label="Value" htmlFor="rule-value"><TextInput id="rule-value" required min="0" step="0.001" type="number" value={draft.value} onChange={(event) => setDraft({ ...draft, value: Number(event.target.value) })} /></Field>
+          <Field label="Priority" htmlFor="rule-priority"><TextInput id="rule-priority" required min="0" type="number" value={draft.priority} onChange={(event) => setDraft({ ...draft, priority: Number(event.target.value) })} /></Field>
+          <Field label="Effective from" htmlFor="rule-from"><TextInput id="rule-from" required type="date" value={draft.effectiveFrom} onChange={(event) => setDraft({ ...draft, effectiveFrom: event.target.value })} /></Field>
+          <Field label="Effective to" htmlFor="rule-to" optional><TextInput id="rule-to" type="date" min={draft.effectiveFrom} value={draft.effectiveTo ?? ''} onChange={(event) => setDraft({ ...draft, effectiveTo: event.target.value || null })} /></Field>
+        </div>
+      </FormCard>
+      <SaveBar
+        message={editing ? 'Save changes to this commission rule.' : 'Create the commission rule.'}
+        primaryAction={<Button isLoading={saving} type="submit">{editing ? 'Save rule' : 'Create rule'}</Button>}
+        secondaryActions={editing ? <Button type="button" variant="secondary" onClick={onDiscard}>Discard</Button> : undefined}
+      />
     </form>
   );
 }
-function RuleList({ rows, options, canManage, saving, onEdit, onToggle }: any) {
-  const names = new Map(
-    [
-      ...(options?.branches ?? []),
-      ...(options?.employees ?? []),
-      ...(options?.services ?? []),
-      ...(options?.products ?? []),
-    ].map((x: any) => [x.id, x.name]),
-  );
+
+function RuleTable({ rows, options, canManage, saving, onEdit, onToggle }: any) {
+  const optionNames = new Map<string, string>();
+  [...(options?.branches ?? []), ...(options?.employees ?? []), ...(options?.services ?? []), ...(options?.products ?? [])]
+    .forEach((item: Option) => optionNames.set(item.id, item.name));
+
   return (
-    <section className="commission-list">
-      <h2>Commission rules</h2>
-      {!rows.length ? (
-        <p>No commission rules configured.</p>
-      ) : (
-        <div className="rule-cards">
-          {rows.map((r: any) => (
-            <article key={r.id} className={!r.isActive ? "is-inactive" : ""}>
-              <div>
-                <span className="status-pill">
-                  {r.isActive ? "ACTIVE" : "INACTIVE"}
-                </span>
-                <h3>
-                  {r.code} · {r.name}
-                </h3>
-                <p>
-                  {r.calculationMethod} {r.value} ·{" "}
-                  {r.basis.replaceAll("_", " ")} · priority {r.priority}
-                </p>
-                <small>
-                  {names.get(r.branchId) || "All branches"} ·{" "}
-                  {names.get(r.employeeId) || "All employees"} ·{" "}
-                  {names.get(r.serviceId ?? r.productId) ||
-                    `All ${r.appliesTo.toLowerCase()}`}
-                </small>
-              </div>
-              {canManage && (
-                <div className="editor-actions">
-                  <Button variant="ghost" onClick={() => onEdit(r)}>
-                    Edit
-                  </Button>
-                  <Button
-                    disabled={saving}
-                    variant="secondary"
-                    onClick={() => onToggle(r)}
-                  >
-                    {r.isActive ? "Deactivate" : "Activate"}
-                  </Button>
-                </div>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
-    </section>
+    <IndexTable ariaLabel="Commission rules" columns="minmax(220px, 1.1fr) minmax(200px, 1fr) 150px 170px 90px minmax(160px, auto)" empty="No commission rules yet." headers={['Rule', 'Scope', 'Method', 'Effective', 'Status', 'Actions']}>
+      {rows.map((rule: CommissionRule) => (
+        <IndexRow key={rule.id}>
+          <IndexCell><strong>{rule.name}</strong><small>{rule.code} · Priority {rule.priority}</small></IndexCell>
+          <IndexCell>{rule.branchId ? optionNames.get(rule.branchId) : 'All branches'} · {rule.employeeId ? optionNames.get(rule.employeeId) : 'All employees'}</IndexCell>
+          <IndexCell>{rule.calculationMethod.replaceAll('_', ' ')} · {rule.value}</IndexCell>
+          <IndexCell>{rule.effectiveFrom}{rule.effectiveTo ? ` → ${rule.effectiveTo}` : ''}</IndexCell>
+          <IndexCell><span className={`status-pill ${rule.isActive ? 'status-approved' : 'status-rejected'}`}>{rule.isActive ? 'Active' : 'Inactive'}</span></IndexCell>
+          <IndexCell className="resource-index__actions">{canManage && <><button disabled={saving} type="button" onClick={() => onEdit(rule)}>Edit</button><button disabled={saving} type="button" onClick={() => onToggle(rule)}>{rule.isActive ? 'Deactivate' : 'Activate'}</button></>}</IndexCell>
+        </IndexRow>
+      ))}
+    </IndexTable>
   );
 }
-function EarningList({ rows, canManage, saving, onReverse }: any) {
-  const total = rows.reduce((s: number, x: any) => s + x.commissionAmount, 0);
+
+function EarningTable({ rows, canManage, saving, onReverse }: any) {
   return (
-    <section className="commission-list">
-      <div className="list-heading">
-        <h2>Employee earnings</h2>
-        <strong>{total.toFixed(2)}</strong>
-      </div>
-      {!rows.length ? (
-        <p>No commission earnings in this period.</p>
-      ) : (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Employee</th>
-                <th>Basis</th>
-                <th>Contribution</th>
-                <th>Commission</th>
-                <th>Status</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r: any) => (
-                <tr key={r.id}>
-                  <td>{r.businessDate}</td>
-                  <td>
-                    {r.employeeName}
-                    <small>{r.employeeCode}</small>
-                  </td>
-                  <td>
-                    {r.basisAmount.toFixed(2)}
-                    <small>{r.basis.replaceAll("_", " ")}</small>
-                  </td>
-                  <td>{r.contributionPercentage.toFixed(2)}%</td>
-                  <td>
-                    <strong>{r.commissionAmount.toFixed(2)}</strong>
-                  </td>
-                  <td>{r.status}</td>
-                  <td>
-                    {canManage && r.status === "EARNED" && (
-                      <Button
-                        disabled={saving}
-                        variant="ghost"
-                        onClick={() => onReverse(r)}
-                      >
-                        Reverse
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+    <IndexTable ariaLabel="Employee earnings" columns="110px minmax(190px, 1fr) 110px 110px 120px 90px 90px" empty="No commission earnings in this period." headers={['Date', 'Employee', 'Basis', 'Contribution', 'Commission', 'Status', 'Actions']}>
+      {rows.map((earning: CommissionEarning) => (
+        <IndexRow key={earning.id}>
+          <IndexCell>{earning.businessDate}</IndexCell>
+          <IndexCell><strong>{earning.employeeName}</strong><small>{earning.employeeCode}</small></IndexCell>
+          <IndexCell className="is-numeric">{earning.basisAmount.toFixed(3)}</IndexCell>
+          <IndexCell className="is-numeric">{earning.contributionPercentage.toFixed(2)}%</IndexCell>
+          <IndexCell className="is-numeric"><strong>{earning.commissionAmount.toFixed(3)}</strong></IndexCell>
+          <IndexCell><span className={`status-pill ${earning.status === 'ACTIVE' ? 'status-approved' : 'status-rejected'}`}>{earning.status}</span></IndexCell>
+          <IndexCell className="resource-index__actions">{canManage && earning.status === 'ACTIVE' && <button disabled={saving} onClick={() => onReverse(earning)} type="button">Reverse</button>}</IndexCell>
+        </IndexRow>
+      ))}
+    </IndexTable>
   );
 }
-function CommissionReversalDialog({
-  earning,
-  saving,
-  onClose,
-  onSubmit,
-}: {
+
+function CommissionReversalDialog({ earning, saving, onClose, onSubmit }: {
   earning: CommissionEarning;
   saving: boolean;
   onClose: () => void;
-  onSubmit: (reason: string) => Promise<void>;
+  onSubmit: (reason: string) => void;
 }) {
-  const [reason, setReason] = useState("");
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !saving) onClose();
-    };
-    window.addEventListener("keydown", key);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", key);
-    };
-  }, [onClose, saving]);
+  const [reason, setReason] = useState('');
   return (
-    <div className="editor-backdrop" role="presentation" onMouseDown={onClose}>
-      <form
-        className="editor-panel editor-panel--compact commission-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="commission-reversal-title"
-        onMouseDown={(event) => event.stopPropagation()}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (reason.trim().length >= 3) void onSubmit(reason.trim());
-        }}
-      >
-        <header className="editor-panel__header">
-          <div>
-            <span className="eyebrow">Immutable correction</span>
-            <h2 id="commission-reversal-title">Reverse commission earning</h2>
-            <p>
-              {earning.employeeName} · {earning.commissionAmount.toFixed(2)} ·{" "}
-              {earning.businessDate}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Close reversal dialog"
-            disabled={saving}
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </header>
-        <div className="commission-dialog__body">
-          <Field
-            label="Reversal reason"
-            htmlFor="commission-reversal-reason"
-            hint="Minimum 3 characters"
-          >
-            <textarea
-              autoFocus
-              className="textarea-input"
-              id="commission-reversal-reason"
-              required
-              minLength={3}
-              maxLength={1000}
-              rows={5}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Field>
-          <InlineAlert
-            title="Permanent correction record"
-            message="The original earning remains unchanged and a linked negative entry is created."
-            tone="info"
-          />
-        </div>
-        <footer className="editor-panel__actions">
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={saving}
-            onClick={onClose}
-          >
-            Keep earning
-          </Button>
-          <Button
-            type="submit"
-            disabled={reason.trim().length < 3}
-            isLoading={saving}
-          >
-            Create reversal
-          </Button>
-        </footer>
+    <div className="editor-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <form className="editor-panel commission-dialog" onSubmit={(event) => { event.preventDefault(); if (reason.trim()) onSubmit(reason.trim()); }} role="dialog" aria-modal="true">
+        <header className="editor-panel__header"><div><h2>Reverse commission</h2><p>{earning.employeeName} · {earning.commissionAmount.toFixed(3)}</p></div></header>
+        <div className="commission-dialog__body"><Field label="Reason" htmlFor="commission-reversal-reason"><TextInput id="commission-reversal-reason" required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></Field></div>
+        <footer className="editor-panel__actions"><Button disabled={saving} type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!reason.trim()} isLoading={saving} type="submit">Create reversal</Button></footer>
       </form>
     </div>
   );

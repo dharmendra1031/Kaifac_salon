@@ -1,4 +1,5 @@
 using System.Text;
+using System.Security.Claims;
 using KaifacSalon.Api.Authentication;
 using KaifacSalon.Api.Configuration;
 using KaifacSalon.Api.Endpoints.Administration;
@@ -12,6 +13,7 @@ using KaifacSalon.Api.Endpoints.Inventory;
 using KaifacSalon.Api.Endpoints.Loyalty;
 using KaifacSalon.Api.Endpoints.Pos;
 using KaifacSalon.Api.Endpoints.Products;
+using KaifacSalon.Api.Endpoints.Reports;
 using KaifacSalon.Api.Endpoints.ServicePackages;
 using KaifacSalon.Api.Endpoints.Services;
 using KaifacSalon.Api.Endpoints.Setup;
@@ -19,6 +21,8 @@ using KaifacSalon.Api.Endpoints.System;
 using KaifacSalon.Api.ErrorHandling;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Common.Security;
+using KaifacSalon.Application.Features.Authentication;
+using KaifacSalon.Application.Features.Reports;
 using KaifacSalon.Infrastructure;
 using KaifacSalon.Infrastructure.Configuration;
 using KaifacSalon.Infrastructure.Persistence;
@@ -158,6 +162,58 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+if (args.Any(argument =>
+        string.Equals(argument, "--seed-multi-branch-smoke", StringComparison.OrdinalIgnoreCase)))
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Multi-branch smoke seeding is allowed only in Development.");
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<KaifacSalonDbContext>();
+    await dbContext.Database.MigrateAsync();
+    var seed = await scope.ServiceProvider.GetRequiredService<MultiBranchSmokeSeeder>().SeedAsync();
+    var authentication = scope.ServiceProvider.GetRequiredService<IAuthenticationService>();
+
+    var primary = await authentication.GetCurrentUserAsync(seed.OwnerUserId, seed.PrimaryBranchId);
+    var switched = await authentication.SwitchBranchAsync(seed.OwnerUserId, seed.SmokeBranchId);
+    if (primary.Branches.Count < 2 ||
+        switched.User.CurrentBranchId != seed.SmokeBranchId ||
+        switched.User.DefaultBranchId != primary.DefaultBranchId ||
+        switched.AccessToken.Length == 0)
+        throw new InvalidOperationException("Multi-branch smoke verification failed.");
+
+    try
+    {
+        await authentication.SwitchBranchAsync(seed.OwnerUserId, Guid.NewGuid());
+        throw new InvalidOperationException("Unassigned branch switch unexpectedly succeeded.");
+    }
+    catch (AuthenticationAccountUnavailableException)
+    {
+    }
+
+    var owner = await dbContext.AppUsers.AsNoTracking().SingleAsync(item => item.Id == seed.OwnerUserId);
+    var httpContextAccessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+    httpContextAccessor.HttpContext = new DefaultHttpContext
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim("sub", seed.OwnerUserId.ToString()),
+            new Claim("salon_id", owner.SalonId.ToString()),
+            new Claim("branch_id", seed.PrimaryBranchId.ToString())
+        ], "ReportsSmoke"))
+    };
+    var reports = scope.ServiceProvider.GetRequiredService<IReportService>();
+    var smokeTo = DateOnly.FromDateTime(DateTime.UtcNow);
+    var smokeFrom = smokeTo.AddDays(-30);
+    var reportKeys = ReportCatalog.All.SelectMany(category => category.Reports).Where(report => report.IsAvailable).Select(report => report.Key).ToArray();
+    foreach (var reportKey in reportKeys)
+        await reports.GetTabularReportAsync(reportKey, smokeFrom, smokeTo, 1, 25);
+    if (reportKeys.Length != 29) throw new InvalidOperationException($"Expected 29 available reports, found {reportKeys.Length}.");
+
+    Console.WriteLine($"Multi-branch and {reportKeys.Length}-report smoke verification passed. Branch created: {seed.BranchCreated}.");
+    return;
+}
+
 if (
     args.Any(argument =>
         string.Equals(argument, "--seed-foundation", StringComparison.OrdinalIgnoreCase)
@@ -212,5 +268,6 @@ app.MapProductManagementEndpoints();
 app.MapInventoryWorkspaceOptionsEndpoints();
 app.MapInventoryPurchaseEndpoints();
 app.MapPosEndpoints();
+app.MapReportEndpoints();
 
 app.Run();

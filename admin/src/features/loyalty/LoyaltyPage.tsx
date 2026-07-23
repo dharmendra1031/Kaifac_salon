@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { ApiError } from '../../core/apiClient';
+import {
+  AdminPage,
+  FormCard,
+  IndexCell,
+  IndexRow,
+  IndexTable,
+  MetricCard,
+  MetricGrid,
+  StatusBadge,
+} from '../../shared/AdminSystem';
 import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
 import { getLoyaltyAccount, getLoyaltyOptions, searchLoyaltyCustomers } from './loyaltyApi';
 import { LoyaltyMovementDialog } from './LoyaltyMovementDialog';
@@ -41,17 +51,13 @@ export function LoyaltyPage() {
   const searchSequence = useRef(0);
   const accountSequence = useRef(0);
 
-  const adjustableBranches = options?.branches.filter(
-    (branch) => branch.isActive && branch.canAdjust,
-  ) ?? [];
+  const adjustableBranches = options?.branches.filter((branch) => branch.isActive && branch.canAdjust) ?? [];
   const canAdjust = hasAdjustPermission && adjustableBranches.length > 0;
 
-  useEffect(() => {
-    return () => {
-      optionsSequence.current += 1;
-      searchSequence.current += 1;
-      accountSequence.current += 1;
-    };
+  useEffect(() => () => {
+    optionsSequence.current += 1;
+    searchSequence.current += 1;
+    accountSequence.current += 1;
   }, []);
 
   useEffect(() => {
@@ -75,16 +81,10 @@ export function LoyaltyPage() {
       .catch((requestError: unknown) => {
         if (!isMounted || optionsSequence.current !== requestId) return;
         setOptions(null);
-        setError(
-          requestError instanceof ApiError
-            ? requestError
-            : new ApiError(0, 'Unable to load loyalty options'),
-        );
+        setError(requestError instanceof ApiError ? requestError : new ApiError(0, 'Unable to load loyalty options'));
       })
       .finally(() => {
-        if (isMounted && optionsSequence.current === requestId) {
-          setIsOptionsLoading(false);
-        }
+        if (isMounted && optionsSequence.current === requestId) setIsOptionsLoading(false);
       });
 
     return () => {
@@ -116,20 +116,14 @@ export function LoyaltyPage() {
       const requestId = ++searchSequence.current;
       setIsSearching(true);
       setSearchError(null);
-
       searchLoyaltyCustomers(token, normalized)
         .then((result) => {
-          if (searchSequence.current !== requestId) return;
-          setSearchResults(result);
+          if (searchSequence.current === requestId) setSearchResults(result);
         })
         .catch((requestError: unknown) => {
           if (searchSequence.current !== requestId) return;
           setSearchResults([]);
-          setSearchError(
-            requestError instanceof ApiError
-              ? requestError
-              : new ApiError(0, 'Unable to search loyalty customers'),
-          );
+          setSearchError(requestError instanceof ApiError ? requestError : new ApiError(0, 'Unable to search loyalty customers'));
         })
         .finally(() => {
           if (searchSequence.current === requestId) setIsSearching(false);
@@ -160,16 +154,10 @@ export function LoyaltyPage() {
       .catch((requestError: unknown) => {
         if (!isMounted || accountSequence.current !== requestId) return;
         setAccount(null);
-        setError(
-          requestError instanceof ApiError
-            ? requestError
-            : new ApiError(0, 'Unable to load customer loyalty account'),
-        );
+        setError(requestError instanceof ApiError ? requestError : new ApiError(0, 'Unable to load customer loyalty account'));
       })
       .finally(() => {
-        if (isMounted && accountSequence.current === requestId) {
-          setIsAccountLoading(false);
-        }
+        if (isMounted && accountSequence.current === requestId) setIsAccountLoading(false);
       });
 
     return () => {
@@ -181,13 +169,9 @@ export function LoyaltyPage() {
 
   if (!canView) {
     return (
-      <div className="dashboard-content loyalty-page">
-        <section className="panel permission-panel">
-          <Icon name="shield" size={30} />
-          <h1>Loyalty access is not available</h1>
-          <p>Your role does not include the loyalty.view permission.</p>
-        </section>
-      </div>
+      <AdminPage title="Loyalty Points Ledger" subtitle="Loyalty access is not available.">
+        <section className="panel permission-panel"><Icon name="shield" size={30} /><h2>Loyalty access is not available</h2><p>Your role does not include the loyalty.view permission.</p></section>
+      </AdminPage>
     );
   }
 
@@ -232,46 +216,19 @@ export function LoyaltyPage() {
   const isBusy = isOptionsLoading || isAccountLoading;
 
   return (
-    <div className="dashboard-content loyalty-page">
-      <section className="loyalty-hero">
-        <div>
-          <span className="eyebrow">Customer retention</span>
-          <h1>Loyalty Points Ledger</h1>
-          <p>
-            Review each customer&apos;s current balance and immutable points history.
-            Corrections create linked reversal entries instead of rewriting records.
-          </p>
-        </div>
-        <span className="loyalty-hero__seal">
-          <Icon name="sparkles" size={30} />
-          <small>Append-only ledger</small>
-        </span>
-      </section>
-
+    <AdminPage
+      badge="Append-only ledger"
+      breadcrumbs={['Customer retention']}
+      className="loyalty-page"
+      subtitle="Review balances and immutable points history. Corrections create linked reversal entries."
+      title="Loyalty Points Ledger"
+    >
       {error && <InlineAlert title={error.title} message={error.message} />}
-
       {hasAdjustPermission && options && adjustableBranches.length === 0 && (
-        <InlineAlert
-          message="Your loyalty role has no adjust access to an active branch. Account balances and history remain readable."
-          title="Read-only loyalty access"
-          tone="info"
-        />
+        <InlineAlert message="Your loyalty role has no adjust access to an active branch. Account balances and history remain readable." title="Read-only loyalty access" tone="info" />
       )}
 
-      <section className="panel loyalty-customer-panel">
-        <div className="loyalty-customer-panel__header">
-          <div>
-            <span className="eyebrow">Customer account</span>
-            <h2>Find a loyalty customer</h2>
-            <p>Search by customer name, code or local/international mobile number.</p>
-          </div>
-          {selectedCustomer && (
-            <Button disabled={isBusy} onClick={clearCustomer} variant="ghost">
-              Change customer
-            </Button>
-          )}
-        </div>
-
+      <FormCard title="Find a loyalty customer" description="Search by customer name, code or local/international mobile number.">
         <div className="loyalty-customer-search">
           <TextInput
             aria-label="Search loyalty customers"
@@ -289,272 +246,107 @@ export function LoyaltyPage() {
             placeholder="Start typing a customer name, code or mobile"
             value={searchInput}
           />
-
-          {isSearching && (
-            <div className="loyalty-search-state">
-              <span className="spinner" /> Searching customers…
-            </div>
-          )}
-          {searchError && (
-            <InlineAlert title={searchError.title} message={searchError.message} />
-          )}
-          {!isSearching && !searchError && searchInput.trim().length >= 2 &&
-            !selectedCustomer && (
-            <div className="loyalty-search-results">
-              {searchResults.length ? searchResults.map((customer) => (
-                <button key={customer.id} onClick={() => selectCustomer(customer)} type="button">
-                  <span>
-                    <strong>{customer.fullName}</strong>
-                    <small>{customer.code} · {customer.mobile}</small>
-                  </span>
-                  <span>
-                    <small>Current points</small>
-                    <strong>{customer.currentPoints.toLocaleString()} pts</strong>
-                  </span>
-                </button>
-              )) : (
-                <p>No active customers matched this search.</p>
-              )}
-            </div>
-          )}
+          {selectedCustomer && <Button disabled={isBusy} onClick={clearCustomer} variant="secondary">Change customer</Button>}
         </div>
-      </section>
+        {isSearching && <p className="loyalty-search-state"><span className="spinner" /> Searching customers…</p>}
+        {searchError && <InlineAlert title={searchError.title} message={searchError.message} />}
+        {!isSearching && !searchError && searchInput.trim().length >= 2 && !selectedCustomer && (
+          <IndexTable ariaLabel="Loyalty customer search results" columns="minmax(220px, 1fr) 130px" empty="No active customers matched this search." headers={['Customer', 'Current points']}>
+            {searchResults.map((customer) => (
+              <IndexRow key={customer.id} onClick={() => selectCustomer(customer)}>
+                <IndexCell><strong>{customer.fullName}</strong><small>{customer.code} · {customer.mobile}</small></IndexCell>
+                <IndexCell className="is-numeric"><strong>{customer.currentPoints.toLocaleString()} pts</strong></IndexCell>
+              </IndexRow>
+            ))}
+          </IndexTable>
+        )}
+      </FormCard>
 
       {!selectedCustomer ? (
-        <section className="panel loyalty-empty-state">
-          <Icon name="customers" size={34} />
-          <h2>Select a customer to open their loyalty account</h2>
-          <p>The balance projection and complete authorized ledger will appear here.</p>
-        </section>
+        <FormCard title="Select a customer to open their loyalty account" description="The balance projection and complete authorized ledger will appear here."><p>Select a customer above.</p></FormCard>
       ) : isAccountLoading || !summary ? (
-        <section className="panel loyalty-empty-state">
-          <span className="loader-ring" />
-          <h2>Loading loyalty account</h2>
-          <p>Reading the current balance and immutable ledger.</p>
-        </section>
+        <FormCard title="Loading loyalty account" description="Reading the current balance and immutable ledger."><span className="loader-ring" /></FormCard>
       ) : (
         <>
-          <section className="loyalty-account-card">
-            <div className="loyalty-account-card__identity">
-              <span className="avatar loyalty-account-avatar">
-                {summary.customerName.slice(0, 1).toUpperCase()}
-              </span>
-              <span>
-                <small>{summary.customerCode}</small>
-                <h2>{summary.customerName}</h2>
-                <p>{summary.customerMobile}</p>
-              </span>
-            </div>
-            <div className="loyalty-current-balance">
-              <small>Available balance</small>
-              <strong>{summary.currentPoints.toLocaleString()}</strong>
-              <span>loyalty points</span>
-            </div>
-            <div className="loyalty-account-card__actions">
-              {canAdjust ? (
-                <>
-                  <Button disabled={isBusy} onClick={() => setMovementType('EARN')}>
-                    + Earn
-                  </Button>
-                  <Button
-                    disabled={isBusy || summary.currentPoints < 1}
-                    onClick={() => setMovementType('REDEEM')}
-                    variant="secondary"
-                  >
-                    Redeem
-                  </Button>
-                  <Button
-                    disabled={isBusy}
-                    onClick={() => setMovementType('ADJUSTMENT')}
-                    variant="ghost"
-                  >
-                    Adjust
-                  </Button>
-                  <Button
-                    disabled={isBusy || summary.currentPoints < 1}
-                    onClick={() => setMovementType('EXPIRE')}
-                    variant="ghost"
-                  >
-                    Expire
-                  </Button>
-                </>
-              ) : (
-                <small className="read-only-label">Authorized history only</small>
-              )}
-            </div>
-          </section>
-
-          <section className="loyalty-stat-grid" aria-label="Loyalty account totals">
-            <LoyaltyStat label="Lifetime earned" value={summary.lifetimeEarnedPoints} tone="positive" />
-            <LoyaltyStat label="Lifetime redeemed" value={summary.lifetimeRedeemedPoints} tone="negative" />
-            <LoyaltyStat label="Lifetime expired" value={summary.lifetimeExpiredPoints} tone="negative" />
-            <LoyaltyStat label="Net adjustments" value={summary.lifetimeAdjustmentPoints} signed />
-            <LoyaltyStat label="Net reversals" value={summary.lifetimeReversalPoints} signed />
-            <div className="loyalty-stat-card loyalty-stat-card--date">
-              <small>Last transaction</small>
-              <strong>{formatDateTime(summary.lastTransactionAtUtc)}</strong>
-            </div>
-          </section>
-
-          <section className="panel loyalty-ledger-panel">
-            <header className="loyalty-ledger-panel__header">
-              <div>
-                <span className="eyebrow">Audit-ready history</span>
-                <h2>Points transactions</h2>
-                <p>{account.totalCount.toLocaleString()} immutable ledger entries</p>
+          <FormCard title={summary.customerName} description={`${summary.customerCode} · ${summary.customerMobile}`}>
+            <div className="loyalty-account-summary">
+              <MetricCard label="Available balance" value={summary.currentPoints.toLocaleString()} detail="loyalty points" tone="info" />
+              <div className="loyalty-account-actions">
+                {canAdjust ? (
+                  <>
+                    <Button disabled={isBusy} onClick={() => setMovementType('EARN')}>Earn</Button>
+                    <Button disabled={isBusy || summary.currentPoints < 1} onClick={() => setMovementType('REDEEM')} variant="secondary">Redeem</Button>
+                    <Button disabled={isBusy} onClick={() => setMovementType('ADJUSTMENT')} variant="secondary">Adjust</Button>
+                    <Button disabled={isBusy || summary.currentPoints < 1} onClick={() => setMovementType('EXPIRE')} variant="ghost">Expire</Button>
+                  </>
+                ) : <small className="read-only-label">Authorized history only</small>}
               </div>
-              <Button disabled={isBusy} onClick={refreshAccount} variant="ghost">
-                Refresh
-              </Button>
-            </header>
+            </div>
+          </FormCard>
 
-            {account.transactions.length ? (
-              <div className="loyalty-ledger-table">
-                <div className="loyalty-ledger-table__header">
-                  <span>Transaction</span>
-                  <span>Branch</span>
-                  <span>Movement</span>
-                  <span>Balance</span>
-                  <span>Reference</span>
-                  <span>Action</span>
-                </div>
+          <MetricGrid>
+            <MetricCard label="Lifetime earned" value={`${summary.lifetimeEarnedPoints.toLocaleString()} pts`} tone="success" />
+            <MetricCard label="Lifetime redeemed" value={`${summary.lifetimeRedeemedPoints.toLocaleString()} pts`} />
+            <MetricCard label="Lifetime expired" value={`${summary.lifetimeExpiredPoints.toLocaleString()} pts`} />
+            <MetricCard label="Net adjustments" value={formatSignedPoints(summary.lifetimeAdjustmentPoints)} />
+            <MetricCard label="Net reversals" value={formatSignedPoints(summary.lifetimeReversalPoints)} />
+            <MetricCard label="Last transaction" value={formatDateTime(summary.lastTransactionAtUtc)} />
+          </MetricGrid>
 
-                {account.transactions.map((transaction) => {
-                  const canReverse =
-                    canAdjust &&
-                    transaction.transactionType !== 'REVERSAL' &&
-                    transaction.reversalTransactionId === null;
-
-                  return (
-                    <article className="loyalty-ledger-row" key={transaction.id}>
-                      <span className="loyalty-transaction-main">
-                        <span className={`loyalty-type loyalty-type--${transaction.transactionType.toLowerCase()}`}>
-                          {transactionTypeLabel(transaction.transactionType)}
-                        </span>
-                        <strong>{transaction.reason}</strong>
-                        <small>{formatDateTime(transaction.occurredAtUtc)}</small>
-                      </span>
-                      <span>
-                        <strong>{transaction.branchName}</strong>
-                        <small>{transaction.branchCode}</small>
-                      </span>
-                      <span>
-                        <strong className={transaction.pointsDelta >= 0 ? 'is-positive' : 'is-negative'}>
-                          {formatSignedPoints(transaction.pointsDelta)}
-                        </strong>
-                        {transaction.reversesTransactionId && <small>Reversal entry</small>}
-                        {transaction.reversalTransactionId && <small>Reversed</small>}
-                      </span>
-                      <span>
-                        <strong>{transaction.balanceAfter.toLocaleString()} pts</strong>
-                        <small>{transaction.balanceBefore.toLocaleString()} before</small>
-                      </span>
-                      <span>
-                        <strong>{transaction.referenceType ?? 'Manual entry'}</strong>
-                        <small>{transaction.referenceId ?? transaction.sourceType}</small>
-                      </span>
-                      <span className="loyalty-row-actions">
-                        {canReverse ? (
-                          <Button
-                            disabled={isBusy}
-                            onClick={() => setReversal(transaction)}
-                            variant="ghost"
-                          >
-                            Reverse
-                          </Button>
-                        ) : (
-                          <small className="read-only-label">
-                            {transaction.transactionType === 'REVERSAL'
-                              ? 'Correction entry'
-                              : transaction.reversalTransactionId
-                                ? 'Already reversed'
-                                : 'History only'}
-                          </small>
-                        )}
-                      </span>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="loyalty-ledger-empty">
-                <Icon name="reports" size={30} />
-                <h3>No loyalty transactions yet</h3>
-                <p>This customer&apos;s balance starts at zero until the first authorized entry.</p>
-              </div>
-            )}
-          </section>
+          <FormCard title="Points transactions" description={`${account.totalCount.toLocaleString()} immutable ledger entries`}>
+            <div className="inventory-form-actions"><Button disabled={isBusy} onClick={refreshAccount} variant="secondary">Refresh</Button></div>
+            <IndexTable
+              ariaLabel="Points transactions"
+              columns="minmax(240px, 1.25fr) minmax(150px, .75fr) 120px 140px minmax(170px, .9fr) 100px"
+              empty="No loyalty transactions yet."
+              headers={['Transaction', 'Branch', 'Movement', 'Balance', 'Reference', 'Action']}
+            >
+              {account.transactions.map((transaction) => {
+                const canReverse = canAdjust && transaction.transactionType !== 'REVERSAL' && transaction.reversalTransactionId === null;
+                return (
+                  <IndexRow key={transaction.id}>
+                    <IndexCell><StatusBadge tone={transactionTone(transaction.transactionType)}>{transactionTypeLabel(transaction.transactionType)}</StatusBadge><strong>{transaction.reason}</strong><small>{formatDateTime(transaction.occurredAtUtc)}</small></IndexCell>
+                    <IndexCell><strong>{transaction.branchName}</strong><small>{transaction.branchCode}</small></IndexCell>
+                    <IndexCell className={`is-numeric ${transaction.pointsDelta >= 0 ? 'is-positive' : 'is-negative'}`}><strong>{formatSignedPoints(transaction.pointsDelta)}</strong>{transaction.reversesTransactionId && <small>Reversal entry</small>}{transaction.reversalTransactionId && <small>Reversed</small>}</IndexCell>
+                    <IndexCell className="is-numeric"><strong>{transaction.balanceAfter.toLocaleString()} pts</strong><small>{transaction.balanceBefore.toLocaleString()} before</small></IndexCell>
+                    <IndexCell><strong>{transaction.referenceType ?? 'Manual entry'}</strong><small>{transaction.referenceId ?? transaction.sourceType}</small></IndexCell>
+                    <IndexCell className="resource-index__actions">{canReverse ? <button disabled={isBusy} onClick={() => setReversal(transaction)} type="button">Reverse</button> : <small className="read-only-label">{transaction.transactionType === 'REVERSAL' ? 'Correction entry' : transaction.reversalTransactionId ? 'Already reversed' : 'History only'}</small>}</IndexCell>
+                  </IndexRow>
+                );
+              })}
+            </IndexTable>
+          </FormCard>
 
           {account.totalPages > 1 && (
-            <nav className="loyalty-pagination" aria-label="Loyalty ledger pages">
-              <Button
-                disabled={isBusy || page <= 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                variant="ghost"
-              >
-                Previous
-              </Button>
+            <nav className="resource-index__pagination" aria-label="Loyalty ledger pages">
+              <Button disabled={isBusy || page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} variant="secondary">Previous</Button>
               <span>Page {account.page} of {account.totalPages}</span>
-              <Button
-                disabled={isBusy || page >= account.totalPages}
-                onClick={() => setPage((current) => current + 1)}
-                variant="ghost"
-              >
-                Next
-              </Button>
+              <Button disabled={isBusy || page >= account.totalPages} onClick={() => setPage((current) => current + 1)} variant="secondary">Next</Button>
             </nav>
           )}
         </>
       )}
 
       {movementType && token && options && summary && (
-        <LoyaltyMovementDialog
-          account={summary}
-          onClose={() => setMovementType(null)}
-          onSaved={transactionSaved}
-          options={options}
-          token={token}
-          type={movementType}
-        />
+        <LoyaltyMovementDialog account={summary} onClose={() => setMovementType(null)} onSaved={transactionSaved} options={options} token={token} type={movementType} />
       )}
-
       {reversal && token && options && (
-        <LoyaltyReversalDialog
-          onClose={() => setReversal(null)}
-          onSaved={transactionSaved}
-          options={options}
-          token={token}
-          transaction={reversal}
-        />
+        <LoyaltyReversalDialog onClose={() => setReversal(null)} onSaved={transactionSaved} options={options} token={token} transaction={reversal} />
       )}
-    </div>
-  );
-}
-
-function LoyaltyStat({
-  label,
-  value,
-  tone,
-  signed = false,
-}: {
-  label: string;
-  value: number;
-  tone?: 'positive' | 'negative';
-  signed?: boolean;
-}) {
-  const displayValue = signed ? formatSignedPoints(value) : `${value.toLocaleString()} pts`;
-  return (
-    <div className={`loyalty-stat-card ${tone ? `loyalty-stat-card--${tone}` : ''}`}>
-      <small>{label}</small>
-      <strong>{displayValue}</strong>
-    </div>
+    </AdminPage>
   );
 }
 
 function transactionTypeLabel(value: LoyaltyTransactionType): string {
-  return value === 'ADJUSTMENT'
-    ? 'Adjustment'
-    : value.charAt(0) + value.slice(1).toLowerCase();
+  return value === 'ADJUSTMENT' ? 'Adjustment' : value.charAt(0) + value.slice(1).toLowerCase();
+}
+
+function transactionTone(value: LoyaltyTransactionType): 'neutral' | 'success' | 'warning' | 'critical' | 'info' {
+  if (value === 'EARN') return 'success';
+  if (value === 'REDEEM' || value === 'EXPIRE') return 'warning';
+  if (value === 'REVERSAL') return 'critical';
+  if (value === 'ADJUSTMENT') return 'info';
+  return 'neutral';
 }
 
 function formatSignedPoints(value: number): string {
@@ -565,8 +357,5 @@ function formatDateTime(value: string | null): string {
   if (!value) return 'No activity yet';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }

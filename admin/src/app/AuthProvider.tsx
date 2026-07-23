@@ -15,6 +15,7 @@ interface AuthContextValue {
   isBootstrapping: boolean;
   signIn: (session: LoginResponse) => void;
   signOut: () => void;
+  switchBranch: (branchId: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -112,6 +113,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
       signOut: () => {
         clearSession();
         setSession(null);
+      },
+      switchBranch: async (branchId) => {
+        if (!session || branchId === session.user.currentBranchId) return;
+
+        const nextSession = await apiRequest<LoginResponse>('/api/auth/switch-branch', {
+          method: 'POST',
+          token: session.accessToken,
+          body: JSON.stringify({ branchId }),
+        });
+
+        saveSession(nextSession);
+        setSession(nextSession);
       },
     }),
     [isBootstrapping, session],

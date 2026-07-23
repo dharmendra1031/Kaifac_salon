@@ -1,0 +1,429 @@
+/* Growth module forms and dialogs after page migration to AdminSystem. */
+.membership-plan-editor,
+.package-editor {
+  width: min(1040px, calc(100vw - 32px));
+}
+
+.membership-subscription-editor {
+  width: min(920px, calc(100vw - 32px));
+}
+
+.branch-price-editor,
+.loyalty-dialog {
+  width: min(720px, calc(100vw - 32px));
+}
+
+.membership-plan-form,
+.subscription-form,
+.package-form,
+.branch-price-form,
+.loyalty-dialog__form {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.membership-form-section,
+.subscription-form-section,
+.package-form-section {
+  min-width: 0;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: var(--ui-surface-subdued);
+}
+
+.membership-form-section > header,
+.subscription-form-section > header,
+.package-form-section > header,
+.package-section-heading {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.membership-form-section > header > *,
+.subscription-form-section > header > *,
+.package-form-section > header > *,
+.package-section-heading > * {
+  min-width: 0;
+}
+
+.membership-form-section h3,
+.subscription-form-section h3,
+.package-form-section h3,
+.package-section-heading h3,
+.membership-form-section p,
+.subscription-form-section p,
+.package-form-section p,
+.package-section-heading p {
+  margin: 0;
+}
+
+.membership-form-section h3,
+.subscription-form-section h3,
+.package-form-section h3,
+.package-section-heading h3 {
+  color: var(--ui-text);
+  font-size: 14px;
+}
+
+.membership-form-section p,
+.subscription-form-section p,
+.package-form-section p,
+.package-section-heading p {
+  margin-top: 3px;
+  color: var(--ui-text-subdued);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.membership-field-error,
+.package-field-error {
+  margin: 0;
+  color: var(--ui-danger);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.membership-branch-list,
+.package-item-list,
+.package-branch-list {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.membership-branch-list,
+.package-branch-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.membership-branch-editor,
+.package-branch-editor {
+  min-width: 0;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  opacity: .72;
+}
+
+.membership-branch-editor.is-selected,
+.package-branch-editor.is-selected {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface-selected);
+  box-shadow: inset 3px 0 0 var(--ui-focus);
+  opacity: 1;
+}
+
+.membership-branch-toggle,
+.package-branch-toggle {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.membership-branch-toggle > span,
+.package-branch-toggle > span {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.membership-branch-toggle small,
+.package-branch-toggle small {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.selected-customer-card,
+.loyalty-dialog__customer {
+  min-width: 0;
+  padding: 11px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+}
+
+.selected-customer-card > span:nth-child(2),
+.loyalty-dialog__customer > span:not(.avatar) {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.selected-customer-card small,
+.loyalty-dialog__customer small {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.selected-customer-card button {
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-focus);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.customer-lookup {
+  position: relative;
+  min-width: 0;
+}
+
+.customer-search-state {
+  margin: 7px 0 0;
+  color: var(--ui-text-subdued);
+  font-size: 11px;
+}
+
+.customer-search-results {
+  position: relative;
+  z-index: 3;
+  max-height: 260px;
+  margin-top: 7px;
+  display: grid;
+  overflow-y: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+
+.customer-search-results button {
+  min-width: 0;
+  padding: 10px 12px;
+  display: grid;
+  gap: 2px;
+  text-align: start;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  background: transparent;
+  cursor: pointer;
+}
+
+.customer-search-results button:last-child {
+  border-bottom: 0;
+}
+
+.customer-search-results button:hover,
+.customer-search-results button:focus-visible {
+  background: var(--ui-surface-hover);
+  outline: 0;
+}
+
+.customer-search-results small,
+.customer-search-results p {
+  margin: 0;
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.customer-search-results p {
+  padding: 12px;
+}
+
+.subscription-preview,
+.loyalty-reversal-summary {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.subscription-preview > span,
+.loyalty-reversal-summary > span {
+  min-width: 0;
+  padding: 10px;
+  display: grid;
+  gap: 3px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+}
+
+.subscription-preview small,
+.loyalty-reversal-summary small {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.subscription-preview strong,
+.loyalty-reversal-summary strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.membership-cancel-dialog .button--primary {
+  border-color: #a3202e;
+  background: #a3202e;
+  color: #fff;
+}
+
+.package-item-editor {
+  min-width: 0;
+  padding: 11px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+}
+
+.package-item-index {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ui-surface-selected);
+  color: var(--ui-text-subdued);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.package-item-editor__fields {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(120px, .65fr));
+  gap: 9px;
+}
+
+.package-item-editor__meta {
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.package-item-editor__meta small {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.package-item-editor__meta button {
+  min-height: 28px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-danger);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.branch-price-comparison {
+  min-width: 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(150px, .8fr) auto minmax(220px, 1fr);
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-subdued);
+}
+
+.branch-price-comparison > span {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.branch-price-comparison small {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.loyalty-dialog__reference-grid {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 840px) {
+  .membership-branch-list,
+  .package-branch-list,
+  .package-item-editor__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .membership-plan-editor,
+  .membership-subscription-editor,
+  .package-editor,
+  .branch-price-editor,
+  .loyalty-dialog {
+    width: calc(100vw - 20px);
+  }
+
+  .membership-form-section > header,
+  .subscription-form-section > header,
+  .package-form-section > header,
+  .package-section-heading,
+  .package-item-editor__meta {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .membership-branch-list,
+  .package-branch-list,
+  .subscription-preview,
+  .loyalty-reversal-summary,
+  .loyalty-dialog__reference-grid,
+  .package-item-editor__fields,
+  .branch-price-comparison {
+    grid-template-columns: 1fr;
+  }
+
+  .selected-customer-card,
+  .loyalty-dialog__customer {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .selected-customer-card button,
+  .loyalty-dialog__customer > span:last-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .package-item-editor {
+    grid-template-columns: 1fr;
+  }
+
+  .package-item-editor__meta {
+    grid-column: 1;
+  }
+}
+
+[dir="rtl"] .membership-branch-editor.is-selected,
+[dir="rtl"] .package-branch-editor.is-selected {
+  box-shadow: inset -3px 0 0 var(--ui-focus);
+}

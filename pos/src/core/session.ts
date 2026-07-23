@@ -6,18 +6,36 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+function hasValidBranches(value: unknown): boolean {
+  return Array.isArray(value) && value.length > 0 && value.every((branch) => {
+    if (!branch || typeof branch !== 'object') return false;
+    const item = branch as Record<string, unknown>;
+    return typeof item.branchId === 'string' && item.branchId.length > 0 &&
+      typeof item.code === 'string' && typeof item.name === 'string' &&
+      typeof item.timeZoneId === 'string' && typeof item.isDefault === 'boolean';
+  });
+}
+
 function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
   if (!value || typeof value !== 'object') return false;
   const user = value as Partial<AuthenticatedUser>;
+  const validBranches = hasValidBranches(user.branches);
+  const branchIds = validBranches
+    ? (user.branches as AuthenticatedUser['branches']).map((branch) => branch.branchId)
+    : [];
   return typeof user.userId === 'string' && user.userId.length > 0 &&
     typeof user.salonId === 'string' && user.salonId.length > 0 &&
     typeof user.defaultBranchId === 'string' && user.defaultBranchId.length > 0 &&
+    typeof user.currentBranchId === 'string' && user.currentBranchId.length > 0 &&
     typeof user.fullName === 'string' && user.fullName.length > 0 &&
     typeof user.userType === 'string' && user.userType.length > 0 &&
     (user.email === null || typeof user.email === 'string') &&
     (user.phone === null || typeof user.phone === 'string') &&
     isStringArray(user.roles) &&
-    isStringArray(user.permissions);
+    isStringArray(user.permissions) &&
+    validBranches &&
+    branchIds.includes(user.defaultBranchId) &&
+    branchIds.includes(user.currentBranchId);
 }
 
 function isPosSession(value: unknown): value is PosSession {

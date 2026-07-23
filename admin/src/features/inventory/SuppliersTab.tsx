@@ -1,5 +1,15 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
+import {
+  FilterBar,
+  FormCard,
+  FormLayout,
+  IndexCell,
+  IndexRow,
+  IndexTable,
+  SaveBar,
+  StatusBadge,
+} from '../../shared/AdminSystem';
 import { Button, InlineAlert, TextInput } from '../../shared/ui';
 import {
   createSupplier,
@@ -147,85 +157,86 @@ export function SuppliersTab({ options, permissions, token, onSupplierChanged }:
     }
   }
 
-  return (
-    <div className="inventory-workspace inventory-two-column">
-      <aside className="inventory-panel inventory-list-panel">
-        <div className="inventory-panel__header">
-          <div><span className="eyebrow">{t('Supplier master')}</span><h2>{t('Suppliers')}</h2></div>
-          {canManage && (
-            <Button onClick={() => { setSelected(null); setDraft({ ...emptySupplier }); setNotice(''); }} variant="secondary">
-              {t('New supplier')}
-            </Button>
-          )}
-        </div>
-        <div className="inventory-filter-row">
-          <TextInput
-            aria-label={t('Search suppliers')}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('Code, name, mobile or email')}
-            value={search}
-          />
-          <label className="inventory-check">
-            <input checked={includeInactive} onChange={(event) => setIncludeInactive(event.target.checked)} type="checkbox" />
-            {t('Show inactive')}
-          </label>
-        </div>
-        {isLoading && <p>{t('Loading suppliers…')}</p>}
-        {!isLoading && items.length === 0 && <p className="inventory-empty">{t('No suppliers match the current filters.')}</p>}
-        <div className="inventory-card-list">
-          {items.map((item) => (
-            <button
-              className={`inventory-list-card ${selected?.id === item.id ? 'is-selected' : ''}`}
-              key={item.id}
-              onClick={() => void selectSupplier(item.id)}
-              type="button"
-            >
-              <span><strong>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</strong><small>{item.code} · {item.contactPerson || t('No contact person')}</small></span>
-              <span className={`inventory-status ${item.isActive ? 'is-active' : ''}`}>{t(item.isActive ? 'Active' : 'Inactive')}</span>
-              <small>{item.mobile || item.email || t('No contact details')}</small>
-            </button>
-          ))}
-        </div>
-      </aside>
+  function startNewSupplier() {
+    setSelected(null);
+    setDraft({ ...emptySupplier });
+    setNotice('');
+    setError(null);
+  }
 
-      <section className="inventory-panel">
-        <div className="inventory-panel__header">
-          <div><span className="eyebrow">{t(draft.id ? 'Edit supplier' : 'Create supplier')}</span><h2>{t('Supplier details')}</h2></div>
-          {selected && canManage && (
-            <Button disabled={isSaving} onClick={() => void toggleStatus()} type="button" variant="ghost">
-              {t(selected.isActive ? 'Deactivate' : 'Activate')}
-            </Button>
+  return (
+    <div className="inventory-workspace">
+      <FilterBar summary={isLoading ? t('Loading suppliers…') : `${items.length} ${t('Suppliers')}`}>
+        <TextInput aria-label={t('Search suppliers')} onChange={(event) => setSearch(event.target.value)} placeholder={t('Code, name, mobile or email')} value={search} />
+        <label className="inventory-check"><input checked={includeInactive} onChange={(event) => setIncludeInactive(event.target.checked)} type="checkbox" />{t('Show inactive')}</label>
+        {canManage && <Button onClick={startNewSupplier} variant="secondary">{t('New supplier')}</Button>}
+      </FilterBar>
+
+      {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
+      {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
+      {!canManage && <InlineAlert title={t('Read-only supplier master')} message={t('Supplier changes require purchase management access across every active salon branch.')} tone="info" />}
+
+      <div className="admin-resource-editor">
+        <IndexTable
+          ariaLabel={t('Suppliers')}
+          className="admin-resource-editor__index"
+          columns="minmax(210px, 1fr) 90px"
+          empty={t('No suppliers match the current filters.')}
+          headers={[t('Supplier'), t('Status')]}
+        >
+          {items.map((item) => (
+            <IndexRow className={selected?.id === item.id ? 'is-selected' : ''} key={item.id} onClick={() => void selectSupplier(item.id)}>
+              <IndexCell>
+                <strong>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</strong>
+                <small>{item.code} · {item.contactPerson || t('No contact person')}</small>
+                <small>{item.mobile || item.email || t('No contact details')}</small>
+              </IndexCell>
+              <IndexCell><StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{t(item.isActive ? 'Active' : 'Inactive')}</StatusBadge></IndexCell>
+            </IndexRow>
+          ))}
+        </IndexTable>
+
+        <div className="admin-resource-editor__workspace">
+          {!canManage && !selected ? (
+            <FormCard title={t('Select a supplier')} description={t('Review supplier details from the list.')}><p>{t('Select a supplier to review its details.')}</p></FormCard>
+          ) : (
+            <form onSubmit={submitSupplier}>
+              <FormLayout
+                main={(
+                  <FormCard title={t(draft.id ? 'Edit supplier' : 'Create supplier')} description={t('Supplier identity, contact details and payment terms.')}>
+                    <div className="inventory-form-grid">
+                      <label>{t('Supplier code')}<input disabled={!canManage} maxLength={50} required value={draft.code} onChange={(event) => setDraft((value) => ({ ...value, code: event.target.value }))} /></label>
+                      <label>{t('Contact person')}<input disabled={!canManage} value={draft.contactPerson} onChange={(event) => setDraft((value) => ({ ...value, contactPerson: event.target.value }))} /></label>
+                      <label>{t('English name')}<input disabled={!canManage} required value={draft.nameEnglish} onChange={(event) => setDraft((value) => ({ ...value, nameEnglish: event.target.value }))} /></label>
+                      <label>{t('Arabic name')}<input disabled={!canManage} dir="rtl" required value={draft.nameArabic} onChange={(event) => setDraft((value) => ({ ...value, nameArabic: event.target.value }))} /></label>
+                      <label>{t('Mobile')}<input disabled={!canManage} value={draft.mobile} onChange={(event) => setDraft((value) => ({ ...value, mobile: event.target.value }))} /></label>
+                      <label>{t('Email')}<input disabled={!canManage} type="email" value={draft.email} onChange={(event) => setDraft((value) => ({ ...value, email: event.target.value }))} /></label>
+                      <label>{t('Tax registration number')}<input disabled={!canManage} value={draft.taxRegistrationNumber} onChange={(event) => setDraft((value) => ({ ...value, taxRegistrationNumber: event.target.value }))} /></label>
+                      <label>{t('Payment terms days')}<input disabled={!canManage} min={0} max={3650} type="number" value={draft.paymentTermsDays} onChange={(event) => setDraft((value) => ({ ...value, paymentTermsDays: Number(event.target.value) }))} /></label>
+                      <label className="inventory-span-2">{t('English address')}<textarea disabled={!canManage} value={draft.addressEnglish} onChange={(event) => setDraft((value) => ({ ...value, addressEnglish: event.target.value }))} /></label>
+                      <label className="inventory-span-2">{t('Arabic address')}<textarea disabled={!canManage} dir="rtl" value={draft.addressArabic} onChange={(event) => setDraft((value) => ({ ...value, addressArabic: event.target.value }))} /></label>
+                      <label className="inventory-span-2">{t('Notes')}<textarea disabled={!canManage} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
+                    </div>
+                  </FormCard>
+                )}
+                aside={selected ? (
+                  <FormCard title={t('Status')} description={t('Supplier availability across purchasing workflows.')}>
+                    <StatusBadge tone={selected.isActive ? 'success' : 'neutral'}>{t(selected.isActive ? 'Active' : 'Inactive')}</StatusBadge>
+                    {canManage && <Button disabled={isSaving} onClick={() => void toggleStatus()} type="button" variant="secondary">{t(selected.isActive ? 'Deactivate' : 'Activate')}</Button>}
+                  </FormCard>
+                ) : undefined}
+              />
+              {canManage && (
+                <SaveBar
+                  message={t(draft.id ? 'Save supplier changes.' : 'Create the supplier master record.')}
+                  primaryAction={<Button disabled={isSaving} type="submit">{t(isSaving ? 'Saving…' : 'Save supplier')}</Button>}
+                  secondaryActions={draft.id ? <Button onClick={() => selected && setDraft(toDraft(selected))} type="button" variant="secondary">{t('Discard')}</Button> : undefined}
+                />
+              )}
+            </form>
           )}
         </div>
-        {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
-        {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
-        {!canManage && (
-          <InlineAlert
-            title={t('Read-only supplier master')}
-            message={t('Supplier changes require purchase management access across every active salon branch.')}
-            tone="info"
-          />
-        )}
-        {!canManage && !selected && <p className="inventory-empty">{t('Select a supplier to review its details.')}</p>}
-        {(canManage || selected) && (
-          <form className="inventory-form" onSubmit={submitSupplier}>
-            <div className="inventory-form-grid">
-              <label>{t('Supplier code')}<input disabled={!canManage} maxLength={50} required value={draft.code} onChange={(event) => setDraft((value) => ({ ...value, code: event.target.value }))} /></label>
-              <label>{t('Contact person')}<input disabled={!canManage} value={draft.contactPerson} onChange={(event) => setDraft((value) => ({ ...value, contactPerson: event.target.value }))} /></label>
-              <label>{t('English name')}<input disabled={!canManage} required value={draft.nameEnglish} onChange={(event) => setDraft((value) => ({ ...value, nameEnglish: event.target.value }))} /></label>
-              <label>{t('Arabic name')}<input disabled={!canManage} dir="rtl" required value={draft.nameArabic} onChange={(event) => setDraft((value) => ({ ...value, nameArabic: event.target.value }))} /></label>
-              <label>{t('Mobile')}<input disabled={!canManage} value={draft.mobile} onChange={(event) => setDraft((value) => ({ ...value, mobile: event.target.value }))} /></label>
-              <label>{t('Email')}<input disabled={!canManage} type="email" value={draft.email} onChange={(event) => setDraft((value) => ({ ...value, email: event.target.value }))} /></label>
-              <label>{t('Tax registration number')}<input disabled={!canManage} value={draft.taxRegistrationNumber} onChange={(event) => setDraft((value) => ({ ...value, taxRegistrationNumber: event.target.value }))} /></label>
-              <label>{t('Payment terms days')}<input disabled={!canManage} min={0} max={3650} type="number" value={draft.paymentTermsDays} onChange={(event) => setDraft((value) => ({ ...value, paymentTermsDays: Number(event.target.value) }))} /></label>
-              <label className="inventory-span-2">{t('English address')}<textarea disabled={!canManage} value={draft.addressEnglish} onChange={(event) => setDraft((value) => ({ ...value, addressEnglish: event.target.value }))} /></label>
-              <label className="inventory-span-2">{t('Arabic address')}<textarea disabled={!canManage} dir="rtl" value={draft.addressArabic} onChange={(event) => setDraft((value) => ({ ...value, addressArabic: event.target.value }))} /></label>
-              <label className="inventory-span-2">{t('Notes')}<textarea disabled={!canManage} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
-            </div>
-            {canManage && <Button disabled={isSaving} type="submit">{t(isSaving ? 'Saving…' : 'Save supplier')}</Button>}
-          </form>
-        )}
-      </section>
+      </div>
     </div>
   );
 }

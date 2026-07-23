@@ -2,6 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { ApiError } from '../../core/apiClient';
+import {
+  AdminPage,
+  FilterBar,
+  IndexCell,
+  IndexRow,
+  IndexTable,
+  PageTabs,
+  StatusBadge,
+} from '../../shared/AdminSystem';
 import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
 import { MembershipPlanForm } from './MembershipPlanForm';
 import {
@@ -42,13 +51,10 @@ export function MembershipPlansPage() {
   const permissions = session?.user.permissions ?? [];
   const canView = permissions.includes('membership.view');
   const hasManagePermission = permissions.includes('membership.manage');
-  const canManage =
-    hasManagePermission && options?.canManagePlanMaster === true;
+  const canManage = hasManagePermission && options?.canManagePlanMaster === true;
   const isBusy = isLoading || isDetailLoading || isMutating;
   const activeBranches = useMemo(
-    () => options?.branches.filter(
-      (branch) => branch.isActive && branch.canManage,
-    ) ?? [],
+    () => options?.branches.filter((branch) => branch.isActive && branch.canManage) ?? [],
     [options?.branches],
   );
 
@@ -56,15 +62,12 @@ export function MembershipPlansPage() {
     const timer = window.setTimeout(() => {
       setFilters((current) => ({ ...current, search: searchInput.trim() }));
     }, 300);
-
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  useEffect(() => {
-    return () => {
-      requestSequence.current += 1;
-      detailSequence.current += 1;
-    };
+  useEffect(() => () => {
+    requestSequence.current += 1;
+    detailSequence.current += 1;
   }, []);
 
   useEffect(() => {
@@ -94,16 +97,10 @@ export function MembershipPlansPage() {
         if (!isMounted || requestSequence.current !== requestId) return;
         setOptions(null);
         setList(null);
-        setError(
-          requestError instanceof ApiError
-            ? requestError
-            : new ApiError(0, 'Unable to load membership plans'),
-        );
+        setError(requestError instanceof ApiError ? requestError : new ApiError(0, 'Unable to load membership plans'));
       })
       .finally(() => {
-        if (isMounted && requestSequence.current === requestId) {
-          setIsLoading(false);
-        }
+        if (isMounted && requestSequence.current === requestId) setIsLoading(false);
       });
 
     return () => {
@@ -115,13 +112,9 @@ export function MembershipPlansPage() {
 
   if (!canView) {
     return (
-      <div className="dashboard-content membership-page">
-        <section className="panel permission-panel">
-          <Icon name="shield" size={30} />
-          <h1>Membership access is not available</h1>
-          <p>Your role does not include the membership.view permission.</p>
-        </section>
-      </div>
+      <AdminPage title="Membership Plans" subtitle="Membership access is not available.">
+        <section className="panel permission-panel"><Icon name="shield" size={30} /><h2>Membership access is not available</h2><p>Your role does not include the membership.view permission.</p></section>
+      </AdminPage>
     );
   }
 
@@ -144,17 +137,12 @@ export function MembershipPlansPage() {
     const requestId = ++detailSequence.current;
     setIsDetailLoading(true);
     setError(null);
-
     try {
       const detail = await getMembershipPlan(token, value.id);
       if (detailSequence.current === requestId) setEditor(detail);
     } catch (requestError) {
       if (detailSequence.current !== requestId) return;
-      setError(
-        requestError instanceof ApiError
-          ? requestError
-          : new ApiError(0, 'Unable to load membership plan details'),
-      );
+      setError(requestError instanceof ApiError ? requestError : new ApiError(0, 'Unable to load membership plan details'));
     } finally {
       if (detailSequence.current === requestId) setIsDetailLoading(false);
     }
@@ -163,21 +151,14 @@ export function MembershipPlansPage() {
   async function handleStatus(value: MembershipPlan) {
     if (!token || isBusy || !canManage) return;
     const action = value.isActive ? 'deactivate' : 'activate';
-    if (!window.confirm(
-      `Are you sure you want to ${action} ${value.nameEnglish}?`,
-    )) return;
-
+    if (!window.confirm(`Are you sure you want to ${action} ${value.nameEnglish}?`)) return;
     setIsMutating(true);
     setError(null);
     try {
       await changeMembershipPlanStatus(token, value);
       refresh();
     } catch (requestError) {
-      setError(
-        requestError instanceof ApiError
-          ? requestError
-          : new ApiError(0, `Unable to ${action} membership plan`),
-      );
+      setError(requestError instanceof ApiError ? requestError : new ApiError(0, `Unable to ${action} membership plan`));
     } finally {
       setIsMutating(false);
     }
@@ -185,200 +166,58 @@ export function MembershipPlansPage() {
 
   const currencyCode = list?.currencyCode ?? options?.currencyCode ?? 'KWD';
   const currencySymbol = list?.currencySymbol ?? options?.currencySymbol ?? 'د.ك';
-  const decimalDigits =
-    list?.currencyDecimalDigits ?? options?.currencyDecimalDigits ?? 3;
+  const decimalDigits = list?.currencyDecimalDigits ?? options?.currencyDecimalDigits ?? 3;
+  const visibleCount = list?.items.length ?? 0;
 
   return (
-    <div className="dashboard-content membership-page">
-      <nav className="membership-module-tabs" aria-label="Membership sections">
-        <NavLink className="is-active" to="/membership-plans">
-          Membership Plans
-        </NavLink>
+    <AdminPage
+      badge={`${visibleCount} plans`}
+      breadcrumbs={['Customer benefits']}
+      className="membership-page"
+      primaryAction={canManage && options ? (
+        <Button disabled={isBusy || activeBranches.length === 0} onClick={() => setEditor(null)}>Add membership plan</Button>
+      ) : undefined}
+      subtitle="Create bilingual plans with controlled validity, discounts and branch pricing."
+      title="Membership Plans"
+    >
+      <PageTabs label="Membership sections">
+        <NavLink className="is-active" to="/membership-plans">Membership Plans</NavLink>
         <NavLink to="/membership-subscriptions">Subscriptions</NavLink>
-      </nav>
-
-      <section className="membership-hero">
-        <div>
-          <span className="eyebrow">Customer benefits</span>
-          <h1>Membership Plans</h1>
-          <p>Create bilingual plans with controlled validity, discounts and branch pricing.</p>
-        </div>
-        {canManage && options && (
-          <Button
-            disabled={isBusy || activeBranches.length === 0}
-            onClick={() => setEditor(null)}
-          >
-            + Add membership plan
-          </Button>
-        )}
-      </section>
+      </PageTabs>
 
       {error && <InlineAlert title={error.title} message={error.message} />}
-
       {hasManagePermission && options && !options.canManagePlanMaster && (
-        <InlineAlert
-          message="Membership plan changes require salon-scoped membership permissions and access to every salon branch. You can still review plans for authorized branches."
-          title="Branch-scoped membership access"
-          tone="info"
-        />
+        <InlineAlert message="Membership plan changes require salon-scoped membership permissions and access to every salon branch. You can still review plans for authorized branches." title="Branch-scoped membership access" tone="info" />
       )}
 
-      <section className="panel membership-toolbar" aria-label="Membership plan filters">
-        <TextInput
-          aria-label="Search membership plans"
-          disabled={isMutating}
-          maxLength={100}
-          onChange={(event) => {
-            requestSequence.current += 1;
-            setIsLoading(true);
-            setSearchInput(event.target.value);
-          }}
-          placeholder="Search code, English or Arabic name"
-          value={searchInput}
-        />
+      <FilterBar summary={isLoading ? 'Loading…' : `${visibleCount} plans`}>
+        <TextInput aria-label="Search membership plans" disabled={isMutating} maxLength={100} onChange={(event) => { requestSequence.current += 1; setIsLoading(true); setSearchInput(event.target.value); }} placeholder="Search code, English or Arabic name" value={searchInput} />
+        <select aria-label="Filter membership plans by branch" disabled={isMutating} onChange={(event) => updateFilters({ branchId: event.target.value })} value={filters.branchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ' (Inactive)'}</option>)}</select>
+        <label className="inventory-check"><input checked={filters.includeInactive} disabled={isMutating} onChange={(event) => updateFilters({ includeInactive: event.target.checked })} type="checkbox" />Show inactive</label>
+      </FilterBar>
 
-        <span className="select-shell">
-          <select
-            aria-label="Filter membership plans by branch"
-            disabled={isMutating}
-            onChange={(event) => updateFilters({ branchId: event.target.value })}
-            value={filters.branchId}
-          >
-            <option value="">All authorized branches</option>
-            {options?.branches.map((branch) => (
-              <option key={branch.id} value={branch.id}>
-                {branch.name}{branch.isActive ? '' : ' (Inactive)'}
-              </option>
-            ))}
-          </select>
-        </span>
-
-        <label className="inactive-filter">
-          <input
-            checked={filters.includeInactive}
-            disabled={isMutating}
-            onChange={(event) =>
-              updateFilters({ includeInactive: event.target.checked })}
-            type="checkbox"
-          />
-          <span>Show inactive</span>
-        </label>
-
-        <span className="membership-count">
-          {isLoading ? 'Loading…' : `${list?.items.length ?? 0} plans`}
-        </span>
-      </section>
-
-      <section className="membership-card-grid">
-        {isLoading ? (
-          <div className="panel membership-loading">
-            <span className="loader-ring" />
-            <p>Loading membership plans</p>
-          </div>
-        ) : list?.items.length ? (
-          list.items.map((value) => (
-            <article
-              className={`panel membership-card ${value.isActive ? '' : 'is-inactive'}`}
-              key={value.id}
-            >
-              <header className="membership-card__header">
-                <div>
-                  <span className="membership-code">{value.code}</span>
-                  <h2>{value.nameEnglish}</h2>
-                  <p dir="rtl">{value.nameArabic}</p>
-                </div>
-                <span className={`status-badge ${value.isOperational ? 'is-active' : 'is-muted'}`}>
-                  {value.isOperational ? 'Operational' : 'Unavailable'}
-                </span>
-              </header>
-
-              <div className="membership-price-row">
-                <span>
-                  <small>Plan price</small>
-                  <strong>
-                    {currencySymbol} {value.price.toFixed(decimalDigits)}
-                  </strong>
-                  <small>{currencyCode}</small>
-                </span>
-                <span>
-                  <small>Validity</small>
-                  <strong>{value.validityDays}</strong>
-                  <small>days</small>
-                </span>
-                <span>
-                  <small>Service discount</small>
-                  <strong>{value.discountPercentage.toFixed(2)}%</strong>
-                </span>
-              </div>
-
-              {value.descriptionEnglish && (
-                <p className="membership-description">{value.descriptionEnglish}</p>
-              )}
-
-              <div className="membership-branch-summary">
-                {value.branches.map((branch) => (
-                  <span
-                    className={branch.isActive && branch.isBranchActive ? 'is-active' : ''}
-                    key={branch.id}
-                  >
-                    {branch.branchName}
-                    {branch.overridePrice == null
-                      ? ''
-                      : ` · ${currencySymbol} ${branch.overridePrice.toFixed(decimalDigits)}`}
-                  </span>
-                ))}
-              </div>
-
-              {value.operationalBlockReason && (
-                <p className="membership-block-reason">
-                  <Icon name="alert" size={16} />
-                  {value.operationalBlockReason}
-                </p>
-              )}
-
-              <footer className="membership-card__actions">
-                {canManage && (
-                  <>
-                    <Button
-                      disabled={isBusy}
-                      onClick={() => openEditor(value)}
-                      variant="secondary"
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      disabled={isBusy}
-                      onClick={() => handleStatus(value)}
-                      variant="ghost"
-                    >
-                      {value.isActive ? 'Deactivate' : 'Activate'}
-                    </Button>
-                  </>
-                )}
-              </footer>
-            </article>
-          ))
-        ) : (
-          <div className="panel membership-empty">
-            <Icon name="customers" size={34} />
-            <h2>No membership plans found</h2>
-            <p>Adjust the filters or create the first membership plan.</p>
-          </div>
-        )}
-      </section>
+      <IndexTable
+        ariaLabel="Membership plans"
+        columns="minmax(250px, 1.35fr) 140px 110px 130px 110px 110px minmax(160px, auto)"
+        empty={isLoading ? 'Loading membership plans' : 'No membership plans found.'}
+        headers={['Plan', 'Price', 'Validity', 'Discount', 'Branches', 'Status', 'Actions']}
+      >
+        {list?.items.map((value) => (
+          <IndexRow className={!value.isActive ? 'is-muted' : ''} key={value.id}>
+            <IndexCell><strong>{value.nameEnglish}</strong><small>{value.code}</small><small dir="rtl">{value.nameArabic}</small>{value.descriptionEnglish && <small>{value.descriptionEnglish}</small>}{value.operationalBlockReason && <small>{value.operationalBlockReason}</small>}</IndexCell>
+            <IndexCell className="is-numeric"><strong>{currencySymbol} {value.price.toFixed(decimalDigits)}</strong><small>{currencyCode}</small></IndexCell>
+            <IndexCell className="is-numeric">{value.validityDays} days</IndexCell>
+            <IndexCell className="is-numeric">{value.discountPercentage.toFixed(2)}%</IndexCell>
+            <IndexCell className="is-numeric">{value.branches.filter((branch) => branch.isActive).length}</IndexCell>
+            <IndexCell><StatusBadge tone={value.isOperational ? 'success' : value.isActive ? 'warning' : 'neutral'}>{value.isOperational ? 'Operational' : value.isActive ? 'Unavailable' : 'Inactive'}</StatusBadge></IndexCell>
+            <IndexCell className="resource-index__actions">{canManage && <><button disabled={isBusy} onClick={() => void openEditor(value)} type="button">Edit</button><button disabled={isBusy} onClick={() => void handleStatus(value)} type="button">{value.isActive ? 'Deactivate' : 'Activate'}</button></>}</IndexCell>
+          </IndexRow>
+        ))}
+      </IndexTable>
 
       {editor !== undefined && token && options && (
-        <MembershipPlanForm
-          onClose={() => setEditor(undefined)}
-          onSaved={() => {
-            setEditor(undefined);
-            refresh();
-          }}
-          options={options}
-          token={token}
-          value={editor}
-        />
+        <MembershipPlanForm onClose={() => setEditor(undefined)} onSaved={() => { setEditor(undefined); refresh(); }} options={options} token={token} value={editor} />
       )}
-    </div>
+    </AdminPage>
   );
 }

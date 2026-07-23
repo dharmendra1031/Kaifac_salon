@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
+import { AdminPage } from '../../shared/AdminSystem';
 import { Button, Icon, type IconName } from '../../shared/ui';
 
 interface DashboardAction {
@@ -100,91 +101,91 @@ export function DashboardPage() {
     return true;
   });
 
-  const primaryActions = visibleActions.slice(0, 4);
+  const primaryActions = visibleActions.slice(0, 3);
+  const appointmentAction = visibleActions.find((action) => action.path === '/appointments');
 
   return (
-    <div className="dashboard-content">
-      <section className="welcome-panel">
-        <div>
-          <span className="eyebrow">{t('Salon overview')}</span>
-          <h1>{t('Welcome back, {name}.', { name: firstName })}</h1>
-          <p>{t('Run today’s salon operations, customer service and team work from one place.')}</p>
-        </div>
-        <div className="welcome-panel__seal">
-          <span><Icon name="calendar" size={28} /></span>
-          <div>
-            <small>{t('Today')}</small>
-            <strong>{todayLabel}</strong>
-            <p>{t('Ready for service')}</p>
-          </div>
-        </div>
-      </section>
+    <AdminPage
+      badge={todayLabel}
+      className="shopify-dashboard"
+      primaryAction={appointmentAction ? (
+        <Button leadingIcon="calendar" onClick={() => navigate(appointmentAction.path)}>
+          {appointmentAction.label}
+        </Button>
+      ) : undefined}
+      secondaryActions={(
+        <Button leadingIcon="logout" onClick={handleSignOut} variant="secondary">
+          {t('Sign out')}
+        </Button>
+      )}
+      subtitle={t('Manage today’s salon work from one clear workspace.')}
+      title={t('Welcome back, {name}', { name: firstName })}
+    >
+      {primaryActions.length > 0 && (
+        <section className="shopify-summary-grid" aria-label={t('Quick actions')}>
+          {primaryActions.map((action) => (
+            <article className="shopify-summary-card" key={action.path}>
+              <div className="shopify-summary-card__top">
+                <div>
+                  <h2>{action.title}</h2>
+                  <p>{action.description}</p>
+                </div>
+                <span className="shopify-summary-card__icon">
+                  <Icon name={action.icon} size={18} />
+                </span>
+              </div>
+              <Button onClick={() => navigate(action.path)} variant="secondary">
+                {action.label}
+              </Button>
+            </article>
+          ))}
+        </section>
+      )}
 
-      <section className="metric-grid" aria-label={t('Quick actions')}>
-        {primaryActions.map((action) => (
-          <article className="metric-card" key={action.path}>
-            <span className="metric-card__icon"><Icon name={action.icon} size={21} /></span>
+      <div className="shopify-dashboard-grid">
+        <section className="shopify-section">
+          <header className="shopify-section__header">
             <div>
-              <small>{t('Quick access')}</small>
-              <strong>{action.title}</strong>
-              <p>{action.description}</p>
-              <Button onClick={() => navigate(action.path)} variant="secondary">{action.label}</Button>
+              <h2>{t('Daily operations')}</h2>
+              <p>{t('Only sections available to your role are shown.')}</p>
             </div>
-          </article>
-        ))}
-      </section>
+            <span className="page-header__badge"><span className="status-dot" /> {t('Online')}</span>
+          </header>
 
-      <div className="dashboard-grid">
-        <section className="panel module-panel">
-          <div className="panel__header">
-            <div>
-              <span className="eyebrow">{t('Salon workspace')}</span>
-              <h2>{t('Manage your daily operations')}</h2>
-              <p>{t('Choose a section to continue. Only areas available to your role are shown.')}</p>
-            </div>
-            <span className="panel-status"><span className="status-dot" /> {t('Online')}</span>
-          </div>
-          <div className="module-list">
-            {visibleActions.map((action, index) => (
-              <article className="module-row" key={action.path}>
-                <span className="module-row__index">{String(index + 1).padStart(2, '0')}</span>
-                <span className="module-row__icon"><Icon name={action.icon} size={20} /></span>
-                <div><strong>{action.title}</strong><p>{action.description}</p></div>
-                <Button onClick={() => navigate(action.path)} variant="ghost">{action.label}</Button>
+          <div className="shopify-operation-list">
+            {visibleActions.map((action) => (
+              <article className="shopify-operation-row" key={action.path}>
+                <span className="shopify-operation-row__icon">
+                  <Icon name={action.icon} size={18} />
+                </span>
+                <div>
+                  <strong>{action.title}</strong>
+                  <p>{action.description}</p>
+                </div>
+                <Button onClick={() => navigate(action.path)} variant="ghost">
+                  {action.label}
+                </Button>
               </article>
             ))}
           </div>
         </section>
 
-        <aside className="panel account-panel">
-          <div className="panel__header">
+        <aside className="shopify-section">
+          <header className="shopify-section__header">
             <div>
-              <span className="eyebrow">{t('Salon account')}</span>
-              <h2>{t('Signed-in profile')}</h2>
+              <h2>{t('Account')}</h2>
+              <p>{t('Current signed-in profile')}</p>
             </div>
-          </div>
-          <div className="account-card">
-            <span className="account-card__avatar">{initials(user.fullName)}</span>
-            <strong>{user.fullName}</strong>
-            <p>{user.email || user.phone || t('Owner account')}</p>
-          </div>
-          <dl className="detail-list">
+          </header>
+
+          <dl className="shopify-side-list">
+            <div><dt>{t('Name')}</dt><dd>{user.fullName}</dd></div>
             <div><dt>{t('Role')}</dt><dd>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(', ') || t('Unavailable')}</dd></div>
             <div><dt>{t('Account type')}</dt><dd>{t(user.userType.replaceAll('_', ' '))}</dd></div>
             <div><dt>{t('Workspace')}</dt><dd>{t('Kaifac Salon')}</dd></div>
           </dl>
-          <Button variant="secondary" leadingIcon="logout" onClick={handleSignOut}>{t('Sign out')}</Button>
         </aside>
       </div>
-    </div>
+    </AdminPage>
   );
-}
-
-function initials(value: string): string {
-  return value
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
 }

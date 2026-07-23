@@ -4,16 +4,25 @@ public sealed record LoginCommand(
     string Login,
     string Password);
 
+public sealed record AuthenticatedBranchResult(
+    Guid BranchId,
+    string Code,
+    string Name,
+    string TimeZoneId,
+    bool IsDefault);
+
 public sealed record AuthenticatedUserResult(
     Guid UserId,
     Guid SalonId,
     Guid DefaultBranchId,
+    Guid CurrentBranchId,
     string FullName,
     string UserType,
     string? Email,
     string? Phone,
     IReadOnlyCollection<string> Roles,
-    IReadOnlyCollection<string> Permissions);
+    IReadOnlyCollection<string> Permissions,
+    IReadOnlyCollection<AuthenticatedBranchResult> Branches);
 
 public sealed record LoginResult(
     string AccessToken,
@@ -30,6 +39,11 @@ public interface IAuthenticationService
     Task<AuthenticatedUserResult> GetCurrentUserAsync(
         Guid userId,
         Guid? branchId,
+        CancellationToken cancellationToken = default);
+
+    Task<LoginResult> SwitchBranchAsync(
+        Guid userId,
+        Guid branchId,
         CancellationToken cancellationToken = default);
 }
 
