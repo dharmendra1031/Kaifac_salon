@@ -1,0 +1,43 @@
+/* Final Kaifac sidebar colour lock. Loaded last. */
+.sidebar-link {
+  color: #111827 !important;
+}
+
+.sidebar-link svg {
+  color: #111827 !important;
+}
+
+.sidebar-link:hover:not(:disabled) {
+  color: var(--color-brand-strong) !important;
+  background: var(--color-brand-soft) !important;
+}
+
+.sidebar-link:hover:not(:disabled) svg {
+  color: var(--color-brand-strong) !important;
+}
+
+.sidebar-link.is-active,
+.sidebar-link[aria-current='page'] {
+  color: #ffffff !important;
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand-strong)) !important;
+  box-shadow: 0 8px 18px rgb(15 159 141 / 0.24) !important;
+}
+
+.sidebar-link.is-active svg,
+.sidebar-link[aria-current='page'] svg,
+.sidebar-link.is-active span,
+.sidebar-link[aria-current='page'] span {
+  color: #ffffff !important;
+}
+
+.sidebar-link small {
+  color: var(--color-brand-strong) !important;
+  background: var(--color-brand-soft) !important;
+}
+
+.sidebar-link.is-active small,
+.sidebar-link[aria-current='page'] small {
+  color: #ffffff !important;
+  background: rgb(255 255 255 / 0.18) !important;
+}
