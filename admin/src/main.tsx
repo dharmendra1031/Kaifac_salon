@@ -40,6 +40,7 @@ import './features/appointments/appointments.css';
 import './styles/premium-theme.css';
 import './styles/loyalty-contrast-fix.css';
 import './styles/sidebar-theme.css';
+import './styles/responsive-content.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
