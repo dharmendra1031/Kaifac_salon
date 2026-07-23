@@ -1,0 +1,216 @@
+import type { CSSProperties, FormEvent, PropsWithChildren, ReactNode } from 'react';
+import { PageHeader } from './PageHeader';
+
+export interface AdminPageProps extends PropsWithChildren {
+  title: string;
+  subtitle?: string;
+  breadcrumbs?: string[];
+  badge?: ReactNode;
+  primaryAction?: ReactNode;
+  secondaryActions?: ReactNode;
+  className?: string;
+}
+
+export function AdminPage({
+  title,
+  subtitle,
+  breadcrumbs,
+  badge,
+  primaryAction,
+  secondaryActions,
+  className = '',
+  children,
+}: AdminPageProps) {
+  return (
+    <section className={`admin-page ${className}`.trim()}>
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        breadcrumbs={breadcrumbs}
+        badge={badge}
+        primaryAction={primaryAction}
+        secondaryActions={secondaryActions}
+      />
+      {children}
+    </section>
+  );
+}
+
+export function AdminTopBar({
+  searchValue,
+  searchPlaceholder,
+  onSearchChange,
+  onSearchSubmit,
+  leading,
+  trailing,
+}: {
+  searchValue: string;
+  searchPlaceholder: string;
+  onSearchChange: (value: string) => void;
+  onSearchSubmit: () => void;
+  leading?: ReactNode;
+  trailing?: ReactNode;
+}) {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onSearchSubmit();
+  }
+
+  return (
+    <header className="admin-topbar">
+      <div className="admin-topbar__leading">{leading}</div>
+      <form className="admin-topbar__search" onSubmit={submit} role="search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </svg>
+        <input
+          aria-label={searchPlaceholder}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder={searchPlaceholder}
+          value={searchValue}
+        />
+      </form>
+      <div className="admin-topbar__trailing">{trailing}</div>
+    </header>
+  );
+}
+
+export function PageTabs({
+  label,
+  children,
+}: PropsWithChildren<{ label: string }>) {
+  return (
+    <nav aria-label={label} className="admin-tabs">
+      {children}
+    </nav>
+  );
+}
+
+export function FilterBar({
+  children,
+  summary,
+}: PropsWithChildren<{ summary?: ReactNode }>) {
+  return (
+    <section className="admin-filter-bar">
+      <div className="admin-filter-bar__controls">{children}</div>
+      {summary && <div className="admin-filter-bar__summary">{summary}</div>}
+    </section>
+  );
+}
+
+export function IndexTable({
+  ariaLabel,
+  columns,
+  headers,
+  children,
+  empty,
+  className = '',
+}: PropsWithChildren<{
+  ariaLabel: string;
+  columns: string;
+  headers: ReactNode[];
+  empty?: ReactNode;
+  className?: string;
+}>) {
+  const style = { '--index-columns': columns } as CSSProperties;
+  const hasRows = Boolean(children);
+
+  return (
+    <section aria-label={ariaLabel} className={`admin-index ${className}`.trim()} style={style}>
+      <div className="admin-index__header" role="row">
+        {headers.map((header, index) => (
+          <div key={index} role="columnheader">{header}</div>
+        ))}
+      </div>
+      <div className="admin-index__body" role="rowgroup">
+        {hasRows ? children : <div className="admin-index__empty">{empty}</div>}
+      </div>
+    </section>
+  );
+}
+
+export function IndexRow({
+  children,
+  onClick,
+  className = '',
+}: PropsWithChildren<{ onClick?: () => void; className?: string }>) {
+  return (
+    <div
+      className={`admin-index__row ${onClick ? 'is-clickable' : ''} ${className}`.trim()}
+      onClick={onClick}
+      onKeyDown={onClick ? (event) => {
+        if (event.key === 'Enter' || event.key === ' ') onClick();
+      } : undefined}
+      role="row"
+      tabIndex={onClick ? 0 : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function IndexCell({
+  children,
+  className = '',
+}: PropsWithChildren<{ className?: string }>) {
+  return <div className={`admin-index__cell ${className}`.trim()} role="cell">{children}</div>;
+}
+
+export function FormLayout({
+  main,
+  aside,
+  className = '',
+}: {
+  main: ReactNode;
+  aside?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`admin-form-layout ${aside ? 'has-aside' : ''} ${className}`.trim()}>
+      <div className="admin-form-layout__main">{main}</div>
+      {aside && <aside className="admin-form-layout__aside">{aside}</aside>}
+    </div>
+  );
+}
+
+export function FormCard({
+  title,
+  description,
+  children,
+  className = '',
+}: PropsWithChildren<{ title: string; description?: string; className?: string }>) {
+  return (
+    <section className={`admin-form-card ${className}`.trim()}>
+      <header className="admin-form-card__header">
+        <h2>{title}</h2>
+        {description && <p>{description}</p>}
+      </header>
+      <div className="admin-form-card__body">{children}</div>
+    </section>
+  );
+}
+
+export function SaveBar({
+  message,
+  primaryAction,
+  secondaryActions,
+  visible = true,
+}: {
+  message?: ReactNode;
+  primaryAction: ReactNode;
+  secondaryActions?: ReactNode;
+  visible?: boolean;
+}) {
+  if (!visible) return null;
+
+  return (
+    <div className="admin-save-bar" role="region" aria-label="Form actions">
+      <div className="admin-save-bar__message">{message}</div>
+      <div className="admin-save-bar__actions">
+        {secondaryActions}
+        {primaryAction}
+      </div>
+    </div>
+  );
+}
