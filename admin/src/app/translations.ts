@@ -10,7 +10,14 @@ export type AdminTranslationValues = Record<string, string | number>;
 
 type TranslationSource = ReadonlyMap<string, string>;
 
+const sharedArabicTranslations = new Map<string, string>([
+  ['Current branch', 'الفرع الحالي'],
+  ['Switching branch', 'جارٍ تبديل الفرع'],
+  ['Unable to switch branch.', 'تعذر تبديل الفرع.'],
+]);
+
 const arabicSources: readonly TranslationSource[] = [
+  sharedArabicTranslations,
   arabicPhase4Translations,
   arabicPhase3Translations,
   arabicPhase2Translations,
