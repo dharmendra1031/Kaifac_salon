@@ -6,12 +6,6 @@ import { LocaleProvider } from './app/LocaleProvider';
 import './styles/tokens.css';
 import './styles/global.css';
 import './styles/locale.css';
-import './styles/setup-wizard.css';
-import './features/setup/setup-hardening.css';
-import './styles/brand.css';
-import './styles/dashboard.css';
-import './styles/services.css';
-import './styles/customers.css';
 import './styles/official-logo.css';
 import './styles/shopify-system-v2.css';
 import './styles/project-layout-fix.css';
@@ -19,9 +13,13 @@ import './styles/controls.css';
 import './styles/admin-system.css';
 import './styles/admin-routes.css';
 import './styles/admin-primitives.css';
+import './styles/resource-dialogs.css';
+import './styles/dashboard-system.css';
+import './styles/appointments-system.css';
 import './styles/inventory-system.css';
 import './styles/administration-system.css';
 import './styles/growth-system.css';
+import './styles/auth-system.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
