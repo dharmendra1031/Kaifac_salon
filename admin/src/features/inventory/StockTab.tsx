@@ -1,5 +1,16 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
+import {
+  FilterBar,
+  FormCard,
+  IndexCell,
+  IndexRow,
+  IndexTable,
+  MetricCard,
+  MetricGrid,
+  SaveBar,
+  StatusBadge,
+} from '../../shared/AdminSystem';
 import { Button, InlineAlert, TextInput } from '../../shared/ui';
 import {
   getInventoryBalances,
@@ -129,33 +140,25 @@ export function StockTab({ branch, options, permissions, token, onStockChanged }
 
   return (
     <div className="inventory-workspace">
-      <div className="inventory-metrics">
-        <article><small>{t('Tracked products')}</small><strong>{balances.length}</strong></article>
-        <article><small>{t('Low-stock items')}</small><strong>{lowStockCount}</strong></article>
-        <article><small>{t('Stock value')}</small><strong>{money(totalValue)}</strong></article>
-        <article><small>{t('Recent movements')}</small><strong>{movements.length}</strong></article>
-      </div>
+      <MetricGrid>
+        <MetricCard label={t('Tracked products')} value={balances.length} />
+        <MetricCard label={t('Low-stock items')} value={lowStockCount} tone={lowStockCount > 0 ? 'warning' : 'neutral'} />
+        <MetricCard label={t('Stock value')} value={money(totalValue)} />
+        <MetricCard label={t('Recent movements')} value={movements.length} />
+      </MetricGrid>
 
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
-      <section className="inventory-panel">
-        <div className="inventory-panel__header">
-          <div><span className="eyebrow">{t('Live branch projection')}</span><h2>{t('Stock balances')}</h2></div>
-          {canAdjust && <Button onClick={() => setShowAdjustment((value) => !value)} variant="secondary">{t(showAdjustment ? 'Close adjustment' : 'Post adjustment')}</Button>}
-        </div>
-        <div className="inventory-filter-row">
-          <TextInput
-            aria-label={t('Search stock')}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('Search product code, name or barcode')}
-            value={search}
-          />
-          <label className="inventory-check"><input checked={lowStockOnly} onChange={(event) => setLowStockOnly(event.target.checked)} type="checkbox" />{t('Low stock only')}</label>
-        </div>
+      <FilterBar summary={`${balances.length} ${t('products')}`}>
+        <TextInput aria-label={t('Search stock')} onChange={(event) => setSearch(event.target.value)} placeholder={t('Search product code, name or barcode')} value={search} />
+        <label className="inventory-check"><input checked={lowStockOnly} onChange={(event) => setLowStockOnly(event.target.checked)} type="checkbox" />{t('Low stock only')}</label>
+        {canAdjust && <Button onClick={() => setShowAdjustment((value) => !value)} variant="secondary">{t(showAdjustment ? 'Close adjustment' : 'Post adjustment')}</Button>}
+      </FilterBar>
 
-        {showAdjustment && canAdjust && (
-          <form className="inventory-adjustment" onSubmit={submitAdjustment}>
+      {showAdjustment && canAdjust && (
+        <form onSubmit={submitAdjustment}>
+          <FormCard title={t('Post stock adjustment')} description={t('Create an audited stock correction for this branch.')}>
             <div className="inventory-form-grid">
               <label>{t('Adjustment type')}<select value={adjustmentType} onChange={(event) => setAdjustmentType(event.target.value)}><option value="MANUAL_ADJUSTMENT">{t('Manual adjustment')}</option><option value="DAMAGE_WASTAGE">{t('Damage / wastage')}</option></select></label>
               <label>{t('Business date')}<input required type="date" value={adjustmentDate} onChange={(event) => setAdjustmentDate(event.target.value)} /></label>
@@ -172,55 +175,52 @@ export function StockTab({ branch, options, permissions, token, onStockChanged }
                 </div>
               ))}
             </div>
-            <div className="inventory-form-actions">
-              <Button onClick={() => setAdjustmentLines((lines) => [...lines, { ...emptyAdjustmentLine }])} type="button" variant="ghost">{t('Add line')}</Button>
-              <Button disabled={isSaving} type="submit">{t(isSaving ? 'Posting…' : 'Post adjustment')}</Button>
-            </div>
-          </form>
-        )}
+            <div className="inventory-form-actions"><Button onClick={() => setAdjustmentLines((lines) => [...lines, { ...emptyAdjustmentLine }])} type="button" variant="ghost">{t('Add line')}</Button></div>
+          </FormCard>
+          <SaveBar
+            message={t('Post this adjustment to the append-only stock ledger.')}
+            primaryAction={<Button disabled={isSaving} type="submit">{t(isSaving ? 'Posting…' : 'Post adjustment')}</Button>}
+            secondaryActions={<Button onClick={() => setShowAdjustment(false)} type="button" variant="secondary">{t('Cancel')}</Button>}
+          />
+        </form>
+      )}
 
-        <div className="inventory-table-wrap">
-          <table className="inventory-table">
-            <thead><tr><th>{t('Product')}</th><th>{t('On hand')}</th><th>{t('Reserved')}</th><th>{t('Available')}</th><th>{t('Reorder level')}</th><th>{t('Average cost')}</th><th>{t('Stock value')}</th></tr></thead>
-            <tbody>
-              {balances.map((item) => (
-                <tr className={item.isLowStock ? 'is-warning' : ''} key={item.productId}>
-                  <td><strong>{locale === 'ar' ? item.productNameArabic : item.productNameEnglish}</strong><small>{item.productCode} · {item.primaryBarcode || t('No barcode')}</small></td>
-                  <td>{item.quantityOnHand} {item.unitOfMeasure}</td>
-                  <td>{item.quantityReserved}</td>
-                  <td>{item.availableQuantity}</td>
-                  <td>{item.reorderLevel}</td>
-                  <td>{money(item.averageUnitCost)}</td>
-                  <td>{money(item.stockValue)}{item.isLowStock && <span className="inventory-low-stock">{t('Low')}</span>}</td>
-                </tr>
-              ))}
-              {!isLoading && balances.length === 0 && <tr><td colSpan={7}>{t('No stock records match the current filters.')}</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <IndexTable
+        ariaLabel={t('Stock balances')}
+        columns="minmax(240px, 1.4fr) 110px 100px 110px 110px 120px 140px"
+        empty={isLoading ? t('Loading inventory workspace…') : t('No stock records match the current filters.')}
+        headers={[t('Product'), t('On hand'), t('Reserved'), t('Available'), t('Reorder level'), t('Average cost'), t('Stock value')]}
+      >
+        {balances.map((item) => (
+          <IndexRow className={item.isLowStock ? 'is-warning' : ''} key={item.productId}>
+            <IndexCell><strong>{locale === 'ar' ? item.productNameArabic : item.productNameEnglish}</strong><small>{item.productCode} · {item.primaryBarcode || t('No barcode')}</small></IndexCell>
+            <IndexCell className="is-numeric">{item.quantityOnHand} {item.unitOfMeasure}</IndexCell>
+            <IndexCell className="is-numeric">{item.quantityReserved}</IndexCell>
+            <IndexCell className="is-numeric">{item.availableQuantity}</IndexCell>
+            <IndexCell className="is-numeric">{item.reorderLevel}</IndexCell>
+            <IndexCell className="is-numeric">{money(item.averageUnitCost)}</IndexCell>
+            <IndexCell className="is-numeric"><strong>{money(item.stockValue)}</strong>{item.isLowStock && <StatusBadge tone="warning">{t('Low')}</StatusBadge>}</IndexCell>
+          </IndexRow>
+        ))}
+      </IndexTable>
 
-      <section className="inventory-panel">
-        <div className="inventory-panel__header"><div><span className="eyebrow">{t('Append-only ledger')}</span><h2>{t('Recent stock movements')}</h2></div></div>
-        <div className="inventory-table-wrap">
-          <table className="inventory-table">
-            <thead><tr><th>{t('Transaction')}</th><th>{t('Product')}</th><th>{t('Change')}</th><th>{t('Before → After')}</th><th>{t('Cost')}</th><th>{t('Occurred')}</th></tr></thead>
-            <tbody>
-              {movements.map((item) => (
-                <tr key={item.id}>
-                  <td><strong>{item.transactionNumber}</strong><small>{t(item.transactionType.replaceAll('_', ' '))}</small></td>
-                  <td><strong>{item.productName}</strong><small>{item.productCode}</small></td>
-                  <td className={item.quantityDelta > 0 ? 'is-positive' : 'is-negative'}>{item.quantityDelta > 0 ? '+' : ''}{item.quantityDelta}</td>
-                  <td>{item.quantityBefore} → {item.quantityAfter}</td>
-                  <td>{money(item.unitCost)}</td>
-                  <td>{new Date(item.occurredAtUtc).toLocaleString()}</td>
-                </tr>
-              ))}
-              {!isLoading && movements.length === 0 && <tr><td colSpan={6}>{t('No stock movements found.')}</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <IndexTable
+        ariaLabel={t('Recent stock movements')}
+        columns="minmax(190px, 1fr) minmax(200px, 1fr) 100px 130px 120px 180px"
+        empty={isLoading ? t('Loading inventory workspace…') : t('No stock movements found.')}
+        headers={[t('Transaction'), t('Product'), t('Change'), t('Before → After'), t('Cost'), t('Occurred')]}
+      >
+        {movements.map((item) => (
+          <IndexRow key={item.id}>
+            <IndexCell><strong>{item.transactionNumber}</strong><small>{t(item.transactionType.replaceAll('_', ' '))}</small></IndexCell>
+            <IndexCell><strong>{item.productName}</strong><small>{item.productCode}</small></IndexCell>
+            <IndexCell className={`is-numeric ${item.quantityDelta > 0 ? 'is-positive' : 'is-negative'}`}>{item.quantityDelta > 0 ? '+' : ''}{item.quantityDelta}</IndexCell>
+            <IndexCell className="is-numeric">{item.quantityBefore} → {item.quantityAfter}</IndexCell>
+            <IndexCell className="is-numeric">{money(item.unitCost)}</IndexCell>
+            <IndexCell>{new Date(item.occurredAtUtc).toLocaleString()}</IndexCell>
+          </IndexRow>
+        ))}
+      </IndexTable>
     </div>
   );
 }
