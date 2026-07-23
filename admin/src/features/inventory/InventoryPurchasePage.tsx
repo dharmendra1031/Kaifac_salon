@@ -15,7 +15,6 @@ import { PurchaseOrdersTab } from './PurchaseOrdersTab';
 import { StockTab } from './StockTab';
 import { SuppliersTab } from './SuppliersTab';
 import { TransfersTab } from './TransfersTab';
-import './inventory.css';
 
 type WorkspaceTab = 'stock' | 'suppliers' | 'orders' | 'receipts' | 'transfers' | 'labels';
 
