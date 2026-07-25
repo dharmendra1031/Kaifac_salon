@@ -2,7 +2,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
 import { usePosLocale } from '../../core/locale';
 import type {
+  PosAppointmentDetails,
+  PosAppointmentPage,
+  PosAppointmentSummary,
   PosCatalogItem,
+  PosCustomerList,
+  PosCustomerSummary,
+  PosEmployeeSummary,
   PosInvoice,
   PosItemType,
   PosPaymentMethod,
@@ -21,6 +27,7 @@ type RoleTranslationKey =
   | 'employeeRole';
 
 type CatalogTranslationKey = 'service' | 'product' | 'membership' | 'package';
+type SelectedCustomer = Pick<PosCustomerSummary, 'id' | 'code' | 'fullName' | 'mobile'>;
 
 export function PosShell({
   languageControl,
@@ -87,17 +94,53 @@ function PosWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
 
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerResults, setCustomerResults] = useState<PosCustomerSummary[]>([]);
+  const [selectedCustomer, setSelectedCustomer] = useState<SelectedCustomer | null>(null);
+  const [appointments, setAppointments] = useState<PosAppointmentSummary[]>([]);
+  const [selectedAppointmentId, setSelectedAppointmentId] = useState('');
+  const [employees, setEmployees] = useState<PosEmployeeSummary[]>([]);
+  const [lineEmployeeIds, setLineEmployeeIds] = useState<Record<string, string>>({});
+  const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
+  const [isLoadingAppointments, setIsLoadingAppointments] = useState(false);
+  const [isLoadingEmployees, setIsLoadingEmployees] = useState(false);
+  const [isLoadingAppointmentDetails, setIsLoadingAppointmentDetails] = useState(false);
+  const [customerSearchError, setCustomerSearchError] = useState<string | null>(null);
+  const [phaseTwoNotice, setPhaseTwoNotice] = useState<string | null>(null);
+
+  const selectedAppointment = useMemo(
+    () => appointments.find((appointment) => appointment.id === selectedAppointmentId) ?? null,
+    [appointments, selectedAppointmentId],
+  );
+
+  const selectableAppointments = useMemo(
+    () => appointments.filter((appointment) => {
+      const status = appointment.status.toUpperCase();
+      return status !== 'CANCELLED' && status !== 'NO_SHOW';
+    }),
+    [appointments],
+  );
+
+  const hasEmployeeAssignments = Object.values(lineEmployeeIds).some(Boolean);
   const hasDraftData = Boolean(
     draft.lines.length ||
     draft.guestName.trim() ||
     draft.guestMobile.trim() ||
     draft.notes.trim() ||
     draft.discount.valueText.trim() ||
-    draft.discount.reason.trim(),
+    draft.discount.reason.trim() ||
+    selectedCustomer ||
+    selectedAppointmentId ||
+    hasEmployeeAssignments,
   );
 
   const hasDiscountValue = draft.discount.valueText.trim().length > 0;
-  const guestNameMissing = validationAttempted && !draft.guestName.trim();
+  const hasCustomerIdentity = Boolean(
+    selectedCustomer?.id ||
+    selectedAppointment?.customerId ||
+    draft.guestName.trim(),
+  );
+  const guestNameMissing = validationAttempted && !hasCustomerIdentity;
   const discountReasonMissing = validationAttempted &&
     hasDiscountValue &&
     !draft.discount.reason.trim();
@@ -142,10 +185,28 @@ function PosWorkspace({
   }, [draft.branchId, session.accessToken]);
 
   useEffect(() => {
+    setSelectedCustomer(null);
+    setCustomerSearch('');
+    setCustomerResults([]);
+    setSelectedAppointmentId('');
+    setAppointments([]);
+    setEmployees([]);
+    setLineEmployeeIds({});
+    setCustomerSearchError(null);
+    setPhaseTwoNotice(null);
+  }, [draft.branchId]);
+
+  useEffect(() => {
     setQuote(null);
     setCompletedInvoice(null);
     setIsPaymentReviewOpen(false);
   }, [draft]);
+
+  useEffect(() => {
+    setQuote(null);
+    setCompletedInvoice(null);
+    setIsPaymentReviewOpen(false);
+  }, [selectedCustomer?.id, selectedAppointmentId, lineEmployeeIds]);
 
   useEffect(() => {
     setIsPaymentReviewOpen(false);
@@ -175,6 +236,26 @@ function PosWorkspace({
     return () => window.removeEventListener('keydown', focusCatalogSearch);
   }, []);
 
+  useEffect(() => {
+    const query = customerSearch.trim();
+    if (query.length < 2) {
+      setCustomerResults([]);
+      setCustomerSearchError(null);
+      setIsSearchingCustomers(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void searchCustomers(query, controller.signal);
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [customerSearch, session.accessToken]);
+
   async function loadWorkspace(signal?: AbortSignal) {
     setIsLoading(true);
     setError(null);
@@ -202,6 +283,8 @@ function PosWorkspace({
           ? current
           : workspaceResult.paymentMethods[0]?.salonPaymentMethodId ?? '',
       );
+
+      void loadPhaseTwoOptions(workspaceResult, signal);
     } catch (caught: unknown) {
       if (signal?.aborted) return;
       setWorkspace(null);
@@ -212,29 +295,219 @@ function PosWorkspace({
     }
   }
 
+  async function loadPhaseTwoOptions(
+    workspaceResult: PosWorkspaceResult,
+    signal?: AbortSignal,
+  ) {
+    setIsLoadingAppointments(true);
+    setIsLoadingEmployees(true);
+    setPhaseTwoNotice(null);
+
+    const branchId = encodeURIComponent(workspaceResult.branch.id);
+    const date = encodeURIComponent(workspaceResult.branch.todayLocalDate);
+    const [appointmentResult, employeeResult] = await Promise.allSettled([
+      apiRequest<PosAppointmentPage>(
+        `/api/appointments/?branchId=${branchId}&from=${date}&to=${date}&page=1&pageSize=100`,
+        { signal },
+        session.accessToken,
+      ),
+      apiRequest<PosEmployeeSummary[]>(
+        `/api/employees/?branchId=${branchId}&includeInactive=false`,
+        { signal },
+        session.accessToken,
+      ),
+    ]);
+
+    if (signal?.aborted) return;
+
+    const messages: string[] = [];
+    if (appointmentResult.status === 'fulfilled') {
+      setAppointments(
+        [...appointmentResult.value.items].sort((left, right) =>
+          left.localStartTime.localeCompare(right.localStartTime),
+        ),
+      );
+    } else {
+      setAppointments([]);
+      messages.push(t('appointmentLoadFailed'));
+    }
+
+    if (employeeResult.status === 'fulfilled') {
+      setEmployees(employeeResult.value.filter((employee) => employee.isActive));
+    } else {
+      setEmployees([]);
+      messages.push(t('employeeLoadFailed'));
+    }
+
+    setPhaseTwoNotice(messages.length > 0 ? messages.join(' ') : null);
+    setIsLoadingAppointments(false);
+    setIsLoadingEmployees(false);
+  }
+
+  async function searchCustomers(query: string, signal: AbortSignal) {
+    setIsSearchingCustomers(true);
+    setCustomerSearchError(null);
+    try {
+      const result = await apiRequest<PosCustomerList>(
+        `/api/customers/?page=1&pageSize=10&search=${encodeURIComponent(query)}`,
+        { signal },
+        session.accessToken,
+      );
+      if (!signal.aborted) {
+        setCustomerResults(result.items.filter((customer) => customer.isActive));
+      }
+    } catch (caught: unknown) {
+      if (signal.aborted || isAbortError(caught)) return;
+      setCustomerResults([]);
+      setCustomerSearchError(errorMessage(caught, t('customerSearchFailed')));
+    } finally {
+      if (!signal.aborted) setIsSearchingCustomers(false);
+    }
+  }
+
+  function selectCustomer(customer: PosCustomerSummary) {
+    setSelectedCustomer({
+      id: customer.id,
+      code: customer.code,
+      fullName: customer.fullName,
+      mobile: customer.mobile,
+    });
+    setSelectedAppointmentId('');
+    setCustomerSearch('');
+    setCustomerResults([]);
+    setCustomerSearchError(null);
+    setPhaseTwoNotice(null);
+    setGuestName(customer.fullName);
+    setGuestMobile(customer.mobile);
+  }
+
+  function clearCustomerSelection() {
+    setSelectedCustomer(null);
+    setSelectedAppointmentId('');
+    setCustomerSearch('');
+    setCustomerResults([]);
+    setCustomerSearchError(null);
+    setGuestName('');
+    setGuestMobile('');
+  }
+
+  async function selectAppointment(appointmentId: string) {
+    setSelectedAppointmentId(appointmentId);
+    setPhaseTwoNotice(null);
+    if (!appointmentId) return;
+
+    const summary = appointments.find((appointment) => appointment.id === appointmentId);
+    if (summary) {
+      applyAppointmentCustomer({
+        customerId: summary.customerId,
+        customerCode: null,
+        customerDisplayName: summary.customerDisplayName,
+        customerMobile: summary.customerMobile,
+      });
+    }
+
+    setIsLoadingAppointmentDetails(true);
+    try {
+      const details = await apiRequest<PosAppointmentDetails>(
+        `/api/appointments/${encodeURIComponent(appointmentId)}`,
+        {},
+        session.accessToken,
+      );
+
+      applyAppointmentCustomer(details);
+
+      const currentLineIds = new Set(draft.lines.map((line) => line.id));
+      details.services.forEach((service) => {
+        if (currentLineIds.has(service.serviceId)) return;
+        const catalogItem = catalog.find(
+          (item) => item.type === 'SERVICE' && item.id === service.serviceId,
+        );
+        if (catalogItem) {
+          addItem(catalogItem);
+          currentLineIds.add(service.serviceId);
+        }
+      });
+
+      setLineEmployeeIds((current) => {
+        const next = { ...current };
+        details.services.forEach((service) => {
+          const primary = service.employees.find((employee) => employee.isPrimary) ??
+            service.employees[0];
+          if (primary) next[service.serviceId] = primary.employeeId;
+        });
+        return next;
+      });
+
+      if (details.services.length > 0) {
+        setPhaseTwoNotice(t('appointmentServicesAdded'));
+      }
+    } catch (caught: unknown) {
+      setPhaseTwoNotice(errorMessage(caught, t('appointmentDetailsFailed')));
+    } finally {
+      setIsLoadingAppointmentDetails(false);
+    }
+  }
+
+  function applyAppointmentCustomer(value: {
+    customerId: string | null;
+    customerCode: string | null;
+    customerDisplayName: string;
+    customerMobile: string | null;
+  }) {
+    if (value.customerId) {
+      setSelectedCustomer({
+        id: value.customerId,
+        code: value.customerCode ?? '',
+        fullName: value.customerDisplayName,
+        mobile: value.customerMobile ?? '',
+      });
+    } else {
+      setSelectedCustomer(null);
+    }
+    setGuestName(value.customerDisplayName);
+    setGuestMobile(value.customerMobile ?? '');
+    setCustomerSearch('');
+    setCustomerResults([]);
+  }
+
+  function setLineEmployee(lineId: string, employeeId: string) {
+    setLineEmployeeIds((current) => {
+      const next = { ...current };
+      if (employeeId) next[lineId] = employeeId;
+      else delete next[lineId];
+      return next;
+    });
+  }
+
   function buildSaleRequest(): PosSaleRequest {
     const discountValue = Number(draft.discount.valueText);
     const hasDiscount = hasDiscountValue &&
       Number.isFinite(discountValue) &&
       discountValue > 0;
+    const customerId = selectedCustomer?.id ?? selectedAppointment?.customerId ?? null;
 
     return {
       branchId: draft.branchId,
-      customerId: null,
-      guestName: draft.guestName.trim() || null,
-      guestMobile: draft.guestMobile.trim() || null,
-      appointmentId: null,
+      customerId,
+      guestName: customerId ? null : draft.guestName.trim() || null,
+      guestMobile: customerId ? null : draft.guestMobile.trim() || null,
+      appointmentId: selectedAppointmentId || null,
       localBusinessDate: workspace?.branch.todayLocalDate ?? null,
       notes: draft.notes.trim() || null,
-      lines: draft.lines.map((line) => ({
-        type: line.type,
-        itemId: line.id,
-        quantity: line.quantity,
-        chargedUnitPrice: null,
-        priceOverrideReason: null,
-        notes: null,
-        employees: [],
-      })),
+      lines: draft.lines.map((line) => {
+        const employeeId = line.type === 'SERVICE' ? lineEmployeeIds[line.id] : null;
+        return {
+          type: line.type,
+          itemId: line.id,
+          quantity: line.quantity,
+          chargedUnitPrice: null,
+          priceOverrideReason: null,
+          notes: null,
+          employees: employeeId
+            ? [{ employeeId, isPrimary: true, contributionPercentage: null }]
+            : [],
+        };
+      }),
       discounts: hasDiscount
         ? [{
             lineIndex: null,
@@ -251,7 +524,7 @@ function PosWorkspace({
     if (
       !workspace ||
       draft.lines.length === 0 ||
-      !draft.guestName.trim() ||
+      !hasCustomerIdentity ||
       (hasDiscountValue && !draft.discount.reason.trim())
     ) {
       return;
@@ -339,6 +612,13 @@ function PosWorkspace({
     setError(null);
     setSearch('');
     setTypeFilter('ALL');
+    setCustomerSearch('');
+    setCustomerResults([]);
+    setSelectedCustomer(null);
+    setSelectedAppointmentId('');
+    setLineEmployeeIds({});
+    setCustomerSearchError(null);
+    setPhaseTwoNotice(null);
   }
 
   function handleLogout() {
@@ -346,10 +626,20 @@ function PosWorkspace({
     onLogout();
   }
 
+  function removeCartItem(itemId: string) {
+    removeItem(itemId);
+    setLineEmployeeIds((current) => {
+      if (!current[itemId]) return current;
+      const next = { ...current };
+      delete next[itemId];
+      return next;
+    });
+  }
+
   function changeLineQuantity(item: PosCatalogItem, next: number) {
     if (!Number.isFinite(next)) return;
     if (next <= 0) {
-      removeItem(item.id);
+      removeCartItem(item.id);
       return;
     }
     changeQuantity(item.id, next);
@@ -574,12 +864,93 @@ function PosWorkspace({
               </button>
             </div>
 
+            <div className="sale-context">
+              <div className="sale-context__heading">
+                <span>
+                  <strong>{t('customerAndAppointment')}</strong>
+                  <small>{t('customerSearchHint')}</small>
+                </span>
+              </div>
+
+              <label className="customer-search">
+                <span>{t('searchCustomer')}</span>
+                <input
+                  aria-autocomplete="list"
+                  aria-expanded={customerSearch.trim().length >= 2}
+                  autoComplete="off"
+                  onChange={(event) => setCustomerSearch(event.target.value)}
+                  placeholder={t('customerSearchHint')}
+                  value={customerSearch}
+                />
+                <small className="customer-search__status">
+                  {isSearchingCustomers ? t('searchingCustomers') : t('customerSearchHint')}
+                </small>
+
+                {customerSearch.trim().length >= 2 && (
+                  <div className="customer-search__results" role="listbox">
+                    {customerResults.map((customer) => (
+                      <button
+                        className="customer-result"
+                        key={customer.id}
+                        onClick={() => selectCustomer(customer)}
+                        role="option"
+                        type="button"
+                      >
+                        <strong>{customer.fullName}</strong>
+                        <small>{customer.mobile} · {customer.code}</small>
+                      </button>
+                    ))}
+                    {!isSearchingCustomers && customerResults.length === 0 && !customerSearchError && (
+                      <p className="customer-search__empty">{t('noCustomersFound')}</p>
+                    )}
+                    {customerSearchError && (
+                      <p className="customer-search__empty field-error">{customerSearchError}</p>
+                    )}
+                  </div>
+                )}
+              </label>
+
+              {selectedCustomer && (
+                <div className="selected-customer">
+                  <div className="selected-customer__copy">
+                    <span>{t('selectedCustomer')}</span>
+                    <strong>{selectedCustomer.fullName}</strong>
+                    <small>{selectedCustomer.mobile || selectedCustomer.code || '—'}</small>
+                  </div>
+                  <button className="button-secondary" onClick={clearCustomerSelection} type="button">
+                    {t('useWalkIn')}
+                  </button>
+                </div>
+              )}
+
+              <label className="appointment-field">
+                <span>{t('todayAppointment')}</span>
+                <select
+                  disabled={isLoadingAppointments || isLoadingAppointmentDetails}
+                  onChange={(event) => void selectAppointment(event.target.value)}
+                  value={selectedAppointmentId}
+                >
+                  <option value="">
+                    {isLoadingAppointments ? t('loadingAppointments') : t('noAppointment')}
+                  </option>
+                  {selectableAppointments.map((appointment) => (
+                    <option key={appointment.id} value={appointment.id}>
+                      {formatAppointmentOption(appointment)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {phaseTwoNotice && <p className="phase-two-notice">{phaseTwoNotice}</p>}
+            </div>
+
             <div className="guest-form">
               <label className={guestNameMissing ? 'field-invalid' : ''}>
                 <span>{t('guestName')}</span>
                 <input
                   aria-invalid={guestNameMissing}
                   onChange={(event) => setGuestName(event.target.value)}
+                  readOnly={Boolean(selectedCustomer)}
                   value={draft.guestName}
                 />
                 {guestNameMissing && <small className="field-error">{t('guestNameRequired')}</small>}
@@ -589,6 +960,7 @@ function PosWorkspace({
                 <input
                   inputMode="tel"
                   onChange={(event) => setGuestMobile(event.target.value)}
+                  readOnly={Boolean(selectedCustomer)}
                   value={draft.guestMobile}
                 />
               </label>
@@ -600,50 +972,74 @@ function PosWorkspace({
                   <strong>{t('emptyCart')}</strong>
                   <small>{t('searchCatalog')}</small>
                 </div>
-              ) : draft.lines.map((line) => (
-                <article className="cart-line" key={`${line.type}-${line.id}`}>
-                  <div>
-                    <strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong>
-                    <small>
-                      {formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}
-                      {' · '}
-                      <b>{formatMoney(line.unitPrice * line.quantity, workspace.branch.currencyCode, digits)}</b>
-                    </small>
-                  </div>
-                  <div className="quantity-stepper" aria-label={t('quantity')}>
+              ) : draft.lines.map((line) => {
+                const employeeOptions = line.type === 'SERVICE'
+                  ? employeesForService(employees, line.id)
+                  : [];
+
+                return (
+                  <article className="cart-line" key={`${line.type}-${line.id}`}>
+                    <div className="cart-line__main">
+                      <strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong>
+                      <small>
+                        {formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}
+                        {' · '}
+                        <b>{formatMoney(line.unitPrice * line.quantity, workspace.branch.currencyCode, digits)}</b>
+                      </small>
+
+                      {line.type === 'SERVICE' && (
+                        <label className="employee-assignment">
+                          <span>{t('assignedEmployee')}</span>
+                          <select
+                            disabled={isLoadingEmployees}
+                            onChange={(event) => setLineEmployee(line.id, event.target.value)}
+                            value={lineEmployeeIds[line.id] ?? ''}
+                          >
+                            <option value="">{t('noEmployee')}</option>
+                            {employeeOptions.map((employee) => (
+                              <option key={employee.id} value={employee.id}>
+                                {employeeDisplayName(employee, locale)} · {employee.code}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                    <div className="quantity-stepper" aria-label={t('quantity')}>
+                      <button
+                        aria-label="Decrease quantity"
+                        onClick={() => changeLineQuantity(line, line.quantity - 1)}
+                        type="button"
+                      >
+                        −
+                      </button>
+                      <input
+                        aria-label={t('quantity')}
+                        min="1"
+                        onChange={(event) => changeLineQuantity(line, Number(event.target.value))}
+                        step="1"
+                        type="number"
+                        value={line.quantity}
+                      />
+                      <button
+                        aria-label="Increase quantity"
+                        onClick={() => changeLineQuantity(line, line.quantity + 1)}
+                        type="button"
+                      >
+                        +
+                      </button>
+                    </div>
                     <button
-                      aria-label="Decrease quantity"
-                      onClick={() => changeLineQuantity(line, line.quantity - 1)}
+                      aria-label={t('remove')}
+                      className="cart-line__remove"
+                      onClick={() => removeCartItem(line.id)}
                       type="button"
                     >
-                      −
+                      ×
                     </button>
-                    <input
-                      aria-label={t('quantity')}
-                      min="1"
-                      onChange={(event) => changeLineQuantity(line, Number(event.target.value))}
-                      step="1"
-                      type="number"
-                      value={line.quantity}
-                    />
-                    <button
-                      aria-label="Increase quantity"
-                      onClick={() => changeLineQuantity(line, line.quantity + 1)}
-                      type="button"
-                    >
-                      +
-                    </button>
-                  </div>
-                  <button
-                    aria-label={t('remove')}
-                    className="cart-line__remove"
-                    onClick={() => removeItem(line.id)}
-                    type="button"
-                  >
-                    ×
-                  </button>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
 
             <details className="cart-options">
@@ -905,6 +1301,28 @@ function CompletedSale({
   );
 }
 
+function employeesForService(
+  employees: PosEmployeeSummary[],
+  serviceId: string,
+): PosEmployeeSummary[] {
+  const activeEmployees = employees.filter((employee) => employee.isActive);
+  const skilledEmployees = activeEmployees.filter((employee) =>
+    employee.skills.some((skill) =>
+      skill.serviceId === serviceId && skill.isActive && skill.isBookable,
+    ),
+  );
+  return skilledEmployees.length > 0 ? skilledEmployees : activeEmployees;
+}
+
+function employeeDisplayName(employee: PosEmployeeSummary, locale: string): string {
+  return locale === 'ar' ? employee.nameArabic : employee.nameEnglish;
+}
+
+function formatAppointmentOption(appointment: PosAppointmentSummary): string {
+  const time = appointment.localStartTime.slice(0, 5);
+  return `${time} · ${appointment.customerDisplayName} · ${appointment.status}`;
+}
+
 function catalogTypeLabel(
   type: PosItemType,
   t: (key: CatalogTranslationKey) => string,
@@ -948,6 +1366,10 @@ function createIdempotencyKey(): string {
     return crypto.randomUUID();
   }
   return `pos-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError';
 }
 
 function errorMessage(error: unknown, fallback: string): string {
