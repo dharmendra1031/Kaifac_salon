@@ -9,6 +9,8 @@ import './phase-two.css';
 import './phase-three.css';
 import './phase-four.css';
 import './phase-five.css';
+import './premium-pos-ui.css';
+import './premium-pos-phase-five.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
