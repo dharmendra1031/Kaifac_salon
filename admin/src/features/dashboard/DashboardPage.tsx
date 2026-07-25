@@ -1,191 +1,203 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
-import { AdminPage } from '../../shared/AdminSystem';
-import { Button, Icon, type IconName } from '../../shared/ui';
+import { AdminPage, StatusBadge, type StatusTone } from '../../shared/AdminSystem';
+import { Button, Icon, InlineAlert, type IconName } from '../../shared/ui';
+import type { AppointmentStatus, AppointmentSummary } from '../appointments/appointmentTypes';
+import type { OperationalReport, ReportValue } from '../reports/reportTypes';
+import { getDashboardSnapshot, type DashboardSnapshot } from './dashboardApi';
 
-interface DashboardAction {
-  icon: IconName;
-  title: string;
-  description: string;
-  path: string;
-  label: string;
-  requiredPermission?: string;
-  anyPermissions?: readonly string[];
+const emptySnapshot: DashboardSnapshot = { report: null, appointments: null, lowStock: null, errors: [] };
+
+function isoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function statusTone(status: AppointmentStatus): StatusTone {
+  if (status === 'COMPLETED') return 'success';
+  if (status === 'CANCELLED' || status === 'NO_SHOW') return 'critical';
+  if (status === 'CHECKED_IN' || status === 'IN_SERVICE') return 'info';
+  if (status === 'CONFIRMED') return 'success';
+  return 'warning';
 }
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const { session, signOut } = useAuth();
+  const { session } = useAuth();
   const { locale, t } = useLocale();
+  const [snapshot, setSnapshot] = useState(emptySnapshot);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
   const user = session?.user;
-  const firstName = user?.fullName.split(/\s+/).filter(Boolean)[0] || t('Owner');
+  const permissions = useMemo(() => new Set(user?.permissions ?? []), [user?.permissions]);
+  const today = useMemo(() => isoDate(new Date()), []);
+  const from = useMemo(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - 6);
+    return isoDate(date);
+  }, []);
 
+  useEffect(() => {
+    if (!session || !user) return;
+    let active = true;
+    setIsLoading(true);
+    void getDashboardSnapshot({
+      token: session.accessToken,
+      branchId: user.currentBranchId,
+      today,
+      from,
+      permissions,
+    }).then((result) => {
+      if (active) setSnapshot(result);
+    }).finally(() => {
+      if (active) setIsLoading(false);
+    });
+    return () => { active = false; };
+  }, [from, permissions, refreshKey, session, today, user]);
+
+  const currency = useCallback((value: number) => new Intl.NumberFormat(
+    locale === 'ar' ? 'ar-KW' : 'en',
+    {
+      style: 'currency',
+      currency: snapshot.report?.currencyCode || 'INR',
+      maximumFractionDigits: snapshot.report?.currencyDecimalDigits ?? 2,
+    },
+  ).format(value), [locale, snapshot.report]);
+  const number = useCallback((value: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar-KW' : 'en').format(value), [locale]);
   const todayLabel = useMemo(() => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
+    weekday: 'long', day: 'numeric', month: 'long',
   }).format(new Date()), [locale]);
 
   if (!session || !user) return null;
 
-  function handleSignOut() {
-    signOut();
-    navigate('/login', { replace: true });
-  }
-
-  const permissions = new Set(user.permissions);
-  const actions: DashboardAction[] = [
-    {
-      icon: 'calendar',
-      title: t('Appointments'),
-      description: t('Manage bookings, walk-ins and employee schedules.'),
-      path: '/appointments',
-      label: t('Open schedule'),
-      requiredPermission: 'appointments.view',
-    },
-    {
-      icon: 'customers',
-      title: t('Customers'),
-      description: t('Open customer profiles, notes, memberships and loyalty details.'),
-      path: '/customers',
-      label: t('View customers'),
-      requiredPermission: 'customers.view',
-    },
-    {
-      icon: 'services',
-      title: t('Services & Pricing'),
-      description: t('Review services, duration, pricing and package availability.'),
-      path: '/services',
-      label: t('Manage services'),
-      requiredPermission: 'services.view',
-    },
-    {
-      icon: 'user',
-      title: t('Team'),
-      description: t('Manage employees, attendance, commissions and payroll.'),
-      path: '/employees',
-      label: t('Open team'),
-      requiredPermission: 'employees.view',
-    },
-    {
-      icon: 'branch',
-      title: t('Inventory & Purchase'),
-      description: t('Review stock, suppliers, purchase orders and goods receipts.'),
-      path: '/inventory',
-      label: t('Open inventory'),
-      anyPermissions: ['inventory.view', 'purchase.view', 'products.view'],
-    },
-    {
-      icon: 'customers',
-      title: t('Memberships'),
-      description: t('Manage membership plans, customer subscriptions and renewals.'),
-      path: '/membership-plans',
-      label: t('Open memberships'),
-      requiredPermission: 'membership.view',
-    },
-    {
-      icon: 'sparkles',
-      title: t('Loyalty'),
-      description: t('Manage rewards, points and customer retention.'),
-      path: '/loyalty',
-      label: t('Open loyalty'),
-      requiredPermission: 'loyalty.view',
-    },
+  const report = snapshot.report;
+  const appointments = snapshot.appointments;
+  const todaySales = report?.dailySales.find((item) => item.date === today);
+  const currentBranch = user.branches.find((branch) => branch.branchId === user.currentBranchId);
+  const firstName = user.fullName.split(/\s+/).filter(Boolean)[0] || t('Owner');
+  const maxSales = Math.max(1, ...(report?.dailySales.map((item) => item.netSales) ?? [1]));
+  const quickActions: Array<{ label: string; path: string; icon: IconName; permission: string }> = [
+    { label: t('Appointments'), path: '/appointments', icon: 'calendar', permission: 'appointments.view' },
+    { label: t('Customers'), path: '/customers', icon: 'customers', permission: 'customers.view' },
+    { label: t('Inventory'), path: '/inventory', icon: 'branch', permission: 'inventory.view' },
+    { label: t('Reports'), path: '/reports', icon: 'reports', permission: 'reports.view' },
   ];
-
-  const visibleActions = actions.filter((action) => {
-    if (action.requiredPermission && !permissions.has(action.requiredPermission)) return false;
-    if (action.anyPermissions && !action.anyPermissions.some((permission) => permissions.has(permission))) return false;
-    return true;
-  });
-
-  const primaryActions = visibleActions.slice(0, 3);
-  const appointmentAction = visibleActions.find((action) => action.path === '/appointments');
 
   return (
     <AdminPage
-      badge={todayLabel}
-      className="shopify-dashboard"
-      primaryAction={appointmentAction ? (
-        <Button leadingIcon="calendar" onClick={() => navigate(appointmentAction.path)}>
-          {appointmentAction.label}
-        </Button>
+      badge={<><span className="status-dot" /> {currentBranch?.name || t('Current branch')}</>}
+      className="live-dashboard"
+      primaryAction={permissions.has('appointments.manage') ? (
+        <Button leadingIcon="calendar" onClick={() => navigate('/appointments')}>{t('Open schedule')}</Button>
       ) : undefined}
       secondaryActions={(
-        <Button leadingIcon="logout" onClick={handleSignOut} variant="secondary">
-          {t('Sign out')}
+        <Button leadingIcon="arrow" onClick={() => setRefreshKey((value) => value + 1)} variant="secondary">
+          {isLoading ? t('Refreshing...') : t('Refresh')}
         </Button>
       )}
-      subtitle={t('Manage today’s salon work from one clear workspace.')}
-      title={t('Welcome back, {name}', { name: firstName })}
+      subtitle={`${todayLabel} · ${t('Live branch overview')}`}
+      title={t('Good day, {name}', { name: firstName })}
     >
-      {primaryActions.length > 0 && (
-        <section className="shopify-summary-grid" aria-label={t('Quick actions')}>
-          {primaryActions.map((action) => (
-            <article className="shopify-summary-card" key={action.path}>
-              <div className="shopify-summary-card__top">
-                <div>
-                  <h2>{action.title}</h2>
-                  <p>{action.description}</p>
-                </div>
-                <span className="shopify-summary-card__icon">
-                  <Icon name={action.icon} size={18} />
-                </span>
-              </div>
-              <Button onClick={() => navigate(action.path)} variant="secondary">
-                {action.label}
-              </Button>
-            </article>
-          ))}
-        </section>
+      {snapshot.errors.length > 0 && (
+        <InlineAlert
+          message={t('Some dashboard sections could not be refreshed. Available data is still shown.')}
+          title={t('Partial data')}
+          tone="error"
+        />
       )}
 
-      <div className="shopify-dashboard-grid">
-        <section className="shopify-section">
-          <header className="shopify-section__header">
-            <div>
-              <h2>{t('Daily operations')}</h2>
-              <p>{t('Only sections available to your role are shown.')}</p>
-            </div>
-            <span className="page-header__badge"><span className="status-dot" /> {t('Online')}</span>
-          </header>
+      <nav aria-label={t('Quick actions')} className="dashboard-command-bar">
+        {quickActions.filter((action) => permissions.has(action.permission)).map((action) => (
+          <button key={action.path} onClick={() => navigate(action.path)} type="button">
+            <Icon name={action.icon} size={16} /><span>{action.label}</span>
+          </button>
+        ))}
+      </nav>
 
-          <div className="shopify-operation-list">
-            {visibleActions.map((action) => (
-              <article className="shopify-operation-row" key={action.path}>
-                <span className="shopify-operation-row__icon">
-                  <Icon name={action.icon} size={18} />
-                </span>
-                <div>
-                  <strong>{action.title}</strong>
-                  <p>{action.description}</p>
-                </div>
-                <Button onClick={() => navigate(action.path)} variant="ghost">
-                  {action.label}
-                </Button>
-              </article>
-            ))}
-          </div>
-        </section>
+      <section aria-label={t('Today at a glance')} className="dashboard-kpis">
+        <DashboardKpi icon="reports" label={t('Today net sales')} loading={isLoading} value={report ? currency(todaySales?.netSales ?? 0) : '—'} />
+        <DashboardKpi detail={t('{count} invoices', { count: number(todaySales?.invoiceCount ?? 0) })} icon="customers" label={t('Today appointments')} loading={isLoading} value={appointments ? number(appointments.length) : '—'} />
+        <DashboardKpi detail={t('Needs attention now')} icon="services" label={t('In service')} loading={isLoading} value={appointments ? number(appointments.filter((item) => item.status === 'IN_SERVICE').length) : '—'} tone="info" />
+        <DashboardKpi detail={t('At or below reorder level')} icon="alert" label={t('Low stock')} loading={isLoading} value={snapshot.lowStock ? number(snapshot.lowStock.length) : report ? number(report.lowStockProductCount) : '—'} tone={(snapshot.lowStock?.length ?? report?.lowStockProductCount ?? 0) > 0 ? 'warning' : 'success'} />
+      </section>
 
-        <aside className="shopify-section">
-          <header className="shopify-section__header">
-            <div>
-              <h2>{t('Account')}</h2>
-              <p>{t('Current signed-in profile')}</p>
-            </div>
-          </header>
+      <div className="dashboard-primary-grid">
+        <DashboardSection action={permissions.has('appointments.view') ? <Button onClick={() => navigate('/appointments')} variant="ghost">{t('View schedule')}</Button> : undefined} subtitle={t('Current branch schedule')} title={t("Today's appointments")}>
+          <AppointmentList appointments={appointments} isLoading={isLoading} onOpen={() => navigate('/appointments')} t={t} />
+        </DashboardSection>
 
-          <dl className="shopify-side-list">
-            <div><dt>{t('Name')}</dt><dd>{user.fullName}</dd></div>
-            <div><dt>{t('Role')}</dt><dd>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(', ') || t('Unavailable')}</dd></div>
-            <div><dt>{t('Account type')}</dt><dd>{t(user.userType.replaceAll('_', ' '))}</dd></div>
-            <div><dt>{t('Workspace')}</dt><dd>{t('Keifac Salon')}</dd></div>
-          </dl>
-        </aside>
+        <DashboardSection action={permissions.has('reports.view') ? <Button onClick={() => navigate('/reports')} variant="ghost">{t('Full report')}</Button> : undefined} subtitle={t('Net sales for the last 7 days')} title={t('Sales trend')}>
+          <SalesChart currency={currency} isLoading={isLoading} locale={locale} maxSales={maxSales} report={report} />
+        </DashboardSection>
+      </div>
+
+      <section aria-label={t('Operational signals')} className="dashboard-signal-strip">
+        <Signal label={t('Checked in')} value={appointments?.filter((item) => item.status === 'CHECKED_IN').length ?? null} />
+        <Signal label={t('Confirmed')} value={appointments?.filter((item) => item.status === 'CONFIRMED').length ?? null} />
+        <Signal critical label={t('Cancelled / no-show')} value={appointments ? appointments.filter((item) => item.status === 'CANCELLED' || item.status === 'NO_SHOW').length : null} />
+        <Signal critical={(report?.refunds ?? 0) > 0} label={t('7-day refunds')} textValue={report ? currency(report.refunds) : '—'} />
+      </section>
+
+      <div className="dashboard-secondary-grid">
+        <DashboardSection subtitle={t('Revenue by payment method')} title={t('Payment mix')}>
+          <RankedList currency={currency} emptyLabel={t('No payment data yet')} items={report?.paymentMethods ?? null} loading={isLoading} />
+        </DashboardSection>
+        <DashboardSection subtitle={t('Highest revenue services')} title={t('Top services')}>
+          <RankedList currency={currency} emptyLabel={t('No service sales yet')} items={report?.topServices ?? null} loading={isLoading} />
+        </DashboardSection>
+        <DashboardSection action={permissions.has('inventory.view') ? <Button onClick={() => navigate('/inventory')} variant="ghost">{t('Open inventory')}</Button> : undefined} subtitle={t('Items requiring replenishment')} title={t('Stock alerts')}>
+          <StockList items={snapshot.lowStock} loading={isLoading} t={t} />
+        </DashboardSection>
       </div>
     </AdminPage>
   );
+}
+
+function DashboardKpi({ label, value, detail, icon, loading, tone = 'neutral' }: { label: string; value: string; detail?: string; icon: IconName; loading: boolean; tone?: StatusTone }) {
+  return <article className={`dashboard-kpi dashboard-kpi--${tone}`}><span className="dashboard-kpi__icon"><Icon name={icon} size={18} /></span><div><span>{label}</span><strong className={loading ? 'dashboard-skeleton' : ''}>{loading ? '000' : value}</strong>{detail && <small>{detail}</small>}</div></article>;
+}
+
+function DashboardSection({ title, subtitle, action, children }: { title: string; subtitle: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return <section className="dashboard-panel"><header><div><h2>{title}</h2><p>{subtitle}</p></div>{action}</header>{children}</section>;
+}
+
+function AppointmentList({ appointments, isLoading, onOpen, t }: { appointments: AppointmentSummary[] | null; isLoading: boolean; onOpen: () => void; t: (key: string, values?: Record<string, string | number>) => string }) {
+  if (isLoading) return <div className="dashboard-list-loading"><span /><span /><span /></div>;
+  if (appointments === null) return <EmptyState icon="lock" text={t('Appointment access is not available for this role.')} />;
+  if (appointments.length === 0) return <EmptyState icon="calendar" text={t('No appointments scheduled for today.')} />;
+  return <div className="dashboard-appointment-list">{appointments.slice(0, 7).map((item) => <button key={item.id} onClick={onOpen} type="button"><time>{item.localStartTime.slice(0, 5)}</time><span className="dashboard-customer"><strong>{item.customerDisplayName || t('Walk-in customer')}</strong><small>{item.employeeNames.join(', ') || t('Unassigned')} · {t('{count} services', { count: item.serviceCount })}</small></span><StatusBadge tone={statusTone(item.status)}>{t(item.status.replaceAll('_', ' '))}</StatusBadge></button>)}</div>;
+}
+
+function SalesChart({ report, isLoading, currency, locale, maxSales }: { report: OperationalReport | null; isLoading: boolean; currency: (value: number) => string; locale: string; maxSales: number }) {
+  if (isLoading) return <div className="dashboard-chart dashboard-chart--loading" />;
+  if (!report) return <EmptyState icon="lock" text="Reporting access is not available for this role." />;
+  if (report.dailySales.length === 0) return <EmptyState icon="reports" text="No sales recorded in this period." />;
+  return <div className="dashboard-chart">{report.dailySales.map((item) => <div className="dashboard-chart__day" key={item.date}><span className="dashboard-chart__value">{currency(item.netSales)}</span><div className="dashboard-chart__track"><span style={{ height: `${Math.max(item.netSales > 0 ? 8 : 2, (item.netSales / maxSales) * 100)}%` }} /></div><small>{new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', { weekday: 'short' }).format(new Date(`${item.date}T12:00:00`))}</small></div>)}</div>;
+}
+
+function Signal({ label, value, textValue, critical = false }: { label: string; value?: number | null; textValue?: string; critical?: boolean }) {
+  return <div className={critical ? 'is-critical' : ''}><span>{label}</span><strong>{textValue ?? (value === null || value === undefined ? '—' : value)}</strong></div>;
+}
+
+function RankedList({ items, loading, currency, emptyLabel }: { items: ReportValue[] | null; loading: boolean; currency: (value: number) => string; emptyLabel: string }) {
+  if (loading) return <div className="dashboard-list-loading"><span /><span /><span /></div>;
+  if (items === null) return <EmptyState icon="lock" text="Reporting access is not available for this role." />;
+  if (items.length === 0) return <EmptyState icon="reports" text={emptyLabel} />;
+  const max = Math.max(1, ...items.map((item) => item.value));
+  return <ol className="dashboard-ranked-list">{items.slice(0, 5).map((item, index) => <li key={item.code}><b>{index + 1}</b><div><span><strong>{item.code.replaceAll('_', ' ')}</strong><small>{currency(item.value)}</small></span><i><span style={{ width: `${(item.value / max) * 100}%` }} /></i></div></li>)}</ol>;
+}
+
+function StockList({ items, loading, t }: { items: DashboardSnapshot['lowStock']; loading: boolean; t: (key: string, values?: Record<string, string | number>) => string }) {
+  if (loading) return <div className="dashboard-list-loading"><span /><span /><span /></div>;
+  if (items === null) return <EmptyState icon="lock" text={t('Inventory access is not available for this role.')} />;
+  if (items.length === 0) return <EmptyState icon="check" text={t('All tracked products are above reorder level.')} />;
+  return <div className="dashboard-stock-list">{items.map((item) => <div key={item.productId}><span><strong>{item.productNameEnglish}</strong><small>{item.productCode} · {t('Reorder at {count}', { count: item.reorderLevel })}</small></span><StatusBadge tone="warning">{item.availableQuantity} {item.unitOfMeasure}</StatusBadge></div>)}</div>;
+}
+
+function EmptyState({ icon, text }: { icon: IconName; text: string }) {
+  return <div className="dashboard-empty"><Icon name={icon} size={20} /><span>{text}</span></div>;
 }
