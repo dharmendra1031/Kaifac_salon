@@ -7,6 +7,7 @@ import './phase-one-polish.css';
 import './phase-one-ux.css';
 import './phase-two.css';
 import './phase-three.css';
+import './phase-four.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
