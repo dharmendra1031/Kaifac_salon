@@ -211,6 +211,7 @@ async function openMockedPos(page: Page): Promise<string[]> {
   });
 
   await page.goto('/');
+  await expect(page.locator('img[alt="Keifac"]:visible')).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'New sale' })).toBeVisible();
   return pageErrors;
 }
@@ -220,9 +221,13 @@ test('loads the POS workspace and adds a catalog item', async ({ page }) => {
 
   await expect(page.getByText('Haircut').first()).toBeVisible();
   await page.getByRole('button', { name: 'Add' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Cart' })).toBeVisible();
+  const billHeading = page.getByRole('heading', { name: 'Current bill' });
+  if (!(await billHeading.isVisible())) {
+    await page.getByRole('button', { name: /^Cart/ }).click();
+  }
+  await expect(billHeading).toBeVisible();
   await expect(page.getByText('Haircut').last()).toBeVisible();
-  await expect(page.getByRole('button', { name: /POS tools/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tools', exact: true })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });
@@ -230,7 +235,7 @@ test('loads the POS workspace and adds a catalog item', async ({ page }) => {
 test('opens Phase 5 tools and adds an item through barcode search', async ({ page }) => {
   const pageErrors = await openMockedPos(page);
 
-  await page.getByRole('button', { name: /POS tools/ }).click();
+  await page.getByRole('button', { name: 'Tools', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'POS tools' })).toBeVisible();
   await page.getByRole('button', { name: /Barcode/ }).click();
 

@@ -200,11 +200,14 @@ function PhaseThreeWorkspace({
   const { locale, t } = usePosLocale();
   const copy: PhaseThreeCopy = phaseThreeCopy[locale];
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const appointmentRequestSequenceRef = useRef(0);
+  const saleIdempotencyKeyRef = useRef<string | null>(null);
   const {
     draft,
     addItem,
     changeQuantity,
     removeItem,
+    reconcileCatalog,
     setGuestName,
     setGuestMobile,
     setNotes,
@@ -246,11 +249,6 @@ function PhaseThreeWorkspace({
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
   const digits = quote?.totals.currencyDecimalDigits ?? workspace?.branch.currencyDecimalDigits ?? 2;
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
-
-  const selectedAppointment = useMemo(
-    () => appointments.find((appointment) => appointment.id === selectedAppointmentId) ?? null,
-    [appointments, selectedAppointmentId],
-  );
 
   const selectableAppointments = useMemo(
     () => appointments.filter((appointment) => {
@@ -357,9 +355,11 @@ function PhaseThreeWorkspace({
     setPayments([]);
     setCompletedInvoice(null);
     setIsPaymentReviewOpen(false);
+    saleIdempotencyKeyRef.current = null;
   }
 
   function resetContextState() {
+    appointmentRequestSequenceRef.current += 1;
     setSelectedCustomer(null);
     setCustomerSearch('');
     setCustomerResults([]);
@@ -392,6 +392,7 @@ function PhaseThreeWorkspace({
       ]);
       setWorkspace(workspaceResult);
       setCatalog(catalogResult);
+      reconcileCatalog(catalogResult);
       void loadContextOptions(workspaceResult, signal);
     } catch (caught: unknown) {
       if (signal?.aborted) return;
@@ -475,6 +476,8 @@ function PhaseThreeWorkspace({
   }
 
   function selectCustomer(customer: PosCustomerSummary) {
+    appointmentRequestSequenceRef.current += 1;
+    setIsLoadingAppointmentDetails(false);
     setSelectedCustomer({
       id: customer.id,
       code: customer.code,
@@ -489,6 +492,8 @@ function PhaseThreeWorkspace({
   }
 
   function clearCustomerSelection() {
+    appointmentRequestSequenceRef.current += 1;
+    setIsLoadingAppointmentDetails(false);
     setSelectedCustomer(null);
     setSelectedAppointmentId('');
     setCustomerSearch('');
@@ -498,6 +503,7 @@ function PhaseThreeWorkspace({
   }
 
   async function selectAppointment(appointmentId: string) {
+    const requestSequence = ++appointmentRequestSequenceRef.current;
     setSelectedAppointmentId(appointmentId);
     setContextNotice(null);
     if (!appointmentId) return;
@@ -512,6 +518,7 @@ function PhaseThreeWorkspace({
         {},
         session.accessToken,
       );
+      if (requestSequence !== appointmentRequestSequenceRef.current) return;
       applyCustomerIdentity(
         details.customerId,
         details.customerCode ?? '',
@@ -539,9 +546,14 @@ function PhaseThreeWorkspace({
       });
       setContextNotice(copy.appointmentServicesAdded);
     } catch (caught: unknown) {
-      setContextNotice(errorMessage(caught, copy.appointmentDetailsFailed));
+      if (requestSequence === appointmentRequestSequenceRef.current) {
+        setSelectedAppointmentId('');
+        setContextNotice(errorMessage(caught, copy.appointmentDetailsFailed));
+      }
     } finally {
-      setIsLoadingAppointmentDetails(false);
+      if (requestSequence === appointmentRequestSequenceRef.current) {
+        setIsLoadingAppointmentDetails(false);
+      }
     }
   }
 
@@ -684,6 +696,7 @@ function PhaseThreeWorkspace({
       );
       setQuote(result);
       setPayments(createInitialPayments(result, workspace.paymentMethods));
+      saleIdempotencyKeyRef.current = createKey('pos');
     } catch (caught: unknown) {
       setQuote(null);
       setPayments([]);
@@ -788,7 +801,9 @@ function PhaseThreeWorkspace({
   }
 
   async function completeSale() {
-    if (!workspace || !quote || !allPaymentsValid || !workspace.branch.canCreateSale) return;
+    if (!workspace || !quote || !allPaymentsValid || !workspace.branch.canCreateSale || isCompleting) return;
+    const idempotencyKey = saleIdempotencyKeyRef.current ?? createKey('pos');
+    saleIdempotencyKeyRef.current = idempotencyKey;
     setIsCompleting(true);
     setError(null);
     try {
@@ -808,13 +823,14 @@ function PhaseThreeWorkspace({
                 maskedDisplayData: null,
               };
             }),
-            idempotencyKey: createKey('pos'),
+            idempotencyKey,
           }),
         },
         session.accessToken,
       );
       setCompletedInvoice(result);
       setIsPaymentReviewOpen(false);
+      saleIdempotencyKeyRef.current = null;
     } catch (caught: unknown) {
       setError(errorMessage(caught, t('saleFailed')));
     } finally {

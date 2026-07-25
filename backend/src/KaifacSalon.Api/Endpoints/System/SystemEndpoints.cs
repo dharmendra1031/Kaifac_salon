@@ -12,6 +12,18 @@ public static class SystemEndpoints
             .WithName("GetHealth")
             .WithTags("System");
 
+        endpoints.MapGet("/health/live", () => Results.Ok(new
+            {
+                status = "healthy",
+                timestampUtc = DateTime.UtcNow
+            }))
+            .WithName("GetLiveness")
+            .WithTags("System");
+
+        endpoints.MapGet("/health/ready", GetHealthAsync)
+            .WithName("GetReadiness")
+            .WithTags("System");
+
         endpoints.MapGet("/api/context", GetCurrentContext)
             .WithName("GetCurrentContext")
             .WithTags("System")
@@ -25,12 +37,15 @@ public static class SystemEndpoints
         CancellationToken cancellationToken)
     {
         var databaseAvailable = await dbContext.Database.CanConnectAsync(cancellationToken);
-        return Results.Ok(new
+        var response = new
         {
             status = databaseAvailable ? "healthy" : "degraded",
             database = databaseAvailable ? "sqlserver-connected" : "sqlserver-unavailable",
             timestampUtc = DateTime.UtcNow
-        });
+        };
+        return databaseAvailable
+            ? Results.Ok(response)
+            : Results.Json(response, statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
     private static IResult GetCurrentContext(ICurrentUserContext context) =>

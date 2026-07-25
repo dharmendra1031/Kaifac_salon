@@ -12,6 +12,7 @@ import './phase-five.css';
 import './premium-pos-ui.css';
 import './premium-pos-phase-five.css';
 import './phase-seven-ux.css';
+import './modern-pos.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

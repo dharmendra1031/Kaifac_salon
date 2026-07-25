@@ -111,7 +111,7 @@ export function LoginPage() {
         <div className="login-language-control"><LanguageSelect /></div>
         <div className="form-heading">
           <span className="eyebrow">{t('Welcome back')}</span>
-          <h2>{t('Sign in to Kaifac')}</h2>
+          <h2>{t('Sign in to Keifac')}</h2>
           <p>{t('Use the owner email address or phone number created during initial setup.')}</p>
         </div>
 

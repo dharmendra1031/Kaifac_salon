@@ -44,6 +44,10 @@ appsettings.Production.json
 *.log
 logs/
 .runtime-logs/
+**/playwright-report/
+**/test-results/
+**/.verification/
+**/.visual-*.png
 
 # OS
 .DS_Store

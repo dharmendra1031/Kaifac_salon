@@ -1,6 +1,6 @@
 export const posTranslations = {
   en: {
-    appName: 'Kaifac Salon',
+    appName: 'Keifac Salon',
     pointOfSale: 'Point of Sale',
     authorizedAccount: 'Sign in with an authorized branch account.',
     emailOrPhone: 'Email or phone',

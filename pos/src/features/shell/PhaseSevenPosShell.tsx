@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosSession } from '../../core/types';
+import logoUrl from '../../assets/logo.png';
 import { PhaseSixPosShell } from './PhaseSixPosShell';
 
 type MobileView = 'catalog' | 'cart';
 type UiSummary = {
-  hasCustomer: boolean;
   hasQuote: boolean;
   lineCount: number;
   paymentCount: number;
@@ -52,7 +52,6 @@ export function PhaseSevenPosShell({
   const [mobileView, setMobileView] = useState<MobileView>('catalog');
   const [splitPaymentOpen, setSplitPaymentOpen] = useState(false);
   const [summary, setSummary] = useState<UiSummary>({
-    hasCustomer: false,
     hasQuote: false,
     lineCount: 0,
     paymentCount: 0,
@@ -67,15 +66,12 @@ export function PhaseSevenPosShell({
 
   useEffect(() => {
     function syncSummary() {
-      const guestName = document.querySelector<HTMLInputElement>('.guest-form input')?.value.trim() ?? '';
       const next: UiSummary = {
-        hasCustomer: Boolean(document.querySelector('.selected-customer-card') || guestName),
         hasQuote: Boolean(document.querySelector('.phase-three-quote')),
         lineCount: document.querySelectorAll('.phase-three-line').length,
         paymentCount: document.querySelectorAll('.split-payment-row').length,
       };
       setSummary((current) => (
-        current.hasCustomer === next.hasCustomer &&
         current.hasQuote === next.hasQuote &&
         current.lineCount === next.lineCount &&
         current.paymentCount === next.paymentCount
@@ -101,8 +97,6 @@ export function PhaseSevenPosShell({
     };
   }, []);
 
-  const activeStep = summary.hasQuote ? 3 : summary.lineCount > 0 ? 2 : 1;
-
   function focus(selector: string, view: MobileView, block: ScrollLogicalPosition = 'center') {
     setMobileView(view);
     window.setTimeout(() => {
@@ -116,64 +110,61 @@ export function PhaseSevenPosShell({
     document.querySelector<HTMLButtonElement>(selector)?.click();
   }
 
+  function selectCatalogFilter(index: number) {
+    setMobileView('catalog');
+    window.setTimeout(() => {
+      const button = document.querySelectorAll<HTMLButtonElement>('.filter-row button')[index];
+      button?.click();
+      button?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 0);
+  }
+
+  function guardedLogout() {
+    document.querySelector<HTMLButtonElement>('.pos-header .button-secondary')?.click();
+  }
+
   return (
     <div className={`phase-seven-shell ${splitPaymentOpen ? 'is-split-payment-open' : ''}`}>
-      <PhaseSixPosShell
-        languageControl={languageControl}
-        session={session}
-        onLogout={onLogout}
-        onSwitchBranch={onSwitchBranch}
-      />
+      <img className="pos-mobile-logo" src={logoUrl} alt="Keifac" />
+      <aside className="pos-modern-rail" aria-label="Primary navigation">
+        <div className="pos-modern-brand">
+          <img src={logoUrl} alt="Keifac" />
+        </div>
+        <nav>
+          <RailButton active icon={<CheckoutIcon />} label="Checkout" onClick={() => selectCatalogFilter(0)} />
+          <RailButton icon={<CalendarIcon />} label="Appointments" onClick={() => focus('.sale-context-panel select', 'cart')} />
+          <RailButton icon={<CustomerIcon />} label="Clients" onClick={() => focus('.customer-search-field input:not(:disabled)', 'cart')} />
+          <RailButton icon={<ScissorsIcon />} label="Services" onClick={() => selectCatalogFilter(1)} />
+          <RailButton icon={<ProductIcon />} label="Products" onClick={() => selectCatalogFilter(2)} />
+          <RailButton badge={summary.lineCount || undefined} icon={<ReceiptIcon />} label="Invoices" onClick={() => openLauncher('.phase-four-launcher')} />
+          <RailButton icon={<ToolsIcon />} label="Tools" onClick={() => openLauncher('.phase-five-launcher')} />
+        </nav>
+        <button className="pos-modern-logout" onClick={guardedLogout} title="Log out" type="button">
+          <LogoutIcon />
+          <span>Logout</span>
+        </button>
+      </aside>
+
+      <div className="pos-modern-stage">
+        <PhaseSixPosShell
+          languageControl={languageControl}
+          session={session}
+          onLogout={onLogout}
+          onSwitchBranch={onSwitchBranch}
+        />
+      </div>
 
       <nav className="pos-ux-flowbar" aria-label="POS workflow">
-        <div className="pos-ux-steps">
+        {summary.hasQuote && (
           <button
-            className={stepClass(1, activeStep, summary.hasCustomer)}
-            onClick={() => focus('.customer-search-field input:not(:disabled), .guest-form input:not(:disabled)', 'cart')}
+            aria-pressed={splitPaymentOpen}
+            onClick={() => setSplitPaymentOpen((current) => !current)}
             type="button"
           >
-            <span>1</span>
-            <strong>{labels.customer}</strong>
+            <SplitIcon />
+            <span>{splitPaymentOpen ? labels.simplePayment : labels.splitPayment}</span>
           </button>
-          <button
-            className={stepClass(2, activeStep, summary.lineCount > 0)}
-            onClick={() => focus('.catalog-search input', 'catalog')}
-            type="button"
-          >
-            <span>2</span>
-            <strong>{labels.items}</strong>
-            {summary.lineCount > 0 && <small>{summary.lineCount}</small>}
-          </button>
-          <button
-            className={stepClass(3, activeStep, summary.hasQuote)}
-            onClick={() => focus('.phase-three-quote, .cart-calculate', 'cart', 'end')}
-            type="button"
-          >
-            <span>3</span>
-            <strong>{labels.payment}</strong>
-          </button>
-        </div>
-
-        <div className="pos-ux-actions">
-          {summary.hasQuote && (
-            <button
-              aria-pressed={splitPaymentOpen}
-              onClick={() => setSplitPaymentOpen((current) => !current)}
-              type="button"
-            >
-              <SplitIcon />
-              <span>{splitPaymentOpen ? labels.simplePayment : labels.splitPayment}</span>
-            </button>
-          )}
-          <button onClick={() => openLauncher('.phase-four-launcher')} type="button">
-            <ReceiptIcon />
-            <span>{labels.invoices}</span>
-          </button>
-          <button onClick={() => openLauncher('.phase-five-launcher')} type="button">
-            <ToolsIcon />
-            <span>{labels.tools}</span>
-          </button>
-        </div>
+        )}
       </nav>
 
       <nav className="pos-mobile-switcher" aria-label="POS mobile view">
@@ -199,12 +190,12 @@ export function PhaseSevenPosShell({
   );
 }
 
-function stepClass(step: number, activeStep: number, complete: boolean): string {
-  return [
-    'pos-ux-step',
-    activeStep === step ? 'is-active' : '',
-    complete && activeStep !== step ? 'is-complete' : '',
-  ].filter(Boolean).join(' ');
+function RailButton({ active, badge, icon, label, onClick }: { active?: boolean; badge?: number; icon: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button aria-current={active ? 'page' : undefined} onClick={onClick} title={label} type="button">
+      {icon}<span>{label}</span>{badge ? <small>{badge}</small> : null}
+    </button>
+  );
 }
 
 function SearchIcon() {
@@ -221,4 +212,22 @@ function ToolsIcon() {
 }
 function SplitIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 5v4c0 2 1 3 3 3h6c2 0 3 1 3 3v4" /><path d="m15 16 3 3 3-3M18 5v3" /></svg>;
+}
+function CheckoutIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8Z" /><path d="M9 9V6a3 3 0 0 1 6 0v3" /></svg>;
+}
+function CalendarIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>;
+}
+function CustomerIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c.6-4.2 3.2-6 8-6s7.4 1.8 8 6" /></svg>;
+}
+function ScissorsIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="7" r="3" /><circle cx="6" cy="17" r="3" /><path d="m8.5 8.5 11 7.5M8.5 15.5l11-7.5" /></svg>;
+}
+function ProductIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6v4l2 3v11H7V10l2-3V3Z" /><path d="M9 7h6M10 13h4" /></svg>;
+}
+function LogoutIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10" /></svg>;
 }

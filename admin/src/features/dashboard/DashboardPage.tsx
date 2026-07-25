@@ -182,7 +182,7 @@ export function DashboardPage() {
             <div><dt>{t('Name')}</dt><dd>{user.fullName}</dd></div>
             <div><dt>{t('Role')}</dt><dd>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(', ') || t('Unavailable')}</dd></div>
             <div><dt>{t('Account type')}</dt><dd>{t(user.userType.replaceAll('_', ' '))}</dd></div>
-            <div><dt>{t('Workspace')}</dt><dd>{t('Kaifac Salon')}</dd></div>
+            <div><dt>{t('Workspace')}</dt><dd>{t('Keifac Salon')}</dd></div>
           </dl>
         </aside>
       </div>

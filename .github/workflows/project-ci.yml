@@ -1,0 +1,42 @@
+name: Project CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore src/KaifacSalon.Api/KaifacSalon.Api.csproj
+        working-directory: backend
+      - run: dotnet build src/KaifacSalon.Api/KaifacSalon.Api.csproj --no-restore --configuration Release
+        working-directory: backend
+      - run: dotnet test tests/KaifacSalon.Application.Tests/KaifacSalon.Application.Tests.csproj --configuration Release
+        working-directory: backend
+
+  admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm audit --omit=dev
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test

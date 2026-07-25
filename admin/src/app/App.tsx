@@ -1,4 +1,4 @@
-import { type PropsWithChildren, useEffect, useState } from 'react';
+import { lazy, Suspense, type PropsWithChildren, useEffect, useState } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -8,33 +8,34 @@ import {
 import { ApiError, apiBaseUrl, apiRequest } from '../core/apiClient';
 import { administrationConsolePermissions } from '../core/permissions';
 import type { InitialSetupStatus } from '../core/types';
-import { AdministrationPage } from '../features/administration/AdministrationPage';
-import { AppointmentsPage } from '../features/appointments/AppointmentsPage';
-import { AttendancePage } from '../features/attendance/AttendancePage';
 import { LoginPage } from '../features/auth/LoginPage';
-import { CustomersPage } from '../features/customers/CustomersPage';
-import { CommissionsPage } from '../features/commissions/CommissionsPage';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { EmployeesPage } from '../features/employees/EmployeesPage';
-import { InventoryPurchasePage } from '../features/inventory/InventoryPurchasePage';
-import { LoyaltyPage } from '../features/loyalty/LoyaltyPage';
-import { MembershipPlansPage } from '../features/membershipPlans/MembershipPlansPage';
-import { MembershipSubscriptionsPage } from '../features/membershipSubscriptions/MembershipSubscriptionsPage';
-import { ProductsPage } from '../features/products/ProductsPage';
-import { ReportsPage } from '../features/reports/ReportsPage';
-import { PayrollPage } from '../features/payroll/PayrollPage';
-import { ServicePackagesPage } from '../features/servicePackages/ServicePackagesPage';
-import { ServicesPage } from '../features/services/ServicesPage';
 import { SetupPage } from '../features/setup/SetupPage';
 import { BrandMark, Button, Icon, PageLoader } from '../shared/ui';
 import { AdminShell } from './AdminShell';
 import { useAuth } from './AuthProvider';
 import { useLocale } from './LocaleProvider';
 
+const AdministrationPage = lazy(() => import('../features/administration/AdministrationPage').then((module) => ({ default: module.AdministrationPage })));
+const AppointmentsPage = lazy(() => import('../features/appointments/AppointmentsPage').then((module) => ({ default: module.AppointmentsPage })));
+const AttendancePage = lazy(() => import('../features/attendance/AttendancePage').then((module) => ({ default: module.AttendancePage })));
+const CustomersPage = lazy(() => import('../features/customers/CustomersPage').then((module) => ({ default: module.CustomersPage })));
+const CommissionsPage = lazy(() => import('../features/commissions/CommissionsPage').then((module) => ({ default: module.CommissionsPage })));
+const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage').then((module) => ({ default: module.DashboardPage })));
+const EmployeesPage = lazy(() => import('../features/employees/EmployeesPage').then((module) => ({ default: module.EmployeesPage })));
+const InventoryPurchasePage = lazy(() => import('../features/inventory/InventoryPurchasePage').then((module) => ({ default: module.InventoryPurchasePage })));
+const LoyaltyPage = lazy(() => import('../features/loyalty/LoyaltyPage').then((module) => ({ default: module.LoyaltyPage })));
+const MembershipPlansPage = lazy(() => import('../features/membershipPlans/MembershipPlansPage').then((module) => ({ default: module.MembershipPlansPage })));
+const MembershipSubscriptionsPage = lazy(() => import('../features/membershipSubscriptions/MembershipSubscriptionsPage').then((module) => ({ default: module.MembershipSubscriptionsPage })));
+const ProductsPage = lazy(() => import('../features/products/ProductsPage').then((module) => ({ default: module.ProductsPage })));
+const ReportsPage = lazy(() => import('../features/reports/ReportsPage').then((module) => ({ default: module.ReportsPage })));
+const PayrollPage = lazy(() => import('../features/payroll/PayrollPage').then((module) => ({ default: module.PayrollPage })));
+const ServicePackagesPage = lazy(() => import('../features/servicePackages/ServicePackagesPage').then((module) => ({ default: module.ServicePackagesPage })));
+const ServicesPage = lazy(() => import('../features/services/ServicesPage').then((module) => ({ default: module.ServicesPage })));
+
 export function App() {
   return (
     <BrowserRouter>
-      <Routes>
+      <Suspense fallback={<PageLoader label="Loading workspace" />}><Routes>
         <Route path="/" element={<StartupGate />} />
         <Route path="/setup" element={<SetupPage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -63,7 +64,7 @@ export function App() {
           <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      </Routes></Suspense>
     </BrowserRouter>
   );
 }
@@ -115,7 +116,7 @@ function StartupGate() {
           <BrandMark />
           <span className="connection-card__icon"><Icon name="alert" size={28} /></span>
           <span className="eyebrow">{t('Connection required')}</span>
-          <h1>{t('We could not reach the Kaifac API.')}</h1>
+          <h1>{t('We could not reach the Keifac API.')}</h1>
           <p>{t(error.message)}</p>
           <div className="connection-card__details">
             <small>{t('Configured API')}</small>

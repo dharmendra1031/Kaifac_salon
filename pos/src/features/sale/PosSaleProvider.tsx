@@ -28,6 +28,7 @@ interface PosSaleContextValue {
   setNotes: (value: string) => void;
   setDiscount: (value: PosDiscountDraft) => void;
   reset: () => void;
+  reconcileCatalog: (items: PosCatalogItem[]) => void;
 }
 
 type Action =
@@ -39,6 +40,7 @@ type Action =
   | { type: 'guestMobile'; value: string }
   | { type: 'notes'; value: string }
   | { type: 'discount'; value: PosDiscountDraft }
+  | { type: 'catalog'; items: PosCatalogItem[] }
   | { type: 'reset'; branchId: string };
 
 const emptyDiscount: PosDiscountDraft = {
@@ -221,6 +223,16 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
       return { ...state, notes: action.value };
     case 'discount':
       return { ...state, discount: action.value };
+    case 'catalog': {
+      const latest = new Map(action.items.map((item) => [`${item.type}:${item.id}`, item]));
+      const lines = state.lines.flatMap((line) => {
+        const item = latest.get(`${line.type}:${line.id}`);
+        if (!item) return [line];
+        if (item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0) return [];
+        return [{ ...item, quantity: clampQuantity(item, line.quantity) }];
+      });
+      return { ...state, lines };
+    }
     case 'reset':
       return createEmptyDraft(action.branchId);
   }
@@ -268,6 +280,10 @@ export function PosSaleProvider({
     dispatch({ type: 'remove', itemId });
   }, []);
 
+  const reconcileCatalog = useCallback((items: PosCatalogItem[]) => {
+    dispatch({ type: 'catalog', items });
+  }, []);
+
   const reset = useCallback(() => {
     dispatch({ type: 'reset', branchId: draft.branchId });
   }, [draft.branchId]);
@@ -277,12 +293,13 @@ export function PosSaleProvider({
     addItem,
     changeQuantity,
     removeItem,
+    reconcileCatalog,
     setGuestName: (next) => dispatch({ type: 'guestName', value: next }),
     setGuestMobile: (next) => dispatch({ type: 'guestMobile', value: next }),
     setNotes: (next) => dispatch({ type: 'notes', value: next }),
     setDiscount: (next) => dispatch({ type: 'discount', value: next }),
     reset,
-  }), [addItem, changeQuantity, draft, removeItem, reset]);
+  }), [addItem, changeQuantity, draft, reconcileCatalog, removeItem, reset]);
 
   return <PosSaleContext.Provider value={value}>{children}</PosSaleContext.Provider>;
 }

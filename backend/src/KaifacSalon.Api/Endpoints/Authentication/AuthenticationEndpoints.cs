@@ -21,7 +21,8 @@ public static class AuthenticationEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .RequireRateLimiting("authentication");
 
         group.MapGet("/me", GetCurrentUserAsync)
             .WithName("GetAuthenticatedOwner")

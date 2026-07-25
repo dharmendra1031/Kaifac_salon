@@ -16,28 +16,26 @@
 .sidebar__header .brand-mark__symbol,
 .sidebar__header .brand-mark--compact .brand-mark__symbol,
 .page-loader .brand-mark__symbol {
-  display: block;
+  display: block !important;
   flex: 0 0 auto;
   padding: 0;
-  color: transparent;
-  border: 0;
-  border-radius: 0;
-  background-color: transparent;
-  background-image: url("../../app_images/logo.png");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  box-shadow: none;
-  filter: none;
+  color: transparent !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: contain !important;
+  box-shadow: none !important;
+  filter: none !important;
+  overflow: hidden !important;
+  object-fit: contain !important;
 }
 
 .brand-mark__symbol {
   width: 190px;
   height: 68px;
-}
-
-.brand-mark__symbol > svg {
-  display: none;
 }
 
 .brand-mark__text {
@@ -67,12 +65,27 @@
 
 /* Keep the real logo readable on dark authentication artwork. */
 .auth-layout__brand-panel .brand-mark {
-  width: fit-content;
-  padding: 7px 11px;
-  border: 1px solid rgb(255 255 255 / 0.38);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.96);
-  box-shadow: 0 14px 32px rgb(2 6 23 / 0.2);
+  width: fit-content !important;
+  max-width: none !important;
+  padding: 7px 11px !important;
+  border: 1px solid rgb(255 255 255 / 0.38) !important;
+  border-radius: 10px !important;
+  background: rgb(255 255 255 / 0.96) !important;
+  box-shadow: 0 14px 32px rgb(2 6 23 / 0.2) !important;
+}
+
+.auth-layout__brand-panel .brand-mark::before,
+.auth-layout__brand-panel .brand-mark::after {
+  display: none !important;
+  content: none !important;
+}
+
+.auth-layout__brand-panel .brand-mark__symbol {
+  display: block !important;
+  width: 190px !important;
+  height: 68px !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 @media (max-width: 480px) {

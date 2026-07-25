@@ -9,7 +9,6 @@ import './styles/tokens.css';
 import './styles/keifac-brand-theme.css';
 import './styles/global.css';
 import './styles/locale.css';
-import './styles/official-logo.css';
 import './styles/shopify-system-v2.css';
 import './styles/controls.css';
 import './styles/admin-system.css';
@@ -42,6 +41,10 @@ import './styles/loyalty-contrast-fix.css';
 import './styles/sidebar-theme.css';
 import './styles/responsive-content.css';
 import './styles/table-alignment.css';
+import './styles/premium-contrast-modern.css';
+import './styles/product-polish.css';
+// Keep the official asset last so presentation layers cannot replace or hide it.
+import './styles/official-logo.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

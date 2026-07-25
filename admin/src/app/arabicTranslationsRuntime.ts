@@ -1,7 +1,7 @@
 export const arabicTranslationsRuntime = new Map<string, string>([
   ['Cannot connect to the API', 'تعذر الاتصال بواجهة API'],
   ['Connection required', 'الاتصال مطلوب'],
-  ['We could not reach the Kaifac API.', 'تعذر الوصول إلى واجهة Kaifac API.'],
+  ['We could not reach the Keifac API.', 'تعذر الوصول إلى واجهة Keifac API.'],
   ['Configured API', 'واجهة API المهيأة'],
   ['Try again', 'حاول مرة أخرى'],
   ['Verifying secure session', 'جارٍ التحقق من الجلسة الآمنة'],
