@@ -11,6 +11,7 @@ import './phase-four.css';
 import './phase-five.css';
 import './premium-pos-ui.css';
 import './premium-pos-phase-five.css';
+import './phase-seven-ux.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
