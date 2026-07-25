@@ -35,3 +35,5 @@ jobs:
           git add pos/src/features/shell/PhaseThreePosShell.tsx pos/src/features/shell/PhaseFivePosShell.tsx pos/src/features/sale/posUiState.ts
           git commit -m "Complete POS held bill state restore"
           git push origin HEAD:development
+
+# Triggered after workflow became available on the development branch.
