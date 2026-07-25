@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { PosLocaleProvider } from './core/locale';
 import './pos-system.css';
+import './phase-one-polish.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
