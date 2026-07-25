@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PosSession } from '../../core/types';
-import { PhaseFivePosShell } from './PhaseFivePosShell';
+import { PhaseSixPosShell } from './PhaseSixPosShell';
 
 export function PremiumPosShell({
   languageControl,
@@ -14,7 +14,7 @@ export function PremiumPosShell({
   onSwitchBranch: (branchId: string) => Promise<void>;
 }) {
   return (
-    <PhaseFivePosShell
+    <PhaseSixPosShell
       languageControl={languageControl}
       session={session}
       onLogout={onLogout}
