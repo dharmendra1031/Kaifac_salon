@@ -1,0 +1,347 @@
+/* Phase 3: split payments, line discounts and price override. */
+.phase-three-cart {
+  grid-template-rows: auto auto auto minmax(150px, 1fr) auto auto;
+}
+
+.sale-context-panel {
+  position: relative;
+  padding: 12px 15px;
+  display: grid;
+  gap: 10px;
+  border-bottom: 1px solid var(--pos-border);
+  background: var(--pos-subdued);
+}
+
+.context-field,
+.line-employee-field,
+.split-payment-row label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.context-field > span,
+.line-employee-field > span,
+.split-payment-row label > span {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.customer-search-field {
+  position: relative;
+}
+
+.customer-results {
+  position: absolute;
+  z-index: 30;
+  inset-inline: 0;
+  top: calc(100% - 2px);
+  max-height: 220px;
+  padding: 5px;
+  display: grid;
+  gap: 3px;
+  overflow-y: auto;
+  border: 1px solid var(--pos-border-strong);
+  border-radius: 9px;
+  background: var(--pos-surface);
+  box-shadow: var(--pos-shadow-lg);
+}
+
+.customer-results button {
+  min-width: 0;
+  padding: 9px 10px;
+  display: grid;
+  gap: 2px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+.customer-results button:hover {
+  background: var(--pos-hover);
+}
+
+.customer-results small,
+.context-field small,
+.context-notice,
+.selected-customer-card span,
+.line-adjustments > small,
+.line-adjustment-grid fieldset > small,
+.split-payment-heading small,
+.split-payment-row label small {
+  color: var(--pos-muted);
+  font-size: 10px;
+}
+
+.selected-customer-card {
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--pos-border);
+  border-radius: 9px;
+  background: var(--pos-surface);
+}
+
+.selected-customer-card > div {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.selected-customer-card .button-secondary {
+  flex: 0 0 auto;
+  min-height: 32px;
+}
+
+.context-notice {
+  padding: 7px 9px;
+  border: 1px solid var(--pos-border);
+  border-radius: 7px;
+  background: var(--pos-surface);
+}
+
+.phase-three-lines {
+  padding-block: 10px;
+}
+
+.phase-three-line {
+  padding: 10px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.line-main {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 36px;
+  align-items: center;
+  gap: 9px;
+}
+
+.line-main > div:first-child {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.line-main small {
+  color: var(--pos-muted);
+}
+
+.line-main small b {
+  color: var(--pos-text);
+}
+
+.line-employee-field select {
+  min-height: 35px;
+}
+
+.line-adjustments {
+  border-top: 1px solid var(--pos-border);
+}
+
+.line-adjustments summary {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  color: var(--pos-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.line-adjustments[open] summary {
+  color: var(--pos-text);
+}
+
+.line-adjustment-grid {
+  padding-top: 2px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.line-adjustment-grid fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 9px;
+  display: grid;
+  gap: 7px;
+  border: 1px solid var(--pos-border);
+  border-radius: 8px;
+  background: var(--pos-subdued);
+}
+
+.line-adjustment-grid legend {
+  padding-inline: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.line-adjustment-grid input,
+.line-adjustment-grid select {
+  min-height: 34px;
+}
+
+.line-options-clear {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 32px;
+}
+
+.phase-three-quote {
+  max-height: min(72dvh, 720px);
+}
+
+.split-payment-panel {
+  display: grid;
+  gap: 9px;
+}
+
+.split-payment-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.split-payment-heading > div {
+  display: grid;
+  gap: 1px;
+}
+
+.split-payment-heading .button-secondary {
+  min-height: 34px;
+}
+
+.split-payment-list {
+  display: grid;
+  gap: 8px;
+}
+
+.split-payment-row {
+  min-width: 0;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  border: 1px solid var(--pos-border);
+  border-radius: 9px;
+  background: var(--pos-subdued);
+}
+
+.split-payment-row__heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.split-payment-row input,
+.split-payment-row select {
+  min-height: 37px;
+}
+
+.split-payment-row__error {
+  grid-column: 1 / -1;
+}
+
+.payment-amount-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.payment-amount-control .button-secondary {
+  min-height: 37px;
+  white-space: nowrap;
+}
+
+.payment-balance-summary {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.payment-balance-summary > div {
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--pos-border);
+  border-radius: 8px;
+  background: var(--pos-surface);
+}
+
+.payment-balance-summary dt {
+  color: var(--pos-muted);
+}
+
+.payment-balance-summary dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.payment-balance-summary .is-balanced {
+  border-color: var(--pos-success);
+  background: var(--pos-success-bg);
+  color: var(--pos-success);
+}
+
+[dir='rtl'] .customer-results button {
+  text-align: right;
+}
+
+@media (max-width: 1180px) {
+  .line-adjustment-grid,
+  .split-payment-row {
+    grid-template-columns: 1fr;
+  }
+
+  .split-payment-row__heading,
+  .split-payment-row__error,
+  .line-options-clear {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 940px) {
+  .phase-three-cart {
+    grid-template-rows: none;
+  }
+
+  .phase-three-quote {
+    max-height: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .selected-customer-card,
+  .split-payment-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .selected-customer-card .button-secondary,
+  .split-payment-heading .button-secondary {
+    width: 100%;
+  }
+
+  .line-main {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .line-main .cart-line__remove {
+    grid-column: 2;
+  }
+
+  .payment-amount-control {
+    grid-template-columns: 1fr;
+  }
+}
