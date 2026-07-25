@@ -1,5 +1,6 @@
 using System.Text;
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using KaifacSalon.Api.Authentication;
 using KaifacSalon.Api.Configuration;
 using KaifacSalon.Api.Endpoints.Administration;
@@ -159,6 +160,20 @@ builder
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("authentication", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            }));
+});
 
 var app = builder.Build();
 
@@ -245,6 +260,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 app.UseCors(CorsOptions.AdminFrontendPolicy);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

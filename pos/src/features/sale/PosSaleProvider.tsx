@@ -10,8 +10,13 @@ import {
 import type {
   PosCatalogItem,
   PosDiscountDraft,
+  PosItemType,
   PosSaleDraft,
 } from '../../core/types';
+
+export const POS_ADD_ITEM_EVENT = 'kaifac:pos:add-item';
+export const POS_DRAFT_CHANGED_EVENT = 'kaifac:pos:draft-changed';
+const ACTIVE_DRAFT_STORAGE_PREFIX = 'kaifac:pos:active-draft:';
 
 interface PosSaleContextValue {
   draft: PosSaleDraft;
@@ -23,6 +28,7 @@ interface PosSaleContextValue {
   setNotes: (value: string) => void;
   setDiscount: (value: PosDiscountDraft) => void;
   reset: () => void;
+  reconcileCatalog: (items: PosCatalogItem[]) => void;
 }
 
 type Action =
@@ -34,6 +40,7 @@ type Action =
   | { type: 'guestMobile'; value: string }
   | { type: 'notes'; value: string }
   | { type: 'discount'; value: PosDiscountDraft }
+  | { type: 'catalog'; items: PosCatalogItem[] }
   | { type: 'reset'; branchId: string };
 
 const emptyDiscount: PosDiscountDraft = {
@@ -42,9 +49,51 @@ const emptyDiscount: PosDiscountDraft = {
   reason: '',
 };
 
+const itemTypes: ReadonlySet<PosItemType> = new Set([
+  'SERVICE',
+  'PRODUCT',
+  'MEMBERSHIP',
+  'PACKAGE',
+]);
+
 const PosSaleContext = createContext<PosSaleContextValue | null>(null);
 
-function createDraft(branchId: string): PosSaleDraft {
+export function activeDraftStorageKey(branchId: string): string {
+  return `${ACTIVE_DRAFT_STORAGE_PREFIX}${branchId.trim()}`;
+}
+
+export function readStoredPosDraft(branchId: string): PosSaleDraft | null {
+  const normalized = branchId.trim();
+  if (!normalized || typeof window === 'undefined') return null;
+
+  try {
+    const stored = window.localStorage.getItem(activeDraftStorageKey(normalized));
+    if (!stored) return null;
+    return sanitizeDraft(JSON.parse(stored) as unknown, normalized);
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredPosDraft(draft: PosSaleDraft): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(activeDraftStorageKey(draft.branchId), JSON.stringify(draft));
+  } catch {
+    // POS remains usable when browser storage is disabled or full.
+  }
+}
+
+export function clearStoredPosDraft(branchId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(activeDraftStorageKey(branchId));
+  } catch {
+    // POS remains usable when browser storage is disabled.
+  }
+}
+
+function createEmptyDraft(branchId: string): PosSaleDraft {
   const normalized = branchId.trim();
   if (!normalized) throw new Error('A branch is required for the POS sale.');
   return {
@@ -53,7 +102,83 @@ function createDraft(branchId: string): PosSaleDraft {
     guestMobile: '',
     notes: '',
     lines: [],
-    discount: emptyDiscount,
+    discount: { ...emptyDiscount },
+  };
+}
+
+function createDraft(branchId: string): PosSaleDraft {
+  const normalized = branchId.trim();
+  if (!normalized) throw new Error('A branch is required for the POS sale.');
+  return readStoredPosDraft(normalized) ?? createEmptyDraft(normalized);
+}
+
+function sanitizeDraft(value: unknown, branchId: string): PosSaleDraft | null {
+  if (!value || typeof value !== 'object') return null;
+  const candidate = value as Partial<PosSaleDraft>;
+  if (candidate.branchId !== branchId || !Array.isArray(candidate.lines)) return null;
+
+  const lines = candidate.lines.flatMap((line) => {
+    const item = sanitizeCatalogItem(line);
+    if (!item) return [];
+    const quantity = Number((line as { quantity?: unknown }).quantity);
+    return [{ ...item, quantity: clampQuantity(item, quantity) }];
+  });
+
+  const discount = candidate.discount && typeof candidate.discount === 'object'
+    ? {
+        calculationMethod: candidate.discount.calculationMethod === 'PERCENTAGE'
+          ? 'PERCENTAGE' as const
+          : 'AMOUNT' as const,
+        valueText: typeof candidate.discount.valueText === 'string'
+          ? candidate.discount.valueText
+          : '',
+        reason: typeof candidate.discount.reason === 'string'
+          ? candidate.discount.reason
+          : '',
+      }
+    : { ...emptyDiscount };
+
+  return {
+    branchId,
+    guestName: typeof candidate.guestName === 'string' ? candidate.guestName : '',
+    guestMobile: typeof candidate.guestMobile === 'string' ? candidate.guestMobile : '',
+    notes: typeof candidate.notes === 'string' ? candidate.notes : '',
+    lines,
+    discount,
+  };
+}
+
+function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
+  if (!value || typeof value !== 'object') return null;
+  const item = value as Partial<PosCatalogItem>;
+  if (
+    typeof item.id !== 'string' ||
+    typeof item.type !== 'string' ||
+    !itemTypes.has(item.type as PosItemType) ||
+    typeof item.code !== 'string' ||
+    typeof item.nameEnglish !== 'string' ||
+    typeof item.nameArabic !== 'string' ||
+    typeof item.unitOfMeasure !== 'string'
+  ) {
+    return null;
+  }
+
+  const unitPrice = Number(item.unitPrice);
+  const availableQuantity = Number(item.availableQuantity);
+  if (!Number.isFinite(unitPrice) || unitPrice < 0 || !Number.isFinite(availableQuantity)) {
+    return null;
+  }
+
+  return {
+    id: item.id,
+    type: item.type as PosItemType,
+    code: item.code,
+    nameEnglish: item.nameEnglish,
+    nameArabic: item.nameArabic,
+    unitOfMeasure: item.unitOfMeasure,
+    unitPrice,
+    availableQuantity,
+    trackStock: Boolean(item.trackStock),
   };
 }
 
@@ -98,8 +223,18 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
       return { ...state, notes: action.value };
     case 'discount':
       return { ...state, discount: action.value };
+    case 'catalog': {
+      const latest = new Map(action.items.map((item) => [`${item.type}:${item.id}`, item]));
+      const lines = state.lines.flatMap((line) => {
+        const item = latest.get(`${line.type}:${line.id}`);
+        if (!item) return [line];
+        if (item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0) return [];
+        return [{ ...item, quantity: clampQuantity(item, line.quantity) }];
+      });
+      return { ...state, lines };
+    }
     case 'reset':
-      return createDraft(action.branchId);
+      return createEmptyDraft(action.branchId);
   }
 }
 
@@ -120,12 +255,35 @@ export function PosSaleProvider({
     if (item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0) return;
     dispatch({ type: 'add', item });
   }, []);
+
+  useEffect(() => {
+    writeStoredPosDraft(draft);
+    window.dispatchEvent(new CustomEvent<PosSaleDraft>(POS_DRAFT_CHANGED_EVENT, {
+      detail: draft,
+    }));
+  }, [draft]);
+
+  useEffect(() => {
+    const handleAddItem = (event: Event) => {
+      const item = sanitizeCatalogItem((event as CustomEvent<unknown>).detail);
+      if (item) addItem(item);
+    };
+    window.addEventListener(POS_ADD_ITEM_EVENT, handleAddItem);
+    return () => window.removeEventListener(POS_ADD_ITEM_EVENT, handleAddItem);
+  }, [addItem]);
+
   const changeQuantity = useCallback((itemId: string, quantity: number) => {
     dispatch({ type: 'quantity', itemId, quantity });
   }, []);
+
   const removeItem = useCallback((itemId: string) => {
     dispatch({ type: 'remove', itemId });
   }, []);
+
+  const reconcileCatalog = useCallback((items: PosCatalogItem[]) => {
+    dispatch({ type: 'catalog', items });
+  }, []);
+
   const reset = useCallback(() => {
     dispatch({ type: 'reset', branchId: draft.branchId });
   }, [draft.branchId]);
@@ -135,12 +293,13 @@ export function PosSaleProvider({
     addItem,
     changeQuantity,
     removeItem,
+    reconcileCatalog,
     setGuestName: (next) => dispatch({ type: 'guestName', value: next }),
     setGuestMobile: (next) => dispatch({ type: 'guestMobile', value: next }),
     setNotes: (next) => dispatch({ type: 'notes', value: next }),
     setDiscount: (next) => dispatch({ type: 'discount', value: next }),
     reset,
-  }), [addItem, changeQuantity, draft, removeItem, reset]);
+  }), [addItem, changeQuantity, draft, reconcileCatalog, removeItem, reset]);
 
   return <PosSaleContext.Provider value={value}>{children}</PosSaleContext.Provider>;
 }

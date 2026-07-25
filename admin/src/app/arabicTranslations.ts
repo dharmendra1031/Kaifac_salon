@@ -30,7 +30,7 @@ export const arabicTranslations = new Map<string, string>([
   ['Decision-ready foundation', 'أساس جاهز لاتخاذ القرار'],
   ['Operational modules will grow inside one consistent dashboard.', 'ستنمو الوحدات التشغيلية داخل لوحة تحكم موحدة.'],
   ['Welcome back', 'مرحباً بعودتك'],
-  ['Sign in to Kaifac', 'تسجيل الدخول إلى كيفاك'],
+  ['Sign in to Keifac', 'تسجيل الدخول إلى كيفاك'],
   ['Use the owner email address or phone number created during initial setup.', 'استخدم بريد المالك أو رقم الهاتف الذي تم إنشاؤه أثناء الإعداد الأولي.'],
   ['Email or phone', 'البريد الإلكتروني أو الهاتف'],
   ['owner@example.com or phone number', 'owner@example.com أو رقم الهاتف'],

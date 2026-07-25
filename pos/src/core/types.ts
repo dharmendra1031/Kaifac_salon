@@ -62,6 +62,107 @@ export interface PosWorkspace {
   paymentMethods: PosPaymentMethod[];
 }
 
+export interface PosCustomerSummary {
+  id: string;
+  code: string;
+  fullName: string;
+  mobile: string;
+  email: string | null;
+  dateOfBirth: string | null;
+  lastVisitAtUtc: string | null;
+  isActive: boolean;
+  versionNumber: number;
+}
+
+export interface PosCustomerList {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  items: PosCustomerSummary[];
+}
+
+export interface PosAppointmentSummary {
+  id: string;
+  appointmentNumber: string;
+  branchId: string;
+  branchCode: string;
+  branchName: string;
+  customerId: string | null;
+  customerDisplayName: string;
+  customerMobile: string | null;
+  source: string;
+  status: string;
+  localAppointmentDate: string;
+  localStartTime: string;
+  localEndTime: string;
+  startAtUtc: string;
+  endAtUtc: string;
+  serviceCount: number;
+  employeeNames: string[];
+  versionNumber: number;
+}
+
+export interface PosAppointmentPage {
+  items: PosAppointmentSummary[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface PosAppointmentServiceEmployee {
+  employeeId: string;
+  employeeCode: string;
+  employeeNameEnglish: string;
+  employeeNameArabic: string;
+  isPrimary: boolean;
+}
+
+export interface PosAppointmentService {
+  serviceId: string;
+  serviceCode: string;
+  serviceNameEnglish: string;
+  serviceNameArabic: string;
+  quantity: number;
+  employees: PosAppointmentServiceEmployee[];
+}
+
+export interface PosAppointmentDetails {
+  id: string;
+  appointmentNumber: string;
+  branchId: string;
+  customerId: string | null;
+  customerCode: string | null;
+  customerDisplayName: string;
+  customerMobile: string | null;
+  guestName: string | null;
+  guestMobileNormalized: string | null;
+  status: string;
+  localAppointmentDate: string;
+  localStartTime: string;
+  localEndTime: string;
+  services: PosAppointmentService[];
+}
+
+export interface PosEmployeeSkill {
+  serviceId: string;
+  isBookable: boolean;
+  isActive: boolean;
+}
+
+export interface PosEmployeeSummary {
+  id: string;
+  code: string;
+  nameEnglish: string;
+  nameArabic: string;
+  jobTitleEnglish: string | null;
+  jobTitleArabic: string | null;
+  isBookable: boolean;
+  isActive: boolean;
+  skills: PosEmployeeSkill[];
+}
+
 export type PosItemType = 'SERVICE' | 'PRODUCT' | 'MEMBERSHIP' | 'PACKAGE';
 
 export interface PosCatalogItem {
@@ -97,6 +198,12 @@ export interface PosSaleDraft {
   discount: PosDiscountDraft;
 }
 
+export interface PosEmployeeInput {
+  employeeId: string;
+  isPrimary: boolean;
+  contributionPercentage: number | null;
+}
+
 export interface PosSaleRequest {
   branchId: string;
   customerId: string | null;
@@ -112,7 +219,7 @@ export interface PosSaleRequest {
     chargedUnitPrice: null;
     priceOverrideReason: null;
     notes: null;
-    employees: never[];
+    employees: PosEmployeeInput[];
   }>;
   discounts: Array<{
     lineIndex: null;

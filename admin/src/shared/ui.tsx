@@ -4,6 +4,7 @@ import type {
   PropsWithChildren,
   ReactNode,
 } from "react";
+import logoUrl from "../../app_images/logo.png";
 
 export type IconName =
   | "alert"
@@ -213,11 +214,9 @@ export function Icon({ name, size = 20, className }: IconProps) {
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`brand-mark ${compact ? "brand-mark--compact" : ""}`}>
-      <span className="brand-mark__symbol">
-        <Icon name="sparkles" size={compact ? 18 : 22} />
-      </span>
+      <img className="brand-mark__symbol" src={logoUrl} alt="Keifac" />
       <span className="brand-mark__text">
-        <strong>KAIFAC</strong>
+        <strong>KEIFAC</strong>
         {!compact && <small>Salon Intelligence</small>}
       </span>
     </div>

@@ -1,0 +1,810 @@
+/* Premium POS presentation layer.
+   Uses the existing POS color variables only. No palette values are changed. */
+
+:root {
+  --pos-premium-radius-sm: 10px;
+  --pos-premium-radius-md: 14px;
+  --pos-premium-radius-lg: 18px;
+  --pos-premium-gap: 16px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  letter-spacing: -0.006em;
+}
+
+button,
+input,
+select,
+textarea,
+.workspace-panel,
+.catalog-card,
+.cart-line,
+.selected-customer-card,
+.split-payment-row,
+.phase-four-workspace,
+.phase-four-list,
+.phase-four-detail,
+.login-card {
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease,
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+
+input,
+select,
+textarea {
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+textarea {
+  line-height: 1.5;
+}
+
+.button-primary,
+.button-secondary,
+.catalog-card > button,
+.completed-actions button,
+.payment-method-grid button,
+.login-card form > button,
+.access-page .login-card > button {
+  min-height: 42px;
+  padding-inline: 15px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.button-primary:hover:not(:disabled),
+.button-secondary:hover:not(:disabled),
+.catalog-card > button:hover:not(:disabled),
+.completed-actions button:hover:not(:disabled),
+.payment-method-grid button:hover:not(:disabled),
+.login-card form > button:hover:not(:disabled),
+.access-page .login-card > button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--pos-shadow);
+}
+
+.button-primary:active:not(:disabled),
+.button-secondary:active:not(:disabled),
+.catalog-card > button:active:not(:disabled),
+.completed-actions button:active:not(:disabled),
+.payment-method-grid button:active:not(:disabled),
+.login-card form > button:active:not(:disabled),
+.access-page .login-card > button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Header */
+.pos-header {
+  min-height: 72px;
+  padding: 12px 20px;
+  box-shadow: var(--pos-shadow);
+}
+
+.pos-header > div:first-child {
+  gap: 3px;
+}
+
+.pos-header h1 {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.pos-header > div:first-child > span {
+  font-size: 12px;
+}
+
+.user-box {
+  gap: 10px;
+}
+
+.user-box label,
+.locale-control {
+  gap: 4px;
+}
+
+.user-box select,
+.locale-control select {
+  min-height: 38px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.user-box .button-secondary {
+  min-height: 38px;
+}
+
+/* Main sales workspace */
+.pos-grid {
+  min-height: calc(100dvh - 72px);
+  padding: var(--pos-premium-gap);
+  grid-template-columns: minmax(0, 1fr) minmax(410px, 450px);
+  gap: var(--pos-premium-gap);
+}
+
+.workspace-panel {
+  border-radius: var(--pos-premium-radius-lg);
+  box-shadow: var(--pos-shadow);
+}
+
+.catalog-panel,
+.cart-panel {
+  height: calc(100dvh - 104px);
+}
+
+.catalog-panel {
+  padding: 17px;
+  gap: 13px;
+}
+
+.panel-heading {
+  min-height: 42px;
+}
+
+.panel-heading h2 {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+.panel-heading small {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.cart-panel > .panel-heading {
+  padding: 15px 16px;
+}
+
+/* Search and filters */
+.catalog-search {
+  position: relative;
+}
+
+.catalog-search input {
+  min-height: 48px;
+  padding-inline: 15px 88px;
+  border-radius: 13px;
+  box-shadow: var(--pos-shadow);
+}
+
+.catalog-search kbd {
+  inset-inline-end: 12px;
+}
+
+.catalog-search__clear {
+  inset-inline-end: 58px;
+  border-radius: 50%;
+}
+
+.filter-row {
+  gap: 8px;
+  padding: 1px 1px 5px;
+}
+
+.filter-chip {
+  min-height: 36px;
+  padding-inline: 13px;
+  border-radius: 999px;
+}
+
+.filter-chip:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* Catalog cards */
+.catalog-grid {
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 12px;
+  padding: 2px 3px 7px 2px;
+}
+
+.catalog-card {
+  min-height: 178px;
+  padding: 14px;
+  gap: 8px;
+  border-radius: var(--pos-premium-radius-md);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.catalog-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--pos-shadow);
+}
+
+.catalog-card h3 {
+  margin-top: 7px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.catalog-card > strong {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.catalog-card__type {
+  min-height: 23px;
+  padding-inline: 8px;
+  font-size: 9px;
+}
+
+.catalog-card > button {
+  width: 100%;
+  min-height: 39px;
+}
+
+/* Customer and appointment context */
+.sale-context-panel {
+  padding: 14px 16px;
+  gap: 12px;
+}
+
+.context-field > span,
+.line-employee-field > span,
+.split-payment-row label > span,
+.guest-form label span,
+.notes-field span,
+.payment-box label span,
+.payment-box__label {
+  font-size: 11px;
+  letter-spacing: 0.01em;
+}
+
+.customer-results {
+  top: calc(100% + 4px);
+  padding: 7px;
+  gap: 5px;
+  border-radius: var(--pos-premium-radius-md);
+}
+
+.customer-results button {
+  padding: 11px 12px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.selected-customer-card {
+  padding: 11px 12px;
+  border-radius: var(--pos-premium-radius-md);
+  box-shadow: var(--pos-shadow);
+}
+
+.context-notice {
+  padding: 9px 11px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.guest-form {
+  padding: 13px 16px;
+  gap: 11px;
+}
+
+/* Cart */
+.cart-lines {
+  padding: 13px 15px;
+  gap: 10px;
+}
+
+.cart-line,
+.phase-three-line {
+  padding: 12px;
+  border-radius: var(--pos-premium-radius-md);
+  box-shadow: none;
+}
+
+.cart-line:hover,
+.phase-three-line:hover {
+  border-color: var(--pos-border-strong);
+  box-shadow: var(--pos-shadow);
+}
+
+.line-main {
+  gap: 11px;
+}
+
+.line-main > div:first-child,
+.cart-line > div:first-child {
+  gap: 4px;
+}
+
+.line-main > div:first-child > strong,
+.cart-line > div:first-child > strong {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.quantity-stepper {
+  grid-template-columns: 34px 43px 34px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.quantity-stepper button,
+.quantity-stepper input {
+  min-height: 34px;
+  height: 34px;
+}
+
+.cart-line__remove {
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.line-employee-field select {
+  min-height: 39px;
+}
+
+.line-adjustments summary {
+  min-height: 38px;
+}
+
+.line-adjustment-grid {
+  gap: 10px;
+}
+
+.line-adjustment-grid fieldset {
+  padding: 11px;
+  gap: 9px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.cart-options {
+  padding-inline: 15px;
+}
+
+.discount-box,
+.payment-box {
+  padding: 12px;
+  gap: 10px;
+  border-radius: var(--pos-premium-radius-md);
+}
+
+.cart-calculate {
+  margin: 0 15px 15px;
+  min-height: 48px;
+  font-size: 14px;
+}
+
+/* Totals and payment */
+.quote-panel {
+  padding: 14px 15px 16px;
+  gap: 13px;
+  box-shadow: 0 -1px 0 var(--pos-border);
+}
+
+.draft-stats {
+  gap: 8px;
+}
+
+.draft-stats > div {
+  align-items: center;
+}
+
+.draft-stats > div:last-child {
+  padding-top: 11px;
+  font-size: 18px;
+}
+
+.payment-method-grid {
+  gap: 9px;
+}
+
+.payment-method-grid button {
+  min-height: 50px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.split-payment-panel {
+  gap: 12px;
+}
+
+.split-payment-heading {
+  min-height: 39px;
+}
+
+.split-payment-list {
+  gap: 10px;
+}
+
+.split-payment-row {
+  padding: 12px;
+  gap: 10px;
+  border-radius: var(--pos-premium-radius-md);
+}
+
+.payment-balance-summary {
+  gap: 7px;
+}
+
+.payment-balance-summary > div {
+  padding: 9px 11px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.payment-confirmation {
+  border-radius: var(--pos-premium-radius-md);
+}
+
+/* Completed bill */
+.completed-sale {
+  width: min(680px, calc(100% - 32px));
+  margin-block: 34px;
+  padding: 28px;
+  border-radius: var(--pos-premium-radius-lg);
+}
+
+.completed-sale__header {
+  margin-bottom: 22px;
+}
+
+.completed-sale__check {
+  width: 48px;
+  height: 48px;
+}
+
+.completed-sale h2 {
+  font-size: 28px;
+}
+
+.receipt-meta {
+  gap: 10px;
+}
+
+.completed-sale__lines > div {
+  padding-block: 12px;
+}
+
+.completed-actions {
+  margin-top: 22px;
+}
+
+/* Invoice workspace */
+.phase-four-launcher {
+  min-height: 50px;
+  padding-inline: 21px;
+  border: 1px solid var(--pos-action);
+  background: var(--pos-action);
+  color: var(--pos-surface);
+  font-weight: 700;
+  box-shadow: var(--pos-shadow-lg);
+}
+
+.phase-four-launcher:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.phase-four-overlay {
+  padding: 18px;
+}
+
+.phase-four-workspace {
+  border-radius: 20px;
+}
+
+.phase-four-header {
+  min-height: 68px;
+  padding: 15px 19px;
+}
+
+.phase-four-header h2 {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+}
+
+.phase-four-filters {
+  padding: 13px 16px;
+  gap: 11px;
+}
+
+.phase-four-content {
+  padding: 15px;
+  gap: 15px;
+}
+
+.phase-four-list,
+.phase-four-detail {
+  border-radius: var(--pos-premium-radius-md);
+  box-shadow: var(--pos-shadow);
+}
+
+.phase-four-table th,
+.phase-four-table td {
+  padding: 12px;
+}
+
+.phase-four-table tbody tr:hover {
+  transform: none;
+}
+
+.phase-four-status {
+  padding: 4px 8px;
+}
+
+.phase-four-detail-inner {
+  padding: 17px;
+  gap: 15px;
+}
+
+.phase-four-summary-grid {
+  gap: 10px;
+}
+
+.phase-four-summary-grid > div {
+  padding: 11px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+.phase-four-receipt-line {
+  padding-block: 10px;
+}
+
+.phase-four-actions {
+  gap: 10px;
+}
+
+.phase-four-action-form {
+  padding: 14px;
+  gap: 13px;
+  border-radius: var(--pos-premium-radius-md);
+}
+
+.phase-four-return-lines {
+  gap: 10px;
+}
+
+.phase-four-return-line {
+  padding: 11px;
+  gap: 10px;
+  border-radius: var(--pos-premium-radius-sm);
+}
+
+/* Login and access */
+.login-page,
+.loading-page,
+.access-page {
+  padding: 28px;
+}
+
+.login-card {
+  width: min(100%, 460px);
+  padding: 30px;
+  border-radius: 20px;
+}
+
+.login-card .brand-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+}
+
+.login-card h1 {
+  margin-top: 6px;
+  font-size: 29px;
+  letter-spacing: -0.035em;
+}
+
+.login-card form {
+  margin-top: 22px;
+  gap: 15px;
+}
+
+.login-card form > button,
+.access-page .login-card > button {
+  min-height: 48px;
+}
+
+/* Loading and empty states */
+.empty-state {
+  min-height: 160px;
+  padding: 30px 16px;
+  gap: 8px;
+}
+
+.loading-skeleton {
+  border-radius: var(--pos-premium-radius-md);
+}
+
+@media (min-width: 1500px) {
+  .pos-grid {
+    grid-template-columns: minmax(0, 1fr) 460px;
+    padding: 18px;
+    gap: 18px;
+  }
+
+  .catalog-grid {
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  }
+}
+
+@media (max-width: 1180px) {
+  .pos-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(370px, 410px);
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .catalog-panel {
+    padding: 14px;
+  }
+
+  .catalog-grid {
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 940px) {
+  .pos-stage {
+    padding-bottom: 76px;
+  }
+
+  .pos-rail {
+    height: 72px;
+    padding: 8px 10px;
+  }
+
+  .pos-grid {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .catalog-panel,
+  .cart-panel {
+    height: auto;
+  }
+
+  .workspace-panel {
+    border-radius: var(--pos-premium-radius-md);
+  }
+
+  .phase-four-overlay {
+    padding: 10px;
+  }
+
+  .phase-four-workspace {
+    border-radius: var(--pos-premium-radius-md);
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --pos-premium-gap: 9px;
+  }
+
+  .pos-header {
+    min-height: 64px;
+    padding: 9px 11px;
+  }
+
+  .pos-header h1 {
+    font-size: 18px;
+  }
+
+  .pos-grid {
+    padding: 9px;
+    gap: 9px;
+  }
+
+  .catalog-panel {
+    padding: 11px;
+    gap: 10px;
+  }
+
+  .catalog-search input {
+    min-height: 44px;
+  }
+
+  .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .catalog-card {
+    min-height: 158px;
+    padding: 11px;
+  }
+
+  .catalog-card h3 {
+    font-size: 13px;
+  }
+
+  .catalog-card > strong {
+    font-size: 15px;
+  }
+
+  .sale-context-panel,
+  .cart-panel > .panel-heading,
+  .guest-form,
+  .cart-lines,
+  .quote-panel {
+    padding-inline: 12px;
+  }
+
+  .phase-three-line {
+    padding: 10px;
+  }
+
+  .line-adjustment-grid,
+  .split-payment-row {
+    grid-template-columns: 1fr;
+  }
+
+  .completed-sale {
+    width: calc(100% - 18px);
+    margin: 9px auto;
+    padding: 20px;
+  }
+
+  .phase-four-launcher {
+    inset-inline-end: 12px;
+    bottom: 82px;
+    min-height: 46px;
+  }
+
+  .phase-four-overlay {
+    padding: 0;
+  }
+
+  .phase-four-workspace {
+    border-radius: 0;
+  }
+
+  .login-page,
+  .access-page {
+    padding: 12px;
+  }
+
+  .login-card {
+    padding: 23px;
+    border-radius: var(--pos-premium-radius-lg);
+  }
+}
+
+@media (max-width: 400px) {
+  .catalog-grid,
+  .payment-method-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-card {
+    min-height: 148px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-panel,
+  .completed-sale,
+  .login-card,
+  .phase-four-workspace {
+    animation: premium-pos-enter 220ms ease both;
+  }
+
+  @keyframes premium-pos-enter {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -1,0 +1,413 @@
+/* Phase 5: held bills, barcode workflow and customer benefits. */
+.phase-five-shell {
+  min-height: 100%;
+}
+
+.phase-five-launcher {
+  position: fixed;
+  z-index: 45;
+  inset-inline-start: 18px;
+  bottom: 18px;
+  min-height: 46px;
+  padding-inline: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  box-shadow: var(--pos-shadow-lg);
+}
+
+.phase-five-launcher span,
+.phase-five-tabs button > span {
+  min-width: 20px;
+  min-height: 20px;
+  padding-inline: 5px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 10px;
+}
+
+.phase-five-overlay {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  padding: 14px;
+  display: grid;
+  background: rgb(0 0 0 / .46);
+  backdrop-filter: blur(3px);
+}
+
+.phase-five-workspace {
+  width: min(880px, 100%);
+  min-width: 0;
+  min-height: 0;
+  margin-inline: auto;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--pos-border);
+  border-radius: 16px;
+  background: var(--pos-bg);
+  box-shadow: var(--pos-shadow-lg);
+}
+
+.phase-five-header {
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--pos-border);
+  background: var(--pos-surface);
+}
+
+.phase-five-header h2 {
+  margin: 1px 0 0;
+}
+
+.phase-five-header small,
+.phase-five-help,
+.phase-five-section-heading small,
+.held-bill-card small,
+.barcode-match-list small,
+.benefit-customer-results small,
+.selected-benefit-customer span,
+.loyalty-card span,
+.membership-card small,
+.package-card small,
+.package-balance-list small {
+  color: var(--pos-muted);
+}
+
+.phase-five-tabs {
+  padding: 9px 12px;
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--pos-border);
+  background: var(--pos-subdued);
+}
+
+.phase-five-tabs button {
+  min-height: 38px;
+  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  border: 1px solid var(--pos-border);
+  border-radius: 999px;
+  background: var(--pos-surface);
+}
+
+.phase-five-tabs button.is-active {
+  border-color: var(--pos-border-strong);
+  box-shadow: var(--pos-shadow-sm);
+}
+
+.phase-five-tabs kbd {
+  padding: 2px 5px;
+  border: 1px solid var(--pos-border);
+  border-radius: 5px;
+  color: var(--pos-muted);
+  font-size: 9px;
+}
+
+.phase-five-workspace > .global-alert {
+  margin: 8px 12px 0;
+}
+
+.phase-five-notice {
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--pos-border);
+  border-radius: 8px;
+  background: var(--pos-surface);
+  color: var(--pos-muted);
+  font-size: 12px;
+}
+
+.phase-five-content {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.phase-five-panel {
+  min-width: 0;
+  padding: 14px;
+  display: grid;
+  gap: 13px;
+}
+
+.phase-five-section-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.phase-five-section-heading h3 {
+  margin: 0;
+}
+
+.hold-current-card,
+.selected-benefit-customer {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  border: 1px solid var(--pos-border);
+  border-radius: 12px;
+  background: var(--pos-surface);
+}
+
+.hold-current-card label,
+.benefit-customer-search label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.hold-current-card label > span,
+.benefit-customer-search label > span {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.phase-five-help {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.held-bill-list,
+.barcode-match-list,
+.benefit-groups {
+  display: grid;
+  gap: 9px;
+}
+
+.held-bill-card,
+.barcode-match-list article,
+.membership-card,
+.package-card,
+.loyalty-card {
+  padding: 11px 12px;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--pos-border);
+  border-radius: 11px;
+  background: var(--pos-surface);
+}
+
+.held-bill-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.held-bill-card > div:first-child,
+.selected-benefit-customer > div:first-child,
+.barcode-match-list article > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.held-bill-card > div:last-child,
+.selected-benefit-customer > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.barcode-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+}
+
+.barcode-form input {
+  min-height: 48px;
+  font-size: 18px;
+  letter-spacing: .04em;
+}
+
+.barcode-match-list article {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.benefit-customer-search {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.benefit-customer-results {
+  max-height: 260px;
+  padding: 5px;
+  display: grid;
+  gap: 3px;
+  overflow-y: auto;
+  border: 1px solid var(--pos-border-strong);
+  border-radius: 10px;
+  background: var(--pos-surface);
+  box-shadow: var(--pos-shadow-sm);
+}
+
+.benefit-customer-results button {
+  padding: 10px;
+  display: grid;
+  gap: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: start;
+}
+
+.benefit-customer-results button:hover {
+  background: var(--pos-hover);
+}
+
+.selected-benefit-customer {
+  align-items: center;
+}
+
+.selected-benefit-customer small {
+  color: var(--pos-muted);
+  font-size: 10px;
+}
+
+.loyalty-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.loyalty-card > small,
+.loyalty-card > span {
+  grid-column: 1 / -1;
+}
+
+.loyalty-card > strong {
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1;
+}
+
+.benefit-group {
+  display: grid;
+  gap: 8px;
+}
+
+.membership-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.membership-card > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.membership-card > small {
+  grid-column: 1 / -1;
+}
+
+.benefit-status {
+  padding: 3px 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--pos-border);
+  border-radius: 999px;
+  background: var(--pos-subdued);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.package-card header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.package-card header > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.package-balance-list {
+  display: grid;
+  gap: 6px;
+}
+
+.package-balance-list > div {
+  padding-top: 7px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  border-top: 1px solid var(--pos-border);
+}
+
+.package-balance-list > div small {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 720px) {
+  .phase-five-overlay {
+    padding: 0;
+  }
+
+  .phase-five-workspace {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .phase-five-launcher {
+    inset-inline-start: 10px;
+    bottom: 10px;
+    min-height: 42px;
+  }
+
+  .hold-current-card,
+  .held-bill-card,
+  .barcode-form,
+  .barcode-match-list article,
+  .selected-benefit-customer,
+  .membership-card,
+  .loyalty-card {
+    grid-template-columns: 1fr;
+  }
+
+  .held-bill-card > div:last-child,
+  .selected-benefit-customer > div:last-child {
+    justify-content: stretch;
+  }
+
+  .held-bill-card > div:last-child button,
+  .selected-benefit-customer > div:last-child button {
+    flex: 1 1 140px;
+  }
+
+  .membership-card > small,
+  .loyalty-card > small,
+  .loyalty-card > span {
+    grid-column: auto;
+  }
+}
+
+@media print {
+  .phase-five-launcher,
+  .phase-five-overlay {
+    display: none !important;
+  }
+}
