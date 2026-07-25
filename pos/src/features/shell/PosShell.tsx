@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
 import { usePosLocale } from '../../core/locale';
 import type {
@@ -57,6 +57,7 @@ function PosWorkspace({
   onSwitchBranch: (branchId: string) => Promise<void>;
 }) {
   const { locale, t } = usePosLocale();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const {
     draft,
     addItem,
@@ -81,6 +82,8 @@ function PosWorkspace({
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
+  const [validationAttempted, setValidationAttempted] = useState(false);
+  const [isPaymentReviewOpen, setIsPaymentReviewOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
 
@@ -93,9 +96,16 @@ function PosWorkspace({
     draft.discount.reason.trim(),
   );
 
+  const hasDiscountValue = draft.discount.valueText.trim().length > 0;
+  const guestNameMissing = validationAttempted && !draft.guestName.trim();
+  const discountReasonMissing = validationAttempted &&
+    hasDiscountValue &&
+    !draft.discount.reason.trim();
+
   async function handleBranchChange(branchId: string) {
     if (!branchId || branchId === session.user.currentBranchId || isSwitchingBranch) return;
     if (hasDraftData && !window.confirm(t('switchBranchDraftConfirm'))) return;
+
     setIsSwitchingBranch(true);
     setError(null);
     try {
@@ -134,7 +144,36 @@ function PosWorkspace({
   useEffect(() => {
     setQuote(null);
     setCompletedInvoice(null);
+    setIsPaymentReviewOpen(false);
   }, [draft]);
+
+  useEffect(() => {
+    setIsPaymentReviewOpen(false);
+  }, [selectedPaymentMethodId, cashTendered, externalReference]);
+
+  useEffect(() => {
+    function focusCatalogSearch(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const isTyping = target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable;
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      if (!isTyping && event.key === '/') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+
+    window.addEventListener('keydown', focusCatalogSearch);
+    return () => window.removeEventListener('keydown', focusCatalogSearch);
+  }, []);
 
   async function loadWorkspace(signal?: AbortSignal) {
     setIsLoading(true);
@@ -175,8 +214,9 @@ function PosWorkspace({
 
   function buildSaleRequest(): PosSaleRequest {
     const discountValue = Number(draft.discount.valueText);
-    const hasDiscount = draft.discount.valueText.trim().length > 0 &&
-      Number.isFinite(discountValue) && discountValue > 0;
+    const hasDiscount = hasDiscountValue &&
+      Number.isFinite(discountValue) &&
+      discountValue > 0;
 
     return {
       branchId: draft.branchId,
@@ -207,7 +247,16 @@ function PosWorkspace({
   }
 
   async function calculateQuote() {
-    if (!workspace || draft.lines.length === 0 || !draft.guestName.trim()) return;
+    setValidationAttempted(true);
+    if (
+      !workspace ||
+      draft.lines.length === 0 ||
+      !draft.guestName.trim() ||
+      (hasDiscountValue && !draft.discount.reason.trim())
+    ) {
+      return;
+    }
+
     setIsQuoting(true);
     setError(null);
     try {
@@ -233,6 +282,7 @@ function PosWorkspace({
 
   async function completeSale() {
     if (!workspace || !quote || !workspace.branch.canCreateSale) return;
+
     const total = quote.totals.grandTotalAmount;
     const payments = total === 0
       ? []
@@ -264,6 +314,7 @@ function PosWorkspace({
         session.accessToken,
       );
       setCompletedInvoice(result);
+      setIsPaymentReviewOpen(false);
     } catch (caught: unknown) {
       setError(errorMessage(caught, t('saleFailed')));
     } finally {
@@ -283,7 +334,11 @@ function PosWorkspace({
     setCompletedInvoice(null);
     setCashTendered('');
     setExternalReference('');
+    setValidationAttempted(false);
+    setIsPaymentReviewOpen(false);
     setError(null);
+    setSearch('');
+    setTypeFilter('ALL');
   }
 
   function handleLogout() {
@@ -292,6 +347,7 @@ function PosWorkspace({
   }
 
   function changeLineQuantity(item: PosCatalogItem, next: number) {
+    if (!Number.isFinite(next)) return;
     if (next <= 0) {
       removeItem(item.id);
       return;
@@ -304,29 +360,56 @@ function PosWorkspace({
     setExternalReference('');
     if (quote && method.isCash) {
       setCashTendered(String(quote.totals.grandTotalAmount));
+    } else {
+      setCashTendered('');
     }
   }
 
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
   const digits = quote?.totals.currencyDecimalDigits ?? workspace?.branch.currencyDecimalDigits ?? 2;
   const itemCountLabel = locale === 'ar' ? 'عنصر' : 'items';
-  const canQuote = Boolean(
+  const cashTenderedValue = Number(cashTendered);
+  const cashTenderedIsValid = Number.isFinite(cashTenderedValue);
+  const cashShortfall = quote && selectedPaymentMethod?.isCash && cashTenderedIsValid
+    ? Math.max(quote.totals.grandTotalAmount - cashTenderedValue, 0)
+    : 0;
+  const cashChange = quote && selectedPaymentMethod?.isCash && cashTenderedIsValid
+    ? Math.max(cashTenderedValue - quote.totals.grandTotalAmount, 0)
+    : 0;
+  const paymentReferenceMissing = validationAttempted &&
+    Boolean(quote && selectedPaymentMethod && !selectedPaymentMethod.isCash) &&
+    !externalReference.trim();
+  const cashPaymentInvalid = validationAttempted &&
+    Boolean(quote && selectedPaymentMethod?.isCash) &&
+    (!cashTenderedIsValid || cashShortfall > 0);
+
+  const canRequestQuote = Boolean(
     workspace?.branch.canCreateSale &&
-    draft.lines.length > 0 &&
-    draft.guestName.trim() &&
-    (!draft.discount.valueText.trim() || draft.discount.reason.trim()),
+    draft.lines.length > 0,
   );
+
   const canComplete = Boolean(
     quote &&
     workspace?.branch.canCreateSale &&
     (quote.totals.grandTotalAmount === 0 || (
       selectedPaymentMethod &&
       (selectedPaymentMethod.isCash
-        ? Number.isFinite(Number(cashTendered)) &&
-          Number(cashTendered) >= quote.totals.grandTotalAmount
+        ? cashTenderedIsValid && cashTenderedValue >= quote.totals.grandTotalAmount
         : externalReference.trim().length > 0)
     )),
   );
+
+  const canRequestPaymentReview = Boolean(
+    quote &&
+    workspace?.branch.canCreateSale &&
+    (quote.totals.grandTotalAmount === 0 || selectedPaymentMethod),
+  );
+
+  function requestPaymentReview() {
+    setValidationAttempted(true);
+    if (!canComplete) return;
+    setIsPaymentReviewOpen(true);
+  }
 
   return (
     <div className="pos-app">
@@ -338,8 +421,16 @@ function PosWorkspace({
         <div className="user-box">
           <label>
             <span>{t('branch')}</span>
-            <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} value={session.user.currentBranchId}>
-              {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.code} · {branch.name}</option>)}
+            <select
+              disabled={isSwitchingBranch || session.user.branches.length <= 1}
+              onChange={(event) => void handleBranchChange(event.target.value)}
+              value={session.user.currentBranchId}
+            >
+              {session.user.branches.map((branch) => (
+                <option key={branch.branchId} value={branch.branchId}>
+                  {branch.code} · {branch.name}
+                </option>
+              ))}
             </select>
           </label>
           {languageControl}
@@ -351,10 +442,15 @@ function PosWorkspace({
         </div>
       </header>
 
-      {error && <div className="global-alert" role="alert">{error}</div>}
+      {error && workspace && <div className="global-alert" role="alert">{error}</div>}
 
       {isLoading ? (
-        <main className="loading-page"><p>{t('loadingWorkspace')}</p></main>
+        <LoadingWorkspace />
+      ) : !workspace ? (
+        <WorkspaceUnavailable
+          message={error ?? t('catalogLoadFailed')}
+          onRetry={() => void loadWorkspace()}
+        />
       ) : completedInvoice ? (
         <CompletedSale
           invoice={completedInvoice}
@@ -374,12 +470,29 @@ function PosWorkspace({
               </button>
             </div>
 
-            <input
-              aria-label={t('searchCatalog')}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t('searchCatalog')}
-              value={search}
-            />
+            <div className="catalog-search">
+              <input
+                aria-label={t('searchCatalog')}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t('searchCatalog')}
+                ref={searchInputRef}
+                value={search}
+              />
+              {search && (
+                <button
+                  aria-label={t('clearSearch')}
+                  className="catalog-search__clear"
+                  onClick={() => {
+                    setSearch('');
+                    searchInputRef.current?.focus();
+                  }}
+                  type="button"
+                >
+                  ×
+                </button>
+              )}
+              <kbd>{t('searchShortcut')}</kbd>
+            </div>
 
             <div className="filter-row" role="group" aria-label={t('searchCatalog')}>
               {([
@@ -402,10 +515,26 @@ function PosWorkspace({
 
             <div className="catalog-grid">
               {filteredCatalog.length === 0 ? (
-                <p className="empty-state">{t('noItems')}</p>
+                <div className="empty-state">
+                  <strong>{t('noItems')}</strong>
+                  {(search || typeFilter !== 'ALL') && (
+                    <button
+                      className="button-secondary"
+                      onClick={() => {
+                        setSearch('');
+                        setTypeFilter('ALL');
+                      }}
+                      type="button"
+                    >
+                      {t('clearFilters')}
+                    </button>
+                  )}
+                </div>
               ) : filteredCatalog.map((item) => {
                 const unavailable = item.type === 'PRODUCT' &&
-                  item.trackStock && item.availableQuantity <= 0;
+                  item.trackStock &&
+                  item.availableQuantity <= 0;
+
                 return (
                   <article
                     className={`catalog-card catalog-card--${item.type.toLowerCase()}`}
@@ -416,7 +545,7 @@ function PosWorkspace({
                       <h3>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</h3>
                       <p>{item.code}</p>
                     </div>
-                    <strong>{formatMoney(item.unitPrice, workspace?.branch.currencyCode ?? '', digits)}</strong>
+                    <strong>{formatMoney(item.unitPrice, workspace.branch.currencyCode, digits)}</strong>
                     {item.type === 'PRODUCT' && item.trackStock && (
                       <small>{unavailable ? t('outOfStock') : t('available', { quantity: item.availableQuantity })}</small>
                     )}
@@ -446,13 +575,22 @@ function PosWorkspace({
             </div>
 
             <div className="guest-form">
-              <label>
+              <label className={guestNameMissing ? 'field-invalid' : ''}>
                 <span>{t('guestName')}</span>
-                <input onChange={(event) => setGuestName(event.target.value)} value={draft.guestName} />
+                <input
+                  aria-invalid={guestNameMissing}
+                  onChange={(event) => setGuestName(event.target.value)}
+                  value={draft.guestName}
+                />
+                {guestNameMissing && <small className="field-error">{t('guestNameRequired')}</small>}
               </label>
               <label>
                 <span>{t('guestMobile')} · {t('optional')}</span>
-                <input inputMode="tel" onChange={(event) => setGuestMobile(event.target.value)} value={draft.guestMobile} />
+                <input
+                  inputMode="tel"
+                  onChange={(event) => setGuestMobile(event.target.value)}
+                  value={draft.guestMobile}
+                />
               </label>
             </div>
 
@@ -466,21 +604,51 @@ function PosWorkspace({
                 <article className="cart-line" key={`${line.type}-${line.id}`}>
                   <div>
                     <strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong>
-                    <small>{formatMoney(line.unitPrice, workspace?.branch.currencyCode ?? '', digits)}</small>
+                    <small>
+                      {formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}
+                      {' · '}
+                      <b>{formatMoney(line.unitPrice * line.quantity, workspace.branch.currencyCode, digits)}</b>
+                    </small>
                   </div>
                   <div className="quantity-stepper" aria-label={t('quantity')}>
-                    <button aria-label="Decrease quantity" onClick={() => changeLineQuantity(line, line.quantity - 1)} type="button">−</button>
-                    <input aria-label={t('quantity')} min="1" onChange={(event) => changeLineQuantity(line, Number(event.target.value))} step="1" type="number" value={line.quantity} />
-                    <button aria-label="Increase quantity" onClick={() => changeLineQuantity(line, line.quantity + 1)} type="button">+</button>
+                    <button
+                      aria-label="Decrease quantity"
+                      onClick={() => changeLineQuantity(line, line.quantity - 1)}
+                      type="button"
+                    >
+                      −
+                    </button>
+                    <input
+                      aria-label={t('quantity')}
+                      min="1"
+                      onChange={(event) => changeLineQuantity(line, Number(event.target.value))}
+                      step="1"
+                      type="number"
+                      value={line.quantity}
+                    />
+                    <button
+                      aria-label="Increase quantity"
+                      onClick={() => changeLineQuantity(line, line.quantity + 1)}
+                      type="button"
+                    >
+                      +
+                    </button>
                   </div>
-                  <button aria-label={t('remove')} className="cart-line__remove" onClick={() => removeItem(line.id)} type="button">×</button>
+                  <button
+                    aria-label={t('remove')}
+                    className="cart-line__remove"
+                    onClick={() => removeItem(line.id)}
+                    type="button"
+                  >
+                    ×
+                  </button>
                 </article>
               ))}
             </div>
 
             <details className="cart-options">
               <summary>{t('discount')} · {t('saleNotes')}</summary>
-              <div className="discount-box">
+              <div className={`discount-box ${discountReasonMissing ? 'field-invalid' : ''}`}>
                 <h3>{t('discount')}</h3>
                 <select
                   aria-label={t('discountType')}
@@ -493,8 +661,24 @@ function PosWorkspace({
                   <option value="AMOUNT">{t('amount')}</option>
                   <option value="PERCENTAGE">{t('percentage')}</option>
                 </select>
-                <input aria-label={t('discountValue')} min="0" onChange={(event) => setDiscount({ ...draft.discount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={draft.discount.valueText} />
-                <input aria-label={t('discountReason')} onChange={(event) => setDiscount({ ...draft.discount, reason: event.target.value })} placeholder={t('discountReason')} value={draft.discount.reason} />
+                <input
+                  aria-label={t('discountValue')}
+                  min="0"
+                  onChange={(event) => setDiscount({ ...draft.discount, valueText: event.target.value })}
+                  placeholder={t('discountValue')}
+                  type="number"
+                  value={draft.discount.valueText}
+                />
+                <input
+                  aria-invalid={discountReasonMissing}
+                  aria-label={t('discountReason')}
+                  onChange={(event) => setDiscount({ ...draft.discount, reason: event.target.value })}
+                  placeholder={t('discountReason')}
+                  value={draft.discount.reason}
+                />
+                {discountReasonMissing && (
+                  <small className="field-error discount-box__error">{t('discountReasonRequired')}</small>
+                )}
               </div>
               <label className="notes-field">
                 <span>{t('saleNotes')} · {t('optional')}</span>
@@ -503,7 +687,12 @@ function PosWorkspace({
             </details>
 
             {!quote && (
-              <button className="button-primary cart-calculate" disabled={!canQuote || isQuoting} onClick={() => void calculateQuote()} type="button">
+              <button
+                className="button-primary cart-calculate"
+                disabled={!canRequestQuote || isQuoting}
+                onClick={() => void calculateQuote()}
+                type="button"
+              >
                 {isQuoting ? t('calculatingTotal') : t('calculateTotal')}
               </button>
             )}
@@ -522,7 +711,7 @@ function PosWorkspace({
                   <div className="payment-box">
                     <span className="payment-box__label">{t('method')}</span>
                     <div className="payment-method-grid" role="group" aria-label={t('method')}>
-                      {workspace?.paymentMethods.map((method) => (
+                      {workspace.paymentMethods.map((method) => (
                         <button
                           aria-pressed={method.salonPaymentMethodId === selectedPaymentMethodId}
                           className={method.salonPaymentMethodId === selectedPaymentMethodId ? 'is-active' : ''}
@@ -537,23 +726,80 @@ function PosWorkspace({
                     </div>
 
                     {selectedPaymentMethod?.isCash ? (
-                      <label>
+                      <label className={cashPaymentInvalid ? 'field-invalid' : ''}>
                         <span>{t('cashTendered')}</span>
-                        <input min={quote.totals.grandTotalAmount} onChange={(event) => setCashTendered(event.target.value)} step={10 ** -digits} type="number" value={cashTendered} />
+                        <input
+                          aria-invalid={cashPaymentInvalid}
+                          min={quote.totals.grandTotalAmount}
+                          onChange={(event) => setCashTendered(event.target.value)}
+                          step={10 ** -digits}
+                          type="number"
+                          value={cashTendered}
+                        />
+                        <div className="cash-summary" aria-live="polite">
+                          <span>{t('cashChange')}</span>
+                          <strong>{formatMoney(cashChange, currency, digits)}</strong>
+                        </div>
+                        {cashPaymentInvalid && (
+                          <small className="field-error">
+                            {cashShortfall > 0
+                              ? t('cashInsufficient', { amount: formatMoney(cashShortfall, currency, digits) })
+                              : t('cashTenderedRequired')}
+                          </small>
+                        )}
                       </label>
                     ) : (
-                      <label>
+                      <label className={paymentReferenceMissing ? 'field-invalid' : ''}>
                         <span>{t('externalReference')}</span>
-                        <input onChange={(event) => setExternalReference(event.target.value)} value={externalReference} />
+                        <input
+                          aria-invalid={paymentReferenceMissing}
+                          onChange={(event) => setExternalReference(event.target.value)}
+                          value={externalReference}
+                        />
                         <small>{t('externalReferenceHint')}</small>
+                        {paymentReferenceMissing && (
+                          <small className="field-error">{t('paymentReferenceRequired')}</small>
+                        )}
                       </label>
                     )}
                   </div>
                 )}
 
-                <button className="button-primary" disabled={!canComplete || isCompleting} onClick={() => void completeSale()} type="button">
-                  {isCompleting ? t('completingSale') : t('completeSale')}
-                </button>
+                {isPaymentReviewOpen ? (
+                  <div className="payment-confirmation" role="group" aria-label={t('paymentReview')}>
+                    <div>
+                      <small>{t('paymentReview')}</small>
+                      <strong>{formatMoney(quote.totals.grandTotalAmount, currency, digits)}</strong>
+                    </div>
+                    <div className="payment-confirmation__actions">
+                      <button
+                        className="button-secondary"
+                        disabled={isCompleting}
+                        onClick={() => setIsPaymentReviewOpen(false)}
+                        type="button"
+                      >
+                        {t('cancel')}
+                      </button>
+                      <button
+                        className="button-primary"
+                        disabled={isCompleting}
+                        onClick={() => void completeSale()}
+                        type="button"
+                      >
+                        {isCompleting ? t('completingSale') : t('confirmPayment')}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    className="button-primary"
+                    disabled={!canRequestPaymentReview}
+                    onClick={requestPaymentReview}
+                    type="button"
+                  >
+                    {t('reviewPayment')}
+                  </button>
+                )}
               </div>
             )}
           </aside>
@@ -563,24 +809,80 @@ function PosWorkspace({
   );
 }
 
-function CompletedSale({ invoice, currencyDigits, onNewBilling }: {
+function LoadingWorkspace() {
+  const { t } = usePosLocale();
+  return (
+    <main className="loading-page pos-loading-state" aria-busy="true" aria-live="polite">
+      <div className="loading-spinner" aria-hidden="true" />
+      <strong>{t('loadingWorkspace')}</strong>
+      <div className="loading-skeleton" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+    </main>
+  );
+}
+
+function WorkspaceUnavailable({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = usePosLocale();
+  return (
+    <main className="loading-page">
+      <section className="workspace-error workspace-panel" role="alert">
+        <span aria-hidden="true">!</span>
+        <h2>{t('workspaceUnavailable')}</h2>
+        <p>{message}</p>
+        <button className="button-primary" onClick={onRetry} type="button">
+          {t('retry')}
+        </button>
+      </section>
+    </main>
+  );
+}
+
+function CompletedSale({
+  invoice,
+  currencyDigits,
+  onNewBilling,
+}: {
   invoice: PosInvoice;
   currencyDigits: number;
   onNewBilling: () => void;
 }) {
   const { locale, t } = usePosLocale();
+  const cashChange = invoice.payments.reduce(
+    (total, payment) => total + (payment.cashChangeReturnedAmount ?? 0),
+    0,
+  );
+
   return (
     <main className="completed-sale workspace-panel">
       <div className="completed-sale__header">
         <span className="completed-sale__check">✓</span>
-        <div><small>{t('saleCompleted')}</small><h2>{invoice.invoice.invoiceNumber}</h2></div>
+        <div>
+          <small>{t('saleCompleted')}</small>
+          <h2>{invoice.invoice.invoiceNumber}</h2>
+        </div>
       </div>
-      <dl className="draft-stats">
+
+      <div className="receipt-meta">
+        <div><small>{t('customer')}</small><strong>{invoice.invoice.customerDisplayName}</strong></div>
+        <div><small>{t('businessDate')}</small><strong>{invoice.invoice.localBusinessDate}</strong></div>
+      </div>
+
+      <dl className="draft-stats receipt-summary">
         <div><dt>{t('status')}</dt><dd>{invoice.invoice.status}</dd></div>
         <div><dt>{t('settlement')}</dt><dd>{invoice.invoice.settlementStatus}</dd></div>
         <div><dt>{t('paidWith')}</dt><dd>{invoice.payments.map((payment) => payment.methodName).join(', ') || '—'}</dd></div>
+        <div><dt>{t('subtotal')}</dt><dd>{formatMoney(invoice.totals.grossAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div>
+        <div><dt>{t('discountTotal')}</dt><dd>{formatMoney(invoice.totals.discountAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div>
+        <div><dt>{t('tax')}</dt><dd>{formatMoney(invoice.totals.taxAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div>
+        {cashChange > 0 && (
+          <div><dt>{t('changeReturned')}</dt><dd>{formatMoney(cashChange, invoice.totals.currencyCode, currencyDigits)}</dd></div>
+        )}
         <div><dt>{t('total')}</dt><dd>{formatMoney(invoice.totals.grandTotalAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div>
       </dl>
+
       <div className="completed-sale__lines">
         {invoice.lines.map((line) => (
           <div key={`${line.type}-${line.itemId}`}>
@@ -592,15 +894,21 @@ function CompletedSale({ invoice, currencyDigits, onNewBilling }: {
           </div>
         ))}
       </div>
+
       <div className="completed-actions">
-        <button className="button-secondary" onClick={() => window.print()} type="button">{t('print')}</button>
+        <button className="button-secondary" onClick={() => window.print()} type="button">
+          {t('print')}
+        </button>
         <button onClick={onNewBilling} type="button">{t('newBilling')}</button>
       </div>
     </main>
   );
 }
 
-function catalogTypeLabel(type: PosItemType, t: (key: CatalogTranslationKey) => string): string {
+function catalogTypeLabel(
+  type: PosItemType,
+  t: (key: CatalogTranslationKey) => string,
+): string {
   const key: CatalogTranslationKey = type === 'SERVICE'
     ? 'service'
     : type === 'PRODUCT'
