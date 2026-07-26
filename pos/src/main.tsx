@@ -12,8 +12,7 @@ import './phase-five.css';
 import './premium-pos-ui.css';
 import './premium-pos-phase-five.css';
 import './modern-pos.css';
-import './modern-pos-v3.css';
-import './modern-pos-final-polish.css';
+import './modern-pos-enterprise.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
