@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
 import { usePosLocale } from '../../core/locale';
 import type {
@@ -197,6 +197,12 @@ export function InvoiceManagement({
   const [refundReference, setRefundReference] = useState('');
   const [returnQuantities, setReturnQuantities] = useState<Record<string, string>>({});
   const [returnDispositions, setReturnDispositions] = useState<Record<string, string>>({});
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
+  const actionModeRef = useRef<ActionMode>(null);
+  const isProcessingRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -230,6 +236,74 @@ export function InvoiceManagement({
     void loadInvoices(page);
   }, [isOpen, page]);
 
+  useEffect(() => {
+    actionModeRef.current = actionMode;
+  }, [actionMode]);
+
+  useEffect(() => {
+    isProcessingRef.current = isProcessing;
+  }, [isProcessing]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : launcherRef.current;
+    const previousBodyOverflow = document.body.style.overflow;
+    const focusFrame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
+
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (isProcessingRef.current) return;
+        if (actionModeRef.current) {
+          setActionMode(null);
+          setReason('');
+          setRefundReference('');
+          setReturnQuantities({});
+          setReturnDispositions({});
+          setError(null);
+          window.requestAnimationFrame(() => detailRef.current?.focus());
+        } else {
+          setIsOpen(false);
+        }
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const focusable = focusableElements(overlayRef.current);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        overlayRef.current?.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !overlayRef.current?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.removeEventListener('keydown', handleDialogKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+      window.setTimeout(() => {
+        if (previouslyFocused?.isConnected) previouslyFocused.focus();
+        else launcherRef.current?.focus();
+      }, 0);
+    };
+  }, [isOpen]);
+
   const canRefund = Boolean(workspace?.branch.canRefund && session.user.permissions.includes('pos.refund'));
   const canVoid = Boolean(workspace?.branch.canVoid && session.user.permissions.includes('pos.void'));
 
@@ -244,11 +318,10 @@ export function InvoiceManagement({
     }, 0), digits);
   }, [returnQuantities, selectedInvoice]);
 
-  async function openHistory() {
+  function openHistory() {
     setIsOpen(true);
     setNotice(null);
     setError(null);
-    if (fromDate && toDate) await loadInvoices(1);
   }
 
   async function loadInvoices(nextPage: number) {
@@ -295,6 +368,13 @@ export function InvoiceManagement({
       );
       setSelectedInvoice(result);
       resetActionForm(result);
+      if (window.matchMedia('(max-width: 1050px)').matches) {
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.requestAnimationFrame(() => {
+          detailRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+          detailRef.current?.focus({ preventScroll: true });
+        });
+      }
     } catch (caught: unknown) {
       setSelectedInvoice(null);
       setError(errorMessage(caught, copy.detailFailed));
@@ -503,19 +583,52 @@ export function InvoiceManagement({
         onSwitchBranch={onSwitchBranch}
       />
 
-      <button className="phase-four-launcher" disabled={!workspace} onClick={() => void openHistory()} type="button">
+      <button
+        aria-controls="pos-invoice-history-dialog"
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        aria-label={copy.invoices}
+        className="phase-four-launcher"
+        disabled={!workspace}
+        onClick={openHistory}
+        ref={launcherRef}
+        title={copy.invoiceHistory}
+        type="button"
+      >
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20">
+          <path d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.3V3Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+          <path d="M9 8h6M9 12h6M9 16h3" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+        </svg>
         {copy.invoices}
       </button>
 
       {isOpen && (
-        <div className="phase-four-overlay" role="dialog" aria-modal="true" aria-label={copy.invoiceHistory}>
+        <div
+          aria-label={copy.invoiceHistory}
+          aria-modal="true"
+          className="phase-four-overlay"
+          id="pos-invoice-history-dialog"
+          onMouseDown={(event) => {
+            if (!isProcessing && event.target === event.currentTarget) setIsOpen(false);
+          }}
+          ref={overlayRef}
+          role="dialog"
+          tabIndex={-1}
+        >
           <section className="phase-four-workspace">
             <header className="phase-four-header">
               <div>
                 <small>{workspace?.branch.name}</small>
                 <h2>{copy.invoiceHistory}</h2>
               </div>
-              <button className="button-secondary" onClick={() => setIsOpen(false)} type="button">
+              <button
+                aria-label={copy.close}
+                className="button-secondary"
+                disabled={isProcessing}
+                onClick={() => setIsOpen(false)}
+                ref={closeButtonRef}
+                type="button"
+              >
                 {copy.close}
               </button>
             </header>
@@ -550,9 +663,16 @@ export function InvoiceManagement({
                       <tbody>
                         {invoicePage.items.map((invoice) => (
                           <tr
+                            aria-label={`${copy.invoice} ${invoice.invoiceNumber}, ${invoice.customerDisplayName}, ${formatMoney(invoice.grandTotalAmount, invoice.currencyCode, locale)}`}
                             className={selectedInvoice?.invoice.id === invoice.id ? 'is-selected' : ''}
                             key={invoice.id}
                             onClick={() => void loadInvoice(invoice.id)}
+                            onKeyDown={(event) => {
+                              if (event.key !== 'Enter' && event.key !== ' ') return;
+                              event.preventDefault();
+                              void loadInvoice(invoice.id);
+                            }}
+                            tabIndex={0}
                           >
                             <td><strong>{invoice.invoiceNumber}</strong><small>{invoice.settlementStatus}</small></td>
                             <td>{invoice.customerDisplayName}</td>
@@ -572,7 +692,15 @@ export function InvoiceManagement({
                 </footer>
               </section>
 
-              <section className="phase-four-detail workspace-panel">
+              <section
+                aria-busy={isLoadingDetail}
+                aria-label={selectedInvoice
+                  ? `${copy.invoice} ${selectedInvoice.invoice.invoiceNumber}`
+                  : copy.selectInvoice}
+                className="phase-four-detail workspace-panel"
+                ref={detailRef}
+                tabIndex={-1}
+              >
                 {isLoadingDetail ? (
                   <p className="empty-state">{copy.loading}</p>
                 ) : !selectedInvoice ? (
@@ -841,4 +969,18 @@ function errorMessage(error: unknown, fallback: string): string {
     return Object.values(error.fieldErrors).flat()[0] ?? error.message;
   }
   return error instanceof Error ? error.message : fallback;
+}
+
+function focusableElements(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  const selector = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(',');
+  return Array.from(container.querySelectorAll<HTMLElement>(selector))
+    .filter((element) => element.getClientRects().length > 0);
 }

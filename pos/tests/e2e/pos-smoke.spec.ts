@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const branchId = '11111111-1111-1111-1111-111111111111';
 const serviceId = '22222222-2222-2222-2222-222222222222';
+const secondServiceId = '22222222-2222-2222-3333-222222222222';
 const productId = '33333333-3333-3333-3333-333333333333';
 const membershipId = '44444444-4444-4444-4444-444444444444';
 const packageId = '55555555-5555-5555-5555-555555555555';
@@ -101,6 +102,18 @@ const catalog = [
     unitPrice: 250,
     availableQuantity: 12,
     trackStock: true,
+  },
+  {
+    id: secondServiceId,
+    type: 'SERVICE',
+    code: 'SRV002',
+    nameEnglish: 'Beard Styling',
+    nameArabic: 'Beard Styling',
+    unitOfMeasure: 'SERVICE',
+    unitPrice: 300,
+    availableQuantity: 0,
+    trackStock: false,
+    durationMinutes: 20,
   },
   {
     id: membershipId,
@@ -375,8 +388,193 @@ test('opens the cashier profile and logs out on every viewport', async ({ page }
   await profileButton.click();
   const logoutButton = page.getByRole('button', { name: 'Log out' });
   await expect(logoutButton).toBeVisible();
+  if (page.viewportSize()!.width <= 1280) {
+    const profileMenu = page.locator('.enterprise-profile__menu');
+    await expect(profileMenu.getByRole('combobox', { name: 'Branch' })).toBeVisible();
+    await expect(profileMenu.getByRole('combobox', { name: 'Language' })).toBeVisible();
+    await expect(profileMenu.getByText('Network available')).toBeVisible();
+    await expect(profileMenu.getByText('2026-07-25')).toBeVisible();
+  }
   await logoutButton.click();
 
   await expect(page.getByRole('heading', { name: 'Point of Sale' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('keeps the catalog available for rapid item entry on compact viewports', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.locator('.enterprise-catalog-card', { hasText: 'Haircut' }).getByRole('button', { name: 'Add' }).click();
+  if (page.viewportSize()!.width <= 940) {
+    await expect(page.getByLabel('POS quick actions')).toBeVisible();
+    await expect(page.locator('.enterprise-catalog-card', { hasText: 'Haircut' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Current bill' })).toBeHidden();
+  }
+  await expect(page.locator('.enterprise-card-quantity', { hasText: '1' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('offers customer creation immediately when a benefit item requires a customer', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.locator('.enterprise-catalog-card', { hasText: 'Silver Membership' }).getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByRole('dialog', { name: 'Create new customer' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('attaching an appointment preserves manually added service lines', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.locator('.enterprise-catalog-card', { hasText: 'Beard Styling' }).getByRole('button', { name: 'Add' }).click();
+  await page.getByLabel('POS quick actions').getByRole('button', { name: 'Attach appointment' }).click();
+  await page.getByLabel('Appointment').selectOption(appointmentId);
+  if (page.viewportSize()!.width <= 940) await page.getByRole('button', { name: /^Cart/ }).click();
+
+  await expect(page.locator('.enterprise-cart-line', { hasText: 'Haircut' })).toBeVisible();
+  await expect(page.locator('.enterprise-cart-line', { hasText: 'Beard Styling' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('keeps checkout summary reachable while the customer panel is open', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.locator('.enterprise-catalog-card', { hasText: 'Haircut' }).getByRole('button', { name: 'Add' }).click();
+  if (page.viewportSize()!.width <= 940) await page.getByRole('button', { name: /^Cart/ }).click();
+  await page.getByRole('button', { name: 'Change' }).click();
+
+  await expect(page.getByLabel('Appointment')).toBeVisible();
+  const payButton = page.getByRole('button', { name: /Pay now/ });
+  await expect(payButton).toBeVisible();
+  const payBox = await payButton.boundingBox();
+  expect(payBox).not.toBeNull();
+  expect(payBox!.y + payBox!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  expect(pageErrors).toEqual([]);
+});
+
+test('keeps customer modal actions visible on a short screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  const pageErrors = await openMockedPos(page);
+
+  await page.getByLabel('POS quick actions').getByRole('button', { name: 'New customer' }).click();
+  const customerDialog = page.getByRole('dialog', { name: 'Create new customer' });
+  const saveButton = customerDialog.getByRole('button', { name: 'Create and select customer' });
+  await expect(saveButton).toBeVisible();
+  const saveBox = await saveButton.boundingBox();
+  expect(saveBox).not.toBeNull();
+  expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(600);
+  expect(pageErrors).toEqual([]);
+});
+
+test('renders meaningful compact header controls without page overflow', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  for (const control of [
+    page.getByRole('button', { name: /^Invoices/ }),
+    page.getByRole('button', { name: /^POS tools/ }),
+  ]) {
+    await expect(control).toBeVisible();
+    await expect(control.locator('svg')).toHaveCount(1);
+  }
+  const dimensions = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
+  expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.client);
+  expect(pageErrors).toEqual([]);
+});
+
+test('keeps desktop header controls separated at real workstation widths', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Desktop header geometry is covered once.');
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const pageErrors = await openMockedPos(page);
+
+  const expectSeparated = async (controls: Locator[]) => {
+    const boxes = await Promise.all(controls.map((control) => control.boundingBox()));
+    expect(boxes.every(Boolean)).toBe(true);
+    for (let index = 1; index < boxes.length; index += 1) {
+      expect(boxes[index - 1]!.x + boxes[index - 1]!.width).toBeLessThanOrEqual(boxes[index]!.x);
+    }
+  };
+
+  const invoices = page.getByRole('button', { name: /^Invoices/ });
+  const tools = page.getByRole('button', { name: /^POS tools/ });
+  const branch = page.locator('.enterprise-pos-header > .modern-pos-session > .enterprise-branch-control select');
+  const language = page.locator('.enterprise-pos-header > .modern-pos-session > .locale-control select');
+  const profile = page.getByRole('button', { name: /Cashier profile: POS Test User/ });
+
+  await expectSeparated([invoices, tools, branch, language, profile]);
+  await expect(page.locator('.enterprise-brand > div small')).toHaveText('Salon POS · MAIN');
+  const wideTextFits = await page.evaluate(() => {
+    const brand = document.querySelector<HTMLElement>('.enterprise-brand > div small');
+    const cashier = document.querySelector<HTMLElement>('.enterprise-profile__trigger strong');
+    return Boolean(brand && cashier && brand.scrollWidth <= brand.clientWidth && cashier.scrollWidth <= cashier.clientWidth);
+  });
+  expect(wideTextFits).toBe(true);
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expectSeparated([invoices, tools, branch, language, profile]);
+
+  await page.setViewportSize({ width: 1280, height: 768 });
+  await expectSeparated([invoices, tools, profile]);
+  await expect(branch).toBeHidden();
+  await expect(language).toBeHidden();
+  await profile.click();
+  const profileMenu = page.locator('.enterprise-profile__menu');
+  await expect(profileMenu.getByRole('combobox', { name: 'Branch' })).toBeVisible();
+  await expect(profileMenu.getByRole('combobox', { name: 'Language' })).toBeVisible();
+
+  const dimensions = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
+  expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.client);
+  expect(pageErrors).toEqual([]);
+});
+
+test('uses readable supporting text sizes for catalog and checkout hints', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  const metaSize = await page.locator('.enterprise-card-meta span').first().evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  expect(metaSize).toBeGreaterThanOrEqual(10);
+  if (page.viewportSize()!.width <= 940) await page.getByRole('button', { name: /^Cart/ }).click();
+  const paymentHintSize = await page.locator('.enterprise-payment-hint').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  expect(paymentHintSize).toBeGreaterThanOrEqual(10);
+  expect(pageErrors).toEqual([]);
+});
+
+test('applies or discards bill options explicitly without leaking draft edits', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.locator('.enterprise-catalog-card', { hasText: 'Haircut' }).getByRole('button', { name: /Add/ }).click();
+  if (page.viewportSize()!.width <= 1024) await page.getByRole('button', { name: /^Cart/ }).click();
+  await page.getByRole('button', { name: 'Bill options' }).click();
+
+  let dialog = page.getByRole('dialog', { name: 'Bill options' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Nothing changes until you apply.', { exact: false })).toBeVisible();
+  const backdropOpacity = await page.locator('.bill-options-shell > .enterprise-drawer-backdrop').evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity));
+  expect(backdropOpacity).toBeLessThanOrEqual(0.3);
+
+  await dialog.getByLabel('Discount value').fill('50');
+  await dialog.getByLabel('Discount reason').fill('First attempt');
+  await dialog.getByLabel(/Sale notes/).fill('Discard this note');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Bill options' }).click();
+  dialog = page.getByRole('dialog', { name: 'Bill options' });
+  await expect(dialog.getByLabel('Discount value')).toHaveValue('');
+  await expect(dialog.getByLabel('Discount reason')).toHaveValue('');
+  await expect(dialog.getByLabel(/Sale notes/)).toHaveValue('');
+
+  await dialog.getByLabel('Discount value').fill('10');
+  await dialog.getByRole('button', { name: 'Apply changes' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Reason is required.');
+  await dialog.getByLabel('Discount reason').fill('Loyalty adjustment');
+  await dialog.getByLabel(/Sale notes/).fill('Approved by floor manager');
+  await dialog.getByRole('button', { name: 'Apply changes' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Bill options' }).click();
+  dialog = page.getByRole('dialog', { name: 'Bill options' });
+  await expect(dialog.getByLabel('Discount value')).toHaveValue('10');
+  await expect(dialog.getByLabel('Discount reason')).toHaveValue('Loyalty adjustment');
+  await expect(dialog.getByLabel(/Sale notes/)).toHaveValue('Approved by floor manager');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
   expect(pageErrors).toEqual([]);
 });

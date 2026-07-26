@@ -233,6 +233,11 @@ export function PosTools({
 
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const activeTabRef = useRef<PhaseFiveTab>(activeTab);
+  activeTabRef.current = activeTab;
 
   const activeHasData = Boolean(
     activeDraft?.lines.length ||
@@ -288,6 +293,58 @@ export function PosTools({
     window.addEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
     return () => window.removeEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : launcherRef.current;
+    const previousBodyOverflow = document.body.style.overflow;
+    const focusFrame = window.requestAnimationFrame(() => {
+      if (activeTabRef.current === 'barcode') barcodeInputRef.current?.focus();
+      else closeButtonRef.current?.focus();
+    });
+
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setIsOpen(false);
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const focusable = focusableElements(overlayRef.current);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        overlayRef.current?.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !overlayRef.current?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.removeEventListener('keydown', handleDialogKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+      window.setTimeout(() => {
+        if (previouslyFocused?.isConnected) previouslyFocused.focus();
+        else launcherRef.current?.focus();
+      }, 0);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     const query = customerSearch.trim();
@@ -480,6 +537,9 @@ export function PosTools({
     () => customerBenefits?.packages ?? [],
     [customerBenefits],
   );
+  const toolsLauncherLabel = heldBills.length > 0
+    ? `${copy.tools}. ${heldBills.length} ${copy.heldBills}.`
+    : copy.tools;
 
   return (
     <div className="phase-five-shell">
@@ -491,29 +551,66 @@ export function PosTools({
       />
 
       <button
+        aria-controls="pos-tools-dialog"
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        aria-label={toolsLauncherLabel}
         className="phase-five-launcher"
         onClick={() => openTools('held')}
+        ref={launcherRef}
+        style={{ justifyContent: 'center' }}
+        title={toolsLauncherLabel}
         type="button"
       >
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+          <circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        </svg>
         {copy.tools}
-        {heldBills.length > 0 && <span>{heldBills.length}</span>}
+        {heldBills.length > 0 && (
+          <span
+            aria-hidden="true"
+            style={{ insetInlineEnd: '-5px', position: 'absolute', top: '-5px' }}
+          >
+            {heldBills.length}
+          </span>
+        )}
       </button>
 
       {isOpen && (
-        <div className="phase-five-overlay" role="dialog" aria-modal="true" aria-label={copy.tools}>
+        <div
+          aria-label={copy.tools}
+          aria-modal="true"
+          className="phase-five-overlay"
+          id="pos-tools-dialog"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsOpen(false);
+          }}
+          ref={overlayRef}
+          role="dialog"
+          tabIndex={-1}
+        >
           <section className="phase-five-workspace">
             <header className="phase-five-header">
               <div>
                 <small>{session.user.branches.find((branch) => branch.branchId === branchId)?.name}</small>
                 <h2>{copy.tools}</h2>
               </div>
-              <button className="button-secondary" onClick={() => setIsOpen(false)} type="button">
+              <button
+                aria-label={copy.close}
+                className="button-secondary"
+                onClick={() => setIsOpen(false)}
+                ref={closeButtonRef}
+                type="button"
+              >
                 {copy.close}
               </button>
             </header>
 
             <nav className="phase-five-tabs" aria-label={copy.tools}>
               <button
+                aria-pressed={activeTab === 'held'}
                 className={activeTab === 'held' ? 'is-active' : ''}
                 onClick={() => setActiveTab('held')}
                 type="button"
@@ -522,6 +619,7 @@ export function PosTools({
                 {heldBills.length > 0 && <span>{heldBills.length}</span>}
               </button>
               <button
+                aria-pressed={activeTab === 'barcode'}
                 className={activeTab === 'barcode' ? 'is-active' : ''}
                 onClick={() => {
                   setActiveTab('barcode');
@@ -533,6 +631,7 @@ export function PosTools({
                 <kbd>{copy.shortcut}</kbd>
               </button>
               <button
+                aria-pressed={activeTab === 'benefits'}
                 className={activeTab === 'benefits' ? 'is-active' : ''}
                 onClick={() => setActiveTab('benefits')}
                 type="button"
@@ -871,4 +970,18 @@ function errorMessage(error: unknown, fallback: string): string {
     return fieldMessage ?? error.message;
   }
   return error instanceof Error ? error.message : fallback;
+}
+
+function focusableElements(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  const selector = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(',');
+  return Array.from(container.querySelectorAll<HTMLElement>(selector))
+    .filter((element) => element.getClientRects().length > 0);
 }

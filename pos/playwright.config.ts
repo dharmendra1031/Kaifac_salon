@@ -24,6 +24,14 @@ export default defineConfig({
       name: 'mobile-chromium',
       use: { ...devices['Pixel 5'], channel: 'chrome' },
     },
+    {
+      name: 'tablet-chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        viewport: { width: 900, height: 1024 },
+      },
+    },
   ],
   webServer: {
     command: 'npm run dev -- --port 4173',

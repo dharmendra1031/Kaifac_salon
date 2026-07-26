@@ -50,6 +50,7 @@ type PhaseThreeSaleRequest = {
 type SelectedCustomer = Pick<PosCustomerSummary, 'id' | 'code' | 'fullName' | 'mobile'>;
 type LineDiscountDraft = { calculationMethod: PosDiscountMethod; valueText: string; reason: string };
 type LineOverrideDraft = { priceText: string; reason: string };
+type BillOptionsDraft = { discount: LineDiscountDraft; notes: string };
 type PaymentDraft = {
   key: string;
   salonPaymentMethodId: string;
@@ -67,7 +68,10 @@ const phaseThreeCopy = {
   en: {
     add: 'Add', all: 'All', appointment: 'Appointment', appointmentDetailsFailed: 'Unable to load appointment details.',
     appointmentHelp: 'Only checked-in or in-service appointments can be billed.', appointmentLoadFailed: 'Appointments are unavailable for this account.',
-    appointmentServicesAdded: 'Appointment services and employees were added.', cancel: 'Cancel', cart: 'Cart', catalog: 'Catalog',
+    appointmentServicesAdded: 'Appointment services were merged. Existing bill items were kept.',
+    appointmentCustomerChangeConfirm: 'Attach this appointment and switch the bill customer to {customer}? Existing bill items will be kept.',
+    appointmentCustomerConflict: 'This bill contains a membership or package for another customer. Remove it or start a new bill before attaching this appointment.',
+    cancel: 'Cancel', cart: 'Cart', catalog: 'Catalog',
     catalogPrice: 'Catalog price', change: 'Change', chargedPrice: 'Charged price', clear: 'Clear', clearLineOptions: 'Clear line options',
     close: 'Close', collectPayment: 'Collect payment', confirmPayment: 'Confirm payment', currentBill: 'Current bill', customer: 'Customer',
     customerDetails: 'Customer details', customerRequiredForBenefits: 'Select a customer before adding a membership or package.',
@@ -76,6 +80,9 @@ const phaseThreeCopy = {
     employeeLoadFailed: 'Employees are unavailable for this account.', guestDetails: 'Walk-in details', invoiceDiscount: 'Invoice discount',
     invalidDiscount: 'Enter a valid discount.', invalidPrice: 'Enter a valid non-negative price.', items: 'items', lineDiscount: 'Line discount',
     lineOptions: 'More', maxPayments: 'Maximum 10 payment rows are allowed.', membership: 'Memberships', moreOptions: 'Bill options',
+    billOptionsIntro: 'Add an invoice-level discount or an internal sale note. Nothing changes until you apply.',
+    applyChanges: 'Apply changes', currentBillTotal: 'Current bill total', discountType: 'Discount type', discountValueLabel: 'Discount value',
+    discountReasonLabel: 'Discount reason', saleNotesHelp: 'Visible to staff handling this sale. Optional.',
     noAppointment: 'No appointment', noCustomers: 'No matching customers found.', noItems: 'No matching items.',
     noPaymentMethods: 'No payment methods are available.', package: 'Packages', payNow: 'Pay now', paymentAmount: 'Payment amount',
     paymentAmountRequired: 'Enter a positive payment amount.', paymentMethod: 'Payment method',
@@ -85,14 +92,19 @@ const phaseThreeCopy = {
     searchPlaceholder: 'Search services, products, memberships or packages', service: 'Services', simplePayment: 'Simple payment',
     splitPayment: 'Split payment', subtotal: 'Subtotal', tax: 'Tax', total: 'Total', unassigned: 'Unassigned',
     useRemaining: 'Use remaining', useWalkIn: 'Use walk-in', walkInCustomer: 'Walk-in customer', overpaid: 'Overpaid',
+    added: 'Added', clearBill: 'Clear current bill', decreaseQuantity: 'Decrease quantity', increaseQuantity: 'Increase quantity',
+    itemInCart: 'in cart', removeItem: 'Remove item', stockLimitReached: 'Stock limit reached: only {quantity} available.',
     adjustmentPermission: 'This account cannot apply discounts or price overrides.', cashTenderRequired: 'Cash tender must cover this cash payment.',
     activeRegister: 'Register online', attachAppointment: 'Attach appointment', barcode: 'Barcode', cashier: 'Cashier',
-    availableStaff: 'staff available', customerCreated: 'Customer created and selected.', days: 'days', holdBill: 'Hold bill', includedServices: 'services included', minutes: 'min', newCustomer: 'New customer', newSale: 'New sale', offline: 'Network unavailable', online: 'Network available', paymentDisabledHint: 'Add an item to enable payment.',
+    availableStaff: 'qualified staff', customerCreated: 'Customer created and selected.', days: 'days', holdBill: 'Hold bill', includedServices: 'services included', minutes: 'min', newCustomer: 'New customer', newSale: 'New sale', offline: 'Network unavailable', online: 'Network available', paymentDisabledHint: 'Add an item to enable payment.',
   },
   ar: {
     add: 'إضافة', all: 'الكل', appointment: 'الموعد', appointmentDetailsFailed: 'تعذر تحميل تفاصيل الموعد.',
     appointmentHelp: 'يمكن فوترة المواعيد التي تم تسجيل وصولها أو بدأت خدمتها فقط.', appointmentLoadFailed: 'المواعيد غير متاحة لهذا الحساب.',
-    appointmentServicesAdded: 'تمت إضافة خدمات الموعد والموظفين.', cancel: 'إلغاء', cart: 'السلة', catalog: 'الكتالوج',
+    appointmentServicesAdded: 'تم دمج خدمات الموعد مع الاحتفاظ بعناصر الفاتورة الحالية.',
+    appointmentCustomerChangeConfirm: 'هل تريد ربط هذا الموعد وتغيير عميل الفاتورة إلى {customer}؟ سيتم الاحتفاظ بالعناصر الحالية.',
+    appointmentCustomerConflict: 'تحتوي الفاتورة على عضوية أو باقة لعميل آخر. أزلها أو ابدأ فاتورة جديدة قبل ربط الموعد.',
+    cancel: 'إلغاء', cart: 'السلة', catalog: 'الكتالوج',
     catalogPrice: 'سعر الكتالوج', change: 'تغيير', chargedPrice: 'السعر المحصل', clear: 'مسح', clearLineOptions: 'مسح خيارات السطر',
     close: 'إغلاق', collectPayment: 'تحصيل الدفع', confirmPayment: 'تأكيد الدفع', currentBill: 'الفاتورة الحالية', customer: 'العميل',
     customerDetails: 'بيانات العميل', customerRequiredForBenefits: 'اختر عميلاً قبل إضافة عضوية أو باقة.', customerSearch: 'بحث العميل',
@@ -101,6 +113,9 @@ const phaseThreeCopy = {
     employeeLoadFailed: 'الموظفون غير متاحين لهذا الحساب.', guestDetails: 'بيانات العميل العابر', invoiceDiscount: 'خصم الفاتورة',
     invalidDiscount: 'أدخل خصماً صالحاً.', invalidPrice: 'أدخل سعراً صالحاً غير سالب.', items: 'عناصر', lineDiscount: 'خصم السطر',
     lineOptions: 'المزيد', maxPayments: 'الحد الأقصى 10 دفعات.', membership: 'العضويات', moreOptions: 'خيارات الفاتورة',
+    billOptionsIntro: 'أضف خصماً على مستوى الفاتورة أو ملاحظة داخلية. لن يتغير شيء حتى تضغط تطبيق.',
+    applyChanges: 'تطبيق التغييرات', currentBillTotal: 'إجمالي الفاتورة الحالي', discountType: 'نوع الخصم', discountValueLabel: 'قيمة الخصم',
+    discountReasonLabel: 'سبب الخصم', saleNotesHelp: 'تظهر للموظفين الذين يتعاملون مع هذه الفاتورة. اختياري.',
     noAppointment: 'بدون موعد', noCustomers: 'لا يوجد عملاء مطابقون.', noItems: 'لا توجد عناصر مطابقة.',
     noPaymentMethods: 'لا توجد طرق دفع متاحة.', package: 'الباقات', payNow: 'ادفع الآن', paymentAmount: 'مبلغ الدفع',
     paymentAmountRequired: 'أدخل مبلغ دفع موجباً.', paymentMethod: 'طريقة الدفع', paymentReferenceRequired: 'المرجع مطلوب للدفع غير النقدي.',
@@ -109,10 +124,12 @@ const phaseThreeCopy = {
     removePayment: 'حذف الدفعة', searchPlaceholder: 'ابحث عن خدمة أو منتج أو عضوية أو باقة', service: 'الخدمات',
     simplePayment: 'دفع بسيط', splitPayment: 'تقسيم الدفع', subtotal: 'المجموع الفرعي', tax: 'الضريبة', total: 'الإجمالي',
     unassigned: 'غير محدد', useRemaining: 'استخدام المتبقي', useWalkIn: 'استخدام عميل عابر', walkInCustomer: 'عميل عابر',
-    overpaid: 'الزيادة', adjustmentPermission: 'لا يمكن لهذا الحساب تطبيق خصم أو تعديل السعر.',
+    overpaid: 'الزيادة', added: 'تمت الإضافة', clearBill: 'مسح الفاتورة الحالية', decreaseQuantity: 'تقليل الكمية', increaseQuantity: 'زيادة الكمية',
+    itemInCart: 'في السلة', removeItem: 'إزالة العنصر', stockLimitReached: 'تم بلوغ حد المخزون: متاح {quantity} فقط.',
+    adjustmentPermission: 'لا يمكن لهذا الحساب تطبيق خصم أو تعديل السعر.',
     cashTenderRequired: 'يجب أن يغطي النقد المستلم مبلغ الدفعة النقدية.',
     activeRegister: 'نقطة البيع متصلة', attachAppointment: 'ربط موعد', barcode: 'الباركود', cashier: 'أمين الصندوق',
-    availableStaff: 'موظفون متاحون', customerCreated: 'تم إنشاء العميل واختياره.', days: 'يوم', holdBill: 'تعليق الفاتورة', includedServices: 'خدمات مشمولة', minutes: 'دقيقة', newCustomer: 'عميل جديد', newSale: 'فاتورة جديدة', offline: 'الشبكة غير متاحة', online: 'الشبكة متاحة', paymentDisabledHint: 'أضف عنصراً لتفعيل الدفع.',
+    availableStaff: 'موظفون مؤهلون', customerCreated: 'تم إنشاء العميل واختياره.', days: 'يوم', holdBill: 'تعليق الفاتورة', includedServices: 'خدمات مشمولة', minutes: 'دقيقة', newCustomer: 'عميل جديد', newSale: 'فاتورة جديدة', offline: 'الشبكة غير متاحة', online: 'الشبكة متاحة', paymentDisabledHint: 'أضف عنصراً لتفعيل الدفع.',
   },
 } as const;
 
@@ -155,6 +172,8 @@ function ModernPosWorkspace({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const appointmentSelectRef = useRef<HTMLSelectElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const billOptionsLauncherRef = useRef<HTMLButtonElement>(null);
+  const billOptionsDialogRef = useRef<HTMLElement>(null);
   const appointmentRequestSequenceRef = useRef(0);
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
@@ -178,6 +197,8 @@ function ModernPosWorkspace({
   const [isCustomerPanelOpen, setIsCustomerPanelOpen] = useState(false);
   const [activeLineId, setActiveLineId] = useState<string | null>(null);
   const [isCartOptionsOpen, setIsCartOptionsOpen] = useState(false);
+  const [billOptionsDraft, setBillOptionsDraft] = useState<BillOptionsDraft>(() => ({ discount: { ...draft.discount }, notes: draft.notes }));
+  const [billOptionsError, setBillOptionsError] = useState<string | null>(null);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isSplitPaymentOpen, setIsSplitPaymentOpen] = useState(false);
   const [mobileView, setMobileView] = useState<MobileView>('catalog');
@@ -203,12 +224,16 @@ function ModernPosWorkspace({
   const [isNewCustomerOpen, setIsNewCustomerOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [lastAddedItemKey, setLastAddedItemKey] = useState<string | null>(null);
+  const [pendingCustomerRequiredItem, setPendingCustomerRequiredItem] = useState<PosCatalogItem | null>(null);
 
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
   const digits = quote?.totals.currencyDecimalDigits ?? workspace?.branch.currencyDecimalDigits ?? 2;
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
   const canManageCustomers = session.user.permissions.includes('customers.view') && session.user.permissions.includes('customers.manage');
-  const defaultWalkIn = !selectedCustomer && draft.guestName.trim() === copy.walkInCustomer;
+  const defaultWalkIn = !selectedCustomer && (
+    draft.guestName.trim() === phaseThreeCopy.en.walkInCustomer ||
+    draft.guestName.trim() === phaseThreeCopy.ar.walkInCustomer
+  );
   const hasCustomerIdentity = Boolean(selectedCustomer?.id || draft.guestName.trim() || copy.walkInCustomer);
   const hasLineAdjustments = Object.values(lineDiscounts).some((item) => item.valueText.trim()) ||
     Object.values(lineOverrides).some((item) => item.priceText.trim());
@@ -271,12 +296,51 @@ function ModernPosWorkspace({
   }, [isProfileOpen]);
 
   useEffect(() => {
+    if (!isCartOptionsOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const frame = window.requestAnimationFrame(() => {
+      const firstField = billOptionsDialogRef.current?.querySelector<HTMLElement>('select:not(:disabled), input:not(:disabled), textarea:not(:disabled)');
+      (firstField ?? billOptionsDialogRef.current)?.focus();
+    });
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setBillOptionsError(null);
+        setIsCartOptionsOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !billOptionsDialogRef.current) return;
+      const focusable = Array.from(billOptionsDialogRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      billOptionsLauncherRef.current?.focus();
+    };
+  }, [isCartOptionsOpen]);
+
+  useEffect(() => {
     resetContextState();
   }, [draft.branchId]);
 
   useEffect(() => {
-    if (!selectedCustomer && !draft.guestName.trim()) setGuestName(copy.walkInCustomer);
-  }, [copy.walkInCustomer, draft.branchId, draft.guestName, selectedCustomer?.id]);
+    if (!selectedCustomer && (!draft.guestName.trim() || defaultWalkIn && draft.guestName.trim() !== copy.walkInCustomer)) {
+      setGuestName(copy.walkInCustomer);
+    }
+  }, [copy.walkInCustomer, defaultWalkIn, draft.branchId, draft.guestName, selectedCustomer?.id]);
 
   useEffect(() => {
     const ids = new Set(draft.lines.map((line) => line.id));
@@ -427,6 +491,7 @@ function ModernPosWorkspace({
     setLineOverrides({});
     setCustomerSearchError(null);
     setContextNotice(null);
+    setPendingCustomerRequiredItem(null);
     setIsCustomerPanelOpen(false);
     setActiveLineId(null);
     setIsCartOptionsOpen(false);
@@ -443,6 +508,10 @@ function ModernPosWorkspace({
     setGuestMobile(customer.mobile);
     setError(null);
     setIsCustomerPanelOpen(false);
+    if (pendingCustomerRequiredItem) {
+      commitCatalogItem(pendingCustomerRequiredItem);
+      setPendingCustomerRequiredItem(null);
+    }
   }
 
   function clearCustomerSelection() {
@@ -463,39 +532,59 @@ function ModernPosWorkspace({
 
   async function selectAppointment(appointmentId: string) {
     const requestSequence = ++appointmentRequestSequenceRef.current;
-    setSelectedAppointmentId(appointmentId);
     setContextNotice(null);
-    if (!appointmentId) return;
+    if (!appointmentId) {
+      setSelectedAppointmentId('');
+      return;
+    }
+
+    const previousAppointmentId = selectedAppointmentId;
     const summary = appointments.find((item) => item.id === appointmentId);
-    if (summary) applyCustomerIdentity(summary.customerId, '', summary.customerDisplayName, summary.customerMobile);
+    const normalizedGuestMobile = draft.guestMobile.trim();
+    const isDifferentCustomer = summary && (selectedCustomer
+      ? selectedCustomer.id !== summary.customerId
+      : !defaultWalkIn && Boolean(
+          normalizedGuestMobile && normalizedGuestMobile !== (summary.customerMobile ?? '').trim() ||
+          draft.guestName.trim() && draft.guestName.trim() !== summary.customerDisplayName.trim()
+        ));
+
+    if (isDifferentCustomer) {
+      const hasBenefitLines = draft.lines.some((line) => line.type === 'MEMBERSHIP' || line.type === 'PACKAGE');
+      if (hasBenefitLines) {
+        setError(copy.appointmentCustomerConflict);
+        return;
+      }
+      const confirmation = copy.appointmentCustomerChangeConfirm.replace('{customer}', summary.customerDisplayName);
+      if (!window.confirm(confirmation)) return;
+    }
+
+    setSelectedAppointmentId(appointmentId);
     setIsLoadingAppointmentDetails(true);
     try {
       const details = await apiRequest<PosAppointmentDetails>(`/api/appointments/${encodeURIComponent(appointmentId)}`, {}, session.accessToken);
       if (requestSequence !== appointmentRequestSequenceRef.current) return;
       applyCustomerIdentity(details.customerId, details.customerCode ?? '', details.customerDisplayName, details.customerMobile);
-      const appointmentServiceIds = new Set(details.services.map((service) => service.serviceId));
-      draft.lines.forEach((line) => {
-        if (line.type === 'SERVICE' && !appointmentServiceIds.has(line.id)) removeCartLine(line.id);
-      });
       details.services.forEach((service) => {
         const item = catalog.find((candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId);
         if (!item) return;
-        if (!draft.lines.some((line) => line.id === item.id)) addItem(item);
-        changeQuantity(item.id, service.quantity);
+        const existingLine = draft.lines.find((line) => line.type === 'SERVICE' && line.id === item.id);
+        if (!existingLine) addItem(item);
+        changeQuantity(item.id, Math.max(existingLine?.quantity ?? 1, service.quantity));
       });
       setLineEmployeeIds((current) => {
         const next = { ...current };
         details.services.forEach((service) => {
           const primary = service.employees.find((employee) => employee.isPrimary) ?? service.employees[0];
-          if (primary) next[service.serviceId] = primary.employeeId;
+          if (primary && !next[service.serviceId]) next[service.serviceId] = primary.employeeId;
         });
         return next;
       });
+      setError(null);
       setContextNotice(copy.appointmentServicesAdded);
       setIsCustomerPanelOpen(false);
     } catch (caught: unknown) {
       if (requestSequence === appointmentRequestSequenceRef.current) {
-        setSelectedAppointmentId('');
+        setSelectedAppointmentId(previousAppointmentId);
         setContextNotice(errorMessage(caught, copy.appointmentDetailsFailed));
       }
     } finally {
@@ -511,11 +600,11 @@ function ModernPosWorkspace({
     setCustomerResults([]);
   }
 
-  function handleAddCatalogItem(item: PosCatalogItem) {
-    if ((item.type === 'MEMBERSHIP' || item.type === 'PACKAGE') && !selectedCustomer) {
-      setError(copy.customerRequiredForBenefits);
-      setIsCustomerPanelOpen(true);
-      setMobileView('cart');
+  function commitCatalogItem(item: PosCatalogItem) {
+    const existingLine = draft.lines.find((line) => line.id === item.id && line.type === item.type);
+    const stockMaximum = item.type === 'PRODUCT' && item.trackStock ? Math.max(Math.floor(item.availableQuantity), 0) : null;
+    if (stockMaximum != null && (stockMaximum === 0 || Boolean(existingLine && existingLine.quantity >= stockMaximum))) {
+      setError(copy.stockLimitReached.replace('{quantity}', String(stockMaximum)));
       return;
     }
     setError(null);
@@ -523,7 +612,21 @@ function ModernPosWorkspace({
     const itemKey = `${item.type}-${item.id}`;
     setLastAddedItemKey(itemKey);
     window.setTimeout(() => setLastAddedItemKey((current) => current === itemKey ? null : current), 900);
-    if (window.matchMedia('(max-width: 940px)').matches) setMobileView('cart');
+  }
+
+  function handleAddCatalogItem(item: PosCatalogItem) {
+    if ((item.type === 'MEMBERSHIP' || item.type === 'PACKAGE') && !selectedCustomer) {
+      setError(copy.customerRequiredForBenefits);
+      setPendingCustomerRequiredItem(item);
+      if (canManageCustomers) {
+        setIsNewCustomerOpen(true);
+      } else {
+        setIsCustomerPanelOpen(true);
+        setMobileView('cart');
+      }
+      return;
+    }
+    commitCatalogItem(item);
   }
 
   function handleCreatedCustomer(customer: CreatedCustomer) {
@@ -531,7 +634,13 @@ function ModernPosWorkspace({
     setIsNewCustomerOpen(false);
     setIsCustomerPanelOpen(false);
     setContextNotice(copy.customerCreated);
-    setMobileView('cart');
+    if (pendingCustomerRequiredItem) {
+      commitCatalogItem(pendingCustomerRequiredItem);
+      setPendingCustomerRequiredItem(null);
+      setMobileView('catalog');
+    } else {
+      setMobileView('cart');
+    }
   }
 
   function openAppointmentPicker() {
@@ -781,10 +890,48 @@ function ModernPosWorkspace({
     setError(null);
     setSearch('');
     setTypeFilter('ALL');
+    setMobileView('catalog');
   }
 
   function handleReset() {
     if (!hasDraftData || window.confirm(t('clearDraftConfirm'))) resetSale();
+  }
+
+  function openBillOptions() {
+    setBillOptionsDraft({ discount: { ...draft.discount }, notes: draft.notes });
+    setBillOptionsError(null);
+    setIsCartOptionsOpen(true);
+  }
+
+  function closeBillOptions() {
+    setBillOptionsError(null);
+    setIsCartOptionsOpen(false);
+  }
+
+  function applyBillOptions() {
+    const valueText = billOptionsDraft.discount.valueText.trim();
+    const reason = billOptionsDraft.discount.reason.trim();
+    if (canAdjust && valueText) {
+      const value = Number(valueText);
+      if (!Number.isFinite(value) || value <= 0 || (billOptionsDraft.discount.calculationMethod === 'PERCENTAGE' && value > 100)) {
+        setBillOptionsError(copy.invalidDiscount);
+        return;
+      }
+      if (!reason) {
+        setBillOptionsError(copy.reasonRequired);
+        return;
+      }
+    }
+    if (canAdjust) {
+      setDiscount({
+        ...billOptionsDraft.discount,
+        valueText,
+        reason: valueText ? reason : '',
+      });
+    }
+    setNotes(billOptionsDraft.notes.trim());
+    setBillOptionsError(null);
+    setIsCartOptionsOpen(false);
   }
 
   function handleLogout() {
@@ -794,8 +941,23 @@ function ModernPosWorkspace({
 
   function changeLineQuantity(item: PosCatalogItem, next: number) {
     if (!Number.isFinite(next)) return;
-    if (next <= 0) removeCartLine(item.id);
-    else changeQuantity(item.id, next);
+    if (next <= 0) {
+      removeCartLine(item.id);
+      return;
+    }
+    const stockMaximum = item.type === 'PRODUCT' && item.trackStock ? Math.max(Math.floor(item.availableQuantity), 0) : null;
+    if (stockMaximum === 0) {
+      removeCartLine(item.id);
+      setError(copy.stockLimitReached.replace('{quantity}', '0'));
+      return;
+    }
+    if (stockMaximum != null && next > stockMaximum) {
+      changeQuantity(item.id, stockMaximum);
+      setError(copy.stockLimitReached.replace('{quantity}', String(stockMaximum)));
+      return;
+    }
+    setError(null);
+    changeQuantity(item.id, next);
   }
 
   if (isLoading) return <LoadingWorkspace />;
@@ -822,22 +984,36 @@ function ModernPosWorkspace({
         </label>
 
         <div className="modern-pos-session">
-          <label>
+          <label className="enterprise-branch-control">
             <span>{t('branch')}</span>
-            <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} value={session.user.currentBranchId}>
-              {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.code} · {branch.name}</option>)}
+            <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} title={`${workspace.branch.code} · ${workspace.branch.name}`} value={session.user.currentBranchId}>
+              {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.name}</option>)}
             </select>
           </label>
           {languageControl}
           <div className="enterprise-profile" ref={profileRef}>
-            <button aria-expanded={isProfileOpen} aria-label={`${t('cashierProfile')}: ${session.user.fullName}`} className="enterprise-profile__trigger" onClick={() => setIsProfileOpen((current) => !current)} type="button">
+            <button aria-controls="enterprise-profile-menu" aria-expanded={isProfileOpen} aria-haspopup="true" aria-label={`${t('cashierProfile')}: ${session.user.fullName}`} className="enterprise-profile__trigger" onClick={() => setIsProfileOpen((current) => !current)} type="button">
               <span>{cashierInitials || 'K'}</span>
               <div><strong>{session.user.fullName}</strong><small>{session.user.roles.join(' · ') || session.user.userType.replaceAll('_', ' ')}</small></div>
               <ChevronIcon />
             </button>
             {isProfileOpen && (
-              <section className="enterprise-profile__menu">
+              <section aria-label={t('cashierProfile')} className="enterprise-profile__menu" id="enterprise-profile-menu">
                 <div><small>{copy.cashier}</small><strong>{session.user.fullName}</strong><span>{session.user.email}</span></div>
+                <div className="enterprise-profile__mobile-controls">
+                  <div className={`enterprise-profile__network ${isOnline ? 'is-online' : 'is-offline'}`} role="status">
+                    <span aria-hidden="true" />
+                    <strong>{isOnline ? copy.online : copy.offline}</strong>
+                    <small>{workspace.branch.todayLocalDate}</small>
+                  </div>
+                  <label>
+                    <span>{t('branch')}</span>
+                    <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} value={session.user.currentBranchId}>
+                      {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.code} · {branch.name}</option>)}
+                    </select>
+                  </label>
+                  <div className="enterprise-profile__language">{languageControl}</div>
+                </div>
                 <button onClick={handleLogout} type="button">{t('logout')}</button>
               </section>
             )}
@@ -878,18 +1054,22 @@ function ModernPosWorkspace({
             {filteredCatalog.length === 0 ? (
               <div className="modern-pos-empty"><SearchIcon /><strong>{copy.noItems}</strong><button onClick={() => { setSearch(''); setTypeFilter('ALL'); }} type="button">{copy.clear}</button></div>
             ) : filteredCatalog.map((item) => {
-              const unavailable = item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0;
+              const stockMaximum = item.type === 'PRODUCT' && item.trackStock ? Math.max(Math.floor(item.availableQuantity), 0) : null;
+              const unavailable = stockMaximum === 0;
               const cartLine = draft.lines.find((line) => line.id === item.id && line.type === item.type);
               const itemKey = `${item.type}-${item.id}`;
+              const itemName = locale === 'ar' ? item.nameArabic : item.nameEnglish;
+              const atStockLimit = Boolean(stockMaximum != null && cartLine && cartLine.quantity >= stockMaximum);
+              const addDisabled = unavailable || atStockLimit;
               const availableStaffCount = item.type === 'SERVICE' ? employees.filter((employee) => employee.isActive && employee.isBookable && (employee.skills.length === 0 || employee.skills.some((skill) => skill.isActive && skill.isBookable && skill.serviceId === item.id))).length : 0;
               return (
                 <article className={`modern-catalog-card enterprise-catalog-card modern-catalog-card-${item.type.toLowerCase()} ${cartLine ? 'is-in-cart' : ''} ${lastAddedItemKey === itemKey ? 'is-just-added' : ''}`} key={itemKey}>
                   <div className="modern-catalog-card__visual"><CatalogTypeIcon type={item.type} /></div>
                   <div className="modern-catalog-card__body">
                     <small>{catalogTypeLabel(item.type, copy)}</small>
-                    <h3 title={locale === 'ar' ? item.nameArabic : item.nameEnglish}>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</h3>
+                    <h3 title={itemName}>{itemName}</h3>
                     <p>{item.code}</p>
-                    {item.type === 'PRODUCT' && item.trackStock && <em>{unavailable ? t('outOfStock') : t('available', { quantity: item.availableQuantity })}</em>}
+                    {item.type === 'PRODUCT' && item.trackStock && <em role={atStockLimit ? 'status' : undefined}>{unavailable ? t('outOfStock') : atStockLimit ? copy.stockLimitReached.replace('{quantity}', String(stockMaximum)) : t('available', { quantity: stockMaximum ?? item.availableQuantity })}</em>}
                     <div className="enterprise-card-meta">
                       {item.durationMinutes != null && <span><ClockIcon />{item.durationMinutes} {copy.minutes}</span>}
                       {item.type === 'SERVICE' && availableStaffCount > 0 && <span><CustomerIcon />{availableStaffCount} {copy.availableStaff}</span>}
@@ -898,10 +1078,10 @@ function ModernPosWorkspace({
                       {item.includedServiceCount != null && <span><PackageIcon />{item.includedServiceCount} {copy.includedServices}</span>}
                     </div>
                   </div>
-                  {cartLine && <span className="enterprise-card-quantity" aria-label={`${cartLine.quantity} in cart`}>{cartLine.quantity}</span>}
+                  {cartLine && <span aria-label={`${cartLine.quantity} ${copy.itemInCart}`} aria-live="polite" className="enterprise-card-quantity">{cartLine.quantity}</span>}
                   <div className="enterprise-catalog-card__footer">
                     <strong>{formatMoney(item.unitPrice, workspace.branch.currencyCode, digits)}</strong>
-                    <button disabled={unavailable} onClick={() => handleAddCatalogItem(item)} type="button"><PlusIcon /><span>{copy.add}</span></button>
+                    <button aria-label={`${copy.add}: ${itemName}`} disabled={addDisabled} onClick={() => handleAddCatalogItem(item)} title={atStockLimit ? copy.stockLimitReached.replace('{quantity}', String(stockMaximum)) : undefined} type="button"><PlusIcon /><span>{lastAddedItemKey === itemKey ? `${copy.added} · ${cartLine?.quantity ?? 1}` : copy.add}</span></button>
                   </div>
                 </article>
               );
@@ -912,17 +1092,20 @@ function ModernPosWorkspace({
         <aside className="modern-pos-cart enterprise-pos-cart">
           <header className="modern-pos-cart__header">
             <div><span className="enterprise-bill-status">{copy.newSale}</span><h2>{copy.currentBill}</h2><small>{workspace.branch.todayLocalDate} · {draft.lines.length} {copy.items}</small></div>
-            <button disabled={!hasDraftData} onClick={handleReset} type="button">{copy.clear}</button>
+            <button aria-label={copy.clearBill} disabled={!hasDraftData} onClick={handleReset} title={copy.clearBill} type="button">{copy.clear}</button>
           </header>
 
           <section className="modern-customer-row">
             <span><CustomerIcon /></span>
             <div><strong>{customerName}</strong><small>{selectedAppointment ? `${selectedAppointment.localStartTime.slice(0, 5)} · ${selectedAppointment.appointmentNumber}` : copy.noAppointment}</small></div>
-            <button onClick={() => setIsCustomerPanelOpen((current) => !current)} type="button">{isCustomerPanelOpen ? copy.close : copy.change}</button>
+            <button aria-controls="pos-customer-panel" aria-expanded={isCustomerPanelOpen} onClick={() => {
+              if (isCustomerPanelOpen) setPendingCustomerRequiredItem(null);
+              setIsCustomerPanelOpen((current) => !current);
+            }} type="button">{isCustomerPanelOpen ? copy.close : copy.change}</button>
           </section>
 
           {isCustomerPanelOpen && (
-            <section className="modern-customer-drawer">
+            <section className="modern-customer-drawer" id="pos-customer-panel">
               <label className="modern-customer-search">
                 <span>{copy.customerSearch}</span>
                 <input onChange={(event) => setCustomerSearch(event.target.value)} placeholder={copy.customerSearchPlaceholder} value={customerSearch} />
@@ -938,10 +1121,11 @@ function ModernPosWorkspace({
               </label>
 
               {selectedCustomer && <div className="modern-selected-customer"><div><strong>{selectedCustomer.fullName}</strong><small>{selectedCustomer.code} · {selectedCustomer.mobile}</small></div><button onClick={clearCustomerSelection} type="button">{copy.useWalkIn}</button></div>}
+              {canManageCustomers && <button className="modern-secondary-button" onClick={() => setIsNewCustomerOpen(true)} type="button"><CustomerIcon />{copy.newCustomer}</button>}
 
               <label>
                 <span>{copy.appointment}</span>
-                <select disabled={isLoadingAppointments || isLoadingAppointmentDetails} onChange={(event) => void selectAppointment(event.target.value)} ref={appointmentSelectRef} value={selectedAppointmentId}>
+                <select aria-label={copy.appointment} disabled={isLoadingAppointments || isLoadingAppointmentDetails} onChange={(event) => void selectAppointment(event.target.value)} ref={appointmentSelectRef} value={selectedAppointmentId}>
                   <option value="">{copy.noAppointment}</option>
                   {selectableAppointments.map((appointment) => <option key={appointment.id} value={appointment.id}>{appointment.localStartTime.slice(0, 5)} · {appointment.customerDisplayName} · {appointment.appointmentNumber}</option>)}
                 </select>
@@ -981,6 +1165,8 @@ function ModernPosWorkspace({
               const quotedLine = quote?.lines[lineIndex];
               const lineName = locale === 'ar' ? line.nameArabic : line.nameEnglish;
               const optionsOpen = activeLineId === line.id;
+              const stockMaximum = line.type === 'PRODUCT' && line.trackStock ? Math.max(Math.floor(line.availableQuantity), 0) : undefined;
+              const atStockLimit = stockMaximum != null && line.quantity >= stockMaximum;
               return (
                 <article className="modern-cart-line enterprise-cart-line phase-three-line" key={`${line.type}-${line.id}`}>
                   <div className="modern-cart-line__main line-main">
@@ -989,12 +1175,12 @@ function ModernPosWorkspace({
                       <small>{formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}{quotedLine ? ` · ${formatMoney(quotedLine.totalAmount, currency, digits)}` : ''}</small>
                       {line.type === 'SERVICE' && <span className="enterprise-cart-line__employee">{assignedEmployee ? (locale === 'ar' ? assignedEmployee.nameArabic : assignedEmployee.nameEnglish) : copy.unassigned}</span>}
                     </div>
-                    <div className="modern-quantity"><button onClick={() => changeLineQuantity(line, line.quantity - 1)} type="button">−</button><input min="1" onChange={(event) => changeLineQuantity(line, Number(event.target.value))} step="1" type="number" value={line.quantity} /><button onClick={() => changeLineQuantity(line, line.quantity + 1)} type="button">+</button></div>
-                    <button className="modern-remove" aria-label={copy.clear} onClick={() => removeCartLine(line.id)} type="button">×</button>
+                    <div className="modern-quantity"><button aria-label={`${copy.decreaseQuantity}: ${lineName}`} onClick={() => changeLineQuantity(line, line.quantity - 1)} type="button">−</button><input aria-label={`${lineName}: ${copy.itemInCart}`} max={stockMaximum} min="1" onChange={(event) => changeLineQuantity(line, Number(event.target.value))} step="1" type="number" value={line.quantity} /><button aria-label={`${copy.increaseQuantity}: ${lineName}`} disabled={atStockLimit} onClick={() => changeLineQuantity(line, line.quantity + 1)} title={atStockLimit ? copy.stockLimitReached.replace('{quantity}', String(stockMaximum)) : undefined} type="button">+</button></div>
+                    <button className="modern-remove" aria-label={`${copy.removeItem}: ${lineName}`} onClick={() => removeCartLine(line.id)} type="button">×</button>
                   </div>
-                  <button className="enterprise-line-more" onClick={() => setActiveLineId(line.id)} type="button"><span>{copy.lineOptions}</span><ArrowIcon /></button>
+                  <button aria-controls={`line-options-${line.type}-${line.id}`} aria-expanded={optionsOpen} aria-label={`${copy.lineOptions}: ${lineName}`} className="enterprise-line-more" onClick={() => setActiveLineId(line.id)} type="button"><span>{copy.lineOptions}</span><ArrowIcon /></button>
 
-                  <section className={`modern-line-options line-adjustments enterprise-line-drawer ${optionsOpen ? 'is-open' : ''}`} aria-hidden={!optionsOpen}>
+                  <section className={`modern-line-options line-adjustments enterprise-line-drawer ${optionsOpen ? 'is-open' : ''}`} aria-hidden={!optionsOpen} id={`line-options-${line.type}-${line.id}`}>
                     <button className="enterprise-drawer-backdrop" aria-label={copy.close} onClick={() => setActiveLineId(null)} type="button" />
                     <aside className="enterprise-drawer-panel" role="dialog" aria-modal="true" aria-label={lineName}>
                       <header><div><small>{catalogTypeLabel(line.type, copy)}</small><h3>{lineName}</h3></div><button aria-label={copy.close} onClick={() => setActiveLineId(null)} type="button">×</button></header>
@@ -1014,7 +1200,7 @@ function ModernPosWorkspace({
           </div>
 
           <div className="enterprise-cart-toolbar">
-            <button disabled={draft.lines.length === 0} onClick={() => setIsCartOptionsOpen(true)} type="button"><PlusIcon /><span>{copy.moreOptions}</span></button>
+            <button aria-controls="bill-options-dialog" aria-expanded={isCartOptionsOpen} disabled={draft.lines.length === 0} onClick={openBillOptions} ref={billOptionsLauncherRef} type="button"><PlusIcon /><span>{copy.moreOptions}</span></button>
           </div>
 
           <footer className="modern-cart-summary enterprise-cart-summary">
@@ -1031,15 +1217,31 @@ function ModernPosWorkspace({
       </main>
 
       {isCartOptionsOpen && (
-        <div className="enterprise-drawer-shell modern-cart-options" role="dialog" aria-modal="true" aria-label={copy.moreOptions}>
-          <button className="enterprise-drawer-backdrop" aria-label={copy.close} onClick={() => setIsCartOptionsOpen(false)} type="button" />
-          <aside className="enterprise-drawer-panel">
-            <header><div><small>{copy.currentBill}</small><h3>{copy.moreOptions}</h3></div><button aria-label={copy.close} onClick={() => setIsCartOptionsOpen(false)} type="button">×</button></header>
-            <div className="modern-cart-options__content">
-              <fieldset><legend>{copy.invoiceDiscount}</legend><select disabled={!canAdjust} onChange={(event) => setDiscount({ ...draft.discount, calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT' })} value={draft.discount.calculationMethod}><option value="AMOUNT">{t('amount')}</option><option value="PERCENTAGE">{t('percentage')}</option></select><input disabled={!canAdjust} min="0" onChange={(event) => setDiscount({ ...draft.discount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={draft.discount.valueText} /><input disabled={!canAdjust} onChange={(event) => setDiscount({ ...draft.discount, reason: event.target.value })} placeholder={t('discountReason')} value={draft.discount.reason} /></fieldset>
-              {!canAdjust && <small>{copy.adjustmentPermission}</small>}
-              <label><span>{t('saleNotes')} · {t('optional')}</span><input onChange={(event) => setNotes(event.target.value)} value={draft.notes} /></label>
-            </div>
+        <div className="enterprise-drawer-shell modern-cart-options bill-options-shell">
+          <button className="enterprise-drawer-backdrop" aria-label={copy.close} onClick={closeBillOptions} type="button" />
+          <aside aria-label={copy.moreOptions} aria-modal="true" className="enterprise-drawer-panel bill-options-drawer" id="bill-options-dialog" ref={billOptionsDialogRef} role="dialog" tabIndex={-1}>
+            <header>
+              <div><small>{copy.currentBill}</small><h3>{copy.moreOptions}</h3><p>{copy.billOptionsIntro}</p></div>
+              <button aria-label={copy.close} onClick={closeBillOptions} type="button">×</button>
+            </header>
+            <form onSubmit={(event) => { event.preventDefault(); applyBillOptions(); }}>
+              <div className="modern-cart-options__content bill-options-content">
+                <section className="bill-options-total" aria-label={copy.currentBillTotal}>
+                  <div><span>{copy.currentBillTotal}</span><small>{draft.lines.length} {copy.items}</small></div>
+                  <strong>{quote ? formatMoney(billTotal, currency, digits) : '—'}</strong>
+                </section>
+                <fieldset className="bill-options-card">
+                  <legend>{copy.invoiceDiscount}</legend>
+                  <label><span>{copy.discountType}</span><select disabled={!canAdjust} onChange={(event) => setBillOptionsDraft((current) => ({ ...current, discount: { ...current.discount, calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT' } }))} value={billOptionsDraft.discount.calculationMethod}><option value="AMOUNT">{t('amount')}</option><option value="PERCENTAGE">{t('percentage')}</option></select></label>
+                  <label><span>{copy.discountValueLabel}</span><input aria-invalid={Boolean(billOptionsError)} disabled={!canAdjust} max={billOptionsDraft.discount.calculationMethod === 'PERCENTAGE' ? 100 : undefined} min="0" onChange={(event) => { setBillOptionsError(null); setBillOptionsDraft((current) => ({ ...current, discount: { ...current.discount, valueText: event.target.value } })); }} placeholder={billOptionsDraft.discount.calculationMethod === 'PERCENTAGE' ? '0–100' : '0.00'} step={10 ** -digits} type="number" value={billOptionsDraft.discount.valueText} /></label>
+                  <label className="bill-options-reason"><span>{copy.discountReasonLabel}</span><input aria-invalid={Boolean(billOptionsError)} disabled={!canAdjust} onChange={(event) => { setBillOptionsError(null); setBillOptionsDraft((current) => ({ ...current, discount: { ...current.discount, reason: event.target.value } })); }} placeholder={t('discountReason')} value={billOptionsDraft.discount.reason} /></label>
+                  {!canAdjust && <small className="bill-options-permission">{copy.adjustmentPermission}</small>}
+                  {billOptionsError && <small className="field-error bill-options-error" role="alert">{billOptionsError}</small>}
+                </fieldset>
+                <label className="bill-options-notes"><span>{t('saleNotes')} · {t('optional')}</span><textarea onChange={(event) => setBillOptionsDraft((current) => ({ ...current, notes: event.target.value }))} placeholder={copy.saleNotesHelp} rows={4} value={billOptionsDraft.notes} /><small>{copy.saleNotesHelp}</small></label>
+              </div>
+              <footer className="bill-options-actions"><button onClick={closeBillOptions} type="button">{copy.cancel}</button><button type="submit">{copy.applyChanges}</button></footer>
+            </form>
           </aside>
         </div>
       )}
@@ -1095,7 +1297,10 @@ function ModernPosWorkspace({
           canManage={canManageCustomers}
           locale={locale}
           maxDate={workspace.branch.todayLocalDate}
-          onClose={() => setIsNewCustomerOpen(false)}
+          onClose={() => {
+            setIsNewCustomerOpen(false);
+            setPendingCustomerRequiredItem(null);
+          }}
           onCreated={handleCreatedCustomer}
         />
       )}
