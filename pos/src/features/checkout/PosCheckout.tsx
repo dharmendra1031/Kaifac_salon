@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
+import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
 import { usePosLocale } from '../../core/locale';
 import type {
   PosAppointmentDetails,
@@ -19,6 +20,7 @@ import type {
 } from '../../core/types';
 import logoUrl from '../../assets/logo.png';
 import { PosSaleProvider, usePosSale } from '../sale/PosSaleProvider';
+import { NewCustomerModal, type CreatedCustomer } from './NewCustomerModal';
 
 type PhaseThreeSaleRequest = {
   branchId: string;
@@ -84,6 +86,8 @@ const phaseThreeCopy = {
     splitPayment: 'Split payment', subtotal: 'Subtotal', tax: 'Tax', total: 'Total', unassigned: 'Unassigned',
     useRemaining: 'Use remaining', useWalkIn: 'Use walk-in', walkInCustomer: 'Walk-in customer', overpaid: 'Overpaid',
     adjustmentPermission: 'This account cannot apply discounts or price overrides.', cashTenderRequired: 'Cash tender must cover this cash payment.',
+    activeRegister: 'Register online', attachAppointment: 'Attach appointment', barcode: 'Barcode', cashier: 'Cashier',
+    availableStaff: 'staff available', customerCreated: 'Customer created and selected.', days: 'days', holdBill: 'Hold bill', includedServices: 'services included', minutes: 'min', newCustomer: 'New customer', newSale: 'New sale', offline: 'Network unavailable', online: 'Network available', paymentDisabledHint: 'Add an item to enable payment.',
   },
   ar: {
     add: 'إضافة', all: 'الكل', appointment: 'الموعد', appointmentDetailsFailed: 'تعذر تحميل تفاصيل الموعد.',
@@ -107,10 +111,12 @@ const phaseThreeCopy = {
     unassigned: 'غير محدد', useRemaining: 'استخدام المتبقي', useWalkIn: 'استخدام عميل عابر', walkInCustomer: 'عميل عابر',
     overpaid: 'الزيادة', adjustmentPermission: 'لا يمكن لهذا الحساب تطبيق خصم أو تعديل السعر.',
     cashTenderRequired: 'يجب أن يغطي النقد المستلم مبلغ الدفعة النقدية.',
+    activeRegister: 'نقطة البيع متصلة', attachAppointment: 'ربط موعد', barcode: 'الباركود', cashier: 'أمين الصندوق',
+    availableStaff: 'موظفون متاحون', customerCreated: 'تم إنشاء العميل واختياره.', days: 'يوم', holdBill: 'تعليق الفاتورة', includedServices: 'خدمات مشمولة', minutes: 'دقيقة', newCustomer: 'عميل جديد', newSale: 'فاتورة جديدة', offline: 'الشبكة غير متاحة', online: 'الشبكة متاحة', paymentDisabledHint: 'أضف عنصراً لتفعيل الدفع.',
   },
 } as const;
 
-export function PhaseThreePosShell({
+export function PosCheckout({
   languageControl,
   session,
   onLogout,
@@ -147,6 +153,8 @@ function ModernPosWorkspace({
   const { locale, t } = usePosLocale();
   const copy: PhaseThreeCopy = phaseThreeCopy[locale];
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const appointmentSelectRef = useRef<HTMLSelectElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
   const appointmentRequestSequenceRef = useRef(0);
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
@@ -191,10 +199,15 @@ function ModernPosWorkspace({
   const [isLoadingAppointmentDetails, setIsLoadingAppointmentDetails] = useState(false);
   const [customerSearchError, setCustomerSearchError] = useState<string | null>(null);
   const [contextNotice, setContextNotice] = useState<string | null>(null);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNewCustomerOpen, setIsNewCustomerOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const [lastAddedItemKey, setLastAddedItemKey] = useState<string | null>(null);
 
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
   const digits = quote?.totals.currencyDecimalDigits ?? workspace?.branch.currencyDecimalDigits ?? 2;
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
+  const canManageCustomers = session.user.permissions.includes('customers.view') && session.user.permissions.includes('customers.manage');
   const defaultWalkIn = !selectedCustomer && draft.guestName.trim() === copy.walkInCustomer;
   const hasCustomerIdentity = Boolean(selectedCustomer?.id || draft.guestName.trim() || copy.walkInCustomer);
   const hasLineAdjustments = Object.values(lineDiscounts).some((item) => item.valueText.trim()) ||
@@ -231,6 +244,31 @@ function ModernPosWorkspace({
     void loadWorkspace(controller.signal);
     return () => controller.abort();
   }, [draft.branchId, session.accessToken]);
+
+  useEffect(() => {
+    const updateOnlineState = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', updateOnlineState);
+    window.addEventListener('offline', updateOnlineState);
+    return () => {
+      window.removeEventListener('online', updateOnlineState);
+      window.removeEventListener('offline', updateOnlineState);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isProfileOpen) return;
+    const closeProfile = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
+      if (event instanceof MouseEvent && profileRef.current?.contains(event.target as Node)) return;
+      setIsProfileOpen(false);
+    };
+    document.addEventListener('mousedown', closeProfile);
+    document.addEventListener('keydown', closeProfile);
+    return () => {
+      document.removeEventListener('mousedown', closeProfile);
+      document.removeEventListener('keydown', closeProfile);
+    };
+  }, [isProfileOpen]);
 
   useEffect(() => {
     resetContextState();
@@ -482,7 +520,24 @@ function ModernPosWorkspace({
     }
     setError(null);
     addItem(item);
+    const itemKey = `${item.type}-${item.id}`;
+    setLastAddedItemKey(itemKey);
+    window.setTimeout(() => setLastAddedItemKey((current) => current === itemKey ? null : current), 900);
     if (window.matchMedia('(max-width: 940px)').matches) setMobileView('cart');
+  }
+
+  function handleCreatedCustomer(customer: CreatedCustomer) {
+    applyCustomerIdentity(customer.id, customer.code, customer.fullName, customer.mobile);
+    setIsNewCustomerOpen(false);
+    setIsCustomerPanelOpen(false);
+    setContextNotice(copy.customerCreated);
+    setMobileView('cart');
+  }
+
+  function openAppointmentPicker() {
+    setIsCustomerPanelOpen(true);
+    setMobileView('cart');
+    window.setTimeout(() => appointmentSelectRef.current?.focus(), 0);
   }
 
   function setLineEmployee(lineId: string, employeeId: string) {
@@ -749,13 +804,14 @@ function ModernPosWorkspace({
 
   const customerName = selectedCustomer?.fullName || draft.guestName.trim() || copy.walkInCustomer;
   const selectedAppointment = selectableAppointments.find((appointment) => appointment.id === selectedAppointmentId);
+  const cashierInitials = session.user.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 
   return (
     <div className={`modern-pos-shell enterprise-pos-shell mobile-view-${mobileView}`}>
       <header className="modern-pos-header enterprise-pos-header">
-        <div className="modern-pos-brand">
-          <img src={logoUrl} alt="Keifac" />
-          <div><strong>Kaifac POS</strong><small>{workspace.branch.name}</small></div>
+        <div className="modern-pos-brand enterprise-brand">
+          <span className="enterprise-brand__mark"><img src={logoUrl} alt="Keifac" /></span>
+          <div><strong>Kaifac</strong><small>Salon POS · {workspace.branch.code}</small></div>
         </div>
 
         <label className="modern-pos-search">
@@ -773,8 +829,19 @@ function ModernPosWorkspace({
             </select>
           </label>
           {languageControl}
-          <div className="modern-pos-user"><strong>{session.user.fullName}</strong><small>{session.user.roles.join(' · ') || session.user.userType.replaceAll('_', ' ')}</small></div>
-          <button className="modern-pos-logout" onClick={handleLogout} type="button">{t('logout')}</button>
+          <div className="enterprise-profile" ref={profileRef}>
+            <button aria-expanded={isProfileOpen} aria-label={`${t('cashierProfile')}: ${session.user.fullName}`} className="enterprise-profile__trigger" onClick={() => setIsProfileOpen((current) => !current)} type="button">
+              <span>{cashierInitials || 'K'}</span>
+              <div><strong>{session.user.fullName}</strong><small>{session.user.roles.join(' · ') || session.user.userType.replaceAll('_', ' ')}</small></div>
+              <ChevronIcon />
+            </button>
+            {isProfileOpen && (
+              <section className="enterprise-profile__menu">
+                <div><small>{copy.cashier}</small><strong>{session.user.fullName}</strong><span>{session.user.email}</span></div>
+                <button onClick={handleLogout} type="button">{t('logout')}</button>
+              </section>
+            )}
+          </div>
         </div>
       </header>
 
@@ -786,26 +853,52 @@ function ModernPosWorkspace({
             {([
               ['ALL', copy.all], ['SERVICE', copy.service], ['PRODUCT', copy.product], ['MEMBERSHIP', copy.membership], ['PACKAGE', copy.package],
             ] as const).map(([value, label]) => (
-              <button aria-current={typeFilter === value ? 'page' : undefined} key={value} onClick={() => setTypeFilter(value)} type="button">{label}</button>
+              <button aria-current={typeFilter === value ? 'page' : undefined} key={value} onClick={() => setTypeFilter(value)} type="button">
+                <span>{label}</span>
+                <small>{value === 'ALL' ? catalog.length : catalog.filter((item) => item.type === value).length}</small>
+              </button>
             ))}
-            <span>{filteredCatalog.length} {copy.items}</span>
+            <span className="enterprise-result-count">{filteredCatalog.length} {copy.items}</span>
             <button className="modern-pos-refresh" onClick={() => void loadWorkspace()} type="button">{copy.refresh}</button>
           </nav>
+
+          <section className="enterprise-quickbar" aria-label="POS quick actions">
+            <div className={`enterprise-register-status ${isOnline ? 'is-online' : 'is-offline'}`}>
+              <span />
+              <strong>{isOnline ? copy.online : copy.offline}</strong>
+              <small>{workspace.branch.todayLocalDate}</small>
+            </div>
+            <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'barcode' }))} type="button"><BarcodeIcon />{copy.barcode}<kbd>Ctrl B</kbd></button>
+            <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'held' }))} type="button"><PauseIcon />{copy.holdBill}</button>
+            <button onClick={() => setIsNewCustomerOpen(true)} type="button"><CustomerIcon />{copy.newCustomer}</button>
+            <button onClick={openAppointmentPicker} type="button"><CalendarIcon />{copy.attachAppointment}</button>
+          </section>
 
           <div className="modern-pos-catalog-grid enterprise-catalog-grid">
             {filteredCatalog.length === 0 ? (
               <div className="modern-pos-empty"><SearchIcon /><strong>{copy.noItems}</strong><button onClick={() => { setSearch(''); setTypeFilter('ALL'); }} type="button">{copy.clear}</button></div>
             ) : filteredCatalog.map((item) => {
               const unavailable = item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0;
+              const cartLine = draft.lines.find((line) => line.id === item.id && line.type === item.type);
+              const itemKey = `${item.type}-${item.id}`;
+              const availableStaffCount = item.type === 'SERVICE' ? employees.filter((employee) => employee.isActive && employee.isBookable && (employee.skills.length === 0 || employee.skills.some((skill) => skill.isActive && skill.isBookable && skill.serviceId === item.id))).length : 0;
               return (
-                <article className={`modern-catalog-card enterprise-catalog-card modern-catalog-card-${item.type.toLowerCase()}`} key={`${item.type}-${item.id}`}>
-                  <div className="modern-catalog-card__visual"><span>{catalogTypeInitial(item.type)}</span></div>
+                <article className={`modern-catalog-card enterprise-catalog-card modern-catalog-card-${item.type.toLowerCase()} ${cartLine ? 'is-in-cart' : ''} ${lastAddedItemKey === itemKey ? 'is-just-added' : ''}`} key={itemKey}>
+                  <div className="modern-catalog-card__visual"><CatalogTypeIcon type={item.type} /></div>
                   <div className="modern-catalog-card__body">
                     <small>{catalogTypeLabel(item.type, copy)}</small>
                     <h3 title={locale === 'ar' ? item.nameArabic : item.nameEnglish}>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</h3>
                     <p>{item.code}</p>
                     {item.type === 'PRODUCT' && item.trackStock && <em>{unavailable ? t('outOfStock') : t('available', { quantity: item.availableQuantity })}</em>}
+                    <div className="enterprise-card-meta">
+                      {item.durationMinutes != null && <span><ClockIcon />{item.durationMinutes} {copy.minutes}</span>}
+                      {item.type === 'SERVICE' && availableStaffCount > 0 && <span><CustomerIcon />{availableStaffCount} {copy.availableStaff}</span>}
+                      {item.validityDays != null && <span><CalendarIcon />{item.validityDays} {copy.days}</span>}
+                      {item.discountPercentage != null && <span><TagIcon />{item.discountPercentage}%</span>}
+                      {item.includedServiceCount != null && <span><PackageIcon />{item.includedServiceCount} {copy.includedServices}</span>}
+                    </div>
                   </div>
+                  {cartLine && <span className="enterprise-card-quantity" aria-label={`${cartLine.quantity} in cart`}>{cartLine.quantity}</span>}
                   <div className="enterprise-catalog-card__footer">
                     <strong>{formatMoney(item.unitPrice, workspace.branch.currencyCode, digits)}</strong>
                     <button disabled={unavailable} onClick={() => handleAddCatalogItem(item)} type="button"><PlusIcon /><span>{copy.add}</span></button>
@@ -818,7 +911,7 @@ function ModernPosWorkspace({
 
         <aside className="modern-pos-cart enterprise-pos-cart">
           <header className="modern-pos-cart__header">
-            <div><h2>{copy.currentBill}</h2><small>{draft.lines.length} {copy.items}</small></div>
+            <div><span className="enterprise-bill-status">{copy.newSale}</span><h2>{copy.currentBill}</h2><small>{workspace.branch.todayLocalDate} · {draft.lines.length} {copy.items}</small></div>
             <button disabled={!hasDraftData} onClick={handleReset} type="button">{copy.clear}</button>
           </header>
 
@@ -848,7 +941,7 @@ function ModernPosWorkspace({
 
               <label>
                 <span>{copy.appointment}</span>
-                <select disabled={isLoadingAppointments || isLoadingAppointmentDetails} onChange={(event) => void selectAppointment(event.target.value)} value={selectedAppointmentId}>
+                <select disabled={isLoadingAppointments || isLoadingAppointmentDetails} onChange={(event) => void selectAppointment(event.target.value)} ref={appointmentSelectRef} value={selectedAppointmentId}>
                   <option value="">{copy.noAppointment}</option>
                   {selectableAppointments.map((appointment) => <option key={appointment.id} value={appointment.id}>{appointment.localStartTime.slice(0, 5)} · {appointment.customerDisplayName} · {appointment.appointmentNumber}</option>)}
                 </select>
@@ -868,7 +961,15 @@ function ModernPosWorkspace({
 
           <div className="modern-cart-lines enterprise-cart-lines">
             {draft.lines.length === 0 ? (
-              <div className="modern-pos-empty modern-cart-empty"><CartIcon /><strong>{t('emptyCart')}</strong><button onClick={() => setMobileView('catalog')} type="button">{copy.catalog}</button></div>
+              <div className="modern-pos-empty modern-cart-empty">
+                <CartIcon />
+                <strong>{t('emptyCart')}</strong>
+                <span>{copy.barcode} · Ctrl B</span>
+                <div>
+                  <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'barcode' }))} type="button"><BarcodeIcon />{copy.barcode}</button>
+                  <button onClick={() => setIsNewCustomerOpen(true)} type="button"><CustomerIcon />{copy.newCustomer}</button>
+                </div>
+              </div>
             ) : draft.lines.map((line, lineIndex) => {
               const lineDiscount = lineDiscounts[line.id] ?? emptyLineDiscount;
               const lineOverride = lineOverrides[line.id] ?? emptyLineOverride;
@@ -924,6 +1025,7 @@ function ModernPosWorkspace({
               <div><dt>{copy.total}</dt><dd>{quote ? formatMoney(billTotal, currency, digits) : isQuoting ? '…' : '—'}</dd></div>
             </dl>
             <button disabled={!quote || isQuoting || draft.lines.length === 0} onClick={() => setIsPaymentOpen(true)} type="button"><span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span><strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong><ArrowIcon /></button>
+            {draft.lines.length === 0 && <small className="enterprise-payment-hint">{copy.paymentDisabledHint}</small>}
           </footer>
         </aside>
       </main>
@@ -986,6 +1088,17 @@ function ModernPosWorkspace({
         <button aria-current={mobileView === 'catalog' ? 'page' : undefined} onClick={() => setMobileView('catalog')} type="button"><SearchIcon /><span>{copy.catalog}</span></button>
         <button aria-current={mobileView === 'cart' ? 'page' : undefined} onClick={() => setMobileView('cart')} type="button"><CartIcon /><span>{copy.cart}</span>{draft.lines.length > 0 && <small>{draft.lines.length}</small>}</button>
       </nav>
+
+      {isNewCustomerOpen && (
+        <NewCustomerModal
+          accessToken={session.accessToken}
+          canManage={canManageCustomers}
+          locale={locale}
+          maxDate={workspace.branch.todayLocalDate}
+          onClose={() => setIsNewCustomerOpen(false)}
+          onCreated={handleCreatedCustomer}
+        />
+      )}
     </div>
   );
 }
@@ -1028,11 +1141,11 @@ function catalogTypeLabel(type: PosItemType, copy: PhaseThreeCopy): string {
   return copy.package;
 }
 
-function catalogTypeInitial(type: PosItemType): string {
-  if (type === 'SERVICE') return 'S';
-  if (type === 'PRODUCT') return 'P';
-  if (type === 'MEMBERSHIP') return 'M';
-  return 'PK';
+function CatalogTypeIcon({ type }: { type: PosItemType }) {
+  if (type === 'SERVICE') return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 19 6-6m4-4 6-6M8 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm13 14a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 19l12-12M4 3l7 7" /></svg>;
+  if (type === 'PRODUCT') return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7h10l1 14H6L7 7Zm3 0V5a2 2 0 0 1 4 0v2" /></svg>;
+  if (type === 'MEMBERSHIP') return <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M7 10h4m-4 4h7m3-4h.01" /></svg>;
+  return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16v12H4V8Zm-1-4h18v4H3V4Zm9 4v12M9 4c0 2 1 4 3 4m3-4c0 2-1 4-3 4" /></svg>;
 }
 
 function formatMoney(value: number, currency: string, digits: number): string {
@@ -1096,3 +1209,10 @@ function PlusIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><path d
 function ArrowIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>; }
 function PaymentIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h3" /></svg>; }
 function SplitIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 5v4c0 2 1 3 3 3h6c2 0 3 1 3 3v4" /><path d="m15 16 3 3 3-3M18 5v3" /></svg>; }
+function BarcodeIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v14M7 5v14M11 5v14M14 5v14M18 5v14M20 5v14" /></svg>; }
+function PauseIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>; }
+function CalendarIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4m8-4v4M3 10h18m-13 4h3m2 0h3" /></svg>; }
+function ChevronIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5" /></svg>; }
+function ClockIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>; }
+function TagIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9V4Z" /><circle cx="8" cy="8" r="1" /></svg>; }
+function PackageIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16v12H4V8Zm-1-4h18v4H3V4Zm9 4v12" /></svg>; }

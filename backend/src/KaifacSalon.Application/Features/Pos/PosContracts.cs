@@ -46,7 +46,11 @@ public sealed record PosCatalogItemResult(
     string UnitOfMeasure,
     decimal UnitPrice,
     decimal AvailableQuantity,
-    bool TrackStock);
+    bool TrackStock,
+    int? DurationMinutes,
+    int? ValidityDays,
+    decimal? DiscountPercentage,
+    int? IncludedServiceCount);
 
 public sealed record PosEmployeeInput(
     Guid EmployeeId,

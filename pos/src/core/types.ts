@@ -175,6 +175,10 @@ export interface PosCatalogItem {
   unitPrice: number;
   availableQuantity: number;
   trackStock: boolean;
+  durationMinutes?: number | null;
+  validityDays?: number | null;
+  discountPercentage?: number | null;
+  includedServiceCount?: number | null;
 }
 
 export interface PosCartLine extends PosCatalogItem {

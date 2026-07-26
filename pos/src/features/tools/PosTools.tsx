@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
+import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
 import { usePosLocale } from '../../core/locale';
 import type {
   PosCatalogItem,
@@ -20,7 +21,7 @@ import {
   readStoredPosDraft,
   writeStoredPosDraft,
 } from '../sale/PosSaleProvider';
-import { PhaseFourPosShell } from './PhaseFourPosShell';
+import { InvoiceManagement } from '../invoices/InvoiceManagement';
 
 type PhaseFiveTab = 'held' | 'barcode' | 'benefits';
 
@@ -192,7 +193,7 @@ const phaseFiveCopy = {
   },
 } as const;
 
-export function PhaseFivePosShell({
+export function PosTools({
   languageControl,
   session,
   onLogout,
@@ -235,7 +236,6 @@ export function PhaseFivePosShell({
 
   const activeHasData = Boolean(
     activeDraft?.lines.length ||
-    activeDraft?.guestName.trim() ||
     activeDraft?.guestMobile.trim() ||
     activeDraft?.notes.trim() ||
     activeDraft?.discount.valueText.trim(),
@@ -273,6 +273,20 @@ export function PhaseFivePosShell({
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
+  }, []);
+
+  useEffect(() => {
+    const handleOpenTools = (event: Event) => {
+      const requestedTab = (event as CustomEvent<PhaseFiveTab>).detail;
+      const nextTab = requestedTab === 'barcode' || requestedTab === 'benefits' ? requestedTab : 'held';
+      setActiveTab(nextTab);
+      setIsOpen(true);
+      setError(null);
+      setNotice(null);
+      if (nextTab === 'barcode') window.setTimeout(() => barcodeInputRef.current?.focus(), 0);
+    };
+    window.addEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
+    return () => window.removeEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
   }, []);
 
   useEffect(() => {
@@ -469,7 +483,7 @@ export function PhaseFivePosShell({
 
   return (
     <div className="phase-five-shell">
-      <PhaseFourPosShell
+      <InvoiceManagement
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}

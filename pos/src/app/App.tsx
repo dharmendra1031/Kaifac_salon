@@ -4,7 +4,7 @@ import { usePosLocale } from '../core/locale';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, LoginResponse, PosSession } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
-import { PremiumPosShell } from '../features/shell/PremiumPosShell';
+import { PosApplicationShell } from '../features/shell/PosApplicationShell';
 
 const maxTimerDelayMilliseconds = 2_147_000_000;
 
@@ -174,7 +174,7 @@ export function App() {
   }
 
   return (
-    <PremiumPosShell
+    <PosApplicationShell
       languageControl={languageControl}
       session={session}
       onLogout={logout}

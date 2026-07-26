@@ -9,7 +9,7 @@ import type {
   PosSession,
   PosWorkspace,
 } from '../../core/types';
-import { PhaseThreePosShell } from './PhaseThreePosShell';
+import { PosCheckout } from '../checkout/PosCheckout';
 
 type PosInvoicePage = {
   items: PosInvoiceSummary[];
@@ -164,7 +164,7 @@ const phaseFourCopy = {
   },
 } as const;
 
-export function PhaseFourPosShell({
+export function InvoiceManagement({
   languageControl,
   session,
   onLogout,
@@ -496,7 +496,7 @@ export function PhaseFourPosShell({
 
   return (
     <div className="phase-four-shell">
-      <PhaseThreePosShell
+      <PosCheckout
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}

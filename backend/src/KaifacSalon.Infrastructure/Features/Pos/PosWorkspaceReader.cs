@@ -148,22 +148,25 @@ internal sealed class PosWorkspaceReader(KaifacSalonDbContext dbContext)
                   (available.AvailableFrom == null || available.AvailableFrom <= runtime.TodayLocalDate) &&
                   (available.AvailableTo == null || available.AvailableTo >= runtime.TodayLocalDate)
             orderby package.DisplayOrder, package.Code
-            select new { Package = package, Price = available.OverridePrice ?? package.Price })
+            select new { Package = package, Price = available.OverridePrice ?? package.Price, IncludedServiceCount = package.Items.Count(item => item.IsActive && item.DeletedAtUtc == null) })
             .Take(query.Limit).ToListAsync(cancellationToken);
 
         return services.Select(item => new PosCatalogItemResult(
                 item.Id, InvoiceLineTypes.Service, item.Code, item.NameEnglish, item.NameArabic,
-                "SERVICE", servicePrices.GetValueOrDefault(item.Id, item.Price), 0, false))
+                "SERVICE", servicePrices.GetValueOrDefault(item.Id, item.Price), 0, false,
+                item.DurationMinutes, null, null, null))
             .Concat(productRows.Select(item => new PosCatalogItemResult(
                 item.Product.Id, InvoiceLineTypes.Product, item.Product.Code,
                 item.Product.NameEnglish, item.Product.NameArabic, item.Product.UnitOfMeasure,
-                item.Price, item.Available, item.Product.TrackStock)))
+                item.Price, item.Available, item.Product.TrackStock, null, null, null, null)))
             .Concat(membershipRows.Select(item => new PosCatalogItemResult(
                 item.Plan.Id, InvoiceLineTypes.Membership, item.Plan.Code,
-                item.Plan.NameEnglish, item.Plan.NameArabic, "MEMBERSHIP", item.Price, 0, false)))
+                item.Plan.NameEnglish, item.Plan.NameArabic, "MEMBERSHIP", item.Price, 0, false,
+                null, item.Plan.ValidityDays, item.Plan.DiscountPercentage, null)))
             .Concat(packageRows.Select(item => new PosCatalogItemResult(
                 item.Package.Id, InvoiceLineTypes.Package, item.Package.Code,
-                item.Package.NameEnglish, item.Package.NameArabic, "PACKAGE", item.Price, 0, false)))
+                item.Package.NameEnglish, item.Package.NameArabic, "PACKAGE", item.Price, 0, false,
+                null, item.Package.ValidityDays, null, item.IncludedServiceCount)))
             .OrderBy(item => item.Type)
             .ThenBy(item => item.Code)
             .Take(query.Limit)

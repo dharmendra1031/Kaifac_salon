@@ -5,6 +5,7 @@ const serviceId = '22222222-2222-2222-2222-222222222222';
 const productId = '33333333-3333-3333-3333-333333333333';
 const membershipId = '44444444-4444-4444-4444-444444444444';
 const packageId = '55555555-5555-5555-5555-555555555555';
+const appointmentId = 'aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb';
 
 const user = {
   userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
@@ -22,6 +23,8 @@ const user = {
     'pos.apply_discount',
     'pos.refund',
     'pos.void',
+    'customers.view',
+    'customers.manage',
   ],
   branches: [
     {
@@ -86,6 +89,7 @@ const catalog = [
     unitPrice: 500,
     availableQuantity: 0,
     trackStock: false,
+    durationMinutes: 30,
   },
   {
     id: productId,
@@ -108,6 +112,8 @@ const catalog = [
     unitPrice: 1500,
     availableQuantity: 0,
     trackStock: false,
+    validityDays: 365,
+    discountPercentage: 10,
   },
   {
     id: packageId,
@@ -119,6 +125,8 @@ const catalog = [
     unitPrice: 2000,
     availableQuantity: 0,
     trackStock: false,
+    validityDays: 90,
+    includedServiceCount: 3,
   },
 ];
 
@@ -146,7 +154,9 @@ async function openMockedPos(page: Page): Promise<string[]> {
             .some((value) => value.toLowerCase().includes(search)))
         : catalog;
     } else if (path === '/api/appointments/') {
-      response = { items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 };
+      response = { items: [{ id: appointmentId, appointmentNumber: 'APT-001', branchId, branchCode: 'MAIN', branchName: 'Main Branch', customerId: '99999999-9999-9999-9999-999999999999', customerDisplayName: 'Meera Iyer', customerMobile: '9876543210', source: 'WALK_IN', status: 'CHECKED_IN', localAppointmentDate: '2026-07-25', localStartTime: '10:00:00', localEndTime: '10:30:00', startAtUtc: '2026-07-25T04:30:00Z', endAtUtc: '2026-07-25T05:00:00Z', serviceCount: 1, employeeNames: ['Asha'], versionNumber: 1 }], page: 1, pageSize: 100, totalCount: 1, totalPages: 1 };
+    } else if (path === `/api/appointments/${appointmentId}`) {
+      response = { id: appointmentId, appointmentNumber: 'APT-001', branchId, customerId: '99999999-9999-9999-9999-999999999999', customerCode: 'CUS001', customerDisplayName: 'Meera Iyer', customerMobile: '9876543210', guestName: null, guestMobileNormalized: null, status: 'CHECKED_IN', localAppointmentDate: '2026-07-25', localStartTime: '10:00:00', localEndTime: '10:30:00', services: [{ serviceId, serviceCode: 'SRV001', serviceNameEnglish: 'Haircut', serviceNameArabic: 'Haircut', quantity: 1, employees: [{ employeeId: '88888888-8888-8888-8888-888888888888', employeeCode: 'EMP001', employeeNameEnglish: 'Asha', employeeNameArabic: 'Asha', isPrimary: true }] }] };
     } else if (path === '/api/employees/') {
       response = [
         {
@@ -161,6 +171,14 @@ async function openMockedPos(page: Page): Promise<string[]> {
           skills: [{ serviceId, isBookable: true, isActive: true }],
         },
       ];
+    } else if (path === '/api/customers' && route.request().method() === 'POST') {
+      const payload = route.request().postDataJSON() as { fullName: string; mobile: string };
+      response = {
+        id: '99999999-9999-9999-9999-999999999999',
+        code: 'CUS001',
+        fullName: payload.fullName,
+        mobile: payload.mobile,
+      };
     } else if (path === '/api/customers/') {
       response = { items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 };
     } else if (path === '/api/pos/customers') {
@@ -180,19 +198,40 @@ async function openMockedPos(page: Page): Promise<string[]> {
     } else if (path === '/api/pos/invoices') {
       response = { items: [], page: 1, pageSize: 30, totalCount: 0, totalPages: 0 };
     } else if (path === '/api/pos/quote') {
+      const request = route.request().postDataJSON() as { sale: { lines: Array<{ itemId: string; type: string; quantity: number }> } };
+      const lines = request.sale.lines.map((line, index) => {
+        const item = catalog.find((candidate) => candidate.id === line.itemId)!;
+        const total = item.unitPrice * line.quantity;
+        return { id: null, displayOrder: index + 1, type: item.type, itemId: item.id, code: item.code, nameEnglish: item.nameEnglish, nameArabic: item.nameArabic, quantity: line.quantity, unitPrice: item.unitPrice, grossAmount: total, discountAmount: 0, taxAmount: 0, totalAmount: total };
+      });
+      const grossAmount = lines.reduce((total, line) => total + line.totalAmount, 0);
       response = {
         localBusinessDate: '2026-07-25',
-        lines: [],
+        lines,
         totals: {
-          grossAmount: 0,
+          grossAmount,
           discountAmount: 0,
-          taxableAmount: 0,
+          taxableAmount: grossAmount,
           taxAmount: 0,
           roundingAmount: 0,
-          grandTotalAmount: 0,
+          grandTotalAmount: grossAmount,
           currencyCode: 'INR',
           currencyDecimalDigits: 2,
         },
+      };
+    } else if (path === '/api/pos/sales') {
+      const request = route.request().postDataJSON() as { sale: { guestName: string; lines: Array<{ itemId: string; type: string; quantity: number }> }; payments: Array<{ amount: number; cashTenderedAmount: number | null }> };
+      const lines = request.sale.lines.map((line, index) => {
+        const item = catalog.find((candidate) => candidate.id === line.itemId)!;
+        const total = item.unitPrice * line.quantity;
+        return { id: `line-${index}`, displayOrder: index + 1, type: item.type, itemId: item.id, code: item.code, nameEnglish: item.nameEnglish, nameArabic: item.nameArabic, quantity: line.quantity, unitPrice: item.unitPrice, grossAmount: total, discountAmount: 0, taxAmount: 0, totalAmount: total };
+      });
+      const grossAmount = lines.reduce((total, line) => total + line.totalAmount, 0);
+      response = {
+        invoice: { id: 'invoice-1', invoiceNumber: 'INV-0001', branchId, customerDisplayName: request.sale.guestName, localBusinessDate: '2026-07-25', status: 'COMPLETED', settlementStatus: 'PAID', grandTotalAmount: grossAmount, refundedAmount: 0, currencyCode: 'INR', versionNumber: 1 },
+        lines,
+        payments: request.payments.map((payment, index) => ({ id: `payment-${index}`, paymentNumber: `PAY-${index + 1}`, methodCode: 'CASH', methodName: 'Cash', amount: payment.amount, cashTenderedAmount: payment.cashTenderedAmount, cashChangeReturnedAmount: Math.max((payment.cashTenderedAmount ?? payment.amount) - payment.amount, 0), status: 'COMPLETED' })),
+        totals: { grossAmount, discountAmount: 0, taxableAmount: grossAmount, taxAmount: 0, roundingAmount: 0, grandTotalAmount: grossAmount, currencyCode: 'INR', currencyDecimalDigits: 2 },
       };
     } else {
       await route.fulfill({
@@ -212,7 +251,7 @@ async function openMockedPos(page: Page): Promise<string[]> {
 
   await page.goto('/');
   await expect(page.locator('img[alt="Keifac"]:visible')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: 'New sale' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^All/ })).toBeVisible();
   return pageErrors;
 }
 
@@ -220,29 +259,124 @@ test('loads the POS workspace and adds a catalog item', async ({ page }) => {
   const pageErrors = await openMockedPos(page);
 
   await expect(page.getByText('Haircut').first()).toBeVisible();
+  const firstCardBox = await page.locator('.enterprise-catalog-card').first().boundingBox();
+  expect(firstCardBox?.y).toBeLessThan(430);
   await page.getByRole('button', { name: 'Add' }).first().click();
   const billHeading = page.getByRole('heading', { name: 'Current bill' });
   if (!(await billHeading.isVisible())) {
     await page.getByRole('button', { name: /^Cart/ }).click();
   }
   await expect(billHeading).toBeVisible();
-  await expect(page.getByText('Haircut').last()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Tools', exact: true })).toBeVisible();
+  await expect(page.locator('.enterprise-cart-line .line-main > div:first-child > strong', { hasText: 'Haircut' })).toBeVisible();
+  const selectedCatalogCard = page.locator('.enterprise-catalog-card', { hasText: 'Haircut' });
+  await expect(selectedCatalogCard).toHaveClass(/is-in-cart/);
+  await expect(selectedCatalogCard.locator('.enterprise-card-quantity')).toHaveText('1');
+  await expect(page.getByRole('button', { name: 'POS tools', exact: true })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });
 
-test('opens Phase 5 tools and adds an item through barcode search', async ({ page }) => {
+test('opens POS tools and adds an item through barcode search', async ({ page }) => {
   const pageErrors = await openMockedPos(page);
 
-  await page.getByRole('button', { name: 'Tools', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'POS tools' })).toBeVisible();
-  await page.getByRole('button', { name: /Barcode/ }).click();
+  await page.getByRole('button', { name: 'POS tools', exact: true }).click();
+  const toolsDialog = page.getByRole('dialog', { name: 'POS tools' });
+  await expect(toolsDialog.getByRole('heading', { name: 'POS tools' })).toBeVisible();
+  await toolsDialog.getByRole('button', { name: /Barcode/ }).click();
 
   const barcodeInput = page.getByPlaceholder('Scan barcode or enter product code');
   await barcodeInput.fill('PRD001');
   await page.getByRole('button', { name: 'Add item' }).click();
 
   await expect(page.getByText(/Added to the bill/)).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('creates a customer in the large modal and selects it on the bill', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.getByLabel('POS quick actions').getByRole('button', { name: 'New customer' }).click();
+  const customerDialog = page.getByRole('dialog', { name: 'Create new customer' });
+  await expect(customerDialog).toBeVisible();
+  const dialogBox = await customerDialog.boundingBox();
+  expect(dialogBox?.width).toBeGreaterThan(page.viewportSize()!.width > 720 ? 700 : 300);
+  await customerDialog.getByLabel('Full name').fill('Meera Iyer');
+  await customerDialog.getByLabel('Mobile number').fill('9876543210');
+  await customerDialog.getByRole('button', { name: 'Create and select customer' }).click();
+
+  await expect(customerDialog).toBeHidden();
+  await expect(page.getByText('Meera Iyer')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('completes a cash sale and shows the invoice confirmation', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.getByRole('button', { name: 'Add' }).first().click();
+  const billHeading = page.getByRole('heading', { name: 'Current bill' });
+  if (!(await billHeading.isVisible())) await page.getByRole('button', { name: /^Cart/ }).click();
+  const payButton = page.getByRole('button', { name: /Pay now/ });
+  await expect(payButton).toBeEnabled();
+  await payButton.click();
+  await page.locator('.modern-confirm-payment').click();
+  await page.locator('.modern-payment-confirm button').last().click();
+
+  await expect(page.getByText('INV-0001')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('attaches a checked-in appointment and adds its service', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.getByLabel('POS quick actions').getByRole('button', { name: 'Attach appointment' }).click();
+  const appointmentSelect = page.getByLabel('Appointment');
+  await expect(appointmentSelect).toBeFocused();
+  await appointmentSelect.selectOption(appointmentId);
+
+  const billHeading = page.getByRole('heading', { name: 'Current bill' });
+  if (!(await billHeading.isVisible())) await page.getByRole('button', { name: /^Cart/ }).click();
+  await expect(page.getByText('Meera Iyer')).toBeVisible();
+  await expect(page.locator('.enterprise-cart-line .line-main > div:first-child > strong', { hasText: 'Haircut' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('holds and restores a bill without losing its cart lines', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.getByRole('button', { name: 'Add' }).first().click();
+  const quickActions = page.getByLabel('POS quick actions');
+  if (!(await quickActions.isVisible())) await page.getByRole('button', { name: /^Catalog/ }).click();
+  await page.getByLabel('POS quick actions').getByRole('button', { name: 'Hold bill' }).click();
+  const toolsDialog = page.getByRole('dialog', { name: 'POS tools' });
+  await toolsDialog.getByPlaceholder('Example: Chair 2 or customer name').fill('Chair 2');
+  await toolsDialog.getByRole('button', { name: 'Hold current bill' }).click();
+
+  await expect(page.getByRole('button', { name: /^POS tools/ })).toBeVisible();
+  await page.getByRole('button', { name: /^POS tools/ }).click();
+  const reopenedTools = page.getByRole('dialog', { name: 'POS tools' });
+  await expect(reopenedTools.getByText('Chair 2')).toBeVisible();
+  await Promise.all([
+    page.waitForEvent('load'),
+    reopenedTools.getByRole('button', { name: 'Restore' }).click(),
+  ]);
+
+  const billHeading = page.locator('.enterprise-pos-cart').getByRole('heading', { name: 'Current bill' });
+  if (page.viewportSize()!.width <= 940) await page.getByRole('button', { name: /^Cart/ }).click();
+  await expect(billHeading).toBeVisible();
+  await expect(page.locator('.enterprise-cart-line .line-main > div:first-child > strong', { hasText: 'Haircut' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test('opens the cashier profile and logs out on every viewport', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  const profileButton = page.getByRole('button', { name: /Cashier profile: POS Test User/ });
+  await expect(profileButton).toBeVisible();
+  await profileButton.click();
+  const logoutButton = page.getByRole('button', { name: 'Log out' });
+  await expect(logoutButton).toBeVisible();
+  await logoutButton.click();
+
+  await expect(page.getByRole('heading', { name: 'Point of Sale' })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

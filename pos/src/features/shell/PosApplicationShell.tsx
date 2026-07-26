@@ -1,9 +1,17 @@
 import type { ReactNode } from 'react';
 import type { PosSession } from '../../core/types';
 import { PosFullStateBridge } from '../sale/PosFullStateBridge';
-import { PhaseFivePosShell } from './PhaseFivePosShell';
+import { PosTools } from '../tools/PosTools';
 
-export function PhaseSixPosShell({
+/**
+ * The single composition root for the authenticated POS.
+ *
+ * PosTools owns the checkout, invoice-history and operational tools UI.
+ * PosFullStateBridge keeps external POS events synchronized with the sale draft.
+ * Historical PhaseSix/PhaseSeven pass-through wrappers are intentionally not
+ * part of the active render path.
+ */
+export function PosApplicationShell({
   languageControl,
   session,
   onLogout,
@@ -16,7 +24,7 @@ export function PhaseSixPosShell({
 }) {
   return (
     <>
-      <PhaseFivePosShell
+      <PosTools
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}

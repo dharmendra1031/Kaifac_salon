@@ -2,17 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { PosLocaleProvider } from './core/locale';
-import './pos-system.css';
-import './phase-one-polish.css';
-import './phase-one-ux.css';
-import './phase-two.css';
-import './phase-three.css';
-import './phase-four.css';
-import './phase-five.css';
-import './premium-pos-ui.css';
-import './premium-pos-phase-five.css';
-import './modern-pos.css';
-import './modern-pos-enterprise.css';
+import './styles/pos.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
