@@ -63,149 +63,49 @@ const emptyLineOverride: LineOverrideDraft = { priceText: '', reason: '' };
 
 const phaseThreeCopy = {
   en: {
-    add: 'Add',
-    all: 'All',
-    appointment: 'Appointment',
-    appointmentDetailsFailed: 'Unable to load appointment details.',
-    appointmentHelp: 'Only checked-in or in-service appointments can be billed.',
-    appointmentLoadFailed: 'Appointments are unavailable for this account.',
-    appointmentServicesAdded: 'Appointment services and employees were added.',
-    cancel: 'Cancel',
-    cart: 'Cart',
-    catalog: 'Catalog',
-    catalogPrice: 'Catalog price',
-    change: 'Change',
-    chargedPrice: 'Charged price',
-    clear: 'Clear',
-    clearLineOptions: 'Clear line options',
-    close: 'Close',
-    collectPayment: 'Collect payment',
-    confirmPayment: 'Confirm payment',
-    currentBill: 'Current bill',
-    customer: 'Customer',
-    customerDetails: 'Customer details',
-    customerSearch: 'Search customer',
-    customerSearchFailed: 'Unable to search customers.',
-    customerSearchHint: 'Enter at least 2 characters.',
-    customerSearchPlaceholder: 'Name, mobile or customer code',
-    discount: 'Discount',
-    employee: 'Employee',
-    employeeLoadFailed: 'Employees are unavailable for this account.',
-    guestDetails: 'Walk-in details',
-    invoiceDiscount: 'Invoice discount',
-    invalidDiscount: 'Enter a valid discount.',
-    invalidPrice: 'Enter a valid non-negative price.',
-    items: 'items',
-    lineDiscount: 'Line discount',
-    lineOptions: 'More',
-    maxPayments: 'Maximum 10 payment rows are allowed.',
-    membership: 'Memberships',
-    moreOptions: 'More options',
-    noAppointment: 'No appointment',
-    noCustomers: 'No matching customers found.',
-    noItems: 'No matching items.',
-    noPaymentMethods: 'No payment methods are available.',
-    package: 'Packages',
-    payNow: 'Pay now',
-    paymentAmount: 'Payment amount',
-    paymentAmountRequired: 'Enter a positive payment amount.',
-    paymentMethod: 'Payment method',
-    paymentReferenceRequired: 'Reference is required for non-cash payment.',
-    paymentRows: 'payment rows',
-    paymentTotal: 'Payment total',
-    paymentTotalMismatch: 'Payment total must exactly match the bill total.',
-    priceOverride: 'Price override',
-    product: 'Products',
-    reasonRequired: 'Reason is required.',
-    refresh: 'Refresh',
-    remaining: 'Remaining',
-    removePayment: 'Remove payment',
-    searchPlaceholder: 'Search services, products, memberships or packages',
-    service: 'Services',
-    simplePayment: 'Simple payment',
-    splitPayment: 'Split payment',
-    subtotal: 'Subtotal',
-    tax: 'Tax',
-    total: 'Total',
-    unassigned: 'Unassigned',
-    useRemaining: 'Use remaining',
-    useWalkIn: 'Use walk-in',
-    walkInCustomer: 'Walk-in customer',
-    overpaid: 'Overpaid',
-    adjustmentPermission: 'This account cannot apply discounts or price overrides.',
-    cashTenderRequired: 'Cash tender must cover this cash payment.',
+    add: 'Add', all: 'All', appointment: 'Appointment', appointmentDetailsFailed: 'Unable to load appointment details.',
+    appointmentHelp: 'Only checked-in or in-service appointments can be billed.', appointmentLoadFailed: 'Appointments are unavailable for this account.',
+    appointmentServicesAdded: 'Appointment services and employees were added.', cancel: 'Cancel', cart: 'Cart', catalog: 'Catalog',
+    catalogPrice: 'Catalog price', change: 'Change', chargedPrice: 'Charged price', clear: 'Clear', clearLineOptions: 'Clear line options',
+    close: 'Close', collectPayment: 'Collect payment', confirmPayment: 'Confirm payment', currentBill: 'Current bill', customer: 'Customer',
+    customerDetails: 'Customer details', customerRequiredForBenefits: 'Select a customer before adding a membership or package.',
+    customerSearch: 'Search customer', customerSearchFailed: 'Unable to search customers.', customerSearchHint: 'Enter at least 2 characters.',
+    customerSearchPlaceholder: 'Name, mobile or customer code', discount: 'Discount', employee: 'Employee',
+    employeeLoadFailed: 'Employees are unavailable for this account.', guestDetails: 'Walk-in details', invoiceDiscount: 'Invoice discount',
+    invalidDiscount: 'Enter a valid discount.', invalidPrice: 'Enter a valid non-negative price.', items: 'items', lineDiscount: 'Line discount',
+    lineOptions: 'More', maxPayments: 'Maximum 10 payment rows are allowed.', membership: 'Memberships', moreOptions: 'Bill options',
+    noAppointment: 'No appointment', noCustomers: 'No matching customers found.', noItems: 'No matching items.',
+    noPaymentMethods: 'No payment methods are available.', package: 'Packages', payNow: 'Pay now', paymentAmount: 'Payment amount',
+    paymentAmountRequired: 'Enter a positive payment amount.', paymentMethod: 'Payment method',
+    paymentReferenceRequired: 'Reference is required for non-cash payment.', paymentRows: 'payment rows', paymentTotal: 'Payment total',
+    paymentTotalMismatch: 'Payment total must exactly match the bill total.', priceOverride: 'Price override', product: 'Products',
+    reasonRequired: 'Reason is required.', refresh: 'Refresh', remaining: 'Remaining', removePayment: 'Remove payment',
+    searchPlaceholder: 'Search services, products, memberships or packages', service: 'Services', simplePayment: 'Simple payment',
+    splitPayment: 'Split payment', subtotal: 'Subtotal', tax: 'Tax', total: 'Total', unassigned: 'Unassigned',
+    useRemaining: 'Use remaining', useWalkIn: 'Use walk-in', walkInCustomer: 'Walk-in customer', overpaid: 'Overpaid',
+    adjustmentPermission: 'This account cannot apply discounts or price overrides.', cashTenderRequired: 'Cash tender must cover this cash payment.',
   },
   ar: {
-    add: 'إضافة',
-    all: 'الكل',
-    appointment: 'الموعد',
-    appointmentDetailsFailed: 'تعذر تحميل تفاصيل الموعد.',
-    appointmentHelp: 'يمكن فوترة المواعيد التي تم تسجيل وصولها أو بدأت خدمتها فقط.',
-    appointmentLoadFailed: 'المواعيد غير متاحة لهذا الحساب.',
-    appointmentServicesAdded: 'تمت إضافة خدمات الموعد والموظفين.',
-    cancel: 'إلغاء',
-    cart: 'السلة',
-    catalog: 'الكتالوج',
-    catalogPrice: 'سعر الكتالوج',
-    change: 'تغيير',
-    chargedPrice: 'السعر المحصل',
-    clear: 'مسح',
-    clearLineOptions: 'مسح خيارات السطر',
-    close: 'إغلاق',
-    collectPayment: 'تحصيل الدفع',
-    confirmPayment: 'تأكيد الدفع',
-    currentBill: 'الفاتورة الحالية',
-    customer: 'العميل',
-    customerDetails: 'بيانات العميل',
-    customerSearch: 'بحث العميل',
-    customerSearchFailed: 'تعذر البحث عن العملاء.',
-    customerSearchHint: 'أدخل حرفين على الأقل.',
-    customerSearchPlaceholder: 'الاسم أو الهاتف أو رمز العميل',
-    discount: 'الخصم',
-    employee: 'الموظف',
-    employeeLoadFailed: 'الموظفون غير متاحين لهذا الحساب.',
-    guestDetails: 'بيانات العميل العابر',
-    invoiceDiscount: 'خصم الفاتورة',
-    invalidDiscount: 'أدخل خصماً صالحاً.',
-    invalidPrice: 'أدخل سعراً صالحاً غير سالب.',
-    items: 'عناصر',
-    lineDiscount: 'خصم السطر',
-    lineOptions: 'المزيد',
-    maxPayments: 'الحد الأقصى 10 دفعات.',
-    membership: 'العضويات',
-    moreOptions: 'خيارات إضافية',
-    noAppointment: 'بدون موعد',
-    noCustomers: 'لا يوجد عملاء مطابقون.',
-    noItems: 'لا توجد عناصر مطابقة.',
-    noPaymentMethods: 'لا توجد طرق دفع متاحة.',
-    package: 'الباقات',
-    payNow: 'ادفع الآن',
-    paymentAmount: 'مبلغ الدفع',
-    paymentAmountRequired: 'أدخل مبلغ دفع موجباً.',
-    paymentMethod: 'طريقة الدفع',
-    paymentReferenceRequired: 'المرجع مطلوب للدفع غير النقدي.',
-    paymentRows: 'دفعات',
-    paymentTotal: 'إجمالي الدفع',
-    paymentTotalMismatch: 'يجب أن يساوي إجمالي الدفع إجمالي الفاتورة تماماً.',
-    priceOverride: 'تعديل السعر',
-    product: 'المنتجات',
-    reasonRequired: 'السبب مطلوب.',
-    refresh: 'تحديث',
-    remaining: 'المتبقي',
-    removePayment: 'حذف الدفعة',
-    searchPlaceholder: 'ابحث عن خدمة أو منتج أو عضوية أو باقة',
-    service: 'الخدمات',
-    simplePayment: 'دفع بسيط',
-    splitPayment: 'تقسيم الدفع',
-    subtotal: 'المجموع الفرعي',
-    tax: 'الضريبة',
-    total: 'الإجمالي',
-    unassigned: 'غير محدد',
-    useRemaining: 'استخدام المتبقي',
-    useWalkIn: 'استخدام عميل عابر',
-    walkInCustomer: 'عميل عابر',
-    overpaid: 'الزيادة',
-    adjustmentPermission: 'لا يمكن لهذا الحساب تطبيق خصم أو تعديل السعر.',
+    add: 'إضافة', all: 'الكل', appointment: 'الموعد', appointmentDetailsFailed: 'تعذر تحميل تفاصيل الموعد.',
+    appointmentHelp: 'يمكن فوترة المواعيد التي تم تسجيل وصولها أو بدأت خدمتها فقط.', appointmentLoadFailed: 'المواعيد غير متاحة لهذا الحساب.',
+    appointmentServicesAdded: 'تمت إضافة خدمات الموعد والموظفين.', cancel: 'إلغاء', cart: 'السلة', catalog: 'الكتالوج',
+    catalogPrice: 'سعر الكتالوج', change: 'تغيير', chargedPrice: 'السعر المحصل', clear: 'مسح', clearLineOptions: 'مسح خيارات السطر',
+    close: 'إغلاق', collectPayment: 'تحصيل الدفع', confirmPayment: 'تأكيد الدفع', currentBill: 'الفاتورة الحالية', customer: 'العميل',
+    customerDetails: 'بيانات العميل', customerRequiredForBenefits: 'اختر عميلاً قبل إضافة عضوية أو باقة.', customerSearch: 'بحث العميل',
+    customerSearchFailed: 'تعذر البحث عن العملاء.', customerSearchHint: 'أدخل حرفين على الأقل.',
+    customerSearchPlaceholder: 'الاسم أو الهاتف أو رمز العميل', discount: 'الخصم', employee: 'الموظف',
+    employeeLoadFailed: 'الموظفون غير متاحين لهذا الحساب.', guestDetails: 'بيانات العميل العابر', invoiceDiscount: 'خصم الفاتورة',
+    invalidDiscount: 'أدخل خصماً صالحاً.', invalidPrice: 'أدخل سعراً صالحاً غير سالب.', items: 'عناصر', lineDiscount: 'خصم السطر',
+    lineOptions: 'المزيد', maxPayments: 'الحد الأقصى 10 دفعات.', membership: 'العضويات', moreOptions: 'خيارات الفاتورة',
+    noAppointment: 'بدون موعد', noCustomers: 'لا يوجد عملاء مطابقون.', noItems: 'لا توجد عناصر مطابقة.',
+    noPaymentMethods: 'لا توجد طرق دفع متاحة.', package: 'الباقات', payNow: 'ادفع الآن', paymentAmount: 'مبلغ الدفع',
+    paymentAmountRequired: 'أدخل مبلغ دفع موجباً.', paymentMethod: 'طريقة الدفع', paymentReferenceRequired: 'المرجع مطلوب للدفع غير النقدي.',
+    paymentRows: 'دفعات', paymentTotal: 'إجمالي الدفع', paymentTotalMismatch: 'يجب أن يساوي إجمالي الدفع إجمالي الفاتورة تماماً.',
+    priceOverride: 'تعديل السعر', product: 'المنتجات', reasonRequired: 'السبب مطلوب.', refresh: 'تحديث', remaining: 'المتبقي',
+    removePayment: 'حذف الدفعة', searchPlaceholder: 'ابحث عن خدمة أو منتج أو عضوية أو باقة', service: 'الخدمات',
+    simplePayment: 'دفع بسيط', splitPayment: 'تقسيم الدفع', subtotal: 'المجموع الفرعي', tax: 'الضريبة', total: 'الإجمالي',
+    unassigned: 'غير محدد', useRemaining: 'استخدام المتبقي', useWalkIn: 'استخدام عميل عابر', walkInCustomer: 'عميل عابر',
+    overpaid: 'الزيادة', adjustmentPermission: 'لا يمكن لهذا الحساب تطبيق خصم أو تعديل السعر.',
     cashTenderRequired: 'يجب أن يغطي النقد المستلم مبلغ الدفعة النقدية.',
   },
 } as const;
@@ -251,16 +151,8 @@ function ModernPosWorkspace({
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
   const {
-    draft,
-    addItem,
-    changeQuantity,
-    removeItem,
-    reconcileCatalog,
-    setGuestName,
-    setGuestMobile,
-    setNotes,
-    setDiscount,
-    reset,
+    draft, addItem, changeQuantity, removeItem, reconcileCatalog,
+    setGuestName, setGuestMobile, setNotes, setDiscount, reset,
   } = usePosSale();
 
   const [workspace, setWorkspace] = useState<PosWorkspaceResult | null>(null);
@@ -276,6 +168,8 @@ function ModernPosWorkspace({
   const [validationAttempted, setValidationAttempted] = useState(false);
   const [isPaymentReviewOpen, setIsPaymentReviewOpen] = useState(false);
   const [isCustomerPanelOpen, setIsCustomerPanelOpen] = useState(false);
+  const [activeLineId, setActiveLineId] = useState<string | null>(null);
+  const [isCartOptionsOpen, setIsCartOptionsOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isSplitPaymentOpen, setIsSplitPaymentOpen] = useState(false);
   const [mobileView, setMobileView] = useState<MobileView>('catalog');
@@ -301,11 +195,12 @@ function ModernPosWorkspace({
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
   const digits = quote?.totals.currencyDecimalDigits ?? workspace?.branch.currencyDecimalDigits ?? 2;
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
-  const hasCustomerIdentity = Boolean(selectedCustomer?.id || draft.guestName.trim());
+  const defaultWalkIn = !selectedCustomer && draft.guestName.trim() === copy.walkInCustomer;
+  const hasCustomerIdentity = Boolean(selectedCustomer?.id || draft.guestName.trim() || copy.walkInCustomer);
   const hasLineAdjustments = Object.values(lineDiscounts).some((item) => item.valueText.trim()) ||
     Object.values(lineOverrides).some((item) => item.priceText.trim());
   const hasDraftData = Boolean(
-    draft.lines.length || draft.guestName.trim() || draft.guestMobile.trim() || draft.notes.trim() ||
+    draft.lines.length || (!defaultWalkIn && draft.guestName.trim()) || draft.guestMobile.trim() || draft.notes.trim() ||
     draft.discount.valueText.trim() || selectedCustomer || selectedAppointmentId ||
     Object.values(lineEmployeeIds).some(Boolean) || hasLineAdjustments,
   );
@@ -346,22 +241,27 @@ function ModernPosWorkspace({
   }, [copy.walkInCustomer, draft.branchId, draft.guestName, selectedCustomer?.id]);
 
   useEffect(() => {
-    invalidateQuote();
-  }, [draft, selectedCustomer?.id, selectedAppointmentId, lineEmployeeIds, lineDiscounts, lineOverrides]);
-
-  useEffect(() => {
-    if (!workspace || draft.lines.length === 0 || !hasCustomerIdentity) return;
-    if (adjustmentErrors().length > 0) return;
-    const timer = window.setTimeout(() => void calculateQuote(true), 280);
-    return () => window.clearTimeout(timer);
-  }, [workspace, draft, selectedCustomer?.id, selectedAppointmentId, lineEmployeeIds, lineDiscounts, lineOverrides]);
-
-  useEffect(() => {
     const ids = new Set(draft.lines.map((line) => line.id));
     setLineEmployeeIds((current) => pruneRecord(current, ids));
     setLineDiscounts((current) => pruneRecord(current, ids));
     setLineOverrides((current) => pruneRecord(current, ids));
-  }, [draft.lines]);
+    if (activeLineId && !ids.has(activeLineId)) setActiveLineId(null);
+  }, [draft.lines, activeLineId]);
+
+  useEffect(() => {
+    quoteRequestSequenceRef.current += 1;
+    setQuote(null);
+    setPayments([]);
+    setIsPaymentReviewOpen(false);
+    setIsPaymentOpen(false);
+    setIsSplitPaymentOpen(false);
+    saleIdempotencyKeyRef.current = null;
+
+    if (!workspace || draft.lines.length === 0 || !hasCustomerIdentity) return;
+    if (adjustmentErrors().length > 0) return;
+    const timer = window.setTimeout(() => void calculateQuote(true), 220);
+    return () => window.clearTimeout(timer);
+  }, [workspace, draft, selectedCustomer?.id, selectedAppointmentId, lineEmployeeIds, lineDiscounts, lineOverrides]);
 
   useEffect(() => {
     function focusCatalogSearch(event: KeyboardEvent) {
@@ -394,32 +294,6 @@ function ModernPosWorkspace({
       controller.abort();
     };
   }, [customerSearch, session.accessToken]);
-
-  function invalidateQuote() {
-    quoteRequestSequenceRef.current += 1;
-    setQuote(null);
-    setPayments([]);
-    setIsPaymentReviewOpen(false);
-    setIsPaymentOpen(false);
-    setIsSplitPaymentOpen(false);
-    saleIdempotencyKeyRef.current = null;
-  }
-
-  function resetContextState() {
-    appointmentRequestSequenceRef.current += 1;
-    setSelectedCustomer(null);
-    setCustomerSearch('');
-    setCustomerResults([]);
-    setSelectedAppointmentId('');
-    setAppointments([]);
-    setEmployees([]);
-    setLineEmployeeIds({});
-    setLineDiscounts({});
-    setLineOverrides({});
-    setCustomerSearchError(null);
-    setContextNotice(null);
-    setIsCustomerPanelOpen(false);
-  }
 
   async function loadWorkspace(signal?: AbortSignal) {
     setIsLoading(true);
@@ -502,6 +376,24 @@ function ModernPosWorkspace({
     }
   }
 
+  function resetContextState() {
+    appointmentRequestSequenceRef.current += 1;
+    setSelectedCustomer(null);
+    setCustomerSearch('');
+    setCustomerResults([]);
+    setSelectedAppointmentId('');
+    setAppointments([]);
+    setEmployees([]);
+    setLineEmployeeIds({});
+    setLineDiscounts({});
+    setLineOverrides({});
+    setCustomerSearchError(null);
+    setContextNotice(null);
+    setIsCustomerPanelOpen(false);
+    setActiveLineId(null);
+    setIsCartOptionsOpen(false);
+  }
+
   function selectCustomer(customer: PosCustomerSummary) {
     appointmentRequestSequenceRef.current += 1;
     setIsLoadingAppointmentDetails(false);
@@ -511,10 +403,16 @@ function ModernPosWorkspace({
     setCustomerResults([]);
     setGuestName(customer.fullName);
     setGuestMobile(customer.mobile);
+    setError(null);
     setIsCustomerPanelOpen(false);
   }
 
   function clearCustomerSelection() {
+    const hasBenefitLines = draft.lines.some((line) => line.type === 'MEMBERSHIP' || line.type === 'PACKAGE');
+    if (hasBenefitLines) {
+      setError(copy.customerRequiredForBenefits);
+      return;
+    }
     appointmentRequestSequenceRef.current += 1;
     setIsLoadingAppointmentDetails(false);
     setSelectedCustomer(null);
@@ -569,10 +467,22 @@ function ModernPosWorkspace({
 
   function applyCustomerIdentity(customerId: string | null, code: string, name: string, mobile: string | null) {
     setSelectedCustomer(customerId ? { id: customerId, code, fullName: name, mobile: mobile ?? '' } : null);
-    setGuestName(name);
+    setGuestName(name || copy.walkInCustomer);
     setGuestMobile(mobile ?? '');
     setCustomerSearch('');
     setCustomerResults([]);
+  }
+
+  function handleAddCatalogItem(item: PosCatalogItem) {
+    if ((item.type === 'MEMBERSHIP' || item.type === 'PACKAGE') && !selectedCustomer) {
+      setError(copy.customerRequiredForBenefits);
+      setIsCustomerPanelOpen(true);
+      setMobileView('cart');
+      return;
+    }
+    setError(null);
+    addItem(item);
+    if (window.matchMedia('(max-width: 940px)').matches) setMobileView('cart');
   }
 
   function setLineEmployee(lineId: string, employeeId: string) {
@@ -596,6 +506,7 @@ function ModernPosWorkspace({
     removeItem(lineId);
     setLineEmployeeIds((current) => omitKey(current, lineId));
     clearLineOptions(lineId);
+    if (activeLineId === lineId) setActiveLineId(null);
   }
 
   function buildSaleRequest(): PhaseThreeSaleRequest {
@@ -641,7 +552,6 @@ function ModernPosWorkspace({
 
   function adjustmentErrors(): string[] {
     const errors: string[] = [];
-    if (!hasCustomerIdentity) errors.push(t('guestNameRequired'));
     if (draft.discount.valueText.trim()) {
       const value = Number(draft.discount.valueText);
       if (!Number.isFinite(value) || value <= 0 || (draft.discount.calculationMethod === 'PERCENTAGE' && value > 100)) errors.push(copy.invalidDiscount);
@@ -680,11 +590,12 @@ function ModernPosWorkspace({
       setQuote(result);
       setPayments(createInitialPayments(result, workspace.paymentMethods));
       saleIdempotencyKeyRef.current = createKey('pos');
+      setError(null);
     } catch (caught: unknown) {
       if (requestSequence !== quoteRequestSequenceRef.current) return;
       setQuote(null);
       setPayments([]);
-      if (!silent) setError(errorMessage(caught, t('quoteFailed')));
+      setError(errorMessage(caught, t('quoteFailed')));
     } finally {
       if (requestSequence === quoteRequestSequenceRef.current) setIsQuoting(false);
     }
@@ -840,8 +751,8 @@ function ModernPosWorkspace({
   const selectedAppointment = selectableAppointments.find((appointment) => appointment.id === selectedAppointmentId);
 
   return (
-    <div className={`modern-pos-shell mobile-view-${mobileView}`}>
-      <header className="modern-pos-header">
+    <div className={`modern-pos-shell enterprise-pos-shell mobile-view-${mobileView}`}>
+      <header className="modern-pos-header enterprise-pos-header">
         <div className="modern-pos-brand">
           <img src={logoUrl} alt="Keifac" />
           <div><strong>Kaifac POS</strong><small>{workspace.branch.name}</small></div>
@@ -849,13 +760,7 @@ function ModernPosWorkspace({
 
         <label className="modern-pos-search">
           <SearchIcon />
-          <input
-            aria-label={copy.searchPlaceholder}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={copy.searchPlaceholder}
-            ref={searchInputRef}
-            value={search}
-          />
+          <input aria-label={copy.searchPlaceholder} onChange={(event) => setSearch(event.target.value)} placeholder={copy.searchPlaceholder} ref={searchInputRef} value={search} />
           {search && <button aria-label={copy.clear} onClick={() => setSearch('')} type="button">×</button>}
           <kbd>Ctrl K</kbd>
         </label>
@@ -863,14 +768,8 @@ function ModernPosWorkspace({
         <div className="modern-pos-session">
           <label>
             <span>{t('branch')}</span>
-            <select
-              disabled={isSwitchingBranch || session.user.branches.length <= 1}
-              onChange={(event) => void handleBranchChange(event.target.value)}
-              value={session.user.currentBranchId}
-            >
-              {session.user.branches.map((branch) => (
-                <option key={branch.branchId} value={branch.branchId}>{branch.code} · {branch.name}</option>
-              ))}
+            <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} value={session.user.currentBranchId}>
+              {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.code} · {branch.name}</option>)}
             </select>
           </label>
           {languageControl}
@@ -881,15 +780,11 @@ function ModernPosWorkspace({
 
       {error && <div className="modern-pos-alert" role="alert">{error}</div>}
 
-      <main className="modern-pos-workspace">
-        <section className="modern-pos-catalog">
+      <main className="modern-pos-workspace enterprise-pos-workspace">
+        <section className="modern-pos-catalog enterprise-pos-catalog">
           <nav className="modern-pos-tabs" aria-label={copy.catalog}>
             {([
-              ['ALL', copy.all],
-              ['SERVICE', copy.service],
-              ['PRODUCT', copy.product],
-              ['MEMBERSHIP', copy.membership],
-              ['PACKAGE', copy.package],
+              ['ALL', copy.all], ['SERVICE', copy.service], ['PRODUCT', copy.product], ['MEMBERSHIP', copy.membership], ['PACKAGE', copy.package],
             ] as const).map(([value, label]) => (
               <button aria-current={typeFilter === value ? 'page' : undefined} key={value} onClick={() => setTypeFilter(value)} type="button">{label}</button>
             ))}
@@ -897,29 +792,31 @@ function ModernPosWorkspace({
             <button className="modern-pos-refresh" onClick={() => void loadWorkspace()} type="button">{copy.refresh}</button>
           </nav>
 
-          <div className="modern-pos-catalog-grid">
+          <div className="modern-pos-catalog-grid enterprise-catalog-grid">
             {filteredCatalog.length === 0 ? (
               <div className="modern-pos-empty"><SearchIcon /><strong>{copy.noItems}</strong><button onClick={() => { setSearch(''); setTypeFilter('ALL'); }} type="button">{copy.clear}</button></div>
             ) : filteredCatalog.map((item) => {
               const unavailable = item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0;
               return (
-                <article className={`modern-catalog-card modern-catalog-card-${item.type.toLowerCase()}`} key={`${item.type}-${item.id}`}>
+                <article className={`modern-catalog-card enterprise-catalog-card modern-catalog-card-${item.type.toLowerCase()}`} key={`${item.type}-${item.id}`}>
                   <div className="modern-catalog-card__visual"><span>{catalogTypeInitial(item.type)}</span></div>
                   <div className="modern-catalog-card__body">
                     <small>{catalogTypeLabel(item.type, copy)}</small>
-                    <h3>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</h3>
+                    <h3 title={locale === 'ar' ? item.nameArabic : item.nameEnglish}>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</h3>
                     <p>{item.code}</p>
                     {item.type === 'PRODUCT' && item.trackStock && <em>{unavailable ? t('outOfStock') : t('available', { quantity: item.availableQuantity })}</em>}
                   </div>
-                  <strong>{formatMoney(item.unitPrice, workspace.branch.currencyCode, digits)}</strong>
-                  <button disabled={unavailable} onClick={() => { addItem(item); setMobileView('cart'); }} type="button"><span>{copy.add}</span><PlusIcon /></button>
+                  <div className="enterprise-catalog-card__footer">
+                    <strong>{formatMoney(item.unitPrice, workspace.branch.currencyCode, digits)}</strong>
+                    <button disabled={unavailable} onClick={() => handleAddCatalogItem(item)} type="button"><PlusIcon /><span>{copy.add}</span></button>
+                  </div>
                 </article>
               );
             })}
           </div>
         </section>
 
-        <aside className="modern-pos-cart">
+        <aside className="modern-pos-cart enterprise-pos-cart">
           <header className="modern-pos-cart__header">
             <div><h2>{copy.currentBill}</h2><small>{draft.lines.length} {copy.items}</small></div>
             <button disabled={!hasDraftData} onClick={handleReset} type="button">{copy.clear}</button>
@@ -969,7 +866,7 @@ function ModernPosWorkspace({
             </section>
           )}
 
-          <div className="modern-cart-lines">
+          <div className="modern-cart-lines enterprise-cart-lines">
             {draft.lines.length === 0 ? (
               <div className="modern-pos-empty modern-cart-empty"><CartIcon /><strong>{t('emptyCart')}</strong><button onClick={() => setMobileView('catalog')} type="button">{copy.catalog}</button></div>
             ) : draft.lines.map((line, lineIndex) => {
@@ -979,69 +876,84 @@ function ModernPosWorkspace({
                 const activeSkills = employee.skills?.filter((skill) => skill.isActive && skill.isBookable) ?? [];
                 return employee.isBookable && (activeSkills.length === 0 || activeSkills.some((skill) => skill.serviceId === line.id));
               }) : [];
+              const assignedEmployee = employees.find((employee) => employee.id === lineEmployeeIds[line.id]);
               const quotedLine = quote?.lines[lineIndex];
+              const lineName = locale === 'ar' ? line.nameArabic : line.nameEnglish;
+              const optionsOpen = activeLineId === line.id;
               return (
-                <article className="modern-cart-line" key={`${line.type}-${line.id}`}>
-                  <div className="modern-cart-line__main">
-                    <div><strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong><small>{formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}{quotedLine ? ` · ${formatMoney(quotedLine.totalAmount, currency, digits)}` : ''}</small></div>
+                <article className="modern-cart-line enterprise-cart-line phase-three-line" key={`${line.type}-${line.id}`}>
+                  <div className="modern-cart-line__main line-main">
+                    <div>
+                      <strong title={lineName}>{lineName}</strong>
+                      <small>{formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}{quotedLine ? ` · ${formatMoney(quotedLine.totalAmount, currency, digits)}` : ''}</small>
+                      {line.type === 'SERVICE' && <span className="enterprise-cart-line__employee">{assignedEmployee ? (locale === 'ar' ? assignedEmployee.nameArabic : assignedEmployee.nameEnglish) : copy.unassigned}</span>}
+                    </div>
                     <div className="modern-quantity"><button onClick={() => changeLineQuantity(line, line.quantity - 1)} type="button">−</button><input min="1" onChange={(event) => changeLineQuantity(line, Number(event.target.value))} step="1" type="number" value={line.quantity} /><button onClick={() => changeLineQuantity(line, line.quantity + 1)} type="button">+</button></div>
                     <button className="modern-remove" aria-label={copy.clear} onClick={() => removeCartLine(line.id)} type="button">×</button>
                   </div>
+                  <button className="enterprise-line-more" onClick={() => setActiveLineId(line.id)} type="button"><span>{copy.lineOptions}</span><ArrowIcon /></button>
 
-                  <details className="modern-line-options">
-                    <summary>{copy.lineOptions}</summary>
-                    <div className="modern-line-options__content">
-                      {line.type === 'SERVICE' && <label><span>{copy.employee}</span><select disabled={isLoadingEmployees} onChange={(event) => setLineEmployee(line.id, event.target.value)} value={lineEmployeeIds[line.id] ?? ''}><option value="">{copy.unassigned}</option>{eligibleEmployees.map((employee) => <option key={employee.id} value={employee.id}>{employee.code} · {locale === 'ar' ? employee.nameArabic : employee.nameEnglish}</option>)}</select></label>}
-                      {!canAdjust ? <small>{copy.adjustmentPermission}</small> : <>
-                        <fieldset><legend>{copy.lineDiscount}</legend><select onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT' })} value={lineDiscount.calculationMethod}><option value="AMOUNT">{t('amount')}</option><option value="PERCENTAGE">{t('percentage')}</option></select><input min="0" onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={lineDiscount.valueText} /><input onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, reason: event.target.value })} placeholder={t('discountReason')} value={lineDiscount.reason} /></fieldset>
-                        <fieldset><legend>{copy.priceOverride}</legend><small>{copy.catalogPrice}: {formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}</small><input min="0" onChange={(event) => setLineOverride(line.id, { ...lineOverride, priceText: event.target.value })} placeholder={copy.chargedPrice} step={10 ** -digits} type="number" value={lineOverride.priceText} /><input onChange={(event) => setLineOverride(line.id, { ...lineOverride, reason: event.target.value })} placeholder={t('discountReason')} value={lineOverride.reason} /></fieldset>
-                        <button className="modern-secondary-button" onClick={() => clearLineOptions(line.id)} type="button">{copy.clearLineOptions}</button>
-                      </>}
-                    </div>
-                  </details>
+                  <section className={`modern-line-options line-adjustments enterprise-line-drawer ${optionsOpen ? 'is-open' : ''}`} aria-hidden={!optionsOpen}>
+                    <button className="enterprise-drawer-backdrop" aria-label={copy.close} onClick={() => setActiveLineId(null)} type="button" />
+                    <aside className="enterprise-drawer-panel" role="dialog" aria-modal="true" aria-label={lineName}>
+                      <header><div><small>{catalogTypeLabel(line.type, copy)}</small><h3>{lineName}</h3></div><button aria-label={copy.close} onClick={() => setActiveLineId(null)} type="button">×</button></header>
+                      <div className="modern-line-options__content">
+                        {line.type === 'SERVICE' && <label className="line-employee-field"><span>{copy.employee}</span><select disabled={isLoadingEmployees} onChange={(event) => setLineEmployee(line.id, event.target.value)} value={lineEmployeeIds[line.id] ?? ''}><option value="">{copy.unassigned}</option>{eligibleEmployees.map((employee) => <option key={employee.id} value={employee.id}>{employee.code} · {locale === 'ar' ? employee.nameArabic : employee.nameEnglish}</option>)}</select></label>}
+                        {!canAdjust ? <small>{copy.adjustmentPermission}</small> : <>
+                          <fieldset><legend>{copy.lineDiscount}</legend><select onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT' })} value={lineDiscount.calculationMethod}><option value="AMOUNT">{t('amount')}</option><option value="PERCENTAGE">{t('percentage')}</option></select><input min="0" onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={lineDiscount.valueText} /><input onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, reason: event.target.value })} placeholder={t('discountReason')} value={lineDiscount.reason} /></fieldset>
+                          <fieldset><legend>{copy.priceOverride}</legend><small>{copy.catalogPrice}: {formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}</small><input min="0" onChange={(event) => setLineOverride(line.id, { ...lineOverride, priceText: event.target.value })} placeholder={copy.chargedPrice} step={10 ** -digits} type="number" value={lineOverride.priceText} /><input onChange={(event) => setLineOverride(line.id, { ...lineOverride, reason: event.target.value })} placeholder={t('discountReason')} value={lineOverride.reason} /></fieldset>
+                          <button className="modern-secondary-button" onClick={() => clearLineOptions(line.id)} type="button">{copy.clearLineOptions}</button>
+                        </>}
+                      </div>
+                    </aside>
+                  </section>
                 </article>
               );
             })}
           </div>
 
-          <details className="modern-cart-options">
-            <summary><PlusIcon />{copy.moreOptions}</summary>
-            <div className="modern-cart-options__content">
-              <fieldset><legend>{copy.invoiceDiscount}</legend><select disabled={!canAdjust} onChange={(event) => setDiscount({ ...draft.discount, calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT' })} value={draft.discount.calculationMethod}><option value="AMOUNT">{t('amount')}</option><option value="PERCENTAGE">{t('percentage')}</option></select><input disabled={!canAdjust} min="0" onChange={(event) => setDiscount({ ...draft.discount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={draft.discount.valueText} /><input disabled={!canAdjust} onChange={(event) => setDiscount({ ...draft.discount, reason: event.target.value })} placeholder={t('discountReason')} value={draft.discount.reason} /></fieldset>
-              {!canAdjust && <small>{copy.adjustmentPermission}</small>}
-              <label><span>{t('saleNotes')} · {t('optional')}</span><input onChange={(event) => setNotes(event.target.value)} value={draft.notes} /></label>
-            </div>
-          </details>
+          <div className="enterprise-cart-toolbar">
+            <button disabled={draft.lines.length === 0} onClick={() => setIsCartOptionsOpen(true)} type="button"><PlusIcon /><span>{copy.moreOptions}</span></button>
+          </div>
 
-          <footer className="modern-cart-summary">
+          <footer className="modern-cart-summary enterprise-cart-summary">
             <dl>
-              <div><dt>{copy.subtotal}</dt><dd>{quote ? formatMoney(quote.totals.grossAmount, currency, digits) : '—'}</dd></div>
+              <div><dt>{copy.subtotal}</dt><dd>{quote ? formatMoney(quote.totals.grossAmount, currency, digits) : isQuoting ? '…' : '—'}</dd></div>
               <div><dt>{copy.discount}</dt><dd>{quote ? formatMoney(quote.totals.discountAmount, currency, digits) : '—'}</dd></div>
               <div><dt>{copy.tax}</dt><dd>{quote ? formatMoney(quote.totals.taxAmount, currency, digits) : '—'}</dd></div>
-              <div><dt>{copy.total}</dt><dd>{quote ? formatMoney(billTotal, currency, digits) : '—'}</dd></div>
+              <div><dt>{copy.total}</dt><dd>{quote ? formatMoney(billTotal, currency, digits) : isQuoting ? '…' : '—'}</dd></div>
             </dl>
             <button disabled={!quote || isQuoting || draft.lines.length === 0} onClick={() => setIsPaymentOpen(true)} type="button"><span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span><strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong><ArrowIcon /></button>
           </footer>
         </aside>
       </main>
 
+      {isCartOptionsOpen && (
+        <div className="enterprise-drawer-shell modern-cart-options" role="dialog" aria-modal="true" aria-label={copy.moreOptions}>
+          <button className="enterprise-drawer-backdrop" aria-label={copy.close} onClick={() => setIsCartOptionsOpen(false)} type="button" />
+          <aside className="enterprise-drawer-panel">
+            <header><div><small>{copy.currentBill}</small><h3>{copy.moreOptions}</h3></div><button aria-label={copy.close} onClick={() => setIsCartOptionsOpen(false)} type="button">×</button></header>
+            <div className="modern-cart-options__content">
+              <fieldset><legend>{copy.invoiceDiscount}</legend><select disabled={!canAdjust} onChange={(event) => setDiscount({ ...draft.discount, calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT' })} value={draft.discount.calculationMethod}><option value="AMOUNT">{t('amount')}</option><option value="PERCENTAGE">{t('percentage')}</option></select><input disabled={!canAdjust} min="0" onChange={(event) => setDiscount({ ...draft.discount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={draft.discount.valueText} /><input disabled={!canAdjust} onChange={(event) => setDiscount({ ...draft.discount, reason: event.target.value })} placeholder={t('discountReason')} value={draft.discount.reason} /></fieldset>
+              {!canAdjust && <small>{copy.adjustmentPermission}</small>}
+              <label><span>{t('saleNotes')} · {t('optional')}</span><input onChange={(event) => setNotes(event.target.value)} value={draft.notes} /></label>
+            </div>
+          </aside>
+        </div>
+      )}
+
       {isPaymentOpen && quote && (
         <div className="modern-payment-overlay" role="dialog" aria-modal="true" aria-label={copy.collectPayment}>
           <button className="modern-payment-backdrop" aria-label={copy.close} onClick={() => setIsPaymentOpen(false)} type="button" />
           <section className="modern-payment-modal">
             <header><div><small>{copy.collectPayment}</small><h2>{formatMoney(billTotal, currency, digits)}</h2></div><button aria-label={copy.close} onClick={() => setIsPaymentOpen(false)} type="button">×</button></header>
-
             {workspace.paymentMethods.length === 0 ? <small className="field-error">{copy.noPaymentMethods}</small> : (
               <div className="modern-payment-methods">
-                {workspace.paymentMethods.map((method) => (
-                  <button aria-pressed={payments[0]?.salonPaymentMethodId === method.salonPaymentMethodId} key={method.salonPaymentMethodId} onClick={() => payments[0] && updatePayment(payments[0].key, { salonPaymentMethodId: method.salonPaymentMethodId })} type="button"><PaymentIcon /><span>{method.name}</span></button>
-                ))}
+                {workspace.paymentMethods.map((method) => <button aria-pressed={payments[0]?.salonPaymentMethodId === method.salonPaymentMethodId} key={method.salonPaymentMethodId} onClick={() => payments[0] && updatePayment(payments[0].key, { salonPaymentMethodId: method.salonPaymentMethodId })} type="button"><PaymentIcon /><span>{method.name}</span></button>)}
               </div>
             )}
-
             <button className="modern-split-toggle" onClick={() => setIsSplitPaymentOpen((current) => !current)} type="button"><SplitIcon /><span>{isSplitPaymentOpen ? copy.simplePayment : copy.splitPayment}</span></button>
-
-            <div className={`modern-payment-list ${isSplitPaymentOpen ? 'is-split' : ''}`}>
+            <div className={`modern-payment-list split-payment-panel ${isSplitPaymentOpen ? 'is-split' : ''}`}>
               {payments.map((payment, index) => {
                 if (!isSplitPaymentOpen && index > 0) return null;
                 const method = paymentMethod(payment.salonPaymentMethodId);
@@ -1049,7 +961,7 @@ function ModernPosWorkspace({
                 const amount = safeNumber(payment.amountText);
                 const tender = safeNumber(payment.cashTenderedText);
                 return (
-                  <article className={rowError ? 'field-invalid' : ''} key={payment.key}>
+                  <article className={`split-payment-row ${rowError ? 'field-invalid' : ''}`} key={payment.key}>
                     <div className="modern-payment-row-heading"><strong>#{index + 1}</strong>{isSplitPaymentOpen && <button disabled={payments.length <= 1} onClick={() => removePayment(payment.key)} type="button">×</button>}</div>
                     <label><span>{copy.paymentMethod}</span><select onChange={(event) => updatePayment(payment.key, { salonPaymentMethodId: event.target.value })} value={payment.salonPaymentMethodId}>{workspace.paymentMethods.map((item) => <option key={item.salonPaymentMethodId} value={item.salonPaymentMethodId}>{item.name}</option>)}</select></label>
                     <label><span>{copy.paymentAmount}</span><div className="modern-payment-amount"><input min="0" onChange={(event) => updatePaymentAmount(payment.key, event.target.value)} step={10 ** -digits} type="number" value={payment.amountText} />{isSplitPaymentOpen && <button onClick={() => useRemaining(payment.key)} type="button">{copy.useRemaining}</button>}</div></label>
@@ -1059,11 +971,8 @@ function ModernPosWorkspace({
                 );
               })}
             </div>
-
             {isSplitPaymentOpen && <button className="modern-add-payment" disabled={payments.length >= 10} onClick={addPayment} type="button">+ {copy.splitPayment}</button>}
-
             <dl className="modern-payment-balance"><div><dt>{copy.paymentTotal}</dt><dd>{formatMoney(paymentTotal, currency, digits)}</dd></div><div><dt>{paymentDifference >= 0 ? copy.remaining : copy.overpaid}</dt><dd>{formatMoney(Math.abs(paymentDifference), currency, digits)}</dd></div></dl>
-
             {isPaymentReviewOpen ? (
               <div className="modern-payment-confirm"><p>{t('paymentReview')}</p><div><button onClick={() => setIsPaymentReviewOpen(false)} type="button">{copy.cancel}</button><button disabled={isCompleting} onClick={() => void completeSale()} type="button">{isCompleting ? t('completingSale') : copy.confirmPayment}</button></div></div>
             ) : (
