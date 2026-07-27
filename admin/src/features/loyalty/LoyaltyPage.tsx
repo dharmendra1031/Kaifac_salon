@@ -11,7 +11,9 @@ import {
   MetricGrid,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Icon, InlineAlert, TextInput,
+  ActionButton
+} from '../../shared/ui';
 import { getLoyaltyAccount, getLoyaltyOptions, searchLoyaltyCustomers } from './loyaltyApi';
 import { LoyaltyMovementDialog } from './LoyaltyMovementDialog';
 import { LoyaltyReversalDialog } from './LoyaltyReversalDialog';
@@ -246,7 +248,7 @@ export function LoyaltyPage() {
             placeholder="Start typing a customer name, code or mobile"
             value={searchInput}
           />
-          {selectedCustomer && <Button disabled={isBusy} onClick={clearCustomer} variant="secondary">Change customer</Button>}
+          {selectedCustomer && <ActionButton disabled={isBusy} onClick={clearCustomer} variant="secondary">Change customer</ActionButton>}
         </div>
         {isSearching && <p className="loyalty-search-state"><span className="spinner" /> Searching customers…</p>}
         {searchError && <InlineAlert title={searchError.title} message={searchError.message} />}
@@ -274,10 +276,10 @@ export function LoyaltyPage() {
               <div className="loyalty-account-actions">
                 {canAdjust ? (
                   <>
-                    <Button disabled={isBusy} onClick={() => setMovementType('EARN')}>Earn</Button>
-                    <Button disabled={isBusy || summary.currentPoints < 1} onClick={() => setMovementType('REDEEM')} variant="secondary">Redeem</Button>
-                    <Button disabled={isBusy} onClick={() => setMovementType('ADJUSTMENT')} variant="secondary">Adjust</Button>
-                    <Button disabled={isBusy || summary.currentPoints < 1} onClick={() => setMovementType('EXPIRE')} variant="ghost">Expire</Button>
+                    <ActionButton disabled={isBusy} onClick={() => setMovementType('EARN')}>Earn</ActionButton>
+                    <ActionButton disabled={isBusy || summary.currentPoints < 1} onClick={() => setMovementType('REDEEM')} variant="secondary">Redeem</ActionButton>
+                    <ActionButton disabled={isBusy} onClick={() => setMovementType('ADJUSTMENT')} variant="secondary">Adjust</ActionButton>
+                    <ActionButton disabled={isBusy || summary.currentPoints < 1} onClick={() => setMovementType('EXPIRE')} variant="ghost">Expire</ActionButton>
                   </>
                 ) : <small className="read-only-label">Authorized history only</small>}
               </div>
@@ -294,7 +296,7 @@ export function LoyaltyPage() {
           </MetricGrid>
 
           <FormCard title="Points transactions" description={`${account.totalCount.toLocaleString()} immutable ledger entries`}>
-            <div className="inventory-form-actions"><Button disabled={isBusy} onClick={refreshAccount} variant="secondary">Refresh</Button></div>
+            <div className="inventory-form-actions"><ActionButton disabled={isBusy} onClick={refreshAccount} variant="secondary">Refresh</ActionButton></div>
             <IndexTable
               ariaLabel="Points transactions"
               columns="minmax(240px, 1.25fr) minmax(150px, .75fr) 120px 140px minmax(170px, .9fr) 100px"
@@ -310,7 +312,7 @@ export function LoyaltyPage() {
                     <IndexCell className={`is-numeric ${transaction.pointsDelta >= 0 ? 'is-positive' : 'is-negative'}`}><strong>{formatSignedPoints(transaction.pointsDelta)}</strong>{transaction.reversesTransactionId && <small>Reversal entry</small>}{transaction.reversalTransactionId && <small>Reversed</small>}</IndexCell>
                     <IndexCell className="is-numeric"><strong>{transaction.balanceAfter.toLocaleString()} pts</strong><small>{transaction.balanceBefore.toLocaleString()} before</small></IndexCell>
                     <IndexCell><strong>{transaction.referenceType ?? 'Manual entry'}</strong><small>{transaction.referenceId ?? transaction.sourceType}</small></IndexCell>
-                    <IndexCell className="resource-index__actions">{canReverse ? <button disabled={isBusy} onClick={() => setReversal(transaction)} type="button">Reverse</button> : <small className="read-only-label">{transaction.transactionType === 'REVERSAL' ? 'Correction entry' : transaction.reversalTransactionId ? 'Already reversed' : 'History only'}</small>}</IndexCell>
+                    <IndexCell className="resource-index__actions">{canReverse ? <ActionButton disabled={isBusy} onClick={() => setReversal(transaction)} type="button">Reverse</ActionButton> : <small className="read-only-label">{transaction.transactionType === 'REVERSAL' ? 'Correction entry' : transaction.reversalTransactionId ? 'Already reversed' : 'History only'}</small>}</IndexCell>
                   </IndexRow>
                 );
               })}
@@ -319,9 +321,9 @@ export function LoyaltyPage() {
 
           {account.totalPages > 1 && (
             <nav className="resource-index__pagination" aria-label="Loyalty ledger pages">
-              <Button disabled={isBusy || page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} variant="secondary">Previous</Button>
+              <ActionButton disabled={isBusy || page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} variant="secondary">Previous</ActionButton>
               <span>Page {account.page} of {account.totalPages}</span>
-              <Button disabled={isBusy || page >= account.totalPages} onClick={() => setPage((current) => current + 1)} variant="secondary">Next</Button>
+              <ActionButton disabled={isBusy || page >= account.totalPages} onClick={() => setPage((current) => current + 1)} variant="secondary">Next</ActionButton>
             </nav>
           )}
         </>

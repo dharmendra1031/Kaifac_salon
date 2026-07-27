@@ -19,6 +19,7 @@ export interface SaveServicePayload {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  imageUrl: string | null;
   descriptionEnglish: string | null;
   descriptionArabic: string | null;
   durationMinutes: number;

@@ -94,6 +94,7 @@ public sealed record NotificationTemplateResult(
     string Code,
     string Channel,
     string? Subject,
+    string? BannerImageUrl,
     string Body,
     bool IsActive,
     long VersionNumber);
@@ -175,6 +176,7 @@ public sealed record CreateNotificationTemplateCommand(
     string Code,
     string Channel,
     string? Subject,
+    string? BannerImageUrl,
     string Body);
 
 public sealed record UpdateNotificationTemplateCommand(
@@ -185,6 +187,7 @@ public sealed record UpdateNotificationTemplateCommand(
     string Code,
     string Channel,
     string? Subject,
+    string? BannerImageUrl,
     string Body,
     long VersionNumber);
 

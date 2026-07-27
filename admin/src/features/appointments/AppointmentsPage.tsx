@@ -21,7 +21,12 @@ import {
   StatusBadge,
   type StatusTone,
 } from '../../shared/AdminSystem';
-import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Icon, InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput,
+  TextAreaInput
+} from '../../shared/ui';
 import { getCustomers } from '../customers/customersApi';
 import type { CustomerSummary } from '../customers/customerTypes';
 import {
@@ -525,8 +530,8 @@ export function AppointmentsPage() {
       badge={`${totalCount} ${t('appointments')}`}
       breadcrumbs={[t('Salon operations')]}
       className="appointments-page"
-      primaryAction={<Button onClick={() => openNew(false)} disabled={!canManage || !options} leadingIcon="calendar">{t('New appointment')}</Button>}
-      secondaryActions={options?.allowWalkIn ? <Button onClick={() => openNew(true)} disabled={!canManage} variant="secondary" leadingIcon="user">{t('Quick walk-in')}</Button> : undefined}
+      primaryAction={<ActionButton onClick={() => openNew(false)} disabled={!canManage || !options} leadingIcon="calendar">{t('New appointment')}</ActionButton>}
+      secondaryActions={options?.allowWalkIn ? <ActionButton onClick={() => openNew(true)} disabled={!canManage} variant="secondary" leadingIcon="user">{t('Quick walk-in')}</ActionButton> : undefined}
       subtitle={t('Schedule visits, manage walk-ins and keep employee time conflict-free.')}
       title={t('Appointments')}
     >
@@ -534,19 +539,19 @@ export function AppointmentsPage() {
       {notice && <InlineAlert title={t('Success')} message={notice} tone="success" />}
 
       <FilterBar summary={`${totalCount} ${t('appointments')}`}>
-        <label><span>{t('Branch')}</span><select disabled={isOptionsLoading} value={filters.branchId} onChange={(event) => changeFilterBranch(event.target.value)}>{(options?.branches ?? []).map((branch) => <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>)}</select></label>
-        <label><span>{t('From')}</span><input type="date" value={filters.from} onChange={(event) => changeFilters({ from: event.target.value })} /></label>
-        <label><span>{t('To')}</span><input type="date" value={filters.to} onChange={(event) => changeFilters({ to: event.target.value })} /></label>
-        <label><span>{t('Status')}</span><select value={filters.status} onChange={(event) => changeFilters({ status: event.target.value })}><option value="">{t('All statuses')}</option>{statuses.map((status) => <option key={status} value={status}>{t(statusLabel(status))}</option>)}</select></label>
-        <label><span>{t('Employee')}</span><select value={filters.employeeId} onChange={(event) => changeFilters({ employeeId: event.target.value })}><option value="">{t('All employees')}</option>{(options?.employees ?? []).map((employee) => <option key={employee.id} value={employee.id}>{localizedName(employee, locale)} ({employee.code})</option>)}</select></label>
+        <label><span>{t('Branch')}</span><SelectInput disabled={isOptionsLoading} value={filters.branchId} onChange={(event) => changeFilterBranch(event.target.value)}>{(options?.branches ?? []).map((branch) => <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>)}</SelectInput></label>
+        <label><span>{t('From')}</span><InputControl type="date" value={filters.from} onChange={(event) => changeFilters({ from: event.target.value })} /></label>
+        <label><span>{t('To')}</span><InputControl type="date" value={filters.to} onChange={(event) => changeFilters({ to: event.target.value })} /></label>
+        <label><span>{t('Status')}</span><SelectInput value={filters.status} onChange={(event) => changeFilters({ status: event.target.value })}><option value="">{t('All statuses')}</option>{statuses.map((status) => <option key={status} value={status}>{t(statusLabel(status))}</option>)}</SelectInput></label>
+        <label><span>{t('Employee')}</span><SelectInput value={filters.employeeId} onChange={(event) => changeFilters({ employeeId: event.target.value })}><option value="">{t('All employees')}</option>{(options?.employees ?? []).map((employee) => <option key={employee.id} value={employee.id}>{localizedName(employee, locale)} ({employee.code})</option>)}</SelectInput></label>
         <TextInput aria-label={t('Search')} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={t('Appointment number, customer or mobile')} />
       </FilterBar>
 
       <div className="appointments-range-bar">
-        <div className="appointments-range-actions"><Button variant="ghost" onClick={() => shiftRange(-7)}>{t('Previous')}</Button><Button variant="secondary" onClick={resetToToday}>{t('Today')}</Button><Button variant="ghost" onClick={() => shiftRange(7)}>{t('Next')}</Button></div>
+        <div className="appointments-range-actions"><ActionButton variant="ghost" onClick={() => shiftRange(-7)}>{t('Previous')}</ActionButton><ActionButton variant="secondary" onClick={resetToToday}>{t('Today')}</ActionButton><ActionButton variant="ghost" onClick={() => shiftRange(7)}>{t('Next')}</ActionButton></div>
         <PageTabs label={t('View mode')}>
-          <button aria-selected={view === 'calendar'} className={view === 'calendar' ? 'is-active' : ''} onClick={() => setView('calendar')} type="button"><Icon name="calendar" size={17} /> {t('Calendar')}</button>
-          <button aria-selected={view === 'list'} className={view === 'list' ? 'is-active' : ''} onClick={() => setView('list')} type="button"><Icon name="reports" size={17} /> {t('List')}</button>
+          <ActionButton aria-selected={view === 'calendar'} className={view === 'calendar' ? 'is-active' : ''} onClick={() => setView('calendar')} type="button"><Icon name="calendar" size={17} /> {t('Calendar')}</ActionButton>
+          <ActionButton aria-selected={view === 'list'} className={view === 'list' ? 'is-active' : ''} onClick={() => setView('list')} type="button"><Icon name="reports" size={17} /> {t('List')}</ActionButton>
         </PageTabs>
       </div>
 
@@ -613,12 +618,12 @@ function CalendarWorkspace({ appointments, dates, locale, onOpen, t }: {
             <header><div><strong>{formatWeekday(date, locale)}</strong><span>{formatDate(date, locale)}</span></div><small>{items.length}</small></header>
             <div className="appointments-day__body">
               {items.length ? items.map((appointment) => (
-                <button className={`appointment-card status-${statusClass(appointment.status)}`} key={appointment.id} onClick={() => onOpen(appointment.id)} type="button">
+                <ActionButton className={`appointment-card status-${statusClass(appointment.status)}`} key={appointment.id} onClick={() => onOpen(appointment.id)} type="button">
                   <span className="appointment-card__time">{trimTime(appointment.localStartTime)}</span>
                   <strong>{appointment.customerDisplayName}</strong>
                   <small>{appointment.serviceCount} {t('services')} · {appointment.employeeNames.join(', ') || t('Unassigned')}</small>
                   <StatusBadge tone={appointmentTone(appointment.status)}>{t(statusLabel(appointment.status))}</StatusBadge>
-                </button>
+                </ActionButton>
               )) : <div className="appointments-day__empty">{t('No appointments')}</div>}
             </div>
           </article>
@@ -648,7 +653,7 @@ function AppointmentList({ appointments, locale, onOpen, t }: {
           <IndexCell className="is-numeric">{appointment.serviceCount}</IndexCell>
           <IndexCell>{appointment.employeeNames.join(', ') || t('Unassigned')}</IndexCell>
           <IndexCell><StatusBadge tone={appointmentTone(appointment.status)}>{t(statusLabel(appointment.status))}</StatusBadge></IndexCell>
-          <IndexCell className="resource-index__actions"><button onClick={(event) => { event.stopPropagation(); onOpen(appointment.id); }} type="button">{t('Open')}</button></IndexCell>
+          <IndexCell className="resource-index__actions"><ActionButton onClick={(event) => { event.stopPropagation(); onOpen(appointment.id); }} type="button">{t('Open')}</ActionButton></IndexCell>
         </IndexRow>
       ))}
     </IndexTable>
@@ -658,9 +663,9 @@ function AppointmentList({ appointments, locale, onOpen, t }: {
 function Pagination({ page, totalPages, onChange, t }: { page: number; totalPages: number; onChange: (page: number) => void; t: Translate }) {
   return (
     <nav className="resource-index__pagination" aria-label={t('Appointment pages')}>
-      <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>{t('Previous')}</Button>
+      <ActionButton variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>{t('Previous')}</ActionButton>
       <span>{t('Page')} {page} / {totalPages}</span>
-      <Button variant="secondary" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>{t('Next')}</Button>
+      <ActionButton variant="secondary" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>{t('Next')}</ActionButton>
     </nav>
   );
 }
@@ -688,7 +693,7 @@ function AppointmentDetailsPanel({ appointment, canCancel, canComplete, canManag
   return (
     <div className="appointment-overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section className="appointment-modal appointment-details" role="dialog" aria-modal="true" aria-label={t('Appointment details')}>
-        <header className="appointment-modal__header"><div><span className="eyebrow">{appointment.appointmentNumber}</span><h2>{appointment.customerDisplayName}</h2><p>{formatDate(appointment.localAppointmentDate, locale)} · {trimTime(appointment.localStartTime)}–{trimTime(appointment.localEndTime)} · {appointment.branchName}</p></div><button aria-label={t('Close')} onClick={onClose} type="button"><Icon name="close" size={20} /></button></header>
+        <header className="appointment-modal__header"><div><span className="eyebrow">{appointment.appointmentNumber}</span><h2>{appointment.customerDisplayName}</h2><p>{formatDate(appointment.localAppointmentDate, locale)} · {trimTime(appointment.localStartTime)}–{trimTime(appointment.localEndTime)} · {appointment.branchName}</p></div><ActionButton aria-label={t('Close')} onClick={onClose} type="button"><Icon name="close" size={20} /></ActionButton></header>
         <div className="appointment-detail-grid">
           <div><small>{t('Status')}</small><StatusBadge tone={appointmentTone(appointment.status)}>{t(statusLabel(appointment.status))}</StatusBadge></div>
           <div><small>{t('Source')}</small><strong>{t(sourceLabel(appointment.source))}</strong></div>
@@ -701,8 +706,8 @@ function AppointmentDetailsPanel({ appointment, canCancel, canComplete, canManag
         {notes.length > 0 && <FormCard title={t('Notes')}><div className="appointment-note-list">{notes.map((note) => <div key={note.label}><small>{note.label}</small><p>{note.value}</p></div>)}</div></FormCard>}
         <FormCard title={t('Status history')}><div className="appointment-timeline">{appointment.statusHistory.map((item) => <div key={item.id}><span /><div><strong>{t(statusLabel(item.toStatus))}</strong><small>{formatDateTime(item.changedAtUtc, locale, appointment.timeZoneId)}{item.reason ? ` · ${item.reason}` : ''}</small></div></div>)}</div></FormCard>
         <footer className="appointment-modal__footer">
-          {canManage && !isTerminal(appointment.status) && <Button variant="secondary" onClick={onEdit} disabled={saving}>{t('Edit appointment')}</Button>}
-          <div className="appointment-lifecycle-actions">{actions.map((action) => <Button key={action} variant={action === 'cancel' || action === 'no-show' ? 'ghost' : 'primary'} onClick={() => onLifecycle(action)} disabled={saving}>{t(lifecycleLabel(action))}</Button>)}</div>
+          {canManage && !isTerminal(appointment.status) && <ActionButton variant="secondary" onClick={onEdit} disabled={saving}>{t('Edit appointment')}</ActionButton>}
+          <div className="appointment-lifecycle-actions">{actions.map((action) => <ActionButton key={action} variant={action === 'cancel' || action === 'no-show' ? 'ghost' : 'primary'} onClick={() => onLifecycle(action)} disabled={saving}>{t(lifecycleLabel(action))}</ActionButton>)}</div>
         </footer>
       </section>
     </div>
@@ -738,31 +743,31 @@ function AppointmentEditor({ customerResults, draft, locale, onAddService, onBra
   return (
     <div className="appointment-overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <form className="appointment-modal appointment-editor" onSubmit={onSubmit} role="dialog" aria-modal="true">
-        <header className="appointment-modal__header"><div><span className="eyebrow">{t(draft.id ? 'Update visit' : draft.source === 'WALK_IN' ? 'Immediate visit' : 'New booking')}</span><h2>{t(draft.id ? 'Edit appointment' : draft.source === 'WALK_IN' ? 'Quick walk-in' : 'Create appointment')}</h2></div><button aria-label={t('Close')} onClick={onClose} type="button"><Icon name="close" size={20} /></button></header>
+        <header className="appointment-modal__header"><div><span className="eyebrow">{t(draft.id ? 'Update visit' : draft.source === 'WALK_IN' ? 'Immediate visit' : 'New booking')}</span><h2>{t(draft.id ? 'Edit appointment' : draft.source === 'WALK_IN' ? 'Quick walk-in' : 'Create appointment')}</h2></div><ActionButton aria-label={t('Close')} onClick={onClose} type="button"><Icon name="close" size={20} /></ActionButton></header>
         <div className="appointment-editor__body">
           <FormCard title={t('Visit details')}>
             <div className="appointment-form-grid">
-              <label><span>{t('Branch')}</span><select value={draft.branchId} disabled={optionsLoading} onChange={(event) => onBranchChange(event.target.value)}>{options.branches.filter((branch) => branch.canManage).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
-              <label><span>{t('Date')}</span><input type="date" min={draft.id ? undefined : options.todayLocalDate} value={draft.date} onChange={(event) => onUpdate({ date: event.target.value })} /></label>
-              <label><span>{t('Start time')}</span><input type="time" step={options.slotIntervalMinutes * 60} value={draft.startTime} onChange={(event) => onUpdate({ startTime: event.target.value })} /></label>
-              <label><span>{t('Visit type')}</span><select value={draft.source} onChange={(event) => onSourceChange(event.target.value === 'WALK_IN' ? 'WALK_IN' : 'ADMIN')}><option value="ADMIN">{t('Scheduled')}</option>{options.allowWalkIn && <option value="WALK_IN">{t('Walk-in')}</option>}</select></label>
+              <label><span>{t('Branch')}</span><SelectInput value={draft.branchId} disabled={optionsLoading} onChange={(event) => onBranchChange(event.target.value)}>{options.branches.filter((branch) => branch.canManage).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</SelectInput></label>
+              <label><span>{t('Date')}</span><InputControl type="date" min={draft.id ? undefined : options.todayLocalDate} value={draft.date} onChange={(event) => onUpdate({ date: event.target.value })} /></label>
+              <label><span>{t('Start time')}</span><InputControl type="time" step={options.slotIntervalMinutes * 60} value={draft.startTime} onChange={(event) => onUpdate({ startTime: event.target.value })} /></label>
+              <label><span>{t('Visit type')}</span><SelectInput value={draft.source} onChange={(event) => onSourceChange(event.target.value === 'WALK_IN' ? 'WALK_IN' : 'ADMIN')}><option value="ADMIN">{t('Scheduled')}</option>{options.allowWalkIn && <option value="WALK_IN">{t('Walk-in')}</option>}</SelectInput></label>
             </div>
           </FormCard>
 
           <FormCard title={t('Customer')}>
             <div className="customer-mode-toggle">
-              <button type="button" className={draft.customerMode === 'customer' ? 'is-active' : ''} onClick={() => onUpdate({ customerMode: 'customer', guestName: '', guestMobile: '' })}>{t('Saved customer')}</button>
-              {canUseGuest && <button type="button" className={draft.customerMode === 'guest' ? 'is-active' : ''} onClick={() => onUpdate({ customerMode: 'guest', customerId: '', customerSearch: '' })}>{t('Guest')}</button>}
+              <ActionButton type="button" className={draft.customerMode === 'customer' ? 'is-active' : ''} onClick={() => onUpdate({ customerMode: 'customer', guestName: '', guestMobile: '' })}>{t('Saved customer')}</ActionButton>
+              {canUseGuest && <ActionButton type="button" className={draft.customerMode === 'guest' ? 'is-active' : ''} onClick={() => onUpdate({ customerMode: 'guest', customerId: '', customerSearch: '' })}>{t('Guest')}</ActionButton>}
             </div>
             {draft.customerMode === 'customer' ? (
-              <div className="appointment-customer-search"><TextInput value={draft.customerSearch} onChange={(event) => onUpdate({ customerSearch: event.target.value, customerId: '' })} placeholder={t('Search customer name, code or mobile')} />{draft.customerSearch && !draft.customerId && customerResults.length > 0 && <div className="appointment-customer-results">{customerResults.map((customer) => <button key={customer.id} onClick={() => onCustomerSelect(customer)} type="button"><strong>{customer.fullName}</strong><small>{customer.code} · {customer.mobile}</small></button>)}</div>}</div>
+              <div className="appointment-customer-search"><TextInput value={draft.customerSearch} onChange={(event) => onUpdate({ customerSearch: event.target.value, customerId: '' })} placeholder={t('Search customer name, code or mobile')} />{draft.customerSearch && !draft.customerId && customerResults.length > 0 && <div className="appointment-customer-results">{customerResults.map((customer) => <ActionButton key={customer.id} onClick={() => onCustomerSelect(customer)} type="button"><strong>{customer.fullName}</strong><small>{customer.code} · {customer.mobile}</small></ActionButton>)}</div>}</div>
             ) : (
-              <div className="appointment-form-grid"><label><span>{t('Guest name')}</span><input value={draft.guestName} maxLength={160} onChange={(event) => onUpdate({ guestName: event.target.value })} /></label><label><span>{t('Guest mobile')}</span><input value={draft.guestMobile} maxLength={30} onChange={(event) => onUpdate({ guestMobile: event.target.value })} /></label></div>
+              <div className="appointment-form-grid"><label><span>{t('Guest name')}</span><InputControl value={draft.guestName} maxLength={160} onChange={(event) => onUpdate({ guestName: event.target.value })} /></label><label><span>{t('Guest mobile')}</span><InputControl value={draft.guestMobile} maxLength={30} onChange={(event) => onUpdate({ guestMobile: event.target.value })} /></label></div>
             )}
           </FormCard>
 
           <FormCard title={t('Services')} description={t('Select services and primary employees for this visit.')}>
-            <div className="inventory-form-actions"><Button type="button" variant="ghost" onClick={onAddService} disabled={draft.services.length >= 10 || optionsLoading}>+ {t('Add service')}</Button></div>
+            <div className="inventory-form-actions"><ActionButton type="button" variant="ghost" onClick={onAddService} disabled={draft.services.length >= 10 || optionsLoading}>+ {t('Add service')}</ActionButton></div>
             <div className="appointment-service-editor-list">
               {draft.services.map((line, index) => {
                 const service = options.services.find((item) => item.id === line.serviceId);
@@ -770,25 +775,25 @@ function AppointmentEditor({ customerResults, draft, locale, onAddService, onBra
                 return (
                   <article className="appointment-service-editor" key={line.key}>
                     <span className="appointment-service-index">{index + 1}</span>
-                    <label><span>{t('Service')}</span><select required disabled={optionsLoading} value={line.serviceId} onChange={(event) => onUpdateService(line.key, { serviceId: event.target.value, employeeId: '' })}><option value="">{t('Select service')}</option>{options.services.map((item) => <option disabled={selectedServiceIds.has(item.id) && item.id !== line.serviceId} key={item.id} value={item.id}>{localizedName(item, locale)} · {item.durationMinutes} {t('min')} · {item.effectivePrice}</option>)}</select></label>
-                    <label><span>{t('Primary employee')}</span><select required disabled={!line.serviceId || optionsLoading} value={line.employeeId} onChange={(event) => onUpdateService(line.key, { employeeId: event.target.value })}><option value="">{t('Any available employee')}</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{localizedName(employee, locale)} ({employee.code})</option>)}</select></label>
-                    <label><span>{t('Service notes')}</span><input value={line.notes} maxLength={1000} onChange={(event) => onUpdateService(line.key, { notes: event.target.value })} /></label>
-                    <div className="appointment-service-meta"><small>{service ? `${service.durationMinutes} ${t('minutes')} · ${service.effectivePrice}` : t('Select a service')}</small>{draft.services.length > 1 && <button type="button" onClick={() => onRemoveService(line.key)}>{t('Remove')}</button>}</div>
+                    <label><span>{t('Service')}</span><SelectInput required disabled={optionsLoading} value={line.serviceId} onChange={(event) => onUpdateService(line.key, { serviceId: event.target.value, employeeId: '' })}><option value="">{t('Select service')}</option>{options.services.map((item) => <option disabled={selectedServiceIds.has(item.id) && item.id !== line.serviceId} key={item.id} value={item.id}>{localizedName(item, locale)} · {item.durationMinutes} {t('min')} · {item.effectivePrice}</option>)}</SelectInput></label>
+                    <label><span>{t('Primary employee')}</span><SelectInput required disabled={!line.serviceId || optionsLoading} value={line.employeeId} onChange={(event) => onUpdateService(line.key, { employeeId: event.target.value })}><option value="">{t('Any available employee')}</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{localizedName(employee, locale)} ({employee.code})</option>)}</SelectInput></label>
+                    <label><span>{t('Service notes')}</span><InputControl value={line.notes} maxLength={1000} onChange={(event) => onUpdateService(line.key, { notes: event.target.value })} /></label>
+                    <div className="appointment-service-meta"><small>{service ? `${service.durationMinutes} ${t('minutes')} · ${service.effectivePrice}` : t('Select a service')}</small>{draft.services.length > 1 && <ActionButton type="button" onClick={() => onRemoveService(line.key)}>{t('Remove')}</ActionButton>}</div>
                   </article>
                 );
               })}
             </div>
-            <Button type="button" variant="secondary" onClick={onFindSlots} isLoading={searchingSlots} disabled={optionsLoading || draft.services.some((service) => !service.serviceId)} leadingIcon="calendar">{t('Find available slots')}</Button>
+            <ActionButton type="button" variant="secondary" onClick={onFindSlots} isLoading={searchingSlots} disabled={optionsLoading || draft.services.some((service) => !service.serviceId)} leadingIcon="calendar">{t('Find available slots')}</ActionButton>
           </FormCard>
 
-          {slots.length > 0 && <FormCard title={t('Available slots')} description={slotsTruncated ? t('Results were limited. Narrow the date range.') : undefined}><div className="appointment-slot-results">{slots.slice(0, 40).map((slot) => <article key={`${slot.date}-${slot.localStartTime}`}><strong>{formatDate(slot.date, locale)} · {trimTime(slot.localStartTime)}</strong><div>{slot.combinations.slice(0, 4).map((combination, index) => <button key={`${combination.endAtUtc}-${index}`} type="button" onClick={() => onSelectSlot(slot, combination)}><span>{trimTime(slot.localStartTime)}–{trimTime(combination.localEndTime)}</span><small>{combination.assignments.map((assignment) => locale === 'ar' ? assignment.employeeNameArabic : assignment.employeeNameEnglish).join(' → ')}</small></button>)}</div></article>)}</div></FormCard>}
+          {slots.length > 0 && <FormCard title={t('Available slots')} description={slotsTruncated ? t('Results were limited. Narrow the date range.') : undefined}><div className="appointment-slot-results">{slots.slice(0, 40).map((slot) => <article key={`${slot.date}-${slot.localStartTime}`}><strong>{formatDate(slot.date, locale)} · {trimTime(slot.localStartTime)}</strong><div>{slot.combinations.slice(0, 4).map((combination, index) => <ActionButton key={`${combination.endAtUtc}-${index}`} type="button" onClick={() => onSelectSlot(slot, combination)}><span>{trimTime(slot.localStartTime)}–{trimTime(combination.localEndTime)}</span><small>{combination.assignments.map((assignment) => locale === 'ar' ? assignment.employeeNameArabic : assignment.employeeNameEnglish).join(' → ')}</small></ActionButton>)}</div></article>)}</div></FormCard>}
 
-          <FormCard title={t('Notes')}><div className="appointment-form-grid"><label><span>{t('Internal notes')}</span><textarea value={draft.notes} maxLength={2000} onChange={(event) => onUpdate({ notes: event.target.value })} /></label><label><span>{t('Customer notes')}</span><textarea value={draft.customerNotes} maxLength={1000} onChange={(event) => onUpdate({ customerNotes: event.target.value })} /></label></div></FormCard>
+          <FormCard title={t('Notes')}><div className="appointment-form-grid"><label><span>{t('Internal notes')}</span><TextAreaInput value={draft.notes} maxLength={2000} onChange={(event) => onUpdate({ notes: event.target.value })} /></label><label><span>{t('Customer notes')}</span><TextAreaInput value={draft.customerNotes} maxLength={1000} onChange={(event) => onUpdate({ customerNotes: event.target.value })} /></label></div></FormCard>
         </div>
         <SaveBar
           message={t(draft.id ? 'Save appointment changes.' : draft.source === 'WALK_IN' ? 'Create this walk-in visit.' : 'Book this appointment.')}
-          primaryAction={<Button type="submit" isLoading={saving} disabled={optionsLoading}>{t(draft.id ? 'Save changes' : draft.source === 'WALK_IN' ? 'Create walk-in' : 'Book appointment')}</Button>}
-          secondaryActions={<Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{t('Cancel')}</Button>}
+          primaryAction={<ActionButton type="submit" isLoading={saving} disabled={optionsLoading}>{t(draft.id ? 'Save changes' : draft.source === 'WALK_IN' ? 'Create walk-in' : 'Book appointment')}</ActionButton>}
+          secondaryActions={<ActionButton type="button" variant="secondary" onClick={onClose} disabled={saving}>{t('Cancel')}</ActionButton>}
         />
       </form>
     </div>

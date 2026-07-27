@@ -122,6 +122,7 @@ public sealed record CreateNotificationTemplateRequest(
     string? Code,
     string? Channel,
     string? Subject,
+    string? BannerImageUrl,
     string? Body)
 {
     public CreateNotificationTemplateCommand ToCommand() => new(
@@ -131,6 +132,7 @@ public sealed record CreateNotificationTemplateRequest(
         Code ?? string.Empty,
         Channel ?? string.Empty,
         Subject,
+        BannerImageUrl,
         Body ?? string.Empty);
 }
 
@@ -141,6 +143,7 @@ public sealed record UpdateNotificationTemplateRequest(
     string? Code,
     string? Channel,
     string? Subject,
+    string? BannerImageUrl,
     string? Body,
     long VersionNumber)
 {
@@ -152,6 +155,7 @@ public sealed record UpdateNotificationTemplateRequest(
         Code ?? string.Empty,
         Channel ?? string.Empty,
         Subject,
+        BannerImageUrl,
         Body ?? string.Empty,
         VersionNumber);
 }

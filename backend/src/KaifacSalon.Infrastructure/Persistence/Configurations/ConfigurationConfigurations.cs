@@ -250,6 +250,7 @@ internal sealed class NotificationTemplateConfiguration : IEntityTypeConfigurati
         builder.Property(x => x.Code).HasMaxLength(100).IsRequired();
         builder.Property(x => x.Channel).HasMaxLength(30).IsRequired();
         builder.Property(x => x.Subject).HasMaxLength(250);
+        builder.Property(x => x.BannerImageUrl).HasMaxLength(500);
         builder.Property(x => x.Body).HasColumnType("nvarchar(max)").IsRequired();
         builder.HasOne(x => x.Salon)
             .WithMany()

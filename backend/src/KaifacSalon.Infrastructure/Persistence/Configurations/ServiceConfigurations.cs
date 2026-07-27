@@ -47,6 +47,7 @@ internal sealed class SalonServiceConfiguration
         builder.Property(item => item.Code).HasMaxLength(50).IsRequired();
         builder.Property(item => item.NameEnglish).HasMaxLength(160).IsRequired();
         builder.Property(item => item.NameArabic).HasMaxLength(160).IsRequired();
+        builder.Property(item => item.ImageUrl).HasMaxLength(500);
         builder.Property(item => item.DescriptionEnglish).HasMaxLength(1000);
         builder.Property(item => item.DescriptionArabic).HasMaxLength(1000);
         builder.Property(item => item.Price).HasPrecision(19, 4).IsRequired();

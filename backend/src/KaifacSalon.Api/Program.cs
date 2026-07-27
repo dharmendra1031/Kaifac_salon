@@ -12,6 +12,7 @@ using KaifacSalon.Api.Endpoints.EmployeeOperations;
 using KaifacSalon.Api.Endpoints.Employees;
 using KaifacSalon.Api.Endpoints.Inventory;
 using KaifacSalon.Api.Endpoints.Loyalty;
+using KaifacSalon.Api.Endpoints.Media;
 using KaifacSalon.Api.Endpoints.Pos;
 using KaifacSalon.Api.Endpoints.Products;
 using KaifacSalon.Api.Endpoints.Reports;
@@ -255,6 +256,7 @@ if (
 }
 
 app.UseExceptionHandler();
+app.UseStaticFiles();
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
@@ -275,6 +277,7 @@ app.MapCustomerManagementEndpoints();
 app.MapMembershipPlanEndpoints();
 app.MapMembershipSubscriptionEndpoints();
 app.MapLoyaltyEndpoints();
+app.MapMediaEndpoints();
 app.MapEmployeeManagementEndpoints();
 app.MapAttendanceEndpoints();
 app.MapCommissionEndpoints();

@@ -6,6 +6,8 @@ public sealed class Product : MasterEntity
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
+    public string? PrimaryImageUrl { get; set; }
+    public string? GalleryImageUrlsJson { get; set; }
     public string? DescriptionEnglish { get; set; }
     public string? DescriptionArabic { get; set; }
     public string? Brand { get; set; }

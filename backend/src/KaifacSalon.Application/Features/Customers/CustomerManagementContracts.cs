@@ -37,6 +37,7 @@ public sealed record CustomerSummaryResult(
     Guid Id,
     string Code,
     string FullName,
+    string? PhotoUrl,
     string Mobile,
     string? Email,
     DateOnly? DateOfBirth,
@@ -48,6 +49,7 @@ public sealed record CustomerResult(
     Guid Id,
     string Code,
     string FullName,
+    string? PhotoUrl,
     string Mobile,
     string? WhatsApp,
     string? Email,
@@ -75,6 +77,7 @@ public sealed record CreateCustomerCommand
 {
     public CreateCustomerCommand(
         string fullName,
+        string? photoUrl,
         string mobile,
         string? whatsApp,
         string? email,
@@ -89,6 +92,7 @@ public sealed record CreateCustomerCommand
         string? notes)
     {
         FullName = fullName;
+        PhotoUrl = photoUrl;
         Mobile = CustomerPhoneText.CanonicalizeRequired(mobile, "mobile");
         WhatsApp = CustomerPhoneText.CanonicalizeOptional(whatsApp, "whatsApp");
         Email = email;
@@ -104,6 +108,7 @@ public sealed record CreateCustomerCommand
     }
 
     public string FullName { get; }
+    public string? PhotoUrl { get; }
     public string Mobile { get; }
     public string? WhatsApp { get; }
     public string? Email { get; }
@@ -123,6 +128,7 @@ public sealed record UpdateCustomerCommand
     public UpdateCustomerCommand(
         Guid id,
         string fullName,
+        string? photoUrl,
         string mobile,
         string? whatsApp,
         string? email,
@@ -139,6 +145,7 @@ public sealed record UpdateCustomerCommand
     {
         Id = id;
         FullName = fullName;
+        PhotoUrl = photoUrl;
         Mobile = CustomerPhoneText.CanonicalizeRequired(mobile, "mobile");
         WhatsApp = CustomerPhoneText.CanonicalizeOptional(whatsApp, "whatsApp");
         Email = email;
@@ -156,6 +163,7 @@ public sealed record UpdateCustomerCommand
 
     public Guid Id { get; }
     public string FullName { get; }
+    public string? PhotoUrl { get; }
     public string Mobile { get; }
     public string? WhatsApp { get; }
     public string? Email { get; }

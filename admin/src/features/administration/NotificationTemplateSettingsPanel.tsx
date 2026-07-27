@@ -9,7 +9,12 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Button, Field, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, InlineAlert, TextInput,
+  ActionButton,
+  SelectInput,
+  TextAreaInput
+} from '../../shared/ui';
+import { ImageUploadField } from '../../shared/ImageUploadField';
 import {
   changeNotificationTemplateStatus,
   createNotificationTemplate,
@@ -37,6 +42,7 @@ interface TemplateDraft {
   code: string;
   channel: 'WHATSAPP' | 'SMS' | 'PUSH';
   subject: string;
+  bannerImageUrl: string;
   body: string;
   versionNumber: number;
 }
@@ -49,6 +55,7 @@ const emptyDraft: TemplateDraft = {
   code: '',
   channel: 'WHATSAPP',
   subject: '',
+  bannerImageUrl: '',
   body: '',
   versionNumber: 0,
 };
@@ -97,6 +104,7 @@ export function NotificationTemplateSettingsPanel({
       code: template.code,
       channel: template.channel,
       subject: template.subject ?? '',
+      bannerImageUrl: template.bannerImageUrl ?? '',
       body: template.body,
       versionNumber: template.versionNumber,
     });
@@ -141,6 +149,7 @@ export function NotificationTemplateSettingsPanel({
           code: draft.code,
           channel: draft.channel,
           subject: draft.subject.trim() || null,
+          bannerImageUrl: draft.bannerImageUrl.trim() || null,
           body: draft.body,
           versionNumber: draft.versionNumber,
         }),
@@ -156,6 +165,7 @@ export function NotificationTemplateSettingsPanel({
           code: draft.code,
           channel: draft.channel,
           subject: draft.subject.trim() || null,
+          bannerImageUrl: draft.bannerImageUrl.trim() || null,
           body: draft.body,
         }),
         t('Notification template created.'),
@@ -187,7 +197,7 @@ export function NotificationTemplateSettingsPanel({
 
       <div className="admin-resource-editor administration-template-panel">
         <div>
-          <div className="administration-panel-heading"><div><h3>{t('{count} templates', { count: templates.length })}</h3><p>{t('Template directory')}</p></div><Button disabled={isSubmitting} onClick={() => resetDraft()} type="button" variant="secondary">{t('New template')}</Button></div>
+          <div className="administration-panel-heading"><div><h3>{t('{count} templates', { count: templates.length })}</h3><p>{t('Template directory')}</p></div><ActionButton disabled={isSubmitting} onClick={() => resetDraft()} type="button" variant="secondary">{t('New template')}</ActionButton></div>
           <IndexTable
             ariaLabel={t('Template directory')}
             className="admin-resource-editor__index"
@@ -206,23 +216,24 @@ export function NotificationTemplateSettingsPanel({
 
         <form className="admin-resource-editor__workspace" onSubmit={submit}>
           <FormCard title={t(isEditing ? 'Edit template' : 'Create template')} description={t('Message template, language, channel and scope.')}>
+            <ImageUploadField label={t('Marketing banner')} onChange={(bannerImageUrl) => setDraft({ ...draft, bannerImageUrl })} purpose="notification" token={token} value={draft.bannerImageUrl} />
             <fieldset disabled={isSubmitting}>
               <div className="administration-form__grid">
                 <Field htmlFor="notification-code" label={t('Template code')}><TextInput id="notification-code" maxLength={100} required value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} /></Field>
-                <Field htmlFor="notification-channel" label={t('Channel')}><select id="notification-channel" value={draft.channel} onChange={(event) => setDraft({ ...draft, channel: event.target.value as TemplateDraft['channel'] })}><option value="WHATSAPP">{t('WhatsApp')}</option><option value="SMS">{t('SMS')}</option><option value="PUSH">{t('Push notification')}</option></select></Field>
-                <Field htmlFor="notification-language" label={t('Language')}><select id="notification-language" required value={languageIsAvailable ? draft.languageId : ''} onChange={(event) => setDraft({ ...draft, languageId: event.target.value })}><option value="">{t('Select enabled language')}</option>{languages.map((language) => <option key={language.id} value={language.id}>{language.name} · {language.nativeName}</option>)}</select></Field>
-                <Field htmlFor="notification-scope" label={t('Scope')}><select id="notification-scope" value={draft.scopeType} onChange={(event) => setDraft({ ...draft, scopeType: event.target.value as 'SALON' | 'BRANCH', branchId: event.target.value === 'SALON' ? '' : draft.branchId })}><option value="SALON">{t('Salon')}</option><option value="BRANCH">{t('Branch')}</option></select></Field>
-                {draft.scopeType === 'BRANCH' && <Field htmlFor="notification-branch" label={t('Branch')}><select id="notification-branch" required value={branchIsAvailable ? draft.branchId : ''} onChange={(event) => setDraft({ ...draft, branchId: event.target.value })}><option value="">{t('Select active branch')}</option>{activeBranches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}</option>)}</select></Field>}
+                <Field htmlFor="notification-channel" label={t('Channel')}><SelectInput id="notification-channel" value={draft.channel} onChange={(event) => setDraft({ ...draft, channel: event.target.value as TemplateDraft['channel'] })}><option value="WHATSAPP">{t('WhatsApp')}</option><option value="SMS">{t('SMS')}</option><option value="PUSH">{t('Push notification')}</option></SelectInput></Field>
+                <Field htmlFor="notification-language" label={t('Language')}><SelectInput id="notification-language" required value={languageIsAvailable ? draft.languageId : ''} onChange={(event) => setDraft({ ...draft, languageId: event.target.value })}><option value="">{t('Select enabled language')}</option>{languages.map((language) => <option key={language.id} value={language.id}>{language.name} · {language.nativeName}</option>)}</SelectInput></Field>
+                <Field htmlFor="notification-scope" label={t('Scope')}><SelectInput id="notification-scope" value={draft.scopeType} onChange={(event) => setDraft({ ...draft, scopeType: event.target.value as 'SALON' | 'BRANCH', branchId: event.target.value === 'SALON' ? '' : draft.branchId })}><option value="SALON">{t('Salon')}</option><option value="BRANCH">{t('Branch')}</option></SelectInput></Field>
+                {draft.scopeType === 'BRANCH' && <Field htmlFor="notification-branch" label={t('Branch')}><SelectInput id="notification-branch" required value={branchIsAvailable ? draft.branchId : ''} onChange={(event) => setDraft({ ...draft, branchId: event.target.value })}><option value="">{t('Select active branch')}</option>{activeBranches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}</option>)}</SelectInput></Field>}
               </div>
               <Field htmlFor="notification-subject" label={t('Subject')} optional hint={t('Useful for push notifications; SMS and WhatsApp may leave it empty.')}><TextInput id="notification-subject" maxLength={250} value={draft.subject} onChange={(event) => setDraft({ ...draft, subject: event.target.value })} /></Field>
-              <Field htmlFor="notification-body" label={t('Message body')} hint={t('Use stable placeholders agreed with the future notification dispatcher.')}><textarea className="textarea-input" id="notification-body" maxLength={10000} required rows={8} value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} /></Field>
+              <Field htmlFor="notification-body" label={t('Message body')} hint={t('Use stable placeholders agreed with the future notification dispatcher.')}><TextAreaInput className="textarea-input" id="notification-body" maxLength={10000} required rows={8} value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} /></Field>
             </fieldset>
           </FormCard>
 
           <SaveBar
             message={t(isEditing ? 'Save notification template changes.' : 'Create the new notification template.')}
-            primaryAction={<Button disabled={!canSubmit} isLoading={isSubmitting} type="submit">{t(isEditing ? 'Save template' : 'Create template')}</Button>}
-            secondaryActions={isEditing ? <><Button onClick={() => resetDraft()} type="button" variant="secondary">{t('Cancel')}</Button>{selectedTemplate && <Button disabled={isSubmitting} onClick={() => toggleStatus(selectedTemplate)} type="button" variant="ghost">{t(selectedTemplate.isActive ? 'Deactivate' : 'Activate')}</Button>}</> : undefined}
+            primaryAction={<ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">{t(isEditing ? 'Save template' : 'Create template')}</ActionButton>}
+            secondaryActions={isEditing ? <><ActionButton onClick={() => resetDraft()} type="button" variant="secondary">{t('Cancel')}</ActionButton>{selectedTemplate && <ActionButton disabled={isSubmitting} onClick={() => toggleStatus(selectedTemplate)} type="button" variant="ghost">{t(selectedTemplate.isActive ? 'Deactivate' : 'Activate')}</ActionButton>}</> : undefined}
           />
         </form>
       </div>

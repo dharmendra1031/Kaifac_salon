@@ -29,6 +29,8 @@ export function createAdministrationBranch(
     body: JSON.stringify({
       code: payload.code,
       name: payload.name,
+      coverImageUrl: payload.coverImageUrl ?? null,
+      galleryImageUrlsJson: payload.galleryImageUrlsJson ?? null,
       phone: payload.phone ?? null,
       email: payload.email ?? null,
       addressLine1: payload.addressLine1 ?? null,
@@ -51,6 +53,8 @@ export function updateAdministrationBranch(
     body: JSON.stringify({
       code: branch.code,
       name: branch.name,
+      coverImageUrl: branch.coverImageUrl ?? null,
+      galleryImageUrlsJson: branch.galleryImageUrlsJson ?? null,
       phone: branch.phone ?? null,
       email: branch.email ?? null,
       addressLine1: branch.addressLine1 ?? null,
@@ -125,6 +129,7 @@ export function createAdministrationUser(token: string, payload: AdministrationU
     method: 'POST',
     body: JSON.stringify({
       fullName: payload.fullName,
+      avatarUrl: payload.avatarUrl,
       email: payload.email,
       phone: payload.phone,
       userType: payload.userType,
@@ -145,6 +150,7 @@ export function updateAdministrationUser(
     method: 'PUT',
     body: JSON.stringify({
       fullName: payload.fullName,
+      avatarUrl: payload.avatarUrl,
       email: payload.email,
       phone: payload.phone,
       userType: payload.userType,

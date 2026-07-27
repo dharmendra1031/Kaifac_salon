@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, Icon, InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  TextAreaInput
+} from '../../shared/ui';
+import { ImageUploadField } from '../../shared/ImageUploadField';
 import {
   createMembershipPlan,
   updateMembershipPlan,
@@ -121,7 +126,7 @@ export function MembershipPlanForm({
             </h2>
             <p>Configure bilingual membership pricing, validity and branch availability.</p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close membership plan editor"
             className="icon-button"
             disabled={isSubmitting}
@@ -129,12 +134,13 @@ export function MembershipPlanForm({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <form className="editor-form membership-plan-form" onSubmit={handleSubmit}>
+          <ImageUploadField label="Membership artwork" onChange={(artworkUrl) => updateField('artworkUrl', artworkUrl)} purpose="membership" token={token} value={draft.artworkUrl} />
           <section className="membership-form-section">
             <header>
               <h3>Plan details</h3>
@@ -273,7 +279,7 @@ export function MembershipPlanForm({
                 label="English benefits description"
                 optional
               >
-                <textarea
+                <TextAreaInput
                   className="textarea-input"
                   disabled={isSubmitting}
                   id="membership-plan-description-en"
@@ -291,7 +297,7 @@ export function MembershipPlanForm({
                 label="Arabic benefits description"
                 optional
               >
-                <textarea
+                <TextAreaInput
                   className="textarea-input"
                   dir="rtl"
                   disabled={isSubmitting}
@@ -334,7 +340,7 @@ export function MembershipPlanForm({
                     key={branch.id}
                   >
                     <label className="membership-branch-toggle">
-                      <input
+                      <InputControl
                         checked={rule.isActive}
                         disabled={isSubmitting || !branch.isActive || !branch.canManage}
                         onChange={(event) =>
@@ -377,21 +383,21 @@ export function MembershipPlanForm({
           </section>
 
           <footer className="editor-panel__actions">
-            <Button
+            <ActionButton
               disabled={isSubmitting}
               onClick={requestClose}
               type="button"
               variant="ghost"
             >
               Cancel
-            </Button>
-            <Button
+            </ActionButton>
+            <ActionButton
               disabled={!hasActiveBranch}
               isLoading={isSubmitting}
               type="submit"
             >
               {isEditing ? 'Save plan' : 'Create plan'}
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

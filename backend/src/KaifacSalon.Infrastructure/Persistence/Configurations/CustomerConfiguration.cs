@@ -23,6 +23,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.Property(item => item.Code).HasMaxLength(50).IsRequired();
         builder.Property(item => item.FullName).HasMaxLength(160).IsRequired();
+        builder.Property(item => item.PhotoUrl).HasMaxLength(500);
         builder.Property(item => item.MobileNormalized).HasMaxLength(30).IsRequired();
         builder.Property(item => item.WhatsAppNormalized).HasMaxLength(30);
         builder.Property(item => item.EmailNormalized).HasMaxLength(254);

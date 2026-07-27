@@ -167,6 +167,7 @@ public sealed class ServicePackageManagementService(
             Code = code,
             NameEnglish = NormalizeRequired(command.NameEnglish),
             NameArabic = NormalizeRequired(command.NameArabic),
+            BannerImageUrl = NormalizeOptional(command.BannerImageUrl),
             DescriptionEnglish = NormalizeOptional(command.DescriptionEnglish),
             DescriptionArabic = NormalizeOptional(command.DescriptionArabic),
             Price = command.Price,
@@ -266,6 +267,7 @@ public sealed class ServicePackageManagementService(
         package.Code = code;
         package.NameEnglish = NormalizeRequired(command.NameEnglish);
         package.NameArabic = NormalizeRequired(command.NameArabic);
+        package.BannerImageUrl = NormalizeOptional(command.BannerImageUrl);
         package.DescriptionEnglish = NormalizeOptional(command.DescriptionEnglish);
         package.DescriptionArabic = NormalizeOptional(command.DescriptionArabic);
         package.Price = command.Price;
@@ -893,6 +895,7 @@ public sealed class ServicePackageManagementService(
             package.Code,
             package.NameEnglish,
             package.NameArabic,
+            package.BannerImageUrl,
             package.DescriptionEnglish,
             package.DescriptionArabic,
             package.Price,

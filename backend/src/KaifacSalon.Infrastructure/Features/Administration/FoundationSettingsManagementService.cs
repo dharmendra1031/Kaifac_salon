@@ -401,6 +401,7 @@ public sealed partial class FoundationSettingsManagementService(
             Code = NormalizeCode(command.Code),
             Channel = command.Channel.Trim().ToUpperInvariant(),
             Subject = NormalizeOptional(command.Subject),
+            BannerImageUrl = NormalizeOptional(command.BannerImageUrl),
             Body = NormalizeRequired(command.Body),
             CreatedByUserId = scope.UserId
         };
@@ -440,6 +441,7 @@ public sealed partial class FoundationSettingsManagementService(
         template.Code = NormalizeCode(command.Code);
         template.Channel = command.Channel.Trim().ToUpperInvariant();
         template.Subject = NormalizeOptional(command.Subject);
+        template.BannerImageUrl = NormalizeOptional(command.BannerImageUrl);
         template.Body = NormalizeRequired(command.Body);
         template.UpdatedByUserId = scope.UserId;
         AddAudit(scope, resolved.BranchId ?? scope.BranchId,
@@ -756,6 +758,7 @@ public sealed partial class FoundationSettingsManagementService(
         item.Code,
         item.Channel,
         item.Subject,
+        item.BannerImageUrl,
         item.Body,
         item.IsActive,
         item.VersionNumber);

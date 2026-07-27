@@ -12,7 +12,10 @@ public sealed record EmployeeOptionsResult(
     DateOnly TodayLocalDate,
     IReadOnlyCollection<EmployeeBranchOptionResult> Branches,
     IReadOnlyCollection<EmployeeServiceOptionResult> Services,
-    bool CanManageMaster);
+    bool CanManageMaster,
+    string PhoneCountryCode,
+    int? PhoneMinLength,
+    int? PhoneMaxLength);
 
 public sealed record EmployeeBranchAssignmentInput(Guid BranchId, bool IsPrimary);
 public sealed record EmployeeSkillInput(Guid ServiceId, int ProficiencyLevel, int? CustomDurationMinutes, bool IsBookable);
@@ -43,6 +46,7 @@ public sealed record EmployeeSummaryResult(
     string Code,
     string NameEnglish,
     string NameArabic,
+    string? PhotoUrl,
     string? MobileNormalized,
     string? EmailNormalized,
     string? JobTitleEnglish,
@@ -59,6 +63,7 @@ public sealed record EmployeeDetailsResult(
     string Code,
     string NameEnglish,
     string NameArabic,
+    string? PhotoUrl,
     string? MobileNormalized,
     string? EmailNormalized,
     string? JobTitleEnglish,
@@ -75,6 +80,7 @@ public sealed record CreateEmployeeCommand(
     string Code,
     string NameEnglish,
     string NameArabic,
+    string? PhotoUrl,
     string? Mobile,
     string? Email,
     string? JobTitleEnglish,
@@ -90,6 +96,7 @@ public sealed record UpdateEmployeeCommand(
     string Code,
     string NameEnglish,
     string NameArabic,
+    string? PhotoUrl,
     string? Mobile,
     string? Email,
     string? JobTitleEnglish,

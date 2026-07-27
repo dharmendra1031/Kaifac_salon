@@ -35,6 +35,7 @@ public sealed class Salon : MasterEntity
     public Guid CountryProfileId { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
+    public string? LogoUrl { get; set; }
     public string? BusinessPhone { get; set; }
     public string? BusinessEmail { get; set; }
     public CountryProfile CountryProfile { get; set; } = null!;
@@ -69,6 +70,8 @@ public sealed class Branch : MasterEntity
     public Guid SalonId { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
+    public string? CoverImageUrl { get; set; }
+    public string? GalleryImageUrlsJson { get; set; }
     public string? Phone { get; set; }
     public string? Email { get; set; }
     public string? AddressLine1 { get; set; }

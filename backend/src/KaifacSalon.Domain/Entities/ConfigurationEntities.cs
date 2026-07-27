@@ -154,6 +154,7 @@ public sealed class NotificationTemplate : MasterEntity
     public required string Code { get; set; }
     public required string Channel { get; set; }
     public string? Subject { get; set; }
+    public string? BannerImageUrl { get; set; }
     public required string Body { get; set; }
     public Salon Salon { get; set; } = null!;
     public Branch? Branch { get; set; }

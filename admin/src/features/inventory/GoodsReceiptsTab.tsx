@@ -9,7 +9,12 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Button, InlineAlert, TextInput } from '../../shared/ui';
+import { InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput,
+  TextAreaInput
+} from '../../shared/ui';
 import {
   createGoodsReceipt,
   getGoodsReceipt,
@@ -252,8 +257,8 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
     <div className="inventory-workspace">
       <FilterBar summary={isLoading ? t('Loading goods receipts…') : `${items.length} ${t('Goods receipts')}`}>
         <TextInput aria-label={t('Search goods receipts')} onChange={(event) => setSearch(event.target.value)} placeholder={t('Receipt, PO or supplier invoice')} value={search} />
-        <select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">{t('All statuses')}</option><option value="DRAFT">{t('DRAFT')}</option><option value="POSTED">{t('POSTED')}</option><option value="VOIDED">{t('VOIDED')}</option></select>
-        {canReceive && <Button onClick={startNewReceipt} variant="secondary">{t('New receipt')}</Button>}
+        <SelectInput value={status} onChange={(event) => setStatus(event.target.value)}><option value="">{t('All statuses')}</option><option value="DRAFT">{t('DRAFT')}</option><option value="POSTED">{t('POSTED')}</option><option value="VOIDED">{t('VOIDED')}</option></SelectInput>
+        {canReceive && <ActionButton onClick={startNewReceipt} variant="secondary">{t('New receipt')}</ActionButton>}
       </FilterBar>
 
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
@@ -275,11 +280,11 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
               <FormCard title={selected?.receiptNumber || t('Draft goods receipt')} description={t(draft.id ? 'Goods receipt details' : 'Receive against purchase order')}>
                 {selected && <StatusBadge tone={receiptTone(selected.status)}>{t(selected.status)}</StatusBadge>}
                 <div className="inventory-form-grid">
-                  <label>{t('Purchase order')}<select disabled={!canReceive || !editable || Boolean(draft.id)} required value={draft.purchaseOrderId} onChange={(event) => void selectPurchaseOrder(event.target.value)}><option value="">{t('Select approved purchase order')}</option>{openOrders.map((order) => <option key={order.id} value={order.id}>{order.purchaseOrderNumber} · {order.supplierName} · {money(order.totalAmount)}</option>)}</select></label>
-                  <label>{t('Receipt date')}<input disabled={!canReceive || !editable} required type="date" value={draft.localReceiptDate} onChange={(event) => setDraft((value) => ({ ...value, localReceiptDate: event.target.value }))} /></label>
-                  <label>{t('Supplier invoice number')}<input disabled={!canReceive || !editable} value={draft.supplierInvoiceNumber} onChange={(event) => setDraft((value) => ({ ...value, supplierInvoiceNumber: event.target.value }))} /></label>
-                  <label>{t('Supplier invoice date')}<input disabled={!canReceive || !editable} type="date" value={draft.supplierInvoiceDate} onChange={(event) => setDraft((value) => ({ ...value, supplierInvoiceDate: event.target.value }))} /></label>
-                  <label className="inventory-span-2">{t('Notes')}<textarea disabled={!canReceive || !editable} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
+                  <label>{t('Purchase order')}<SelectInput disabled={!canReceive || !editable || Boolean(draft.id)} required value={draft.purchaseOrderId} onChange={(event) => void selectPurchaseOrder(event.target.value)}><option value="">{t('Select approved purchase order')}</option>{openOrders.map((order) => <option key={order.id} value={order.id}>{order.purchaseOrderNumber} · {order.supplierName} · {money(order.totalAmount)}</option>)}</SelectInput></label>
+                  <label>{t('Receipt date')}<InputControl disabled={!canReceive || !editable} required type="date" value={draft.localReceiptDate} onChange={(event) => setDraft((value) => ({ ...value, localReceiptDate: event.target.value }))} /></label>
+                  <label>{t('Supplier invoice number')}<InputControl disabled={!canReceive || !editable} value={draft.supplierInvoiceNumber} onChange={(event) => setDraft((value) => ({ ...value, supplierInvoiceNumber: event.target.value }))} /></label>
+                  <label>{t('Supplier invoice date')}<InputControl disabled={!canReceive || !editable} type="date" value={draft.supplierInvoiceDate} onChange={(event) => setDraft((value) => ({ ...value, supplierInvoiceDate: event.target.value }))} /></label>
+                  <label className="inventory-span-2">{t('Notes')}<TextAreaInput disabled={!canReceive || !editable} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
                 </div>
 
                 <div className="inventory-line-editor">
@@ -287,11 +292,11 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
                   {draft.lines.map((line, index) => (
                     <div className="inventory-line-row inventory-line-row--receipt" key={line.purchaseOrderLineId}>
                       <div><strong>{line.productName}</strong><small>{line.productCode} · {t('Remaining')} {line.remainingQuantity}</small></div>
-                      <label>{t('Accepted')}<input disabled={!canReceive || !editable} min="0" max={Math.max(0, line.remainingQuantity - line.rejectedQuantity)} step="0.0001" type="number" value={line.acceptedQuantity} onChange={(event) => updateLine(index, { acceptedQuantity: Number(event.target.value) })} /></label>
-                      <label>{t('Rejected')}<input disabled={!canReceive || !editable} min="0" max={Math.max(0, line.remainingQuantity - line.acceptedQuantity)} step="0.0001" type="number" value={line.rejectedQuantity} onChange={(event) => updateLine(index, { rejectedQuantity: Number(event.target.value) })} /></label>
-                      <label>{t('Unit cost')}<input disabled={!canReceive || !editable} min="0" step="0.0001" type="number" value={line.unitCost} onChange={(event) => updateLine(index, { unitCost: Number(event.target.value) })} /></label>
-                      <label>{t('Tax')}<input disabled={!canReceive || !editable} min="0" step="0.0001" type="number" value={line.taxAmount} onChange={(event) => updateLine(index, { taxAmount: Number(event.target.value) })} /></label>
-                      <label>{t('Rejection reason')}<input disabled={!canReceive || !editable} required={line.rejectedQuantity > 0} value={line.rejectionReason} onChange={(event) => updateLine(index, { rejectionReason: event.target.value })} /></label>
+                      <label>{t('Accepted')}<InputControl disabled={!canReceive || !editable} min="0" max={Math.max(0, line.remainingQuantity - line.rejectedQuantity)} step="0.0001" type="number" value={line.acceptedQuantity} onChange={(event) => updateLine(index, { acceptedQuantity: Number(event.target.value) })} /></label>
+                      <label>{t('Rejected')}<InputControl disabled={!canReceive || !editable} min="0" max={Math.max(0, line.remainingQuantity - line.acceptedQuantity)} step="0.0001" type="number" value={line.rejectedQuantity} onChange={(event) => updateLine(index, { rejectedQuantity: Number(event.target.value) })} /></label>
+                      <label>{t('Unit cost')}<InputControl disabled={!canReceive || !editable} min="0" step="0.0001" type="number" value={line.unitCost} onChange={(event) => updateLine(index, { unitCost: Number(event.target.value) })} /></label>
+                      <label>{t('Tax')}<InputControl disabled={!canReceive || !editable} min="0" step="0.0001" type="number" value={line.taxAmount} onChange={(event) => updateLine(index, { taxAmount: Number(event.target.value) })} /></label>
+                      <label>{t('Rejection reason')}<InputControl disabled={!canReceive || !editable} required={line.rejectedQuantity > 0} value={line.rejectionReason} onChange={(event) => updateLine(index, { rejectionReason: event.target.value })} /></label>
                     </div>
                   ))}
                   {draft.purchaseOrderId && draft.lines.length === 0 && <p className="inventory-empty">{t('This purchase order has no remaining quantities to receive.')}</p>}
@@ -300,15 +305,15 @@ export function GoodsReceiptsTab({ branch, permissions, token, options, onReceip
                 <div className="inventory-document-totals"><span>{t('Accepted subtotal')}<strong>{money(subtotal)}</strong></span><span>{t('Tax')}<strong>{money(tax)}</strong></span><span className="is-grand">{t('Receipt total')}<strong>{money(subtotal + tax)}</strong></span></div>
               </FormCard>
 
-              {canReceive && editable && <SaveBar message={t('Save the receipt draft before posting stock.')} primaryAction={<Button disabled={isSaving || !draft.purchaseOrderId || draft.lines.length === 0} type="submit">{t(isSaving ? 'Saving…' : 'Save receipt draft')}</Button>} />}
+              {canReceive && editable && <SaveBar message={t('Save the receipt draft before posting stock.')} primaryAction={<ActionButton disabled={isSaving || !draft.purchaseOrderId || draft.lines.length === 0} type="submit">{t(isSaving ? 'Saving…' : 'Save receipt draft')}</ActionButton>} />}
             </form>
           )}
 
           {selected && canReceive && (
             <FormCard title={t('Receipt actions')} description={t('Posting updates stock. Voiding creates a reversal.')}>
               <div className="inventory-form-actions">
-                {selected.status === 'DRAFT' && <Button disabled={isSaving || !hasAcceptedQuantity} onClick={() => void postReceipt()} type="button">{t('Post and update stock')}</Button>}
-                {selected.status === 'POSTED' && <Button disabled={isSaving} onClick={() => void voidReceipt()} type="button" variant="ghost">{t('Void and reverse stock')}</Button>}
+                {selected.status === 'DRAFT' && <ActionButton disabled={isSaving || !hasAcceptedQuantity} onClick={() => void postReceipt()} type="button">{t('Post and update stock')}</ActionButton>}
+                {selected.status === 'POSTED' && <ActionButton disabled={isSaving} onClick={() => void voidReceipt()} type="button" variant="ghost">{t('Void and reverse stock')}</ActionButton>}
               </div>
             </FormCard>
           )}

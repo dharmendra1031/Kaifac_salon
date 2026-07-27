@@ -43,6 +43,7 @@ internal sealed class SalonConfiguration : IEntityTypeConfiguration<Salon>
         builder.HasIndex(x => x.Code).IsUnique();
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.LogoUrl).HasMaxLength(500);
         builder.Property(x => x.BusinessPhone).HasMaxLength(30);
         builder.Property(x => x.BusinessEmail).HasMaxLength(254);
         builder.HasOne(x => x.CountryProfile)
@@ -90,6 +91,8 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         builder.HasIndex(x => new { x.SalonId, x.Code }).IsUnique();
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.CoverImageUrl).HasMaxLength(500);
+        builder.Property(x => x.GalleryImageUrlsJson).HasMaxLength(4000);
         builder.Property(x => x.Phone).HasMaxLength(30);
         builder.Property(x => x.Email).HasMaxLength(254);
         builder.Property(x => x.AddressLine1).HasMaxLength(250);

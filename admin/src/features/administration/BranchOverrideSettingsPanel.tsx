@@ -2,7 +2,10 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { FilterBar, SaveBar } from '../../shared/AdminSystem';
-import { Button, Field, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, InlineAlert, TextInput,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import { updateBranchSettingsOverride } from './foundationSettingsApi';
 import type { BranchSettingsOverride } from './foundationSettingsTypes';
 
@@ -112,11 +115,11 @@ export function BranchOverrideSettingsPanel({ token, settings, onChanged }: Bran
     <form className="foundation-settings-panel" onSubmit={submit}>
       <FilterBar summary={draft.branchIsActive ? t('Active branch') : t('Inactive branch')}>
         <Field htmlFor="branch-override-select" label={t('Branch')}>
-          <select disabled={isSubmitting} id="branch-override-select" value={selectedBranchId} onChange={(event) => { setError(null); setNotice(null); setSelectedBranchId(event.target.value); }}>
+          <SelectInput disabled={isSubmitting} id="branch-override-select" value={selectedBranchId} onChange={(event) => { setError(null); setNotice(null); setSelectedBranchId(event.target.value); }}>
             {settings.map((item) => <option key={item.branchId} value={item.branchId}>{item.branchName} · {item.branchCode}{item.branchIsActive ? '' : ` · ${t('Inactive')}`}</option>)}
-          </select>
+          </SelectInput>
         </Field>
-        <Button disabled={isSubmitting} onClick={clearOverrides} type="button" variant="secondary">{t('Reset to salon defaults')}</Button>
+        <ActionButton disabled={isSubmitting} onClick={clearOverrides} type="button" variant="secondary">{t('Reset to salon defaults')}</ActionButton>
       </FilterBar>
 
       <InlineAlert title={t('Inheritance')} message={t('Current salon defaults: {currency} {symbol}, {timezone}, tax {taxState}. Leave an override empty to inherit this value.', { currency: draft.salonCurrencyCode, symbol: draft.salonCurrencySymbol, timezone: draft.salonTimeZoneId, taxState: t(draft.salonIsTaxEnabled ? 'Enabled' : 'Disabled') })} tone="info" />
@@ -132,14 +135,14 @@ export function BranchOverrideSettingsPanel({ token, settings, onChanged }: Bran
           <Field htmlFor="branch-override-timezone" label={t('Timezone')} optional><TextInput id="branch-override-timezone" maxLength={100} placeholder={draft.salonTimeZoneId} value={draft.timeZoneId ?? ''} onChange={(event) => setDraft({ ...draft, timeZoneId: event.target.value || null })} /></Field>
           <Field htmlFor="branch-override-date" label={t('Date format')} optional><TextInput id="branch-override-date" maxLength={40} placeholder={draft.salonDateFormat} value={draft.dateFormat ?? ''} onChange={(event) => setDraft({ ...draft, dateFormat: event.target.value || null })} /></Field>
           <Field htmlFor="branch-override-time" label={t('Time format')} optional><TextInput id="branch-override-time" maxLength={40} placeholder={draft.salonTimeFormat} value={draft.timeFormat ?? ''} onChange={(event) => setDraft({ ...draft, timeFormat: event.target.value || null })} /></Field>
-          <Field htmlFor="branch-override-rounding" label={t('Invoice rounding mode')} optional><select id="branch-override-rounding" value={draft.invoiceRoundingMode ?? ''} onChange={(event) => setDraft({ ...draft, invoiceRoundingMode: event.target.value || null })}><option value="">{t('Inherit')} · {draft.salonInvoiceRoundingMode}</option><option value="HALF_UP">{t('Half up')}</option><option value="HALF_EVEN">{t('Half even')}</option><option value="DOWN">{t('Down')}</option><option value="UP">{t('Up')}</option></select></Field>
+          <Field htmlFor="branch-override-rounding" label={t('Invoice rounding mode')} optional><SelectInput id="branch-override-rounding" value={draft.invoiceRoundingMode ?? ''} onChange={(event) => setDraft({ ...draft, invoiceRoundingMode: event.target.value || null })}><option value="">{t('Inherit')} · {draft.salonInvoiceRoundingMode}</option><option value="HALF_UP">{t('Half up')}</option><option value="HALF_EVEN">{t('Half even')}</option><option value="DOWN">{t('Down')}</option><option value="UP">{t('Up')}</option></SelectInput></Field>
           <Field htmlFor="branch-override-rounding-digits" label={t('Rounding decimal digits')} optional><TextInput id="branch-override-rounding-digits" min="0" max="4" placeholder={String(draft.salonInvoiceRoundingDecimalDigits)} type="number" value={draft.invoiceRoundingDecimalDigits ?? ''} onChange={(event) => setDraft({ ...draft, invoiceRoundingDecimalDigits: nullableNumber(event.target.value) })} /></Field>
-          <Field htmlFor="branch-override-tax" label={t('Tax enabled')}><select id="branch-override-tax" value={draft.isTaxEnabled == null ? 'inherit' : String(draft.isTaxEnabled)} onChange={(event) => { const isTaxEnabled = nullableBoolean(event.target.value); const nextEffectiveTax = isTaxEnabled ?? draft.salonIsTaxEnabled; setDraft({ ...draft, isTaxEnabled, pricesIncludeTax: nextEffectiveTax ? draft.pricesIncludeTax : false }); }}><option value="inherit">{t('Inherit')} · {t(draft.salonIsTaxEnabled ? 'Enabled' : 'Disabled')}</option><option value="true">{t('Enabled')}</option><option value="false">{t('Disabled')}</option></select></Field>
-          <Field htmlFor="branch-override-tax-inclusive" label={t('Prices include tax')}><select disabled={!effectiveTaxEnabled} id="branch-override-tax-inclusive" value={draft.pricesIncludeTax == null ? 'inherit' : String(draft.pricesIncludeTax)} onChange={(event) => setDraft({ ...draft, pricesIncludeTax: nullableBoolean(event.target.value) })}><option value="inherit">{t('Inherit')} · {t(draft.salonPricesIncludeTax ? 'Yes' : 'No')}</option><option value="true">{t('Yes')}</option><option value="false">{t('No')}</option></select></Field>
+          <Field htmlFor="branch-override-tax" label={t('Tax enabled')}><SelectInput id="branch-override-tax" value={draft.isTaxEnabled == null ? 'inherit' : String(draft.isTaxEnabled)} onChange={(event) => { const isTaxEnabled = nullableBoolean(event.target.value); const nextEffectiveTax = isTaxEnabled ?? draft.salonIsTaxEnabled; setDraft({ ...draft, isTaxEnabled, pricesIncludeTax: nextEffectiveTax ? draft.pricesIncludeTax : false }); }}><option value="inherit">{t('Inherit')} · {t(draft.salonIsTaxEnabled ? 'Enabled' : 'Disabled')}</option><option value="true">{t('Enabled')}</option><option value="false">{t('Disabled')}</option></SelectInput></Field>
+          <Field htmlFor="branch-override-tax-inclusive" label={t('Prices include tax')}><SelectInput disabled={!effectiveTaxEnabled} id="branch-override-tax-inclusive" value={draft.pricesIncludeTax == null ? 'inherit' : String(draft.pricesIncludeTax)} onChange={(event) => setDraft({ ...draft, pricesIncludeTax: nullableBoolean(event.target.value) })}><option value="inherit">{t('Inherit')} · {t(draft.salonPricesIncludeTax ? 'Yes' : 'No')}</option><option value="true">{t('Yes')}</option><option value="false">{t('No')}</option></SelectInput></Field>
         </div>
       </fieldset>
 
-      <SaveBar message={t('Save branch-specific overrides. Empty values inherit salon defaults.')} primaryAction={<Button disabled={!canSubmit} isLoading={isSubmitting} type="submit">{t('Save branch overrides')}</Button>} />
+      <SaveBar message={t('Save branch-specific overrides. Empty values inherit salon defaults.')} primaryAction={<ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">{t('Save branch overrides')}</ActionButton>} />
     </form>
   );
 }

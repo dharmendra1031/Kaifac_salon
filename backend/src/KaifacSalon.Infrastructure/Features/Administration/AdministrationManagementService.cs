@@ -59,6 +59,10 @@ public sealed class AdministrationManagementService(
             .AsNoTracking()
             .SingleOrDefaultAsync(item => item.SalonId == scope.SalonId, cancellationToken)
             ?? throw new AdministrationConflictException("Salon settings are not configured.");
+        var salonLogoUrl = await _dbContext.Salons.AsNoTracking()
+            .Where(item => item.Id == scope.SalonId)
+            .Select(item => item.LogoUrl)
+            .SingleAsync(cancellationToken);
 
         var languages = await GetLanguagesAsync(scope.SalonId, cancellationToken);
         var paymentMethods = await GetPaymentMethodsAsync(scope.SalonId, cancellationToken);
@@ -68,7 +72,7 @@ public sealed class AdministrationManagementService(
             roles.Select(MapRole).ToArray(),
             permissions,
             users.Select(item => MapUser(item, scope.UserId)).ToArray(),
-            MapSalonSettings(salonSettings),
+            MapSalonSettings(salonSettings, salonLogoUrl),
             languages,
             paymentMethods);
     }
@@ -93,6 +97,8 @@ public sealed class AdministrationManagementService(
             SalonId = scope.SalonId,
             Code = NormalizeCode(command.Code),
             Name = NormalizeRequired(command.Name),
+            CoverImageUrl = NormalizeOptional(command.CoverImageUrl),
+            GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson),
             Phone = NormalizeOptional(command.Phone),
             Email = NormalizeEmail(command.Email),
             AddressLine1 = NormalizeOptional(command.AddressLine1),
@@ -139,6 +145,8 @@ public sealed class AdministrationManagementService(
         ValidateTimeZone(timeZoneId);
         branch.Code = NormalizeCode(command.Code);
         branch.Name = NormalizeRequired(command.Name);
+        branch.CoverImageUrl = NormalizeOptional(command.CoverImageUrl);
+        branch.GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson);
         branch.Phone = NormalizeOptional(command.Phone);
         branch.Email = NormalizeEmail(command.Email);
         branch.AddressLine1 = NormalizeOptional(command.AddressLine1);
@@ -291,6 +299,7 @@ public sealed class AdministrationManagementService(
             {
                 SalonId = scope.SalonId,
                 FullName = NormalizeRequired(command.FullName),
+                AvatarUrl = NormalizeOptional(command.AvatarUrl),
                 EmailNormalized = prepared.Email,
                 PhoneNormalized = prepared.Phone,
                 PasswordHash = _passwordHasher.Hash(command.Password),
@@ -333,6 +342,7 @@ public sealed class AdministrationManagementService(
 
             SetOriginalVersion(user, command.VersionNumber);
             user.FullName = NormalizeRequired(command.FullName);
+            user.AvatarUrl = NormalizeOptional(command.AvatarUrl);
             user.EmailNormalized = prepared.Email;
             user.PhoneNormalized = prepared.Phone;
             user.UserType = command.UserType.Trim().ToUpperInvariant();
@@ -393,8 +403,10 @@ public sealed class AdministrationManagementService(
         var settings = await _dbContext.SalonSettings.SingleOrDefaultAsync(
             item => item.SalonId == scope.SalonId, cancellationToken)
             ?? throw new AdministrationConflictException("Salon settings are not configured.");
+        var salon = await _dbContext.Salons.SingleAsync(item => item.Id == scope.SalonId, cancellationToken);
         EnsureVersion(settings.VersionNumber, command.VersionNumber);
         SetOriginalVersion(settings, command.VersionNumber);
+        salon.LogoUrl = NormalizeOptional(command.LogoUrl);
         settings.CurrencyCode = command.CurrencyCode.Trim().ToUpperInvariant();
         settings.CurrencySymbol = NormalizeRequired(command.CurrencySymbol);
         settings.CurrencyDecimalDigits = command.CurrencyDecimalDigits;
@@ -413,7 +425,7 @@ public sealed class AdministrationManagementService(
         AddAudit(scope, scope.BranchId, "SALON_SETTINGS_UPDATED", nameof(SalonSettings), settings.Id,
             new { settings.CurrencyCode, settings.TimeZoneId, settings.IsTaxEnabled });
         await SaveWithHandlingAsync(cancellationToken);
-        return MapSalonSettings(settings);
+        return MapSalonSettings(settings, salon.LogoUrl);
     }
 
     public async Task<IReadOnlyCollection<AdministrationLanguageResult>> UpdateLanguagesAsync(
@@ -813,7 +825,7 @@ public sealed class AdministrationManagementService(
     private static string? NormalizeEmail(string? value) => NormalizeOptional(value)?.ToLowerInvariant();
 
     private static AdministrationBranchResult MapBranch(Branch item) => new(
-        item.Id, item.Code, item.Name, item.Phone, item.Email, item.AddressLine1, item.AddressLine2,
+        item.Id, item.Code, item.Name, item.CoverImageUrl, item.GalleryImageUrlsJson, item.Phone, item.Email, item.AddressLine1, item.AddressLine2,
         item.Locality, item.AdministrativeArea, item.PostalCode, item.CountryCode, item.TimeZoneId,
         item.IsActive, item.VersionNumber);
 
@@ -824,7 +836,7 @@ public sealed class AdministrationManagementService(
         item.IsActive, item.VersionNumber);
 
     private static AdministrationUserResult MapUser(AppUser item, Guid currentUserId) => new(
-        item.Id, item.FullName, item.EmailNormalized, item.PhoneNormalized, item.UserType,
+        item.Id, item.FullName, item.AvatarUrl, item.EmailNormalized, item.PhoneNormalized, item.UserType,
         item.Id == currentUserId, item.IsActive, item.VersionNumber,
         item.BranchAccess.OrderByDescending(value => value.IsDefault).ThenBy(value => value.Branch.Name)
             .Select(value => new AdministrationUserBranchResult(
@@ -833,8 +845,8 @@ public sealed class AdministrationManagementService(
             value.Id, value.RoleId, value.Role.Code, value.Role.Name, value.ScopeType, value.ScopeId,
             value.BranchId, value.Branch?.Name, value.IsActive)).ToArray());
 
-    private static AdministrationSalonSettingsResult MapSalonSettings(SalonSettings item) => new(
-        item.CountryCode, item.CurrencyCode, item.CurrencySymbol, item.CurrencyDecimalDigits,
+    private static AdministrationSalonSettingsResult MapSalonSettings(SalonSettings item, string? logoUrl) => new(
+        logoUrl, item.CountryCode, item.CurrencyCode, item.CurrencySymbol, item.CurrencyDecimalDigits,
         item.TimeZoneId, item.DefaultLanguageCode, item.DateFormat, item.TimeFormat, item.WeekStartDay,
         item.FiscalYearStartMonth, item.FiscalYearStartDay, item.InvoiceRoundingMode,
         item.InvoiceRoundingDecimalDigits, item.IsTaxEnabled, item.PricesIncludeTax, item.VersionNumber);

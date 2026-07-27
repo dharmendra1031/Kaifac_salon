@@ -29,6 +29,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("avatar_url");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
@@ -665,6 +670,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(2)")
                         .HasColumnName("country_code");
 
+                    b.Property<string>("CoverImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("cover_image_url");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
@@ -683,6 +693,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("nvarchar(254)")
                         .HasColumnName("email");
+
+                    b.Property<string>("GalleryImageUrlsJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("gallery_image_urls_json");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit")
@@ -1772,6 +1787,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(2000)")
                         .HasColumnName("notes");
 
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("photo_url");
+
                     b.Property<string>("PostalCode")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)")
@@ -2718,6 +2738,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)")
                         .HasColumnName("notes");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("photo_url");
 
                     b.Property<Guid>("SalonId")
                         .HasColumnType("uniqueidentifier")
@@ -5218,6 +5243,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
+                    b.Property<string>("ArtworkUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("artwork_url");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -5596,6 +5626,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
+
+                    b.Property<string>("BannerImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("banner_image_url");
 
                     b.Property<string>("Body")
                         .IsRequired()
@@ -6200,6 +6235,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("display_order");
 
+                    b.Property<string>("GalleryImageUrlsJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("gallery_image_urls_json");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
@@ -6215,6 +6255,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)")
                         .HasColumnName("name_english");
+
+                    b.Property<string>("PrimaryImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("primary_image_url");
 
                     b.Property<decimal>("RetailPrice")
                         .HasPrecision(19, 4)
@@ -7261,6 +7306,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
 
+                    b.Property<string>("LogoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("logo_url");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -7988,6 +8038,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("duration_minutes");
 
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("image_url");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
@@ -8322,6 +8377,11 @@ namespace KaifacSalon.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
+
+                    b.Property<string>("BannerImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("banner_image_url");
 
                     b.Property<string>("Code")
                         .IsRequired()

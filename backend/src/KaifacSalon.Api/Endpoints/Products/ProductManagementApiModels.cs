@@ -6,6 +6,8 @@ public sealed record CreateProductRequest(
     string Code,
     string NameEnglish,
     string NameArabic,
+    string? PrimaryImageUrl,
+    string? GalleryImageUrlsJson,
     string? DescriptionEnglish,
     string? DescriptionArabic,
     string? Brand,
@@ -16,7 +18,7 @@ public sealed record CreateProductRequest(
     bool TrackStock)
 {
     public CreateProductCommand ToCommand() => new(
-        Code, NameEnglish, NameArabic, DescriptionEnglish, DescriptionArabic, Brand, UnitOfMeasure,
+        Code, NameEnglish, NameArabic, PrimaryImageUrl, GalleryImageUrlsJson, DescriptionEnglish, DescriptionArabic, Brand, UnitOfMeasure,
         CostPrice, RetailPrice, DisplayOrder, TrackStock);
 }
 
@@ -24,6 +26,8 @@ public sealed record UpdateProductRequest(
     string Code,
     string NameEnglish,
     string NameArabic,
+    string? PrimaryImageUrl,
+    string? GalleryImageUrlsJson,
     string? DescriptionEnglish,
     string? DescriptionArabic,
     string? Brand,
@@ -35,7 +39,7 @@ public sealed record UpdateProductRequest(
     long VersionNumber)
 {
     public UpdateProductCommand ToCommand(Guid id) => new(
-        id, Code, NameEnglish, NameArabic, DescriptionEnglish, DescriptionArabic, Brand, UnitOfMeasure,
+        id, Code, NameEnglish, NameArabic, PrimaryImageUrl, GalleryImageUrlsJson, DescriptionEnglish, DescriptionArabic, Brand, UnitOfMeasure,
         CostPrice, RetailPrice, DisplayOrder, TrackStock, VersionNumber);
 }
 

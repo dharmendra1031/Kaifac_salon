@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert } from '../../shared/ui';
+import { Field, Icon, InlineAlert,
+  ActionButton,
+  SelectInput,
+  TextAreaInput
+} from '../../shared/ui';
 import { reverseLoyaltyTransaction } from './loyaltyApi';
 import {
   createLoyaltyIdempotencyKey,
@@ -108,7 +112,7 @@ export function LoyaltyReversalDialog({
               A new opposite ledger entry will be created. The original entry remains unchanged.
             </p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close reversal dialog"
             className="icon-button"
             disabled={isSubmitting}
@@ -116,7 +120,7 @@ export function LoyaltyReversalDialog({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
@@ -151,7 +155,7 @@ export function LoyaltyReversalDialog({
             label="Reversal branch"
           >
             <span className="select-shell">
-              <select
+              <SelectInput
                 disabled={isSubmitting}
                 id="loyalty-reversal-branch"
                 onChange={(event) => updateDraft({ branchId: event.target.value })}
@@ -164,7 +168,7 @@ export function LoyaltyReversalDialog({
                     {branch.name} · {branch.code}
                   </option>
                 ))}
-              </select>
+              </SelectInput>
             </span>
           </Field>
 
@@ -173,7 +177,7 @@ export function LoyaltyReversalDialog({
             htmlFor="loyalty-reversal-reason"
             label="Reversal reason"
           >
-            <textarea
+            <TextAreaInput
               autoFocus
               className="textarea-input"
               disabled={isSubmitting}
@@ -195,17 +199,17 @@ export function LoyaltyReversalDialog({
           />
 
           <footer className="editor-panel__actions">
-            <Button
+            <ActionButton
               disabled={isSubmitting}
               onClick={requestClose}
               type="button"
               variant="ghost"
             >
               Keep original
-            </Button>
-            <Button disabled={!canSubmit} isLoading={isSubmitting} type="submit">
+            </ActionButton>
+            <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
               Create reversal
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

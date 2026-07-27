@@ -455,6 +455,8 @@ public sealed class BranchLifecycleAdministrationService(
         item.Id,
         item.Code,
         item.Name,
+        item.CoverImageUrl,
+        item.GalleryImageUrlsJson,
         item.Phone,
         item.Email,
         item.AddressLine1,
@@ -470,6 +472,7 @@ public sealed class BranchLifecycleAdministrationService(
     private static AdministrationUserResult MapUser(AppUser item, Guid currentUserId) => new(
         item.Id,
         item.FullName,
+        item.AvatarUrl,
         item.EmailNormalized,
         item.PhoneNormalized,
         item.UserType,

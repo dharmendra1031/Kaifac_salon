@@ -2,6 +2,7 @@ namespace KaifacSalon.Domain.Entities;
 
 public sealed class AppUser : MasterEntity
 {
+    public string? AvatarUrl { get; set; }
     public Guid SalonId { get; set; }
     public Guid? EmployeeId { get; set; }
     public Guid? CustomerId { get; set; }

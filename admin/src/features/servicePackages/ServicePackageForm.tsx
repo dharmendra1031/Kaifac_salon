@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, Icon, InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput,
+  TextAreaInput
+} from '../../shared/ui';
+import { ImageUploadField } from '../../shared/ImageUploadField';
 import {
   createServicePackage,
   updateServicePackage,
@@ -145,7 +151,7 @@ export function ServicePackageForm({
             </h2>
             <p>Bundle active salon services with controlled quantity, validity and branch pricing.</p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close package editor"
             className="icon-button"
             disabled={isSubmitting}
@@ -153,12 +159,13 @@ export function ServicePackageForm({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <form className="editor-form package-form" onSubmit={handleSubmit}>
+          <ImageUploadField label="Package banner" onChange={(bannerImageUrl) => updateField('bannerImageUrl', bannerImageUrl)} purpose="package" token={token} value={draft.bannerImageUrl} />
           <section className="package-form-section">
             <header>
               <h3>Package details</h3>
@@ -258,7 +265,7 @@ export function ServicePackageForm({
                 label="English description"
                 optional
               >
-                <textarea
+                <TextAreaInput
                   className="textarea-input"
                   disabled={isSubmitting}
                   id="package-description-en"
@@ -275,7 +282,7 @@ export function ServicePackageForm({
                 label="Arabic description"
                 optional
               >
-                <textarea
+                <TextAreaInput
                   className="textarea-input"
                   dir="rtl"
                   disabled={isSubmitting}
@@ -312,14 +319,14 @@ export function ServicePackageForm({
                 <h3>Included services</h3>
                 <p>Each service can appear once. Quantity will later control customer package usage.</p>
               </div>
-              <Button
+              <ActionButton
                 disabled={isSubmitting || draft.items.length >= 100}
                 onClick={addItem}
                 type="button"
                 variant="secondary"
               >
                 + Add service
-              </Button>
+              </ActionButton>
             </header>
 
             {itemError && <p className="package-field-error">{itemError}</p>}
@@ -336,7 +343,7 @@ export function ServicePackageForm({
                         label="Service"
                       >
                         <span className="select-shell">
-                          <select
+                          <SelectInput
                             disabled={isSubmitting}
                             id={`package-service-${item.key}`}
                             onChange={(event) => updateItem(item.key, { serviceId: event.target.value })}
@@ -354,7 +361,7 @@ export function ServicePackageForm({
                                 {!service.isActive || !service.isCategoryActive ? ' — Inactive' : ''}
                               </option>
                             ))}
-                          </select>
+                          </SelectInput>
                         </span>
                       </Field>
 
@@ -413,13 +420,13 @@ export function ServicePackageForm({
                           ? `Default ${options.currencySymbol} ${selected.defaultPrice.toFixed(options.currencyDecimalDigits)}`
                           : 'Choose an active service'}
                       </small>
-                      <button
+                      <ActionButton
                         disabled={isSubmitting || draft.items.length === 1}
                         onClick={() => removeItem(item.key)}
                         type="button"
                       >
                         Remove
-                      </button>
+                      </ActionButton>
                     </div>
                   </article>
                 );
@@ -443,7 +450,7 @@ export function ServicePackageForm({
                 return (
                   <article className={`package-branch-editor ${rule.isActive ? 'is-selected' : ''}`} key={branch.id}>
                     <label className="package-branch-toggle">
-                      <input
+                      <InputControl
                         checked={rule.isActive}
                         disabled={isSubmitting || !branch.isActive}
                         onChange={(event) => updateBranch(branch.id, { isActive: event.target.checked })}
@@ -508,12 +515,12 @@ export function ServicePackageForm({
           </section>
 
           <footer className="editor-panel__actions">
-            <Button disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">
+            <ActionButton disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">
               Cancel
-            </Button>
-            <Button isLoading={isSubmitting} type="submit">
+            </ActionButton>
+            <ActionButton isLoading={isSubmitting} type="submit">
               {isEditing ? 'Save package' : 'Create package'}
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

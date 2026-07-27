@@ -3,7 +3,9 @@ import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { AdminPage, PageTabs } from '../../shared/AdminSystem';
-import { Button, Icon, InlineAlert, PageLoader } from '../../shared/ui';
+import { Icon, InlineAlert, PageLoader,
+  ActionButton
+} from '../../shared/ui';
 import { getAdministrationOverview } from './administrationApi';
 import { BranchAdministrationPanel } from './BranchAdministrationPanel';
 import { RoleAdministrationPanel } from './RoleAdministrationPanel';
@@ -70,9 +72,9 @@ export function AdministrationPage() {
       breadcrumbs={[t('Management')]}
       className="administration-page"
       secondaryActions={(
-        <Button disabled={isLoading} leadingIcon="arrow" onClick={() => setRefreshKey((value) => value + 1)} variant="secondary">
+        <ActionButton disabled={isLoading} leadingIcon="arrow" onClick={() => setRefreshKey((value) => value + 1)} variant="secondary">
           {t('Refresh')}
-        </Button>
+        </ActionButton>
       )}
       subtitle={t('Manage branches, user access and salon-level configuration. Every write is permission checked, branch aware and audited.')}
       title={t('Branches, users, access and settings')}
@@ -81,10 +83,10 @@ export function AdministrationPage() {
 
       <PageTabs label={t('Administration sections')}>
         {tabs.map((item) => (
-          <button aria-selected={tab === item.id} className={tab === item.id ? 'is-active' : ''} key={item.id} onClick={() => setTab(item.id)} type="button">
+          <ActionButton aria-selected={tab === item.id} className={tab === item.id ? 'is-active' : ''} key={item.id} onClick={() => setTab(item.id)} type="button">
             <Icon name={item.icon} size={18} />
             <span>{t(item.label)}</span>
-          </button>
+          </ActionButton>
         ))}
       </PageTabs>
 

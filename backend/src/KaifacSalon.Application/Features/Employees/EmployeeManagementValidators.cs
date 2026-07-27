@@ -12,6 +12,7 @@ public static partial class EmployeeManagementValidators
             command.Code,
             command.NameEnglish,
             command.NameArabic,
+            command.PhotoUrl,
             command.Mobile,
             command.Email,
             command.JobTitleEnglish,
@@ -27,6 +28,7 @@ public static partial class EmployeeManagementValidators
             command.Code,
             command.NameEnglish,
             command.NameArabic,
+            command.PhotoUrl,
             command.Mobile,
             command.Email,
             command.JobTitleEnglish,
@@ -90,6 +92,7 @@ public static partial class EmployeeManagementValidators
         string code,
         string nameEnglish,
         string nameArabic,
+        string? photoUrl,
         string? mobile,
         string? email,
         string? jobTitleEnglish,
@@ -104,6 +107,7 @@ public static partial class EmployeeManagementValidators
         ValidateCode(code, errors);
         ValidateRequired(nameEnglish, nameof(nameEnglish), "English name", MaximumNameLength, errors);
         ValidateRequired(nameArabic, nameof(nameArabic), "Arabic name", MaximumNameLength, errors);
+        ValidateOptional(photoUrl, nameof(photoUrl), "Photo URL", 500, errors);
         ValidateOptional(jobTitleEnglish, nameof(jobTitleEnglish), "English job title", 120, errors);
         ValidateOptional(jobTitleArabic, nameof(jobTitleArabic), "Arabic job title", 120, errors);
         ValidateOptional(notes, nameof(notes), "Notes", 2000, errors);

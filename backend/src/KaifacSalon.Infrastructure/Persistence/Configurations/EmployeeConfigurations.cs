@@ -23,6 +23,7 @@ internal sealed class EmployeeProfileConfiguration : IEntityTypeConfiguration<Em
         builder.Property(item => item.Code).HasMaxLength(50).IsRequired();
         builder.Property(item => item.NameEnglish).HasMaxLength(160).IsRequired();
         builder.Property(item => item.NameArabic).HasMaxLength(160).IsRequired();
+        builder.Property(item => item.PhotoUrl).HasMaxLength(500);
         builder.Property(item => item.MobileNormalized).HasMaxLength(30);
         builder.Property(item => item.EmailNormalized).HasMaxLength(254);
         builder.Property(item => item.JobTitleEnglish).HasMaxLength(120);

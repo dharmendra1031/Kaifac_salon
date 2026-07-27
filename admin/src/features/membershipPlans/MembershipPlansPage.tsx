@@ -11,7 +11,11 @@ import {
   PageTabs,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Icon, InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import { MembershipPlanForm } from './MembershipPlanForm';
 import {
   changeMembershipPlanStatus,
@@ -175,7 +179,7 @@ export function MembershipPlansPage() {
       breadcrumbs={['Customer benefits']}
       className="membership-page"
       primaryAction={canManage && options ? (
-        <Button disabled={isBusy || activeBranches.length === 0} onClick={() => setEditor(null)}>Add membership plan</Button>
+        <ActionButton disabled={isBusy || activeBranches.length === 0} onClick={() => setEditor(null)}>Add membership plan</ActionButton>
       ) : undefined}
       subtitle="Create bilingual plans with controlled validity, discounts and branch pricing."
       title="Membership Plans"
@@ -192,8 +196,8 @@ export function MembershipPlansPage() {
 
       <FilterBar summary={isLoading ? 'Loading…' : `${visibleCount} plans`}>
         <TextInput aria-label="Search membership plans" disabled={isMutating} maxLength={100} onChange={(event) => { requestSequence.current += 1; setIsLoading(true); setSearchInput(event.target.value); }} placeholder="Search code, English or Arabic name" value={searchInput} />
-        <select aria-label="Filter membership plans by branch" disabled={isMutating} onChange={(event) => updateFilters({ branchId: event.target.value })} value={filters.branchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ' (Inactive)'}</option>)}</select>
-        <label className="inventory-check"><input checked={filters.includeInactive} disabled={isMutating} onChange={(event) => updateFilters({ includeInactive: event.target.checked })} type="checkbox" />Show inactive</label>
+        <SelectInput aria-label="Filter membership plans by branch" disabled={isMutating} onChange={(event) => updateFilters({ branchId: event.target.value })} value={filters.branchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ' (Inactive)'}</option>)}</SelectInput>
+        <label className="inventory-check"><InputControl checked={filters.includeInactive} disabled={isMutating} onChange={(event) => updateFilters({ includeInactive: event.target.checked })} type="checkbox" />Show inactive</label>
       </FilterBar>
 
       <IndexTable
@@ -210,7 +214,7 @@ export function MembershipPlansPage() {
             <IndexCell className="is-numeric">{value.discountPercentage.toFixed(2)}%</IndexCell>
             <IndexCell className="is-numeric">{value.branches.filter((branch) => branch.isActive).length}</IndexCell>
             <IndexCell><StatusBadge tone={value.isOperational ? 'success' : value.isActive ? 'warning' : 'neutral'}>{value.isOperational ? 'Operational' : value.isActive ? 'Unavailable' : 'Inactive'}</StatusBadge></IndexCell>
-            <IndexCell className="resource-index__actions">{canManage && <><button disabled={isBusy} onClick={() => void openEditor(value)} type="button">Edit</button><button disabled={isBusy} onClick={() => void handleStatus(value)} type="button">{value.isActive ? 'Deactivate' : 'Activate'}</button></>}</IndexCell>
+            <IndexCell className="resource-index__actions">{canManage && <><ActionButton disabled={isBusy} onClick={() => void openEditor(value)} type="button">Edit</ActionButton><ActionButton disabled={isBusy} onClick={() => void handleStatus(value)} type="button">{value.isActive ? 'Deactivate' : 'Activate'}</ActionButton></>}</IndexCell>
           </IndexRow>
         ))}
       </IndexTable>

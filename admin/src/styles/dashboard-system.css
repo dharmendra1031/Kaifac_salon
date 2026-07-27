@@ -349,3 +349,249 @@
   .dashboard-chart__value { display: none; }
   .dashboard-chart__day { grid-template-rows: 1fr 25px; }
 }
+
+/* Kaifac dashboard — implemented from the approved design reference. */
+.live-dashboard {
+  gap: 16px;
+}
+
+.live-dashboard .page-header {
+  min-height: 82px;
+  padding: 2px 6px 0;
+}
+
+.live-dashboard .page-header h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(27px, 2.4vw, 36px) !important;
+  font-weight: 500 !important;
+  letter-spacing: -.025em;
+}
+
+.dashboard-kpis {
+  gap: 14px;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.dashboard-kpi {
+  min-height: 126px;
+  padding: 18px;
+  align-items: center;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(12 35 32 / .045);
+}
+
+.dashboard-kpi__icon {
+  width: 52px;
+  height: 52px;
+  flex-basis: 52px;
+  border-radius: 12px;
+  background: #e7f5ef;
+  color: #126c4b;
+}
+
+.dashboard-kpi strong {
+  font-size: clamp(24px, 2.2vw, 31px);
+  font-weight: 650;
+}
+
+.dashboard-kpi span:not(.dashboard-kpi__icon),
+.dashboard-kpi small {
+  font-size: 11px;
+}
+
+.dashboard-primary-grid {
+  grid-template-columns: minmax(310px, .95fr) minmax(390px, 1.35fr) minmax(290px, .9fr);
+}
+
+.dashboard-secondary-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.dashboard-panel {
+  padding: 18px;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgb(12 35 32 / .045);
+}
+
+.dashboard-panel h2 {
+  font-size: 16px;
+}
+
+.dashboard-panel header p {
+  font-size: 11px;
+}
+
+.dashboard-appointment-list > button {
+  min-height: 58px;
+}
+
+.dashboard-customer strong,
+.dashboard-appointment-list time {
+  font-size: 12px;
+}
+
+.dashboard-customer small {
+  font-size: 10px;
+}
+
+.dashboard-chart {
+  height: 238px;
+  padding-top: 18px;
+}
+
+.dashboard-chart__track {
+  width: min(34px, 68%);
+  background: #edf5f1;
+}
+
+.dashboard-chart__track > span {
+  background: linear-gradient(180deg, #35a77f, #087f5b);
+}
+
+.dashboard-chart-total {
+  padding-top: 13px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashboard-chart-total span {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+}
+
+.dashboard-chart-total strong {
+  color: var(--ui-text);
+  font-size: 18px;
+}
+
+.dashboard-payment {
+  min-height: 262px;
+  display: grid;
+  grid-template-columns: minmax(130px, .9fr) minmax(150px, 1.1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.dashboard-payment__donut {
+  width: min(164px, 100%);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  padding: 28px;
+  border-radius: 50%;
+}
+
+.dashboard-payment__donut > div {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  border-radius: 50%;
+  background: #fff;
+  text-align: center;
+}
+
+.dashboard-payment__donut strong {
+  font-size: 14px;
+}
+
+.dashboard-payment__donut small {
+  color: var(--ui-text-subdued);
+  font-size: 9px;
+}
+
+.dashboard-payment ol {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+
+.dashboard-payment li {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.dashboard-payment li > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dashboard-payment li > span {
+  min-width: 0;
+  display: grid;
+}
+
+.dashboard-payment li strong,
+.dashboard-payment li b {
+  color: var(--ui-text);
+  font-size: 9px;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+
+.dashboard-payment li small {
+  color: var(--ui-text-subdued);
+  font-size: 8px;
+}
+
+.dashboard-signal-strip {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 9px;
+  background: #fff;
+}
+
+@media (max-width: 1320px) {
+  .dashboard-primary-grid {
+    grid-template-columns: minmax(300px, 1fr) minmax(390px, 1.3fr);
+  }
+
+  .dashboard-primary-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-payment {
+    grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .dashboard-primary-grid,
+  .dashboard-secondary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-primary-grid > :last-child {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .live-dashboard .page-header {
+    padding-inline: 2px;
+  }
+
+  .dashboard-kpi {
+    min-height: 104px;
+  }
+
+  .dashboard-payment {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-payment__donut {
+    width: 150px;
+  }
+}

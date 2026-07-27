@@ -9,6 +9,7 @@ import type {
 
 export interface SaveCustomerPayload {
   fullName: string;
+  photoUrl: string | null;
   mobile: string;
   whatsApp: string | null;
   email: string | null;

@@ -19,6 +19,7 @@ export interface CustomerSummary {
   id: string;
   code: string;
   fullName: string;
+  photoUrl: string | null;
   mobile: string;
   email: string | null;
   dateOfBirth: string | null;
@@ -57,6 +58,7 @@ export interface CustomerFilters {
 
 export interface CustomerDraft {
   fullName: string;
+  photoUrl: string;
   mobile: string;
   whatsApp: string;
   email: string;
@@ -73,6 +75,7 @@ export interface CustomerDraft {
 
 export const emptyCustomerDraft: CustomerDraft = {
   fullName: '',
+  photoUrl: '',
   mobile: '',
   whatsApp: '',
   email: '',
@@ -90,6 +93,7 @@ export const emptyCustomerDraft: CustomerDraft = {
 export function customerToDraft(customer: Customer): CustomerDraft {
   return {
     fullName: customer.fullName,
+    photoUrl: customer.photoUrl ?? '',
     mobile: customer.mobile,
     whatsApp: customer.whatsApp ?? '',
     email: customer.email ?? '',

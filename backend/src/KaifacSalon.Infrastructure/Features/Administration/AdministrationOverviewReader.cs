@@ -30,6 +30,8 @@ public sealed class AdministrationOverviewReader(
                 item.Id,
                 item.Code,
                 item.Name,
+                item.CoverImageUrl,
+                item.GalleryImageUrlsJson,
                 item.Phone,
                 item.Email,
                 item.AddressLine1,
@@ -194,6 +196,7 @@ public sealed class AdministrationOverviewReader(
     private static AdministrationUserResult MapUser(AppUser item, Guid currentUserId) => new(
         item.Id,
         item.FullName,
+        item.AvatarUrl,
         item.EmailNormalized,
         item.PhoneNormalized,
         item.UserType,
@@ -225,6 +228,7 @@ public sealed class AdministrationOverviewReader(
             .ToArray());
 
     private static AdministrationSalonSettingsResult MapSalonSettings(SalonSettings item) => new(
+        null,
         item.CountryCode,
         item.CurrencyCode,
         item.CurrencySymbol,

@@ -157,6 +157,7 @@ export function updateNotificationTemplate(
       code: template.code,
       channel: template.channel,
       subject: template.subject ?? null,
+      bannerImageUrl: template.bannerImageUrl ?? null,
       body: template.body,
       versionNumber: template.versionNumber,
     }),

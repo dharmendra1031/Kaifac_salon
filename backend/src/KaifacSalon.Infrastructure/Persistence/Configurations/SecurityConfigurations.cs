@@ -23,6 +23,7 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
             .IsUnique()
             .HasFilter("[customer_id] IS NOT NULL");
         builder.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.AvatarUrl).HasMaxLength(500);
         builder.Property(x => x.EmailNormalized).HasMaxLength(254);
         builder.Property(x => x.PhoneNormalized).HasMaxLength(30);
         builder.Property(x => x.PasswordHash).HasMaxLength(500).IsRequired();

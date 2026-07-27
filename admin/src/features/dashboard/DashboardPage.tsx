@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { AdminPage, StatusBadge, type StatusTone } from '../../shared/AdminSystem';
-import { Button, Icon, InlineAlert, type IconName } from '../../shared/ui';
+import { Icon, InlineAlert, type IconName,
+  ActionButton
+} from '../../shared/ui';
 import type { AppointmentStatus, AppointmentSummary } from '../appointments/appointmentTypes';
 import type { OperationalReport, ReportValue } from '../reports/reportTypes';
 import { getDashboardSnapshot, type DashboardSnapshot } from './dashboardApi';
@@ -80,24 +82,17 @@ export function DashboardPage() {
   const currentBranch = user.branches.find((branch) => branch.branchId === user.currentBranchId);
   const firstName = user.fullName.split(/\s+/).filter(Boolean)[0] || t('Owner');
   const maxSales = Math.max(1, ...(report?.dailySales.map((item) => item.netSales) ?? [1]));
-  const quickActions: Array<{ label: string; path: string; icon: IconName; permission: string }> = [
-    { label: t('Appointments'), path: '/appointments', icon: 'calendar', permission: 'appointments.view' },
-    { label: t('Customers'), path: '/customers', icon: 'customers', permission: 'customers.view' },
-    { label: t('Inventory'), path: '/inventory', icon: 'branch', permission: 'inventory.view' },
-    { label: t('Reports'), path: '/reports', icon: 'reports', permission: 'reports.view' },
-  ];
-
   return (
     <AdminPage
       badge={<><span className="status-dot" /> {currentBranch?.name || t('Current branch')}</>}
       className="live-dashboard"
       primaryAction={permissions.has('appointments.manage') ? (
-        <Button leadingIcon="calendar" onClick={() => navigate('/appointments')}>{t('Open schedule')}</Button>
+        <ActionButton leadingIcon="calendar" onClick={() => navigate('/appointments')}>{t('Open schedule')}</ActionButton>
       ) : undefined}
       secondaryActions={(
-        <Button leadingIcon="arrow" onClick={() => setRefreshKey((value) => value + 1)} variant="secondary">
+        <ActionButton leadingIcon="arrow" onClick={() => setRefreshKey((value) => value + 1)} variant="secondary">
           {isLoading ? t('Refreshing...') : t('Refresh')}
-        </Button>
+        </ActionButton>
       )}
       subtitle={`${todayLabel} · ${t('Live branch overview')}`}
       title={t('Good day, {name}', { name: firstName })}
@@ -110,14 +105,6 @@ export function DashboardPage() {
         />
       )}
 
-      <nav aria-label={t('Quick actions')} className="dashboard-command-bar">
-        {quickActions.filter((action) => permissions.has(action.permission)).map((action) => (
-          <button key={action.path} onClick={() => navigate(action.path)} type="button">
-            <Icon name={action.icon} size={16} /><span>{action.label}</span>
-          </button>
-        ))}
-      </nav>
-
       <section aria-label={t('Today at a glance')} className="dashboard-kpis">
         <DashboardKpi icon="reports" label={t('Today net sales')} loading={isLoading} value={report ? currency(todaySales?.netSales ?? 0) : '—'} />
         <DashboardKpi detail={t('{count} invoices', { count: number(todaySales?.invoiceCount ?? 0) })} icon="customers" label={t('Today appointments')} loading={isLoading} value={appointments ? number(appointments.length) : '—'} />
@@ -126,12 +113,16 @@ export function DashboardPage() {
       </section>
 
       <div className="dashboard-primary-grid">
-        <DashboardSection action={permissions.has('appointments.view') ? <Button onClick={() => navigate('/appointments')} variant="ghost">{t('View schedule')}</Button> : undefined} subtitle={t('Current branch schedule')} title={t("Today's appointments")}>
+        <DashboardSection action={permissions.has('appointments.view') ? <ActionButton onClick={() => navigate('/appointments')} variant="ghost">{t('View schedule')}</ActionButton> : undefined} subtitle={t('Current branch schedule')} title={t("Today's appointments")}>
           <AppointmentList appointments={appointments} isLoading={isLoading} onOpen={() => navigate('/appointments')} t={t} />
         </DashboardSection>
 
-        <DashboardSection action={permissions.has('reports.view') ? <Button onClick={() => navigate('/reports')} variant="ghost">{t('Full report')}</Button> : undefined} subtitle={t('Net sales for the last 7 days')} title={t('Sales trend')}>
+        <DashboardSection action={permissions.has('reports.view') ? <ActionButton onClick={() => navigate('/reports')} variant="ghost">{t('Full report')}</ActionButton> : undefined} subtitle={t('Net sales for the last 7 days')} title={t('Sales trend')}>
           <SalesChart currency={currency} isLoading={isLoading} locale={locale} maxSales={maxSales} report={report} />
+        </DashboardSection>
+
+        <DashboardSection subtitle={t('Revenue by payment method')} title={t('Payment mix')}>
+          <PaymentMix currency={currency} items={report?.paymentMethods ?? null} loading={isLoading} />
         </DashboardSection>
       </div>
 
@@ -143,13 +134,10 @@ export function DashboardPage() {
       </section>
 
       <div className="dashboard-secondary-grid">
-        <DashboardSection subtitle={t('Revenue by payment method')} title={t('Payment mix')}>
-          <RankedList currency={currency} emptyLabel={t('No payment data yet')} items={report?.paymentMethods ?? null} loading={isLoading} />
-        </DashboardSection>
         <DashboardSection subtitle={t('Highest revenue services')} title={t('Top services')}>
           <RankedList currency={currency} emptyLabel={t('No service sales yet')} items={report?.topServices ?? null} loading={isLoading} />
         </DashboardSection>
-        <DashboardSection action={permissions.has('inventory.view') ? <Button onClick={() => navigate('/inventory')} variant="ghost">{t('Open inventory')}</Button> : undefined} subtitle={t('Items requiring replenishment')} title={t('Stock alerts')}>
+        <DashboardSection action={permissions.has('inventory.view') ? <ActionButton onClick={() => navigate('/inventory')} variant="ghost">{t('Open inventory')}</ActionButton> : undefined} subtitle={t('Items requiring replenishment')} title={t('Stock alerts')}>
           <StockList items={snapshot.lowStock} loading={isLoading} t={t} />
         </DashboardSection>
       </div>
@@ -169,14 +157,30 @@ function AppointmentList({ appointments, isLoading, onOpen, t }: { appointments:
   if (isLoading) return <div className="dashboard-list-loading"><span /><span /><span /></div>;
   if (appointments === null) return <EmptyState icon="lock" text={t('Appointment access is not available for this role.')} />;
   if (appointments.length === 0) return <EmptyState icon="calendar" text={t('No appointments scheduled for today.')} />;
-  return <div className="dashboard-appointment-list">{appointments.slice(0, 7).map((item) => <button key={item.id} onClick={onOpen} type="button"><time>{item.localStartTime.slice(0, 5)}</time><span className="dashboard-customer"><strong>{item.customerDisplayName || t('Walk-in customer')}</strong><small>{item.employeeNames.join(', ') || t('Unassigned')} · {t('{count} services', { count: item.serviceCount })}</small></span><StatusBadge tone={statusTone(item.status)}>{t(item.status.replaceAll('_', ' '))}</StatusBadge></button>)}</div>;
+  return <div className="dashboard-appointment-list">{appointments.slice(0, 7).map((item) => <ActionButton key={item.id} onClick={onOpen} type="button"><time>{item.localStartTime.slice(0, 5)}</time><span className="dashboard-customer"><strong>{item.customerDisplayName || t('Walk-in customer')}</strong><small>{item.employeeNames.join(', ') || t('Unassigned')} · {t('{count} services', { count: item.serviceCount })}</small></span><StatusBadge tone={statusTone(item.status)}>{t(item.status.replaceAll('_', ' '))}</StatusBadge></ActionButton>)}</div>;
 }
 
 function SalesChart({ report, isLoading, currency, locale, maxSales }: { report: OperationalReport | null; isLoading: boolean; currency: (value: number) => string; locale: string; maxSales: number }) {
   if (isLoading) return <div className="dashboard-chart dashboard-chart--loading" />;
   if (!report) return <EmptyState icon="lock" text="Reporting access is not available for this role." />;
   if (report.dailySales.length === 0) return <EmptyState icon="reports" text="No sales recorded in this period." />;
-  return <div className="dashboard-chart">{report.dailySales.map((item) => <div className="dashboard-chart__day" key={item.date}><span className="dashboard-chart__value">{currency(item.netSales)}</span><div className="dashboard-chart__track"><span style={{ height: `${Math.max(item.netSales > 0 ? 8 : 2, (item.netSales / maxSales) * 100)}%` }} /></div><small>{new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', { weekday: 'short' }).format(new Date(`${item.date}T12:00:00`))}</small></div>)}</div>;
+  return <><div className="dashboard-chart">{report.dailySales.map((item) => <div className="dashboard-chart__day" key={item.date}><span className="dashboard-chart__value">{currency(item.netSales)}</span><div className="dashboard-chart__track"><span style={{ height: `${Math.max(item.netSales > 0 ? 8 : 2, (item.netSales / maxSales) * 100)}%` }} /></div><small>{new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', { weekday: 'short' }).format(new Date(`${item.date}T12:00:00`))}</small></div>)}</div><div className="dashboard-chart-total"><span>Total sales (7 days)</span><strong>{currency(report.netSales)}</strong></div></>;
+}
+
+const paymentColors = ['#16865f', '#64c8ac', '#a6d98e', '#d9dfdc', '#e5ad48'];
+
+function PaymentMix({ items, loading, currency }: { items: ReportValue[] | null; loading: boolean; currency: (value: number) => string }) {
+  if (loading) return <div className="dashboard-list-loading"><span /><span /><span /></div>;
+  if (items === null) return <EmptyState icon="lock" text="Reporting access is not available for this role." />;
+  if (items.length === 0) return <EmptyState icon="reports" text="No payment data yet" />;
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  let cursor = 0;
+  const stops = items.slice(0, 5).map((item, index) => {
+    const start = cursor;
+    cursor += total > 0 ? (item.value / total) * 100 : 0;
+    return `${paymentColors[index]} ${start}% ${cursor}%`;
+  }).join(', ');
+  return <div className="dashboard-payment"><div className="dashboard-payment__donut" style={{ background: `conic-gradient(${stops})` }}><div><strong>{currency(total)}</strong><small>Total</small></div></div><ol>{items.slice(0, 5).map((item, index) => <li key={item.code}><i style={{ background: paymentColors[index] }} /><span><strong>{item.code.replaceAll('_', ' ')}</strong><small>{total > 0 ? Math.round((item.value / total) * 100) : 0}%</small></span><b>{currency(item.value)}</b></li>)}</ol></div>;
 }
 
 function Signal({ label, value, textValue, critical = false }: { label: string; value?: number | null; textValue?: string; critical?: boolean }) {

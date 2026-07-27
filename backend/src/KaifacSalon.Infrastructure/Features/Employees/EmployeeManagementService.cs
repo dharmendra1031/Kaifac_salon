@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Json;
 using KaifacSalon.Application.Abstractions;
 using KaifacSalon.Application.Features.Employees;
+using KaifacSalon.Application.Features.Customers;
 using KaifacSalon.Domain.Entities;
 using KaifacSalon.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
@@ -55,12 +56,25 @@ public sealed class EmployeeManagementService(
                 item.NameArabic,
                 item.DurationMinutes))
             .ToListAsync(cancellationToken);
+        var phoneRules = await _dbContext.Salons
+            .AsNoTracking()
+            .Where(item => item.Id == scope.SalonId)
+            .Select(item => new
+            {
+                item.CountryProfile.PhoneCountryCode,
+                item.CountryProfile.PhoneMinLength,
+                item.CountryProfile.PhoneMaxLength
+            })
+            .SingleAsync(cancellationToken);
 
         return new EmployeeOptionsResult(
             await GetTodayLocalDateAsync(scope.SalonId, cancellationToken),
             branches,
             services,
-            access.CanManageMaster);
+            access.CanManageMaster,
+            phoneRules.PhoneCountryCode,
+            phoneRules.PhoneMinLength,
+            phoneRules.PhoneMaxLength);
     }
 
     public async Task<IReadOnlyCollection<EmployeeSummaryResult>> GetEmployeesAsync(
@@ -146,7 +160,7 @@ public sealed class EmployeeManagementService(
                 token);
 
             var code = NormalizeCode(command.Code);
-            var mobile = NormalizePhone(command.Mobile);
+            var mobile = await NormalizePhoneAsync(scope.SalonId, command.Mobile, token);
             var email = NormalizeEmail(command.Email);
             await EnsureUniqueIdentityAsync(
                 scope.SalonId,
@@ -162,6 +176,7 @@ public sealed class EmployeeManagementService(
                 Code = code,
                 NameEnglish = NormalizeRequired(command.NameEnglish),
                 NameArabic = NormalizeRequired(command.NameArabic),
+                PhotoUrl = NormalizeOptional(command.PhotoUrl),
                 MobileNormalized = mobile,
                 EmailNormalized = email,
                 JobTitleEnglish = NormalizeOptional(command.JobTitleEnglish),
@@ -219,7 +234,7 @@ public sealed class EmployeeManagementService(
             EnsureVersion(employee.VersionNumber, command.VersionNumber);
 
             var code = NormalizeCode(command.Code);
-            var mobile = NormalizePhone(command.Mobile);
+            var mobile = await NormalizePhoneAsync(scope.SalonId, command.Mobile, token);
             var email = NormalizeEmail(command.Email);
             await EnsureUniqueIdentityAsync(
                 scope.SalonId,
@@ -233,6 +248,7 @@ public sealed class EmployeeManagementService(
             employee.Code = code;
             employee.NameEnglish = NormalizeRequired(command.NameEnglish);
             employee.NameArabic = NormalizeRequired(command.NameArabic);
+            employee.PhotoUrl = NormalizeOptional(command.PhotoUrl);
             employee.MobileNormalized = mobile;
             employee.EmailNormalized = email;
             employee.JobTitleEnglish = NormalizeOptional(command.JobTitleEnglish);
@@ -1332,6 +1348,7 @@ public sealed class EmployeeManagementService(
             employee.Code,
             employee.NameEnglish,
             employee.NameArabic,
+            employee.PhotoUrl,
             employee.MobileNormalized,
             employee.EmailNormalized,
             employee.JobTitleEnglish,
@@ -1362,6 +1379,7 @@ public sealed class EmployeeManagementService(
             employee.Code,
             employee.NameEnglish,
             employee.NameArabic,
+            employee.PhotoUrl,
             employee.MobileNormalized,
             employee.EmailNormalized,
             employee.JobTitleEnglish,
@@ -1453,8 +1471,35 @@ public sealed class EmployeeManagementService(
             ? null
             : value.Trim().ToLowerInvariant();
 
-    private static string? NormalizePhone(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private async Task<string?> NormalizePhoneAsync(Guid salonId, string? value, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        if (!CustomerPhoneText.IsPhoneLikeSearch(value))
+            throw Validation("mobile", "Mobile number must contain digits only.");
+
+        var rules = await _dbContext.Salons
+            .AsNoTracking()
+            .Where(item => item.Id == salonId)
+            .Select(item => new
+            {
+                item.CountryProfile.PhoneCountryCode,
+                item.CountryProfile.PhoneMinLength,
+                item.CountryProfile.PhoneMaxLength
+            })
+            .SingleAsync(cancellationToken);
+        var min = rules.PhoneMinLength ?? 1;
+        var max = rules.PhoneMaxLength ?? 30;
+        var digits = CustomerPhoneText.ExtractAsciiDigits(value);
+        var prefix = CustomerPhoneText.ExtractAsciiDigits(rules.PhoneCountryCode);
+        if (digits.Length > max && prefix.Length > 0)
+        {
+            if (digits.StartsWith($"00{prefix}", StringComparison.Ordinal)) digits = digits[(prefix.Length + 2)..];
+            else if (digits.StartsWith(prefix, StringComparison.Ordinal)) digits = digits[prefix.Length..];
+        }
+        if (digits.Length < min || digits.Length > max)
+            throw Validation("mobile", $"Mobile number must contain between {min} and {max} local digits.");
+        return digits;
+    }
 
     private static void ValidateSearch(string? search)
     {

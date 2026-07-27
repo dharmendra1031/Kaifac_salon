@@ -16,6 +16,7 @@ public sealed record CreateEmployeeRequest(
     string Code,
     string NameEnglish,
     string NameArabic,
+    string? PhotoUrl,
     string? Mobile,
     string? Email,
     string? JobTitleEnglish,
@@ -30,6 +31,7 @@ public sealed record CreateEmployeeRequest(
         Code,
         NameEnglish,
         NameArabic,
+        PhotoUrl,
         Mobile,
         Email,
         JobTitleEnglish,
@@ -45,6 +47,7 @@ public sealed record UpdateEmployeeRequest(
     string Code,
     string NameEnglish,
     string NameArabic,
+    string? PhotoUrl,
     string? Mobile,
     string? Email,
     string? JobTitleEnglish,
@@ -61,6 +64,7 @@ public sealed record UpdateEmployeeRequest(
         Code,
         NameEnglish,
         NameArabic,
+        PhotoUrl,
         Mobile,
         Email,
         JobTitleEnglish,
@@ -119,7 +123,10 @@ public static class EmployeeApiResponses
         result.TodayLocalDate,
         result.Branches,
         result.Services,
-        result.CanManageMaster
+        result.CanManageMaster,
+        result.PhoneCountryCode,
+        result.PhoneMinLength,
+        result.PhoneMaxLength
     };
 
     public static object Summary(EmployeeSummaryResult result) => result;

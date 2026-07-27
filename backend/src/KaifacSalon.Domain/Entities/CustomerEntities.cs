@@ -5,6 +5,7 @@ public sealed class Customer : MasterEntity
     public Guid SalonId { get; set; }
     public required string Code { get; set; }
     public required string FullName { get; set; }
+    public string? PhotoUrl { get; set; }
     public required string MobileNormalized { get; set; }
     public string? WhatsAppNormalized { get; set; }
     public string? EmailNormalized { get; set; }

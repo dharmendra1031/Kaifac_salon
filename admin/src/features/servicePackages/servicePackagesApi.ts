@@ -34,6 +34,7 @@ function packagePayload(
     code: draft.code.trim(),
     nameEnglish: draft.nameEnglish.trim(),
     nameArabic: draft.nameArabic.trim(),
+    bannerImageUrl: nullableText(draft.bannerImageUrl),
     descriptionEnglish: nullableText(draft.descriptionEnglish),
     descriptionArabic: nullableText(draft.descriptionArabic),
     price: Number(draft.price),

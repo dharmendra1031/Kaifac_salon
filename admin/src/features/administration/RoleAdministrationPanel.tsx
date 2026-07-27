@@ -9,7 +9,11 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Button, Field, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  TextAreaInput
+} from '../../shared/ui';
 import {
   changeAdministrationRoleStatus,
   createAdministrationRole,
@@ -170,7 +174,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
       <div>
         <div className="administration-panel-heading">
           <div><h2>{t('{count} roles', { count: roles.length })}</h2><p>{t('Roles can be assigned at salon level or for an authorized branch.')}</p></div>
-          <Button disabled={isSubmitting} onClick={reset} type="button" variant="secondary">{t('New role')}</Button>
+          <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">{t('New role')}</ActionButton>
         </div>
         <IndexTable
           ariaLabel={t('Permission roles')}
@@ -199,7 +203,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
               <Field htmlFor="role-code" label={t('Role code')} error={fieldError('code')}><TextInput disabled={isEditing} id="role-code" maxLength={80} required value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} /></Field>
               <Field htmlFor="role-name" label={t('Role name')} error={fieldError('name')}><TextInput id="role-name" maxLength={120} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></Field>
             </div>
-            <Field htmlFor="role-description" label={t('Description')} optional><textarea className="textarea-input" id="role-description" maxLength={500} rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></Field>
+            <Field htmlFor="role-description" label={t('Description')} optional><TextAreaInput className="textarea-input" id="role-description" maxLength={500} rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></Field>
 
             <div className="permission-groups">
               {permissionGroups.map(([module, items]) => (
@@ -207,7 +211,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
                   <legend>{t(module)}</legend>
                   {items.map((permission) => (
                     <label className="administration-check" key={permission.id}>
-                      <input checked={draft.permissionIds.includes(permission.id)} onChange={() => togglePermission(permission.id)} type="checkbox" />
+                      <InputControl checked={draft.permissionIds.includes(permission.id)} onChange={() => togglePermission(permission.id)} type="checkbox" />
                       <span><strong>{t(permission.name)}</strong><small>{permission.code}</small></span>
                     </label>
                   ))}
@@ -219,8 +223,8 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
 
         <SaveBar
           message={t(isEditing ? 'Save role and permission changes.' : 'Create the role with selected permissions.')}
-          primaryAction={!draft.isSystemOwnerRole ? <Button disabled={!canSubmit} isLoading={isSubmitting} type="submit">{t(isEditing ? 'Save role' : 'Create role')}</Button> : <span />}
-          secondaryActions={isEditing ? <><Button disabled={isSubmitting} onClick={reset} type="button" variant="secondary">{t('Close')}</Button>{selectedRole && !selectedRole.isSystemOwnerRole && <Button disabled={isSubmitting || (!selectedRole.isActive && selectedRole.permissionIds.length === 0)} onClick={() => void toggleStatus(selectedRole)} type="button" variant="ghost">{t(selectedRole.isActive ? 'Deactivate' : 'Activate')}</Button>}</> : undefined}
+          primaryAction={!draft.isSystemOwnerRole ? <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">{t(isEditing ? 'Save role' : 'Create role')}</ActionButton> : <span />}
+          secondaryActions={isEditing ? <><ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">{t('Close')}</ActionButton>{selectedRole && !selectedRole.isSystemOwnerRole && <ActionButton disabled={isSubmitting || (!selectedRole.isActive && selectedRole.permissionIds.length === 0)} onClick={() => void toggleStatus(selectedRole)} type="button" variant="ghost">{t(selectedRole.isActive ? 'Deactivate' : 'Activate')}</ActionButton>}</> : undefined}
         />
       </form>
     </div>

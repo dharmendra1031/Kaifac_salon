@@ -153,6 +153,7 @@ public sealed class MembershipPlanManagementService(
             Code = code,
             NameEnglish = NormalizeRequired(command.NameEnglish),
             NameArabic = NormalizeRequired(command.NameArabic),
+            ArtworkUrl = NormalizeOptional(command.ArtworkUrl),
             DescriptionEnglish = NormalizeOptional(command.DescriptionEnglish),
             DescriptionArabic = NormalizeOptional(command.DescriptionArabic),
             Price = command.Price,
@@ -234,6 +235,7 @@ public sealed class MembershipPlanManagementService(
         plan.Code = code;
         plan.NameEnglish = NormalizeRequired(command.NameEnglish);
         plan.NameArabic = NormalizeRequired(command.NameArabic);
+        plan.ArtworkUrl = NormalizeOptional(command.ArtworkUrl);
         plan.DescriptionEnglish = NormalizeOptional(command.DescriptionEnglish);
         plan.DescriptionArabic = NormalizeOptional(command.DescriptionArabic);
         plan.Price = command.Price;
@@ -449,6 +451,7 @@ public sealed class MembershipPlanManagementService(
             plan.Code,
             plan.NameEnglish,
             plan.NameArabic,
+            plan.ArtworkUrl,
             plan.DescriptionEnglish,
             plan.DescriptionArabic,
             plan.Price,

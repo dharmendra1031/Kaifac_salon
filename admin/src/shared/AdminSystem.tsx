@@ -1,3 +1,4 @@
+import { InputControl, ActionButton } from '../shared/ui';
 import {
   Children,
   isValidElement,
@@ -72,7 +73,7 @@ export function AdminTopBar({
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-4-4" />
         </svg>
-        <input
+        <InputControl
           aria-label={searchPlaceholder}
           data-admin-search
           onChange={(event) => onSearchChange(event.target.value)}
@@ -111,8 +112,8 @@ export function FilterPill({
 }>) {
   return (
     <span className={`admin-filter-pill ${active ? 'is-active' : ''}`.trim()}>
-      <button onClick={onClick} type="button">{children}</button>
-      {onRemove && <button aria-label="Remove filter" className="admin-filter-pill__remove" onClick={onRemove} type="button">×</button>}
+      <ActionButton onClick={onClick} type="button">{children}</ActionButton>
+      {onRemove && <ActionButton aria-label="Remove filter" className="admin-filter-pill__remove" onClick={onRemove} type="button">×</ActionButton>}
     </span>
   );
 }

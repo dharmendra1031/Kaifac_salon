@@ -31,6 +31,8 @@ public sealed record AdministrationBranchResult(
     Guid Id,
     string Code,
     string Name,
+    string? CoverImageUrl,
+    string? GalleryImageUrlsJson,
     string? Phone,
     string? Email,
     string? AddressLine1,
@@ -74,6 +76,7 @@ public sealed record AdministrationUserRoleResult(
 public sealed record AdministrationUserResult(
     Guid Id,
     string FullName,
+    string? AvatarUrl,
     string? Email,
     string? Phone,
     string UserType,
@@ -105,6 +108,7 @@ public sealed record AdministrationPaymentMethodResult(
     long VersionNumber);
 
 public sealed record AdministrationSalonSettingsResult(
+    string? LogoUrl,
     string CountryCode,
     string CurrencyCode,
     string CurrencySymbol,
@@ -134,6 +138,8 @@ public sealed record AdministrationOverviewResult(
 public sealed record CreateAdministrationBranchCommand(
     string Code,
     string Name,
+    string? CoverImageUrl,
+    string? GalleryImageUrlsJson,
     string? Phone,
     string? Email,
     string? AddressLine1,
@@ -147,6 +153,8 @@ public sealed record UpdateAdministrationBranchCommand(
     Guid Id,
     string Code,
     string Name,
+    string? CoverImageUrl,
+    string? GalleryImageUrlsJson,
     string? Phone,
     string? Email,
     string? AddressLine1,
@@ -191,6 +199,7 @@ public sealed record AdministrationUserRoleInput(
 
 public sealed record CreateAdministrationUserCommand(
     string FullName,
+    string? AvatarUrl,
     string? Email,
     string? Phone,
     string UserType,
@@ -201,6 +210,7 @@ public sealed record CreateAdministrationUserCommand(
 public sealed record UpdateAdministrationUserCommand(
     Guid Id,
     string FullName,
+    string? AvatarUrl,
     string? Email,
     string? Phone,
     string UserType,
@@ -215,6 +225,7 @@ public sealed record ChangeAdministrationUserStatusCommand(
     long VersionNumber);
 
 public sealed record UpdateAdministrationSalonSettingsCommand(
+    string? LogoUrl,
     string CurrencyCode,
     string CurrencySymbol,
     int CurrencyDecimalDigits,

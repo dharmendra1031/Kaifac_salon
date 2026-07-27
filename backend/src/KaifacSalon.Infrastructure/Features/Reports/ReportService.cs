@@ -298,43 +298,52 @@ public sealed class ReportService(KaifacSalonDbContext dbContext, ICurrentUserCo
             Count = group.Count()
         }).SingleOrDefaultAsync(token);
 
-        var appointmentStatuses = await _dbContext.Appointments.AsNoTracking()
+        var appointmentStatusRows = await _dbContext.Appointments.AsNoTracking()
             .Where(item => item.SalonId == salonId && item.BranchId == branchId && item.DeletedAtUtc == null &&
                 item.LocalAppointmentDate >= from && item.LocalAppointmentDate <= to)
             .GroupBy(item => item.Status)
-            .Select(group => new ReportValueResult(group.Key, 0, group.Count()))
+            .Select(group => new { Code = group.Key, Count = group.Count() })
             .OrderBy(item => item.Code).ToArrayAsync(token);
-        var payments = await _dbContext.InvoicePayments.AsNoTracking()
+        var appointmentStatuses = appointmentStatusRows
+            .Select(item => new ReportValueResult(item.Code, 0, item.Count)).ToArray();
+        var paymentRows = await _dbContext.InvoicePayments.AsNoTracking()
             .Where(item => item.SalonId == salonId && item.BranchId == branchId && item.Status == InvoicePaymentStatuses.Succeeded &&
                 item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to)
             .GroupBy(item => item.MethodNameSnapshot)
-            .Select(group => new ReportValueResult(group.Key,
-                group.Sum(item => item.Direction == InvoicePaymentDirections.Refund ? -item.Amount : item.Amount), group.Count()))
+            .Select(group => new { Code = group.Key,
+                Value = group.Sum(item => item.Direction == InvoicePaymentDirections.Refund ? -item.Amount : item.Amount),
+                Count = group.Count() })
             .OrderByDescending(item => item.Value).ToArrayAsync(token);
+        var payments = paymentRows.Select(item => new ReportValueResult(item.Code, item.Value, item.Count)).ToArray();
 
-        var dailySales = await invoices.GroupBy(item => item.LocalBusinessDate)
-            .Select(group => new ReportPeriodResult(group.Key, group.Count(), group.Sum(item => item.GrossAmount),
-                group.Sum(item => item.LineAdjustmentAmount + item.InvoiceAdjustmentAmount), group.Sum(item => item.TaxAmount),
-                group.Sum(item => item.RefundedAmount), group.Sum(item => item.GrandTotalAmount - item.RefundedAmount)))
+        var dailySalesRows = await invoices.GroupBy(item => item.LocalBusinessDate)
+            .Select(group => new { Date = group.Key, Count = group.Count(), Gross = group.Sum(item => item.GrossAmount),
+                Discounts = group.Sum(item => item.LineAdjustmentAmount + item.InvoiceAdjustmentAmount), Tax = group.Sum(item => item.TaxAmount),
+                Refunds = group.Sum(item => item.RefundedAmount), Net = group.Sum(item => item.GrandTotalAmount - item.RefundedAmount) })
             .OrderBy(item => item.Date).ToArrayAsync(token);
+        var dailySales = dailySalesRows.Select(item => new ReportPeriodResult(item.Date, item.Count, item.Gross,
+            item.Discounts, item.Tax, item.Refunds, item.Net)).ToArray();
         var lines = _dbContext.InvoiceLines.AsNoTracking().Where(item => item.SalonId == salonId &&
             item.Invoice.BranchId == branchId && item.Invoice.Status == InvoiceStatuses.Posted &&
             item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to);
-        var topServices = await lines.Where(item => item.LineType == InvoiceLineTypes.Service)
+        var topServiceRows = await lines.Where(item => item.LineType == InvoiceLineTypes.Service)
             .GroupBy(item => item.ItemNameEnglishSnapshot)
-            .Select(group => new ReportValueResult(group.Key, group.Sum(item => item.LineTotalAmount), group.Count()))
+            .Select(group => new { Code = group.Key, Value = group.Sum(item => item.LineTotalAmount), Count = group.Count() })
             .OrderByDescending(item => item.Value).Take(10).ToArrayAsync(token);
-        var topProducts = await lines.Where(item => item.LineType == InvoiceLineTypes.Product)
+        var topServices = topServiceRows.Select(item => new ReportValueResult(item.Code, item.Value, item.Count)).ToArray();
+        var topProductRows = await lines.Where(item => item.LineType == InvoiceLineTypes.Product)
             .GroupBy(item => item.ItemNameEnglishSnapshot)
-            .Select(group => new ReportValueResult(group.Key, group.Sum(item => item.LineTotalAmount), group.Count()))
+            .Select(group => new { Code = group.Key, Value = group.Sum(item => item.LineTotalAmount), Count = group.Count() })
             .OrderByDescending(item => item.Value).Take(10).ToArrayAsync(token);
-        var topEmployees = await _dbContext.InvoiceLineEmployees.AsNoTracking()
+        var topProducts = topProductRows.Select(item => new ReportValueResult(item.Code, item.Value, item.Count)).ToArray();
+        var topEmployeeRows = await _dbContext.InvoiceLineEmployees.AsNoTracking()
             .Where(item => item.SalonId == salonId && item.IsPrimary && item.InvoiceLine.Invoice.BranchId == branchId &&
                 item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
                 item.InvoiceLine.Invoice.LocalBusinessDate <= to)
             .GroupBy(item => item.EmployeeNameEnglishSnapshot)
-            .Select(group => new ReportValueResult(group.Key, group.Sum(item => item.InvoiceLine.LineTotalAmount), group.Count()))
+            .Select(group => new { Code = group.Key, Value = group.Sum(item => item.InvoiceLine.LineTotalAmount), Count = group.Count() })
             .OrderByDescending(item => item.Value).Take(10).ToArrayAsync(token);
+        var topEmployees = topEmployeeRows.Select(item => new ReportValueResult(item.Code, item.Value, item.Count)).ToArray();
         var lowStockCount = await _dbContext.BranchStockBalances.AsNoTracking().CountAsync(balance =>
             balance.SalonId == salonId && balance.BranchId == branchId && balance.Product.IsActive && balance.Product.DeletedAtUtc == null &&
             _dbContext.BranchProductSettings.Any(setting => setting.BranchId == branchId && setting.ProductId == balance.ProductId &&

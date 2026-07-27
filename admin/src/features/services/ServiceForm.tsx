@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, Icon, InlineAlert, TextInput,
+  ActionButton,
+  SelectInput,
+  TextAreaInput
+} from '../../shared/ui';
+import { ImageUploadField } from '../../shared/ImageUploadField';
 import { createSalonService, updateSalonService } from './servicesApi';
 import {
   emptyServiceDraft,
@@ -110,6 +115,7 @@ export function ServiceForm({
         code: draft.code.trim(),
         nameEnglish: draft.nameEnglish.trim(),
         nameArabic: draft.nameArabic.trim(),
+        imageUrl: draft.imageUrl.trim() || null,
         descriptionEnglish: draft.descriptionEnglish.trim() || null,
         descriptionArabic: draft.descriptionArabic.trim() || null,
         durationMinutes,
@@ -161,7 +167,7 @@ export function ServiceForm({
             </h2>
             <p>Store bilingual names, duration and pricing in one controlled record.</p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close service form"
             className="icon-button"
             disabled={isSubmitting}
@@ -169,12 +175,13 @@ export function ServiceForm({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <form className="editor-form" onSubmit={handleSubmit}>
+          <ImageUploadField label="Service image" onChange={(imageUrl) => updateDraft('imageUrl', imageUrl)} purpose="service" token={token} value={draft.imageUrl} />
           <div className="form-grid form-grid--two">
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'categoryId')}
@@ -182,7 +189,7 @@ export function ServiceForm({
               label="Category"
             >
               <span className="select-shell">
-                <select
+                <SelectInput
                   disabled={isSubmitting}
                   id="service-category"
                   onChange={(event) => updateDraft('categoryId', event.target.value)}
@@ -195,7 +202,7 @@ export function ServiceForm({
                       {category.nameEnglish} — {category.nameArabic}
                     </option>
                   ))}
-                </select>
+                </SelectInput>
               </span>
             </Field>
 
@@ -259,7 +266,7 @@ export function ServiceForm({
               label="English description"
               optional
             >
-              <textarea
+              <TextAreaInput
                 className="textarea-input"
                 disabled={isSubmitting}
                 id="service-description-en"
@@ -277,7 +284,7 @@ export function ServiceForm({
               label="Arabic description"
               optional
             >
-              <textarea
+              <TextAreaInput
                 className="textarea-input"
                 dir="rtl"
                 disabled={isSubmitting}
@@ -348,17 +355,17 @@ export function ServiceForm({
           </div>
 
           <footer className="editor-panel__actions">
-            <Button
+            <ActionButton
               disabled={isSubmitting}
               onClick={requestClose}
               type="button"
               variant="ghost"
             >
               Cancel
-            </Button>
-            <Button isLoading={isSubmitting} type="submit">
+            </ActionButton>
+            <ActionButton isLoading={isSubmitting} type="submit">
               {isEditing ? 'Save service' : 'Create service'}
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

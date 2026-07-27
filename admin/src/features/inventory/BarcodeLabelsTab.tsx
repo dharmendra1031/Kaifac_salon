@@ -8,7 +8,10 @@ import {
   IndexTable,
   SaveBar,
 } from '../../shared/AdminSystem';
-import { Button, InlineAlert, TextInput } from '../../shared/ui';
+import { InlineAlert, TextInput,
+  InputControl,
+  ActionButton
+} from '../../shared/ui';
 import { renderCode128Svg } from './barcodeSvg';
 import { getBarcodeLabels } from './inventoryApi';
 import type { BarcodeLabel } from './inventoryTypes';
@@ -116,7 +119,7 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
             >
               {filteredProducts.map((product) => (
                 <IndexRow className={selectedIds.includes(product.id) ? 'is-selected' : ''} key={product.id} onClick={() => toggleProduct(product.id)}>
-                  <IndexCell><input aria-label={`${t('Select product')} ${product.code}`} checked={selectedIds.includes(product.id)} onChange={() => toggleProduct(product.id)} onClick={(event) => event.stopPropagation()} type="checkbox" /></IndexCell>
+                  <IndexCell><InputControl aria-label={`${t('Select product')} ${product.code}`} checked={selectedIds.includes(product.id)} onChange={() => toggleProduct(product.id)} onClick={(event) => event.stopPropagation()} type="checkbox" /></IndexCell>
                   <IndexCell><strong>{locale === 'ar' ? product.nameArabic : product.nameEnglish}</strong><small>{product.code} · {product.primaryBarcode || t('No primary barcode')}</small></IndexCell>
                   <IndexCell className="is-numeric">{branch.currencyCode} {(product.branchPrice ?? product.retailPrice).toFixed(branch.currencyDecimalDigits)}</IndexCell>
                 </IndexRow>
@@ -124,15 +127,15 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
             </IndexTable>
 
             <div className="inventory-form-grid">
-              <label>{t('Copies per product')}<input max={100} min={1} onChange={(event) => setCopies(Number(event.target.value))} required type="number" value={copies} /></label>
-              <label className="inventory-check"><input checked={usePrimary} onChange={(event) => setUsePrimary(event.target.checked)} type="checkbox" />{t('Require primary barcode')}</label>
+              <label>{t('Copies per product')}<InputControl max={100} min={1} onChange={(event) => setCopies(Number(event.target.value))} required type="number" value={copies} /></label>
+              <label className="inventory-check"><InputControl checked={usePrimary} onChange={(event) => setUsePrimary(event.target.checked)} type="checkbox" />{t('Require primary barcode')}</label>
             </div>
           </FormCard>
-          <SaveBar message={t('Generate a printable preview for the selected products.')} primaryAction={<Button disabled={isLoading || selectedIds.length === 0} type="submit">{t(isLoading ? 'Preparing…' : 'Create label preview')}</Button>} />
+          <SaveBar message={t('Generate a printable preview for the selected products.')} primaryAction={<ActionButton disabled={isLoading || selectedIds.length === 0} type="submit">{t(isLoading ? 'Preparing…' : 'Create label preview')}</ActionButton>} />
         </form>
 
         <FormCard title={t('Barcode labels')} description={t('The preview shows up to six copies per product. Printing includes every requested copy.')}>
-          {labels.length > 0 && <div className="inventory-form-actions"><Button onClick={printLabels} variant="secondary">{t('Print labels')}</Button></div>}
+          {labels.length > 0 && <div className="inventory-form-actions"><ActionButton onClick={printLabels} variant="secondary">{t('Print labels')}</ActionButton></div>}
           <div className="inventory-label-preview">
             {labels.flatMap((label) => Array.from({ length: Math.min(label.copies, 6) }, (_, index) => (
               <article key={`${label.productId}-${index}`}>

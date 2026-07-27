@@ -113,6 +113,8 @@ public sealed class ProductManagementService(
                 Code = code,
                 NameEnglish = NormalizeRequired(command.NameEnglish),
                 NameArabic = NormalizeRequired(command.NameArabic),
+                PrimaryImageUrl = NormalizeOptional(command.PrimaryImageUrl),
+                GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson),
                 DescriptionEnglish = NormalizeOptional(command.DescriptionEnglish),
                 DescriptionArabic = NormalizeOptional(command.DescriptionArabic),
                 Brand = NormalizeOptional(command.Brand),
@@ -150,6 +152,8 @@ public sealed class ProductManagementService(
             product.Code = code;
             product.NameEnglish = NormalizeRequired(command.NameEnglish);
             product.NameArabic = NormalizeRequired(command.NameArabic);
+            product.PrimaryImageUrl = NormalizeOptional(command.PrimaryImageUrl);
+            product.GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson);
             product.DescriptionEnglish = NormalizeOptional(command.DescriptionEnglish);
             product.DescriptionArabic = NormalizeOptional(command.DescriptionArabic);
             product.Brand = NormalizeOptional(command.Brand);
@@ -517,7 +521,7 @@ public sealed class ProductManagementService(
         });
 
     private static ProductSummaryResult MapSummary(Product item, IReadOnlySet<Guid> readableBranchIds) =>
-        new(item.Id, item.Code, item.NameEnglish, item.NameArabic, item.Brand, item.UnitOfMeasure, item.CostPrice,
+        new(item.Id, item.Code, item.NameEnglish, item.NameArabic, item.PrimaryImageUrl, item.Brand, item.UnitOfMeasure, item.CostPrice,
             item.RetailPrice, item.DisplayOrder, item.TrackStock,
             item.Barcodes.Where(barcode => barcode.DeletedAtUtc == null && barcode.IsActive).OrderByDescending(barcode => barcode.IsPrimary).Select(barcode => barcode.Barcode).FirstOrDefault(),
             item.BranchSettings.Count(setting => setting.DeletedAtUtc == null && setting.IsActive && readableBranchIds.Contains(setting.BranchId)),
@@ -525,7 +529,7 @@ public sealed class ProductManagementService(
             item.IsActive, item.VersionNumber);
 
     private static ProductDetailsResult MapDetails(Product item, IReadOnlySet<Guid> readableBranchIds) =>
-        new(item.Id, item.Code, item.NameEnglish, item.NameArabic, item.DescriptionEnglish, item.DescriptionArabic, item.Brand,
+        new(item.Id, item.Code, item.NameEnglish, item.NameArabic, item.PrimaryImageUrl, item.GalleryImageUrlsJson, item.DescriptionEnglish, item.DescriptionArabic, item.Brand,
             item.UnitOfMeasure, item.CostPrice, item.RetailPrice, item.DisplayOrder, item.TrackStock, item.IsActive,
             item.Barcodes.Where(barcode => barcode.DeletedAtUtc == null).OrderByDescending(barcode => barcode.IsPrimary).ThenBy(barcode => barcode.Barcode).Select(MapBarcode).ToArray(),
             item.BranchSettings.Where(setting => setting.DeletedAtUtc == null && readableBranchIds.Contains(setting.BranchId)).OrderBy(setting => setting.Branch.Name).Select(setting => MapBranchSetting(setting, item.RetailPrice)).ToArray(),

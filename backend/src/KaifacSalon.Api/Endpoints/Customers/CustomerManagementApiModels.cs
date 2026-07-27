@@ -4,6 +4,7 @@ namespace KaifacSalon.Api.Endpoints.Customers;
 
 public sealed record CreateCustomerRequest(
     string FullName,
+    string? PhotoUrl,
     string Mobile,
     string? WhatsApp,
     string? Email,
@@ -20,6 +21,7 @@ public sealed record CreateCustomerRequest(
     public CreateCustomerCommand ToCommand() =>
         new(
             FullName,
+            PhotoUrl,
             Mobile,
             WhatsApp,
             Email,
@@ -36,6 +38,7 @@ public sealed record CreateCustomerRequest(
 
 public sealed record UpdateCustomerRequest(
     string FullName,
+    string? PhotoUrl,
     string Mobile,
     string? WhatsApp,
     string? Email,
@@ -54,6 +57,7 @@ public sealed record UpdateCustomerRequest(
         new(
             id,
             FullName,
+            PhotoUrl,
             Mobile,
             WhatsApp,
             Email,
@@ -108,6 +112,7 @@ public sealed record CustomerSummaryResponse(
     Guid Id,
     string Code,
     string FullName,
+    string? PhotoUrl,
     string Mobile,
     string? Email,
     DateOnly? DateOfBirth,
@@ -120,6 +125,7 @@ public sealed record CustomerSummaryResponse(
             result.Id,
             result.Code,
             result.FullName,
+            result.PhotoUrl,
             result.Mobile,
             result.Email,
             result.DateOfBirth,
@@ -132,6 +138,7 @@ public sealed record CustomerResponse(
     Guid Id,
     string Code,
     string FullName,
+    string? PhotoUrl,
     string Mobile,
     string? WhatsApp,
     string? Email,
@@ -153,6 +160,7 @@ public sealed record CustomerResponse(
             result.Id,
             result.Code,
             result.FullName,
+            result.PhotoUrl,
             result.Mobile,
             result.WhatsApp,
             result.Email,

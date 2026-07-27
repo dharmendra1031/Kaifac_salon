@@ -6,6 +6,7 @@ public sealed class EmployeeProfile : MasterEntity
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
+    public string? PhotoUrl { get; set; }
     public string? MobileNormalized { get; set; }
     public string? EmailNormalized { get; set; }
     public string? JobTitleEnglish { get; set; }

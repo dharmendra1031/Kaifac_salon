@@ -20,10 +20,14 @@ public sealed class KaifacSalonDbContextFactory : IDesignTimeDbContextFactory<Ka
         var optionsBuilder = new DbContextOptionsBuilder<KaifacSalonDbContext>();
         optionsBuilder.UseSqlServer(
             connectionString,
-            options => options.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(10),
-                errorNumbersToAdd: null));
+            options =>
+            {
+                options.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(10),
+                    errorNumbersToAdd: null);
+                options.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
+            });
 
         return new KaifacSalonDbContext(optionsBuilder.Options);
     }

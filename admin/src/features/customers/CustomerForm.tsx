@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, Icon, InlineAlert, TextInput,
+  ActionButton,
+  SelectInput,
+  TextAreaInput
+} from '../../shared/ui';
+import { ImageUploadField } from '../../shared/ImageUploadField';
 import { createCustomer, updateCustomer } from './customersApi';
 import {
   customerToDraft,
@@ -76,6 +81,7 @@ export function CustomerForm({
       const nullable = (value: string) => value.trim() || null;
       const payload = {
         fullName: draft.fullName.trim(),
+        photoUrl: draft.photoUrl.trim() || null,
         mobile: draft.mobile.trim(),
         whatsApp: nullable(draft.whatsApp),
         email: nullable(draft.email),
@@ -128,7 +134,7 @@ export function CustomerForm({
             </h2>
             <p>Store contact, preference and address details in one salon profile.</p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close customer form"
             className="icon-button"
             disabled={isSubmitting}
@@ -136,12 +142,13 @@ export function CustomerForm({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <form className="editor-form customer-form" onSubmit={handleSubmit}>
+          <ImageUploadField label="Customer photo" onChange={(photoUrl) => updateDraft('photoUrl', photoUrl)} purpose="customer" token={token} value={draft.photoUrl} />
           <section className="customer-form-section">
             <header>
               <h3>Basic information</h3>
@@ -173,7 +180,7 @@ export function CustomerForm({
                 optional
               >
                 <span className="select-shell">
-                  <select
+                  <SelectInput
                     disabled={isSubmitting}
                     id="customer-gender"
                     onChange={(event) => updateDraft('gender', event.target.value)}
@@ -184,7 +191,7 @@ export function CustomerForm({
                     <option value="MALE">Male</option>
                     <option value="OTHER">Other</option>
                     <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
-                  </select>
+                  </SelectInput>
                 </span>
               </Field>
             </div>
@@ -213,7 +220,7 @@ export function CustomerForm({
                 optional
               >
                 <span className="select-shell">
-                  <select
+                  <SelectInput
                     disabled={isSubmitting}
                     id="customer-language"
                     onChange={(event) =>
@@ -227,7 +234,7 @@ export function CustomerForm({
                         {language.name} — {language.nativeName}
                       </option>
                     ))}
-                  </select>
+                  </SelectInput>
                 </span>
               </Field>
             </div>
@@ -395,7 +402,7 @@ export function CustomerForm({
               label="Internal notes"
               optional
             >
-              <textarea
+              <TextAreaInput
                 className="textarea-input"
                 disabled={isSubmitting}
                 id="customer-notes"
@@ -409,17 +416,17 @@ export function CustomerForm({
           </section>
 
           <footer className="editor-panel__actions">
-            <Button
+            <ActionButton
               disabled={isSubmitting}
               onClick={requestClose}
               type="button"
               variant="ghost"
             >
               Cancel
-            </Button>
-            <Button isLoading={isSubmitting} type="submit">
+            </ActionButton>
+            <ActionButton isLoading={isSubmitting} type="submit">
               {isEditing ? 'Save customer' : 'Create customer'}
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

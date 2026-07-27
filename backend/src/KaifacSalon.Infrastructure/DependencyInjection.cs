@@ -56,10 +56,14 @@ public static class DependencyInjection
             options
                 .UseSqlServer(
                     connectionString,
-                    sqlServer => sqlServer.EnableRetryOnFailure(
-                        maxRetryCount: 5,
-                        maxRetryDelay: TimeSpan.FromSeconds(10),
-                        errorNumbersToAdd: null))
+                    sqlServer =>
+                    {
+                        sqlServer.EnableRetryOnFailure(
+                            maxRetryCount: 5,
+                            maxRetryDelay: TimeSpan.FromSeconds(10),
+                            errorNumbersToAdd: null);
+                        sqlServer.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
+                    })
                 .AddInterceptors(
                     serviceProvider.GetRequiredService<ProductBarcodeInvariantInterceptor>()));
 

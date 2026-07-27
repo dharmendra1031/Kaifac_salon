@@ -6,6 +6,7 @@ public sealed class MembershipPlan : MasterEntity
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
+    public string? ArtworkUrl { get; set; }
     public string? DescriptionEnglish { get; set; }
     public string? DescriptionArabic { get; set; }
     public decimal Price { get; set; }

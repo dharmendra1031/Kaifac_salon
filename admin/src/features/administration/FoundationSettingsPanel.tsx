@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { FormCard, PageTabs } from '../../shared/AdminSystem';
-import { Button, InlineAlert } from '../../shared/ui';
+import { InlineAlert,
+  ActionButton
+} from '../../shared/ui';
 import { BranchOverrideSettingsPanel } from './BranchOverrideSettingsPanel';
 import { getFoundationSettingsOverview } from './foundationSettingsApi';
 import type { FoundationSettingsOverview } from './foundationSettingsTypes';
@@ -56,15 +58,15 @@ export function FoundationSettingsPanel({
     <FormCard title={t('Branch overrides, tax and notification templates')} description={t('These records prepare later operational modules without enabling unfinished transactions.')}>
       <div className="administration-panel-heading administration-panel-heading--compact">
         <span />
-        <Button disabled={isLoading} onClick={() => setRefreshKey((value) => value + 1)} type="button" variant="secondary">{t('Refresh foundation')}</Button>
+        <ActionButton disabled={isLoading} onClick={() => setRefreshKey((value) => value + 1)} type="button" variant="secondary">{t('Refresh foundation')}</ActionButton>
       </div>
 
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
       <PageTabs label={t('Advanced foundation')}>
-        <button aria-selected={tab === 'branch'} className={tab === 'branch' ? 'is-active' : ''} onClick={() => setTab('branch')} type="button">{t('Branch overrides')}</button>
-        <button aria-selected={tab === 'tax'} className={tab === 'tax' ? 'is-active' : ''} onClick={() => setTab('tax')} type="button">{t('Tax structure')}</button>
-        <button aria-selected={tab === 'notifications'} className={tab === 'notifications' ? 'is-active' : ''} onClick={() => setTab('notifications')} type="button">{t('Notification templates')}</button>
+        <ActionButton aria-selected={tab === 'branch'} className={tab === 'branch' ? 'is-active' : ''} onClick={() => setTab('branch')} type="button">{t('Branch overrides')}</ActionButton>
+        <ActionButton aria-selected={tab === 'tax'} className={tab === 'tax' ? 'is-active' : ''} onClick={() => setTab('tax')} type="button">{t('Tax structure')}</ActionButton>
+        <ActionButton aria-selected={tab === 'notifications'} className={tab === 'notifications' ? 'is-active' : ''} onClick={() => setTab('notifications')} type="button">{t('Notification templates')}</ActionButton>
       </PageTabs>
 
       {isLoading && !overview && <p className="administration-empty">{t('Loading foundation settings…')}</p>}

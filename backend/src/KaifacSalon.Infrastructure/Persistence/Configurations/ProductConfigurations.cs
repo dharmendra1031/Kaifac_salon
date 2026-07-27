@@ -17,6 +17,8 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(item => item.Code).HasMaxLength(50).IsRequired();
         builder.Property(item => item.NameEnglish).HasMaxLength(160).IsRequired();
         builder.Property(item => item.NameArabic).HasMaxLength(160).IsRequired();
+        builder.Property(item => item.PrimaryImageUrl).HasMaxLength(500);
+        builder.Property(item => item.GalleryImageUrlsJson).HasMaxLength(4000);
         builder.Property(item => item.DescriptionEnglish).HasMaxLength(1000);
         builder.Property(item => item.DescriptionArabic).HasMaxLength(1000);
         builder.Property(item => item.Brand).HasMaxLength(120);

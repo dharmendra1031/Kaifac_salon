@@ -17,7 +17,10 @@ import {
   PageTabs,
   SaveBar,
 } from '../../shared/AdminSystem';
-import { Button, Field, InlineAlert, PageLoader, TextInput } from '../../shared/ui';
+import { Field, InlineAlert, PageLoader, TextInput,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import {
   changeRuleStatus,
   generateEarnings,
@@ -208,13 +211,13 @@ export function CommissionsPage() {
       breadcrumbs={['Employees']}
       className="commission-page"
       primaryAction={tab === 'earnings' && canManage ? (
-        <Button
+        <ActionButton
           disabled={!options?.branches.find((item) => item.id === branchId)?.canManage}
           isLoading={saving}
           onClick={generate}
         >
           Generate earnings
-        </Button>
+        </ActionButton>
       ) : undefined}
       subtitle="Configure deterministic rules and review generated employee earnings."
       title="Commissions"
@@ -223,8 +226,8 @@ export function CommissionsPage() {
       {notice && <InlineAlert title="Status" message={notice} tone="success" />}
 
       <PageTabs label="Commission views">
-        <button aria-selected={tab === 'rules'} className={tab === 'rules' ? 'is-active' : ''} onClick={() => setTab('rules')} type="button">Rules</button>
-        <button aria-selected={tab === 'earnings'} className={tab === 'earnings' ? 'is-active' : ''} onClick={() => setTab('earnings')} type="button">Employee earnings</button>
+        <ActionButton aria-selected={tab === 'rules'} className={tab === 'rules' ? 'is-active' : ''} onClick={() => setTab('rules')} type="button">Rules</ActionButton>
+        <ActionButton aria-selected={tab === 'earnings'} className={tab === 'earnings' ? 'is-active' : ''} onClick={() => setTab('earnings')} type="button">Employee earnings</ActionButton>
       </PageTabs>
 
       {tab === 'earnings' && (
@@ -284,10 +287,10 @@ function SelectField({ label, value, onChange, options, all }: {
   const id = `commission-${label.toLowerCase()}`;
   return (
     <Field label={label} htmlFor={id}>
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+      <SelectInput id={id} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">{all}</option>
         {options.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
-      </select>
+      </SelectInput>
     </Field>
   );
 }
@@ -305,12 +308,12 @@ function RuleForm({ draft, setDraft, options, editing, saving, onSubmit, onDisca
         <div className="commission-grid">
           <Field label="Code" htmlFor="rule-code"><TextInput id="rule-code" required maxLength={50} value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} /></Field>
           <Field label="Name" htmlFor="rule-name"><TextInput id="rule-name" required maxLength={160} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></Field>
-          <Field label="Applies to" htmlFor="rule-applies"><select id="rule-applies" value={draft.appliesTo} onChange={(event) => setDraft({ ...draft, appliesTo: event.target.value, serviceId: null, productId: null })}><option value="SERVICE">Service</option><option value="PRODUCT">Product</option><option value="SALE">Whole sale</option></select></Field>
-          <Field label="Specific item" htmlFor="rule-item" optional><select id="rule-item" disabled={!items?.length} value={draft.appliesTo === 'SERVICE' ? draft.serviceId ?? '' : draft.productId ?? ''} onChange={(event) => setDraft({ ...draft, serviceId: draft.appliesTo === 'SERVICE' ? event.target.value || null : null, productId: draft.appliesTo === 'PRODUCT' ? event.target.value || null : null })}><option value="">All matching items</option>{(items ?? []).map((item: Option) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select></Field>
+          <Field label="Applies to" htmlFor="rule-applies"><SelectInput id="rule-applies" value={draft.appliesTo} onChange={(event) => setDraft({ ...draft, appliesTo: event.target.value, serviceId: null, productId: null })}><option value="SERVICE">Service</option><option value="PRODUCT">Product</option><option value="SALE">Whole sale</option></SelectInput></Field>
+          <Field label="Specific item" htmlFor="rule-item" optional><SelectInput id="rule-item" disabled={!items?.length} value={draft.appliesTo === 'SERVICE' ? draft.serviceId ?? '' : draft.productId ?? ''} onChange={(event) => setDraft({ ...draft, serviceId: draft.appliesTo === 'SERVICE' ? event.target.value || null : null, productId: draft.appliesTo === 'PRODUCT' ? event.target.value || null : null })}><option value="">All matching items</option>{(items ?? []).map((item: Option) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</SelectInput></Field>
           <SelectField label="Branch" value={draft.branchId ?? ''} onChange={(value) => setDraft({ ...draft, branchId: value || null })} options={options?.branches ?? []} all="All branches" />
           <SelectField label="Employee" value={draft.employeeId ?? ''} onChange={(value) => setDraft({ ...draft, employeeId: value || null })} options={options?.employees ?? []} all="All employees" />
-          <Field label="Method" htmlFor="rule-method"><select id="rule-method" value={draft.calculationMethod} onChange={(event) => setDraft({ ...draft, calculationMethod: event.target.value })}><option value="PERCENTAGE">Percentage</option><option value="FIXED_AMOUNT">Fixed amount</option></select></Field>
-          <Field label="Basis" htmlFor="rule-basis"><select id="rule-basis" value={draft.basis} onChange={(event) => setDraft({ ...draft, basis: event.target.value })}><option value="NET_BEFORE_TAX">Net before tax</option><option value="GROSS">Gross</option><option value="NET_AFTER_TAX">Net after tax</option></select></Field>
+          <Field label="Method" htmlFor="rule-method"><SelectInput id="rule-method" value={draft.calculationMethod} onChange={(event) => setDraft({ ...draft, calculationMethod: event.target.value })}><option value="PERCENTAGE">Percentage</option><option value="FIXED_AMOUNT">Fixed amount</option></SelectInput></Field>
+          <Field label="Basis" htmlFor="rule-basis"><SelectInput id="rule-basis" value={draft.basis} onChange={(event) => setDraft({ ...draft, basis: event.target.value })}><option value="NET_BEFORE_TAX">Net before tax</option><option value="GROSS">Gross</option><option value="NET_AFTER_TAX">Net after tax</option></SelectInput></Field>
           <Field label="Value" htmlFor="rule-value"><TextInput id="rule-value" required min="0" step="0.001" type="number" value={draft.value} onChange={(event) => setDraft({ ...draft, value: Number(event.target.value) })} /></Field>
           <Field label="Priority" htmlFor="rule-priority"><TextInput id="rule-priority" required min="0" type="number" value={draft.priority} onChange={(event) => setDraft({ ...draft, priority: Number(event.target.value) })} /></Field>
           <Field label="Effective from" htmlFor="rule-from"><TextInput id="rule-from" required type="date" value={draft.effectiveFrom} onChange={(event) => setDraft({ ...draft, effectiveFrom: event.target.value })} /></Field>
@@ -319,8 +322,8 @@ function RuleForm({ draft, setDraft, options, editing, saving, onSubmit, onDisca
       </FormCard>
       <SaveBar
         message={editing ? 'Save changes to this commission rule.' : 'Create the commission rule.'}
-        primaryAction={<Button isLoading={saving} type="submit">{editing ? 'Save rule' : 'Create rule'}</Button>}
-        secondaryActions={editing ? <Button type="button" variant="secondary" onClick={onDiscard}>Discard</Button> : undefined}
+        primaryAction={<ActionButton isLoading={saving} type="submit">{editing ? 'Save rule' : 'Create rule'}</ActionButton>}
+        secondaryActions={editing ? <ActionButton type="button" variant="secondary" onClick={onDiscard}>Discard</ActionButton> : undefined}
       />
     </form>
   );
@@ -340,7 +343,7 @@ function RuleTable({ rows, options, canManage, saving, onEdit, onToggle }: any) 
           <IndexCell>{rule.calculationMethod.replaceAll('_', ' ')} · {rule.value}</IndexCell>
           <IndexCell>{rule.effectiveFrom}{rule.effectiveTo ? ` → ${rule.effectiveTo}` : ''}</IndexCell>
           <IndexCell><span className={`status-pill ${rule.isActive ? 'status-approved' : 'status-rejected'}`}>{rule.isActive ? 'Active' : 'Inactive'}</span></IndexCell>
-          <IndexCell className="resource-index__actions">{canManage && <><button disabled={saving} type="button" onClick={() => onEdit(rule)}>Edit</button><button disabled={saving} type="button" onClick={() => onToggle(rule)}>{rule.isActive ? 'Deactivate' : 'Activate'}</button></>}</IndexCell>
+          <IndexCell className="resource-index__actions">{canManage && <><ActionButton disabled={saving} type="button" onClick={() => onEdit(rule)}>Edit</ActionButton><ActionButton disabled={saving} type="button" onClick={() => onToggle(rule)}>{rule.isActive ? 'Deactivate' : 'Activate'}</ActionButton></>}</IndexCell>
         </IndexRow>
       ))}
     </IndexTable>
@@ -358,7 +361,7 @@ function EarningTable({ rows, canManage, saving, onReverse }: any) {
           <IndexCell className="is-numeric">{earning.contributionPercentage.toFixed(2)}%</IndexCell>
           <IndexCell className="is-numeric"><strong>{earning.commissionAmount.toFixed(3)}</strong></IndexCell>
           <IndexCell><span className={`status-pill ${earning.status === 'ACTIVE' ? 'status-approved' : 'status-rejected'}`}>{earning.status}</span></IndexCell>
-          <IndexCell className="resource-index__actions">{canManage && earning.status === 'ACTIVE' && <button disabled={saving} onClick={() => onReverse(earning)} type="button">Reverse</button>}</IndexCell>
+          <IndexCell className="resource-index__actions">{canManage && earning.status === 'ACTIVE' && <ActionButton disabled={saving} onClick={() => onReverse(earning)} type="button">Reverse</ActionButton>}</IndexCell>
         </IndexRow>
       ))}
     </IndexTable>
@@ -377,7 +380,7 @@ function CommissionReversalDialog({ earning, saving, onClose, onSubmit }: {
       <form className="editor-panel commission-dialog" onSubmit={(event) => { event.preventDefault(); if (reason.trim()) onSubmit(reason.trim()); }} role="dialog" aria-modal="true">
         <header className="editor-panel__header"><div><h2>Reverse commission</h2><p>{earning.employeeName} · {earning.commissionAmount.toFixed(3)}</p></div></header>
         <div className="commission-dialog__body"><Field label="Reason" htmlFor="commission-reversal-reason"><TextInput id="commission-reversal-reason" required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></Field></div>
-        <footer className="editor-panel__actions"><Button disabled={saving} type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!reason.trim()} isLoading={saving} type="submit">Create reversal</Button></footer>
+        <footer className="editor-panel__actions"><ActionButton disabled={saving} type="button" variant="secondary" onClick={onClose}>Cancel</ActionButton><ActionButton disabled={!reason.trim()} isLoading={saving} type="submit">Create reversal</ActionButton></footer>
       </form>
     </div>
   );

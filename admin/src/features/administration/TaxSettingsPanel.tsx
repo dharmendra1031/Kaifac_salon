@@ -9,7 +9,11 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Button, Field, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import {
   changeTaxComponentStatus,
   changeTaxSchemeStatus,
@@ -364,7 +368,7 @@ export function TaxSettingsPanel({ token, schemes, branchSettings, onChanged }: 
               <IndexRow className={schemeDraft.id === scheme.id ? 'is-selected' : ''} key={scheme.id}>
                 <IndexCell><strong>{scheme.name}</strong><small>{scheme.code} · {scheme.countryCode}</small><small>{t(scheme.pricesIncludeTax ? 'Tax inclusive' : 'Tax exclusive')} · {scheme.components.length} {t('components')}</small></IndexCell>
                 <IndexCell><StatusBadge tone={scheme.isActive ? 'success' : 'neutral'}>{t(scheme.isActive ? 'Active' : 'Inactive')}</StatusBadge></IndexCell>
-                <IndexCell className="resource-index__actions"><button disabled={isSubmitting} onClick={() => editScheme(scheme)} type="button">{t('Edit')}</button><button disabled={isSubmitting} onClick={() => void toggleSchemeStatus(scheme)} type="button">{t(scheme.isActive ? 'Deactivate' : 'Activate')}</button></IndexCell>
+                <IndexCell className="resource-index__actions"><ActionButton disabled={isSubmitting} onClick={() => editScheme(scheme)} type="button">{t('Edit')}</ActionButton><ActionButton disabled={isSubmitting} onClick={() => void toggleSchemeStatus(scheme)} type="button">{t(scheme.isActive ? 'Deactivate' : 'Activate')}</ActionButton></IndexCell>
               </IndexRow>
             ))}
           </IndexTable>
@@ -375,7 +379,7 @@ export function TaxSettingsPanel({ token, schemes, branchSettings, onChanged }: 
                 <IndexCell><strong>{component.name}</strong><small>{component.code} · {t('Order')} {component.calculationOrder}</small></IndexCell>
                 <IndexCell>{component.schemeName}</IndexCell>
                 <IndexCell><StatusBadge tone={component.isActive && component.schemeIsActive ? 'success' : 'neutral'}>{t(component.isActive ? 'Active' : 'Inactive')}</StatusBadge></IndexCell>
-                <IndexCell className="resource-index__actions"><button disabled={isSubmitting} onClick={() => editComponent(component)} type="button">{t('Edit')}</button><button disabled={isSubmitting || (!component.isActive && !component.schemeIsActive)} onClick={() => void toggleComponentStatus(component)} type="button">{t(component.isActive ? 'Deactivate' : 'Activate')}</button></IndexCell>
+                <IndexCell className="resource-index__actions"><ActionButton disabled={isSubmitting} onClick={() => editComponent(component)} type="button">{t('Edit')}</ActionButton><ActionButton disabled={isSubmitting || (!component.isActive && !component.schemeIsActive)} onClick={() => void toggleComponentStatus(component)} type="button">{t(component.isActive ? 'Deactivate' : 'Activate')}</ActionButton></IndexCell>
               </IndexRow>
             ))}
           </IndexTable>
@@ -402,16 +406,16 @@ export function TaxSettingsPanel({ token, schemes, branchSettings, onChanged }: 
               <fieldset disabled={isSubmitting}>
                 <Field htmlFor="tax-scheme-code" label={t('Code')}><TextInput disabled={Boolean(schemeDraft.id)} id="tax-scheme-code" maxLength={50} required value={schemeDraft.code} onChange={(event) => setSchemeDraft({ ...schemeDraft, code: event.target.value })} /></Field>
                 <Field htmlFor="tax-scheme-name" label={t('Name')}><TextInput id="tax-scheme-name" maxLength={120} required value={schemeDraft.name} onChange={(event) => setSchemeDraft({ ...schemeDraft, name: event.target.value })} /></Field>
-                <label className="administration-check"><input checked={schemeDraft.pricesIncludeTax} onChange={(event) => setSchemeDraft({ ...schemeDraft, pricesIncludeTax: event.target.checked })} type="checkbox" /><span><strong>{t('Prices include tax')}</strong><small>{t('Scheme-level tax interpretation.')}</small></span></label>
+                <label className="administration-check"><InputControl checked={schemeDraft.pricesIncludeTax} onChange={(event) => setSchemeDraft({ ...schemeDraft, pricesIncludeTax: event.target.checked })} type="checkbox" /><span><strong>{t('Prices include tax')}</strong><small>{t('Scheme-level tax interpretation.')}</small></span></label>
               </fieldset>
             </FormCard>
-            <SaveBar message={t('Save the tax scheme.')} primaryAction={<Button disabled={!schemeCanSubmit} isLoading={isSubmitting} type="submit">{t(schemeDraft.id ? 'Save scheme' : 'Create scheme')}</Button>} secondaryActions={schemeDraft.id ? <Button disabled={isSubmitting} onClick={() => setSchemeDraft(emptyScheme)} type="button" variant="secondary">{t('Cancel')}</Button> : undefined} />
+            <SaveBar message={t('Save the tax scheme.')} primaryAction={<ActionButton disabled={!schemeCanSubmit} isLoading={isSubmitting} type="submit">{t(schemeDraft.id ? 'Save scheme' : 'Create scheme')}</ActionButton>} secondaryActions={schemeDraft.id ? <ActionButton disabled={isSubmitting} onClick={() => setSchemeDraft(emptyScheme)} type="button" variant="secondary">{t('Cancel')}</ActionButton> : undefined} />
           </form>
 
           <form onSubmit={submitComponent}>
             <FormCard title={t(componentDraft.id ? 'Edit component' : 'Create component')} description={t('Component code, name and calculation order.')}>
               <fieldset disabled={isSubmitting}>
-                <Field htmlFor="tax-component-scheme" label={t('Scheme')}><select disabled={Boolean(componentDraft.id)} id="tax-component-scheme" required value={componentDraft.taxSchemeId} onChange={(event) => setComponentDraft({ ...componentDraft, taxSchemeId: event.target.value })}><option value="">{t('Select active scheme')}</option>{selectableSchemes.map((scheme) => <option key={scheme.id} value={scheme.id}>{scheme.name}{scheme.isActive ? '' : ` · ${t('Inactive')}`}</option>)}</select></Field>
+                <Field htmlFor="tax-component-scheme" label={t('Scheme')}><SelectInput disabled={Boolean(componentDraft.id)} id="tax-component-scheme" required value={componentDraft.taxSchemeId} onChange={(event) => setComponentDraft({ ...componentDraft, taxSchemeId: event.target.value })}><option value="">{t('Select active scheme')}</option>{selectableSchemes.map((scheme) => <option key={scheme.id} value={scheme.id}>{scheme.name}{scheme.isActive ? '' : ` · ${t('Inactive')}`}</option>)}</SelectInput></Field>
                 <div className="administration-form__grid">
                   <Field htmlFor="tax-component-code" label={t('Code')}><TextInput disabled={Boolean(componentDraft.id)} id="tax-component-code" maxLength={50} required value={componentDraft.code} onChange={(event) => setComponentDraft({ ...componentDraft, code: event.target.value })} /></Field>
                   <Field htmlFor="tax-component-order" label={t('Calculation order')}><TextInput id="tax-component-order" min="0" max="100" required type="number" value={componentDraft.calculationOrder} onChange={(event) => setComponentDraft({ ...componentDraft, calculationOrder: Number(event.target.value) })} /></Field>
@@ -419,24 +423,24 @@ export function TaxSettingsPanel({ token, schemes, branchSettings, onChanged }: 
                 <Field htmlFor="tax-component-name" label={t('Name')}><TextInput id="tax-component-name" maxLength={120} required value={componentDraft.name} onChange={(event) => setComponentDraft({ ...componentDraft, name: event.target.value })} /></Field>
               </fieldset>
             </FormCard>
-            <SaveBar message={t('Save the tax component.')} primaryAction={<Button disabled={!componentCanSubmit} isLoading={isSubmitting} type="submit">{t(componentDraft.id ? 'Save component' : 'Create component')}</Button>} secondaryActions={componentDraft.id ? <Button disabled={isSubmitting} onClick={() => setComponentDraft(emptyComponent)} type="button" variant="secondary">{t('Cancel')}</Button> : undefined} />
+            <SaveBar message={t('Save the tax component.')} primaryAction={<ActionButton disabled={!componentCanSubmit} isLoading={isSubmitting} type="submit">{t(componentDraft.id ? 'Save component' : 'Create component')}</ActionButton>} secondaryActions={componentDraft.id ? <ActionButton disabled={isSubmitting} onClick={() => setComponentDraft(emptyComponent)} type="button" variant="secondary">{t('Cancel')}</ActionButton> : undefined} />
           </form>
 
           <form onSubmit={submitRate}>
             <FormCard title={t(rateDraft.id ? 'Edit rate' : 'Create rate')} description={t('Effective-dated salon or branch tax rate.')}>
               <fieldset disabled={isSubmitting}>
-                <Field htmlFor="tax-rate-component" label={t('Component')}><select disabled={Boolean(rateDraft.id)} id="tax-rate-component" required value={rateDraft.taxComponentId} onChange={(event) => setRateDraft({ ...rateDraft, taxComponentId: event.target.value })}><option value="">{t('Select active component')}</option>{selectableComponents.map((component) => <option key={component.id} value={component.id}>{component.schemeName} · {component.name}{component.isActive && component.schemeIsActive ? '' : ` · ${t('Inactive')}`}</option>)}</select></Field>
+                <Field htmlFor="tax-rate-component" label={t('Component')}><SelectInput disabled={Boolean(rateDraft.id)} id="tax-rate-component" required value={rateDraft.taxComponentId} onChange={(event) => setRateDraft({ ...rateDraft, taxComponentId: event.target.value })}><option value="">{t('Select active component')}</option>{selectableComponents.map((component) => <option key={component.id} value={component.id}>{component.schemeName} · {component.name}{component.isActive && component.schemeIsActive ? '' : ` · ${t('Inactive')}`}</option>)}</SelectInput></Field>
                 <div className="administration-form__grid">
-                  <Field htmlFor="tax-rate-scope" label={t('Scope')}><select id="tax-rate-scope" value={rateDraft.scopeType} onChange={(event) => setRateDraft({ ...rateDraft, scopeType: event.target.value as 'SALON' | 'BRANCH', branchId: event.target.value === 'SALON' ? '' : rateDraft.branchId })}><option value="SALON">{t('Salon')}</option><option value="BRANCH">{t('Branch')}</option></select></Field>
-                  {rateDraft.scopeType === 'BRANCH' && <Field htmlFor="tax-rate-branch" label={t('Branch')}><select id="tax-rate-branch" required value={rateDraft.branchId} onChange={(event) => setRateDraft({ ...rateDraft, branchId: event.target.value })}><option value="">{t('Select branch')}</option>{selectableBranches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}{branch.branchIsActive ? '' : ` · ${t('Inactive')}`}</option>)}</select></Field>}
+                  <Field htmlFor="tax-rate-scope" label={t('Scope')}><SelectInput id="tax-rate-scope" value={rateDraft.scopeType} onChange={(event) => setRateDraft({ ...rateDraft, scopeType: event.target.value as 'SALON' | 'BRANCH', branchId: event.target.value === 'SALON' ? '' : rateDraft.branchId })}><option value="SALON">{t('Salon')}</option><option value="BRANCH">{t('Branch')}</option></SelectInput></Field>
+                  {rateDraft.scopeType === 'BRANCH' && <Field htmlFor="tax-rate-branch" label={t('Branch')}><SelectInput id="tax-rate-branch" required value={rateDraft.branchId} onChange={(event) => setRateDraft({ ...rateDraft, branchId: event.target.value })}><option value="">{t('Select branch')}</option>{selectableBranches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}{branch.branchIsActive ? '' : ` · ${t('Inactive')}`}</option>)}</SelectInput></Field>}
                   <Field htmlFor="tax-rate-percentage" label={t('Percentage')}><TextInput id="tax-rate-percentage" min="0" max="100" required step="0.0001" type="number" value={rateDraft.percentage} onChange={(event) => setRateDraft({ ...rateDraft, percentage: Number(event.target.value) })} /></Field>
                   <Field htmlFor="tax-rate-from" label={t('Effective from')}><TextInput id="tax-rate-from" required type="date" value={rateDraft.effectiveFrom} onChange={(event) => setRateDraft({ ...rateDraft, effectiveFrom: event.target.value })} /></Field>
                   <Field htmlFor="tax-rate-to" label={t('Effective to')} optional><TextInput id="tax-rate-to" min={rateDraft.effectiveFrom} type="date" value={rateDraft.effectiveTo} onChange={(event) => setRateDraft({ ...rateDraft, effectiveTo: event.target.value })} /></Field>
                 </div>
-                {rateDraft.id && <label className="administration-check"><input checked={rateDraft.isEnabled} onChange={(event) => setRateDraft({ ...rateDraft, isEnabled: event.target.checked })} type="checkbox" /><span><strong>{t('Rate enabled')}</strong><small>{t('Disabled rates remain preserved for audit history.')}</small></span></label>}
+                {rateDraft.id && <label className="administration-check"><InputControl checked={rateDraft.isEnabled} onChange={(event) => setRateDraft({ ...rateDraft, isEnabled: event.target.checked })} type="checkbox" /><span><strong>{t('Rate enabled')}</strong><small>{t('Disabled rates remain preserved for audit history.')}</small></span></label>}
               </fieldset>
             </FormCard>
-            <SaveBar message={t('Save the effective-dated tax rate.')} primaryAction={<Button disabled={!rateCanSubmit} isLoading={isSubmitting} type="submit">{t(rateDraft.id ? 'Save rate' : 'Create rate')}</Button>} secondaryActions={rateDraft.id ? <Button disabled={isSubmitting} onClick={() => setRateDraft(createEmptyRate())} type="button" variant="secondary">{t('Cancel')}</Button> : undefined} />
+            <SaveBar message={t('Save the effective-dated tax rate.')} primaryAction={<ActionButton disabled={!rateCanSubmit} isLoading={isSubmitting} type="submit">{t(rateDraft.id ? 'Save rate' : 'Create rate')}</ActionButton>} secondaryActions={rateDraft.id ? <ActionButton disabled={isSubmitting} onClick={() => setRateDraft(createEmptyRate())} type="button" variant="secondary">{t('Cancel')}</ActionButton> : undefined} />
           </form>
         </div>
       </div>

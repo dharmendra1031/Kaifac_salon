@@ -18,6 +18,7 @@ public sealed class SalonService : MasterEntity
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
+    public string? ImageUrl { get; set; }
     public string? DescriptionEnglish { get; set; }
     public string? DescriptionArabic { get; set; }
     public int DurationMinutes { get; set; }
@@ -35,6 +36,7 @@ public sealed class ServicePackage : MasterEntity
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
+    public string? BannerImageUrl { get; set; }
     public string? DescriptionEnglish { get; set; }
     public string? DescriptionArabic { get; set; }
     public decimal Price { get; set; }

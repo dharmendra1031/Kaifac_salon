@@ -5,6 +5,8 @@ namespace KaifacSalon.Api.Endpoints.Administration;
 public sealed record CreateAdministrationBranchRequest(
     string? Code,
     string? Name,
+    string? CoverImageUrl,
+    string? GalleryImageUrlsJson,
     string? Phone,
     string? Email,
     string? AddressLine1,
@@ -17,6 +19,8 @@ public sealed record CreateAdministrationBranchRequest(
     public CreateAdministrationBranchCommand ToCommand() => new(
         Code ?? string.Empty,
         Name ?? string.Empty,
+        CoverImageUrl,
+        GalleryImageUrlsJson,
         Phone,
         Email,
         AddressLine1,
@@ -30,6 +34,8 @@ public sealed record CreateAdministrationBranchRequest(
 public sealed record UpdateAdministrationBranchRequest(
     string? Code,
     string? Name,
+    string? CoverImageUrl,
+    string? GalleryImageUrlsJson,
     string? Phone,
     string? Email,
     string? AddressLine1,
@@ -44,6 +50,8 @@ public sealed record UpdateAdministrationBranchRequest(
         id,
         Code ?? string.Empty,
         Name ?? string.Empty,
+        CoverImageUrl,
+        GalleryImageUrlsJson,
         Phone,
         Email,
         AddressLine1,
@@ -99,6 +107,7 @@ public sealed record AdministrationUserRoleRequest(Guid RoleId, string? ScopeTyp
 
 public sealed record CreateAdministrationUserRequest(
     string? FullName,
+    string? AvatarUrl,
     string? Email,
     string? Phone,
     string? UserType,
@@ -108,6 +117,7 @@ public sealed record CreateAdministrationUserRequest(
 {
     public CreateAdministrationUserCommand ToCommand() => new(
         FullName ?? string.Empty,
+        AvatarUrl,
         Email,
         Phone,
         UserType ?? string.Empty,
@@ -122,6 +132,7 @@ public sealed record CreateAdministrationUserRequest(
 
 public sealed record UpdateAdministrationUserRequest(
     string? FullName,
+    string? AvatarUrl,
     string? Email,
     string? Phone,
     string? UserType,
@@ -133,6 +144,7 @@ public sealed record UpdateAdministrationUserRequest(
     public UpdateAdministrationUserCommand ToCommand(Guid id) => new(
         id,
         FullName ?? string.Empty,
+        AvatarUrl,
         Email,
         Phone,
         UserType ?? string.Empty,
@@ -147,6 +159,7 @@ public sealed record UpdateAdministrationUserRequest(
 }
 
 public sealed record UpdateAdministrationSalonSettingsRequest(
+    string? LogoUrl,
     string? CurrencyCode,
     string? CurrencySymbol,
     int CurrencyDecimalDigits,
@@ -164,6 +177,7 @@ public sealed record UpdateAdministrationSalonSettingsRequest(
     long VersionNumber)
 {
     public UpdateAdministrationSalonSettingsCommand ToCommand() => new(
+        LogoUrl,
         CurrencyCode ?? string.Empty,
         CurrencySymbol ?? string.Empty,
         CurrencyDecimalDigits,

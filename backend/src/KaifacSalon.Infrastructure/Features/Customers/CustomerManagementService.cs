@@ -119,6 +119,7 @@ public sealed class CustomerManagementService(
                 item.Id,
                 item.Code,
                 item.FullName,
+                item.PhotoUrl,
                 item.MobileNormalized,
                 item.EmailNormalized,
                 item.DateOfBirth,
@@ -183,6 +184,7 @@ public sealed class CustomerManagementService(
             SalonId = scope.SalonId,
             Code = GenerateCustomerCode(customerId),
             FullName = NormalizeRequired(command.FullName),
+            PhotoUrl = NormalizeOptional(command.PhotoUrl),
             MobileNormalized = mobile,
             WhatsAppNormalized = whatsApp,
             EmailNormalized = NormalizeEmail(command.Email),
@@ -259,6 +261,7 @@ public sealed class CustomerManagementService(
         }
 
         var fullName = NormalizeRequired(command.FullName);
+        var photoUrl = NormalizeOptional(command.PhotoUrl);
         var email = NormalizeEmail(command.Email);
         var gender = NormalizeGender(command.Gender);
         var addressLine1 = NormalizeOptional(command.AddressLine1);
@@ -270,6 +273,7 @@ public sealed class CustomerManagementService(
         var changedFields = new List<string>();
 
         AddChangedField(changedFields, "fullName", customer.FullName, fullName);
+        AddChangedField(changedFields, "photoUrl", customer.PhotoUrl, photoUrl);
         AddChangedField(changedFields, "mobile", customer.MobileNormalized, mobile);
         AddChangedField(changedFields, "whatsApp", customer.WhatsAppNormalized, whatsApp);
         AddChangedField(changedFields, "email", customer.EmailNormalized, email);
@@ -290,6 +294,7 @@ public sealed class CustomerManagementService(
 
         SetOriginalVersion(customer, command.VersionNumber);
         customer.FullName = fullName;
+        customer.PhotoUrl = photoUrl;
         customer.MobileNormalized = mobile;
         customer.WhatsAppNormalized = whatsApp;
         customer.EmailNormalized = email;
@@ -670,6 +675,7 @@ public sealed class CustomerManagementService(
             customer.Id,
             customer.Code,
             customer.FullName,
+            customer.PhotoUrl,
             customer.MobileNormalized,
             customer.WhatsAppNormalized,
             customer.EmailNormalized,

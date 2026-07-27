@@ -6,12 +6,12 @@ import { ApiError, apiRequest, getFieldError } from '../../core/apiClient';
 import type { InitialSetupStatus, LoginResponse } from '../../core/types';
 import {
   AuthLayout,
-  Button,
   Field,
   Icon,
   InlineAlert,
   PageLoader,
   TextInput,
+  ActionButton
 } from '../../shared/ui';
 
 export function LoginPage() {
@@ -148,7 +148,7 @@ export function LoginPage() {
                 setPassword(event.target.value);
               }}
               action={
-                <button
+                <ActionButton
                   className="icon-button"
                   type="button"
                   disabled={isSubmitting}
@@ -156,7 +156,7 @@ export function LoginPage() {
                   aria-label={t(showPassword ? 'Hide password' : 'Show password')}
                 >
                   <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
-                </button>
+                </ActionButton>
               }
               required
             />
@@ -167,14 +167,14 @@ export function LoginPage() {
             <span>{t('Session ends when this browser tab session closes')}</span>
           </div>
 
-          <Button
+          <ActionButton
             disabled={isSubmitting || login.trim().length === 0 || password.length === 0}
             type="submit"
             isLoading={isSubmitting}
             trailingIcon="arrow"
           >
             {t('Sign in securely')}
-          </Button>
+          </ActionButton>
         </form>
 
         <div className="support-note">

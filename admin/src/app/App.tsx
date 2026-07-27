@@ -10,7 +10,10 @@ import { administrationConsolePermissions } from '../core/permissions';
 import type { InitialSetupStatus } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
 import { SetupPage } from '../features/setup/SetupPage';
-import { BrandMark, Button, Icon, PageLoader } from '../shared/ui';
+import { BrandMark, Icon, PageLoader,
+  ActionButton
+} from '../shared/ui';
+import { useFormKeyboardNavigation } from '../shared/useFormKeyboardNavigation';
 import { AdminShell } from './AdminShell';
 import { useAuth } from './AuthProvider';
 import { useLocale } from './LocaleProvider';
@@ -33,6 +36,7 @@ const ServicePackagesPage = lazy(() => import('../features/servicePackages/Servi
 const ServicesPage = lazy(() => import('../features/services/ServicesPage').then((module) => ({ default: module.ServicesPage })));
 
 export function App() {
+  useFormKeyboardNavigation();
   return (
     <BrowserRouter>
       <Suspense fallback={<PageLoader label="Loading workspace" />}><Routes>
@@ -122,7 +126,7 @@ function StartupGate() {
             <small>{t('Configured API')}</small>
             <code dir="ltr">{apiBaseUrl}</code>
           </div>
-          <Button onClick={() => setRetryKey((value) => value + 1)} leadingIcon="arrow">{t('Try again')}</Button>
+          <ActionButton onClick={() => setRetryKey((value) => value + 1)} leadingIcon="arrow">{t('Try again')}</ActionButton>
         </div>
       </main>
     );
@@ -170,7 +174,7 @@ function PermissionRoute({
           <small>{t('Missing permissions')}</small>
           <code dir="ltr">{missing.join(', ')}</code>
         </div>
-        <Button onClick={() => window.history.back()} variant="secondary">{t('Go back')}</Button>
+        <ActionButton onClick={() => window.history.back()} variant="secondary">{t('Go back')}</ActionButton>
       </div>
     </section>
   );

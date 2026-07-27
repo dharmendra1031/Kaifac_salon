@@ -1,9 +1,12 @@
 import type {
   ButtonHTMLAttributes,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
   InputHTMLAttributes,
   PropsWithChildren,
   ReactNode,
 } from "react";
+import { forwardRef } from "react";
 import logoUrl from "../../app_images/logo.png";
 
 export type IconName =
@@ -224,7 +227,7 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   isLoading?: boolean;
   leadingIcon?: IconName;
   trailingIcon?: IconName;
@@ -311,6 +314,46 @@ export function TextInput({
       {action && <span className="input-shell__action">{action}</span>}
     </span>
   );
+}
+
+export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function InputControl(props, ref) {
+  return <input ref={ref} {...props} />;
+});
+
+export function ActionButton(props: ButtonProps) {
+  const { className, variant, isLoading, leadingIcon, trailingIcon, ...nativeProps } = props;
+  if (!className || variant || isLoading || leadingIcon || trailingIcon) return <Button {...props} />;
+  const { type = "button", ...rest } = nativeProps;
+  return <button className={className} type={type} {...rest} />;
+}
+
+export interface SelectInputProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  children: ReactNode;
+}
+
+export function SelectInput({ className = "", children, ...props }: SelectInputProps) {
+  return <span className={`select-shell ${className}`}><select className="select-shell__control" {...props}>{children}</select><span aria-hidden="true" className="select-shell__chevron">⌄</span></span>;
+}
+
+export function TextAreaInput({ className = "", ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={`textarea-input ${className}`} {...props} />;
+}
+
+interface ChoiceInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+  label?: ReactNode;
+  type?: "checkbox" | "radio";
+}
+
+export function ChoiceInput({ className = "", label, type = "checkbox", ...props }: ChoiceInputProps) {
+  return <label className={`choice-input ${className}`}><input type={type} {...props} /><span className="choice-input__indicator" />{label != null && <span className="choice-input__label">{label}</span>}</label>;
+}
+
+export function ToggleInput({ className = "", label, ...props }: Omit<ChoiceInputProps, "type">) {
+  return <label className={`toggle-input ${className}`}><input type="checkbox" {...props} /><span className="toggle-input__track" />{label != null && <span className="toggle-input__label">{label}</span>}</label>;
+}
+
+export function IconButton({ icon, label, className = "", variant = "ghost", ...props }: Omit<ButtonProps, "children" | "leadingIcon"> & { icon: IconName; label: string }) {
+  return <Button aria-label={label} className={`icon-button ${className}`} variant={variant} {...props}><Icon name={icon} size={18} /></Button>;
 }
 
 export function InlineAlert({

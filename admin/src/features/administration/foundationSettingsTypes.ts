@@ -72,6 +72,7 @@ export interface NotificationTemplateSetting {
   code: string;
   channel: 'WHATSAPP' | 'SMS' | 'PUSH';
   subject?: string | null;
+  bannerImageUrl?: string | null;
   body: string;
   isActive: boolean;
   versionNumber: number;

@@ -2,7 +2,10 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { administrationConsolePermissions } from '../core/permissions';
 import { AdminTopBar } from '../shared/AdminSystem';
-import { BrandMark, Icon, type IconName } from '../shared/ui';
+import { BrandMark, Icon, type IconName,
+  ActionButton,
+  SelectInput
+} from '../shared/ui';
 import { useAuth } from './AuthProvider';
 import { LanguageSelect, useLocale } from './LocaleProvider';
 
@@ -157,19 +160,19 @@ export function AdminShell() {
 
   return (
     <div className="dashboard-shell">
-      <button aria-hidden={!isSidebarOpen} aria-label={t('Close navigation')} className={`sidebar-backdrop ${isSidebarOpen ? 'is-visible' : ''}`} onClick={() => setIsSidebarOpen(false)} tabIndex={isSidebarOpen ? 0 : -1} type="button" />
+      <ActionButton aria-hidden={!isSidebarOpen} aria-label={t('Close navigation')} className={`sidebar-backdrop ${isSidebarOpen ? 'is-visible' : ''}`} onClick={() => setIsSidebarOpen(false)} tabIndex={isSidebarOpen ? 0 : -1} type="button" />
 
       <aside aria-label={t('Workspace navigation')} aria-modal={isSidebarOpen ? true : undefined} className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`} id="dashboard-navigation">
         <div className="sidebar__header">
           <BrandMark compact />
-          <button aria-label={t('Close menu')} className="icon-button sidebar__close" onClick={() => setIsSidebarOpen(false)} type="button"><Icon name="close" size={20} /></button>
+          <ActionButton aria-label={t('Close menu')} className="icon-button sidebar__close" onClick={() => setIsSidebarOpen(false)} type="button"><Icon name="close" size={20} /></ActionButton>
         </div>
 
         <div className="sidebar__workspace sidebar__workspace--selector">
           <span className="sidebar__workspace-icon"><Icon name="building" size={18} /></span>
           <label className="sidebar__branch-selector">
             <small>{t('Current branch')}</small>
-            <select
+            <SelectInput
               aria-label={t('Current branch')}
               disabled={isSwitchingBranch || accessibleBranches.length <= 1}
               onChange={(event) => void handleBranchChange(event.target.value)}
@@ -180,7 +183,7 @@ export function AdminShell() {
                   {branch.name} · {branch.code}
                 </option>
               ))}
-            </select>
+            </SelectInput>
           </label>
           <span className={`status-dot ${isSwitchingBranch ? 'is-loading' : ''}`} title={t(isSwitchingBranch ? 'Switching branch' : 'Connected')} />
         </div>
@@ -201,7 +204,7 @@ export function AdminShell() {
       </aside>
 
       <AdminTopBar
-        leading={<button aria-controls="dashboard-navigation" aria-expanded={isSidebarOpen} aria-label={t('Open navigation')} className="icon-button dashboard-mobile-menu" onClick={() => setIsSidebarOpen(true)} type="button"><Icon name="menu" size={22} /></button>}
+        leading={<ActionButton aria-controls="dashboard-navigation" aria-expanded={isSidebarOpen} aria-label={t('Open navigation')} className="icon-button dashboard-mobile-menu" onClick={() => setIsSidebarOpen(true)} type="button"><Icon name="menu" size={22} /></ActionButton>}
         onSearchChange={setSearchQuery}
         onSearchSubmit={submitAdminSearch}
         searchPlaceholder={t('Search admin')}
@@ -213,7 +216,7 @@ export function AdminShell() {
               <span className="avatar">{initials(user.fullName)}</span>
               <span><strong>{user.fullName}</strong><small>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(' • ') || t('No active role')}</small></span>
             </div>
-            <button aria-label={t('Sign out')} className="icon-button" onClick={handleSignOut} type="button"><Icon name="logout" size={18} /></button>
+            <ActionButton aria-label={t('Sign out')} className="icon-button" onClick={handleSignOut} type="button"><Icon name="logout" size={18} /></ActionButton>
           </>
         )}
       />

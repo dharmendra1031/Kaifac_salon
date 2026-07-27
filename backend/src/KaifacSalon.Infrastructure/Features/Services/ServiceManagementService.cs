@@ -278,6 +278,7 @@ public sealed class ServiceManagementService(
             Code = code,
             NameEnglish = NormalizeRequired(command.NameEnglish),
             NameArabic = NormalizeRequired(command.NameArabic),
+            ImageUrl = NormalizeOptional(command.ImageUrl),
             DescriptionEnglish = NormalizeOptional(command.DescriptionEnglish),
             DescriptionArabic = NormalizeOptional(command.DescriptionArabic),
             DurationMinutes = command.DurationMinutes,
@@ -346,6 +347,7 @@ public sealed class ServiceManagementService(
         service.Code = code;
         service.NameEnglish = NormalizeRequired(command.NameEnglish);
         service.NameArabic = NormalizeRequired(command.NameArabic);
+        service.ImageUrl = NormalizeOptional(command.ImageUrl);
         service.DescriptionEnglish = NormalizeOptional(command.DescriptionEnglish);
         service.DescriptionArabic = NormalizeOptional(command.DescriptionArabic);
         service.DurationMinutes = command.DurationMinutes;
@@ -637,6 +639,7 @@ public sealed class ServiceManagementService(
             service.Code,
             service.NameEnglish,
             service.NameArabic,
+            service.ImageUrl,
             service.DescriptionEnglish,
             service.DescriptionArabic,
             service.DurationMinutes,

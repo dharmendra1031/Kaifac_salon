@@ -59,6 +59,7 @@ export interface ServicePackage {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  bannerImageUrl: string | null;
   descriptionEnglish: string | null;
   descriptionArabic: string | null;
   price: number;
@@ -105,6 +106,7 @@ export interface ServicePackageDraft {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  bannerImageUrl: string;
   descriptionEnglish: string;
   descriptionArabic: string;
   price: string;
@@ -152,6 +154,7 @@ export function emptyPackageDraft(options: ServicePackageOptions): ServicePackag
     code: '',
     nameEnglish: '',
     nameArabic: '',
+    bannerImageUrl: '',
     descriptionEnglish: '',
     descriptionArabic: '',
     price: '',
@@ -173,6 +176,7 @@ export function packageToDraft(value: ServicePackage): ServicePackageDraft {
     code: value.code,
     nameEnglish: value.nameEnglish,
     nameArabic: value.nameArabic,
+    bannerImageUrl: value.bannerImageUrl ?? '',
     descriptionEnglish: value.descriptionEnglish ?? '',
     descriptionArabic: value.descriptionArabic ?? '',
     price: String(value.price),
