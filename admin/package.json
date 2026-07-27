@@ -10,6 +10,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "lint": "oxlint src",
+    "audit:css": "node scripts/audit-css.mjs",
+    "check": "npm run lint && npm run audit:css && npm run build",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
