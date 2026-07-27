@@ -1,0 +1,427 @@
+/* Compatibility for legacy route components and the authentication layout. */
+.shopify-summary-card,
+.shopify-section,
+.resource-index,
+.resource-dialog,
+.phase2-card,
+.phase2-list {
+  border-color: var(--ui-border) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  box-shadow: var(--ui-shadow) !important;
+}
+
+.shopify-summary-card {
+  min-height: 150px !important;
+  padding: 18px !important;
+}
+
+.shopify-summary-card__icon,
+.shopify-operation-row__icon {
+  border-radius: 5px !important;
+  border-color: var(--ui-border) !important;
+  background: var(--ui-surface-subdued) !important;
+  color: var(--ui-action) !important;
+}
+
+.shopify-section {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.shopify-section__header {
+  padding: 17px 18px 13px;
+  margin: 0 !important;
+}
+
+.shopify-operation-row {
+  padding: 13px 18px !important;
+}
+
+.shopify-side-list {
+  padding: 0 18px 12px;
+}
+
+.resource-index__head,
+table thead th {
+  background: #f2f1ed !important;
+  color: #55534f !important;
+  font-weight: 700 !important;
+}
+
+.resource-index__row:hover,
+tbody tr:hover {
+  background: #faf9f6 !important;
+}
+
+.resource-index__row.is-selected,
+.phase2-list-card.is-selected {
+  border-color: color-mix(in srgb, var(--ui-action) 45%, var(--ui-border)) !important;
+  background: var(--ui-surface-selected) !important;
+  box-shadow: inset 3px 0 0 var(--ui-action) !important;
+}
+
+.resource-index__tabs button.is-active,
+.attendance-tabs button.is-active,
+.commission-tabs button.is-active,
+.inventory-tabs button.is-active,
+.appointments-view-toggle button.is-active {
+  color: var(--ui-text) !important;
+  background: transparent !important;
+  box-shadow: inset 0 -2px 0 var(--ui-action) !important;
+}
+
+.status-badge,
+.status-pill,
+.inventory-status,
+.appointment-status,
+.phase2-status {
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+
+.status-approved,
+.status-present,
+.status-completed,
+.status-posted,
+.status-received,
+.status-closed,
+.inventory-status.is-active,
+.status-badge.is-active {
+  background: var(--ui-success-bg) !important;
+  color: #34553d !important;
+}
+
+.status-rejected,
+.status-absent,
+.status-cancelled,
+.status-voided,
+.status-no-show {
+  background: var(--ui-danger-bg) !important;
+  color: var(--ui-danger) !important;
+}
+
+.status-pending,
+.status-draft,
+.status-submitted,
+.status-booked,
+.status-confirmed {
+  background: var(--ui-warning-bg) !important;
+  color: var(--ui-warning) !important;
+}
+
+.resource-dialog-backdrop,
+.modal-backdrop,
+.dialog-backdrop {
+  background: rgb(20 20 18 / 0.58) !important;
+  backdrop-filter: blur(3px);
+}
+
+.resource-dialog,
+.modal-card,
+.dialog-card {
+  box-shadow: var(--ui-shadow-lg) !important;
+}
+
+.auth-layout {
+  width: 100% !important;
+  min-height: 100dvh !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(420px, 0.88fr) minmax(520px, 1.12fr) !important;
+  place-items: stretch !important;
+  background: #171817 !important;
+  color: #fff;
+}
+
+.auth-layout__brand-panel,
+.auth-layout__form-panel {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 100dvh !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.auth-layout__brand-panel {
+  position: relative !important;
+  display: block !important;
+  overflow: hidden !important;
+  background: #1d1e1c !important;
+  color: #fff !important;
+}
+
+.brand-panel__grid,
+.brand-panel__glow {
+  display: none !important;
+}
+
+.brand-panel__content {
+  width: min(100%, 660px) !important;
+  min-height: 100dvh !important;
+  margin-inline: auto !important;
+  padding: clamp(40px, 6vw, 84px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 32px !important;
+}
+
+.auth-layout__brand-panel .brand-mark {
+  width: auto !important;
+  max-width: 160px !important;
+  height: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.auth-layout__brand-panel .brand-mark::before {
+  display: none !important;
+  content: none !important;
+}
+
+.auth-layout__brand-panel .brand-mark__symbol,
+.auth-layout__brand-panel .brand-mark__text {
+  display: none !important;
+}
+
+.auth-layout__brand-panel .brand-mark::after {
+  content: 'KAIFAC' !important;
+  display: block !important;
+  color: #fff !important;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.18em !important;
+}
+
+.brand-panel__headline {
+  margin: auto 0 12px !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 14px !important;
+}
+
+.brand-panel__headline::before {
+  display: none !important;
+}
+
+.brand-panel__headline > * {
+  grid-column: 1 !important;
+}
+
+.brand-panel__headline h1 {
+  max-width: 620px !important;
+  color: #fff !important;
+  font-size: clamp(38px, 4.2vw, 64px) !important;
+  font-weight: 760 !important;
+  line-height: 1.02 !important;
+  letter-spacing: 0 !important;
+}
+
+.brand-panel__headline p,
+.brand-panel__headline .eyebrow {
+  color: #b7b5af !important;
+}
+
+.brand-panel__headline p {
+  max-width: 560px !important;
+  font-size: 14px !important;
+  line-height: 1.7 !important;
+}
+
+.brand-panel__headline .eyebrow {
+  color: #f27764 !important;
+}
+
+.brand-panel__points {
+  display: grid !important;
+  gap: 0 !important;
+}
+
+.brand-point {
+  padding: 14px 0 !important;
+  display: grid !important;
+  grid-template-columns: 36px 1fr !important;
+  gap: 13px !important;
+  border: 0 !important;
+  border-top: 1px solid #353632 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.brand-point > span {
+  width: 34px !important;
+  height: 34px !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: #292a27 !important;
+  color: #f27764 !important;
+}
+
+.brand-point strong {
+  color: #f5f4f0 !important;
+}
+
+.brand-point p {
+  color: #96958f !important;
+}
+
+.brand-panel__footer {
+  display: block !important;
+  margin-top: 0 !important;
+  color: #6f706b !important;
+}
+
+.auth-layout__form-panel {
+  padding: clamp(32px, 7vw, 96px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #f7f6f2 !important;
+}
+
+.auth-layout__form-panel .form-container {
+  width: min(100%, 460px) !important;
+  max-width: 460px !important;
+  padding: 0 !important;
+  gap: 22px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.auth-layout .form-heading h2 {
+  color: #171716 !important;
+  font-size: 30px !important;
+  letter-spacing: 0 !important;
+}
+
+.auth-layout .form-heading p {
+  color: #66645f !important;
+}
+
+.auth-layout .eyebrow {
+  color: #c94231 !important;
+}
+
+.auth-layout .field__label,
+.auth-layout label > span {
+  color: #242421 !important;
+}
+
+.auth-layout .login-form__meta,
+.auth-layout .login-form__meta span {
+  color: #496a50 !important;
+}
+
+.login-form__meta,
+.support-note {
+  border-radius: 5px !important;
+  background: var(--ui-surface-subdued) !important;
+}
+
+.auth-layout .support-note {
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text-subdued) !important;
+}
+
+.auth-layout .support-note strong {
+  color: var(--ui-text) !important;
+}
+
+.auth-layout .support-note p {
+  color: var(--ui-text-subdued) !important;
+}
+
+.auth-layout .input-shell {
+  min-height: 44px !important;
+  padding: 0 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+}
+
+.auth-layout .input-shell__icon {
+  position: static !important;
+  flex: 0 0 auto !important;
+  color: #77746e !important;
+}
+
+.auth-layout .input-shell__input {
+  min-height: 42px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.auth-layout .language-select,
+.auth-layout .language-select label,
+.auth-layout .language-select span {
+  color: var(--ui-text-subdued) !important;
+}
+
+.login-language-control .language-select,
+.login-language-control .language-select label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.login-language-control .language-select span {
+  white-space: nowrap !important;
+}
+
+.login-language-control .language-select select {
+  width: 110px !important;
+  min-width: 110px !important;
+}
+
+@media (max-width: 980px) {
+  .auth-layout {
+    grid-template-columns: minmax(340px, 0.8fr) minmax(460px, 1.2fr) !important;
+  }
+
+  .brand-panel__points {
+    display: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .auth-layout {
+    display: block !important;
+    background: #f7f6f2 !important;
+  }
+
+  .auth-layout__brand-panel {
+    min-height: auto !important;
+  }
+
+  .brand-panel__content {
+    min-height: auto !important;
+    padding: 24px 20px !important;
+  }
+
+  .brand-panel__headline {
+    margin: 28px 0 0 !important;
+  }
+
+  .brand-panel__headline h1 {
+    font-size: 30px !important;
+  }
+
+  .brand-panel__headline p,
+  .brand-panel__footer {
+    display: none !important;
+  }
+
+  .auth-layout__form-panel {
+    min-height: auto !important;
+    padding: 30px 20px 46px !important;
+  }
+}
