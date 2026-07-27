@@ -1,14 +1,17 @@
-import { InputControl, ActionButton } from '../shared/ui';
+import { InputControl, ActionButton } from "../shared/ui";
 import {
   Children,
+  cloneElement,
+  createContext,
   isValidElement,
   type CSSProperties,
   type FormEvent,
   type PropsWithChildren,
   type ReactElement,
   type ReactNode,
-} from 'react';
-import { PageHeader } from './PageHeader';
+  useContext,
+} from "react";
+import { PageHeader } from "./PageHeader";
 
 export interface AdminPageProps extends PropsWithChildren {
   title: string;
@@ -27,7 +30,7 @@ export function AdminPage({
   badge,
   primaryAction,
   secondaryActions,
-  className = '',
+  className = "",
   children,
 }: AdminPageProps) {
   return (
@@ -87,11 +90,90 @@ export function AdminTopBar({
   );
 }
 
-export function PageTabs({ label, children }: PropsWithChildren<{ label: string }>) {
-  return <nav aria-label={label} className="admin-tabs">{children}</nav>;
+export function PageTabs({
+  label,
+  children,
+}: PropsWithChildren<{ label: string }>) {
+  return (
+    <nav
+      aria-label={label}
+      className="admin-tabs resource-workspace-tabs resource-workspace-tabs--standalone"
+    >
+      {children}
+    </nav>
+  );
 }
 
-export function FilterBar({ children, summary }: PropsWithChildren<{ summary?: ReactNode }>) {
+export interface WorkspaceTabItem<T extends string> {
+  id: T;
+  label: ReactNode;
+  disabled?: boolean;
+}
+
+export function ResourceWorkspaceHeader({
+  avatar,
+  title,
+  subtitle,
+  meta,
+  actions,
+}: {
+  avatar?: ReactNode;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  meta?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="resource-workspace-header">
+      {avatar && (
+        <div className="resource-workspace-header__avatar">{avatar}</div>
+      )}
+      <div className="resource-workspace-header__copy">
+        <h2>{title}</h2>
+        {subtitle && <p>{subtitle}</p>}
+        {meta && <small>{meta}</small>}
+      </div>
+      {actions && (
+        <div className="resource-workspace-header__actions">{actions}</div>
+      )}
+    </header>
+  );
+}
+
+export function ResourceWorkspaceTabs<T extends string>({
+  label,
+  items,
+  active,
+  onChange,
+}: {
+  label: string;
+  items: readonly WorkspaceTabItem<T>[];
+  active: T;
+  onChange: (tab: T) => void;
+}) {
+  return (
+    <nav aria-label={label} className="resource-workspace-tabs" role="tablist">
+      {items.map((item) => (
+        <ActionButton
+          aria-selected={active === item.id}
+          className={`resource-workspace-tab ${active === item.id ? "is-active" : ""}`}
+          disabled={item.disabled}
+          key={item.id}
+          onClick={() => onChange(item.id)}
+          role="tab"
+          type="button"
+        >
+          {item.label}
+        </ActionButton>
+      ))}
+    </nav>
+  );
+}
+
+export function FilterBar({
+  children,
+  summary,
+}: PropsWithChildren<{ summary?: ReactNode }>) {
   return (
     <section className="admin-filter-bar">
       <div className="admin-filter-bar__controls">{children}</div>
@@ -111,17 +193,36 @@ export function FilterPill({
   onClick?: () => void;
 }>) {
   return (
-    <span className={`admin-filter-pill ${active ? 'is-active' : ''}`.trim()}>
-      <ActionButton onClick={onClick} type="button">{children}</ActionButton>
-      {onRemove && <ActionButton aria-label="Remove filter" className="admin-filter-pill__remove" onClick={onRemove} type="button">×</ActionButton>}
+    <span className={`admin-filter-pill ${active ? "is-active" : ""}`.trim()}>
+      <ActionButton onClick={onClick} type="button">
+        {children}
+      </ActionButton>
+      {onRemove && (
+        <ActionButton
+          aria-label="Remove filter"
+          className="admin-filter-pill__remove"
+          onClick={onRemove}
+          type="button"
+        >
+          ×
+        </ActionButton>
+      )}
     </span>
   );
 }
 
-export type StatusTone = 'neutral' | 'success' | 'warning' | 'critical' | 'info';
+export type StatusTone =
+  "neutral" | "success" | "warning" | "critical" | "info";
 
-export function StatusBadge({ children, tone = 'neutral' }: PropsWithChildren<{ tone?: StatusTone }>) {
-  return <span className={`admin-status-badge admin-status-badge--${tone}`}>{children}</span>;
+export function StatusBadge({
+  children,
+  tone = "neutral",
+}: PropsWithChildren<{ tone?: StatusTone }>) {
+  return (
+    <span className={`admin-status-badge admin-status-badge--${tone}`}>
+      {children}
+    </span>
+  );
 }
 
 export function MetricGrid({ children }: PropsWithChildren) {
@@ -132,7 +233,7 @@ export function MetricCard({
   label,
   value,
   detail,
-  tone = 'neutral',
+  tone = "neutral",
 }: {
   label: ReactNode;
   value: ReactNode;
@@ -148,7 +249,9 @@ export function MetricCard({
   );
 }
 
-function findFirstIndexRow(children: ReactNode): ReactElement<{ children?: ReactNode }> | null {
+function findFirstIndexRow(
+  children: ReactNode,
+): ReactElement<{ children?: ReactNode }> | null {
   for (const child of Children.toArray(children)) {
     if (!isValidElement<{ children?: ReactNode }>(child)) continue;
     if (child.type === IndexRow) return child;
@@ -161,20 +264,26 @@ function findFirstIndexRow(children: ReactNode): ReactElement<{ children?: React
 }
 
 function getIndexAlignmentClass(cell: ReactNode): string {
-  if (!isValidElement<{ className?: string }>(cell)) return '';
+  if (!isValidElement<{ className?: string }>(cell)) return "";
 
-  const classes = new Set((cell.props.className ?? '').split(/\s+/).filter(Boolean));
-  if (classes.has('is-numeric')) return 'is-numeric';
-  if (classes.has('is-centered') || classes.has('is-center')) return 'is-centered';
+  const classes = new Set(
+    (cell.props.className ?? "").split(/\s+/).filter(Boolean),
+  );
+  if (classes.has("is-numeric")) return "is-numeric";
+  if (classes.has("is-centered") || classes.has("is-center"))
+    return "is-centered";
   if (
-    classes.has('is-actions')
-    || classes.has('admin-index__actions')
-    || classes.has('resource-index__actions')
-    || classes.has('row-actions')
-  ) return 'is-actions';
+    classes.has("is-actions") ||
+    classes.has("admin-index__actions") ||
+    classes.has("resource-index__actions") ||
+    classes.has("row-actions")
+  )
+    return "is-actions";
 
-  return '';
+  return "";
 }
+
+const IndexHeadersContext = createContext<ReactNode[]>([]);
 
 export function IndexTable({
   ariaLabel,
@@ -182,7 +291,7 @@ export function IndexTable({
   headers,
   children,
   empty,
-  className = '',
+  className = "",
 }: PropsWithChildren<{
   ariaLabel: string;
   columns: string;
@@ -190,23 +299,37 @@ export function IndexTable({
   empty?: ReactNode;
   className?: string;
 }>) {
-  const style = { '--index-columns': columns } as CSSProperties;
+  const style = { "--index-columns": columns } as CSSProperties;
   const hasRows = Children.count(children) > 0;
   const firstRow = findFirstIndexRow(children);
-  const firstRowCells = firstRow ? Children.toArray(firstRow.props.children) : [];
+  const firstRowCells = firstRow
+    ? Children.toArray(firstRow.props.children)
+    : [];
 
   return (
-    <section aria-label={ariaLabel} className={`admin-index ${className}`.trim()} style={style}>
+    <section
+      aria-label={ariaLabel}
+      className={`admin-index ${className}`.trim()}
+      style={style}
+    >
       <div className="admin-index__header" role="row">
         {headers.map((header, index) => (
-          <div className={getIndexAlignmentClass(firstRowCells[index]) || undefined} key={index} role="columnheader">
+          <div
+            className={
+              getIndexAlignmentClass(firstRowCells[index]) || undefined
+            }
+            key={index}
+            role="columnheader"
+          >
             {header}
           </div>
         ))}
       </div>
-      <div className="admin-index__body" role="rowgroup">
-        {hasRows ? children : <div className="admin-index__empty">{empty}</div>}
-      </div>
+      <IndexHeadersContext.Provider value={headers}>
+        <div className="admin-index__body" role="rowgroup">
+          {hasRows ? children : <div className="admin-index__empty">{empty}</div>}
+        </div>
+      </IndexHeadersContext.Provider>
     </section>
   );
 }
@@ -214,38 +337,61 @@ export function IndexTable({
 export function IndexRow({
   children,
   onClick,
-  className = '',
+  className = "",
 }: PropsWithChildren<{ onClick?: () => void; className?: string }>) {
+  const headers = useContext(IndexHeadersContext);
+  const labelledChildren = Children.map(children, (child, index) => {
+    if (!isValidElement<{ mobileLabel?: ReactNode }>(child) || child.type !== IndexCell) return child;
+    return cloneElement(child, { mobileLabel: headers[index] });
+  });
+
   return (
     <div
-      className={`admin-index__row ${onClick ? 'is-clickable' : ''} ${className}`.trim()}
+      className={`admin-index__row ${onClick ? "is-clickable" : ""} ${className}`.trim()}
       onClick={onClick}
-      onKeyDown={onClick ? (event) => {
-        if (event.key === 'Enter' || event.key === ' ') onClick();
-      } : undefined}
+      onKeyDown={
+        onClick
+          ? (event) => {
+              if (event.key === "Enter" || event.key === " ") onClick();
+            }
+          : undefined
+      }
       role="row"
       tabIndex={onClick ? 0 : undefined}
     >
+      {labelledChildren}
+    </div>
+  );
+}
+
+export function IndexCell({
+  children,
+  className = "",
+  mobileLabel,
+}: PropsWithChildren<{ className?: string; mobileLabel?: ReactNode }>) {
+  const dataLabel = typeof mobileLabel === "string" || typeof mobileLabel === "number"
+    ? String(mobileLabel)
+    : undefined;
+  return (
+    <div className={`admin-index__cell ${className}`.trim()} data-label={dataLabel} role="cell">
       {children}
     </div>
   );
 }
 
-export function IndexCell({ children, className = '' }: PropsWithChildren<{ className?: string }>) {
-  return <div className={`admin-index__cell ${className}`.trim()} role="cell">{children}</div>;
-}
-
 export function FormLayout({
   main,
   aside,
-  className = '',
+  className = "",
 }: {
   main: ReactNode;
   aside?: ReactNode;
   className?: string;
 }) {
   return (
-    <div className={`admin-form-layout ${aside ? 'has-aside' : ''} ${className}`.trim()}>
+    <div
+      className={`admin-form-layout ${aside ? "has-aside" : ""} ${className}`.trim()}
+    >
       <div className="admin-form-layout__main">{main}</div>
       {aside && <aside className="admin-form-layout__aside">{aside}</aside>}
     </div>
@@ -256,8 +402,12 @@ export function FormCard({
   title,
   description,
   children,
-  className = '',
-}: PropsWithChildren<{ title: string; description?: string; className?: string }>) {
+  className = "",
+}: PropsWithChildren<{
+  title: string;
+  description?: string;
+  className?: string;
+}>) {
   return (
     <section className={`admin-form-card ${className}`.trim()}>
       <header className="admin-form-card__header">

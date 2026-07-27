@@ -24,6 +24,9 @@ test.beforeEach(async ({ page }) => {
 test('employee form is responsive and supports keyboard and phone validation', async ({ page }) => {
   await page.goto('/employees');
   await expect(page.getByRole('heading', { name: 'Employees' })).toBeVisible();
+  const tableHeader = page.locator('.admin-resource-editor__index .admin-index__header');
+  if ((page.viewportSize()?.width ?? 1280) > 600) await expect(tableHeader).toBeVisible();
+  else await expect(tableHeader).toBeHidden();
   await page.getByRole('button', { name: 'Add employee' }).click();
 
   const code = page.getByLabel('Employee code');
@@ -65,5 +68,5 @@ test('employee form is responsive and supports keyboard and phone validation', a
 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
   const editorColumns = await page.locator('.admin-resource-editor').evaluate((element) => getComputedStyle(element).gridTemplateColumns);
-  expect(editorColumns.trim().split(/\s+/)).toHaveLength((page.viewportSize()?.width ?? 1280) > 1100 ? 2 : 1);
+  expect(editorColumns.trim().split(/\s+/)).toHaveLength((page.viewportSize()?.width ?? 1280) > 1440 ? 2 : 1);
 });

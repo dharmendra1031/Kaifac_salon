@@ -18,7 +18,7 @@
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1440px) {
   .employees-page .phase2-grid,
   .employees-page .phase2-schedule-grid {
     grid-template-columns: 1fr !important;
@@ -29,7 +29,7 @@
   }
 }
 
-@media (min-width: 1101px) {
+@media (min-width: 1441px) {
   .employees-page .phase2-skill {
     grid-template-columns: minmax(200px, 1fr) 120px 140px auto;
   }
@@ -147,14 +147,14 @@
 .employee-loading-spinner { width: 24px; height: 24px; border: 3px solid #d8e4e0; border-top-color: var(--ui-action); border-radius: 50%; animation: employee-spin .8s linear infinite; }
 @keyframes employee-spin { to { transform: rotate(360deg); } }
 
-@media (max-width: 1100px) {
+@media (max-width: 1440px) {
   .employees-page .admin-resource-editor__index { grid-column: 1; grid-row: 1; }
   .employee-directory-pagination { grid-column: 1; grid-row: 2; }
   .employees-page .admin-resource-editor__workspace { grid-column: 1; grid-row: 3; }
 }
 
 /* Approved employee workspace: directory + one tab panel at a time. */
-@media (min-width: 1101px) {
+@media (min-width: 1441px) {
   .employees-page .admin-resource-editor {
     grid-template-columns: minmax(260px, 310px) minmax(0, 1fr) !important;
     align-items: start;
@@ -164,18 +164,6 @@
     max-height: calc(100dvh - 250px);
     overflow-y: auto;
   }
-}
-
-.employee-workspace-header {
-  min-height: 112px;
-  padding: 20px 22px;
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: 10px 10px 0 0;
-  background: #fff;
 }
 
 .employee-workspace-avatar {
@@ -196,86 +184,10 @@
   object-fit: cover;
 }
 
-.employee-workspace-header > .image-upload-field { width: 58px; height: 58px; padding: 0; display: block; overflow: hidden; border: 0; border-radius: 50%; cursor: pointer; }
-.employee-workspace-header > .image-upload-field .image-upload-field__preview { width: 58px; height: 58px; border-radius: 50%; }
-.employee-workspace-header > .image-upload-field > div:last-of-type { display: none; }
-.employee-workspace-header > .image-upload-field:hover .image-upload-field__preview { border-color: var(--ui-action); }
-
-.employee-workspace-header h2,
-.employee-workspace-header p {
-  margin: 0;
-}
-
-.employee-workspace-header h2 {
-  color: var(--ui-text);
-  font-size: 20px;
-}
-
-.employee-workspace-header p {
-  margin-top: 3px;
-  color: var(--ui-text-subdued);
-  font-size: 12px;
-}
-
-.employee-workspace-header small {
-  display: block;
-  margin-top: 5px;
-  color: var(--ui-text-subdued);
-  font-size: 10px;
-}
-
-.employee-workspace-tabs {
-  margin-bottom: 14px;
-  padding: 0 18px;
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  border: 1px solid var(--ui-border);
-  border-top: 0;
-  border-radius: 0 0 10px 10px;
-  background: #fff;
-}
-
-.employee-workspace-tabs button {
-  position: relative;
-  min-height: 49px;
-  padding: 0 14px;
-  flex: 0 0 auto;
-  border: 0;
-  background: transparent;
-  color: var(--ui-text-subdued);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.employee-workspace-tabs .employee-workspace-tab,
-.employee-workspace-tabs .employee-workspace-tab:hover,
-.employee-workspace-tabs .employee-workspace-tab:focus-visible {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.employee-workspace-tabs button.is-active {
-  color: var(--ui-action);
-}
-
-.employee-workspace-tabs button.is-active::after {
-  position: absolute;
-  inset-inline: 10px;
-  bottom: 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--ui-action);
-  content: '';
-}
-
-.employee-workspace-tabs button:disabled {
-  opacity: .45;
-  cursor: not-allowed;
-}
+.resource-workspace-header__avatar > .image-upload-field { width: 58px; height: 58px; padding: 0; display: block; overflow: hidden; border: 0; border-radius: 50%; cursor: pointer; }
+.resource-workspace-header__avatar > .image-upload-field .image-upload-field__preview { width: 58px; height: 58px; border-radius: 50%; }
+.resource-workspace-header__avatar > .image-upload-field > div:last-of-type { display: none; }
+.resource-workspace-header__avatar > .image-upload-field:hover .image-upload-field__preview { border-color: var(--ui-action); }
 
 .employee-workspace-tab-actions {
   display: flex;
@@ -307,36 +219,13 @@
   display: none;
 }
 
-@media (max-width: 1100px) {
-  .employee-workspace-header {
-    min-height: 96px;
-    padding: 16px;
-  }
-}
-
 @media (max-width: 600px) {
   .employees-page .admin-save-bar {
     width: 100%;
   }
 
-  .employee-workspace-header {
-    grid-template-columns: 48px minmax(0, 1fr);
-  }
-
   .employee-workspace-avatar {
     width: 48px;
     height: 48px;
-  }
-
-  .employee-workspace-header > .phase2-status {
-    grid-column: 2;
-  }
-
-  .employee-workspace-tabs {
-    padding-inline: 6px;
-  }
-
-  .employee-workspace-tabs button {
-    padding-inline: 10px;
   }
 }
