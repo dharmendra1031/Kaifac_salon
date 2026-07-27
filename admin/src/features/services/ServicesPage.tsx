@@ -9,9 +9,12 @@ import {
   IndexTable,
   PageTabs,
 } from '../../shared/AdminSystem';
-import { Icon, InlineAlert, TextInput,
+import {
   ActionButton,
-  SelectInput
+  Icon,
+  InlineAlert,
+  SelectInput,
+  TextInput,
 } from '../../shared/ui';
 import { ServiceCategoryForm } from './ServiceCategoryForm';
 import { ServiceForm } from './ServiceForm';
@@ -260,7 +263,7 @@ export function ServicesPage() {
         <ActionButton aria-selected={filters.includeInactive} className={filters.includeInactive ? 'is-active' : ''} onClick={() => changeFilters({ includeInactive: true })} type="button">All</ActionButton>
       </PageTabs>
 
-      <FilterBar summary={currencyCode}>
+      <FilterBar>
         <TextInput
           aria-label="Search services"
           disabled={isMutating}
@@ -296,7 +299,6 @@ export function ServicesPage() {
               <IndexCell>
                 <strong>{category.nameEnglish}</strong>
                 <small>{category.code}</small>
-                <small dir="rtl">{category.nameArabic}</small>
               </IndexCell>
               <IndexCell><span className={`status-badge ${category.isActive ? 'is-active' : ''}`}>{category.isActive ? 'Active' : 'Inactive'}</span></IndexCell>
               <IndexCell className="resource-index__actions">
@@ -316,7 +318,7 @@ export function ServicesPage() {
         ) : (
           <IndexTable
             ariaLabel="Salon services"
-            columns="minmax(220px, 1.35fr) minmax(170px, 1fr) 90px 110px 86px minmax(150px, auto)"
+            columns="minmax(220px, 1.35fr) minmax(170px, 1fr) 90px 120px 86px minmax(150px, auto)"
             empty={(
               <div>
                 <Icon name="services" size={30} />
@@ -324,19 +326,15 @@ export function ServicesPage() {
                 <p>Change the filters or create the first service.</p>
               </div>
             )}
-            headers={['Service', 'Category', 'Duration', 'Price', 'Status', 'Actions']}
+            headers={['Service', 'Category', 'Duration', `Price (${currencyCode})`, 'Status', 'Actions']}
           >
             {catalog?.items.map((service) => (
               <IndexRow className={!service.isActive ? 'is-muted' : ''} key={service.id}>
                 <IndexCell>
                   <strong>{service.nameEnglish}</strong>
                   <small>{service.code}</small>
-                  <small dir="rtl">{service.nameArabic}</small>
                 </IndexCell>
-                <IndexCell>
-                  <strong>{service.categoryNameEnglish}</strong>
-                  <small dir="rtl">{service.categoryNameArabic}</small>
-                </IndexCell>
+                <IndexCell><strong>{service.categoryNameEnglish}</strong></IndexCell>
                 <IndexCell>{service.durationMinutes} min</IndexCell>
                 <IndexCell className="is-numeric">{formatPrice(service.price, currencySymbol, currencyDecimalDigits)}</IndexCell>
                 <IndexCell><span className={`status-badge ${service.isActive ? 'is-active' : ''}`}>{service.isActive ? 'Active' : 'Inactive'}</span></IndexCell>
