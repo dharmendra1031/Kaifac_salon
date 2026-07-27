@@ -42,8 +42,8 @@ import './features/appointments/appointments.css';
 import './styles/premium-theme.css';
 import './styles/responsive-content.css';
 import './styles/table-alignment.css';
-import './styles/premium-contrast-modern.css';
-import './styles/product-polish.css';
+import './styles/legacy-compat.css';
+import './styles/admin-theme.css';
 import './styles/sidebar.css';
 import './styles/official-logo.css';
 
