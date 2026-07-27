@@ -48,6 +48,8 @@ import './styles/premium-contrast-modern.css';
 import './styles/product-polish.css';
 // Keep the official asset last so presentation layers cannot replace or hide it.
 import './styles/official-logo.css';
+// Keep the native branch select aligned with the dark sidebar after all global form styles.
+import './styles/sidebar-branch-fix.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
