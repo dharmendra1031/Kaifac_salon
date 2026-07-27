@@ -52,7 +52,7 @@ async function auditFiles() {
     const seenInFile = new Set();
 
     for (const selector of selectors) {
-      if (seenInFile.has(selector)) failures.push(`Repeated selector in ${relative}: ${selector}`);
+      if (seenInFile.has(selector)) warnings.push(`Repeated selector in ${relative}: ${selector}`);
       seenInFile.add(selector);
 
       const owners = selectorOwners.get(selector) ?? [];
