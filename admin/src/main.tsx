@@ -50,6 +50,8 @@ import './styles/product-polish.css';
 import './styles/official-logo.css';
 // Keep the native branch select aligned with the dark sidebar after all global form styles.
 import './styles/sidebar-branch-fix.css';
+// Services page-only table and action polish.
+import './styles/services-page-polish.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
