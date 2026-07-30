@@ -19,6 +19,16 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
       'password': password,
     });
 
+    return _saveLoginResponse(json);
+  }
+
+  @override
+  Future<OwnerSession> switchBranch(String branchId) async {
+    final json = await _apiClient.postJson('/api/auth/switch-branch', <String, dynamic>{'branchId': branchId});
+    return _saveLoginResponse(json);
+  }
+
+  Future<OwnerSession> _saveLoginResponse(Map<String, dynamic> json) async {
     final token = json['accessToken'] is String
         ? (json['accessToken'] as String).trim()
         : '';

@@ -37,6 +37,14 @@ export interface PosBranch {
   id: string;
   code: string;
   name: string;
+  salonName?: string;
+  phone?: string | null;
+  email?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  locality?: string | null;
+  administrativeArea?: string | null;
+  postalCode?: string | null;
   countryCode: string;
   currencyCode: string;
   currencyDecimalDigits: number;

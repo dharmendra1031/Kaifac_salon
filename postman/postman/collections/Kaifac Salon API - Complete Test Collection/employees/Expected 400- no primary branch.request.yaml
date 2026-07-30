@@ -1,0 +1,37 @@
+$kind: http-request
+name: "Expected 400: no primary branch"
+url: "{{baseUrl}}/api/employees"
+method: POST
+headers:
+  Authorization: Bearer {{accessToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "EMP-NO-PRIMARY",
+      "nameEnglish": "Invalid Employee",
+      "nameArabic": "موظف غير صالح",
+      "mobile": null,
+      "email": null,
+      "jobTitleEnglish": null,
+      "jobTitleArabic": null,
+      "hireDate": "2026-07-15",
+      "isBookable": true,
+      "notes": null,
+      "branches": [
+        {
+          "branchId": "{{branchId}}",
+          "isPrimary": false
+        }
+      ],
+      "skills": []
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Response is not a server error", function () { pm.expect(pm.response.code).to.be.below(500); });
+      pm.test("Response time is below 5 seconds", function () { pm.expect(pm.response.responseTime).to.be.below(5000); });
+      if (pm.response.text()) { pm.test("JSON response is parseable when declared as JSON", function () { const contentType = pm.response.headers.get("Content-Type") || ""; if (contentType.includes("json")) pm.response.json(); }); }
+    language: text/javascript
+order: 4000

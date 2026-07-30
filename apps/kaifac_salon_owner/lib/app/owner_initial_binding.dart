@@ -8,6 +8,8 @@ import '../core/storage/secure_owner_storage.dart';
 import '../features/session/data/owner_session_repository_impl.dart';
 import '../features/session/domain/owner_session_repository.dart';
 import '../features/session/presentation/owner_session_controller.dart';
+import '../features/dashboard/data/owner_dashboard_repository.dart';
+import '../features/dashboard/presentation/owner_dashboard_controller.dart';
 
 class OwnerInitialBinding extends Bindings {
   @override
@@ -30,9 +32,12 @@ class OwnerInitialBinding extends Bindings {
       OwnerSessionRepositoryImpl(Get.find(), storage),
       permanent: true,
     );
+    final sessionController = OwnerSessionController(Get.find(), storage);
     Get.put<OwnerSessionController>(
-      OwnerSessionController(Get.find(), storage),
+      sessionController,
       permanent: true,
     );
+    Get.put<OwnerDashboardRepository>(OwnerDashboardRepository(Get.find()), permanent: true);
+    Get.lazyPut<OwnerDashboardController>(() => OwnerDashboardController(Get.find(), sessionController), fenix: true);
   }
 }

@@ -498,6 +498,7 @@ export function CustomersPage() {
             setSelectedCustomer(null);
           }}
           options={options}
+          token={token ?? ''}
         />
       )}
 

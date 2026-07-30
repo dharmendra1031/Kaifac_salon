@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/api/loyalty/transactions/redeem"
+method: POST
+headers:
+  Authorization: Bearer {{accessToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "customerId": "{{customerId}}",
+      "branchId": "{{branchId}}",
+      "points": 25,
+      "reason": "Manual redemption test.",
+      "idempotencyKey": "redeem-{{idempotencyKey}}",
+      "referenceType": "MANUAL_TEST",
+      "referenceId": "redemption"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Response is not a server error", function () { pm.expect(pm.response.code).to.be.below(500); });
+      pm.test("Response time is below 5 seconds", function () { pm.expect(pm.response.responseTime).to.be.below(5000); });
+      if (pm.response.text()) { pm.test("JSON response is parseable when declared as JSON", function () { const contentType = pm.response.headers.get("Content-Type") || ""; if (contentType.includes("json")) pm.response.json(); }); }
+    language: text/javascript
+order: 6000

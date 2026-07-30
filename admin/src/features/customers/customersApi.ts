@@ -5,6 +5,7 @@ import type {
   CustomerListResponse,
   CustomerOptions,
   CustomerSummary,
+  CustomerAppActivation,
 } from './customerTypes';
 
 export interface SaveCustomerPayload {
@@ -23,6 +24,16 @@ export interface SaveCustomerPayload {
   postalCode: string | null;
   notes: string | null;
   versionNumber?: number;
+}
+
+export function issueCustomerAppActivation(
+  token: string,
+  customerId: string,
+): Promise<CustomerAppActivation> {
+  return apiRequest<CustomerAppActivation>(
+    `/api/customers/${customerId}/app-activation`,
+    { token, method: 'POST' },
+  );
 }
 
 export function getCustomerOptions(token: string): Promise<CustomerOptions> {

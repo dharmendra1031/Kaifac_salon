@@ -10,6 +10,7 @@ import type {
   PosWorkspace,
 } from '../../core/types';
 import { PosCheckout } from '../checkout/PosCheckout';
+import { PrintableReceipt } from './PrintableReceipt';
 
 type PosInvoicePage = {
   items: PosInvoiceSummary[];
@@ -703,7 +704,7 @@ export function InvoiceManagement({
               >
                 {isLoadingDetail ? (
                   <p className="empty-state">{copy.loading}</p>
-                ) : !selectedInvoice ? (
+                ) : !selectedInvoice || !workspace ? (
                   <p className="empty-state">{copy.selectInvoice}</p>
                 ) : (
                   <InvoiceDetail
@@ -714,6 +715,8 @@ export function InvoiceManagement({
                     invoice={selectedInvoice}
                     isProcessing={isProcessing}
                     locale={locale}
+                    cashierName={session.user.fullName}
+                    workspace={workspace}
                     reason={reason}
                     refundReference={refundReference}
                     returnDispositions={returnDispositions}
@@ -746,9 +749,11 @@ function InvoiceDetail({
   canRefund,
   canVoid,
   copy,
+  cashierName,
   invoice,
   isProcessing,
   locale,
+  workspace,
   reason,
   refundReference,
   returnDispositions,
@@ -770,9 +775,11 @@ function InvoiceDetail({
   canRefund: boolean;
   canVoid: boolean;
   copy: PhaseFourCopy;
+  cashierName: string;
   invoice: PosInvoice;
   isProcessing: boolean;
   locale: 'en' | 'ar';
+  workspace: PosWorkspace;
   reason: string;
   refundReference: string;
   returnDispositions: Record<string, string>;
@@ -798,46 +805,7 @@ function InvoiceDetail({
 
   return (
     <div className="phase-four-detail-inner">
-      <article className="phase-four-print-receipt">
-        <header className="phase-four-receipt-header">
-          <div><small>{copy.receipt}</small><h2>{invoice.invoice.invoiceNumber}</h2></div>
-          <div><span>{invoice.invoice.localBusinessDate}</span><strong>{invoice.invoice.customerDisplayName}</strong></div>
-        </header>
-
-        <div className="phase-four-summary-grid">
-          <div><small>{copy.status}</small><strong>{invoice.invoice.status}</strong></div>
-          <div><small>{copy.settlement}</small><strong>{invoice.invoice.settlementStatus}</strong></div>
-          <div><small>{copy.total}</small><strong>{formatMoney(invoice.totals.grandTotalAmount, currency, locale)}</strong></div>
-          <div><small>{copy.refunded}</small><strong>{formatMoney(invoice.invoice.refundedAmount, currency, locale)}</strong></div>
-        </div>
-
-        <section className="phase-four-receipt-section">
-          <h3>{copy.items}</h3>
-          {invoice.lines.map((line) => (
-            <div className="phase-four-receipt-line" key={line.id ?? `${line.type}-${line.itemId}`}>
-              <span><strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong><small>{line.quantity} × {formatMoney(line.unitPrice, currency, locale)}</small></span>
-              <strong>{formatMoney(line.totalAmount, currency, locale)}</strong>
-            </div>
-          ))}
-        </section>
-
-        <section className="phase-four-receipt-section">
-          <h3>{copy.payments}</h3>
-          {invoice.payments.map((payment) => (
-            <div className="phase-four-receipt-line" key={payment.id}>
-              <span><strong>{payment.methodName}</strong><small>{payment.paymentNumber}</small></span>
-              <strong>{formatMoney(payment.amount, currency, locale)}</strong>
-            </div>
-          ))}
-        </section>
-
-        <dl className="phase-four-totals">
-          <div><dt>{copy.subtotal}</dt><dd>{formatMoney(invoice.totals.grossAmount, currency, locale)}</dd></div>
-          <div><dt>{copy.discount}</dt><dd>{formatMoney(invoice.totals.discountAmount, currency, locale)}</dd></div>
-          <div><dt>{copy.tax}</dt><dd>{formatMoney(invoice.totals.taxAmount, currency, locale)}</dd></div>
-          <div><dt>{copy.total}</dt><dd>{formatMoney(invoice.totals.grandTotalAmount, currency, locale)}</dd></div>
-        </dl>
-      </article>
+      <PrintableReceipt cashierName={cashierName} invoice={invoice} locale={locale} workspace={workspace} />
 
       <div className="phase-four-actions no-print">
         <button className="button-secondary" onClick={onPrint} type="button">{copy.reprint}</button>

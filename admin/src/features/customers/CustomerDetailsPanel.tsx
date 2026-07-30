@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon,
   ActionButton
 } from '../../shared/ui';
 import type { Customer, CustomerOptions } from './customerTypes';
+import { issueCustomerAppActivation } from './customersApi';
+import { ApiError } from '../../core/apiClient';
 
 interface CustomerDetailsPanelProps {
   customer: Customer;
@@ -10,6 +12,7 @@ interface CustomerDetailsPanelProps {
   canManage: boolean;
   onClose: () => void;
   onEdit: () => void;
+  token: string;
 }
 
 export function CustomerDetailsPanel({
@@ -18,7 +21,11 @@ export function CustomerDetailsPanel({
   canManage,
   onClose,
   onEdit,
+  token,
 }: CustomerDetailsPanelProps) {
+  const [activation, setActivation] = useState<{ code: string; expiresAtUtc: string } | null>(null);
+  const [activationError, setActivationError] = useState<string | null>(null);
+  const [isIssuingActivation, setIsIssuingActivation] = useState(false);
   const language = options.languages.find(
     (item) => item.code === customer.preferredLanguageCode,
   );
@@ -131,6 +138,29 @@ export function CustomerDetailsPanel({
               </p>
             </div>
           </section>
+
+          {canManage && customer.isActive && (
+            <section className="customer-detail-section">
+              <h3>Customer mobile app</h3>
+              <p>Issue a one-time activation code valid for 24 hours. A new code revokes any previous unused code.</p>
+              {activation && (
+                <div className="customer-notes-copy">
+                  <strong>Activation code</strong>
+                  <p><code>{activation.code}</code></p>
+                  <small>Expires {formatDateTime(activation.expiresAtUtc, options.timeZoneId)}</small>
+                </div>
+              )}
+              {activationError && <p className="form-error" role="alert">{activationError}</p>}
+              <ActionButton
+                disabled={isIssuingActivation}
+                onClick={() => void issueActivation()}
+                type="button"
+                variant="secondary"
+              >
+                {isIssuingActivation ? 'Issuing code…' : activation ? 'Issue new code' : 'Issue activation code'}
+              </ActionButton>
+            </section>
+          )}
         </div>
 
         <footer className="customer-details-panel__actions">
@@ -140,6 +170,19 @@ export function CustomerDetailsPanel({
       </section>
     </div>
   );
+
+  async function issueActivation() {
+    setIsIssuingActivation(true);
+    setActivationError(null);
+    try {
+      const result = await issueCustomerAppActivation(token, customer.id);
+      setActivation({ code: result.activationCode, expiresAtUtc: result.expiresAtUtc });
+    } catch (error) {
+      setActivationError(error instanceof ApiError ? error.message : 'Unable to issue an activation code.');
+    } finally {
+      setIsIssuingActivation(false);
+    }
+  }
 }
 
 function Detail({ label, value }: { label: string; value: string | null }) {

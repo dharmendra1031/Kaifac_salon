@@ -79,6 +79,7 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<CustomerPackageBalance> CustomerPackageBalances => Set<CustomerPackageBalance>();
     public DbSet<CustomerPackageUsageTransaction> CustomerPackageUsageTransactions => Set<CustomerPackageUsageTransaction>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
+    public DbSet<CustomerActivation> CustomerActivations => Set<CustomerActivation>();
     public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();

@@ -111,6 +111,18 @@ class ApiClient {
     }
   }
 
+  Future<Map<String, dynamic>> putJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final response = await _dio.put<Map<String, dynamic>>(path, data: body);
+      return response.data ?? <String, dynamic>{};
+    } on DioException catch (exception) {
+      throw _toFailure(exception);
+    }
+  }
+
   ApiFailure _toFailure(DioException exception) {
     final data = exception.response?.data;
     final fieldErrors = <String, List<String>>{};

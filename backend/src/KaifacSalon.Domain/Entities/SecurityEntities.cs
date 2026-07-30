@@ -17,6 +17,19 @@ public sealed class AppUser : MasterEntity
     public ICollection<UserRoleAssignment> RoleAssignments { get; set; } = new List<UserRoleAssignment>();
 }
 
+public sealed class CustomerActivation : AuditableEntity
+{
+    public Guid SalonId { get; set; }
+    public Guid CustomerId { get; set; }
+    public Guid DefaultBranchId { get; set; }
+    public required string TokenHash { get; set; }
+    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime? RedeemedAtUtc { get; set; }
+    public DateTime? RevokedAtUtc { get; set; }
+    public Customer Customer { get; set; } = null!;
+    public Branch DefaultBranch { get; set; } = null!;
+}
+
 public sealed class UserBranchAccess
 {
     public Guid UserId { get; set; }

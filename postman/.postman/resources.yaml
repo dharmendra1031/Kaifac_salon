@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: f57a9e2d-47d5-4d7d-8253-ccf941e04bd7
+
+localResources:
+  collections:
+    - ../KaifacSalon.postman_collection.json
+  environments:
+    - ../KaifacSalon.local.postman_environment.json

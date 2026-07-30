@@ -262,18 +262,28 @@ public static class PosEndpoints
     private static Task<IResult> QuoteAsync(
         QuotePosSaleRequest request,
         IPosManagementService service,
-        CancellationToken token) =>
-        ExecuteAsync(async () => Results.Ok(await service.QuoteAsync(request.ToCommand(), token)));
+        CancellationToken token)
+    {
+        if (request.Sale is null)
+            return ValidationProblemAsync("sale", "Sale details are required.");
+
+        return ExecuteAsync(async () => Results.Ok(await service.QuoteAsync(request.ToCommand(), token)));
+    }
 
     private static Task<IResult> CompleteAsync(
         CompletePosSaleRequest request,
         IPosManagementService service,
-        CancellationToken token) =>
-        ExecuteAsync(async () =>
+        CancellationToken token)
+    {
+        if (request.Sale is null)
+            return ValidationProblemAsync("sale", "Sale details are required.");
+
+        return ExecuteAsync(async () =>
         {
             var result = await service.CompleteAsync(request.ToCommand(), token);
             return Results.Created($"/api/pos/invoices/{result.Invoice.Id}", result);
         });
+    }
 
     private static Task<IResult> GetInvoicesAsync(
         Guid? branchId,

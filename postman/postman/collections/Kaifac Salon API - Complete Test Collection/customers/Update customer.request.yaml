@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{baseUrl}}/api/customers/{{customerId}}"
+method: PUT
+headers:
+  Authorization: Bearer {{accessToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fullName": "Sara Ahmed",
+      "mobile": "55551234",
+      "whatsApp": "55551234",
+      "email": "sara@example.com",
+      "gender": "FEMALE",
+      "dateOfBirth": "1994-07-18",
+      "preferredLanguageCode": "ar",
+      "addressLine1": "Block 4, Street 12",
+      "addressLine2": null,
+      "locality": "Salmiya",
+      "administrativeArea": "Hawalli",
+      "postalCode": null,
+      "notes": "Prefers Arabic communication.",
+      "versionNumber": 1
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Response is not a server error", function () { pm.expect(pm.response.code).to.be.below(500); });
+      pm.test("Response time is below 5 seconds", function () { pm.expect(pm.response.responseTime).to.be.below(5000); });
+      if (pm.response.text()) { pm.test("JSON response is parseable when declared as JSON", function () { const contentType = pm.response.headers.get("Content-Type") || ""; if (contentType.includes("json")) pm.response.json(); }); }
+    language: text/javascript
+order: 8000

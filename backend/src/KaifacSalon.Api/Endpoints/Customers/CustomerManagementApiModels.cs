@@ -77,6 +77,12 @@ public sealed record ChangeCustomerStatusRequest(
     bool IsActive,
     long VersionNumber);
 
+public sealed record CustomerAppActivationResponse(
+    Guid CustomerId,
+    string CustomerName,
+    string ActivationCode,
+    DateTime ExpiresAtUtc);
+
 public sealed record CustomerLanguageOptionResponse(
     string Code,
     string Name,

@@ -49,6 +49,14 @@ const workspace = {
     id: branchId,
     code: 'MAIN',
     name: 'Main Branch',
+    salonName: 'Kaifac Salon',
+    phone: '+91 98765 43210',
+    email: 'main@kaifac.test',
+    addressLine1: '12 Salon Street',
+    addressLine2: null,
+    locality: 'Hyderabad',
+    administrativeArea: 'Telangana',
+    postalCode: '500001',
     countryCode: 'IN',
     currencyCode: 'INR',
     currencyDecimalDigits: 2,
@@ -334,7 +342,15 @@ test('completes a cash sale and shows the invoice confirmation', async ({ page }
   await page.locator('.modern-confirm-payment').click();
   await page.locator('.modern-payment-confirm button').last().click();
 
-  await expect(page.getByText('INV-0001')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'INV-0001', exact: true })).toBeVisible();
+  const receipt = page.locator('.printable-receipt');
+  await expect(receipt).toContainText('Kaifac Salon');
+  await expect(receipt).toContainText('Main Branch · MAIN');
+  await expect(receipt).toContainText('POS Test User');
+  await expect(receipt).toContainText('12 Salon Street, Hyderabad, Telangana, 500001');
+  await page.emulateMedia({ media: 'print' });
+  await expect(receipt).toBeVisible();
+  await expect(page.locator('.completed-actions')).toBeHidden();
   expect(pageErrors).toEqual([]);
 });
 

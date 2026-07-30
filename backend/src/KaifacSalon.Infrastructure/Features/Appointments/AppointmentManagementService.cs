@@ -493,7 +493,7 @@ public sealed class AppointmentManagementService(
             appointment.Status = targetStatus;
             appointment.UpdatedByUserId = scope.UserId;
             ApplyLifecycleState(appointment, targetStatus, reason, now);
-            appointment.StatusHistory.Add(new AppointmentStatusHistory
+            var statusHistory = new AppointmentStatusHistory
             {
                 SalonId = scope.SalonId,
                 AppointmentId = appointment.Id,
@@ -503,7 +503,9 @@ public sealed class AppointmentManagementService(
                 ChangedAtUtc = now,
                 ChangedByUserId = scope.UserId,
                 BranchIdSnapshot = appointment.BranchId
-            });
+            };
+            appointment.StatusHistory.Add(statusHistory);
+            _dbContext.AppointmentStatusHistory.Add(statusHistory);
 
             var auditAction = targetStatus switch
             {

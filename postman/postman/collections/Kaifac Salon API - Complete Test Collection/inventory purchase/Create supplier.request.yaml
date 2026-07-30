@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{baseUrl}}/api/purchase/suppliers"
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "SUP-DEMO-001",
+      "nameEnglish": "Demo Supplier",
+      "nameArabic": "مورد تجريبي",
+      "contactPerson": "Demo Contact",
+      "mobile": "+96550000000",
+      "email": "supplier@example.com",
+      "taxRegistrationNumber": null,
+      "addressEnglish": "Kuwait",
+      "addressArabic": "الكويت",
+      "paymentTermsDays": 30,
+      "notes": "Phase 4 API sample"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Response is not a server error", function () { pm.expect(pm.response.code).to.be.below(500); });
+      pm.test("Response time is below 5 seconds", function () { pm.expect(pm.response.responseTime).to.be.below(5000); });
+      if (pm.response.text()) { pm.test("JSON response is parseable when declared as JSON", function () { const contentType = pm.response.headers.get("Content-Type") || ""; if (contentType.includes("json")) pm.response.json(); }); }
+    language: text/javascript
+order: 3000

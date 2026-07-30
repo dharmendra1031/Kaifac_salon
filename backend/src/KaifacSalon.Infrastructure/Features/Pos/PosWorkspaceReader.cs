@@ -52,10 +52,33 @@ internal sealed class PosWorkspaceReader(KaifacSalonDbContext dbContext)
         if (effectiveMethods.Length == 0)
             throw new PosConflictException("No approved payment method is enabled for this POS branch.");
 
+        var identity = await _dbContext.Branches.AsNoTracking()
+            .Where(item => item.Id == runtime.BranchId && item.SalonId == scope.SalonId)
+            .Select(item => new
+            {
+                SalonName = item.Salon.Name,
+                item.Phone,
+                item.Email,
+                item.AddressLine1,
+                item.AddressLine2,
+                item.Locality,
+                item.AdministrativeArea,
+                item.PostalCode
+            })
+            .SingleAsync(cancellationToken);
+
         var branch = new PosBranchResult(
             runtime.BranchId,
             runtime.BranchCode,
             runtime.BranchName,
+            identity.SalonName,
+            identity.Phone,
+            identity.Email,
+            identity.AddressLine1,
+            identity.AddressLine2,
+            identity.Locality,
+            identity.AdministrativeArea,
+            identity.PostalCode,
             runtime.CountryCode,
             runtime.CurrencyCode,
             runtime.CurrencyDecimalDigits,

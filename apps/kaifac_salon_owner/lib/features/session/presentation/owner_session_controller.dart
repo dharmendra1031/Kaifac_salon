@@ -16,6 +16,7 @@ class OwnerSessionController extends GetxController {
   final passwordController = TextEditingController();
   final RxBool isInitializing = true.obs;
   final RxBool isSubmitting = false.obs;
+  final RxBool isSwitchingBranch = false.obs;
   final Rxn<OwnerSession> session = Rxn<OwnerSession>();
   final RxnString errorMessage = RxnString();
 
@@ -94,6 +95,25 @@ class OwnerSessionController extends GetxController {
       await _storage.writeLocale(normalized);
     } catch (_) {
       // Language switching remains available even when secure storage is blocked.
+    }
+  }
+
+  Future<bool> switchBranch(String branchId) async {
+    final current = session.value;
+    if (current == null || current.user.currentBranchId == branchId || isSwitchingBranch.value) return false;
+    isSwitchingBranch.value = true;
+    errorMessage.value = null;
+    try {
+      session.value = await _repository.switchBranch(branchId);
+      return true;
+    } on ApiFailure catch (failure) {
+      errorMessage.value = failure.message.tr;
+      return false;
+    } catch (_) {
+      errorMessage.value = 'unexpected_error'.tr;
+      return false;
+    } finally {
+      isSwitchingBranch.value = false;
     }
   }
 

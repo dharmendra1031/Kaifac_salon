@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { administrationConsolePermissions } from '../core/permissions';
 import { AdminTopBar } from '../shared/AdminSystem';
@@ -77,6 +77,7 @@ export function AdminShell() {
   const user = session?.user;
   const accessibleBranches = user?.branches ?? [];
   const currentBranchId = user?.currentBranchId || user?.defaultBranchId || '';
+  const currentBranch = accessibleBranches.find((branch) => branch.branchId === currentBranchId);
 
   useEffect(() => {
     if (!isSidebarOpen) return;
@@ -176,6 +177,7 @@ export function AdminShell() {
               aria-label={t('Current branch')}
               disabled={isSwitchingBranch || accessibleBranches.length <= 1}
               onChange={(event) => void handleBranchChange(event.target.value)}
+              title={currentBranch ? `${currentBranch.name} · ${currentBranch.code}` : t('Current branch')}
               value={currentBranchId}
             >
               {accessibleBranches.map((branch) => (
@@ -190,15 +192,17 @@ export function AdminShell() {
 
         <nav className="sidebar__nav" aria-label={t('Workspace')}>
           {visibleNavigationSections.map((section) => (
-            <Fragment key={section.label}>
-              <small className="sidebar__label">{t(section.label)}</small>
-              {section.items.map((item) => (
-                <NavLink className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`} key={item.label} onClick={() => setIsSidebarOpen(false)} to={item.path}>
-                  <Icon name={item.icon} size={19} />
-                  <span>{t(item.label)}</span>
-                </NavLink>
-              ))}
-            </Fragment>
+            <details className="sidebar__section" key={section.label} open>
+              <summary className="sidebar__label"><span>{t(section.label)}</span><span aria-hidden="true" className="sidebar__section-chevron">⌄</span></summary>
+              <div className="sidebar__section-links">
+                {section.items.map((item) => (
+                  <NavLink className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`} key={item.label} onClick={() => setIsSidebarOpen(false)} to={item.path}>
+                    <Icon name={item.icon} size={19} />
+                    <span>{t(item.label)}</span>
+                  </NavLink>
+                ))}
+              </div>
+            </details>
           ))}
         </nav>
       </aside>

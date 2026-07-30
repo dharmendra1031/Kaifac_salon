@@ -1,0 +1,27 @@
+$kind: http-request
+name: Create bilingual/provider-neutral notification template
+url: "{{baseUrl}}/api/administration/foundation-settings/notifications"
+method: POST
+headers:
+  Authorization: Bearer {{accessToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "scopeType": "SALON",
+      "branchId": null,
+      "languageId": "{{languageId}}",
+      "code": "APPOINTMENT_CONFIRMATION",
+      "channel": "WHATSAPP",
+      "subject": null,
+      "body": "Your appointment is confirmed."
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Response is not a server error", function () { pm.expect(pm.response.code).to.be.below(500); });
+      pm.test("Response time is below 5 seconds", function () { pm.expect(pm.response.responseTime).to.be.below(5000); });
+      if (pm.response.text()) { pm.test("JSON response is parseable when declared as JSON", function () { const contentType = pm.response.headers.get("Content-Type") || ""; if (contentType.includes("json")) pm.response.json(); }); }
+    language: text/javascript
+order: 11000

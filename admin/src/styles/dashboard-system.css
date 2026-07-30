@@ -281,9 +281,10 @@
 .dashboard-panel header p { margin: 3px 0 0; color: var(--ui-text-subdued); font-size: 10px; }
 
 .dashboard-appointment-list { min-width: 0; display: grid; }
-.dashboard-appointment-list > button { width: 100%; min-width: 0; min-height: 53px; padding: 8px 2px; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid var(--ui-border); background: transparent; color: inherit; text-align: start; cursor: pointer; }
+.dashboard-appointment-list > .dashboard-appointment-row { width: 100%; min-width: 0; min-height: 58px; padding: 9px 4px; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid var(--ui-border); border-radius: 0; background: transparent; color: inherit; text-align: start; cursor: pointer; }
 .dashboard-appointment-list > button:last-child { border-bottom: 0; }
-.dashboard-appointment-list > button:hover { background: var(--ui-surface-subdued); }
+.dashboard-appointment-list > .dashboard-appointment-row:hover { background: var(--ui-surface-subdued); }
+.dashboard-appointment-list > .dashboard-appointment-row:focus-visible { position: relative; z-index: 1; border-radius: 6px; outline: 2px solid var(--ui-focus-ring, var(--ui-primary)); outline-offset: 1px; }
 .dashboard-appointment-list time { color: var(--ui-primary); font-size: 12px; font-weight: 800; }
 .dashboard-customer { min-width: 0; display: grid; gap: 2px; }
 .dashboard-customer strong, .dashboard-customer small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -343,7 +344,7 @@
   .dashboard-signal-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-signal-strip > div:nth-child(2) { border-inline-end: 0; }
   .dashboard-signal-strip > div:nth-child(-n+2) { border-bottom: 1px solid var(--ui-border); }
-  .dashboard-appointment-list > button { grid-template-columns: 42px minmax(0, 1fr); }
+  .dashboard-appointment-list > .dashboard-appointment-row { grid-template-columns: 42px minmax(0, 1fr); }
   .dashboard-appointment-list .admin-status-badge { grid-column: 2; justify-self: start; }
   .dashboard-chart { height: 205px; gap: 3px; }
   .dashboard-chart__value { display: none; }

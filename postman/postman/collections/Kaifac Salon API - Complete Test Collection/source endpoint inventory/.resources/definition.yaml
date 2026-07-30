@@ -1,0 +1,3 @@
+$kind: collection
+description: Routes discovered from endpoint mappings that do not yet have a rich backend/http example. These requests provide contract/authorization coverage; add valid IDs and bodies before expecting a business-success response.
+order: 16000

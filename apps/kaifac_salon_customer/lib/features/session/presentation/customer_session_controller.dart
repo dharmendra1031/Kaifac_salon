@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/storage/secure_session_storage.dart';
 import '../domain/customer_session_repository.dart';
+import '../../../core/network/api_client.dart';
 
 class CustomerSessionController extends GetxController {
   CustomerSessionController(this._repository, this._storage);
@@ -13,6 +14,8 @@ class CustomerSessionController extends GetxController {
   final RxBool isInitializing = true.obs;
   final RxBool hasAuthenticatedSession = false.obs;
   final RxnString initializationError = RxnString();
+  final RxBool isSubmitting = false.obs;
+  final RxnString authenticationError = RxnString();
 
   @override
   void onInit() {
@@ -62,6 +65,34 @@ class CustomerSessionController extends GetxController {
       await _repository.clearSession();
     } finally {
       hasAuthenticatedSession.value = false;
+    }
+  }
+
+  Future<bool> signIn(String login, String password) =>
+      _authenticate(() => _repository.signIn(login.trim(), password));
+
+  Future<bool> activate(String activationCode, String password) =>
+      _authenticate(() => _repository.activate(
+            activationCode.trim().toUpperCase(),
+            password,
+          ));
+
+  Future<bool> _authenticate(Future<void> Function() operation) async {
+    if (isSubmitting.value) return false;
+    isSubmitting.value = true;
+    authenticationError.value = null;
+    try {
+      await operation();
+      hasAuthenticatedSession.value = true;
+      return true;
+    } on ApiFailure catch (failure) {
+      authenticationError.value = failure.message.tr;
+      return false;
+    } catch (_) {
+      authenticationError.value = 'request_failed'.tr;
+      return false;
+    } finally {
+      isSubmitting.value = false;
     }
   }
 }

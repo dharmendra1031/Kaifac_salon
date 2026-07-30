@@ -8,6 +8,7 @@ using KaifacSalon.Api.Endpoints.Appointments;
 using KaifacSalon.Api.Endpoints.Authentication;
 using KaifacSalon.Api.Endpoints.CustomerBenefits;
 using KaifacSalon.Api.Endpoints.Customers;
+using KaifacSalon.Api.Endpoints.CustomerApp;
 using KaifacSalon.Api.Endpoints.EmployeeOperations;
 using KaifacSalon.Api.Endpoints.Employees;
 using KaifacSalon.Api.Endpoints.Inventory;
@@ -174,6 +175,16 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true,
             }));
+    options.AddPolicy("public-catalog", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 60,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            }));
 });
 
 var app = builder.Build();
@@ -274,6 +285,7 @@ app.MapFoundationSettingsEndpoints();
 app.MapServiceManagementEndpoints();
 app.MapServicePackageEndpoints();
 app.MapCustomerManagementEndpoints();
+app.MapCustomerCatalogEndpoints();
 app.MapMembershipPlanEndpoints();
 app.MapMembershipSubscriptionEndpoints();
 app.MapLoyaltyEndpoints();

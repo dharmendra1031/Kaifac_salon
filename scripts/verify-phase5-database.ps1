@@ -235,7 +235,10 @@ try {
         "build",
         $apiProject,
         "--configuration", "Release",
-        "--no-restore"
+        "--no-restore",
+        "--disable-build-servers",
+        "--maxcpucount:1",
+        "-p:UseSharedCompilation=false"
     ) -Description "Backend Release build"
 
     Invoke-Checked -Command "dotnet" -Arguments @(

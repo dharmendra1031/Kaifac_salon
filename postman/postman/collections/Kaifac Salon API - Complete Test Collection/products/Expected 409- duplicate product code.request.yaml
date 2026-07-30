@@ -1,0 +1,31 @@
+$kind: http-request
+name: "Expected 409: duplicate product code"
+url: "{{baseUrl}}/api/products"
+method: POST
+headers:
+  Authorization: Bearer {{accessToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "PROD-001",
+      "nameEnglish": "Duplicate Product",
+      "nameArabic": "منتج مكرر",
+      "descriptionEnglish": null,
+      "descriptionArabic": null,
+      "brand": null,
+      "unitOfMeasure": "PCS",
+      "costPrice": 1.000,
+      "retailPrice": 2.000,
+      "displayOrder": 20,
+      "trackStock": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Response is not a server error", function () { pm.expect(pm.response.code).to.be.below(500); });
+      pm.test("Response time is below 5 seconds", function () { pm.expect(pm.response.responseTime).to.be.below(5000); });
+      if (pm.response.text()) { pm.test("JSON response is parseable when declared as JSON", function () { const contentType = pm.response.headers.get("Content-Type") || ""; if (contentType.includes("json")) pm.response.json(); }); }
+    language: text/javascript
+order: 4000

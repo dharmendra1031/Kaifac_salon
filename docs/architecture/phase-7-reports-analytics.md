@@ -1,8 +1,8 @@
 # Phase 7 — Reports and Analytics
 
-## Reference pattern
+## Reporting pattern
 
-The reporting UX follows the proven Quality Restaurant structure: a catalog of report categories, one centralized authorized filter context, dedicated handlers per report, shared metric/table result contracts, pagination, and CSV export using the same active filters. Restaurant-specific order, kitchen and menu semantics are not copied.
+The reporting UX uses a catalog of report categories, one centralized authorized filter context, dedicated handlers per report, shared metric/table result contracts, pagination, and CSV export using the same active filters.
 
 ## Salon report catalog
 

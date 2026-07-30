@@ -35,7 +35,10 @@ try {
         $backendProject,
         "--configuration",
         "Release",
-        "--no-restore"
+        "--no-restore",
+        "--disable-build-servers",
+        "--maxcpucount:1",
+        "-p:UseSharedCompilation=false"
     )
 
     Push-Location $adminPath

@@ -44,7 +44,7 @@ public sealed class AuthenticationService(
             throw new InvalidCredentialsException();
         }
 
-        EnsureAccountIsActive(user);
+        await EnsureAccountIsActiveAsync(user, cancellationToken);
 
         var session = await BuildSessionAsync(
             user,
@@ -84,7 +84,7 @@ public sealed class AuthenticationService(
             .SingleOrDefaultAsync(item => item.Id == userId, cancellationToken)
             ?? throw new AuthenticationAccountUnavailableException(
                 "The authenticated user no longer exists.");
-        EnsureAccountIsActive(user);
+        await EnsureAccountIsActiveAsync(user, cancellationToken);
 
         return await BuildSessionAsync(user, branchId, cancellationToken);
     }
@@ -108,7 +108,7 @@ public sealed class AuthenticationService(
             .SingleOrDefaultAsync(item => item.Id == userId, cancellationToken)
             ?? throw new AuthenticationAccountUnavailableException(
                 "The authenticated user no longer exists.");
-        EnsureAccountIsActive(user);
+        await EnsureAccountIsActiveAsync(user, cancellationToken);
 
         var session = await BuildSessionAsync(user, branchId, cancellationToken);
         var result = CreateLoginResult(session);
@@ -293,7 +293,10 @@ public sealed class AuthenticationService(
                 "The user does not have an active role assignment for the selected branch.");
         }
 
-        var roleIds = roleGrants.Select(item => item.RoleId).ToArray();
+        // Keep this as a List so Contains binds to List<T>.Contains. With newer
+        // compilers, Guid[].Contains can bind to a ReadOnlySpan<Guid> overload,
+        // which EF Core 8 cannot evaluate while extracting query parameters.
+        var roleIds = roleGrants.Select(item => item.RoleId).ToList();
         var permissions = await _dbContext.RolePermissions
             .AsNoTracking()
             .Where(item =>
@@ -320,7 +323,9 @@ public sealed class AuthenticationService(
             Branches: branches);
     }
 
-    private static void EnsureAccountIsActive(AppUser user)
+    private async Task EnsureAccountIsActiveAsync(
+        AppUser user,
+        CancellationToken cancellationToken)
     {
         if (!user.IsActive || user.DeletedAtUtc is not null)
         {
@@ -332,6 +337,19 @@ public sealed class AuthenticationService(
         {
             throw new AuthenticationAccountUnavailableException(
                 "The salon account is inactive.");
+        }
+
+        if (string.Equals(user.UserType, "CUSTOMER", StringComparison.OrdinalIgnoreCase))
+        {
+            if (user.CustomerId is not Guid customerId ||
+                !await _dbContext.Customers.AsNoTracking().AnyAsync(item =>
+                    item.Id == customerId &&
+                    item.SalonId == user.SalonId &&
+                    item.IsActive &&
+                    item.DeletedAtUtc == null,
+                    cancellationToken))
+                throw new AuthenticationAccountUnavailableException(
+                    "The linked customer account is inactive.");
         }
     }
 

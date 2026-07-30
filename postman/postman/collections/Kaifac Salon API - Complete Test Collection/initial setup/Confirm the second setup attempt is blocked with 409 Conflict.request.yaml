@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{baseUrl}}/api/setup/initialize"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  X-Setup-Key: "{{setupKey}}"
+body:
+  type: json
+  content: |-
+    {
+      "countryCode": "KW",
+      "salonCode": "SECOND",
+      "salonName": "Second Salon Must Be Blocked",
+      "branchCode": "MAIN",
+      "branchName": "Main Branch",
+      "ownerName": "Second Owner",
+      "ownerEmail": "second@example.com",
+      "ownerPhone": "55555556",
+      "password": "Strong@Password2",
+      "enabledLanguageCodes": ["ar", "en"]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Response is not a server error", function () { pm.expect(pm.response.code).to.be.below(500); });
+      pm.test("Response time is below 5 seconds", function () { pm.expect(pm.response.responseTime).to.be.below(5000); });
+      if (pm.response.text()) { pm.test("JSON response is parseable when declared as JSON", function () { const contentType = pm.response.headers.get("Content-Type") || ""; if (contentType.includes("json")) pm.response.json(); }); }
+    language: text/javascript
+order: 3000

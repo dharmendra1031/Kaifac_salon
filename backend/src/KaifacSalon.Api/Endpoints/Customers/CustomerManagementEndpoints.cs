@@ -1,4 +1,5 @@
 using KaifacSalon.Application.Features.Customers;
+using KaifacSalon.Application.Features.CustomerApp;
 
 namespace KaifacSalon.Api.Endpoints.Customers;
 
@@ -51,8 +52,31 @@ public static class CustomerManagementEndpoints
                 policy.RequireClaim("permission", CustomerPermissionCodes.Manage);
             });
 
+        customers.MapPost("/{id:guid}/app-activation", IssueAppActivationAsync)
+            .WithName("IssueCustomerAppActivation")
+            .RequireAuthorization(policy =>
+            {
+                policy.RequireClaim("permission", CustomerPermissionCodes.View);
+                policy.RequireClaim("permission", CustomerPermissionCodes.Manage);
+            });
+
         return endpoints;
     }
+
+    private static Task<IResult> IssueAppActivationAsync(
+        Guid id,
+        ICustomerActivationService activationService,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync(async () =>
+        {
+            var result = await activationService.IssueAsync(
+                new IssueCustomerActivationCommand(id), cancellationToken);
+            return Results.Ok(new CustomerAppActivationResponse(
+                result.CustomerId,
+                result.CustomerName,
+                result.ActivationCode,
+                result.ExpiresAtUtc));
+        });
 
     private static Task<IResult> GetOptionsAsync(
         ICustomerManagementService customerManagementService,
@@ -183,6 +207,26 @@ public static class CustomerManagementEndpoints
                 statusCode: StatusCodes.Status401Unauthorized,
                 title: "Authentication required",
                 detail: exception.Message);
+        }
+        catch (CustomerActivationValidationException exception)
+        {
+            return Results.ValidationProblem(exception.Errors.ToDictionary(
+                pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase));
+        }
+        catch (CustomerActivationNotFoundException exception)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound,
+                title: "Customer not found", detail: exception.Message);
+        }
+        catch (CustomerActivationConflictException exception)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict,
+                title: "Customer activation conflict", detail: exception.Message);
+        }
+        catch (CustomerActivationAuthenticationException exception)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status401Unauthorized,
+                title: "Authentication required", detail: exception.Message);
         }
     }
 }

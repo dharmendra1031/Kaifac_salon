@@ -1,0 +1,17 @@
+$kind: http-request
+name: PUT /api/administration/branches/{id:guid}
+description: "Source: AdministrationEndpoints. Provide valid path variables and request body when required."
+url: "{{baseUrl}}/api/administration/branches/{{id}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Endpoint does not crash", () => pm.expect(pm.response.code).to.be.below(500));
+      pm.test("Response time is below 5 seconds", () => pm.expect(pm.response.responseTime).to.be.below(5000));
+    language: text/javascript
+order: 1000

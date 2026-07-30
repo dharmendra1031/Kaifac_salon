@@ -98,13 +98,15 @@ try {
     $supplier = Invoke-KaifacApi -Method POST -Path "/api/purchase/suppliers" -Body @{
         code = "SMOKE-$suffix"
         nameEnglish = "Phase 4 Smoke Supplier $suffix"
-        nameArabic = "مورد اختبار المرحلة الرابعة"
+        # ASCII text keeps this runner parseable in Windows PowerShell 5.1,
+        # which treats BOM-less UTF-8 scripts as the active ANSI code page.
+        nameArabic = "Phase 4 Smoke Supplier Arabic"
         contactPerson = "Smoke Test"
         mobile = $null
         email = "phase4-$suffix@example.com"
         taxRegistrationNumber = $null
         addressEnglish = "Automated smoke record"
-        addressArabic = "سجل اختبار آلي"
+        addressArabic = "Automated Smoke Address Arabic"
         paymentTermsDays = 0
         notes = "Safe to retain as an inactive audit record."
     }

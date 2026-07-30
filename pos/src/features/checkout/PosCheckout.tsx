@@ -21,6 +21,7 @@ import type {
 import logoUrl from '../../assets/logo.png';
 import { PosSaleProvider, usePosSale } from '../sale/PosSaleProvider';
 import { NewCustomerModal, type CreatedCustomer } from './NewCustomerModal';
+import { PrintableReceipt } from '../invoices/PrintableReceipt';
 
 type PhaseThreeSaleRequest = {
   branchId: string;
@@ -962,7 +963,7 @@ function ModernPosWorkspace({
 
   if (isLoading) return <LoadingWorkspace />;
   if (!workspace) return <WorkspaceUnavailable message={error ?? t('catalogLoadFailed')} onRetry={() => void loadWorkspace()} />;
-  if (completedInvoice) return <CompletedSale invoice={completedInvoice} currencyDigits={digits} onNewBilling={resetSale} />;
+  if (completedInvoice) return <CompletedSale invoice={completedInvoice} onNewBilling={resetSale} session={session} workspace={workspace} />;
 
   const customerName = selectedCustomer?.fullName || draft.guestName.trim() || copy.walkInCustomer;
   const selectedAppointment = selectableAppointments.find((appointment) => appointment.id === selectedAppointmentId);
@@ -1318,15 +1319,12 @@ function WorkspaceUnavailable({ message, onRetry }: { message: string; onRetry: 
   return <main className="loading-page"><section className="workspace-error workspace-panel" role="alert"><span>!</span><h2>{t('workspaceUnavailable')}</h2><p>{message}</p><button className="button-primary" onClick={onRetry} type="button">{t('retry')}</button></section></main>;
 }
 
-function CompletedSale({ invoice, currencyDigits, onNewBilling }: { invoice: PosInvoice; currencyDigits: number; onNewBilling: () => void }) {
+function CompletedSale({ invoice, onNewBilling, session, workspace }: { invoice: PosInvoice; onNewBilling: () => void; session: PosSession; workspace: PosWorkspaceResult }) {
   const { locale, t } = usePosLocale();
-  const change = invoice.payments.reduce((total, payment) => total + (payment.cashChangeReturnedAmount ?? 0), 0);
   return (
     <main className="completed-sale workspace-panel">
       <div className="completed-sale__header"><span className="completed-sale__check">✓</span><div><small>{t('saleCompleted')}</small><h2>{invoice.invoice.invoiceNumber}</h2></div></div>
-      <div className="receipt-meta"><div><small>{t('customer')}</small><strong>{invoice.invoice.customerDisplayName}</strong></div><div><small>{t('businessDate')}</small><strong>{invoice.invoice.localBusinessDate}</strong></div></div>
-      <dl className="draft-stats receipt-summary"><div><dt>{t('paidWith')}</dt><dd>{invoice.payments.map((payment) => `${payment.methodName} ${formatMoney(payment.amount, invoice.totals.currencyCode, currencyDigits)}`).join(', ') || '—'}</dd></div><div><dt>{t('subtotal')}</dt><dd>{formatMoney(invoice.totals.grossAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div><div><dt>{t('discountTotal')}</dt><dd>{formatMoney(invoice.totals.discountAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div><div><dt>{t('tax')}</dt><dd>{formatMoney(invoice.totals.taxAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div>{change > 0 && <div><dt>{t('changeReturned')}</dt><dd>{formatMoney(change, invoice.totals.currencyCode, currencyDigits)}</dd></div>}<div><dt>{t('total')}</dt><dd>{formatMoney(invoice.totals.grandTotalAmount, invoice.totals.currencyCode, currencyDigits)}</dd></div></dl>
-      <div className="completed-sale__lines">{invoice.lines.map((line) => <div key={`${line.type}-${line.itemId}`}><span><strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong><small>{line.quantity} × {formatMoney(line.unitPrice, invoice.totals.currencyCode, currencyDigits)}</small></span><strong>{formatMoney(line.totalAmount, invoice.totals.currencyCode, currencyDigits)}</strong></div>)}</div>
+      <PrintableReceipt cashierName={session.user.fullName} invoice={invoice} locale={locale} workspace={workspace} />
       <div className="completed-actions"><button className="button-secondary" onClick={() => window.print()} type="button">{t('print')}</button><button onClick={onNewBilling} type="button">{t('newBilling')}</button></div>
     </main>
   );

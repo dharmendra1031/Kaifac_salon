@@ -157,10 +157,23 @@ public sealed class ReportService(KaifacSalonDbContext dbContext, ICurrentUserCo
             item.BranchId == branch.BranchId && item.Direction == InvoicePaymentDirections.Refund &&
             item.Status == InvoicePaymentStatuses.Succeeded && item.Invoice.Status == InvoiceStatuses.Posted &&
             item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to);
-        var rows = await refunds.GroupBy(item => item.Invoice.LocalBusinessDate)
-            .Select(group => new RefundReconciliationRowResult(group.Key, group.Count(), group.Sum(item => item.Amount),
-                group.Select(item => item.InvoiceId).Distinct().Count()))
-            .OrderBy(item => item.Date).ToArrayAsync(token);
+        var aggregates = await refunds.GroupBy(item => item.Invoice.LocalBusinessDate)
+            .Select(group => new
+            {
+                Date = group.Key,
+                RefundCount = group.Count(),
+                RefundedAmount = group.Sum(item => item.Amount),
+                InvoiceCount = group.Select(item => item.InvoiceId).Distinct().Count()
+            })
+            .ToArrayAsync(token);
+        var rows = aggregates
+            .Select(item => new RefundReconciliationRowResult(
+                item.Date,
+                item.RefundCount,
+                item.RefundedAmount,
+                item.InvoiceCount))
+            .OrderBy(item => item.Date)
+            .ToArray();
         return new RefundReconciliationResult(branch.BranchId, from, to, branch.CurrencyCode, branch.CurrencyDigits,
             rows.Sum(item => item.RefundedAmount), rows.Sum(item => item.RefundCount), rows);
     }
@@ -169,15 +182,33 @@ public sealed class ReportService(KaifacSalonDbContext dbContext, ICurrentUserCo
     {
         ValidateRange(from, to);
         var branch = await GetCurrentReportBranchAsync(token);
-        var rows = await _dbContext.InvoiceLines.AsNoTracking().Where(item => item.SalonId == branch.SalonId &&
+        var aggregates = await _dbContext.InvoiceLines.AsNoTracking().Where(item => item.SalonId == branch.SalonId &&
                 item.Invoice.BranchId == branch.BranchId && item.Invoice.Status == InvoiceStatuses.Posted &&
                 item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to)
             .GroupBy(item => new { item.LineType, item.ItemCodeSnapshot, item.ItemNameEnglishSnapshot })
-            .Select(group => new SalesPerformanceRowResult(group.Key.LineType, group.Key.ItemCodeSnapshot,
-                group.Key.ItemNameEnglishSnapshot, group.Sum(item => item.Quantity), group.Sum(item => item.GrossAmount),
-                group.Sum(item => item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount),
-                group.Sum(item => item.DiscountedAmount)))
-            .OrderByDescending(item => item.NetSales).ThenBy(item => item.Code).ToArrayAsync(token);
+            .Select(group => new
+            {
+                group.Key.LineType,
+                group.Key.ItemCodeSnapshot,
+                group.Key.ItemNameEnglishSnapshot,
+                Quantity = group.Sum(item => item.Quantity),
+                GrossSales = group.Sum(item => item.GrossAmount),
+                DiscountAmount = group.Sum(item => item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount),
+                NetSales = group.Sum(item => item.DiscountedAmount)
+            })
+            .ToArrayAsync(token);
+        var rows = aggregates
+            .Select(item => new SalesPerformanceRowResult(
+                item.LineType,
+                item.ItemCodeSnapshot,
+                item.ItemNameEnglishSnapshot,
+                item.Quantity,
+                item.GrossSales,
+                item.DiscountAmount,
+                item.NetSales))
+            .OrderByDescending(item => item.NetSales)
+            .ThenBy(item => item.Code)
+            .ToArray();
         return new SalesPerformanceResult(branch.BranchId, from, to, branch.CurrencyCode, branch.CurrencyDigits,
             rows.Sum(item => item.NetSales), rows);
     }
@@ -186,18 +217,34 @@ public sealed class ReportService(KaifacSalonDbContext dbContext, ICurrentUserCo
     {
         ValidateRange(from, to);
         var branch = await GetCurrentReportBranchAsync(token);
-        var rows = await _dbContext.InvoicePayments.AsNoTracking()
+        var aggregates = await _dbContext.InvoicePayments.AsNoTracking()
             .Where(item => item.SalonId == branch.SalonId && item.BranchId == branch.BranchId &&
                 item.Status == InvoicePaymentStatuses.Succeeded && item.Invoice.Status == InvoiceStatuses.Posted &&
                 item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to)
             .GroupBy(item => new { item.MethodCodeSnapshot, item.MethodNameSnapshot })
-            .Select(group => new PaymentReconciliationRowResult(group.Key.MethodCodeSnapshot, group.Key.MethodNameSnapshot,
-                group.Count(item => item.Direction == InvoicePaymentDirections.Payment),
-                group.Where(item => item.Direction == InvoicePaymentDirections.Payment).Sum(item => item.Amount),
-                group.Count(item => item.Direction == InvoicePaymentDirections.Refund),
-                group.Where(item => item.Direction == InvoicePaymentDirections.Refund).Sum(item => item.Amount),
-                group.Sum(item => item.Direction == InvoicePaymentDirections.Refund ? -item.Amount : item.Amount)))
-            .OrderByDescending(item => item.NetCollected).ThenBy(item => item.MethodName).ToArrayAsync(token);
+            .Select(group => new
+            {
+                group.Key.MethodCodeSnapshot,
+                group.Key.MethodNameSnapshot,
+                PaymentCount = group.Count(item => item.Direction == InvoicePaymentDirections.Payment),
+                CollectedAmount = group.Where(item => item.Direction == InvoicePaymentDirections.Payment).Sum(item => item.Amount),
+                RefundCount = group.Count(item => item.Direction == InvoicePaymentDirections.Refund),
+                RefundedAmount = group.Where(item => item.Direction == InvoicePaymentDirections.Refund).Sum(item => item.Amount),
+                NetCollected = group.Sum(item => item.Direction == InvoicePaymentDirections.Refund ? -item.Amount : item.Amount)
+            })
+            .ToArrayAsync(token);
+        var rows = aggregates
+            .Select(item => new PaymentReconciliationRowResult(
+                item.MethodCodeSnapshot,
+                item.MethodNameSnapshot,
+                item.PaymentCount,
+                item.CollectedAmount,
+                item.RefundCount,
+                item.RefundedAmount,
+                item.NetCollected))
+            .OrderByDescending(item => item.NetCollected)
+            .ThenBy(item => item.MethodName)
+            .ToArray();
         var collected = rows.Sum(item => item.CollectedAmount);
         var refunded = rows.Sum(item => item.RefundedAmount);
         return new PaymentReconciliationResult(branch.BranchId, from, to, branch.CurrencyCode, branch.CurrencyDigits,
@@ -211,13 +258,27 @@ public sealed class ReportService(KaifacSalonDbContext dbContext, ICurrentUserCo
         var invoices = _dbContext.SalonInvoices.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.BranchId == branch.BranchId &&
             item.Status == InvoiceStatuses.Posted && item.LocalBusinessDate >= from && item.LocalBusinessDate <= to);
         var gross = await invoices.SumAsync(item => (decimal?)item.GrossAmount, token) ?? 0;
-        var rows = await _dbContext.InvoiceAdjustments.AsNoTracking().Where(item => item.SalonId == branch.SalonId &&
+        var aggregates = await _dbContext.InvoiceAdjustments.AsNoTracking().Where(item => item.SalonId == branch.SalonId &&
                 item.Invoice.BranchId == branch.BranchId && item.Invoice.Status == InvoiceStatuses.Posted &&
                 item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to && item.CalculatedAmount > 0)
             .GroupBy(item => item.AdjustmentType)
-            .Select(group => new DiscountPerformanceRowResult(group.Key, group.Select(item => item.InvoiceId).Distinct().Count(),
-                group.Count(), group.Sum(item => item.CalculatedAmount)))
-            .OrderByDescending(item => item.DiscountAmount).ThenBy(item => item.AdjustmentType).ToArrayAsync(token);
+            .Select(group => new
+            {
+                AdjustmentType = group.Key,
+                InvoiceCount = group.Select(item => item.InvoiceId).Distinct().Count(),
+                AdjustmentCount = group.Count(),
+                DiscountAmount = group.Sum(item => item.CalculatedAmount)
+            })
+            .ToArrayAsync(token);
+        var rows = aggregates
+            .Select(item => new DiscountPerformanceRowResult(
+                item.AdjustmentType,
+                item.InvoiceCount,
+                item.AdjustmentCount,
+                item.DiscountAmount))
+            .OrderByDescending(item => item.DiscountAmount)
+            .ThenBy(item => item.AdjustmentType)
+            .ToArray();
         var discount = rows.Sum(item => item.DiscountAmount);
         return new DiscountPerformanceResult(branch.BranchId, from, to, branch.CurrencyCode, branch.CurrencyDigits,
             gross, discount, gross - discount, rows);
@@ -227,14 +288,33 @@ public sealed class ReportService(KaifacSalonDbContext dbContext, ICurrentUserCo
     {
         ValidateRange(from, to);
         var branch = await GetCurrentReportBranchAsync(token);
-        var rows = await _dbContext.InvoiceLineTaxComponents.AsNoTracking().Where(item => item.SalonId == branch.SalonId &&
+        var aggregates = await _dbContext.InvoiceLineTaxComponents.AsNoTracking().Where(item => item.SalonId == branch.SalonId &&
                 item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                 item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to)
             .GroupBy(item => new { item.ComponentCodeSnapshot, item.ComponentNameEnglishSnapshot, item.ComponentNameArabicSnapshot, item.TaxRatePercentage })
-            .Select(group => new TaxSummaryRowResult(group.Key.ComponentCodeSnapshot, group.Key.ComponentNameEnglishSnapshot,
-                group.Key.ComponentNameArabicSnapshot, group.Key.TaxRatePercentage, group.Sum(item => item.TaxableAmount),
-                group.Sum(item => item.TaxAmount), group.Count()))
-            .OrderBy(item => item.ComponentCode).ThenBy(item => item.RatePercentage).ToArrayAsync(token);
+            .Select(group => new
+            {
+                group.Key.ComponentCodeSnapshot,
+                group.Key.ComponentNameEnglishSnapshot,
+                group.Key.ComponentNameArabicSnapshot,
+                group.Key.TaxRatePercentage,
+                TaxableAmount = group.Sum(item => item.TaxableAmount),
+                TaxAmount = group.Sum(item => item.TaxAmount),
+                LineCount = group.Count()
+            })
+            .ToArrayAsync(token);
+        var rows = aggregates
+            .Select(item => new TaxSummaryRowResult(
+                item.ComponentCodeSnapshot,
+                item.ComponentNameEnglishSnapshot,
+                item.ComponentNameArabicSnapshot,
+                item.TaxRatePercentage,
+                item.TaxableAmount,
+                item.TaxAmount,
+                item.LineCount))
+            .OrderBy(item => item.ComponentCode)
+            .ThenBy(item => item.RatePercentage)
+            .ToArray();
         return new TaxSummaryResult(branch.BranchId, from, to, branch.CurrencyCode, branch.CurrencyDigits,
             rows.Sum(item => item.TaxableAmount), rows.Sum(item => item.TaxAmount), rows);
     }

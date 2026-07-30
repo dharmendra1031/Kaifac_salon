@@ -157,7 +157,7 @@ function AppointmentList({ appointments, isLoading, onOpen, t }: { appointments:
   if (isLoading) return <div className="dashboard-list-loading"><span /><span /><span /></div>;
   if (appointments === null) return <EmptyState icon="lock" text={t('Appointment access is not available for this role.')} />;
   if (appointments.length === 0) return <EmptyState icon="calendar" text={t('No appointments scheduled for today.')} />;
-  return <div className="dashboard-appointment-list">{appointments.slice(0, 7).map((item) => <ActionButton key={item.id} onClick={onOpen} type="button"><time>{item.localStartTime.slice(0, 5)}</time><span className="dashboard-customer"><strong>{item.customerDisplayName || t('Walk-in customer')}</strong><small>{item.employeeNames.join(', ') || t('Unassigned')} · {t('{count} services', { count: item.serviceCount })}</small></span><StatusBadge tone={statusTone(item.status)}>{t(item.status.replaceAll('_', ' '))}</StatusBadge></ActionButton>)}</div>;
+  return <div className="dashboard-appointment-list">{appointments.slice(0, 7).map((item) => <ActionButton className="dashboard-appointment-row" key={item.id} onClick={onOpen} type="button"><time>{item.localStartTime.slice(0, 5)}</time><span className="dashboard-customer"><strong>{item.customerDisplayName || t('Walk-in customer')}</strong><small>{item.employeeNames.join(', ') || t('Unassigned')} · {t('{count} services', { count: item.serviceCount })}</small></span><StatusBadge tone={statusTone(item.status)}>{t(item.status.replaceAll('_', ' '))}</StatusBadge></ActionButton>)}</div>;
 }
 
 function SalesChart({ report, isLoading, currency, locale, maxSales }: { report: OperationalReport | null; isLoading: boolean; currency: (value: number) => string; locale: string; maxSales: number }) {

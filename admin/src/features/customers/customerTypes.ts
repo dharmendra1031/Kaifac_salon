@@ -40,6 +40,13 @@ export interface Customer extends CustomerSummary {
   notes: string | null;
 }
 
+export interface CustomerAppActivation {
+  customerId: string;
+  customerName: string;
+  activationCode: string;
+  expiresAtUtc: string;
+}
+
 export interface CustomerListResponse {
   page: number;
   pageSize: number;

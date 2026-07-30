@@ -1,0 +1,45 @@
+$kind: http-request
+url: "{{baseUrl}}/api/appointments"
+method: POST
+headers:
+  Authorization: Bearer {{accessToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "branchId": "{{branchId}}",
+      "customerId": "{{customerId}}",
+      "guestName": null,
+      "guestMobile": null,
+      "source": "ADMIN",
+      "localAppointmentDate": "{{appointmentDate}}",
+      "localStartTime": "10:00:00",
+      "notes": "Phase 3 scheduled appointment smoke request",
+      "customerNotes": null,
+      "idempotencyKey": "phase3-scheduled-appointment-001",
+      "versionNumber": null,
+      "services": [
+        {
+          "serviceId": "{{serviceId}}",
+          "notes": null,
+          "employees": [
+            {
+              "employeeId": "{{employeeId}}",
+              "isPrimary": true,
+              "roleCode": null,
+              "contributionMethod": "PERCENTAGE",
+              "contributionValue": 100
+            }
+          ]
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Response is not a server error", function () { pm.expect(pm.response.code).to.be.below(500); });
+      pm.test("Response time is below 5 seconds", function () { pm.expect(pm.response.responseTime).to.be.below(5000); });
+      if (pm.response.text()) { pm.test("JSON response is parseable when declared as JSON", function () { const contentType = pm.response.headers.get("Content-Type") || ""; if (contentType.includes("json")) pm.response.json(); }); }
+    language: text/javascript
+order: 3000

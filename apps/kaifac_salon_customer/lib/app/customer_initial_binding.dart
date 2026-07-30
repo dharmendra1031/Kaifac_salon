@@ -8,6 +8,10 @@ import '../core/storage/secure_session_storage.dart';
 import '../features/session/data/customer_session_repository_impl.dart';
 import '../features/session/domain/customer_session_repository.dart';
 import '../features/session/presentation/customer_session_controller.dart';
+import '../features/catalog/data/customer_catalog_repository.dart';
+import '../features/catalog/presentation/customer_catalog_controller.dart';
+import '../features/profile/data/customer_profile_repository.dart';
+import '../features/profile/presentation/customer_profile_controller.dart';
 
 class CustomerInitialBinding extends Bindings {
   @override
@@ -27,11 +31,27 @@ class CustomerInitialBinding extends Bindings {
       permanent: true,
     );
     Get.put<CustomerSessionRepository>(
-      CustomerSessionRepositoryImpl(storage),
+      CustomerSessionRepositoryImpl(storage, Get.find()),
       permanent: true,
     );
     Get.put<CustomerSessionController>(
       CustomerSessionController(Get.find(), storage),
+      permanent: true,
+    );
+    Get.put<CustomerCatalogRepository>(
+      CustomerCatalogRepository(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerCatalogController>(
+      CustomerCatalogController(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerProfileRepository>(
+      CustomerProfileRepository(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerProfileController>(
+      CustomerProfileController(Get.find(), Get.find()),
       permanent: true,
     );
   }

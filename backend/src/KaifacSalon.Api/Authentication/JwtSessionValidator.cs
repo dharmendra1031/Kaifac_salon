@@ -27,7 +27,14 @@ public sealed class JwtSessionValidator(KaifacSalonDbContext dbContext)
                 user.IsActive &&
                 user.DeletedAtUtc == null &&
                 user.Salon.IsActive &&
-                user.Salon.DeletedAtUtc == null,
+                user.Salon.DeletedAtUtc == null &&
+                (user.UserType != "CUSTOMER" ||
+                 (user.CustomerId != null &&
+                  _dbContext.Customers.Any(customer =>
+                      customer.Id == user.CustomerId &&
+                      customer.SalonId == user.SalonId &&
+                      customer.IsActive &&
+                      customer.DeletedAtUtc == null))),
                 cancellationToken);
 
         if (!userIsActive)
@@ -64,9 +71,9 @@ public sealed class JwtSessionValidator(KaifacSalonDbContext dbContext)
                  (assignment.ScopeType == "BRANCH" && assignment.ScopeId == branchId)))
             .Select(assignment => assignment.RoleId)
             .Distinct()
-            .ToArrayAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
 
-        if (roleIds.Length == 0)
+        if (roleIds.Count == 0)
         {
             return false;
         }

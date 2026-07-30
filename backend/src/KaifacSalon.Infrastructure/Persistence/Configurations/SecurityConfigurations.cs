@@ -35,6 +35,28 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
     }
 }
 
+internal sealed class CustomerActivationConfiguration
+    : IEntityTypeConfiguration<CustomerActivation>
+{
+    public void Configure(EntityTypeBuilder<CustomerActivation> builder)
+    {
+        builder.ConfigureAuditableEntity();
+        builder.HasIndex(x => x.TokenHash).IsUnique();
+        builder.HasIndex(x => new { x.CustomerId, x.RedeemedAtUtc, x.RevokedAtUtc });
+        builder.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+        builder.HasOne(x => x.Customer)
+            .WithMany()
+            .HasForeignKey(x => new { x.CustomerId, x.SalonId })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.DefaultBranch)
+            .WithMany()
+            .HasForeignKey(x => new { x.DefaultBranchId, x.SalonId })
+            .HasPrincipalKey(x => new { x.Id, x.SalonId })
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class UserBranchAccessConfiguration : IEntityTypeConfiguration<UserBranchAccess>
 {
     public void Configure(EntityTypeBuilder<UserBranchAccess> builder)

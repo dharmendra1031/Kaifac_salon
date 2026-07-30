@@ -3,5 +3,9 @@ abstract interface class CustomerSessionRepository {
 
   Future<void> saveAccessToken(String accessToken);
 
+  Future<void> signIn(String login, String password);
+
+  Future<void> activate(String activationCode, String password);
+
   Future<void> clearSession();
 }
