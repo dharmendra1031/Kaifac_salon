@@ -1,0 +1,280 @@
+/* Shared structural primitives. Visual tokens and presentation belong to
+ * admin-premium-system.css; this file only defines reusable layout behavior. */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html,
+body,
+#root { min-width: 320px; min-height: 100%; }
+
+body { margin: 0; }
+button,
+input,
+select,
+textarea { font: inherit; }
+button,
+a,
+input,
+select,
+textarea { -webkit-tap-highlight-color: transparent; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dashboard-shell { min-height: 100vh; }
+.dashboard-main,
+.dashboard-content,
+.admin-page { min-width: 0; }
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 30;
+}
+
+.sidebar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar__nav {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.sidebar__section summary { list-style: none; cursor: pointer; }
+.sidebar__section summary::-webkit-details-marker { display: none; }
+.sidebar__section-links { display: grid; gap: 2px; }
+.sidebar-link { min-width: 0; display: grid; grid-template-columns: 19px minmax(0, 1fr); align-items: center; }
+.sidebar-link span { min-width: 0; }
+.sidebar-backdrop { display: none; }
+.status-dot { width: 8px; height: 8px; display: inline-block; flex: 0 0 auto; border-radius: 50%; }
+
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(280px, 680px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-topbar__leading,
+.admin-topbar__trailing,
+.admin-topbar-user {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.admin-topbar__trailing { justify-content: flex-end; }
+.admin-topbar-user > span:last-child { min-width: 0; display: grid; }
+.admin-topbar__search { min-width: 0; display: flex; align-items: center; gap: 8px; }
+.admin-topbar__search input { min-width: 0; flex: 1; }
+
+.page-header { min-width: 0; }
+.page-header__breadcrumbs { display: flex; flex-wrap: wrap; gap: 5px; }
+.page-header__copy { min-width: 0; }
+.page-header__title-row { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.page-header__secondary-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.button,
+.action-button,
+.button-primary,
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+button:disabled { cursor: not-allowed; }
+.icon-button { display: inline-grid; place-items: center; flex: 0 0 auto; cursor: pointer; }
+
+input,
+select,
+textarea,
+.input-shell,
+.textarea-input { width: 100%; min-width: 0; }
+
+.input-shell { display: flex; align-items: center; gap: 7px; }
+.input-shell__input { min-width: 0; flex: 1; border: 0; background: transparent; }
+.input-shell__icon,
+.input-shell__action { flex: 0 0 auto; }
+.select-shell { min-width: 0; display: block; position: relative; }
+
+.field,
+label.field,
+form label:not(.phase2-check):not(.inventory-check) { min-width: 0; }
+.field { display: grid; gap: 6px; }
+.field__label { display: flex; justify-content: space-between; gap: 8px; }
+
+.admin-tabs,
+.page-tabs,
+.resource-workspace-tabs { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; }
+
+.admin-filter-bar,
+.resource-index__toolbar,
+.appointments-toolbar,
+.inventory-filter-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.admin-filter-bar__controls { min-width: 0; flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.admin-filter-bar__summary { margin-inline-start: auto; }
+
+.admin-index,
+.resource-index { min-width: 0; }
+.admin-index__header,
+.admin-index__row { min-width: 0; display: grid; align-items: center; }
+.admin-index__body { min-width: 0; }
+.admin-index__cell { min-width: 0; }
+.admin-index__cell strong,
+.admin-index__cell small { display: block; }
+.admin-index__empty,
+.resource-index__empty { display: grid; place-items: center; text-align: center; }
+.resource-index__actions,
+.row-actions,
+.admin-index__actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
+.resource-index__pagination,
+.appointments-pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+.admin-resource-editor {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.admin-resource-editor__index,
+.admin-resource-editor__workspace,
+.admin-resource-editor__workspace > form { min-width: 0; }
+.admin-resource-editor__workspace,
+.admin-resource-editor__workspace > form { display: grid; gap: 14px; }
+
+.admin-form-layout { min-width: 0; display: grid; gap: 14px; }
+.admin-form-layout.has-aside { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); align-items: start; }
+.admin-form-layout__main,
+.admin-form-layout__aside { min-width: 0; display: grid; gap: 14px; }
+.admin-form-layout__aside { position: sticky; top: calc(var(--admin-topbar-height) + 16px); }
+.admin-form-card { min-width: 0; }
+.admin-form-card__body { min-width: 0; display: grid; gap: 14px; }
+.admin-form-card fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.phase2-grid,
+.form-grid,
+.administration-form__grid { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.phase2-choice-grid { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.phase2-choice { min-width: 0; display: flex; align-items: center; gap: 9px; }
+.phase2-schedule-grid { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.phase2-record-list { min-width: 0; display: grid; gap: 7px; }
+
+.admin-save-bar,
+.editor-actions,
+.inventory-form-actions {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-save-bar__actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+
+.editor-backdrop,
+.appointment-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.editor-panel,
+.appointment-modal,
+.dialog-card,
+.modal-card {
+  min-width: 0;
+  max-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.editor-panel__body,
+.appointment-editor__body,
+.dialog-card__body { min-width: 0; overflow-y: auto; }
+.editor-panel__actions,
+.appointment-modal__footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+.avatar,
+.customer-avatar { display: inline-grid; place-items: center; flex: 0 0 auto; border-radius: 50%; }
+.avatar { width: 32px; height: 32px; }
+.customer-avatar { width: 36px; height: 36px; }
+
+.inline-alert,
+.alert { min-width: 0; display: grid; gap: 3px; }
+.status-badge,
+.status-pill,
+.admin-status-badge { width: fit-content; display: inline-flex; align-items: center; }
+
+@media (max-width: 900px) {
+  .dashboard-shell { display: block; }
+  .sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 90;
+    transform: translateX(-105%);
+    transition: transform .2s ease;
+  }
+  .sidebar.is-open { transform: translateX(0); }
+  .sidebar-backdrop.is-visible {
+    position: fixed;
+    inset: 0;
+    z-index: 85;
+    display: block;
+    border: 0;
+  }
+  .admin-resource-editor,
+  .admin-form-layout.has-aside,
+  .phase2-schedule-grid { grid-template-columns: 1fr; }
+  .admin-form-layout__aside { position: static; }
+}
+
+@media (max-width: 600px) {
+  .phase2-grid,
+  .form-grid,
+  .administration-form__grid { grid-template-columns: 1fr; }
+  .admin-filter-bar,
+  .resource-index__toolbar,
+  .appointments-toolbar,
+  .inventory-filter-row,
+  .admin-save-bar { align-items: stretch; flex-direction: column; }
+  .admin-save-bar__actions { display: grid; grid-template-columns: 1fr; }
+}

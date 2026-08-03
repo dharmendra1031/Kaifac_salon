@@ -58,10 +58,10 @@ test('renders live operational dashboard without horizontal overflow', async ({ 
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/dashboard');
 
-  await expect(page.getByRole('heading', { name: /Good day, Keifac/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await expect(page.getByText('Today net sales')).toBeVisible();
   await expect(page.getByText('Aarav Sharma')).toBeVisible();
-  await expect(page.getByText('Repair Shampoo')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Attention & appointments' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sales trend' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
   expect(errors).toEqual([]);

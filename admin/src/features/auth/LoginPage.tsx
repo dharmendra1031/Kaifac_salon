@@ -98,21 +98,21 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      eyebrow={t('Secure owner access')}
-      title={t('A calm command centre for every salon decision.')}
-      description={t('Sign in to manage your branch, team, services and operations from one protected workspace.')}
+      eyebrow={t('Secure administration workspace')}
+      title={t('KEIFAC SALON')}
+      description={t('Secure administration workspace')}
       points={[
-        { icon: 'shield', title: t('Role-based protection'), description: t('Every screen and action follows live backend permissions.') },
         { icon: 'branch', title: t('Branch-aware context'), description: t('Your default branch is selected securely at login.') },
-        { icon: 'reports', title: t('Decision-ready foundation'), description: t('Operational modules will grow inside one consistent dashboard.') },
+        { icon: 'shield', title: t('Role-based permissions'), description: t('Every action follows live backend permissions.') },
+        { icon: 'reports', title: t('English and Arabic'), description: t('Use the workspace in your preferred language.') },
+        { icon: 'check', title: t('Verified API session'), description: t('Protected access for salon operations.') },
       ]}
     >
       <div className="form-container form-container--compact">
         <div className="login-language-control"><LanguageSelect /></div>
         <div className="form-heading">
-          <span className="eyebrow">{t('Welcome back')}</span>
-          <h2>{t('Sign in to Keifac')}</h2>
-          <p>{t('Use the owner email address or phone number created during initial setup.')}</p>
+          <h2>{t('Welcome back')}</h2>
+          <p>{t('Sign in with an authorized Admin account.')}</p>
         </div>
 
         {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}

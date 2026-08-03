@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { administrationConsolePermissions } from '../core/permissions';
 import { AdminTopBar } from '../shared/AdminSystem';
-import { BrandMark, Icon, type IconName,
+import { Icon, type IconName,
   ActionButton,
   SelectInput
 } from '../shared/ui';
@@ -24,14 +24,18 @@ interface NavigationSection {
 }
 
 const navigationSections: NavigationSection[] = [
-  { label: 'Overview', items: [{ label: 'Dashboard', icon: 'dashboard', path: '/dashboard' }] },
   {
-    label: 'Salon',
+    label: 'Workspace',
     items: [
-      { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
-      { label: 'Customers', icon: 'customers', path: '/customers', requiredPermission: 'customers.view' },
+      { label: 'Dashboard', icon: 'dashboard', path: '/dashboard' },
       { label: 'Services', icon: 'services', path: '/services', requiredPermission: 'services.view' },
-      { label: 'Packages', icon: 'branch', path: '/service-packages', requiredPermission: 'services.view' },
+      { label: 'Customers', icon: 'customers', path: '/customers', requiredPermission: 'customers.view' },
+      { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
+      { label: 'Attendance', icon: 'calendar', path: '/attendance', requiredPermission: 'attendance.view' },
+      { label: 'Inventory', icon: 'branch', path: '/inventory', anyPermissions: ['inventory.view', 'purchase.view', 'products.view'] },
+      { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
+      { label: 'Reports', icon: 'reports', path: '/reports', requiredPermission: 'reports.view' },
+      { label: 'Administration', icon: 'branch', path: '/administration', requiredPermissions: administrationConsolePermissions },
     ],
   },
   {
@@ -43,10 +47,8 @@ const navigationSections: NavigationSection[] = [
     ],
   },
   {
-    label: 'Team',
+    label: 'Finance',
     items: [
-      { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
-      { label: 'Attendance', icon: 'calendar', path: '/attendance', requiredPermission: 'attendance.view' },
       { label: 'Commissions', icon: 'reports', path: '/commissions', requiredPermission: 'commission.view' },
       { label: 'Payroll', icon: 'reports', path: '/payroll', requiredPermission: 'payroll.view' },
     ],
@@ -55,20 +57,14 @@ const navigationSections: NavigationSection[] = [
     label: 'Stock',
     items: [
       { label: 'Products', icon: 'services', path: '/products', requiredPermission: 'products.view' },
-      { label: 'Inventory & Purchase', icon: 'branch', path: '/inventory', anyPermissions: ['inventory.view', 'purchase.view', 'products.view'] },
-    ],
-  },
-  {
-    label: 'Management',
-    items: [
-      { label: 'Reports', icon: 'reports', path: '/reports', requiredPermission: 'reports.view' },
-      { label: 'Branches & Administration', icon: 'branch', path: '/administration', requiredPermissions: administrationConsolePermissions },
+      { label: 'Packages', icon: 'branch', path: '/service-packages', requiredPermission: 'services.view' },
     ],
   },
 ];
 
 export function AdminShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { session, signOut, switchBranch } = useAuth();
   const { t } = useLocale();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -124,6 +120,7 @@ export function AdminShell() {
     () => visibleNavigationSections.flatMap((section) => section.items),
     [visibleNavigationSections],
   );
+  const activeNavigationLabel = searchableItems.find((item) => location.pathname.startsWith(item.path))?.label ?? 'Dashboard';
 
   if (!user) return null;
 
@@ -165,7 +162,10 @@ export function AdminShell() {
 
       <aside aria-label={t('Workspace navigation')} aria-modal={isSidebarOpen ? true : undefined} className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`} id="dashboard-navigation">
         <div className="sidebar__header">
-          <BrandMark compact />
+          <div className="figma-admin-brand" aria-label="Keifac Admin">
+            <img alt="Keifac" src="/keifac-logo.png" />
+            <small>{t('Admin · Salon operations')}</small>
+          </div>
           <ActionButton aria-label={t('Close menu')} className="icon-button sidebar__close" onClick={() => setIsSidebarOpen(false)} type="button"><Icon name="close" size={20} /></ActionButton>
         </div>
 
@@ -208,7 +208,7 @@ export function AdminShell() {
       </aside>
 
       <AdminTopBar
-        leading={<ActionButton aria-controls="dashboard-navigation" aria-expanded={isSidebarOpen} aria-label={t('Open navigation')} className="icon-button dashboard-mobile-menu" onClick={() => setIsSidebarOpen(true)} type="button"><Icon name="menu" size={22} /></ActionButton>}
+        leading={<><ActionButton aria-controls="dashboard-navigation" aria-expanded={isSidebarOpen} aria-label={t('Open navigation')} className="icon-button dashboard-mobile-menu" onClick={() => setIsSidebarOpen(true)} type="button"><Icon name="menu" size={22} /></ActionButton><span className="figma-admin-section-title">{t(activeNavigationLabel)}</span></>}
         onSearchChange={setSearchQuery}
         onSearchSubmit={submitAdminSearch}
         searchPlaceholder={t('Search admin')}
@@ -224,6 +224,11 @@ export function AdminShell() {
           </>
         )}
       />
+
+      <div className="figma-admin-contextbar">
+        <span>{t('Home')}</span><b aria-hidden="true">›</b><strong>{t(activeNavigationLabel)}</strong>
+        <small><span className="status-dot" /> {t('All systems normal')}</small>
+      </div>
 
       <main className="dashboard-main"><Outlet key={currentBranchId} /></main>
     </div>

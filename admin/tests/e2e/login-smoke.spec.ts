@@ -13,10 +13,9 @@ test('renders usable login fields without icon overlap', async ({ page }) => {
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.goto('/login');
-  const logo = page.locator('.auth-layout__brand-panel .brand-mark__symbol');
+  const logo = page.locator('.auth-layout__brand-panel .auth-brand-token');
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveAttribute('alt', 'Keifac');
-  await expect(logo).toHaveJSProperty('complete', true);
+  await expect(logo).toHaveText('K');
   const login = page.getByLabel('Email or phone');
   const password = page.locator('#password');
   await expect(login).toBeVisible();

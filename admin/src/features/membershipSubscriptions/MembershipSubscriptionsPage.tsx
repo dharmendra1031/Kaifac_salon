@@ -210,7 +210,7 @@ export function MembershipSubscriptionsPage() {
 
       <IndexTable
         ariaLabel="Membership subscriptions"
-        columns="minmax(210px, 1fr) minmax(210px, 1fr) minmax(150px, .75fr) 180px 140px 110px minmax(150px, auto)"
+        columns="minmax(170px, 1fr) minmax(170px, 1fr) minmax(120px, .75fr) 150px 115px 86px minmax(110px, auto)"
         empty={isLoading ? 'Loading membership subscriptions' : 'No membership subscriptions found.'}
         headers={['Customer', 'Membership', 'Branch', 'Period', 'Value', 'Status', 'Actions']}
       >

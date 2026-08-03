@@ -271,7 +271,7 @@ async function openMockedPos(page: Page): Promise<string[]> {
   });
 
   await page.goto('/');
-  await expect(page.locator('img[alt="Keifac"]:visible')).toHaveCount(1);
+  await expect(page.locator('.figma-pos-rail__brand')).toContainText('Keifac POS');
   await expect(page.getByRole('button', { name: /^All/ })).toBeVisible();
   return pageErrors;
 }
@@ -292,7 +292,7 @@ test('loads the POS workspace and adds a catalog item', async ({ page }) => {
   const selectedCatalogCard = page.locator('.enterprise-catalog-card', { hasText: 'Haircut' });
   await expect(selectedCatalogCard).toHaveClass(/is-in-cart/);
   await expect(selectedCatalogCard.locator('.enterprise-card-quantity')).toHaveText('1');
-  await expect(page.getByRole('button', { name: 'POS tools', exact: true })).toBeVisible();
+  await expect(page.getByLabel('POS navigation').getByRole('button', { name: 'Barcode', exact: true })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });
@@ -300,10 +300,9 @@ test('loads the POS workspace and adds a catalog item', async ({ page }) => {
 test('opens POS tools and adds an item through barcode search', async ({ page }) => {
   const pageErrors = await openMockedPos(page);
 
-  await page.getByRole('button', { name: 'POS tools', exact: true }).click();
+  await page.getByLabel('POS navigation').getByRole('button', { name: 'Barcode', exact: true }).click();
   const toolsDialog = page.getByRole('dialog', { name: 'POS tools' });
   await expect(toolsDialog.getByRole('heading', { name: 'POS tools' })).toBeVisible();
-  await toolsDialog.getByRole('button', { name: /Barcode/ }).click();
 
   const barcodeInput = page.getByPlaceholder('Scan barcode or enter product code');
   await barcodeInput.fill('PRD001');

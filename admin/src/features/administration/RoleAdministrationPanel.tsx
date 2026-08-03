@@ -179,7 +179,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
         <IndexTable
           ariaLabel={t('Permission roles')}
           className="admin-resource-editor__index"
-          columns="minmax(220px, 1fr) 100px"
+          columns="minmax(180px, 1fr) 140px"
           empty={t('No roles found.')}
           headers={[t('Role'), t('Status')]}
         >

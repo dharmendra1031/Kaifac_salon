@@ -7,7 +7,7 @@ import { Icon, InlineAlert, type IconName,
   ActionButton
 } from '../../shared/ui';
 import type { AppointmentStatus, AppointmentSummary } from '../appointments/appointmentTypes';
-import type { OperationalReport, ReportValue } from '../reports/reportTypes';
+import type { OperationalReport } from '../reports/reportTypes';
 import { getDashboardSnapshot, type DashboardSnapshot } from './dashboardApi';
 
 const emptySnapshot: DashboardSnapshot = { report: null, appointments: null, lowStock: null, errors: [] };
@@ -80,22 +80,21 @@ export function DashboardPage() {
   const appointments = snapshot.appointments;
   const todaySales = report?.dailySales.find((item) => item.date === today);
   const currentBranch = user.branches.find((branch) => branch.branchId === user.currentBranchId);
-  const firstName = user.fullName.split(/\s+/).filter(Boolean)[0] || t('Owner');
   const maxSales = Math.max(1, ...(report?.dailySales.map((item) => item.netSales) ?? [1]));
   return (
     <AdminPage
-      badge={<><span className="status-dot" /> {currentBranch?.name || t('Current branch')}</>}
+      badge={<><span className="status-dot" /> {t('Live branch')}</>}
       className="live-dashboard"
       primaryAction={permissions.has('appointments.manage') ? (
-        <ActionButton leadingIcon="calendar" onClick={() => navigate('/appointments')}>{t('Open schedule')}</ActionButton>
+        <ActionButton leadingIcon="calendar" onClick={() => navigate('/appointments')}>{t('Add new')}</ActionButton>
       ) : undefined}
       secondaryActions={(
         <ActionButton leadingIcon="arrow" onClick={() => setRefreshKey((value) => value + 1)} variant="secondary">
-          {isLoading ? t('Refreshing...') : t('Refresh')}
+          {isLoading ? t('Refreshing...') : t('Export')}
         </ActionButton>
       )}
-      subtitle={`${todayLabel} · ${t('Live branch overview')}`}
-      title={t('Good day, {name}', { name: firstName })}
+      subtitle={`${currentBranch?.name || t('Current branch')} · ${todayLabel}`}
+      title={t('Dashboard')}
     >
       {snapshot.errors.length > 0 && (
         <InlineAlert
@@ -113,32 +112,12 @@ export function DashboardPage() {
       </section>
 
       <div className="dashboard-primary-grid">
-        <DashboardSection action={permissions.has('appointments.view') ? <ActionButton onClick={() => navigate('/appointments')} variant="ghost">{t('View schedule')}</ActionButton> : undefined} subtitle={t('Current branch schedule')} title={t("Today's appointments")}>
-          <AppointmentList appointments={appointments} isLoading={isLoading} onOpen={() => navigate('/appointments')} t={t} />
-        </DashboardSection>
-
         <DashboardSection action={permissions.has('reports.view') ? <ActionButton onClick={() => navigate('/reports')} variant="ghost">{t('Full report')}</ActionButton> : undefined} subtitle={t('Net sales for the last 7 days')} title={t('Sales trend')}>
           <SalesChart currency={currency} isLoading={isLoading} locale={locale} maxSales={maxSales} report={report} />
         </DashboardSection>
 
-        <DashboardSection subtitle={t('Revenue by payment method')} title={t('Payment mix')}>
-          <PaymentMix currency={currency} items={report?.paymentMethods ?? null} loading={isLoading} />
-        </DashboardSection>
-      </div>
-
-      <section aria-label={t('Operational signals')} className="dashboard-signal-strip">
-        <Signal label={t('Checked in')} value={appointments?.filter((item) => item.status === 'CHECKED_IN').length ?? null} />
-        <Signal label={t('Confirmed')} value={appointments?.filter((item) => item.status === 'CONFIRMED').length ?? null} />
-        <Signal critical label={t('Cancelled / no-show')} value={appointments ? appointments.filter((item) => item.status === 'CANCELLED' || item.status === 'NO_SHOW').length : null} />
-        <Signal critical={(report?.refunds ?? 0) > 0} label={t('7-day refunds')} textValue={report ? currency(report.refunds) : '—'} />
-      </section>
-
-      <div className="dashboard-secondary-grid">
-        <DashboardSection subtitle={t('Highest revenue services')} title={t('Top services')}>
-          <RankedList currency={currency} emptyLabel={t('No service sales yet')} items={report?.topServices ?? null} loading={isLoading} />
-        </DashboardSection>
-        <DashboardSection action={permissions.has('inventory.view') ? <ActionButton onClick={() => navigate('/inventory')} variant="ghost">{t('Open inventory')}</ActionButton> : undefined} subtitle={t('Items requiring replenishment')} title={t('Stock alerts')}>
-          <StockList items={snapshot.lowStock} loading={isLoading} t={t} />
+        <DashboardSection action={permissions.has('appointments.view') ? <ActionButton onClick={() => navigate('/appointments')} variant="ghost">{t('View all')}</ActionButton> : undefined} subtitle={t('Current branch schedule')} title={t('Attention & appointments')}>
+          <AppointmentList appointments={appointments} isLoading={isLoading} onOpen={() => navigate('/appointments')} t={t} />
         </DashboardSection>
       </div>
     </AdminPage>
@@ -165,41 +144,6 @@ function SalesChart({ report, isLoading, currency, locale, maxSales }: { report:
   if (!report) return <EmptyState icon="lock" text="Reporting access is not available for this role." />;
   if (report.dailySales.length === 0) return <EmptyState icon="reports" text="No sales recorded in this period." />;
   return <><div className="dashboard-chart">{report.dailySales.map((item) => <div className="dashboard-chart__day" key={item.date}><span className="dashboard-chart__value">{currency(item.netSales)}</span><div className="dashboard-chart__track"><span style={{ height: `${Math.max(item.netSales > 0 ? 8 : 2, (item.netSales / maxSales) * 100)}%` }} /></div><small>{new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', { weekday: 'short' }).format(new Date(`${item.date}T12:00:00`))}</small></div>)}</div><div className="dashboard-chart-total"><span>Total sales (7 days)</span><strong>{currency(report.netSales)}</strong></div></>;
-}
-
-const paymentColors = ['#16865f', '#64c8ac', '#a6d98e', '#d9dfdc', '#e5ad48'];
-
-function PaymentMix({ items, loading, currency }: { items: ReportValue[] | null; loading: boolean; currency: (value: number) => string }) {
-  if (loading) return <div className="dashboard-list-loading"><span /><span /><span /></div>;
-  if (items === null) return <EmptyState icon="lock" text="Reporting access is not available for this role." />;
-  if (items.length === 0) return <EmptyState icon="reports" text="No payment data yet" />;
-  const total = items.reduce((sum, item) => sum + item.value, 0);
-  let cursor = 0;
-  const stops = items.slice(0, 5).map((item, index) => {
-    const start = cursor;
-    cursor += total > 0 ? (item.value / total) * 100 : 0;
-    return `${paymentColors[index]} ${start}% ${cursor}%`;
-  }).join(', ');
-  return <div className="dashboard-payment"><div className="dashboard-payment__donut" style={{ background: `conic-gradient(${stops})` }}><div><strong>{currency(total)}</strong><small>Total</small></div></div><ol>{items.slice(0, 5).map((item, index) => <li key={item.code}><i style={{ background: paymentColors[index] }} /><span><strong>{item.code.replaceAll('_', ' ')}</strong><small>{total > 0 ? Math.round((item.value / total) * 100) : 0}%</small></span><b>{currency(item.value)}</b></li>)}</ol></div>;
-}
-
-function Signal({ label, value, textValue, critical = false }: { label: string; value?: number | null; textValue?: string; critical?: boolean }) {
-  return <div className={critical ? 'is-critical' : ''}><span>{label}</span><strong>{textValue ?? (value === null || value === undefined ? '—' : value)}</strong></div>;
-}
-
-function RankedList({ items, loading, currency, emptyLabel }: { items: ReportValue[] | null; loading: boolean; currency: (value: number) => string; emptyLabel: string }) {
-  if (loading) return <div className="dashboard-list-loading"><span /><span /><span /></div>;
-  if (items === null) return <EmptyState icon="lock" text="Reporting access is not available for this role." />;
-  if (items.length === 0) return <EmptyState icon="reports" text={emptyLabel} />;
-  const max = Math.max(1, ...items.map((item) => item.value));
-  return <ol className="dashboard-ranked-list">{items.slice(0, 5).map((item, index) => <li key={item.code}><b>{index + 1}</b><div><span><strong>{item.code.replaceAll('_', ' ')}</strong><small>{currency(item.value)}</small></span><i><span style={{ width: `${(item.value / max) * 100}%` }} /></i></div></li>)}</ol>;
-}
-
-function StockList({ items, loading, t }: { items: DashboardSnapshot['lowStock']; loading: boolean; t: (key: string, values?: Record<string, string | number>) => string }) {
-  if (loading) return <div className="dashboard-list-loading"><span /><span /><span /></div>;
-  if (items === null) return <EmptyState icon="lock" text={t('Inventory access is not available for this role.')} />;
-  if (items.length === 0) return <EmptyState icon="check" text={t('All tracked products are above reorder level.')} />;
-  return <div className="dashboard-stock-list">{items.map((item) => <div key={item.productId}><span><strong>{item.productNameEnglish}</strong><small>{item.productCode} · {t('Reorder at {count}', { count: item.reorderLevel })}</small></span><StatusBadge tone="warning">{item.availableQuantity} {item.unitOfMeasure}</StatusBadge></div>)}</div>;
 }
 
 function EmptyState({ icon, text }: { icon: IconName; text: string }) {

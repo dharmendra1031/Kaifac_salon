@@ -13,7 +13,7 @@
 }
 
 .services-page .admin-split-grid--narrow {
-  grid-template-columns: minmax(330px, 0.72fr) minmax(0, 1.65fr) !important;
+  grid-template-columns: minmax(380px, 0.78fr) minmax(0, 1.65fr) !important;
   gap: 14px !important;
 }
 

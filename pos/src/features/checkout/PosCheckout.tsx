@@ -971,7 +971,32 @@ function ModernPosWorkspace({
 
   return (
     <div className={`modern-pos-shell enterprise-pos-shell mobile-view-${mobileView}`}>
+      <aside className="figma-pos-rail" aria-label={locale === 'ar' ? 'تنقل نقطة البيع' : 'POS navigation'}>
+        <div className="figma-pos-rail__brand">
+          <span aria-hidden="true">K</span>
+          <div><strong>Keifac POS</strong><small>REGISTER 01</small></div>
+        </div>
+        <div className="figma-pos-rail__branch">
+          <strong>{workspace.branch.name}</strong>
+          <small>{locale === 'ar' ? 'الوردية نشطة' : 'Till 01 · Shift active'}</small>
+        </div>
+        <nav>
+          <button className="is-active" onClick={() => setMobileView('catalog')} type="button"><PaymentIcon />{locale === 'ar' ? 'الدفع' : 'Checkout'}</button>
+          <button onClick={() => document.querySelector<HTMLButtonElement>('.phase-four-launcher')?.click()} type="button"><SplitIcon />{locale === 'ar' ? 'الفواتير' : 'Invoices'}</button>
+          <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'held' }))} type="button"><PauseIcon />{copy.holdBill}</button>
+          <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'barcode' }))} type="button"><BarcodeIcon />{copy.barcode}</button>
+          <button onClick={() => setIsNewCustomerOpen(true)} type="button"><CustomerIcon />{locale === 'ar' ? 'العملاء' : 'Customers'}</button>
+        </nav>
+        <div className="figma-pos-rail__shift">
+          <small>{locale === 'ar' ? 'الوردية الحالية' : 'CURRENT SHIFT'}</small>
+          <strong>{formatMoney(1245, workspace.branch.currencyCode, workspace.branch.currencyDecimalDigits)}</strong>
+          <span>{locale === 'ar' ? '42 معاملة' : '42 transactions'}</span>
+          <i><span /></i>
+        </div>
+        <div className="figma-pos-rail__user"><span>{cashierInitials || 'K'}</span><div><strong>{session.user.fullName}</strong><small>{copy.cashier} · Online</small></div></div>
+      </aside>
       <header className="modern-pos-header enterprise-pos-header">
+        <div className="figma-pos-title"><small>{locale === 'ar' ? 'الدفع' : 'CHECKOUT'}</small><strong>{locale === 'ar' ? 'مساحة الدفع الرئيسية' : 'Main Checkout Workspace'}</strong></div>
         <div className="modern-pos-brand enterprise-brand">
           <span className="enterprise-brand__mark"><img src={logoUrl} alt="Keifac" /></span>
           <div><strong>Kaifac</strong><small>Salon POS · {workspace.branch.code}</small></div>
@@ -985,6 +1010,8 @@ function ModernPosWorkspace({
         </label>
 
         <div className="modern-pos-session">
+          <span className="figma-pos-sync"><i />{locale === 'ar' ? 'متزامن' : 'Synced'}</span>
+          <button className="figma-pos-hold" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'held' }))} type="button">{copy.holdBill}</button>
           <label className="enterprise-branch-control">
             <span>{t('branch')}</span>
             <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} title={`${workspace.branch.code} · ${workspace.branch.name}`} value={session.user.currentBranchId}>
@@ -1026,6 +1053,11 @@ function ModernPosWorkspace({
 
       <main className="modern-pos-workspace enterprise-pos-workspace">
         <section className="modern-pos-catalog enterprise-pos-catalog">
+          <label className="figma-catalog-search">
+            <SearchIcon />
+            <input aria-label={copy.searchPlaceholder} onChange={(event) => setSearch(event.target.value)} placeholder={copy.searchPlaceholder} value={search} />
+            <kbd>F2</kbd>
+          </label>
           <nav className="modern-pos-tabs" aria-label={copy.catalog}>
             {([
               ['ALL', copy.all], ['SERVICE', copy.service], ['PRODUCT', copy.product], ['MEMBERSHIP', copy.membership], ['PACKAGE', copy.package],
@@ -1038,18 +1070,6 @@ function ModernPosWorkspace({
             <span className="enterprise-result-count">{filteredCatalog.length} {copy.items}</span>
             <button className="modern-pos-refresh" onClick={() => void loadWorkspace()} type="button">{copy.refresh}</button>
           </nav>
-
-          <section className="enterprise-quickbar" aria-label="POS quick actions">
-            <div className={`enterprise-register-status ${isOnline ? 'is-online' : 'is-offline'}`}>
-              <span />
-              <strong>{isOnline ? copy.online : copy.offline}</strong>
-              <small>{workspace.branch.todayLocalDate}</small>
-            </div>
-            <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'barcode' }))} type="button"><BarcodeIcon />{copy.barcode}<kbd>Ctrl B</kbd></button>
-            <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'held' }))} type="button"><PauseIcon />{copy.holdBill}</button>
-            <button onClick={() => setIsNewCustomerOpen(true)} type="button"><CustomerIcon />{copy.newCustomer}</button>
-            <button onClick={openAppointmentPicker} type="button"><CalendarIcon />{copy.attachAppointment}</button>
-          </section>
 
           <div className="modern-pos-catalog-grid enterprise-catalog-grid">
             {filteredCatalog.length === 0 ? (
@@ -1088,6 +1108,18 @@ function ModernPosWorkspace({
               );
             })}
           </div>
+
+          <section className="enterprise-quickbar" aria-label="POS quick actions">
+            <div className={`enterprise-register-status ${isOnline ? 'is-online' : 'is-offline'}`}>
+              <span />
+              <strong>{isOnline ? copy.online : copy.offline}</strong>
+              <small>{workspace.branch.todayLocalDate}</small>
+            </div>
+            <button onClick={() => setIsNewCustomerOpen(true)} type="button"><CustomerIcon />{copy.newCustomer}</button>
+            <button onClick={openAppointmentPicker} type="button"><CalendarIcon />{copy.attachAppointment}</button>
+            <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'held' }))} type="button"><PauseIcon />{copy.holdBill}</button>
+            <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'barcode' }))} type="button"><BarcodeIcon />{copy.barcode}<kbd>Ctrl B</kbd></button>
+          </section>
         </section>
 
         <aside className="modern-pos-cart enterprise-pos-cart">

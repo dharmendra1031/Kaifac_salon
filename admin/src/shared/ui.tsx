@@ -6,7 +6,7 @@ import type {
   PropsWithChildren,
   ReactNode,
 } from "react";
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import logoUrl from "../../app_images/logo.png";
 
 export type IconName =
@@ -307,20 +307,115 @@ export function TextInput({
   className = "",
   ...props
 }: TextInputProps) {
+  const control = props.type === "date"
+    ? <DateInput className="input-shell__input" {...props} />
+    : <input className="input-shell__input" {...props} />;
+
   return (
-    <span className={`input-shell ${className}`}>
+    <span className={`input-shell${icon ? " input-shell--with-icon" : ""}${action ? " input-shell--with-action" : ""}${className ? ` ${className}` : ""}`}>
       {icon && <Icon className="input-shell__icon" name={icon} size={18} />}
-      <input className="input-shell__input" {...props} />
+      {control}
       {action && <span className="input-shell__action">{action}</span>}
     </span>
   );
 }
 
+function isoToDisplayDate(value: unknown): string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const [year, month, day] = value.split("-");
+  return `${day}-${month}-${year}`;
+}
+
+function displayToIsoDate(value: string): string | null {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value);
+  if (!match) return null;
+  const [, day, month, year] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (
+    date.getUTCFullYear() !== Number(year) ||
+    date.getUTCMonth() !== Number(month) - 1 ||
+    date.getUTCDate() !== Number(day)
+  ) return null;
+  return `${year}-${month}-${day}`;
+}
+
+function maskDisplayDate(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+}
+
+function dateChangeEvent(
+  event: React.ChangeEvent<HTMLInputElement>,
+  value: string,
+): React.ChangeEvent<HTMLInputElement> {
+  const control = new Proxy(event.currentTarget, {
+    get(target, property, receiver) {
+      return property === "value" ? value : Reflect.get(target, property, receiver);
+    },
+  });
+  return new Proxy(event, {
+    get(target, property, receiver) {
+      return property === "target" || property === "currentTarget"
+        ? control
+        : Reflect.get(target, property, receiver);
+    },
+  });
+}
+
+const DateInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function DateInput({ value, defaultValue, onChange, onBlur, min, max, className = "", ...props }, ref) {
+    const externalValue = value ?? defaultValue ?? "";
+    const [displayValue, setDisplayValue] = useState(() => isoToDisplayDate(externalValue));
+
+    useEffect(() => {
+      setDisplayValue(isoToDisplayDate(externalValue));
+    }, [externalValue]);
+
+    return (
+      <input
+        {...props}
+        ref={ref}
+        className={`date-input ${className}`}
+        inputMode="numeric"
+        maxLength={10}
+        pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}"
+        placeholder="DD-MM-YYYY"
+        type="text"
+        value={displayValue}
+        onChange={(event) => {
+          const nextDisplay = maskDisplayDate(event.target.value);
+          const nextIso = displayToIsoDate(nextDisplay);
+          setDisplayValue(nextDisplay);
+          event.currentTarget.setCustomValidity("");
+          if (nextDisplay === "") onChange?.(dateChangeEvent(event, ""));
+          else if (nextIso && (!min || nextIso >= String(min)) && (!max || nextIso <= String(max))) {
+            onChange?.(dateChangeEvent(event, nextIso));
+          }
+        }}
+        onBlur={(event) => {
+          const iso = displayToIsoDate(displayValue);
+          const outsideRange = Boolean(iso && ((min && iso < String(min)) || (max && iso > String(max))));
+          event.currentTarget.setCustomValidity(
+            displayValue && (!iso || outsideRange)
+              ? "Enter a valid date in DD-MM-YYYY format."
+              : "",
+          );
+          onBlur?.(event);
+        }}
+      />
+    );
+  },
+);
+
 export const InputControl = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement>
 >(function InputControl(props, ref) {
-  return <input ref={ref} {...props} />;
+  return props.type === "date"
+    ? <DateInput ref={ref} {...props} />
+    : <input ref={ref} {...props} />;
 });
 
 export function ActionButton(props: ButtonProps) {
@@ -489,7 +584,7 @@ export function AuthLayout({
         <div className="brand-panel__glow brand-panel__glow--one" />
         <div className="brand-panel__glow brand-panel__glow--two" />
         <div className="brand-panel__content">
-          <BrandMark />
+          <div className="auth-brand-token" aria-label="Keifac Salon">K</div>
           <div className="brand-panel__headline">
             <span className="eyebrow eyebrow--light">{eyebrow}</span>
             <h1>{title}</h1>

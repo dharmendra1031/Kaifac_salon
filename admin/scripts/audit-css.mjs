@@ -1,6 +1,7 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
 
 const adminRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = path.join(adminRoot, 'src');
@@ -51,9 +52,10 @@ async function auditFiles() {
     const selectors = extractSelectors(content);
     const seenInFile = new Set();
 
-    for (const selector of selectors) {
-      if (seenInFile.has(selector)) warnings.push(`Repeated selector in ${relative}: ${selector}`);
-      seenInFile.add(selector);
+    for (const { selector, scope } of selectors) {
+      const scopedSelector = `${scope}::${selector}`;
+      if (seenInFile.has(scopedSelector)) warnings.push(`Repeated selector in ${relative} (${scope}): ${selector}`);
+      seenInFile.add(scopedSelector);
 
       const owners = selectorOwners.get(selector) ?? [];
       owners.push(relative);
@@ -70,30 +72,28 @@ async function auditFiles() {
 }
 
 function extractSelectors(content) {
-  const withoutComments = content.replace(/\/\*[\s\S]*?\*\//g, '');
   const selectors = [];
-  const blockPattern = /([^{}]+)\{/g;
-  let match;
-
-  while ((match = blockPattern.exec(withoutComments)) !== null) {
-    const raw = match[1].trim();
-    if (!raw || raw.startsWith('@')) continue;
-    if (/^(from|to|\d+(?:\.\d+)?%)$/.test(raw)) continue;
-
-    for (const selector of raw.split(',')) {
-      const normalized = selector.replace(/\s+/g, ' ').trim();
-      if (normalized) selectors.push(normalized);
+  const root = postcss.parse(content);
+  root.walkRules((rule) => {
+    const scopeParts = [];
+    let parent = rule.parent;
+    while (parent && parent.type !== 'root') {
+      if (parent.type === 'atrule') scopeParts.unshift(`@${parent.name} ${parent.params}`.trim());
+      parent = parent.parent;
     }
-  }
+    const scope = scopeParts.join(' > ') || 'root';
+    for (const selector of rule.selectors ?? []) {
+      const normalized = selector.replace(/\s+/g, ' ').trim();
+      if (normalized) selectors.push({ selector: normalized, scope });
+    }
+  });
 
   return selectors;
 }
 
 function isFinalLayerOverlap(owners) {
   const finalLayers = [
-    'src/styles/admin-theme.css',
-    'src/styles/legacy-compat.css',
-    'src/styles/sidebar.css',
+    'src/styles/admin-premium-system.css',
     'src/features/loyalty/loyalty.css',
     'src/features/services/services.css',
   ];

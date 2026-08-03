@@ -6,12 +6,11 @@ import { LocaleProvider } from './app/LocaleProvider';
 
 // Foundation tokens and global defaults.
 import './styles/tokens.css';
-import './styles/keifac-brand-theme.css';
 import './styles/global.css';
 import './styles/locale.css';
 
 // Shared controls, layouts and route systems.
-import './styles/shopify-system-v2.css';
+import './styles/admin-structure.css';
 import './styles/controls.css';
 import './styles/form-controls.css';
 import './styles/media-upload.css';
@@ -19,7 +18,6 @@ import './styles/admin-system.css';
 import './styles/admin-routes.css';
 import './styles/admin-primitives.css';
 import './styles/resource-dialogs.css';
-import './styles/dashboard.css';
 import './styles/dashboard-system.css';
 import './styles/appointments-system.css';
 import './styles/inventory-system.css';
@@ -38,18 +36,17 @@ import './features/products/products.css';
 import './features/setup/setup-hardening.css';
 import './features/appointments/appointments.css';
 
-// Final compatibility and presentation layers.
-import './styles/premium-theme.css';
+// Shared responsive behavior.
 import './styles/responsive-content.css';
 import './styles/table-alignment.css';
-import './styles/legacy-compat.css';
-import './styles/admin-theme.css';
-import './styles/sidebar.css';
-import './styles/official-logo.css';
 
-// Route-specific overrides that must follow the global presentation layer.
+// Route-specific structure.
 import './features/loyalty/loyalty.css';
 import './features/services/services.css';
+
+// Single final visual system. Keep presentation decisions here instead of
+// stacking route-specific theme and compatibility overrides.
+import './styles/admin-premium-system.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

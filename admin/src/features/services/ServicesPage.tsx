@@ -290,7 +290,7 @@ export function ServicesPage() {
       <div className="admin-split-grid admin-split-grid--narrow">
         <IndexTable
           ariaLabel="Service categories"
-          columns="minmax(180px, 1fr) 82px minmax(120px, auto)"
+          columns="minmax(150px, 1fr) 72px minmax(108px, auto)"
           empty="No categories found"
           headers={['Category', 'Status', 'Actions']}
         >
@@ -318,7 +318,7 @@ export function ServicesPage() {
         ) : (
           <IndexTable
             ariaLabel="Salon services"
-            columns="minmax(220px, 1.35fr) minmax(170px, 1fr) 90px 120px 86px minmax(150px, auto)"
+            columns="minmax(170px, 1.35fr) minmax(125px, 1fr) 68px 102px 72px minmax(126px, auto)"
             empty={(
               <div>
                 <Icon name="services" size={30} />
