@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../app/customer_components.dart';
 import '../../../app/customer_theme.dart';
 import '../../catalog/domain/customer_catalog.dart';
+import '../data/customer_booking_repository.dart';
 import '../domain/customer_booking_models.dart';
 import 'customer_checkout_pages.dart';
 
@@ -11,11 +12,15 @@ class CustomerStaffSelectionPage extends StatefulWidget {
   const CustomerStaffSelectionPage({
     required this.service,
     required this.catalog,
+    this.staffOverride,
+    this.slotsOverride,
     super.key,
   });
 
   final CustomerCatalogService service;
   final CustomerCatalog catalog;
+  final List<CustomerBookingStaff>? staffOverride;
+  final List<CustomerBookingSlot>? slotsOverride;
 
   @override
   State<CustomerStaffSelectionPage> createState() =>
@@ -24,25 +29,25 @@ class CustomerStaffSelectionPage extends StatefulWidget {
 
 class _CustomerStaffSelectionPageState
     extends State<CustomerStaffSelectionPage> {
-  static const _staff = <CustomerBookingStaff>[
-    CustomerBookingStaff(
-      id: 'emma-johnson',
-      name: 'Emma Johnson',
-      role: 'Senior stylist',
-    ),
-    CustomerBookingStaff(
-      id: 'maya-ali',
-      name: 'Maya Ali',
-      role: 'Colour specialist',
-    ),
-    CustomerBookingStaff(
-      id: 'liam-harris',
-      name: 'Liam Harris',
-      role: 'Hair stylist',
-    ),
-  ];
-
+  late final Future<List<CustomerBookingStaff>> _staffFuture;
+  List<CustomerBookingStaff> _staff = const <CustomerBookingStaff>[];
   String? _selectedStaffId;
+
+  @override
+  void initState() {
+    super.initState();
+    _staffFuture =
+        widget.staffOverride != null
+            ? Future<List<CustomerBookingStaff>>.value(widget.staffOverride)
+            : Get.isRegistered<CustomerBookingRepository>()
+            ? Get.find<CustomerBookingRepository>().loadStaff(
+              branchId: widget.catalog.selectedBranchId,
+              serviceId: widget.service.id,
+            )
+            : Future<List<CustomerBookingStaff>>.value(
+              const <CustomerBookingStaff>[],
+            );
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -72,19 +77,37 @@ class _CustomerStaffSelectionPageState
             subtitle: 'fastest_available_time'.tr,
           ),
           const SizedBox(height: 20),
-          CustomerSectionHeader(title: 'our_stylists'.tr),
-          const SizedBox(height: 12),
-          ..._staff.map(
-            (staff) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _SelectionCard(
-                selected: _selectedStaffId == staff.id,
-                onTap: () => setState(() => _selectedStaffId = staff.id),
-                leading: CustomerInitialsAvatar(label: staff.name),
-                title: staff.name,
-                subtitle: staff.role,
-              ),
-            ),
+          FutureBuilder<List<CustomerBookingStaff>>(
+            future: _staffFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Text(snapshot.error.toString());
+              }
+              _staff = snapshot.data ?? const <CustomerBookingStaff>[];
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  CustomerSectionHeader(title: 'our_stylists'.tr),
+                  const SizedBox(height: 12),
+                  ..._staff.map(
+                    (staff) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _SelectionCard(
+                        selected: _selectedStaffId == staff.id,
+                        onTap:
+                            () => setState(() => _selectedStaffId = staff.id),
+                        leading: CustomerInitialsAvatar(label: staff.name),
+                        title: staff.name,
+                        subtitle: staff.role,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -100,6 +123,7 @@ class _CustomerStaffSelectionPageState
                   _staff
                       .where((staff) => staff.id == _selectedStaffId)
                       .firstOrNull,
+              slotsOverride: widget.slotsOverride,
             ),
           ),
     ),
@@ -111,12 +135,14 @@ class CustomerDateSelectionPage extends StatefulWidget {
     required this.service,
     required this.catalog,
     required this.staff,
+    this.slotsOverride,
     super.key,
   });
 
   final CustomerCatalogService service;
   final CustomerCatalog catalog;
   final CustomerBookingStaff? staff;
+  final List<CustomerBookingSlot>? slotsOverride;
 
   @override
   State<CustomerDateSelectionPage> createState() =>
@@ -178,6 +204,7 @@ class _CustomerDateSelectionPageState extends State<CustomerDateSelectionPage> {
                 catalog: widget.catalog,
                 staff: widget.staff,
                 date: _selectedDate,
+                slotsOverride: widget.slotsOverride,
               ),
             ),
       ),
@@ -191,6 +218,7 @@ class CustomerTimeSelectionPage extends StatefulWidget {
     required this.catalog,
     required this.staff,
     required this.date,
+    this.slotsOverride,
     super.key,
   });
 
@@ -198,6 +226,7 @@ class CustomerTimeSelectionPage extends StatefulWidget {
   final CustomerCatalog catalog;
   final CustomerBookingStaff? staff;
   final DateTime date;
+  final List<CustomerBookingSlot>? slotsOverride;
 
   @override
   State<CustomerTimeSelectionPage> createState() =>
@@ -205,11 +234,30 @@ class CustomerTimeSelectionPage extends StatefulWidget {
 }
 
 class _CustomerTimeSelectionPageState extends State<CustomerTimeSelectionPage> {
-  static const _morning = <String>['09:00 AM', '10:00 AM', '11:30 AM'];
-  static const _afternoon = <String>['12:30 PM', '02:00 PM', '03:30 PM'];
-  static const _evening = <String>['05:00 PM', '06:30 PM', '08:00 PM'];
-
+  late final Future<List<CustomerBookingSlot>> _slotsFuture;
   String? _selectedTime;
+  CustomerBookingSlot? _selectedSlot;
+
+  @override
+  void initState() {
+    super.initState();
+    _slotsFuture =
+        widget.slotsOverride != null
+            ? Future<List<CustomerBookingSlot>>.value(widget.slotsOverride)
+            : Get.isRegistered<CustomerBookingRepository>()
+            ? Get.find<CustomerBookingRepository>().loadSlots(
+              branchId: widget.catalog.selectedBranchId,
+              from: widget.date,
+              to: widget.date,
+              selection: CustomerBookingSelection(
+                serviceId: widget.service.id,
+                preferredEmployeeId: widget.staff?.id,
+              ),
+            )
+            : Future<List<CustomerBookingSlot>>.value(
+              const <CustomerBookingSlot>[],
+            );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -235,25 +283,31 @@ class _CustomerTimeSelectionPageState extends State<CustomerTimeSelectionPage> {
               ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
             ),
             const SizedBox(height: 24),
-            _TimeSection(
-              title: 'morning'.tr,
-              values: _morning,
-              selectedValue: _selectedTime,
-              onSelected: _selectTime,
-            ),
-            const SizedBox(height: 20),
-            _TimeSection(
-              title: 'afternoon'.tr,
-              values: _afternoon,
-              selectedValue: _selectedTime,
-              onSelected: _selectTime,
-            ),
-            const SizedBox(height: 20),
-            _TimeSection(
-              title: 'evening'.tr,
-              values: _evening,
-              selectedValue: _selectedTime,
-              onSelected: _selectTime,
+            FutureBuilder<List<CustomerBookingSlot>>(
+              future: _slotsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) return Text(snapshot.error.toString());
+                final slots = snapshot.data ?? const <CustomerBookingSlot>[];
+                final values = slots
+                    .map((slot) => slot.startTime)
+                    .toSet()
+                    .toList(growable: false);
+                if (values.isEmpty) return Text('no_slots_message'.tr);
+                return _TimeSection(
+                  title: 'available_times'.tr,
+                  values: values,
+                  selectedValue: _selectedTime,
+                  onSelected: (value) {
+                    _selectedSlot = slots.firstWhere(
+                      (slot) => slot.startTime == value,
+                    );
+                    _selectTime(value);
+                  },
+                );
+              },
             ),
           ],
         ),
@@ -261,7 +315,9 @@ class _CustomerTimeSelectionPageState extends State<CustomerTimeSelectionPage> {
       bottomNavigationBar: _BookingBottomAction(
         label: 'continue_action'.tr,
         onPressed:
-            _selectedTime == null
+            _selectedTime == null ||
+                    _selectedSlot == null ||
+                    _selectedSlot!.assignments.isEmpty
                 ? null
                 : () => Get.to<void>(
                   () => CustomerBookingSummaryPage(
@@ -270,6 +326,11 @@ class _CustomerTimeSelectionPageState extends State<CustomerTimeSelectionPage> {
                     staff: widget.staff,
                     date: widget.date,
                     time: _selectedTime!,
+                    draft: CustomerBookingDraft(
+                      branchId: widget.catalog.selectedBranchId,
+                      serviceId: widget.service.id,
+                      slot: _selectedSlot!,
+                    ),
                   ),
                 ),
       ),

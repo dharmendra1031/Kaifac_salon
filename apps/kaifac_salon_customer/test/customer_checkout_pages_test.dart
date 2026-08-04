@@ -6,6 +6,7 @@ import 'package:kaifac_salon_customer/app/customer_translations.dart';
 import 'package:kaifac_salon_customer/features/booking/domain/customer_booking_models.dart';
 import 'package:kaifac_salon_customer/features/booking/presentation/customer_checkout_pages.dart';
 import 'package:kaifac_salon_customer/features/catalog/domain/customer_catalog.dart';
+import 'package:kaifac_salon_customer/features/offers/domain/customer_offer_models.dart';
 
 void main() {
   const service = CustomerCatalogService(
@@ -32,7 +33,7 @@ void main() {
 
   tearDown(Get.reset);
 
-  testWidgets('applies coupon and completes the payment-state flow', (
+  testWidgets('validates coupon and completes the booking flow', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -46,6 +47,15 @@ void main() {
           staff: staff,
           date: DateTime(2026, 8, 3),
           time: '10:00 AM',
+          couponValidator:
+              (code, branchId, serviceIds) async => CustomerCouponValidation(
+                isValid: true,
+                code: code,
+                eligibleSubtotal: 12,
+                discountAmount: 1.2,
+                totalAfterDiscount: 10.8,
+              ),
+          bookingAction: () async {},
         ),
       ),
     );
@@ -59,12 +69,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CustomerCouponPage), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Use'));
+    await tester.enterText(find.byType(TextField), 'TEST10');
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Apply coupon'));
     await tester.pumpAndSettle();
 
-    expect(find.text('10% discount applied'), findsOneWidget);
+    expect(find.text('TEST10'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
     expect(find.text('KWD 10.800'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Continue to payment'));
@@ -72,11 +84,11 @@ void main() {
     expect(find.byType(CustomerPaymentMethodPage), findsOneWidget);
     expect(find.text('Choose how to pay'), findsOneWidget);
 
-    await tester.tap(find.text('Pay at salon'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Pay now · KWD 10.800'));
+    expect(find.text('Credit or debit card'), findsNothing);
+    expect(find.text('Local bank payment'), findsNothing);
+    await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
     expect(find.byType(CustomerPaymentSuccessPage), findsOneWidget);
-    expect(find.text('Payment successful'), findsOneWidget);
+    expect(find.text('Booking confirmed'), findsOneWidget);
   });
 }

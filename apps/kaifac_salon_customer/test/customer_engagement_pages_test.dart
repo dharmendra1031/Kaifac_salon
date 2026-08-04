@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import 'package:kaifac_salon_customer/app/customer_theme.dart';
 import 'package:kaifac_salon_customer/app/customer_translations.dart';
 import 'package:kaifac_salon_customer/features/engagement/presentation/customer_engagement_pages.dart';
+import 'package:kaifac_salon_customer/features/notifications/domain/customer_notification_models.dart';
+import 'package:kaifac_salon_customer/features/offers/domain/customer_offer_models.dart';
 
 void main() {
   tearDown(Get.reset);
@@ -16,24 +18,81 @@ void main() {
   );
 
   testWidgets('renders loyalty balance and offers', (tester) async {
-    await tester.pumpWidget(app(const CustomerLoyaltyPage()));
+    await tester.pumpWidget(
+      app(const CustomerLoyaltyPage(pointsOverride: 1240)),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('1,240'), findsOneWidget);
+    expect(find.text('1240'), findsOneWidget);
     expect(find.text('Points activity'), findsOneWidget);
 
-    await tester.pumpWidget(app(const CustomerOffersPage()));
+    await tester.pumpWidget(
+      app(
+        CustomerOffersPage(
+          offersOverride: <CustomerOffer>[
+            CustomerOffer(
+              id: 'offer-1',
+              code: 'WELCOME20',
+              nameEnglish: 'Welcome offer',
+              nameArabic: '',
+              discountType: 'PERCENTAGE',
+              discountValue: 20,
+              endsAt: DateTime.now().add(const Duration(days: 7)),
+            ),
+            CustomerOffer(
+              id: 'offer-2',
+              code: 'WEEKDAY10',
+              nameEnglish: 'Weekday offer',
+              nameArabic: '',
+              discountType: 'PERCENTAGE',
+              discountValue: 10,
+              endsAt: DateTime.now().add(const Duration(days: 7)),
+            ),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('WELCOME20'), findsOneWidget);
     expect(find.text('WEEKDAY10'), findsOneWidget);
   });
 
   testWidgets('marks notifications read and removes favorites', (tester) async {
-    await tester.pumpWidget(app(const CustomerNotificationsPage()));
+    await tester.pumpWidget(
+      app(
+        CustomerNotificationsPage(
+          notificationsOverride: <CustomerNotification>[
+            CustomerNotification(
+              id: 'notification-1',
+              type: 'BOOKING',
+              title: 'Booking confirmed',
+              message: 'Your booking is confirmed.',
+              occurredAt: DateTime.now(),
+              isRead: false,
+            ),
+            CustomerNotification(
+              id: 'notification-2',
+              type: 'REMINDER',
+              title: 'Reminder',
+              message: 'Your appointment starts tomorrow.',
+              occurredAt: DateTime.now(),
+              isRead: true,
+            ),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Booking confirmed'), findsOneWidget);
     expect(find.text('Reminder'), findsOneWidget);
 
-    await tester.pumpWidget(app(const CustomerFavoritesPage(staff: false)));
+    await tester.pumpWidget(
+      app(
+        const CustomerFavoritesPage(
+          staff: false,
+          itemsOverride: <String>['Haircut & Styling', 'Hair Spa'],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Haircut & Styling'), findsOneWidget);
     final removeButtons = find.byTooltip('Remove favorite');

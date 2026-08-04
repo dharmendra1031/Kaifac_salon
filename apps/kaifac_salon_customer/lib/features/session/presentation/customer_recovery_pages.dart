@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../app/customer_theme.dart';
+import '../../account/presentation/customer_account_controller.dart';
 
 class CustomerForgotPasswordPage extends StatefulWidget {
   const CustomerForgotPasswordPage({super.key});
@@ -81,9 +82,28 @@ class _CustomerForgotPasswordPageState
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton(
-                              onPressed: () {
+                              onPressed: () async {
                                 if (!(_formKey.currentState?.validate() ??
                                     false)) {
+                                  return;
+                                }
+                                final controller =
+                                    Get.isRegistered<
+                                          CustomerAccountController
+                                        >()
+                                        ? Get.find<CustomerAccountController>()
+                                        : null;
+                                if (controller != null &&
+                                    !await controller.requestReset(
+                                      _phone.text.trim(),
+                                    )) {
+                                  if (mounted) {
+                                    Get.snackbar(
+                                      'request_failed'.tr,
+                                      controller.errorMessage.value ??
+                                          'request_failed'.tr,
+                                    );
+                                  }
                                   return;
                                 }
                                 Get.to<void>(
@@ -120,10 +140,10 @@ class CustomerOtpVerificationPage extends StatefulWidget {
 class _CustomerOtpVerificationPageState
     extends State<CustomerOtpVerificationPage> {
   final _controllers = List<TextEditingController>.generate(
-    4,
+    6,
     (_) => TextEditingController(),
   );
-  final _focusNodes = List<FocusNode>.generate(4, (_) => FocusNode());
+  final _focusNodes = List<FocusNode>.generate(6, (_) => FocusNode());
 
   bool get _complete => _controllers.every((value) => value.text.isNotEmpty);
 
@@ -165,11 +185,11 @@ class _CustomerOtpVerificationPageState
             textDirection: TextDirection.ltr,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List<Widget>.generate(4, (index) {
+              children: List<Widget>.generate(6, (index) {
                 return Padding(
-                  padding: EdgeInsetsDirectional.only(end: index == 3 ? 0 : 10),
+                  padding: EdgeInsetsDirectional.only(end: index == 5 ? 0 : 6),
                   child: SizedBox(
-                    width: 56,
+                    width: 44,
                     child: TextField(
                       key: ValueKey<String>('otp-$index'),
                       controller: _controllers[index],
@@ -182,7 +202,7 @@ class _CustomerOtpVerificationPageState
                       ],
                       decoration: const InputDecoration(counterText: ''),
                       onChanged: (value) {
-                        if (value.isNotEmpty && index < 3) {
+                        if (value.isNotEmpty && index < 5) {
                           _focusNodes[index + 1].requestFocus();
                         }
                         setState(() {});
@@ -197,8 +217,25 @@ class _CustomerOtpVerificationPageState
           FilledButton(
             onPressed:
                 _complete
-                    ? () =>
-                        Get.to<void>(() => const CustomerCreatePasswordPage())
+                    ? () async {
+                      final controller =
+                          Get.isRegistered<CustomerAccountController>()
+                              ? Get.find<CustomerAccountController>()
+                              : null;
+                      final code = _controllers.map((item) => item.text).join();
+                      if (controller != null &&
+                          !await controller.verifyReset(code)) {
+                        if (mounted) {
+                          Get.snackbar(
+                            'request_failed'.tr,
+                            controller.errorMessage.value ??
+                                'request_failed'.tr,
+                          );
+                        }
+                        return;
+                      }
+                      Get.to<void>(() => const CustomerCreatePasswordPage());
+                    }
                     : null,
             child: Text('verify_continue'.tr),
           ),
@@ -287,8 +324,22 @@ class _CustomerCreatePasswordPageState
             ),
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: () {
+              onPressed: () async {
                 if (!(_formKey.currentState?.validate() ?? false)) return;
+                final controller =
+                    Get.isRegistered<CustomerAccountController>()
+                        ? Get.find<CustomerAccountController>()
+                        : null;
+                if (controller != null &&
+                    !await controller.completeReset(_password.text)) {
+                  if (mounted) {
+                    Get.snackbar(
+                      'request_failed'.tr,
+                      controller.errorMessage.value ?? 'request_failed'.tr,
+                    );
+                  }
+                  return;
+                }
                 Get.until((route) => route.isFirst);
                 Get.snackbar(
                   'password_updated'.tr,
@@ -444,24 +495,9 @@ class _InvalidCouponPage extends StatelessWidget {
             const SizedBox(height: 10),
             const TextField(
               decoration: InputDecoration(
-                hintText: 'WELCOME20',
+                hintText: 'Coupon code',
                 errorText: 'Coupon not valid',
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Available offers',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 14),
-            const _CouponSuggestion(
-              code: 'WELCOME20',
-              description: '20% off for new customers',
-            ),
-            const SizedBox(height: 14),
-            const _CouponSuggestion(
-              code: 'SPA5',
-              description: 'KWD 5 off on Hair Spa',
             ),
             const Spacer(),
             SizedBox(
@@ -473,31 +509,6 @@ class _InvalidCouponPage extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    ),
-  );
-}
-
-class _CouponSuggestion extends StatelessWidget {
-  const _CouponSuggestion({required this.code, required this.description});
-  final String code;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      minTileHeight: 88,
-      leading: const Icon(
-        Icons.local_offer_outlined,
-        color: CustomerColors.coffee,
-      ),
-      title: Text(code),
-      subtitle: Text(description),
-      trailing: Text(
-        'Apply',
-        style: Theme.of(
-          context,
-        ).textTheme.labelLarge?.copyWith(color: CustomerColors.coffee),
       ),
     ),
   );

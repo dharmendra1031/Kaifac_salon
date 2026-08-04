@@ -3,6 +3,10 @@ import 'package:get/get.dart';
 
 import '../../../app/customer_components.dart';
 import '../../../app/customer_theme.dart';
+import '../data/customer_booking_repository.dart';
+import '../domain/customer_booking_models.dart';
+import '../../preferences/presentation/customer_preference_controller.dart';
+import 'customer_booking_controller.dart';
 
 class CustomerBookingPreview {
   const CustomerBookingPreview({
@@ -13,6 +17,9 @@ class CustomerBookingPreview {
     required this.time,
     required this.priceLabel,
     required this.isUpcoming,
+    this.appointmentId = '',
+    this.versionNumber = 0,
+    this.slotsOverride,
   });
 
   final String id;
@@ -22,52 +29,64 @@ class CustomerBookingPreview {
   final String time;
   final String priceLabel;
   final bool isUpcoming;
+  final String appointmentId;
+  final int versionNumber;
+  final List<CustomerBookingSlot>? slotsOverride;
 }
 
 class CustomerBookingsPage extends StatefulWidget {
-  const CustomerBookingsPage({super.key});
+  const CustomerBookingsPage({this.bookingsOverride, super.key});
+
+  final List<CustomerBookingPreview>? bookingsOverride;
 
   @override
   State<CustomerBookingsPage> createState() => _CustomerBookingsPageState();
 }
 
 class _CustomerBookingsPageState extends State<CustomerBookingsPage> {
-  late final List<CustomerBookingPreview> _bookings;
+  List<CustomerBookingPreview> _bookings = const <CustomerBookingPreview>[];
   bool _showUpcoming = true;
+  bool _isLoading = false;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    final today = DateUtils.dateOnly(DateTime.now());
-    _bookings = <CustomerBookingPreview>[
-      CustomerBookingPreview(
-        id: 'KFAC-24081',
-        serviceName: 'Haircut & Styling',
-        stylistName: 'Maya Ali',
-        date: today.add(const Duration(days: 2)),
-        time: '10:00 AM',
-        priceLabel: 'KWD 12.000',
-        isUpcoming: true,
-      ),
-      CustomerBookingPreview(
-        id: 'KFAC-24082',
-        serviceName: 'Hair Spa',
-        stylistName: 'Emma Johnson',
-        date: today.add(const Duration(days: 9)),
-        time: '11:30 AM',
-        priceLabel: 'KWD 18.000',
-        isUpcoming: true,
-      ),
-      CustomerBookingPreview(
-        id: 'KFAC-23944',
-        serviceName: 'Hair Spa',
-        stylistName: 'Emma Johnson',
-        date: today.subtract(const Duration(days: 14)),
-        time: '02:00 PM',
-        priceLabel: 'KWD 18.000',
-        isUpcoming: false,
-      ),
-    ];
+    if (widget.bookingsOverride != null) {
+      _bookings = widget.bookingsOverride!;
+    } else {
+      _loadBookings();
+    }
+  }
+
+  Future<void> _loadBookings() async {
+    if (!Get.isRegistered<CustomerBookingController>()) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    final controller = Get.find<CustomerBookingController>();
+    await controller.loadBookings(upcoming: _showUpcoming);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      _errorMessage = controller.errorMessage.value;
+      _bookings = controller.bookings
+          .map(
+            (booking) => CustomerBookingPreview(
+              id: booking.number,
+              serviceName: booking.serviceNames.join(', '),
+              stylistName: booking.employeeNames.join(', '),
+              date: booking.date,
+              time: booking.startTime,
+              priceLabel: booking.totalPrice.toStringAsFixed(3),
+              isUpcoming: booking.isUpcoming,
+              appointmentId: booking.id,
+              versionNumber: booking.versionNumber,
+            ),
+          )
+          .toList(growable: false);
+    });
   }
 
   @override
@@ -88,10 +107,17 @@ class _CustomerBookingsPageState extends State<CustomerBookingsPage> {
             const SizedBox(height: 34),
             _BookingFilter(
               showUpcoming: _showUpcoming,
-              onChanged: (value) => setState(() => _showUpcoming = value),
+              onChanged: (value) {
+                setState(() => _showUpcoming = value);
+                if (widget.bookingsOverride == null) _loadBookings();
+              },
             ),
             const SizedBox(height: 16),
-            if (visible.isEmpty)
+            if (_isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (_errorMessage != null)
+              Text(_errorMessage!, textAlign: TextAlign.center)
+            else if (visible.isEmpty)
               _EmptyBookings(upcoming: _showUpcoming)
             else
               ...visible.map(
@@ -342,6 +368,11 @@ class _CustomerRescheduleBookingPageState
     extends State<CustomerRescheduleBookingPage> {
   late DateTime _date;
   String? _time;
+  CustomerBookingSlot? _selectedSlot;
+  CustomerBookingDetails? _details;
+  List<CustomerBookingSlot> _slots = const <CustomerBookingSlot>[];
+  bool _isLoading = false;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -351,6 +382,52 @@ class _CustomerRescheduleBookingPageState
         widget.booking.date.isBefore(today)
             ? today.add(const Duration(days: 1))
             : widget.booking.date;
+    _loadSlots();
+  }
+
+  Future<void> _loadSlots() async {
+    if (widget.booking.slotsOverride != null) {
+      setState(() => _slots = widget.booking.slotsOverride!);
+      return;
+    }
+    if (widget.booking.appointmentId.isEmpty ||
+        !Get.isRegistered<CustomerBookingRepository>()) {
+      return;
+    }
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _time = null;
+      _selectedSlot = null;
+    });
+    try {
+      final repository = Get.find<CustomerBookingRepository>();
+      final details =
+          _details ??
+          await repository.loadDetails(widget.booking.appointmentId);
+      final slots = await repository.loadSlotsForSelections(
+        branchId: details.branchId,
+        from: _date,
+        to: _date,
+        selections: details.services
+            .map(
+              (service) => CustomerBookingSelection(
+                serviceId: service.serviceId,
+                preferredEmployeeId: service.employeeId,
+              ),
+            )
+            .toList(growable: false),
+      );
+      if (!mounted) return;
+      setState(() {
+        _details = details;
+        _slots = slots;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _errorMessage = error.toString());
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -375,46 +452,70 @@ class _CustomerRescheduleBookingPageState
                       initialDate: _date,
                       firstDate: today,
                       lastDate: today.add(const Duration(days: 90)),
-                      onDateChanged: (date) => setState(() => _date = date),
+                      onDateChanged: (date) {
+                        setState(() => _date = date);
+                        _loadSlots();
+                      },
                     ),
                   ),
                   const SizedBox(height: 20),
                   CustomerSectionHeader(title: 'available_times'.tr),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: <String>['09:00 AM', '11:30 AM', '02:00 PM']
-                        .map(
-                          (value) => ChoiceChip(
-                            label: Text(value),
-                            selected: _time == value,
-                            onSelected: (_) => setState(() => _time = value),
-                            showCheckmark: false,
-                          ),
-                        )
-                        .toList(growable: false),
-                  ),
+                  if (_isLoading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_errorMessage != null)
+                    Text(_errorMessage!)
+                  else
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: _slots
+                          .map(
+                            (slot) => ChoiceChip(
+                              label: Text(slot.startTime),
+                              selected: _time == slot.startTime,
+                              onSelected:
+                                  (_) => setState(() {
+                                    _time = slot.startTime;
+                                    _selectedSlot = slot;
+                                  }),
+                              showCheckmark: false,
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
                 ],
               ),
             ),
             _ManagementBottomAction(
               label: 'confirm_reschedule'.tr,
-              onPressed:
-                  _time == null
-                      ? null
-                      : () {
-                        Get.back<void>();
-                        Get.snackbar(
-                          'booking_rescheduled'.tr,
-                          'booking_rescheduled_message'.tr,
-                          snackPosition: SnackPosition.BOTTOM,
-                        );
-                      },
+              onPressed: _time == null ? null : _reschedule,
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _reschedule() async {
+    if (_details != null &&
+        _selectedSlot != null &&
+        Get.isRegistered<CustomerBookingRepository>()) {
+      try {
+        await Get.find<CustomerBookingRepository>().reschedule(
+          details: _details!,
+          slot: _selectedSlot!,
+        );
+      } catch (error) {
+        if (mounted) Get.snackbar('request_failed'.tr, error.toString());
+        return;
+      }
+    }
+    Get.back<void>();
+    Get.snackbar(
+      'booking_rescheduled'.tr,
+      'booking_rescheduled_message'.tr,
+      snackPosition: SnackPosition.BOTTOM,
     );
   }
 }
@@ -512,6 +613,20 @@ class _CustomerCancelBookingPageState extends State<CustomerCancelBookingPage> {
           ),
     );
     if (confirmed == true) {
+      if (widget.booking.appointmentId.isNotEmpty &&
+          Get.isRegistered<CustomerBookingRepository>()) {
+        try {
+          await Get.find<CustomerBookingRepository>().cancel(
+            appointmentId: widget.booking.appointmentId,
+            versionNumber: widget.booking.versionNumber,
+            reason: _reason!,
+          );
+        } catch (error) {
+          if (!mounted) return;
+          Get.snackbar('request_failed'.tr, error.toString());
+          return;
+        }
+      }
       Get.until((route) => route.isFirst);
       Get.snackbar(
         'booking_cancelled'.tr,
@@ -622,7 +737,28 @@ class _CustomerBookingReviewPageState extends State<CustomerBookingReviewPage> {
         onPressed:
             _rating == 0
                 ? null
-                : () {
+                : () async {
+                  final controller =
+                      Get.isRegistered<CustomerPreferenceController>()
+                          ? Get.find<CustomerPreferenceController>()
+                          : null;
+                  if (controller != null &&
+                      widget.booking.appointmentId.isNotEmpty &&
+                      !await controller.submitReview(
+                        widget.booking.appointmentId,
+                        _rating,
+                        _review.text.trim().isEmpty
+                            ? null
+                            : _review.text.trim(),
+                      )) {
+                    if (mounted) {
+                      Get.snackbar(
+                        'request_failed'.tr,
+                        controller.errorMessage.value ?? 'request_failed'.tr,
+                      );
+                    }
+                    return;
+                  }
                   Get.until((route) => route.isFirst);
                   Get.snackbar(
                     'thank_you'.tr,

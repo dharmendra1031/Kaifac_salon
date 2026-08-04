@@ -142,10 +142,26 @@ textarea { font: inherit; }
 
 .sidebar__branch-selector strong { color: #fff !important; font-size: 13px !important; }
 .sidebar__branch-selector .select-shell,
-.sidebar__branch-selector .select-shell__control {
-  border-color: #314252 !important;
+.admin-topbar .language-select .select-shell {
+  width: 100%;
+  height: var(--admin-control-height) !important;
+  min-height: var(--admin-control-height) !important;
+  border: 0 !important;
+  border-radius: var(--admin-control-radius) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.sidebar__branch-selector .select-shell__control,
+.admin-topbar .language-select .select-shell__control {
+  width: 100%;
+  height: var(--admin-control-height) !important;
+  min-height: var(--admin-control-height) !important;
+  border: 1px solid #314252 !important;
+  border-radius: var(--admin-control-radius) !important;
   background: #152331 !important;
   color: #f3f7fa !important;
+  box-shadow: none !important;
 }
 .sidebar__branch-selector .select-shell__chevron { color: #8da0b1 !important; }
 .sidebar__nav { padding: 12px 12px 24px !important; gap: 4px !important; }
@@ -365,16 +381,27 @@ textarea { font: inherit; }
   box-shadow: var(--premium-shadow-sm) !important;
 }
 
+.admin-filter-bar__controls > :is(.input-shell, .select-shell) {
+  width: auto !important;
+  min-width: 220px;
+  flex: 1 1 260px;
+}
+
+.admin-filter-bar__controls > .inventory-check {
+  min-width: auto;
+  flex: 0 0 auto;
+}
+
 .dashboard-main .input-shell,
 .editor-panel .input-shell,
 .appointment-modal .input-shell,
 .dialog-card .input-shell,
 .modal-card .input-shell,
-.dashboard-main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
-.editor-panel input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
-.appointment-modal input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
-.dialog-card input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
-.modal-card input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
+.dashboard-main input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input-group input):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
+.editor-panel input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input-group input):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
+.appointment-modal input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input-group input):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
+.dialog-card input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input-group input):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
+.modal-card input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input-group input):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
 .dashboard-main select,
 .editor-panel select,
 .appointment-modal select,
@@ -385,13 +412,13 @@ textarea { font: inherit; }
   min-height: var(--admin-control-height) !important;
   padding-block: 0 !important;
   padding-inline-start: var(--admin-control-padding-inline) !important;
-  border-color: var(--premium-border-strong) !important;
+  border: 1px solid var(--premium-border-strong) !important;
   border-radius: var(--admin-control-radius) !important;
   background: #fff !important;
   color: var(--premium-ink) !important;
   font-size: 13px !important;
   line-height: 1.3 !important;
-  box-shadow: inset 0 1px 0 rgb(15 23 42 / .015) !important;
+  box-shadow: none !important;
   box-sizing: border-box !important;
 }
 
@@ -401,6 +428,36 @@ textarea { font: inherit; }
 .dialog-card select,
 .modal-card select {
   padding-inline-end: 36px !important;
+}
+
+/*
+ * SelectInput has a legacy outer shell while text inputs use the shell as the
+ * visible control. Keep the select's visible border on the native control and
+ * collapse that legacy wrapper to the shared control height. Without this,
+ * dropdowns render at 49px while text and date fields render at 44px.
+ */
+.dashboard-main .select-shell,
+.editor-panel .select-shell,
+.appointment-modal .select-shell,
+.dialog-card .select-shell,
+.modal-card .select-shell {
+  width: 100%;
+  height: var(--admin-control-height) !important;
+  min-height: var(--admin-control-height) !important;
+  border: 0 !important;
+  border-radius: var(--admin-control-radius) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+
+.dashboard-main .select-shell > .select-shell__control,
+.editor-panel .select-shell > .select-shell__control,
+.appointment-modal .select-shell > .select-shell__control,
+.dialog-card .select-shell > .select-shell__control,
+.modal-card .select-shell > .select-shell__control {
+  height: 100% !important;
+  min-height: 100% !important;
 }
 
 /* Neutralize legacy absolute icon/action positioning. The shell owns spacing. */
@@ -439,6 +496,10 @@ textarea { font: inherit; }
 .modal-card .input-shell > .input-shell__input {
   height: calc(var(--admin-control-height) - 2px) !important;
   min-height: calc(var(--admin-control-height) - 2px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 .dashboard-main textarea,
@@ -455,7 +516,7 @@ textarea { font: inherit; }
   color: var(--premium-ink) !important;
   font-size: 13px !important;
   line-height: 1.45 !important;
-  box-shadow: inset 0 1px 0 rgb(15 23 42 / .015) !important;
+  box-shadow: none !important;
   box-sizing: border-box !important;
 }
 
@@ -473,11 +534,11 @@ textarea { font: inherit; }
 .appointment-modal :is(.input-shell, .employee-phone-input, .phone-input-group):focus-within,
 .dialog-card :is(.input-shell, .employee-phone-input, .phone-input-group):focus-within,
 .modal-card :is(.input-shell, .employee-phone-input, .phone-input-group):focus-within,
-.dashboard-main :is(input, select, textarea):focus,
-.editor-panel :is(input, select, textarea):focus,
-.appointment-modal :is(input, select, textarea):focus,
-.dialog-card :is(input, select, textarea):focus,
-.modal-card :is(input, select, textarea):focus {
+.dashboard-main :is(input:not(.input-shell__input), select, textarea):focus,
+.editor-panel :is(input:not(.input-shell__input), select, textarea):focus,
+.appointment-modal :is(input:not(.input-shell__input), select, textarea):focus,
+.dialog-card :is(input:not(.input-shell__input), select, textarea):focus,
+.modal-card :is(input:not(.input-shell__input), select, textarea):focus {
   border-color: var(--premium-blue) !important;
   box-shadow: 0 0 0 3px rgb(22 119 183 / .13) !important;
   outline: 0 !important;
@@ -710,6 +771,7 @@ textarea { font: inherit; }
 .dashboard-kpi small { font-size: 12px !important; }
 .dashboard-primary-grid { grid-template-columns: minmax(0, 1.65fr) minmax(320px, .9fr) !important; gap: 16px !important; }
 .dashboard-panel { min-height: 340px !important; padding: 18px !important; }
+.dashboard-panel.is-empty { min-height: 258px !important; }
 .dashboard-panel h2 { font-size: 17px !important; }
 
 .admin-resource-editor,
@@ -788,6 +850,96 @@ textarea { font: inherit; }
   min-height: 150px !important;
   color: var(--premium-ink-muted) !important;
   font-size: 13px !important;
+}
+
+/* Sparse operational states remain informative without consuming the whole
+   viewport. Populated calendars retain the full scheduling workspace. */
+.appointments-calendar.is-empty .appointments-day {
+  min-height: 292px;
+}
+
+.appointments-calendar.is-empty .appointments-day__body {
+  min-height: 0;
+  align-content: center;
+}
+
+.appointments-calendar.is-empty .appointments-day__empty {
+  min-height: 0;
+  padding: 28px 8px;
+}
+
+.reports-page .shopify-summary-card {
+  min-height: 112px;
+  padding: 16px 18px;
+  justify-content: center;
+  gap: 8px;
+}
+
+.reports-page .shopify-summary-card small {
+  color: var(--premium-ink-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.reports-page .shopify-summary-card h2 {
+  font-size: 24px;
+  letter-spacing: -.025em;
+}
+
+.report-empty-state {
+  min-height: 132px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  color: var(--premium-ink-muted);
+  text-align: center;
+}
+
+.report-empty-state__icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--premium-blue-soft);
+  color: var(--premium-blue);
+}
+
+.report-empty-state strong {
+  color: var(--premium-ink);
+  font-size: 13px;
+}
+
+.loyalty-empty-state {
+  min-height: 148px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  color: var(--premium-ink-muted);
+  text-align: center;
+}
+
+.loyalty-empty-state > span {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--premium-blue-soft);
+  color: var(--premium-blue);
+}
+
+.loyalty-empty-state strong {
+  color: var(--premium-ink);
+  font-size: 14px;
+}
+
+.loyalty-empty-state small {
+  max-width: 440px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 @media (min-width: 901px) {
@@ -883,6 +1035,11 @@ textarea { font: inherit; }
 
 @media (max-width: 600px) {
   :root { --admin-content-gutter: 10px; }
+  .admin-filter-bar__controls > :is(.input-shell, .select-shell) {
+    width: 100% !important;
+    min-width: 0;
+    flex-basis: 100%;
+  }
   .page-header h1 {
     max-width: 100%;
     font-size: clamp(23px, 7vw, 28px) !important;

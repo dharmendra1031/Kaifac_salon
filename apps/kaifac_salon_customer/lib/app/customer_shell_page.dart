@@ -30,65 +30,128 @@ class _CustomerShellPageState extends State<CustomerShellPage> {
 
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: pages),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _PremiumBottomNavigation(
         selectedIndex: _selectedIndex,
         onDestinationSelected:
             (index) => setState(() => _selectedIndex = index),
-        destinations: <NavigationDestination>[
-          NavigationDestination(
-            icon: const _FlaticonNavIcon('nav_home.png'),
-            selectedIcon: const _FlaticonNavIcon(
-              'nav_home.png',
-              selected: true,
-            ),
-            label: 'nav_home'.tr,
-          ),
-          NavigationDestination(
-            icon: const _FlaticonNavIcon('nav_bookings.png'),
-            selectedIcon: const _FlaticonNavIcon(
-              'nav_bookings.png',
-              selected: true,
-            ),
-            label: 'nav_bookings'.tr,
-          ),
-          NavigationDestination(
-            icon: const _FlaticonNavIcon('nav_offers.png'),
-            selectedIcon: const _FlaticonNavIcon(
-              'nav_offers.png',
-              selected: true,
-            ),
-            label: 'nav_offers'.tr,
-          ),
-          NavigationDestination(
-            icon: const _FlaticonNavIcon('nav_account.png'),
-            selectedIcon: const _FlaticonNavIcon(
-              'nav_account.png',
-              selected: true,
-            ),
-            label: 'profile'.tr,
-          ),
-        ],
       ),
     );
   }
 }
 
-class _FlaticonNavIcon extends StatelessWidget {
-  const _FlaticonNavIcon(this.fileName, {this.selected = false});
+class _PremiumBottomNavigation extends StatelessWidget {
+  const _PremiumBottomNavigation({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
 
-  final String fileName;
-  final bool selected;
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  static const _icons = <IconData>[
+    Icons.home_rounded,
+    Icons.calendar_month_rounded,
+    Icons.local_offer_rounded,
+    Icons.person_outline_rounded,
+  ];
 
   @override
-  Widget build(BuildContext context) => AnimatedScale(
-    scale: selected ? 1.08 : 1,
-    duration: const Duration(milliseconds: 180),
-    child: Image.asset(
-      'assets/icons/flaticon/$fileName',
-      width: selected ? 28 : 26,
-      height: selected ? 28 : 26,
-      filterQuality: FilterQuality.high,
-      excludeFromSemantics: true,
+  Widget build(BuildContext context) {
+    final labels = <String>[
+      'nav_home'.tr,
+      'nav_bookings'.tr,
+      'nav_offers'.tr,
+      'profile'.tr,
+    ];
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+        child: Container(
+          height: 72,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: const Color(0xFFE3DED8)),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x1A000000),
+                blurRadius: 26,
+                offset: Offset(0, 12),
+              ),
+            ],
+          ),
+          child: Row(
+            children: List<Widget>.generate(
+              labels.length,
+              (index) => Expanded(
+                child: _PremiumNavItem(
+                  icon: _icons[index],
+                  label: labels[index],
+                  selected: selectedIndex == index,
+                  onTap: () => onDestinationSelected(index),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PremiumNavItem extends StatelessWidget {
+  const _PremiumNavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(18),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      decoration: BoxDecoration(
+        color: selected ? const Color(0xFFE3F3F4) : Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            icon,
+            size: 23,
+            color: selected ? const Color(0xFF006273) : const Color(0xFF667085),
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                color:
+                    selected
+                        ? const Color(0xFF006273)
+                        : const Color(0xFF667085),
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

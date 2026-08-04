@@ -237,7 +237,7 @@ export function PayrollPage() {
             <IndexRow className={selected?.id === period.id ? 'is-selected' : ''} key={period.id} onClick={() => void openPeriod(period.id)}>
               <IndexCell>
                 <strong>{period.periodNumber}</strong>
-                <small>{period.startDate} → {period.endDate}</small>
+                <small>{payrollDate(period.startDate)} → {payrollDate(period.endDate)}</small>
                 <small>{money(period.netAmount, period)}</small>
               </IndexCell>
               <IndexCell><span className={`status-pill status-${period.status.toLowerCase()}`}>{period.status}</span></IndexCell>
@@ -317,7 +317,7 @@ function PayrollDetail({
 
   return (
     <>
-      <FormCard title={period.periodNumber} description={`${period.startDate} → ${period.endDate}`}>
+      <FormCard title={period.periodNumber} description={`${payrollDate(period.startDate)} → ${payrollDate(period.endDate)}`}>
         <div className="payroll-heading-actions">
           <span className={`status-pill status-${period.status.toLowerCase()}`}>{period.status}</span>
           <div className="editor-actions">
@@ -429,6 +429,12 @@ function useDialog(onClose: () => void, locked: boolean) {
 
 function money(value: number, period: PayrollPeriod) {
   return `${value.toFixed(period.currencyDecimalDigits)} ${period.currencyCode}`;
+}
+
+function payrollDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match || Number(match[1]) <= 1) return 'Not set';
+  return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
 function localDate() {

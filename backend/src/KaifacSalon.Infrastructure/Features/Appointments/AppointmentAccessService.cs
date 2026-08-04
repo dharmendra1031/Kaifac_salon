@@ -46,6 +46,31 @@ public sealed class AppointmentAccessService(
             .Select(item => item.Id)
             .ToArrayAsync(cancellationToken);
 
+        // Customer self-service enters the scheduling engine through dedicated
+        // /api/customer-app endpoints. Those endpoints enforce customer ownership
+        // and never expose the staff appointment routes, which remain protected by
+        // appointment permission claims. Granting the scheduling engine branch
+        // scope here lets both surfaces reuse the same availability, conflict,
+        // pricing, idempotency and lifecycle implementation.
+        var isActiveCustomer = await _dbContext.AppUsers.AsNoTracking().AnyAsync(item =>
+            item.Id == scope.UserId &&
+            item.SalonId == scope.SalonId &&
+            item.UserType == "CUSTOMER" &&
+            item.CustomerId != null &&
+            item.IsActive &&
+            item.DeletedAtUtc == null,
+            cancellationToken);
+        if (isActiveCustomer)
+        {
+            var customerBranches = salonBranchIds.ToHashSet();
+            return new AppointmentAccessSnapshot(
+                customerBranches,
+                customerBranches,
+                customerBranches,
+                new HashSet<Guid>(),
+                customerBranches);
+        }
+
         var userBranchIds = await _dbContext.UserBranchAccess
             .AsNoTracking()
             .Where(item =>

@@ -93,6 +93,14 @@ public static class DependencyInjection
         services.AddScoped<ICustomerCatalogService, CustomerCatalogService>();
         services.AddScoped<ICustomerActivationService, CustomerActivationService>();
         services.AddScoped<ICustomerProfileService, CustomerProfileService>();
+        services.AddScoped<ICustomerBookingService, CustomerBookingService>();
+        services.AddScoped<ICustomerIdentityResolver, CustomerIdentityResolver>();
+        services.AddScoped<ICustomerBenefitService, CustomerBenefitService>();
+        services.AddScoped<ICustomerLoyaltyService, CustomerLoyaltyService>();
+        services.AddScoped<ICustomerNotificationService, CustomerNotificationService>();
+        services.AddScoped<ICustomerAccountService, CustomerAccountService>();
+        services.AddScoped<ICustomerPreferenceService, CustomerPreferenceService>();
+        services.AddScoped<ICustomerOfferService, CustomerOfferService>();
         services.AddScoped<MembershipPlanAccessService>();
         services.AddScoped<IMembershipPlanManagementService, MembershipPlanManagementService>();
         services.AddScoped<MembershipSubscriptionManagementService>();

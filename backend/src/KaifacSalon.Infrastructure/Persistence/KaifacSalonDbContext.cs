@@ -80,6 +80,15 @@ public sealed class KaifacSalonDbContext(DbContextOptions<KaifacSalonDbContext> 
     public DbSet<CustomerPackageUsageTransaction> CustomerPackageUsageTransactions => Set<CustomerPackageUsageTransaction>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<CustomerActivation> CustomerActivations => Set<CustomerActivation>();
+    public DbSet<CustomerNotification> CustomerNotifications => Set<CustomerNotification>();
+    public DbSet<CustomerDeviceRegistration> CustomerDeviceRegistrations => Set<CustomerDeviceRegistration>();
+    public DbSet<CustomerPasswordResetChallenge> CustomerPasswordResetChallenges => Set<CustomerPasswordResetChallenge>();
+    public DbSet<CustomerAppointmentReview> CustomerAppointmentReviews => Set<CustomerAppointmentReview>();
+    public DbSet<CustomerFavourite> CustomerFavourites => Set<CustomerFavourite>();
+    public DbSet<CustomerOffer> CustomerOffers => Set<CustomerOffer>();
+    public DbSet<CustomerOfferBranch> CustomerOfferBranches => Set<CustomerOfferBranch>();
+    public DbSet<CustomerOfferService> CustomerOfferServices => Set<CustomerOfferService>();
+    public DbSet<CustomerOfferRedemption> CustomerOfferRedemptions => Set<CustomerOfferRedemption>();
     public DbSet<UserBranchAccess> UserBranchAccess => Set<UserBranchAccess>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();

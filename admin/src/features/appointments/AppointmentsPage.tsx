@@ -610,7 +610,7 @@ function CalendarWorkspace({ appointments, dates, locale, onOpen, t }: {
   t: Translate;
 }) {
   return (
-    <section className="appointments-calendar" aria-label={t('Appointment calendar')}>
+    <section className={`appointments-calendar${appointments.size === 0 ? ' is-empty' : ''}`} aria-label={t('Appointment calendar')}>
       {dates.map((date) => {
         const items = appointments.get(date) ?? [];
         return (

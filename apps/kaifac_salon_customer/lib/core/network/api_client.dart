@@ -54,6 +54,7 @@ class ApiClient {
             } catch (_) {
               // The API failure must still reach the caller even if storage cleanup fails.
             }
+            onUnauthorized?.call();
           }
           handler.next(error);
         },
@@ -89,6 +90,7 @@ class ApiClient {
 
   final Dio _dio;
   final SecureSessionStorage _storage;
+  VoidCallback? onUnauthorized;
 
   Future<Map<String, dynamic>> getJson(String path) async {
     try {
@@ -123,6 +125,14 @@ class ApiClient {
     }
   }
 
+  Future<void> delete(String path) async {
+    try {
+      await _dio.delete<void>(path);
+    } on DioException catch (exception) {
+      throw _toFailure(exception);
+    }
+  }
+
   ApiFailure _toFailure(DioException exception) {
     final data = exception.response?.data;
     final fieldErrors = <String, List<String>>{};
@@ -134,9 +144,10 @@ class ApiClient {
       if (errors is Map<String, dynamic>) {
         for (final entry in errors.entries) {
           final value = entry.value;
-          fieldErrors[entry.key] = value is List
-              ? value.map((item) => item.toString()).toList(growable: false)
-              : <String>[value.toString()];
+          fieldErrors[entry.key] =
+              value is List
+                  ? value.map((item) => item.toString()).toList(growable: false)
+                  : <String>[value.toString()];
         }
       }
     }
@@ -151,16 +162,25 @@ class ApiClient {
   static String _normalizeBaseUrl(String value) {
     final normalized = value.trim().replaceFirst(RegExp(r'/+$'), '');
     if (normalized.isEmpty) {
-      throw ArgumentError.value(value, 'baseUrl', 'API base URL cannot be empty.');
+      throw ArgumentError.value(
+        value,
+        'baseUrl',
+        'API base URL cannot be empty.',
+      );
     }
     final uri = Uri.tryParse(normalized);
     if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
-      throw ArgumentError.value(value, 'baseUrl', 'API base URL must be absolute.');
+      throw ArgumentError.value(
+        value,
+        'baseUrl',
+        'API base URL must be absolute.',
+      );
     }
     return normalized;
   }
 
-  static String _fallbackMessage(DioException exception) => switch (exception.type) {
+  static String _fallbackMessage(DioException exception) => switch (exception
+      .type) {
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
     DioExceptionType.receiveTimeout => 'request_timeout'.tr,

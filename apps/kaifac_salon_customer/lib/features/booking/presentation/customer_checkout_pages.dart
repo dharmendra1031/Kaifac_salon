@@ -4,7 +4,17 @@ import 'package:get/get.dart';
 import '../../../app/customer_components.dart';
 import '../../../app/customer_theme.dart';
 import '../../catalog/domain/customer_catalog.dart';
+import '../data/customer_booking_repository.dart';
+import '../../offers/domain/customer_offer_models.dart';
+import '../../offers/presentation/customer_offer_controller.dart';
 import '../domain/customer_booking_models.dart';
+
+typedef CustomerCouponValidator =
+    Future<CustomerCouponValidation?> Function(
+      String code,
+      String branchId,
+      List<String> serviceIds,
+    );
 
 class CustomerBookingSummaryPage extends StatefulWidget {
   const CustomerBookingSummaryPage({
@@ -13,6 +23,9 @@ class CustomerBookingSummaryPage extends StatefulWidget {
     required this.staff,
     required this.date,
     required this.time,
+    this.draft,
+    this.couponValidator,
+    this.bookingAction,
     super.key,
   });
 
@@ -21,6 +34,9 @@ class CustomerBookingSummaryPage extends StatefulWidget {
   final CustomerBookingStaff? staff;
   final DateTime date;
   final String time;
+  final CustomerBookingDraft? draft;
+  final CustomerCouponValidator? couponValidator;
+  final Future<void> Function()? bookingAction;
 
   @override
   State<CustomerBookingSummaryPage> createState() =>
@@ -30,8 +46,9 @@ class CustomerBookingSummaryPage extends StatefulWidget {
 class _CustomerBookingSummaryPageState
     extends State<CustomerBookingSummaryPage> {
   String? _couponCode;
+  double _validatedDiscount = 0;
 
-  double get _discount => _couponCode == null ? 0 : widget.service.price * .1;
+  double get _discount => _validatedDiscount;
   double get _total => widget.service.price - _discount;
 
   @override
@@ -137,7 +154,7 @@ class _CustomerBookingSummaryPageState
                             ),
                             if (_couponCode != null)
                               Text(
-                                'coupon_applied'.tr,
+                                '${'coupon_validated'.tr}: ${_money(_discount)}',
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(color: CustomerColors.success),
                               ),
@@ -194,6 +211,8 @@ class _CustomerBookingSummaryPageState
                 total: _total,
                 currencySymbol: widget.catalog.currencySymbol,
                 currencyDecimalDigits: widget.catalog.currencyDecimalDigits,
+                draft: widget.draft,
+                bookingAction: widget.bookingAction,
               ),
             ),
       ),
@@ -204,15 +223,33 @@ class _CustomerBookingSummaryPageState
       '${widget.catalog.currencySymbol} ${value.toStringAsFixed(widget.catalog.currencyDecimalDigits)}';
 
   Future<void> _openCoupon() async {
-    final result = await Get.to<String>(() => const CustomerCouponPage());
+    final result = await Get.to<CustomerCouponValidation>(
+      () => CustomerCouponPage(
+        branchId: widget.catalog.selectedBranchId,
+        serviceIds: <String>[widget.service.id],
+        validator: widget.couponValidator,
+      ),
+    );
     if (result != null && mounted) {
-      setState(() => _couponCode = result);
+      setState(() {
+        _couponCode = result.code;
+        _validatedDiscount = result.discountAmount;
+      });
     }
   }
 }
 
 class CustomerCouponPage extends StatefulWidget {
-  const CustomerCouponPage({super.key});
+  const CustomerCouponPage({
+    this.branchId = '',
+    this.serviceIds = const <String>[],
+    this.validator,
+    super.key,
+  });
+
+  final String branchId;
+  final List<String> serviceIds;
+  final CustomerCouponValidator? validator;
 
   @override
   State<CustomerCouponPage> createState() => _CustomerCouponPageState();
@@ -254,35 +291,14 @@ class _CustomerCouponPageState extends State<CustomerCouponPage> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: 'coupon_code'.tr,
-                hintText: 'WELCOME10',
+                hintText: 'Coupon code',
                 prefixIcon: const Icon(Icons.local_offer_outlined),
               ),
             ),
             const SizedBox(height: 16),
-            Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(16),
-                leading: const CustomerStatusChip(
-                  label: '10%',
-                  tone: CustomerStatusTone.pending,
-                ),
-                title: const Text('WELCOME10'),
-                subtitle: Text('welcome_coupon_description'.tr),
-                trailing: TextButton(
-                  onPressed:
-                      () => setState(() => _controller.text = 'WELCOME10'),
-                  child: Text('use_code'.tr),
-                ),
-              ),
-            ),
             const Spacer(),
             FilledButton(
-              onPressed:
-                  _controller.text.trim().isEmpty
-                      ? null
-                      : () => Get.back<String>(
-                        result: _controller.text.trim().toUpperCase(),
-                      ),
+              onPressed: _controller.text.trim().isEmpty ? null : _apply,
               child: Text('apply_coupon'.tr),
             ),
           ],
@@ -290,6 +306,30 @@ class _CustomerCouponPageState extends State<CustomerCouponPage> {
       ),
     ),
   );
+
+  Future<void> _apply() async {
+    final code = _controller.text.trim().toUpperCase();
+    final controller =
+        Get.isRegistered<CustomerOfferController>()
+            ? Get.find<CustomerOfferController>()
+            : null;
+    final result =
+        widget.validator != null
+            ? await widget.validator!(code, widget.branchId, widget.serviceIds)
+            : await controller?.validate(
+              code: code,
+              branchId: widget.branchId,
+              serviceIds: widget.serviceIds,
+            );
+    if (result != null) {
+      Get.back<CustomerCouponValidation>(result: result);
+    } else if (mounted) {
+      Get.snackbar(
+        'invalid_coupon_title'.tr,
+        controller?.errorMessage.value ?? 'invalid_coupon_message'.tr,
+      );
+    }
+  }
 }
 
 class CustomerPaymentMethodPage extends StatefulWidget {
@@ -297,12 +337,16 @@ class CustomerPaymentMethodPage extends StatefulWidget {
     required this.total,
     required this.currencySymbol,
     required this.currencyDecimalDigits,
+    this.draft,
+    this.bookingAction,
     super.key,
   });
 
   final double total;
   final String currencySymbol;
   final int currencyDecimalDigits;
+  final CustomerBookingDraft? draft;
+  final Future<void> Function()? bookingAction;
 
   @override
   State<CustomerPaymentMethodPage> createState() =>
@@ -310,8 +354,6 @@ class CustomerPaymentMethodPage extends StatefulWidget {
 }
 
 class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
-  String _selectedMethod = 'card';
-
   @override
   Widget build(BuildContext context) {
     final totalLabel =
@@ -336,27 +378,11 @@ class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
             ),
             const SizedBox(height: 20),
             _PaymentOption(
-              icon: Icons.credit_card_rounded,
-              title: 'credit_debit_card'.tr,
-              subtitle: 'secure_card_payment'.tr,
-              selected: _selectedMethod == 'card',
-              onTap: () => setState(() => _selectedMethod = 'card'),
-            ),
-            const SizedBox(height: 10),
-            _PaymentOption(
-              icon: Icons.account_balance_rounded,
-              title: 'local_bank_payment'.tr,
-              subtitle: 'local_bank_payment_subtitle'.tr,
-              selected: _selectedMethod == 'bank',
-              onTap: () => setState(() => _selectedMethod = 'bank'),
-            ),
-            const SizedBox(height: 10),
-            _PaymentOption(
               icon: Icons.storefront_rounded,
               title: 'pay_at_salon'.tr,
               subtitle: 'pay_at_salon_subtitle'.tr,
-              selected: _selectedMethod == 'salon',
-              onTap: () => setState(() => _selectedMethod = 'salon'),
+              selected: true,
+              onTap: () {},
             ),
             const SizedBox(height: 24),
             Card(
@@ -373,16 +399,28 @@ class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
         ),
       ),
       bottomNavigationBar: _BottomAction(
-        label: '${'pay_now'.tr} · $totalLabel',
+        label: '${'pay_now'.tr} - $totalLabel',
         onPressed:
-            () => Get.to<void>(() => const CustomerPaymentProcessingPage()),
+            () => Get.to<void>(
+              () => CustomerPaymentProcessingPage(
+                draft: widget.draft,
+                bookingAction: widget.bookingAction,
+              ),
+            ),
       ),
     );
   }
 }
 
 class CustomerPaymentProcessingPage extends StatefulWidget {
-  const CustomerPaymentProcessingPage({super.key});
+  const CustomerPaymentProcessingPage({
+    this.draft,
+    this.bookingAction,
+    super.key,
+  });
+
+  final CustomerBookingDraft? draft;
+  final Future<void> Function()? bookingAction;
 
   @override
   State<CustomerPaymentProcessingPage> createState() =>
@@ -394,9 +432,34 @@ class _CustomerPaymentProcessingPageState
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(milliseconds: 900), () {
+    _completeBooking();
+  }
+
+  Future<void> _completeBooking() async {
+    try {
+      final bookingAction = widget.bookingAction;
+      if (bookingAction != null) {
+        await bookingAction();
+        if (mounted) Get.off<void>(() => const CustomerPaymentSuccessPage());
+        return;
+      }
+      final draft = widget.draft;
+      if (draft == null) {
+        throw StateError(
+          'Booking details are missing. Please select a slot again.',
+        );
+      }
+      await Get.find<CustomerBookingRepository>().create(
+        branchId: draft.branchId,
+        selection: CustomerBookingSelection(serviceId: draft.serviceId),
+        slot: draft.slot,
+      );
       if (mounted) Get.off<void>(() => const CustomerPaymentSuccessPage());
-    });
+    } catch (error) {
+      if (!mounted) return;
+      Get.back<void>();
+      Get.snackbar('request_failed'.tr, error.toString());
+    }
   }
 
   @override
@@ -457,13 +520,13 @@ class CustomerPaymentSuccessPage extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              'payment_successful'.tr,
+              'booking_confirmed'.tr,
               style: Theme.of(context).textTheme.headlineSmall,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              'payment_successful_subtitle'.tr,
+              'booking_confirmed_subtitle'.tr,
               style: Theme.of(
                 context,
               ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),

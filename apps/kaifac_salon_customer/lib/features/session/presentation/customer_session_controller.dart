@@ -68,14 +68,19 @@ class CustomerSessionController extends GetxController {
     }
   }
 
+  void handleUnauthorized() {
+    hasAuthenticatedSession.value = false;
+    authenticationError.value = 'session_expired'.tr;
+  }
+
   Future<bool> signIn(String login, String password) =>
       _authenticate(() => _repository.signIn(login.trim(), password));
 
   Future<bool> activate(String activationCode, String password) =>
-      _authenticate(() => _repository.activate(
-            activationCode.trim().toUpperCase(),
-            password,
-          ));
+      _authenticate(
+        () =>
+            _repository.activate(activationCode.trim().toUpperCase(), password),
+      );
 
   Future<bool> _authenticate(Future<void> Function() operation) async {
     if (isSubmitting.value) return false;

@@ -112,11 +112,11 @@ export function DashboardPage() {
       </section>
 
       <div className="dashboard-primary-grid">
-        <DashboardSection action={permissions.has('reports.view') ? <ActionButton onClick={() => navigate('/reports')} variant="ghost">{t('Full report')}</ActionButton> : undefined} subtitle={t('Net sales for the last 7 days')} title={t('Sales trend')}>
+        <DashboardSection action={permissions.has('reports.view') ? <ActionButton onClick={() => navigate('/reports')} variant="ghost">{t('Full report')}</ActionButton> : undefined} isEmpty={!isLoading && (!report || report.dailySales.length === 0)} subtitle={t('Net sales for the last 7 days')} title={t('Sales trend')}>
           <SalesChart currency={currency} isLoading={isLoading} locale={locale} maxSales={maxSales} report={report} />
         </DashboardSection>
 
-        <DashboardSection action={permissions.has('appointments.view') ? <ActionButton onClick={() => navigate('/appointments')} variant="ghost">{t('View all')}</ActionButton> : undefined} subtitle={t('Current branch schedule')} title={t('Attention & appointments')}>
+        <DashboardSection action={permissions.has('appointments.view') ? <ActionButton onClick={() => navigate('/appointments')} variant="ghost">{t('View all')}</ActionButton> : undefined} isEmpty={!isLoading && (!appointments || appointments.length === 0)} subtitle={t('Current branch schedule')} title={t('Attention & appointments')}>
           <AppointmentList appointments={appointments} isLoading={isLoading} onOpen={() => navigate('/appointments')} t={t} />
         </DashboardSection>
       </div>
@@ -128,8 +128,8 @@ function DashboardKpi({ label, value, detail, icon, loading, tone = 'neutral' }:
   return <article className={`dashboard-kpi dashboard-kpi--${tone}`}><span className="dashboard-kpi__icon"><Icon name={icon} size={18} /></span><div><span>{label}</span><strong className={loading ? 'dashboard-skeleton' : ''}>{loading ? '000' : value}</strong>{detail && <small>{detail}</small>}</div></article>;
 }
 
-function DashboardSection({ title, subtitle, action, children }: { title: string; subtitle: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return <section className="dashboard-panel"><header><div><h2>{title}</h2><p>{subtitle}</p></div>{action}</header>{children}</section>;
+function DashboardSection({ title, subtitle, action, children, isEmpty = false }: { title: string; subtitle: string; action?: React.ReactNode; children: React.ReactNode; isEmpty?: boolean }) {
+  return <section className={`dashboard-panel${isEmpty ? ' is-empty' : ''}`}><header><div><h2>{title}</h2><p>{subtitle}</p></div>{action}</header>{children}</section>;
 }
 
 function AppointmentList({ appointments, isLoading, onOpen, t }: { appointments: AppointmentSummary[] | null; isLoading: boolean; onOpen: () => void; t: (key: string, values?: Record<string, string | number>) => string }) {

@@ -12,6 +12,20 @@ import '../features/catalog/data/customer_catalog_repository.dart';
 import '../features/catalog/presentation/customer_catalog_controller.dart';
 import '../features/profile/data/customer_profile_repository.dart';
 import '../features/profile/presentation/customer_profile_controller.dart';
+import '../features/booking/data/customer_booking_repository.dart';
+import '../features/booking/presentation/customer_booking_controller.dart';
+import '../features/loyalty/data/customer_loyalty_repository.dart';
+import '../features/loyalty/presentation/customer_loyalty_controller.dart';
+import '../features/notifications/data/customer_notification_repository.dart';
+import '../features/notifications/presentation/customer_notification_controller.dart';
+import '../features/account/data/customer_account_repository.dart';
+import '../features/account/presentation/customer_account_controller.dart';
+import '../features/preferences/data/customer_preference_repository.dart';
+import '../features/preferences/presentation/customer_preference_controller.dart';
+import '../features/benefits/data/customer_benefit_repository.dart';
+import '../features/benefits/presentation/customer_benefit_controller.dart';
+import '../features/offers/data/customer_offer_repository.dart';
+import '../features/offers/presentation/customer_offer_controller.dart';
 
 class CustomerInitialBinding extends Bindings {
   @override
@@ -34,10 +48,9 @@ class CustomerInitialBinding extends Bindings {
       CustomerSessionRepositoryImpl(storage, Get.find()),
       permanent: true,
     );
-    Get.put<CustomerSessionController>(
-      CustomerSessionController(Get.find(), storage),
-      permanent: true,
-    );
+    final sessionController = CustomerSessionController(Get.find(), storage);
+    Get.put<CustomerSessionController>(sessionController, permanent: true);
+    Get.find<ApiClient>().onUnauthorized = sessionController.handleUnauthorized;
     Get.put<CustomerCatalogRepository>(
       CustomerCatalogRepository(Get.find()),
       permanent: true,
@@ -52,6 +65,62 @@ class CustomerInitialBinding extends Bindings {
     );
     Get.put<CustomerProfileController>(
       CustomerProfileController(Get.find(), Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerBookingRepository>(
+      CustomerBookingRepository(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerBookingController>(
+      CustomerBookingController(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerLoyaltyRepository>(
+      CustomerLoyaltyRepository(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerLoyaltyController>(
+      CustomerLoyaltyController(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerNotificationRepository>(
+      CustomerNotificationRepository(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerNotificationController>(
+      CustomerNotificationController(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerAccountRepository>(
+      CustomerAccountRepository(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerAccountController>(
+      CustomerAccountController(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerPreferenceRepository>(
+      CustomerPreferenceRepository(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerPreferenceController>(
+      CustomerPreferenceController(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerBenefitRepository>(
+      CustomerBenefitRepository(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerBenefitController>(
+      CustomerBenefitController(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerOfferRepository>(
+      CustomerOfferRepository(Get.find()),
+      permanent: true,
+    );
+    Get.put<CustomerOfferController>(
+      CustomerOfferController(Get.find()),
       permanent: true,
     );
   }

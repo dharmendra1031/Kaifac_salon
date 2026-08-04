@@ -4,6 +4,15 @@ import 'package:get/get.dart';
 import '../../../app/customer_components.dart';
 import '../../../app/customer_theme.dart';
 import '../../session/presentation/customer_session_controller.dart';
+import '../../loyalty/presentation/customer_loyalty_controller.dart';
+import '../../notifications/domain/customer_notification_models.dart';
+import '../../notifications/presentation/customer_notification_controller.dart';
+import '../../account/presentation/customer_account_controller.dart';
+import '../../preferences/presentation/customer_preference_controller.dart';
+import '../../benefits/presentation/customer_benefits_page.dart';
+import '../../catalog/presentation/customer_catalog_controller.dart';
+import '../../offers/domain/customer_offer_models.dart';
+import '../../offers/presentation/customer_offer_controller.dart';
 
 class CustomerMorePage extends StatelessWidget {
   const CustomerMorePage({super.key});
@@ -32,6 +41,11 @@ class CustomerMorePage extends StatelessWidget {
             _MoreSection(
               title: 'rewards_activity'.tr,
               children: <Widget>[
+                _MoreTile(
+                  icon: Icons.workspace_premium_outlined,
+                  title: 'My benefits',
+                  onTap: () => Get.to<void>(() => const CustomerBenefitsPage()),
+                ),
                 _MoreTile(
                   icon: Icons.account_balance_wallet_outlined,
                   title: 'loyalty_wallet'.tr,
@@ -94,7 +108,7 @@ class CustomerMorePage extends StatelessWidget {
                   icon: Icons.delete_outline_rounded,
                   title: 'delete_account'.tr,
                   destructive: true,
-                  onTap: () => _confirmDelete(context),
+                  onTap: () => _confirmDelete(context, session),
                 ),
               ],
             ),
@@ -179,8 +193,13 @@ class CustomerMorePage extends StatelessWidget {
     }
   }
 
-  Future<void> _confirmDelete(BuildContext context) async {
-    await showDialog<void>(
+  Future<void> _confirmDelete(
+    BuildContext context,
+    CustomerSessionController session,
+  ) async {
+    final password = TextEditingController();
+    final reason = TextEditingController();
+    final confirmed = await showDialog<bool>(
       context: context,
       builder:
           (dialogContext) => AlertDialog(
@@ -189,165 +208,246 @@ class CustomerMorePage extends StatelessWidget {
               color: CustomerColors.error,
             ),
             title: Text('delete_account_confirmation'.tr),
-            content: Text('delete_account_confirmation_message'.tr),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text('delete_account_confirmation_message'.tr),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: password,
+                  obscureText: true,
+                  decoration: InputDecoration(labelText: 'current_password'.tr),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: reason,
+                  maxLength: 500,
+                  decoration: const InputDecoration(labelText: 'Reason'),
+                ),
+              ],
+            ),
             actions: <Widget>[
               TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
+                onPressed: () => Navigator.pop(dialogContext, false),
                 child: Text('keep_account'.tr),
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: CustomerColors.error,
                 ),
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                  Get.snackbar(
-                    'request_not_submitted'.tr,
-                    'delete_requires_support'.tr,
-                    snackPosition: SnackPosition.BOTTOM,
-                  );
-                },
+                onPressed: () => Navigator.pop(dialogContext, true),
                 child: Text('delete_account'.tr),
               ),
             ],
           ),
     );
+    if (confirmed == true) {
+      final controller =
+          Get.isRegistered<CustomerAccountController>()
+              ? Get.find<CustomerAccountController>()
+              : null;
+      if (controller != null &&
+          !await controller.deactivate(password.text, reason.text)) {
+        Get.snackbar(
+          'request_failed'.tr,
+          controller.errorMessage.value ?? 'request_failed'.tr,
+        );
+      } else {
+        await session.clearSession();
+        Get.until((route) => route.isFirst);
+      }
+    }
+    password.dispose();
+    reason.dispose();
   }
 }
 
-class CustomerLoyaltyPage extends StatelessWidget {
-  const CustomerLoyaltyPage({super.key});
+class CustomerLoyaltyPage extends StatefulWidget {
+  const CustomerLoyaltyPage({this.pointsOverride, super.key});
+
+  final int? pointsOverride;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('loyalty_wallet'.tr)),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: CustomerColors.espresso,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'available_points'.tr,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: CustomerColors.cream),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '1,240',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    color: CustomerColors.surface,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'points_value'.tr,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: CustomerColors.gold),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          CustomerSectionHeader(title: 'points_activity'.tr),
-          const SizedBox(height: 12),
-          const _ActivityTile(
-            title: 'Haircut & Styling',
-            date: '28 Jul 2026',
-            points: '+120',
-            earned: true,
-          ),
-          const SizedBox(height: 10),
-          const _ActivityTile(
-            title: 'Booking reward',
-            date: '12 Jul 2026',
-            points: '-300',
-            earned: false,
-          ),
-        ],
-      ),
-    ),
-  );
+  State<CustomerLoyaltyPage> createState() => _CustomerLoyaltyPageState();
 }
 
-class CustomerOffersPage extends StatelessWidget {
-  const CustomerOffersPage({super.key});
+class _CustomerLoyaltyPageState extends State<CustomerLoyaltyPage> {
+  CustomerLoyaltyController? get _controller =>
+      Get.isRegistered<CustomerLoyaltyController>()
+          ? Get.find<CustomerLoyaltyController>()
+          : null;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(toolbarHeight: 24),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: <Widget>[
-          CustomerSectionHeader(
-            title: 'offers_coupons'.tr,
-            subtitle: 'Save on your next salon visit.',
-          ),
-          const SizedBox(height: 34),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: const Color(0xFF5D83F7),
-              borderRadius: BorderRadius.circular(24),
+  void initState() {
+    super.initState();
+    if (widget.pointsOverride == null) _controller?.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_controller == null || widget.pointsOverride != null) {
+      return _buildPage(context);
+    }
+    return Obx(() => _buildPage(context));
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final controller = _controller;
+    final points =
+        widget.pointsOverride ?? controller?.summary.value.currentPoints ?? 0;
+    final transactions = controller?.transactions.toList() ?? const [];
+    return Scaffold(
+      appBar: AppBar(title: Text('loyalty_wallet'.tr)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: CustomerColors.espresso,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'available_points'.tr,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: CustomerColors.cream,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    points.toString(),
+                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                      color: CustomerColors.surface,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'points_value'.tr,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: CustomerColors.gold),
+                  ),
+                ],
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'WELCOME20',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelLarge?.copyWith(color: Colors.white),
+            const SizedBox(height: 24),
+            CustomerSectionHeader(title: 'points_activity'.tr),
+            const SizedBox(height: 12),
+            if (controller?.isLoading.value == true)
+              const Center(child: CircularProgressIndicator())
+            else if (controller?.errorMessage.value != null)
+              Text(controller!.errorMessage.value!)
+            else
+              ...transactions.map(
+                (transaction) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _ActivityTile(
+                    title: transaction.reason,
+                    date: MaterialLocalizations.of(
+                      context,
+                    ).formatMediumDate(transaction.occurredAt.toLocal()),
+                    points:
+                        '${transaction.pointsDelta >= 0 ? '+' : ''}${transaction.pointsDelta}',
+                    earned: transaction.pointsDelta >= 0,
+                  ),
                 ),
-                const SizedBox(height: 22),
-                Text(
-                  '20% OFF',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.headlineMedium?.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Valid on your first booking',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          _OfferCard(
-            badge: 'SPA5',
-            title: 'SPA5',
-            description: 'KWD 5 off on Hair Spa',
-            code: 'Use',
-          ),
-          const SizedBox(height: 16),
-          _OfferCard(
-            badge: '10%',
-            title: 'WEEKDAY10',
-            description: '10% off Mon–Wed',
-            code: 'Use',
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class CustomerOffersPage extends StatefulWidget {
+  const CustomerOffersPage({this.offersOverride, super.key});
+
+  final List<CustomerOffer>? offersOverride;
+
+  @override
+  State<CustomerOffersPage> createState() => _CustomerOffersPageState();
+}
+
+class _CustomerOffersPageState extends State<CustomerOffersPage> {
+  CustomerOfferController? get _controller =>
+      Get.isRegistered<CustomerOfferController>()
+          ? Get.find<CustomerOfferController>()
+          : null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.offersOverride == null &&
+        Get.isRegistered<CustomerCatalogController>()) {
+      final branchId =
+          Get.find<CustomerCatalogController>().catalog.value?.selectedBranchId;
+      if (branchId != null && branchId.isNotEmpty) {
+        _controller?.load(branchId);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_controller == null || widget.offersOverride != null) {
+      return _buildPage(context);
+    }
+    return Obx(() => _buildPage(context));
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final controller = _controller;
+    final offers =
+        widget.offersOverride ??
+        controller?.offers.toList() ??
+        const <CustomerOffer>[];
+    return Scaffold(
+      appBar: AppBar(toolbarHeight: 24),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: <Widget>[
+            CustomerSectionHeader(
+              title: 'offers_coupons'.tr,
+              subtitle: 'Save on your next salon visit.',
+            ),
+            const SizedBox(height: 34),
+            if (controller?.isLoading.value == true)
+              const Center(child: CircularProgressIndicator())
+            else if (controller?.errorMessage.value != null)
+              Text(controller!.errorMessage.value!)
+            else if (offers.isEmpty)
+              const Center(child: Text('No offers available.'))
+            else
+              ...offers.map(
+                (offer) => Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _OfferCard(
+                    badge:
+                        offer.discountType == 'PERCENTAGE'
+                            ? '${offer.discountValue.toStringAsFixed(0)}%'
+                            : offer.discountValue.toStringAsFixed(3),
+                    title: offer.code,
+                    description: offer.descriptionEnglish ?? offer.nameEnglish,
+                    code: 'Use',
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class CustomerNotificationsPage extends StatefulWidget {
-  const CustomerNotificationsPage({super.key});
+  const CustomerNotificationsPage({this.notificationsOverride, super.key});
+
+  final List<CustomerNotification>? notificationsOverride;
 
   @override
   State<CustomerNotificationsPage> createState() =>
@@ -355,103 +455,185 @@ class CustomerNotificationsPage extends StatefulWidget {
 }
 
 class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
-  final bool _markedRead = false;
+  CustomerNotificationController? get _controller =>
+      Get.isRegistered<CustomerNotificationController>()
+          ? Get.find<CustomerNotificationController>()
+          : null;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(toolbarHeight: 24),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: <Widget>[
-          CustomerSectionHeader(
-            title: 'notifications'.tr,
-            subtitle: 'Updates about bookings and offers.',
-          ),
-          const SizedBox(height: 34),
-          _NotificationTile(
-            icon: Icons.event_available_outlined,
-            title: 'booking_confirmed_notification'.tr,
-            message: 'booking_confirmed_notification_message'.tr,
-            time: '2h',
-            unread: !_markedRead,
-          ),
-          const SizedBox(height: 10),
-          _NotificationTile(
-            icon: Icons.local_offer_outlined,
-            title: 'new_offer_notification'.tr,
-            message: 'new_offer_notification_message'.tr,
-            time: '1d',
-            unread: false,
-          ),
-          const SizedBox(height: 14),
-          _NotificationTile(
-            icon: Icons.alarm_outlined,
-            title: 'Reminder',
-            message: 'Your appointment starts tomorrow.',
-            time: '1d',
-            unread: false,
-          ),
-        ],
+  void initState() {
+    super.initState();
+    if (widget.notificationsOverride == null) _controller?.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_controller == null || widget.notificationsOverride != null) {
+      return _buildPage(context);
+    }
+    return Obx(() => _buildPage(context));
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final controller = _controller;
+    final notifications =
+        widget.notificationsOverride ??
+        controller?.notifications.toList() ??
+        const <CustomerNotification>[];
+    return Scaffold(
+      appBar: AppBar(toolbarHeight: 24),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: <Widget>[
+            CustomerSectionHeader(
+              title: 'notifications'.tr,
+              subtitle: 'Updates about bookings and offers.',
+            ),
+            const SizedBox(height: 34),
+            if (controller?.isLoading.value == true)
+              const Center(child: CircularProgressIndicator())
+            else if (controller?.errorMessage.value != null)
+              Text(controller!.errorMessage.value!)
+            else if (notifications.isEmpty)
+              Center(child: Text('No notifications yet'))
+            else
+              ...notifications.map(
+                (notification) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _NotificationTile(
+                    icon: _notificationIcon(notification.type),
+                    title: notification.title,
+                    message: notification.message,
+                    time: MaterialLocalizations.of(
+                      context,
+                    ).formatMediumDate(notification.occurredAt.toLocal()),
+                    unread: !notification.isRead,
+                    onTap:
+                        controller == null
+                            ? null
+                            : () => controller.markRead(notification),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
+
+  IconData _notificationIcon(String type) => switch (type.toUpperCase()) {
+    'OFFER' => Icons.local_offer_outlined,
+    'REMINDER' => Icons.alarm_outlined,
+    _ => Icons.event_available_outlined,
+  };
 }
 
 class CustomerFavoritesPage extends StatefulWidget {
-  const CustomerFavoritesPage({required this.staff, super.key});
+  const CustomerFavoritesPage({
+    required this.staff,
+    this.itemsOverride,
+    super.key,
+  });
 
   final bool staff;
+  final List<String>? itemsOverride;
 
   @override
   State<CustomerFavoritesPage> createState() => _CustomerFavoritesPageState();
 }
 
 class _CustomerFavoritesPageState extends State<CustomerFavoritesPage> {
-  late final List<String> _items =
-      widget.staff
-          ? <String>['Maya Ali', 'Emma Johnson']
-          : <String>['Haircut & Styling', 'Hair Spa'];
+  late final List<String> _overrideItems = List<String>.of(
+    widget.itemsOverride ?? const <String>[],
+  );
+  CustomerPreferenceController? get _controller =>
+      Get.isRegistered<CustomerPreferenceController>()
+          ? Get.find<CustomerPreferenceController>()
+          : null;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.staff ? 'favorite_staff'.tr : 'favorite_services'.tr),
-    ),
-    body: SafeArea(
-      child:
-          _items.isEmpty
-              ? Center(child: Text('no_favorites'.tr))
-              : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                itemCount: _items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final item = _items[index];
-                  return Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(14),
-                      leading: CustomerInitialsAvatar(label: item),
-                      title: Text(item),
-                      subtitle: Text(
-                        widget.staff
-                            ? 'top_rated_stylist'.tr
-                            : 'popular_service'.tr,
-                      ),
-                      trailing: IconButton(
-                        tooltip: 'remove_favorite'.tr,
-                        onPressed: () => setState(() => _items.removeAt(index)),
-                        icon: const Icon(
-                          Icons.favorite_rounded,
-                          color: CustomerColors.error,
+  void initState() {
+    super.initState();
+    if (widget.itemsOverride == null) {
+      _controller?.load(widget.staff ? 'EMPLOYEE' : 'SERVICE');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_controller == null || widget.itemsOverride != null) {
+      return _buildPage(context);
+    }
+    return Obx(() => _buildPage(context));
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final controller = _controller;
+    final apiItems = controller?.favourites.toList() ?? const [];
+    final names =
+        widget.itemsOverride != null
+            ? _overrideItems
+            : apiItems
+                .map(
+                  (item) =>
+                      Get.locale?.languageCode == 'ar' &&
+                              item.nameArabic.isNotEmpty
+                          ? item.nameArabic
+                          : item.nameEnglish,
+                )
+                .toList(growable: false);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.staff ? 'favorite_staff'.tr : 'favorite_services'.tr,
+        ),
+      ),
+      body: SafeArea(
+        child:
+            controller?.isLoading.value == true
+                ? const Center(child: CircularProgressIndicator())
+                : controller?.errorMessage.value != null
+                ? Center(child: Text(controller!.errorMessage.value!))
+                : names.isEmpty
+                ? Center(child: Text('no_favorites'.tr))
+                : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  itemCount: names.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final item = names[index];
+                    return Card(
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.all(14),
+                        leading: CustomerInitialsAvatar(label: item),
+                        title: Text(item),
+                        subtitle: Text(
+                          widget.staff
+                              ? 'top_rated_stylist'.tr
+                              : 'popular_service'.tr,
+                        ),
+                        trailing: IconButton(
+                          tooltip: 'remove_favorite'.tr,
+                          onPressed: () async {
+                            if (widget.itemsOverride != null) {
+                              setState(() => _overrideItems.removeAt(index));
+                            } else if (controller != null) {
+                              await controller.remove(apiItems[index]);
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.favorite_rounded,
+                            color: CustomerColors.error,
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-    ),
-  );
+                    );
+                  },
+                ),
+      ),
+    );
+  }
 }
 
 class CustomerChangePasswordPage extends StatefulWidget {
@@ -505,8 +687,25 @@ class _CustomerChangePasswordPageState
             ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: () {
+              onPressed: () async {
                 if (!(_formKey.currentState?.validate() ?? false)) return;
+                final controller =
+                    Get.isRegistered<CustomerAccountController>()
+                        ? Get.find<CustomerAccountController>()
+                        : null;
+                if (controller != null &&
+                    !await controller.changePassword(
+                      _current.text,
+                      _next.text,
+                    )) {
+                  if (mounted) {
+                    Get.snackbar(
+                      'request_failed'.tr,
+                      controller.errorMessage.value ?? 'request_failed'.tr,
+                    );
+                  }
+                  return;
+                }
                 Get.back<void>();
                 Get.snackbar(
                   'password_updated'.tr,
@@ -790,6 +989,7 @@ class _NotificationTile extends StatelessWidget {
     required this.message,
     required this.time,
     required this.unread,
+    this.onTap,
   });
 
   final IconData icon;
@@ -797,11 +997,13 @@ class _NotificationTile extends StatelessWidget {
   final String message;
   final String time;
   final bool unread;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Card(
     color: unread ? CustomerColors.cream : CustomerColors.surface,
     child: ListTile(
+      onTap: onTap,
       contentPadding: const EdgeInsets.all(14),
       leading: CircleAvatar(
         backgroundColor: CustomerColors.surface,

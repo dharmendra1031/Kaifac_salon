@@ -14,7 +14,37 @@ void main() {
         translations: CustomerTranslations(),
         locale: const Locale('en'),
         theme: CustomerTheme.light(),
-        home: const CustomerBookingsPage(),
+        home: CustomerBookingsPage(
+          bookingsOverride: <CustomerBookingPreview>[
+            CustomerBookingPreview(
+              id: 'KFAC-24081',
+              serviceName: 'Haircut & Styling',
+              stylistName: 'Maya Ali',
+              date: DateTime.now().add(const Duration(days: 2)),
+              time: '10:00:00',
+              priceLabel: 'KWD 12.000',
+              isUpcoming: true,
+            ),
+            CustomerBookingPreview(
+              id: 'KFAC-24082',
+              serviceName: 'Hair Spa',
+              stylistName: 'Emma Johnson',
+              date: DateTime.now().add(const Duration(days: 9)),
+              time: '11:30:00',
+              priceLabel: 'KWD 18.000',
+              isUpcoming: true,
+            ),
+            CustomerBookingPreview(
+              id: 'KFAC-23944',
+              serviceName: 'Hair Spa',
+              stylistName: 'Emma Johnson',
+              date: DateTime.now().subtract(const Duration(days: 14)),
+              time: '14:00:00',
+              priceLabel: 'KWD 18.000',
+              isUpcoming: false,
+            ),
+          ],
+        ),
       ),
     );
     await tester.pumpAndSettle();

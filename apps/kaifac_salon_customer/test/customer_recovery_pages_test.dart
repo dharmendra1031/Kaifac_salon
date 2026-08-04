@@ -29,7 +29,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(CustomerOtpVerificationPage), findsOneWidget);
-    for (var index = 0; index < 4; index++) {
+    for (var index = 0; index < 6; index++) {
       await tester.enterText(
         find.byKey(ValueKey<String>('otp-$index')),
         '$index',

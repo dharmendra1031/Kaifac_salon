@@ -265,7 +265,13 @@ export function LoyaltyPage() {
       </FormCard>
 
       {!selectedCustomer ? (
-        <FormCard title="Select a customer to open their loyalty account" description="The balance projection and complete authorized ledger will appear here."><p>Select a customer above.</p></FormCard>
+        <FormCard title="Select a customer to open their loyalty account" description="The balance projection and complete authorized ledger will appear here.">
+          <div className="loyalty-empty-state">
+            <span><Icon name="customers" size={22} /></span>
+            <strong>Select a customer above.</strong>
+            <small>Search by name, code or mobile to review their balance and points history.</small>
+          </div>
+        </FormCard>
       ) : isAccountLoading || !summary ? (
         <FormCard title="Loading loyalty account" description="Reading the current balance and immutable ledger."><span className="loader-ring" /></FormCard>
       ) : (

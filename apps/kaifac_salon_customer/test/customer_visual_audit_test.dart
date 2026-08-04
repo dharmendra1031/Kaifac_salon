@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -13,6 +14,7 @@ import 'package:kaifac_salon_customer/features/booking/presentation/customer_boo
 import 'package:kaifac_salon_customer/features/booking/presentation/customer_booking_flow_pages.dart';
 import 'package:kaifac_salon_customer/features/booking/presentation/customer_checkout_pages.dart';
 import 'package:kaifac_salon_customer/features/booking/domain/customer_booking_models.dart';
+import 'package:kaifac_salon_customer/features/benefits/presentation/customer_benefits_page.dart';
 import 'package:kaifac_salon_customer/features/catalog/domain/customer_catalog.dart';
 import 'package:kaifac_salon_customer/features/catalog/presentation/customer_service_details_page.dart';
 import 'package:kaifac_salon_customer/features/engagement/presentation/customer_engagement_pages.dart';
@@ -142,6 +144,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await loadAuditFonts(tester);
     final pages = <(String, Widget)>[
+      ('28-benefits', const CustomerBenefitsPage()),
       ('21-forgot-password', const CustomerForgotPasswordPage()),
       ('22-otp', const CustomerOtpVerificationPage(phone: '+965 5012 4567')),
       ('23-create-password', const CustomerCreatePasswordPage()),
@@ -185,6 +188,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await loadAuditFonts(tester);
+    final processingCompleter = Completer<void>();
     final pages = <(String, Widget)>[
       (
         '01-service-details',
@@ -230,7 +234,12 @@ void main() {
           currencyDecimalDigits: 3,
         ),
       ),
-      ('09-payment-processing', const CustomerPaymentProcessingPage()),
+      (
+        '09-payment-processing',
+        CustomerPaymentProcessingPage(
+          bookingAction: () => processingCompleter.future,
+        ),
+      ),
       ('10-payment-success', const CustomerPaymentSuccessPage()),
       ('16-booking-details', CustomerBookingDetailsPage(booking: booking)),
       ('17-reschedule', CustomerRescheduleBookingPage(booking: booking)),

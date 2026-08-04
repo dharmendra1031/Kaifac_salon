@@ -103,6 +103,7 @@ test('captures every admin route and nested component state', async ({ page }, t
   await page.route('**/api/**', mockApi);
 
   const issues: Array<Record<string, unknown>> = [];
+  const controlDefects: Array<Record<string, unknown>> = [];
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -123,9 +124,32 @@ test('captures every admin route and nested component state', async ({ page }, t
         })
         .slice(0, 20)
         .map((el) => ({ tag: el.tagName, className: el.className, overflow: el.scrollWidth - el.clientWidth }));
-      return { bodyOverflow, offenders };
+      const controls = [...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.dashboard-main input, .dashboard-main select')]
+        .filter((control) => {
+          const rect = control.getBoundingClientRect();
+          return !['button', 'checkbox', 'color', 'file', 'hidden', 'radio', 'range', 'reset', 'submit'].includes(control.type)
+            && rect.width > 0
+            && rect.height > 0;
+        });
+      const controlSurfaceDefects = controls.flatMap((control) => {
+        const surface = control.tagName === 'SELECT' ? control : control.closest<HTMLElement>('.input-shell') ?? control;
+        const rect = surface.getBoundingClientRect();
+        const style = getComputedStyle(surface);
+        const hasExpectedHeight = Math.abs(rect.height - 44) <= 0.5;
+        const hasExpectedBorder = style.borderTopStyle === 'solid' && Math.abs(parseFloat(style.borderTopWidth) - 1) <= 0.1;
+        return hasExpectedHeight && hasExpectedBorder ? [] : [{
+          id: control.id,
+          tag: control.tagName,
+          type: control.type,
+          height: rect.height,
+          border: style.border,
+          surfaceClass: surface.className,
+        }];
+      });
+      return { bodyOverflow, offenders, controlSurfaceDefects };
     });
     if (metrics.bodyOverflow > 1 || metrics.offenders.length) issues.push({ name, ...metrics });
+    if (metrics.controlSurfaceDefects.length) controlDefects.push({ name, defects: metrics.controlSurfaceDefects });
     await page.screenshot({ path: path.join(auditRoot, `${testInfo.project.name}-${name}.png`), fullPage: true });
   }
 
@@ -182,4 +206,5 @@ test('captures every admin route and nested component state', async ({ page }, t
 
   await writeFile(path.join(auditRoot, `${testInfo.project.name}-issues.json`), JSON.stringify({ issues, pageErrors: errors }, null, 2));
   expect(errors, `Page errors: ${errors.join('\n')}`).toEqual([]);
+  expect(controlDefects, `Inconsistent control surfaces: ${JSON.stringify(controlDefects, null, 2)}`).toEqual([]);
 });

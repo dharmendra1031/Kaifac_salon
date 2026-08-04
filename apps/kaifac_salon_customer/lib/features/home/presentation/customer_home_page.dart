@@ -10,9 +10,31 @@ import '../../session/presentation/customer_recovery_pages.dart';
 import '../../session/presentation/customer_session_controller.dart';
 import '../../profile/domain/customer_profile.dart';
 import '../../profile/presentation/customer_profile_controller.dart';
+import '../../booking/presentation/customer_booking_controller.dart';
+import '../../booking/presentation/customer_booking_flow_pages.dart';
+import '../../booking/presentation/customer_booking_management_pages.dart';
+import '../../benefits/presentation/customer_benefits_page.dart';
+import '../../engagement/presentation/customer_engagement_pages.dart';
+import '../../loyalty/presentation/customer_loyalty_controller.dart';
+import '../../offers/presentation/customer_offer_controller.dart';
 
-class CustomerHomePage extends StatelessWidget {
+class CustomerHomePage extends StatefulWidget {
   const CustomerHomePage({super.key});
+
+  @override
+  State<CustomerHomePage> createState() => _CustomerHomePageState();
+}
+
+class _CustomerHomePageState extends State<CustomerHomePage> {
+  final _searchController = TextEditingController();
+  String _query = '';
+  String? _loadedBranchId;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,26 +42,6 @@ class CustomerHomePage extends StatelessWidget {
     final catalogController = Get.find<CustomerCatalogController>();
     final profileController = Get.find<CustomerProfileController>();
     return Scaffold(
-      appBar: AppBar(
-        title: Text('app_title'.tr),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'refresh'.tr,
-            onPressed: catalogController.load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'language'.tr,
-            onSelected: session.changeLanguage,
-            itemBuilder:
-                (_) => <PopupMenuEntry<String>>[
-                  PopupMenuItem(value: 'en', child: Text('english'.tr)),
-                  PopupMenuItem(value: 'ar', child: Text('arabic'.tr)),
-                ],
-            icon: const Icon(Icons.language_rounded),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Obx(() {
           if (session.isInitializing.value ||
@@ -55,97 +57,89 @@ class CustomerHomePage extends StatelessWidget {
               onRetry: catalogController.load,
             );
           }
+          final bookingController = Get.find<CustomerBookingController>();
+          final loyaltyController = Get.find<CustomerLoyaltyController>();
+          final offerController = Get.find<CustomerOfferController>();
+          final isAuthenticated = session.hasAuthenticatedSession.value;
+          if (isAuthenticated && _loadedBranchId != catalog.selectedBranchId) {
+            _loadedBranchId = catalog.selectedBranchId;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              profileController.load();
+              bookingController.loadBookings(upcoming: true);
+              loyaltyController.load();
+              offerController.load(catalog.selectedBranchId);
+            });
+          }
+          final services = catalog.categories
+              .expand((category) => category.services)
+              .where((service) {
+                final query = _query.trim().toLowerCase();
+                return query.isEmpty ||
+                    service.nameEnglish.toLowerCase().contains(query) ||
+                    service.nameArabic.toLowerCase().contains(query);
+              })
+              .toList(growable: false);
           return RefreshIndicator(
-            onRefresh:
-                () =>
-                    catalogController.load(branchId: catalog.selectedBranchId),
+            onRefresh: () async {
+              await catalogController.load(branchId: catalog.selectedBranchId);
+              if (isAuthenticated) {
+                await Future.wait(<Future<void>>[
+                  profileController.load(),
+                  bookingController.loadBookings(upcoming: true),
+                  loyaltyController.load(),
+                  offerController.load(catalog.selectedBranchId),
+                ]);
+              }
+            },
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
               children: <Widget>[
-                _SalonHero(salonName: catalog.salonName),
-                const SizedBox(height: 20),
-                if (session.hasAuthenticatedSession.value)
-                  _ProfileCard(
-                    controller: profileController,
-                    onEdit:
-                        (profile) => _showProfileDialog(
-                          context,
-                          profileController,
-                          profile,
-                        ),
-                    onSignOut: session.clearSession,
-                  )
-                else
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final signIn = FilledButton.icon(
-                        onPressed:
-                            () => _showAuthenticationDialog(
-                              context,
-                              session,
-                              activate: false,
-                            ),
-                        icon: const Icon(Icons.login_rounded),
-                        label: Text('sign_in'.tr),
-                      );
-                      final activate = OutlinedButton.icon(
-                        onPressed:
-                            () => _showAuthenticationDialog(
-                              context,
-                              session,
-                              activate: true,
-                            ),
-                        icon: const Icon(Icons.key_rounded),
-                        label: Text(
-                          'activate_account'.tr,
-                          maxLines: 1,
-                          overflow: TextOverflow.fade,
-                        ),
-                      );
-                      if (constraints.maxWidth < 420) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            signIn,
-                            const SizedBox(height: 10),
-                            activate,
-                          ],
-                        );
-                      }
-                      return Row(
-                        children: <Widget>[
-                          Expanded(child: signIn),
-                          const SizedBox(width: 10),
-                          Expanded(child: activate),
-                        ],
-                      );
-                    },
-                  ),
-                const SizedBox(height: 24),
-                DropdownButtonFormField<String>(
-                  initialValue: catalog.selectedBranchId,
-                  decoration: InputDecoration(
-                    labelText: 'branch'.tr,
-                    prefixIcon: const Icon(Icons.storefront_rounded),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: catalog.branches
-                      .map(
-                        (branch) => DropdownMenuItem<String>(
-                          value: branch.id,
-                          child: Text(branch.name),
-                        ),
-                      )
-                      .toList(growable: false),
-                  onChanged:
-                      catalogController.isLoading.value
+                _HomeHeader(
+                  salonName: catalog.salonName,
+                  customerName: profileController.profile.value?.fullName,
+                  authenticated: isAuthenticated,
+                  onSignIn:
+                      () => _showAuthenticationDialog(
+                        context,
+                        session,
+                        activate: false,
+                      ),
+                  onNotifications:
+                      () =>
+                          Get.to<void>(() => const CustomerNotificationsPage()),
+                  onProfile:
+                      profileController.profile.value == null
                           ? null
-                          : (value) {
-                            if (value != null &&
-                                value != catalog.selectedBranchId) {
-                              catalogController.load(branchId: value);
-                            }
-                          },
+                          : () => _showProfileDialog(
+                            context,
+                            profileController,
+                            profileController.profile.value!,
+                          ),
+                ),
+                const SizedBox(height: 18),
+                _BranchPicker(
+                  catalog: catalog,
+                  enabled: !catalogController.isLoading.value,
+                  onChanged: (value) => catalogController.load(branchId: value),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    hintText: 'search_services'.tr,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon:
+                        _query.isEmpty
+                            ? null
+                            : IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                  ),
                 ),
                 if (error != null) ...<Widget>[
                   const SizedBox(height: 12),
@@ -156,16 +150,53 @@ class CustomerHomePage extends StatelessWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 18),
+                _BookingHero(
+                  onBook:
+                      services.isEmpty
+                          ? null
+                          : () => Get.to<void>(
+                            () => CustomerStaffSelectionPage(
+                              service: services.first,
+                              catalog: catalog,
+                            ),
+                          ),
+                ),
                 const SizedBox(height: 20),
-                if (catalog.categories.isEmpty)
+                _CategoryShortcuts(categories: catalog.categories),
+                const SizedBox(height: 22),
+                if (isAuthenticated) ...<Widget>[
+                  _UpcomingBookingCard(controller: bookingController),
+                  const SizedBox(height: 16),
+                  _HomeBenefitsRow(
+                    loyaltyController: loyaltyController,
+                    onBenefits:
+                        () => Get.to<void>(() => const CustomerBenefitsPage()),
+                  ),
+                  const SizedBox(height: 22),
+                  _HomeOffers(controller: offerController),
+                  const SizedBox(height: 22),
+                ],
+                _HomeSectionTitle(title: 'popular_services'.tr),
+                const SizedBox(height: 12),
+                if (services.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 48),
                     child: Center(child: Text('no_services'.tr)),
                   )
                 else
-                  ...catalog.categories.map(
-                    (category) =>
-                        _CategorySection(category: category, catalog: catalog),
+                  SizedBox(
+                    height: 228,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: services.take(6).length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder:
+                          (context, index) => _PopularServiceCard(
+                            service: services[index],
+                            catalog: catalog,
+                          ),
+                    ),
                   ),
               ],
             ),
@@ -518,6 +549,611 @@ class CustomerHomePage extends StatelessWidget {
   }
 }
 
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({
+    required this.salonName,
+    required this.customerName,
+    required this.authenticated,
+    required this.onSignIn,
+    required this.onNotifications,
+    required this.onProfile,
+  });
+
+  final String salonName;
+  final String? customerName;
+  final bool authenticated;
+  final VoidCallback onSignIn;
+  final VoidCallback onNotifications;
+  final VoidCallback? onProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final firstName = customerName?.trim().split(RegExp(r'\s+')).firstOrNull;
+    return Row(
+      children: <Widget>[
+        InkWell(
+          onTap: onProfile,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: Color(0xFF063E49),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              salonName.isEmpty
+                  ? 'K'
+                  : salonName.characters.first.toUpperCase(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                authenticated
+                    ? '${'good_morning'.tr}, ${firstName ?? 'customer'.tr}'
+                    : 'welcome_to_salon'.tr,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              if (!authenticated)
+                InkWell(
+                  onTap: onSignIn,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      'sign_in_to_view_account'.tr,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFF006273),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        IconButton.filledTonal(
+          onPressed: authenticated ? onNotifications : onSignIn,
+          tooltip: authenticated ? 'notifications'.tr : 'sign_in'.tr,
+          icon: Icon(
+            authenticated
+                ? Icons.notifications_none_rounded
+                : Icons.person_outline_rounded,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BranchPicker extends StatelessWidget {
+  const _BranchPicker({
+    required this.catalog,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final CustomerCatalog catalog;
+  final bool enabled;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    initialValue: catalog.selectedBranchId,
+    decoration: InputDecoration(
+      prefixIcon: const Icon(Icons.location_on_outlined),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    ),
+    items: catalog.branches
+        .map(
+          (branch) => DropdownMenuItem<String>(
+            value: branch.id,
+            child: Text(branch.name, overflow: TextOverflow.ellipsis),
+          ),
+        )
+        .toList(growable: false),
+    onChanged:
+        enabled ? (value) => value == null ? null : onChanged(value) : null,
+  );
+}
+
+class _BookingHero extends StatelessWidget {
+  const _BookingHero({required this.onBook});
+
+  final VoidCallback? onBook;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: SizedBox(
+      height: 190,
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Image.asset('assets/salon-home-hero.png', fit: BoxFit.cover),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: <Color>[Color(0xE8140B07), Color(0x22000000)],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                SizedBox(
+                  width: 230,
+                  child: Text(
+                    'ready_for_next_visit'.tr,
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                FilledButton(
+                  onPressed: onBook,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF006273),
+                  ),
+                  child: Text('book_appointment'.tr),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _CategoryShortcuts extends StatelessWidget {
+  const _CategoryShortcuts({required this.categories});
+
+  final List<CustomerCatalogCategory> categories;
+
+  static const _icons = <IconData>[
+    Icons.content_cut_rounded,
+    Icons.back_hand_outlined,
+    Icons.face_retouching_natural_outlined,
+    Icons.spa_outlined,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = categories.take(4).toList(growable: false);
+    return Row(
+      children: List<Widget>.generate(visible.length, (index) {
+        final category = visible[index];
+        final isArabic = Get.locale?.languageCode == 'ar';
+        final name = isArabic ? category.nameArabic : category.nameEnglish;
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(
+              end: index == visible.length - 1 ? 0 : 10,
+            ),
+            child: Container(
+              height: 92,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFFE3DED8)),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x10000000),
+                    blurRadius: 14,
+                    offset: Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(_icons[index], color: const Color(0xFF006273), size: 28),
+                  const SizedBox(height: 8),
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class _UpcomingBookingCard extends StatelessWidget {
+  const _UpcomingBookingCard({required this.controller});
+
+  final CustomerBookingController controller;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    if (controller.isLoading.value && controller.bookings.isEmpty) {
+      return const SizedBox(
+        height: 118,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    final booking = controller.bookings.firstOrNull;
+    if (booking == null) return const SizedBox.shrink();
+    final service = booking.serviceNames.firstOrNull ?? 'appointment'.tr;
+    final employee =
+        booking.employeeNames.firstOrNull ?? 'any_available_stylist'.tr;
+    final date = MaterialLocalizations.of(
+      context,
+    ).formatMediumDate(booking.date);
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap:
+            () => Get.to<void>(
+              () => CustomerBookingDetailsPage(
+                booking: CustomerBookingPreview(
+                  id: booking.number,
+                  serviceName: service,
+                  stylistName: employee,
+                  date: booking.date,
+                  time: booking.startTime,
+                  priceLabel: booking.totalPrice.toStringAsFixed(3),
+                  isUpcoming: booking.isUpcoming,
+                  appointmentId: booking.id,
+                  versionNumber: booking.versionNumber,
+                ),
+              ),
+            ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _HomeSectionTitle(title: 'upcoming_appointment'.tr),
+              const SizedBox(height: 14),
+              Row(
+                children: <Widget>[
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE3F3F4),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.calendar_month_rounded,
+                      color: Color(0xFF006273),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          '$date · ${booking.startTime}',
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(color: const Color(0xFF006273)),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          service,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          '$employee · ${booking.branchName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: CustomerColors.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  });
+}
+
+class _HomeBenefitsRow extends StatelessWidget {
+  const _HomeBenefitsRow({
+    required this.loyaltyController,
+    required this.onBenefits,
+  });
+
+  final CustomerLoyaltyController loyaltyController;
+  final VoidCallback onBenefits;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      Expanded(
+        child: InkWell(
+          onTap: () => Get.to<void>(() => const CustomerLoyaltyPage()),
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            height: 104,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF006273),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Obx(
+              () => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    '${loyaltyController.summary.value.currentPoints}',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.headlineSmall?.copyWith(color: Colors.white),
+                  ),
+                  Text(
+                    'loyalty_points'.tr,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: InkWell(
+          onTap: onBenefits,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            height: 104,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE3F3F4),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: <Widget>[
+                const Icon(
+                  Icons.card_giftcard_rounded,
+                  color: Color(0xFF006273),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'my_benefits'.tr,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _HomeOffers extends StatelessWidget {
+  const _HomeOffers({required this.controller});
+
+  final CustomerOfferController controller;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final offer = controller.offers.firstOrNull;
+    if (offer == null) return const SizedBox.shrink();
+    final value = offer.discountValue.toStringAsFixed(
+      offer.discountValue % 1 == 0 ? 0 : 1,
+    );
+    final label =
+        offer.discountType == 'PERCENTAGE' ? '$value% OFF' : '$value OFF';
+    return Column(
+      children: <Widget>[
+        _HomeSectionTitle(
+          title: 'offers_for_you'.tr,
+          action: 'view_all'.tr,
+          onAction: () => Get.to<void>(() => const CustomerOffersPage()),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: InkWell(
+            onTap: () => Get.to<void>(() => const CustomerOffersPage()),
+            borderRadius: BorderRadius.circular(16),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 108,
+                  height: 92,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF006273),
+                    borderRadius: BorderRadiusDirectional.horizontal(
+                      start: Radius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge?.copyWith(color: Colors.white),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        offer.nameEnglish,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        offer.code,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: CustomerColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Icon(Icons.chevron_right_rounded),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  });
+}
+
+class _HomeSectionTitle extends StatelessWidget {
+  const _HomeSectionTitle({required this.title, this.action, this.onAction});
+
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      Expanded(
+        child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      ),
+      if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+    ],
+  );
+}
+
+class _PopularServiceCard extends StatelessWidget {
+  const _PopularServiceCard({required this.service, required this.catalog});
+
+  final CustomerCatalogService service;
+  final CustomerCatalog catalog;
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = Get.locale?.languageCode == 'ar';
+    final name =
+        isArabic && service.nameArabic.isNotEmpty
+            ? service.nameArabic
+            : service.nameEnglish;
+    return SizedBox(
+      width: 176,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap:
+              () => Get.to<void>(
+                () => CustomerServiceDetailsPage(
+                  service: service,
+                  catalog: catalog,
+                ),
+              ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(
+                height: 94,
+                width: double.infinity,
+                child:
+                    service.imageUrl == null || service.imageUrl!.isEmpty
+                        ? Image.asset(
+                          'assets/salon-home-hero.png',
+                          fit: BoxFit.cover,
+                        )
+                        : Image.network(
+                          service.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder:
+                              (_, _, _) => Image.asset(
+                                'assets/salon-home-hero.png',
+                                fit: BoxFit.cover,
+                              ),
+                        ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${service.durationMinutes} ${'minutes'.tr}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: CustomerColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            '${catalog.currencySymbol} ${service.price.toStringAsFixed(catalog.currencyDecimalDigits)}',
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                        ),
+                        FilledButton.tonal(
+                          onPressed:
+                              () => Get.to<void>(
+                                () => CustomerStaffSelectionPage(
+                                  service: service,
+                                  catalog: catalog,
+                                ),
+                              ),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(54, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          child: Text('book'.tr),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ignore: unused_element
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.controller,
@@ -577,6 +1213,7 @@ class _ProfileCard extends StatelessWidget {
   });
 }
 
+// ignore: unused_element
 class _SalonHero extends StatelessWidget {
   const _SalonHero({required this.salonName});
 
@@ -676,6 +1313,7 @@ class _SalonHero extends StatelessWidget {
   );
 }
 
+// ignore: unused_element
 class _CategorySection extends StatelessWidget {
   const _CategorySection({required this.category, required this.catalog});
 

@@ -26,7 +26,9 @@ void main() {
     );
 
     expect(find.text('page-0'), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(4));
+    for (final label in <String>['Home', 'Bookings', 'Offers', 'Profile']) {
+      expect(find.text(label), findsOneWidget);
+    }
 
     await tester.tap(find.text('Offers'));
     await tester.pumpAndSettle();

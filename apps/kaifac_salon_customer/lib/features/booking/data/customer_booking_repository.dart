@@ -1,0 +1,143 @@
+import '../../../core/network/api_client.dart';
+import '../domain/customer_booking_models.dart';
+
+class CustomerBookingRepository {
+  CustomerBookingRepository(this._api);
+
+  final ApiClient _api;
+
+  Future<List<CustomerBookingStaff>> loadStaff({
+    required String branchId,
+    required String serviceId,
+  }) async {
+    final query =
+        Uri(queryParameters: <String, String>{'branchId': branchId}).query;
+    final json = await _api.getJson(
+      '/api/customer-app/bookings/options?$query',
+    );
+    return _maps(json['employees'])
+        .map(CustomerBookingStaff.fromJson)
+        .where((employee) => employee.serviceIds.contains(serviceId))
+        .toList(growable: false);
+  }
+
+  Future<List<CustomerBookingSlot>> loadSlots({
+    required String branchId,
+    required DateTime from,
+    required DateTime to,
+    required CustomerBookingSelection selection,
+  }) => loadSlotsForSelections(
+    branchId: branchId,
+    from: from,
+    to: to,
+    selections: <CustomerBookingSelection>[selection],
+  );
+
+  Future<List<CustomerBookingSlot>> loadSlotsForSelections({
+    required String branchId,
+    required DateTime from,
+    required DateTime to,
+    required List<CustomerBookingSelection> selections,
+  }) async {
+    final json = await _api.postJson(
+      '/api/customer-app/bookings/available-slots',
+      <String, dynamic>{
+        'branchId': branchId,
+        'from': _date(from),
+        'to': _date(to),
+        'services': selections
+            .map((item) => item.toJson())
+            .toList(growable: false),
+      },
+    );
+    return _maps(json['slots'])
+        .expand((slot) {
+          return _maps(slot['combinations']).map(
+            (combination) => CustomerBookingSlot.fromJson(slot, combination),
+          );
+        })
+        .toList(growable: false);
+  }
+
+  Future<List<CustomerBookingSummary>> loadBookings({
+    required bool upcoming,
+  }) async {
+    final query =
+        Uri(
+          queryParameters: <String, String>{
+            'scope': upcoming ? 'UPCOMING' : 'PAST',
+            'page': '1',
+            'pageSize': '100',
+          },
+        ).query;
+    final json = await _api.getJson('/api/customer-app/bookings/?$query');
+    return _maps(
+      json['items'],
+    ).map(CustomerBookingSummary.fromJson).toList(growable: false);
+  }
+
+  Future<CustomerBookingDetails> loadDetails(String appointmentId) async =>
+      CustomerBookingDetails.fromJson(
+        await _api.getJson('/api/customer-app/bookings/$appointmentId'),
+      );
+
+  Future<Map<String, dynamic>> reschedule({
+    required CustomerBookingDetails details,
+    required CustomerBookingSlot slot,
+  }) => _api.putJson(
+    '/api/customer-app/bookings/${details.id}/schedule',
+    <String, dynamic>{
+      'localAppointmentDate': _date(slot.date),
+      'localStartTime': slot.startTime,
+      'services': details.services
+          .map((service) {
+            final assignment = slot.assignments.firstWhere(
+              (item) => item.serviceId == service.serviceId,
+            );
+            return CustomerBookingSelection(
+              serviceId: service.serviceId,
+              preferredEmployeeId: assignment.employeeId,
+            ).toJson();
+          })
+          .toList(growable: false),
+      'customerNotes': details.customerNotes,
+      'versionNumber': details.versionNumber,
+    },
+  );
+
+  Future<Map<String, dynamic>> create({
+    required String branchId,
+    required CustomerBookingSelection selection,
+    required CustomerBookingSlot slot,
+    String? notes,
+  }) => _api.postJson('/api/customer-app/bookings/', <String, dynamic>{
+    'branchId': branchId,
+    'localAppointmentDate': _date(slot.date),
+    'localStartTime': slot.startTime,
+    'services': <Map<String, dynamic>>[
+      CustomerBookingSelection(
+        serviceId: selection.serviceId,
+        preferredEmployeeId: slot.assignments.first.employeeId,
+      ).toJson(),
+    ],
+    'customerNotes': notes,
+    'idempotencyKey': 'customer-${DateTime.now().microsecondsSinceEpoch}',
+  });
+
+  Future<Map<String, dynamic>> cancel({
+    required String appointmentId,
+    required int versionNumber,
+    required String reason,
+  }) => _api.postJson(
+    '/api/customer-app/bookings/$appointmentId/cancel',
+    <String, dynamic>{'versionNumber': versionNumber, 'reason': reason},
+  );
+
+  static String _date(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
+}
+
+Iterable<Map<String, dynamic>> _maps(dynamic value) =>
+    value is List ? value.whereType<Map<String, dynamic>>() : const [];

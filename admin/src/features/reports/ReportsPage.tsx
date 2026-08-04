@@ -4,6 +4,7 @@ import { useLocale } from "../../app/LocaleProvider";
 import { ApiError } from "../../core/apiClient";
 import { AdminPage, FilterBar, PageTabs } from "../../shared/AdminSystem";
 import { InlineAlert,
+  Icon,
   InputControl,
   ActionButton,
   SelectInput
@@ -341,6 +342,7 @@ export function ReportsPage() {
     <AdminPage
       badge={report ? `${report.branchCode} · ${report.branchName}` : undefined}
       breadcrumbs={["Management", "Reports"]}
+      className="reports-page"
       title={t(definition.title)}
       subtitle={t(definition.description)}
       primaryAction={
@@ -509,7 +511,10 @@ export function ReportsPage() {
                 <ReportRow key={item.key} label={item.label} detail={`${item.detail} · ${item.count}`} value={formatTabularValue(item)} />
               ))}
             {totalRows === 0 && (
-              <p>{t("No report data found for the selected filters.")}</p>
+              <div className="report-empty-state">
+                <span className="report-empty-state__icon"><Icon name="reports" size={22} /></span>
+                <strong>{t("No report data found for the selected filters.")}</strong>
+              </div>
             )}
           </section>
           <div className="admin-pagination">
