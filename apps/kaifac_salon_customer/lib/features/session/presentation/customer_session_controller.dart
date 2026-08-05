@@ -16,6 +16,7 @@ class CustomerSessionController extends GetxController {
   final RxnString initializationError = RxnString();
   final RxBool isSubmitting = false.obs;
   final RxnString authenticationError = RxnString();
+  VoidCallback? onSessionCleared;
 
   @override
   void onInit() {
@@ -31,7 +32,7 @@ class CustomerSessionController extends GetxController {
         final token = await _repository.restoreAccessToken();
         hasAuthenticatedSession.value = token != null && token.isNotEmpty;
       } catch (_) {
-        hasAuthenticatedSession.value = false;
+        _markSignedOut();
         initializationError.value = 'session_restore_failed'.tr;
       }
 
@@ -64,13 +65,14 @@ class CustomerSessionController extends GetxController {
     try {
       await _repository.clearSession();
     } finally {
-      hasAuthenticatedSession.value = false;
+      authenticationError.value = null;
+      _markSignedOut();
     }
   }
 
   void handleUnauthorized() {
-    hasAuthenticatedSession.value = false;
     authenticationError.value = 'session_expired'.tr;
+    _markSignedOut();
   }
 
   Future<bool> signIn(String login, String password) =>
@@ -99,5 +101,10 @@ class CustomerSessionController extends GetxController {
     } finally {
       isSubmitting.value = false;
     }
+  }
+
+  void _markSignedOut() {
+    hasAuthenticatedSession.value = false;
+    onSessionCleared?.call();
   }
 }
