@@ -4,6 +4,7 @@ import { App } from './app/App';
 import { PosLocaleProvider } from './core/locale';
 import './styles/pos.css';
 import './styles/figma-fidelity.css';
+import './styles/mobile-navigation.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
