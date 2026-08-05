@@ -11,6 +11,7 @@ class CustomerAccountController extends GetxController {
   final errorMessage = RxnString();
   String? challengeId;
   String? resetToken;
+  int _generation = 0;
 
   Future<bool> requestReset(String login) => _run(() async {
     challengeId = await _repository.requestReset(login);
@@ -52,15 +53,25 @@ class CustomerAccountController extends GetxController {
   });
 
   Future<bool> _run(Future<bool> Function() action) async {
+    final generation = _generation;
     isLoading.value = true;
     errorMessage.value = null;
     try {
-      return await action();
+      final result = await action();
+      return generation == _generation && result;
     } on ApiFailure catch (failure) {
-      errorMessage.value = failure.message;
+      if (generation == _generation) errorMessage.value = failure.message;
       return false;
     } finally {
-      isLoading.value = false;
+      if (generation == _generation) isLoading.value = false;
     }
+  }
+
+  void clear() {
+    _generation += 1;
+    challengeId = null;
+    resetToken = null;
+    isLoading.value = false;
+    errorMessage.value = null;
   }
 }
