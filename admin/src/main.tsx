@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { AuthProvider } from './app/AuthProvider';
 import { LocaleProvider } from './app/LocaleProvider';
+import { startBrandingRuntime } from './core/branding';
 
 // Foundation tokens and global defaults.
 import './styles/tokens.css';
@@ -52,6 +53,8 @@ const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Admin root element was not found.');
 }
+
+startBrandingRuntime();
 
 createRoot(rootElement).render(
   <StrictMode>
