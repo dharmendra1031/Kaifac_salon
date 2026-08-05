@@ -9,11 +9,19 @@ class CustomerPreferenceController extends GetxController {
 
   final CustomerPreferenceRepository _repository;
   final favourites = <CustomerFavourite>[].obs;
+  final serviceFavourites = <CustomerFavourite>[].obs;
+  final employeeFavourites = <CustomerFavourite>[].obs;
   final isLoading = false.obs;
   final errorMessage = RxnString();
 
   Future<void> load(String type) => _run(() async {
-    favourites.assignAll(await _repository.loadFavourites(type));
+    final loaded = await _repository.loadFavourites(type);
+    favourites.assignAll(loaded);
+    if (type.toUpperCase() == 'SERVICE') {
+      serviceFavourites.assignAll(loaded);
+    } else if (type.toUpperCase() == 'EMPLOYEE') {
+      employeeFavourites.assignAll(loaded);
+    }
   });
 
   Future<bool> remove(CustomerFavourite favourite) async {
@@ -21,6 +29,8 @@ class CustomerPreferenceController extends GetxController {
     await _run(() async {
       await _repository.removeFavourite(favourite);
       favourites.removeWhere((item) => item.id == favourite.id);
+      serviceFavourites.removeWhere((item) => item.id == favourite.id);
+      employeeFavourites.removeWhere((item) => item.id == favourite.id);
     }, onFailure: () => succeeded = false);
     return succeeded;
   }

@@ -26,6 +26,10 @@ class CustomerServiceDetailsPage extends StatelessWidget {
     final description =
         isArabic ? service.descriptionArabic : service.descriptionEnglish;
     final price = service.price.toStringAsFixed(catalog.currencyDecimalDigits);
+    final branch =
+        catalog.branches
+            .where((item) => item.id == catalog.selectedBranchId)
+            .firstOrNull;
 
     return Scaffold(
       appBar: AppBar(title: Text('service_details'.tr)),
@@ -34,7 +38,7 @@ class CustomerServiceDetailsPage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: <Widget>[
-            _ServiceArtwork(service: service),
+            _ServiceArtwork(service: service, serviceName: name),
             const SizedBox(height: 24),
             Text(name, style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
@@ -59,7 +63,10 @@ class CustomerServiceDetailsPage extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: <Widget>[
-                    const CustomerInitialsAvatar(label: 'Keifac'),
+                    const Icon(
+                      Icons.schedule_rounded,
+                      color: CustomerColors.coffee,
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -78,13 +85,36 @@ class CustomerServiceDetailsPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const CustomerStatusChip(
-                      label: 'Active',
-                      tone: CustomerStatusTone.active,
+                    Text(
+                      'Price includes the listed service',
+                      textAlign: TextAlign.end,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: CustomerColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 16),
+            _ServiceInfoCard(
+              icon: Icons.location_on_outlined,
+              title: branch?.name ?? catalog.salonName,
+              message: 'Your appointment will be booked at this branch.',
+            ),
+            const SizedBox(height: 10),
+            const _ServiceInfoCard(
+              icon: Icons.check_circle_outline_rounded,
+              title: 'What to expect',
+              message:
+                  'A dedicated consultation, professional service and after-care guidance are included.',
+            ),
+            const SizedBox(height: 10),
+            const _ServiceInfoCard(
+              icon: Icons.event_available_outlined,
+              title: 'Flexible booking',
+              message:
+                  'Available professionals and times are shown in the next steps. Cancellation terms are shown before confirmation.',
             ),
           ],
         ),
@@ -107,7 +137,7 @@ class CustomerServiceDetailsPage extends StatelessWidget {
                       catalog: catalog,
                     ),
                   ),
-              child: Text('choose_staff'.tr),
+              child: const Text('Book this service'),
             ),
           ),
         ),
@@ -117,9 +147,10 @@ class CustomerServiceDetailsPage extends StatelessWidget {
 }
 
 class _ServiceArtwork extends StatelessWidget {
-  const _ServiceArtwork({required this.service});
+  const _ServiceArtwork({required this.service, required this.serviceName});
 
   final CustomerCatalogService service;
+  final String serviceName;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -131,15 +162,18 @@ class _ServiceArtwork extends StatelessWidget {
               ? Image.network(
                 service.imageUrl!,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const _ArtworkFallback(),
+                errorBuilder:
+                    (_, _, _) => _ArtworkFallback(serviceName: serviceName),
               )
-              : const _ArtworkFallback(),
+              : _ArtworkFallback(serviceName: serviceName),
     ),
   );
 }
 
 class _ArtworkFallback extends StatelessWidget {
-  const _ArtworkFallback();
+  const _ArtworkFallback({required this.serviceName});
+
+  final String serviceName;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -201,7 +235,7 @@ class _ArtworkFallback extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'signature_service'.tr,
+                serviceName,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -221,6 +255,47 @@ class _ArtworkFallback extends StatelessWidget {
           ),
         ),
       ],
+    ),
+  );
+}
+
+class _ServiceInfoCard extends StatelessWidget {
+  const _ServiceInfoCard({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(icon, color: CustomerColors.coffee),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: CustomerColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

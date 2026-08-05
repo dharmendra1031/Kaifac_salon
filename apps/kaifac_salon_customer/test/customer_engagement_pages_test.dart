@@ -100,7 +100,28 @@ void main() {
     await tester.pump();
     await tester.tap(find.byTooltip('Remove favorite'));
     await tester.pump();
-    expect(find.text('No favorites yet'), findsOneWidget);
+    expect(find.text('No favourite services yet'), findsOneWidget);
+  });
+
+  testWidgets('empty offers provide recovery and help topics stay in-app', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(const CustomerOffersPage(offersOverride: <CustomerOffer>[])),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No offers right now'), findsOneWidget);
+    expect(find.text('Refresh offers'), findsOneWidget);
+
+    await tester.pumpWidget(app(const CustomerHelpPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Booking help'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Open My bookings'),
+      findsOneWidget,
+    );
+    expect(find.text('Got it'), findsOneWidget);
   });
 
   testWidgets('validates password confirmation', (tester) async {

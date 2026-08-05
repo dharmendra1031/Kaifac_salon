@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../features/booking/presentation/customer_booking_management_pages.dart';
 import '../features/engagement/presentation/customer_engagement_pages.dart';
 import '../features/home/presentation/customer_home_page.dart';
+import 'customer_theme.dart';
 
 class CustomerShellPage extends StatefulWidget {
   const CustomerShellPage({super.key, this.pages});
@@ -66,19 +67,19 @@ class _PremiumBottomNavigation extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+        padding: const EdgeInsets.fromLTRB(10, 3, 10, 8),
         child: Container(
-          height: 72,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          height: 64,
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(color: const Color(0xFFE3DED8)),
             boxShadow: const <BoxShadow>[
               BoxShadow(
                 color: Color(0x1A000000),
-                blurRadius: 26,
-                offset: Offset(0, 12),
+                blurRadius: 18,
+                offset: Offset(0, 8),
               ),
             ],
           ),
@@ -117,24 +118,24 @@ class _PremiumNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(16),
     child: AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOutCubic,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFFE3F3F4) : Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        color: selected ? CustomerColors.cream : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(
             icon,
-            size: 23,
-            color: selected ? const Color(0xFF006273) : const Color(0xFF667085),
+            size: 22,
+            color: selected ? CustomerColors.coffee : CustomerColors.textMuted,
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -143,8 +144,8 @@ class _PremiumNavItem extends StatelessWidget {
               style: TextStyle(
                 color:
                     selected
-                        ? const Color(0xFF006273)
-                        : const Color(0xFF667085),
+                        ? CustomerColors.espresso
+                        : CustomerColors.textMuted,
                 fontSize: 10.5,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               ),

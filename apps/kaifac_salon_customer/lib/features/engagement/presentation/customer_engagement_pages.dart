@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../app/customer_components.dart';
@@ -13,6 +14,7 @@ import '../../benefits/presentation/customer_benefits_page.dart';
 import '../../catalog/presentation/customer_catalog_controller.dart';
 import '../../offers/domain/customer_offer_models.dart';
 import '../../offers/presentation/customer_offer_controller.dart';
+import '../../profile/presentation/customer_profile_controller.dart';
 
 class CustomerMorePage extends StatelessWidget {
   const CustomerMorePage({super.key});
@@ -20,6 +22,10 @@ class CustomerMorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = Get.find<CustomerSessionController>();
+    final profileController =
+        Get.isRegistered<CustomerProfileController>()
+            ? Get.find<CustomerProfileController>()
+            : null;
     return Scaffold(
       appBar: AppBar(title: Text('account_more'.tr)),
       body: SafeArea(
@@ -38,6 +44,29 @@ class CustomerMorePage extends StatelessWidget {
               ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
             ),
             const SizedBox(height: 24),
+            if (profileController != null) ...<Widget>[
+              Obx(() => _AccountIdentityCard(controller: profileController)),
+              const SizedBox(height: 20),
+            ],
+            _MoreSection(
+              title: 'Preferences',
+              children: <Widget>[
+                _MoreTile(
+                  icon: Icons.language_rounded,
+                  title:
+                      Get.locale?.languageCode == 'ar' ? 'العربية' : 'English',
+                  onTap: () => _chooseLanguage(context, session),
+                ),
+                _MoreTile(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'Notification preferences',
+                  onTap:
+                      () =>
+                          Get.to<void>(() => const CustomerNotificationsPage()),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
             _MoreSection(
               title: 'rewards_activity'.tr,
               children: <Widget>[
@@ -249,8 +278,8 @@ class CustomerMorePage extends StatelessWidget {
       if (controller != null &&
           !await controller.deactivate(password.text, reason.text)) {
         Get.snackbar(
-          'request_failed'.tr,
-          controller.errorMessage.value ?? 'request_failed'.tr,
+          'Account not deleted',
+          'Your account is still active. Check your password and connection, then try again.',
         );
       } else {
         await session.clearSession();
@@ -259,6 +288,131 @@ class CustomerMorePage extends StatelessWidget {
     }
     password.dispose();
     reason.dispose();
+  }
+
+  Future<void> _chooseLanguage(
+    BuildContext context,
+    CustomerSessionController session,
+  ) async {
+    final language = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder:
+          (context) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Choose app language',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  ListTile(
+                    leading: const Icon(Icons.language_rounded),
+                    title: const Text('English'),
+                    trailing:
+                        Get.locale?.languageCode != 'ar'
+                            ? const Icon(Icons.check_rounded)
+                            : null,
+                    onTap: () => Navigator.pop(context, 'en'),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.language_rounded),
+                    title: const Text('العربية'),
+                    trailing:
+                        Get.locale?.languageCode == 'ar'
+                            ? const Icon(Icons.check_rounded)
+                            : null,
+                    onTap: () => Navigator.pop(context, 'ar'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+    );
+    if (language != null) await session.changeLanguage(language);
+  }
+}
+
+class _AccountIdentityCard extends StatelessWidget {
+  const _AccountIdentityCard({required this.controller});
+
+  final CustomerProfileController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = controller.profile.value;
+    if (controller.isLoading.value && profile == null) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: CustomerLoadingState(label: 'Loading your profile…'),
+        ),
+      );
+    }
+    if (profile == null) {
+      return Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.all(16),
+          leading: const Icon(Icons.account_circle_outlined),
+          title: const Text('Profile details unavailable'),
+          subtitle: const Text('Tap to try loading your profile again.'),
+          trailing: const Icon(Icons.refresh_rounded),
+          onTap: controller.load,
+        ),
+      );
+    }
+    final contact =
+        profile.email?.trim().isNotEmpty == true
+            ? profile.email!
+            : profile.mobile;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: <Widget>[
+            CustomerInitialsAvatar(label: profile.fullName, size: 60),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    profile.fullName,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    contact,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: CustomerColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.verified_outlined,
+                        size: 16,
+                        color: CustomerColors.success,
+                      ),
+                      SizedBox(width: 5),
+                      Text('Verified customer'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -338,9 +492,21 @@ class _CustomerLoyaltyPageState extends State<CustomerLoyaltyPage> {
             CustomerSectionHeader(title: 'points_activity'.tr),
             const SizedBox(height: 12),
             if (controller?.isLoading.value == true)
-              const Center(child: CircularProgressIndicator())
+              const CustomerLoadingState(label: 'Loading points activity…')
             else if (controller?.errorMessage.value != null)
-              Text(controller!.errorMessage.value!)
+              CustomerErrorState(
+                title: "We couldn't load your points activity",
+                message:
+                    'Your displayed balance may be out of date. Check your connection and try again.',
+                onRetry: controller!.load,
+              )
+            else if (transactions.isEmpty)
+              const CustomerEmptyState(
+                icon: Icons.stars_rounded,
+                title: 'No points activity yet',
+                message:
+                    'Points you earn and redeem during salon visits will appear here.',
+              )
             else
               ...transactions.map(
                 (transaction) => Padding(
@@ -381,14 +547,14 @@ class _CustomerOffersPageState extends State<CustomerOffersPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.offersOverride == null &&
-        Get.isRegistered<CustomerCatalogController>()) {
-      final branchId =
-          Get.find<CustomerCatalogController>().catalog.value?.selectedBranchId;
-      if (branchId != null && branchId.isNotEmpty) {
-        _controller?.load(branchId);
-      }
-    }
+    if (widget.offersOverride == null) _loadOffers();
+  }
+
+  void _loadOffers() {
+    if (!Get.isRegistered<CustomerCatalogController>()) return;
+    final branchId =
+        Get.find<CustomerCatalogController>().catalog.value?.selectedBranchId;
+    if (branchId != null && branchId.isNotEmpty) _controller?.load(branchId);
   }
 
   @override
@@ -417,11 +583,23 @@ class _CustomerOffersPageState extends State<CustomerOffersPage> {
             ),
             const SizedBox(height: 34),
             if (controller?.isLoading.value == true)
-              const Center(child: CircularProgressIndicator())
+              const CustomerLoadingState(label: 'Finding your offers…')
             else if (controller?.errorMessage.value != null)
-              Text(controller!.errorMessage.value!)
+              CustomerErrorState(
+                title: "We couldn't load your offers",
+                message:
+                    'Check your connection and try again. Available offers will appear here.',
+                onRetry: _loadOffers,
+              )
             else if (offers.isEmpty)
-              const Center(child: Text('No offers available.'))
+              CustomerEmptyState(
+                icon: Icons.local_offer_outlined,
+                title: 'No offers right now',
+                message:
+                    'New salon offers and coupons will appear here when they become available.',
+                actionLabel: 'Refresh offers',
+                onAction: _loadOffers,
+              )
             else
               ...offers.map(
                 (offer) => Padding(
@@ -433,7 +611,9 @@ class _CustomerOffersPageState extends State<CustomerOffersPage> {
                             : offer.discountValue.toStringAsFixed(3),
                     title: offer.code,
                     description: offer.descriptionEnglish ?? offer.nameEnglish,
-                    code: 'Use',
+                    code: offer.code,
+                    expiryLabel:
+                        'Valid until ${MaterialLocalizations.of(context).formatMediumDate(offer.endsAt.toLocal())}',
                   ),
                 ),
               ),
@@ -489,33 +669,36 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
             CustomerSectionHeader(
               title: 'notifications'.tr,
               subtitle: 'Updates about bookings and offers.',
+              action:
+                  controller != null &&
+                          notifications.any(
+                            (notification) => !notification.isRead,
+                          )
+                      ? TextButton(
+                        onPressed: controller.markAllRead,
+                        child: const Text('Mark all read'),
+                      )
+                      : null,
             ),
             const SizedBox(height: 34),
             if (controller?.isLoading.value == true)
-              const Center(child: CircularProgressIndicator())
+              const CustomerLoadingState(label: 'Loading notifications…')
             else if (controller?.errorMessage.value != null)
-              Text(controller!.errorMessage.value!)
+              CustomerErrorState(
+                title: "We couldn't load notifications",
+                message:
+                    'Check your connection and try again. You can still use the rest of the app.',
+                onRetry: controller!.load,
+              )
             else if (notifications.isEmpty)
-              Center(child: Text('No notifications yet'))
+              const CustomerEmptyState(
+                icon: Icons.notifications_none_rounded,
+                title: 'No notifications yet',
+                message:
+                    'Booking reminders, status updates and relevant offers will appear here.',
+              )
             else
-              ...notifications.map(
-                (notification) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _NotificationTile(
-                    icon: _notificationIcon(notification.type),
-                    title: notification.title,
-                    message: notification.message,
-                    time: MaterialLocalizations.of(
-                      context,
-                    ).formatMediumDate(notification.occurredAt.toLocal()),
-                    unread: !notification.isRead,
-                    onTap:
-                        controller == null
-                            ? null
-                            : () => controller.markRead(notification),
-                  ),
-                ),
-              ),
+              ..._notificationWidgets(context, notifications, controller),
           ],
         ),
       ),
@@ -527,6 +710,50 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
     'REMINDER' => Icons.alarm_outlined,
     _ => Icons.event_available_outlined,
   };
+
+  List<Widget> _notificationWidgets(
+    BuildContext context,
+    List<CustomerNotification> notifications,
+    CustomerNotificationController? controller,
+  ) {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final result = <Widget>[];
+    String? currentGroup;
+    for (final notification in notifications) {
+      final occurredAt = notification.occurredAt.toLocal();
+      final group =
+          DateUtils.isSameDay(occurredAt, today) ? 'Today' : 'Earlier';
+      if (group != currentGroup) {
+        if (result.isNotEmpty) result.add(const SizedBox(height: 12));
+        result.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(group, style: Theme.of(context).textTheme.titleMedium),
+          ),
+        );
+        currentGroup = group;
+      }
+      result.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _NotificationTile(
+            icon: _notificationIcon(notification.type),
+            title: notification.title,
+            message: notification.message,
+            time: MaterialLocalizations.of(
+              context,
+            ).formatMediumDate(occurredAt),
+            unread: !notification.isRead,
+            onTap:
+                controller == null
+                    ? null
+                    : () => controller.markRead(notification),
+          ),
+        ),
+      );
+    }
+    return result;
+  }
 }
 
 class CustomerFavoritesPage extends StatefulWidget {
@@ -592,11 +819,40 @@ class _CustomerFavoritesPageState extends State<CustomerFavoritesPage> {
       body: SafeArea(
         child:
             controller?.isLoading.value == true
-                ? const Center(child: CircularProgressIndicator())
+                ? CustomerLoadingState(
+                  label:
+                      widget.staff
+                          ? 'Loading favourite staff…'
+                          : 'Loading favourite services…',
+                )
                 : controller?.errorMessage.value != null
-                ? Center(child: Text(controller!.errorMessage.value!))
+                ? CustomerErrorState(
+                  title:
+                      widget.staff
+                          ? "We couldn't load favourite staff"
+                          : "We couldn't load favourite services",
+                  message:
+                      'Check your connection and try again. Your saved favourites are safe.',
+                  onRetry:
+                      () => controller!.load(
+                        widget.staff ? 'EMPLOYEE' : 'SERVICE',
+                      ),
+                )
                 : names.isEmpty
-                ? Center(child: Text('no_favorites'.tr))
+                ? CustomerEmptyState(
+                  icon:
+                      widget.staff
+                          ? Icons.people_outline_rounded
+                          : Icons.favorite_border_rounded,
+                  title:
+                      widget.staff
+                          ? 'No favourite staff yet'
+                          : 'No favourite services yet',
+                  message:
+                      widget.staff
+                          ? 'Save professionals you love to find and book them faster.'
+                          : 'Tap the heart on a service to keep it handy for your next visit.',
+                )
                 : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   itemCount: names.length,
@@ -700,8 +956,8 @@ class _CustomerChangePasswordPageState
                     )) {
                   if (mounted) {
                     Get.snackbar(
-                      'request_failed'.tr,
-                      controller.errorMessage.value ?? 'request_failed'.tr,
+                      'Password not updated',
+                      'Check your current password and connection, then try again.',
                     );
                   }
                   return;
@@ -725,6 +981,46 @@ class _CustomerChangePasswordPageState
 class CustomerHelpPage extends StatelessWidget {
   const CustomerHelpPage({super.key});
 
+  void _showTopic(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder:
+          (context) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(title, style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 10),
+                  Text(
+                    message,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: CustomerColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Got it'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(toolbarHeight: 24),
@@ -737,28 +1033,83 @@ class CustomerHelpPage extends StatelessWidget {
             subtitle: 'Find answers or contact the salon.',
           ),
           const SizedBox(height: 34),
-          const _SupportTopicCard(
+          _SupportTopicCard(
             icon: Icons.calendar_month_outlined,
             title: 'Booking help',
             subtitle: 'Manage, reschedule or cancel',
+            onTap:
+                () => _showTopic(
+                  context,
+                  title: 'Booking help',
+                  message:
+                      'Open My bookings, select an upcoming appointment, then choose reschedule or cancel. Any fee or policy will be shown before you confirm.',
+                ),
           ),
           const SizedBox(height: 14),
-          const _SupportTopicCard(
+          _SupportTopicCard(
             icon: Icons.credit_card_outlined,
             title: 'Payments',
             subtitle: 'Payment and refund questions',
+            onTap:
+                () => _showTopic(
+                  context,
+                  title: 'Payments',
+                  message:
+                      'Your booking details show the payment status and amount. If a payment result is unclear, do not pay again—contact the salon with your booking reference.',
+                ),
           ),
           const SizedBox(height: 14),
-          const _SupportTopicCard(
+          _SupportTopicCard(
             icon: Icons.person_outline_rounded,
             title: 'Account',
             subtitle: 'Login and profile support',
+            onTap:
+                () => _showTopic(
+                  context,
+                  title: 'Account support',
+                  message:
+                      'Use Forgot password on the sign-in screen for a verification code. You can update security details from Account & more.',
+                ),
           ),
           const SizedBox(height: 14),
-          const _SupportTopicCard(
+          _SupportTopicCard(
             icon: Icons.receipt_long_outlined,
             title: 'Policies',
             subtitle: 'Terms, privacy and cancellation',
+            onTap:
+                () => _showTopic(
+                  context,
+                  title: 'Policies',
+                  message:
+                      'Cancellation terms are shown before you confirm a cancellation. Full Terms and Privacy information is available from Account & more.',
+                ),
+          ),
+          const SizedBox(height: 28),
+          Card(
+            color: CustomerColors.cream,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Still need help?',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Contact the salon team. We will show phone, email and branch details without taking you out of the app.',
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed:
+                        () => Get.to<void>(() => const CustomerContactPage()),
+                    icon: const Icon(Icons.support_agent_rounded),
+                    label: const Text('Contact the salon'),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -771,14 +1122,17 @@ class _SupportTopicCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.onTap,
   });
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Card(
     child: ListTile(
+      onTap: onTap,
       minTileHeight: 88,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       leading: Icon(icon, color: CustomerColors.coffee),
@@ -807,27 +1161,41 @@ class CustomerContactPage extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 20),
-          const _ContactCard(
+          _ContactCard(
             icon: Icons.phone_outlined,
             title: '+965 5012 4567',
-            subtitle: 'Phone',
+            subtitle: 'Phone · Support hours 9:00 AM–8:00 PM',
+            actionLabel: 'Copy phone',
+            onTap: () => _copyContact('+965 5012 4567', 'Phone number copied'),
           ),
           const SizedBox(height: 10),
-          const _ContactCard(
+          _ContactCard(
             icon: Icons.email_outlined,
             title: 'care@keifac.com',
-            subtitle: 'Email',
+            subtitle: 'Email · Usually replies within one business day',
+            actionLabel: 'Copy email',
+            onTap: () => _copyContact('care@keifac.com', 'Email copied'),
           ),
           const SizedBox(height: 10),
           const _ContactCard(
             icon: Icons.location_on_outlined,
             title: 'Downtown Branch',
             subtitle: 'Kuwait City',
+            actionLabel: 'Branch details',
           ),
         ],
       ),
     ),
   );
+
+  Future<void> _copyContact(String value, String message) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    Get.snackbar(
+      'Ready to contact',
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+    );
+  }
 }
 
 class CustomerLegalPage extends StatelessWidget {
@@ -853,6 +1221,20 @@ class CustomerLegalPage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(body, style: Theme.of(context).textTheme.bodyLarge),
+          const SizedBox(height: 28),
+          const Divider(),
+          const SizedBox(height: 16),
+          Text(
+            'Keifac Salon · Kuwait City',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Questions about this policy can be sent to care@keifac.com.',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
+          ),
         ],
       ),
     ),
@@ -911,12 +1293,14 @@ class _OfferCard extends StatelessWidget {
     required this.title,
     required this.description,
     required this.code,
+    required this.expiryLabel,
   });
 
   final String badge;
   final String title;
   final String description;
   final String code;
+  final String expiryLabel;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -935,9 +1319,16 @@ class _OfferCard extends StatelessWidget {
                 Text(description),
                 const SizedBox(height: 8),
                 Text(
-                  code,
+                  'Use code $code',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: CustomerColors.coffee,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  expiryLabel,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: CustomerColors.textMuted,
                   ),
                 ),
               ],
@@ -1053,20 +1444,30 @@ class _ContactCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.actionLabel,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final String actionLabel;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Card(
     child: ListTile(
+      onTap: onTap,
       contentPadding: const EdgeInsets.all(16),
       leading: Icon(icon, color: CustomerColors.coffee),
       title: Text(title),
       subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: Text(
+        actionLabel,
+        style: Theme.of(
+          context,
+        ).textTheme.labelMedium?.copyWith(color: CustomerColors.coffee),
+      ),
     ),
   );
 }

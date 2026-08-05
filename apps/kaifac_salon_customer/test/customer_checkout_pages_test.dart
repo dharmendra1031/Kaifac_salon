@@ -63,8 +63,12 @@ void main() {
 
     expect(find.text('Review your booking'), findsOneWidget);
     expect(find.text('Maya Ali'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -260));
+    await tester.pumpAndSettle();
     expect(find.text('KWD 12.000'), findsNWidgets(2));
 
+    await tester.drag(find.byType(ListView), const Offset(0, 260));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Apply coupon'));
     await tester.pumpAndSettle();
     expect(find.byType(CustomerCouponPage), findsOneWidget);
@@ -86,7 +90,12 @@ void main() {
 
     expect(find.text('Credit or debit card'), findsNothing);
     expect(find.text('Local bank payment'), findsNothing);
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(
+      find.widgetWithText(
+        FilledButton,
+        'Confirm booking · Pay KWD 10.800 at salon',
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(CustomerPaymentSuccessPage), findsOneWidget);
     expect(find.text('Booking confirmed'), findsOneWidget);

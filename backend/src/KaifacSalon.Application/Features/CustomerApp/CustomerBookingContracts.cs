@@ -73,7 +73,8 @@ public sealed record CustomerBookingSummaryResult(
     IReadOnlyCollection<string> ServiceNames,
     decimal TotalPrice,
     IReadOnlyCollection<string> EmployeeNames,
-    long VersionNumber);
+    long VersionNumber,
+    bool HasReview = false);
 
 public sealed record CustomerBookingDetailsResult(
     Guid Id,

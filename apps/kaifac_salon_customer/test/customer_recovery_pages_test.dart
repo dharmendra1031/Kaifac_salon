@@ -56,7 +56,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No internet connection'), findsNWidgets(2));
+    expect(find.text('No internet connection'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Try again'));
     expect(retried, isTrue);
 
@@ -68,7 +68,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Payment timed out'), findsNWidgets(2));
+    expect(find.text('Payment timed out'), findsOneWidget);
     expect(find.text('Retry payment'), findsOneWidget);
   });
 

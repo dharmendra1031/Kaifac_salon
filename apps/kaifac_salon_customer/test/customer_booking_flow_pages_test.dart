@@ -81,7 +81,7 @@ void main() {
 
     expect(find.byType(CustomerTimeSelectionPage), findsOneWidget);
     expect(find.text('Select a time'), findsOneWidget);
-    expect(find.text('Available times'), findsOneWidget);
+    expect(find.text('Morning'), findsOneWidget);
     expect(find.text('09:00:00'), findsOneWidget);
     expect(
       tester

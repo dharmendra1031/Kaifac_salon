@@ -15,7 +15,10 @@ public sealed record CustomerCatalogServiceResult(
     string? DescriptionArabic,
     string? ImageUrl,
     int DurationMinutes,
-    decimal Price);
+    decimal Price,
+    decimal? AverageRating = null,
+    int ReviewCount = 0,
+    bool IsBookable = false);
 
 public sealed record CustomerCatalogCategoryResult(
     Guid Id,

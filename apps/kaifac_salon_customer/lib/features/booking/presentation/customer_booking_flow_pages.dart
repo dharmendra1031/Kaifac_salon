@@ -29,25 +29,29 @@ class CustomerStaffSelectionPage extends StatefulWidget {
 
 class _CustomerStaffSelectionPageState
     extends State<CustomerStaffSelectionPage> {
-  late final Future<List<CustomerBookingStaff>> _staffFuture;
+  late Future<List<CustomerBookingStaff>> _staffFuture;
   List<CustomerBookingStaff> _staff = const <CustomerBookingStaff>[];
   String? _selectedStaffId;
 
   @override
   void initState() {
     super.initState();
-    _staffFuture =
-        widget.staffOverride != null
-            ? Future<List<CustomerBookingStaff>>.value(widget.staffOverride)
-            : Get.isRegistered<CustomerBookingRepository>()
-            ? Get.find<CustomerBookingRepository>().loadStaff(
-              branchId: widget.catalog.selectedBranchId,
-              serviceId: widget.service.id,
-            )
-            : Future<List<CustomerBookingStaff>>.value(
-              const <CustomerBookingStaff>[],
-            );
+    _staffFuture = _loadStaff();
   }
+
+  Future<List<CustomerBookingStaff>> _loadStaff() =>
+      widget.staffOverride != null
+          ? Future<List<CustomerBookingStaff>>.value(widget.staffOverride)
+          : Get.isRegistered<CustomerBookingRepository>()
+          ? Get.find<CustomerBookingRepository>().loadStaff(
+            branchId: widget.catalog.selectedBranchId,
+            serviceId: widget.service.id,
+          )
+          : Future<List<CustomerBookingStaff>>.value(
+            const <CustomerBookingStaff>[],
+          );
+
+  void _retryStaff() => setState(() => _staffFuture = _loadStaff());
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -69,6 +73,8 @@ class _CustomerStaffSelectionPageState
             ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
           ),
           const SizedBox(height: 20),
+          const _BookingProgress(currentStep: 1),
+          const SizedBox(height: 20),
           _SelectionCard(
             selected: _selectedStaffId == null,
             onTap: () => setState(() => _selectedStaffId = null),
@@ -81,10 +87,17 @@ class _CustomerStaffSelectionPageState
             future: _staffFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
+                return const CustomerLoadingState(
+                  label: 'Finding available professionals…',
+                );
               }
               if (snapshot.hasError) {
-                return Text(snapshot.error.toString());
+                return CustomerErrorState(
+                  title: "We couldn't load the team",
+                  message:
+                      'You can continue with any professional, or try loading the team again.',
+                  onRetry: _retryStaff,
+                );
               }
               _staff = snapshot.data ?? const <CustomerBookingStaff>[];
               return Column(
@@ -92,19 +105,27 @@ class _CustomerStaffSelectionPageState
                 children: <Widget>[
                   CustomerSectionHeader(title: 'our_stylists'.tr),
                   const SizedBox(height: 12),
-                  ..._staff.map(
-                    (staff) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _SelectionCard(
-                        selected: _selectedStaffId == staff.id,
-                        onTap:
-                            () => setState(() => _selectedStaffId = staff.id),
-                        leading: CustomerInitialsAvatar(label: staff.name),
-                        title: staff.name,
-                        subtitle: staff.role,
+                  if (_staff.isEmpty)
+                    const CustomerEmptyState(
+                      icon: Icons.people_outline_rounded,
+                      title: 'No specific professionals listed',
+                      message:
+                          'Continue with Any available professional to get the earliest suitable time.',
+                    )
+                  else
+                    ..._staff.map(
+                      (staff) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _SelectionCard(
+                          selected: _selectedStaffId == staff.id,
+                          onTap:
+                              () => setState(() => _selectedStaffId = staff.id),
+                          leading: CustomerInitialsAvatar(label: staff.name),
+                          title: staff.name,
+                          subtitle: staff.role,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               );
             },
@@ -181,6 +202,13 @@ class _CustomerDateSelectionPageState extends State<CustomerDateSelectionPage> {
               ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
             ),
             const SizedBox(height: 20),
+            const _BookingProgress(currentStep: 2),
+            const SizedBox(height: 16),
+            _BookingContextCard(
+              serviceName: widget.service.nameEnglish,
+              staffName: widget.staff?.name ?? 'Any available professional',
+            ),
+            const SizedBox(height: 20),
             Card(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -234,30 +262,34 @@ class CustomerTimeSelectionPage extends StatefulWidget {
 }
 
 class _CustomerTimeSelectionPageState extends State<CustomerTimeSelectionPage> {
-  late final Future<List<CustomerBookingSlot>> _slotsFuture;
+  late Future<List<CustomerBookingSlot>> _slotsFuture;
   String? _selectedTime;
   CustomerBookingSlot? _selectedSlot;
 
   @override
   void initState() {
     super.initState();
-    _slotsFuture =
-        widget.slotsOverride != null
-            ? Future<List<CustomerBookingSlot>>.value(widget.slotsOverride)
-            : Get.isRegistered<CustomerBookingRepository>()
-            ? Get.find<CustomerBookingRepository>().loadSlots(
-              branchId: widget.catalog.selectedBranchId,
-              from: widget.date,
-              to: widget.date,
-              selection: CustomerBookingSelection(
-                serviceId: widget.service.id,
-                preferredEmployeeId: widget.staff?.id,
-              ),
-            )
-            : Future<List<CustomerBookingSlot>>.value(
-              const <CustomerBookingSlot>[],
-            );
+    _slotsFuture = _loadSlots();
   }
+
+  Future<List<CustomerBookingSlot>> _loadSlots() =>
+      widget.slotsOverride != null
+          ? Future<List<CustomerBookingSlot>>.value(widget.slotsOverride)
+          : Get.isRegistered<CustomerBookingRepository>()
+          ? Get.find<CustomerBookingRepository>().loadSlots(
+            branchId: widget.catalog.selectedBranchId,
+            from: widget.date,
+            to: widget.date,
+            selection: CustomerBookingSelection(
+              serviceId: widget.service.id,
+              preferredEmployeeId: widget.staff?.id,
+            ),
+          )
+          : Future<List<CustomerBookingSlot>>.value(
+            const <CustomerBookingSlot>[],
+          );
+
+  void _retrySlots() => setState(() => _slotsFuture = _loadSlots());
 
   @override
   Widget build(BuildContext context) {
@@ -283,29 +315,92 @@ class _CustomerTimeSelectionPageState extends State<CustomerTimeSelectionPage> {
               ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
             ),
             const SizedBox(height: 24),
+            const _BookingProgress(currentStep: 3),
+            const SizedBox(height: 16),
+            _BookingContextCard(
+              serviceName: widget.service.nameEnglish,
+              staffName: widget.staff?.name ?? 'Any available professional',
+            ),
+            const SizedBox(height: 20),
             FutureBuilder<List<CustomerBookingSlot>>(
               future: _slotsFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const CustomerLoadingState(
+                    label: 'Checking available times…',
+                  );
                 }
-                if (snapshot.hasError) return Text(snapshot.error.toString());
+                if (snapshot.hasError) {
+                  return CustomerErrorState(
+                    title: "We couldn't load available times",
+                    message:
+                        'Check your connection and try again. Your service and professional selections are safe.',
+                    onRetry: _retrySlots,
+                  );
+                }
                 final slots = snapshot.data ?? const <CustomerBookingSlot>[];
                 final values = slots
                     .map((slot) => slot.startTime)
                     .toSet()
                     .toList(growable: false);
-                if (values.isEmpty) return Text('no_slots_message'.tr);
-                return _TimeSection(
-                  title: 'available_times'.tr,
-                  values: values,
-                  selectedValue: _selectedTime,
-                  onSelected: (value) {
-                    _selectedSlot = slots.firstWhere(
-                      (slot) => slot.startTime == value,
-                    );
-                    _selectTime(value);
-                  },
+                if (values.isEmpty) {
+                  return CustomerEmptyState(
+                    icon: Icons.event_busy_outlined,
+                    title: 'no_slots_title'.tr,
+                    message:
+                        'No times are available on this date. Choose another date or professional.',
+                    actionLabel: 'Choose another date',
+                    onAction: Get.back<void>,
+                  );
+                }
+                final morning = values
+                    .where((value) => _hourOf(value) < 12)
+                    .toList(growable: false);
+                final afternoon = values
+                    .where(
+                      (value) => _hourOf(value) >= 12 && _hourOf(value) < 17,
+                    )
+                    .toList(growable: false);
+                final evening = values
+                    .where((value) => _hourOf(value) >= 17)
+                    .toList(growable: false);
+                void select(String value) {
+                  _selectedSlot = slots.firstWhere(
+                    (slot) => slot.startTime == value,
+                  );
+                  _selectTime(value);
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (morning.isNotEmpty)
+                      _TimeSection(
+                        title: 'Morning',
+                        values: morning,
+                        selectedValue: _selectedTime,
+                        onSelected: select,
+                      ),
+                    if (morning.isNotEmpty && afternoon.isNotEmpty)
+                      const SizedBox(height: 20),
+                    if (afternoon.isNotEmpty)
+                      _TimeSection(
+                        title: 'Afternoon',
+                        values: afternoon,
+                        selectedValue: _selectedTime,
+                        onSelected: select,
+                      ),
+                    if ((morning.isNotEmpty || afternoon.isNotEmpty) &&
+                        evening.isNotEmpty)
+                      const SizedBox(height: 20),
+                    if (evening.isNotEmpty)
+                      _TimeSection(
+                        title: 'Evening',
+                        values: evening,
+                        selectedValue: _selectedTime,
+                        onSelected: select,
+                      ),
+                  ],
                 );
               },
             ),
@@ -338,6 +433,76 @@ class _CustomerTimeSelectionPageState extends State<CustomerTimeSelectionPage> {
   }
 
   void _selectTime(String value) => setState(() => _selectedTime = value);
+
+  int _hourOf(String value) =>
+      int.tryParse(value.split(':').firstOrNull ?? '') ?? 0;
+}
+
+class _BookingProgress extends StatelessWidget {
+  const _BookingProgress({required this.currentStep});
+
+  final int currentStep;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Booking step $currentStep of 4',
+    child: Row(
+      children: List<Widget>.generate(4, (index) {
+        final active = index < currentStep;
+        return Expanded(
+          child: Container(
+            height: 4,
+            margin: EdgeInsetsDirectional.only(end: index == 3 ? 0 : 6),
+            decoration: BoxDecoration(
+              color: active ? CustomerColors.coffee : CustomerColors.border,
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        );
+      }),
+    ),
+  );
+}
+
+class _BookingContextCard extends StatelessWidget {
+  const _BookingContextCard({
+    required this.serviceName,
+    required this.staffName,
+  });
+
+  final String serviceName;
+  final String staffName;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: CustomerColors.cream,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: CustomerColors.border),
+    ),
+    child: Row(
+      children: <Widget>[
+        const Icon(Icons.content_cut_rounded, color: CustomerColors.coffee),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(serviceName, style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 2),
+              Text(
+                staffName,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: CustomerColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _SelectionCard extends StatelessWidget {

@@ -72,6 +72,49 @@ public sealed class CustomerCatalogService(
             .ThenBy(item => item.NameEnglish)
             .ToListAsync(cancellationToken);
 
+        var serviceIds = services.Select(item => item.Id).ToArray();
+        var ratings = new Dictionary<Guid, ServiceRating>();
+        var reviewsTableExists = await _dbContext.Database
+            .SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS [Value] FROM sys.tables " +
+                "WHERE [name] = N'customer_appointment_reviews'")
+            .SingleAsync(cancellationToken) > 0;
+        if (reviewsTableExists)
+        {
+            ratings = await _dbContext.CustomerAppointmentReviews
+                .AsNoTracking()
+                .Where(item => item.SalonId == selectedBranch.SalonId)
+                .SelectMany(
+                    review => review.Appointment.Services.Where(line =>
+                        serviceIds.Contains(line.ServiceId) &&
+                        line.DeletedAtUtc == null),
+                    (review, line) => new { line.ServiceId, review.Rating })
+                .GroupBy(item => item.ServiceId)
+                .Select(group => new ServiceRating(
+                    group.Key,
+                    group.Average(item => (decimal)item.Rating),
+                    group.Count()))
+                .ToDictionaryAsync(item => item.ServiceId, cancellationToken);
+        }
+
+        var bookableServiceIds = (await _dbContext.EmployeeSkills
+            .AsNoTracking()
+            .Where(skill =>
+                serviceIds.Contains(skill.ServiceId) &&
+                skill.IsActive &&
+                skill.IsBookable &&
+                skill.DeletedAtUtc == null &&
+                skill.Employee.IsActive &&
+                skill.Employee.IsBookable &&
+                skill.Employee.DeletedAtUtc == null &&
+                skill.Employee.BranchAssignments.Any(assignment =>
+                    assignment.BranchId == selectedBranch.Id &&
+                    assignment.IsActive &&
+                    assignment.DeletedAtUtc == null))
+            .Select(skill => skill.ServiceId)
+            .Distinct()
+            .ToListAsync(cancellationToken)).ToHashSet();
+
         var categories = services
             .GroupBy(item => new
             {
@@ -85,27 +128,34 @@ public sealed class CustomerCatalogService(
                 group.Key.Code,
                 group.Key.NameEnglish,
                 group.Key.NameArabic,
-                group.Select(item => new CustomerCatalogServiceResult(
-                    item.Id,
-                    item.Code,
-                    item.NameEnglish,
-                    item.NameArabic,
-                    item.DescriptionEnglish,
-                    item.DescriptionArabic,
-                    item.ImageUrl,
-                    item.DurationMinutes,
-                    item.BranchPriceOverrides
-                        .Where(overrideItem =>
-                            overrideItem.BranchId == selectedBranch.Id &&
-                            overrideItem.IsActive &&
-                            overrideItem.DeletedAtUtc == null &&
-                            overrideItem.EffectiveFrom <= runtime.TodayLocalDate &&
-                            (!overrideItem.EffectiveTo.HasValue ||
-                             overrideItem.EffectiveTo.Value >= runtime.TodayLocalDate))
-                        .OrderByDescending(overrideItem => overrideItem.EffectiveFrom)
-                        .ThenByDescending(overrideItem => overrideItem.CreatedAtUtc)
-                        .Select(overrideItem => (decimal?)overrideItem.Price)
-                        .FirstOrDefault() ?? item.Price)).ToArray()))
+                group.Select(item =>
+                {
+                    ratings.TryGetValue(item.Id, out var rating);
+                    return new CustomerCatalogServiceResult(
+                        item.Id,
+                        item.Code,
+                        item.NameEnglish,
+                        item.NameArabic,
+                        item.DescriptionEnglish,
+                        item.DescriptionArabic,
+                        item.ImageUrl,
+                        item.DurationMinutes,
+                        item.BranchPriceOverrides
+                            .Where(overrideItem =>
+                                overrideItem.BranchId == selectedBranch.Id &&
+                                overrideItem.IsActive &&
+                                overrideItem.DeletedAtUtc == null &&
+                                overrideItem.EffectiveFrom <= runtime.TodayLocalDate &&
+                                (!overrideItem.EffectiveTo.HasValue ||
+                                 overrideItem.EffectiveTo.Value >= runtime.TodayLocalDate))
+                            .OrderByDescending(overrideItem => overrideItem.EffectiveFrom)
+                            .ThenByDescending(overrideItem => overrideItem.CreatedAtUtc)
+                            .Select(overrideItem => (decimal?)overrideItem.Price)
+                            .FirstOrDefault() ?? item.Price,
+                        rating?.AverageRating,
+                        rating?.ReviewCount ?? 0,
+                        bookableServiceIds.Contains(item.Id));
+                }).ToArray()))
             .ToArray();
 
         return new CustomerCatalogResult(
@@ -128,4 +178,9 @@ public sealed class CustomerCatalogService(
         string CurrencyCode,
         string CurrencySymbol,
         int CurrencyDecimalDigits);
+
+    private sealed record ServiceRating(
+        Guid ServiceId,
+        decimal AverageRating,
+        int ReviewCount);
 }

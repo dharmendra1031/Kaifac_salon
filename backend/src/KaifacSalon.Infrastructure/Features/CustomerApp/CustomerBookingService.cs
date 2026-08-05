@@ -103,9 +103,18 @@ public sealed class CustomerBookingService(
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .ToListAsync(cancellationToken);
+        var itemIds = items.Select(item => item.Id).ToArray();
+        var reviewedAppointmentIds = (await _dbContext.CustomerAppointmentReviews
+            .AsNoTracking()
+            .Where(review => itemIds.Contains(review.AppointmentId))
+            .Select(review => review.AppointmentId)
+            .ToListAsync(cancellationToken))
+            .ToHashSet();
 
         return new CustomerBookingPageResult(
-            items.Select(MapSummary).ToArray(),
+            items.Select(item => MapSummary(
+                item,
+                reviewedAppointmentIds.Contains(item.Id))).ToArray(),
             query.Page,
             query.PageSize,
             totalCount,
@@ -242,7 +251,9 @@ public sealed class CustomerBookingService(
                 "Only booked or confirmed appointments can be changed by the customer.");
     }
 
-    private static CustomerBookingSummaryResult MapSummary(SalonAppointment item) =>
+    private static CustomerBookingSummaryResult MapSummary(
+        SalonAppointment item,
+        bool hasReview) =>
         new(
             item.Id,
             item.AppointmentNumber,
@@ -269,7 +280,8 @@ public sealed class CustomerBookingService(
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(name => name)
                 .ToArray(),
-            item.VersionNumber);
+            item.VersionNumber,
+            hasReview);
 
     private static CustomerBookingDetailsResult MapDetails(AppointmentDetailsResult item) => new(
         item.Id,

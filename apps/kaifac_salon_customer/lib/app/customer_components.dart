@@ -122,3 +122,158 @@ class CustomerStatusChip extends StatelessWidget {
 }
 
 enum CustomerStatusTone { active, error, pending }
+
+class CustomerLoadingState extends StatelessWidget {
+  const CustomerLoadingState({
+    this.label = 'Loading your information…',
+    super.key,
+  });
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    label: label,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: CustomerColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class CustomerEmptyState extends StatelessWidget {
+  const CustomerEmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 72,
+          height: 72,
+          decoration: const BoxDecoration(
+            color: CustomerColors.cream,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 32, color: CustomerColors.coffee),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: CustomerColors.textMuted,
+          ),
+        ),
+        if (actionLabel != null && onAction != null) ...<Widget>[
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: onAction,
+            icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+            label: Text(actionLabel!),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class CustomerErrorState extends StatelessWidget {
+  const CustomerErrorState({
+    required this.title,
+    required this.message,
+    required this.onRetry,
+    this.retryLabel = 'Try again',
+    super.key,
+  });
+
+  final String title;
+  final String message;
+  final VoidCallback onRetry;
+  final String retryLabel;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFE9E7),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.cloud_off_outlined,
+              size: 32,
+              color: CustomerColors.error,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: CustomerColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: Text(retryLabel),
+          ),
+        ],
+      ),
+    ),
+  );
+}

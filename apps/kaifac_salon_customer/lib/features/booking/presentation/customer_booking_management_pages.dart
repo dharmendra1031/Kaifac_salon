@@ -97,42 +97,51 @@ class _CustomerBookingsPageState extends State<CustomerBookingsPage> {
     return Scaffold(
       appBar: AppBar(toolbarHeight: 24),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          children: <Widget>[
-            CustomerSectionHeader(
-              title: 'my_bookings'.tr,
-              subtitle: 'View and manage appointments.',
-            ),
-            const SizedBox(height: 34),
-            _BookingFilter(
-              showUpcoming: _showUpcoming,
-              onChanged: (value) {
-                setState(() => _showUpcoming = value);
-                if (widget.bookingsOverride == null) _loadBookings();
-              },
-            ),
-            const SizedBox(height: 16),
-            if (_isLoading)
-              const Center(child: CircularProgressIndicator())
-            else if (_errorMessage != null)
-              Text(_errorMessage!, textAlign: TextAlign.center)
-            else if (visible.isEmpty)
-              _EmptyBookings(upcoming: _showUpcoming)
-            else
-              ...visible.map(
-                (booking) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _BookingCard(
-                    booking: booking,
-                    onTap:
-                        () => Get.to<void>(
-                          () => CustomerBookingDetailsPage(booking: booking),
-                        ),
+        child: RefreshIndicator(
+          onRefresh: _loadBookings,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            children: <Widget>[
+              CustomerSectionHeader(
+                title: 'my_bookings'.tr,
+                subtitle: 'View and manage appointments.',
+              ),
+              const SizedBox(height: 34),
+              _BookingFilter(
+                showUpcoming: _showUpcoming,
+                onChanged: (value) {
+                  setState(() => _showUpcoming = value);
+                  if (widget.bookingsOverride == null) _loadBookings();
+                },
+              ),
+              const SizedBox(height: 16),
+              if (_isLoading)
+                const CustomerLoadingState(label: 'Loading your bookings…')
+              else if (_errorMessage != null)
+                CustomerErrorState(
+                  title: "We couldn't load your bookings",
+                  message:
+                      'Check your connection and try again. Your existing appointments are safe.',
+                  onRetry: _loadBookings,
+                )
+              else if (visible.isEmpty)
+                _EmptyBookings(upcoming: _showUpcoming)
+              else
+                ...visible.map(
+                  (booking) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _BookingCard(
+                      booking: booking,
+                      onTap:
+                          () => Get.to<void>(
+                            () => CustomerBookingDetailsPage(booking: booking),
+                          ),
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -423,8 +432,14 @@ class _CustomerRescheduleBookingPageState
         _details = details;
         _slots = slots;
       });
-    } catch (error) {
-      if (mounted) setState(() => _errorMessage = error.toString());
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () =>
+              _errorMessage =
+                  'Check your connection and try again. Your original appointment remains unchanged.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -448,6 +463,17 @@ class _CustomerRescheduleBookingPageState
                   ),
                   const SizedBox(height: 20),
                   Card(
+                    color: CustomerColors.cream,
+                    child: ListTile(
+                      leading: const Icon(Icons.compare_arrows_rounded),
+                      title: const Text('Current appointment'),
+                      subtitle: Text(
+                        '${MaterialLocalizations.of(context).formatMediumDate(widget.booking.date)} · ${widget.booking.time}',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Card(
                     child: CalendarDatePicker(
                       initialDate: _date,
                       firstDate: today,
@@ -462,9 +488,22 @@ class _CustomerRescheduleBookingPageState
                   CustomerSectionHeader(title: 'available_times'.tr),
                   const SizedBox(height: 10),
                   if (_isLoading)
-                    const Center(child: CircularProgressIndicator())
+                    const CustomerLoadingState(
+                      label: 'Checking available times…',
+                    )
                   else if (_errorMessage != null)
-                    Text(_errorMessage!)
+                    CustomerErrorState(
+                      title: "We couldn't load available times",
+                      message: _errorMessage!,
+                      onRetry: _loadSlots,
+                    )
+                  else if (_slots.isEmpty)
+                    const CustomerEmptyState(
+                      icon: Icons.event_busy_outlined,
+                      title: 'No times on this date',
+                      message:
+                          'Choose another date. Your original appointment remains reserved.',
+                    )
                   else
                     Wrap(
                       spacing: 10,
@@ -506,8 +545,13 @@ class _CustomerRescheduleBookingPageState
           details: _details!,
           slot: _selectedSlot!,
         );
-      } catch (error) {
-        if (mounted) Get.snackbar('request_failed'.tr, error.toString());
+      } catch (_) {
+        if (mounted) {
+          Get.snackbar(
+            'Reschedule not completed',
+            'Your original appointment is unchanged. Check your connection and try again.',
+          );
+        }
         return;
       }
     }
@@ -559,6 +603,26 @@ class _CustomerCancelBookingPageState extends State<CustomerCancelBookingPage> {
                     'cancel_reason_subtitle'.tr,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: CustomerColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7E6),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Icon(Icons.info_outline_rounded),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Any cancellation fee or refund consequence will be confirmed by the salon policy before processing.',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -621,9 +685,12 @@ class _CustomerCancelBookingPageState extends State<CustomerCancelBookingPage> {
             versionNumber: widget.booking.versionNumber,
             reason: _reason!,
           );
-        } catch (error) {
+        } catch (_) {
           if (!mounted) return;
-          Get.snackbar('request_failed'.tr, error.toString());
+          Get.snackbar(
+            'Cancellation not completed',
+            'Your appointment is still active. Check your connection and try again.',
+          );
           return;
         }
       }
@@ -753,8 +820,8 @@ class _CustomerBookingReviewPageState extends State<CustomerBookingReviewPage> {
                       )) {
                     if (mounted) {
                       Get.snackbar(
-                        'request_failed'.tr,
-                        controller.errorMessage.value ?? 'request_failed'.tr,
+                        'Review not submitted',
+                        'Check your connection and try again. Your written review remains on this screen.',
                       );
                     }
                     return;
@@ -978,21 +1045,12 @@ class _EmptyBookings extends StatelessWidget {
   final bool upcoming;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 56),
-    child: Column(
-      children: <Widget>[
-        const Icon(
-          Icons.event_busy_outlined,
-          size: 48,
-          color: CustomerColors.textMuted,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          upcoming ? 'no_upcoming_bookings'.tr : 'no_past_bookings'.tr,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => CustomerEmptyState(
+    icon: upcoming ? Icons.calendar_month_outlined : Icons.history_rounded,
+    title: upcoming ? 'no_upcoming_bookings'.tr : 'no_past_bookings'.tr,
+    message:
+        upcoming
+            ? 'When you book a salon visit, its date, time and status will appear here.'
+            : 'Your completed and cancelled appointments will appear here.',
   );
 }

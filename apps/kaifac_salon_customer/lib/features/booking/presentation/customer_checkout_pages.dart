@@ -61,6 +61,10 @@ class _CustomerBookingSummaryPageState
     final dateLabel = MaterialLocalizations.of(
       context,
     ).formatFullDate(widget.date);
+    final branch =
+        widget.catalog.branches
+            .where((item) => item.id == widget.catalog.selectedBranchId)
+            .firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text('booking_summary'.tr)),
       body: SafeArea(
@@ -80,6 +84,18 @@ class _CustomerBookingSummaryPageState
               ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
             ),
             const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: CustomerColors.cream,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Text(
+                'Final review · Step 4 of 4',
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 16),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -128,6 +144,12 @@ class _CustomerBookingSummaryPageState
                       icon: Icons.schedule_rounded,
                       label: 'time'.tr,
                       value: widget.time,
+                    ),
+                    const SizedBox(height: 12),
+                    _SummaryDetailRow(
+                      icon: Icons.location_on_outlined,
+                      label: 'Branch',
+                      value: branch?.name ?? widget.catalog.salonName,
                     ),
                   ],
                 ),
@@ -196,9 +218,22 @@ class _CustomerBookingSummaryPageState
                       value: _money(_total),
                       emphasized: true,
                     ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No additional app fee. Payment is due at the salon unless another method is shown on the next screen.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: CustomerColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 16),
+            const _TrustNote(
+              icon: Icons.policy_outlined,
+              text:
+                  'You can review cancellation terms before cancelling. Your slot is confirmed only after the final step succeeds.',
             ),
           ],
         ),
@@ -213,6 +248,11 @@ class _CustomerBookingSummaryPageState
                 currencyDecimalDigits: widget.catalog.currencyDecimalDigits,
                 draft: widget.draft,
                 bookingAction: widget.bookingAction,
+                serviceName: serviceName,
+                branchName: branch?.name ?? widget.catalog.salonName,
+                staffName: widget.staff?.name ?? 'Any available professional',
+                date: widget.date,
+                time: widget.time,
               ),
             ),
       ),
@@ -324,10 +364,7 @@ class _CustomerCouponPageState extends State<CustomerCouponPage> {
     if (result != null) {
       Get.back<CustomerCouponValidation>(result: result);
     } else if (mounted) {
-      Get.snackbar(
-        'invalid_coupon_title'.tr,
-        controller?.errorMessage.value ?? 'invalid_coupon_message'.tr,
-      );
+      Get.snackbar('invalid_coupon_title'.tr, 'invalid_coupon_message'.tr);
     }
   }
 }
@@ -339,6 +376,11 @@ class CustomerPaymentMethodPage extends StatefulWidget {
     required this.currencyDecimalDigits,
     this.draft,
     this.bookingAction,
+    this.serviceName = 'Salon service',
+    this.branchName = 'Selected branch',
+    this.staffName = 'Any available professional',
+    this.date,
+    this.time = '',
     super.key,
   });
 
@@ -347,6 +389,11 @@ class CustomerPaymentMethodPage extends StatefulWidget {
   final int currencyDecimalDigits;
   final CustomerBookingDraft? draft;
   final Future<void> Function()? bookingAction;
+  final String serviceName;
+  final String branchName;
+  final String staffName;
+  final DateTime? date;
+  final String time;
 
   @override
   State<CustomerPaymentMethodPage> createState() =>
@@ -354,6 +401,8 @@ class CustomerPaymentMethodPage extends StatefulWidget {
 }
 
 class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
+  bool _isSubmitting = false;
+
   @override
   Widget build(BuildContext context) {
     final totalLabel =
@@ -385,6 +434,12 @@ class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
               onTap: () {},
             ),
             const SizedBox(height: 24),
+            const _TrustNote(
+              icon: Icons.lock_outline_rounded,
+              text:
+                  'No online charge will be made. Your appointment is created securely and payment is collected at the salon.',
+            ),
+            const SizedBox(height: 16),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -399,16 +454,31 @@ class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
         ),
       ),
       bottomNavigationBar: _BottomAction(
-        label: '${'pay_now'.tr} - $totalLabel',
-        onPressed:
-            () => Get.to<void>(
-              () => CustomerPaymentProcessingPage(
-                draft: widget.draft,
-                bookingAction: widget.bookingAction,
-              ),
-            ),
+        label:
+            _isSubmitting
+                ? 'Confirming…'
+                : 'Confirm booking · Pay $totalLabel at salon',
+        onPressed: _isSubmitting ? null : _startBooking,
       ),
     );
+  }
+
+  Future<void> _startBooking() async {
+    setState(() => _isSubmitting = true);
+    await Get.to<void>(
+      () => CustomerPaymentProcessingPage(
+        draft: widget.draft,
+        bookingAction: widget.bookingAction,
+        serviceName: widget.serviceName,
+        branchName: widget.branchName,
+        staffName: widget.staffName,
+        date: widget.date,
+        time: widget.time,
+        totalLabel:
+            '${widget.currencySymbol} ${widget.total.toStringAsFixed(widget.currencyDecimalDigits)}',
+      ),
+    );
+    if (mounted) setState(() => _isSubmitting = false);
   }
 }
 
@@ -416,11 +486,23 @@ class CustomerPaymentProcessingPage extends StatefulWidget {
   const CustomerPaymentProcessingPage({
     this.draft,
     this.bookingAction,
+    this.serviceName = 'Salon service',
+    this.branchName = 'Selected branch',
+    this.staffName = 'Any available professional',
+    this.date,
+    this.time = '',
+    this.totalLabel = '',
     super.key,
   });
 
   final CustomerBookingDraft? draft;
   final Future<void> Function()? bookingAction;
+  final String serviceName;
+  final String branchName;
+  final String staffName;
+  final DateTime? date;
+  final String time;
+  final String totalLabel;
 
   @override
   State<CustomerPaymentProcessingPage> createState() =>
@@ -429,6 +511,9 @@ class CustomerPaymentProcessingPage extends StatefulWidget {
 
 class _CustomerPaymentProcessingPageState
     extends State<CustomerPaymentProcessingPage> {
+  bool _isProcessing = true;
+  String? _errorMessage;
+
   @override
   void initState() {
     super.initState();
@@ -436,11 +521,28 @@ class _CustomerPaymentProcessingPageState
   }
 
   Future<void> _completeBooking() async {
+    if (!_isProcessing) {
+      setState(() {
+        _isProcessing = true;
+        _errorMessage = null;
+      });
+    }
     try {
       final bookingAction = widget.bookingAction;
       if (bookingAction != null) {
         await bookingAction();
-        if (mounted) Get.off<void>(() => const CustomerPaymentSuccessPage());
+        if (mounted) {
+          Get.off<void>(
+            () => CustomerPaymentSuccessPage(
+              serviceName: widget.serviceName,
+              branchName: widget.branchName,
+              staffName: widget.staffName,
+              date: widget.date,
+              time: widget.time,
+              totalLabel: widget.totalLabel,
+            ),
+          );
+        }
         return;
       }
       final draft = widget.draft;
@@ -449,16 +551,33 @@ class _CustomerPaymentProcessingPageState
           'Booking details are missing. Please select a slot again.',
         );
       }
-      await Get.find<CustomerBookingRepository>().create(
+      final result = await Get.find<CustomerBookingRepository>().create(
         branchId: draft.branchId,
         selection: CustomerBookingSelection(serviceId: draft.serviceId),
         slot: draft.slot,
       );
-      if (mounted) Get.off<void>(() => const CustomerPaymentSuccessPage());
-    } catch (error) {
+      if (mounted) {
+        Get.off<void>(
+          () => CustomerPaymentSuccessPage(
+            bookingReference:
+                result['appointmentNumber']?.toString() ??
+                result['bookingNumber']?.toString(),
+            serviceName: widget.serviceName,
+            branchName: widget.branchName,
+            staffName: widget.staffName,
+            date: widget.date,
+            time: widget.time,
+            totalLabel: widget.totalLabel,
+          ),
+        );
+      }
+    } catch (_) {
       if (!mounted) return;
-      Get.back<void>();
-      Get.snackbar('request_failed'.tr, error.toString());
+      setState(() {
+        _isProcessing = false;
+        _errorMessage =
+            "We couldn't confirm the booking. Check your connection before trying again. If you are unsure, review My bookings first to avoid a duplicate.";
+      });
     }
   }
 
@@ -468,26 +587,43 @@ class _CustomerPaymentProcessingPageState
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const CircularProgressIndicator(),
-              const SizedBox(height: 24),
-              Text(
-                'processing_payment'.tr,
-                style: Theme.of(context).textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'processing_payment_subtitle'.tr,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: CustomerColors.textMuted,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+          child:
+              _isProcessing
+                  ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Confirming your booking',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Please keep this screen open. We are reserving your selected time and will show a confirmation next.',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: CustomerColors.textMuted,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  )
+                  : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      CustomerErrorState(
+                        title: 'Booking status not confirmed',
+                        message: _errorMessage!,
+                        onRetry: _completeBooking,
+                        retryLabel: 'Try confirming again',
+                      ),
+                      TextButton(
+                        onPressed: Get.back<void>,
+                        child: const Text('Choose another payment method'),
+                      ),
+                    ],
+                  ),
         ),
       ),
     ),
@@ -495,53 +631,120 @@ class _CustomerPaymentProcessingPageState
 }
 
 class CustomerPaymentSuccessPage extends StatelessWidget {
-  const CustomerPaymentSuccessPage({super.key});
+  const CustomerPaymentSuccessPage({
+    this.bookingReference,
+    this.serviceName = 'Salon service',
+    this.branchName = 'Selected branch',
+    this.staffName = 'Any available professional',
+    this.date,
+    this.time = '',
+    this.totalLabel = '',
+    super.key,
+  });
+
+  final String? bookingReference;
+  final String serviceName;
+  final String branchName;
+  final String staffName;
+  final DateTime? date;
+  final String time;
+  final String totalLabel;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: Padding(
+      child: ListView(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Container(
-              width: 88,
-              height: 88,
-              decoration: const BoxDecoration(
-                color: Color(0xFFE5F3EA),
-                shape: BoxShape.circle,
+        children: <Widget>[
+          const SizedBox(height: 36),
+          Column(
+            children: <Widget>[
+              Container(
+                width: 88,
+                height: 88,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE5F3EA),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 46,
+                  color: CustomerColors.success,
+                ),
               ),
-              child: const Icon(
-                Icons.check_rounded,
-                size: 46,
-                color: CustomerColors.success,
+              const SizedBox(height: 24),
+              Text(
+                'booking_confirmed'.tr,
+                style: Theme.of(context).textTheme.headlineSmall,
+                textAlign: TextAlign.center,
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'booking_confirmed'.tr,
-              style: Theme.of(context).textTheme.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'booking_confirmed_subtitle'.tr,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Get.until((route) => route.isFirst),
-                child: Text('done'.tr),
+              const SizedBox(height: 8),
+              Text(
+                'booking_confirmed_subtitle'.tr,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: CustomerColors.textMuted,
+                ),
+                textAlign: TextAlign.center,
               ),
-            ),
-          ],
-        ),
+              const SizedBox(height: 24),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: <Widget>[
+                      if (bookingReference?.isNotEmpty == true) ...<Widget>[
+                        _SuccessDetail(
+                          label: 'Booking reference',
+                          value: bookingReference!,
+                        ),
+                        const Divider(height: 24),
+                      ],
+                      _SuccessDetail(label: 'Service', value: serviceName),
+                      const SizedBox(height: 12),
+                      _SuccessDetail(label: 'Branch', value: branchName),
+                      const SizedBox(height: 12),
+                      _SuccessDetail(label: 'Professional', value: staffName),
+                      if (date != null) ...<Widget>[
+                        const SizedBox(height: 12),
+                        _SuccessDetail(
+                          label: 'Date',
+                          value: MaterialLocalizations.of(
+                            context,
+                          ).formatFullDate(date!),
+                        ),
+                      ],
+                      if (time.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 12),
+                        _SuccessDetail(label: 'Time', value: time),
+                      ],
+                      if (totalLabel.isNotEmpty) ...<Widget>[
+                        const Divider(height: 24),
+                        _SuccessDetail(
+                          label: 'Payment status',
+                          value: 'Pay $totalLabel at salon',
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const _TrustNote(
+                icon: Icons.notifications_active_outlined,
+                text:
+                    'You can view, reschedule or cancel this appointment from My bookings.',
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Get.until((route) => route.isFirst),
+                  child: const Text('View my bookings'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     ),
   );
@@ -685,11 +888,73 @@ class _PaymentOption extends StatelessWidget {
   );
 }
 
+class _TrustNote extends StatelessWidget {
+  const _TrustNote({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: CustomerColors.cream,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: CustomerColors.border),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Icon(icon, size: 20, color: CustomerColors.coffee),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: CustomerColors.textMuted),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _SuccessDetail extends StatelessWidget {
+  const _SuccessDetail({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Expanded(
+        child: Text(
+          label,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
+        ),
+      ),
+      const SizedBox(width: 16),
+      Flexible(
+        child: Text(
+          value,
+          textAlign: TextAlign.end,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+      ),
+    ],
+  );
+}
+
 class _BottomAction extends StatelessWidget {
   const _BottomAction({required this.label, required this.onPressed});
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => Container(

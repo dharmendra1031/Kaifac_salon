@@ -25,6 +25,9 @@ void main() {
               'nameArabic': 'قص الشعر',
               'durationMinutes': 45,
               'price': 125.5,
+              'averageRating': 4.75,
+              'reviewCount': 18,
+              'isBookable': true,
             },
           ],
         },
@@ -35,6 +38,9 @@ void main() {
     expect(catalog.branches.single.name, 'Main');
     expect(catalog.categories.single.services.single.price, 125.5);
     expect(catalog.categories.single.services.single.durationMinutes, 45);
+    expect(catalog.categories.single.services.single.averageRating, 4.75);
+    expect(catalog.categories.single.services.single.reviewCount, 18);
+    expect(catalog.categories.single.services.single.isBookable, isTrue);
   });
 
   test('parses customer profile and serializes editable draft', () {

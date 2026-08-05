@@ -107,6 +107,7 @@ class CustomerBookingSummary {
     required this.serviceNames,
     required this.totalPrice,
     required this.versionNumber,
+    this.hasReview = false,
   });
 
   final String id;
@@ -122,6 +123,7 @@ class CustomerBookingSummary {
   final List<String> serviceNames;
   final double totalPrice;
   final int versionNumber;
+  final bool hasReview;
 
   bool get isUpcoming =>
       !const <String>{
@@ -147,6 +149,7 @@ class CustomerBookingSummary {
         serviceNames: _strings(json['serviceNames']),
         totalPrice: (json['totalPrice'] as num?)?.toDouble() ?? 0,
         versionNumber: (json['versionNumber'] as num?)?.toInt() ?? 0,
+        hasReview: json['hasReview'] == true,
       );
 }
 

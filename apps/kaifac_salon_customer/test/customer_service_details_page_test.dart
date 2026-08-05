@@ -47,11 +47,11 @@ void main() {
     expect(find.byType(CustomerServiceDetailsPage), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -420));
     await tester.pumpAndSettle();
-    expect(find.text('Haircut & Styling'), findsOneWidget);
+    expect(find.text('Haircut & Styling'), findsNWidgets(2));
     expect(find.text('About this service'), findsOneWidget);
     expect(find.text('45 minutes'), findsOneWidget);
     expect(find.text('KWD 12.000'), findsOneWidget);
-    expect(find.text('Choose staff'), findsOneWidget);
+    expect(find.text('Book this service'), findsOneWidget);
   });
 
   testWidgets('renders Arabic copy with RTL direction', (tester) async {
@@ -71,9 +71,9 @@ void main() {
     expect(find.byType(CustomerServiceDetailsPage), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -420));
     await tester.pumpAndSettle();
-    expect(find.text('قص وتصفيف الشعر'), findsOneWidget);
+    expect(find.text('قص وتصفيف الشعر'), findsNWidgets(2));
     expect(find.text('حول هذه الخدمة'), findsOneWidget);
-    expect(find.text('اختر الموظف'), findsOneWidget);
+    expect(find.text('Book this service'), findsOneWidget);
     final directions = tester.widgetList<Directionality>(
       find.byType(Directionality),
     );

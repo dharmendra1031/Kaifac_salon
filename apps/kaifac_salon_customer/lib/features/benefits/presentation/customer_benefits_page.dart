@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/customer_components.dart';
-import '../../../app/customer_theme.dart';
 import 'customer_benefit_controller.dart';
 
 class CustomerBenefitsPage extends StatefulWidget {
@@ -41,9 +40,16 @@ class _CustomerBenefitsPageState extends State<CustomerBenefitsPage> {
       body: SafeArea(
         child:
             controller?.isLoading.value == true
-                ? const Center(child: CircularProgressIndicator())
+                ? const CustomerLoadingState(
+                  label: 'Loading your benefits…',
+                )
                 : controller?.errorMessage.value != null
-                ? Center(child: Text(controller!.errorMessage.value!))
+                ? CustomerErrorState(
+                  title: "We couldn't load your benefits",
+                  message:
+                      'Check your connection and try again. Your memberships and packages are safe.',
+                  onRetry: controller!.load,
+                )
                 : ListView(
                   padding: const EdgeInsets.all(20),
                   children: <Widget>[
@@ -79,14 +85,11 @@ class _CustomerBenefitsPageState extends State<CustomerBenefitsPage> {
                     ),
                     if ((benefits?.activeMembershipCount ?? 0) == 0 &&
                         (benefits?.activePackageCount ?? 0) == 0)
-                      const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Text(
-                            'No active memberships or packages.',
-                            style: TextStyle(color: CustomerColors.textMuted),
-                          ),
-                        ),
+                      const CustomerEmptyState(
+                        icon: Icons.workspace_premium_outlined,
+                        title: 'No active benefits yet',
+                        message:
+                            'Memberships and service packages you purchase will appear here.',
                       ),
                   ],
                 ),

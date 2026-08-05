@@ -23,3 +23,8 @@ flutter:
   assets:
     - assets/icons/flaticon/
     - assets/salon-home-hero.png
+    - assets/service-haircut.jpg
+    - assets/service-hair-spa.jpg
+    - assets/service-facial.jpg
+    - assets/service-manicure.jpg
+    - assets/service-grooming.jpg

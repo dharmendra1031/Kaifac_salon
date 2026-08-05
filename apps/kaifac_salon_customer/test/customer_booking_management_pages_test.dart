@@ -99,4 +99,24 @@ void main() {
       isNotNull,
     );
   });
+
+  testWidgets('explains empty upcoming bookings', (tester) async {
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: CustomerTranslations(),
+        locale: const Locale('en'),
+        theme: CustomerTheme.light(),
+        home: const CustomerBookingsPage(
+          bookingsOverride: <CustomerBookingPreview>[],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No upcoming bookings'), findsOneWidget);
+    expect(
+      find.textContaining('date, time and status'),
+      findsOneWidget,
+    );
+  });
 }

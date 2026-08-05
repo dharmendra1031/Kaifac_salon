@@ -64,7 +64,11 @@ class _CustomerForgotPasswordPageState
                               AutofillHints.telephoneNumber,
                             ],
                             decoration: const InputDecoration(
-                              hintText: '+965 5012 4567',
+                              labelText: 'Mobile number',
+                              hintText: '5012 4567',
+                              prefixText: '+965  ',
+                              helperText:
+                                  'We will send the verification code by SMS.',
                             ),
                             validator:
                                 (value) =>
@@ -73,11 +77,6 @@ class _CustomerForgotPasswordPageState
                                         : null,
                           ),
                           const SizedBox(height: 18),
-                          Text(
-                            'We will send a one-time verification code.',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: CustomerColors.textMuted),
-                          ),
                           const Spacer(),
                           SizedBox(
                             width: double.infinity,
@@ -99,9 +98,8 @@ class _CustomerForgotPasswordPageState
                                     )) {
                                   if (mounted) {
                                     Get.snackbar(
-                                      'request_failed'.tr,
-                                      controller.errorMessage.value ??
-                                          'request_failed'.tr,
+                                      'Code not sent',
+                                      'Check the phone number and your connection, then try again.',
                                     );
                                   }
                                   return;
@@ -174,7 +172,7 @@ class _CustomerOtpVerificationPageState
           ),
           const SizedBox(height: 8),
           Text(
-            '${'verify_code_subtitle'.tr}\n${widget.phone}',
+            '${'verify_code_subtitle'.tr}\n${_maskedPhone(widget.phone)}',
             style: Theme.of(
               context,
             ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
@@ -195,6 +193,10 @@ class _CustomerOtpVerificationPageState
                       controller: _controllers[index],
                       focusNode: _focusNodes[index],
                       keyboardType: TextInputType.number,
+                      autofillHints:
+                          index == 0
+                              ? const <String>[AutofillHints.oneTimeCode]
+                              : null,
                       textAlign: TextAlign.center,
                       maxLength: 1,
                       inputFormatters: <TextInputFormatter>[
@@ -227,9 +229,8 @@ class _CustomerOtpVerificationPageState
                           !await controller.verifyReset(code)) {
                         if (mounted) {
                           Get.snackbar(
-                            'request_failed'.tr,
-                            controller.errorMessage.value ??
-                                'request_failed'.tr,
+                            'Code not verified',
+                            'The code may be incorrect or expired. Check it and try again.',
                           );
                         }
                         return;
@@ -247,12 +248,22 @@ class _CustomerOtpVerificationPageState
                   'code_sent_message'.tr,
                   snackPosition: SnackPosition.BOTTOM,
                 ),
-            child: Text('resend_code'.tr),
+            child: Text('${'resend_code'.tr} by SMS'),
+          ),
+          TextButton(
+            onPressed: Get.back<void>,
+            child: const Text('Change phone number'),
           ),
         ],
       ),
     ),
   );
+
+  String _maskedPhone(String value) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    if (digits.length <= 4) return value;
+    return '${digits.substring(0, 3)} •••• ${digits.substring(digits.length - 3)}';
+  }
 }
 
 class CustomerCreatePasswordPage extends StatefulWidget {
@@ -304,12 +315,28 @@ class _CustomerCreatePasswordPageState
             TextFormField(
               controller: _password,
               obscureText: true,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(labelText: 'new_password'.tr),
               validator:
                   (value) =>
                       value == null || value.length < 8
                           ? 'password_minimum'.tr
                           : null,
+            ),
+            const SizedBox(height: 10),
+            _PasswordRequirement(
+              met: _password.text.length >= 8,
+              label: 'At least 8 characters',
+            ),
+            const SizedBox(height: 6),
+            _PasswordRequirement(
+              met: RegExp(r'[A-Za-z]').hasMatch(_password.text),
+              label: 'Contains a letter',
+            ),
+            const SizedBox(height: 6),
+            _PasswordRequirement(
+              met: RegExp(r'\d').hasMatch(_password.text),
+              label: 'Contains a number',
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -334,8 +361,8 @@ class _CustomerCreatePasswordPageState
                     !await controller.completeReset(_password.text)) {
                   if (mounted) {
                     Get.snackbar(
-                      'request_failed'.tr,
-                      controller.errorMessage.value ?? 'request_failed'.tr,
+                      'Password not saved',
+                      'Check your connection and request a new code if this reset has expired.',
                     );
                   }
                   return;
@@ -392,56 +419,60 @@ class CustomerErrorStatePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(
-                config.title.tr,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                config.message.tr,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: CustomerColors.textMuted,
-                ),
-              ),
               Expanded(
                 child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          color:
-                              config.destructive
-                                  ? const Color(0xFFF9E4E5)
-                                  : CustomerColors.cream,
-                          borderRadius: BorderRadius.circular(28),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Container(
+                          width: 100,
+                          height: 100,
+                          decoration: BoxDecoration(
+                            color:
+                                config.destructive
+                                    ? const Color(0xFFF9E4E5)
+                                    : CustomerColors.cream,
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                          child: Icon(
+                            config.icon,
+                            size: 38,
+                            color:
+                                config.destructive
+                                    ? CustomerColors.error
+                                    : CustomerColors.coffee,
+                          ),
                         ),
-                        child: Icon(
-                          config.icon,
-                          size: 38,
-                          color:
-                              config.destructive
-                                  ? CustomerColors.error
-                                  : CustomerColors.coffee,
+                        const SizedBox(height: 28),
+                        Text(
+                          config.title.tr,
+                          style: Theme.of(context).textTheme.headlineSmall,
+                          textAlign: TextAlign.center,
                         ),
-                      ),
-                      const SizedBox(height: 28),
-                      Text(
-                        config.title.tr,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        config.message.tr,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: CustomerColors.textMuted,
+                        const SizedBox(height: 12),
+                        Text(
+                          config.message.tr,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: CustomerColors.textMuted),
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+                        if (type == CustomerErrorStateType.offline ||
+                            type == CustomerErrorStateType.noSlots ||
+                            type ==
+                                CustomerErrorStateType
+                                    .staffUnavailable) ...<Widget>[
+                          const SizedBox(height: 10),
+                          Text(
+                            'Your current selections are safe.',
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(color: CustomerColors.success),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -530,6 +561,31 @@ class _RecoveryIcon extends StatelessWidget {
       ),
       child: Icon(icon, size: 44, color: CustomerColors.coffee),
     ),
+  );
+}
+
+class _PasswordRequirement extends StatelessWidget {
+  const _PasswordRequirement({required this.met, required this.label});
+
+  final bool met;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      Icon(
+        met ? Icons.check_circle_rounded : Icons.circle_outlined,
+        size: 18,
+        color: met ? CustomerColors.success : CustomerColors.textMuted,
+      ),
+      const SizedBox(width: 8),
+      Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: met ? CustomerColors.success : CustomerColors.textMuted,
+        ),
+      ),
+    ],
   );
 }
 

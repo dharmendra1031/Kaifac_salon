@@ -30,6 +30,9 @@ class CustomerCatalogService {
     this.descriptionEnglish,
     this.descriptionArabic,
     this.imageUrl,
+    this.averageRating,
+    this.reviewCount = 0,
+    this.isBookable = true,
   });
 
   final String id;
@@ -38,6 +41,9 @@ class CustomerCatalogService {
   final String? descriptionEnglish;
   final String? descriptionArabic;
   final String? imageUrl;
+  final double? averageRating;
+  final int reviewCount;
+  final bool isBookable;
   final int durationMinutes;
   final double price;
 
@@ -49,6 +55,9 @@ class CustomerCatalogService {
         descriptionEnglish: json['descriptionEnglish']?.toString(),
         descriptionArabic: json['descriptionArabic']?.toString(),
         imageUrl: json['imageUrl']?.toString(),
+        averageRating: (json['averageRating'] as num?)?.toDouble(),
+        reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+        isBookable: json['isBookable'] != false,
         durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 0,
         price: (json['price'] as num?)?.toDouble() ?? 0,
       );
@@ -72,9 +81,9 @@ class CustomerCatalogCategory {
         id: json['id']?.toString() ?? '',
         nameEnglish: json['nameEnglish']?.toString() ?? '',
         nameArabic: json['nameArabic']?.toString() ?? '',
-        services: _maps(json['services'])
-            .map(CustomerCatalogService.fromJson)
-            .toList(growable: false),
+        services: _maps(
+          json['services'],
+        ).map(CustomerCatalogService.fromJson).toList(growable: false),
       );
 }
 
@@ -99,21 +108,22 @@ class CustomerCatalog {
   final List<CustomerCatalogBranch> branches;
   final List<CustomerCatalogCategory> categories;
 
-  factory CustomerCatalog.fromJson(Map<String, dynamic> json) => CustomerCatalog(
-    salonName: json['salonName']?.toString() ?? '',
-    logoUrl: json['logoUrl']?.toString(),
-    currencyCode: json['currencyCode']?.toString() ?? '',
-    currencySymbol: json['currencySymbol']?.toString() ?? '',
-    currencyDecimalDigits:
-        (json['currencyDecimalDigits'] as num?)?.toInt() ?? 2,
-    selectedBranchId: json['selectedBranchId']?.toString() ?? '',
-    branches: _maps(json['branches'])
-        .map(CustomerCatalogBranch.fromJson)
-        .toList(growable: false),
-    categories: _maps(json['categories'])
-        .map(CustomerCatalogCategory.fromJson)
-        .toList(growable: false),
-  );
+  factory CustomerCatalog.fromJson(Map<String, dynamic> json) =>
+      CustomerCatalog(
+        salonName: json['salonName']?.toString() ?? '',
+        logoUrl: json['logoUrl']?.toString(),
+        currencyCode: json['currencyCode']?.toString() ?? '',
+        currencySymbol: json['currencySymbol']?.toString() ?? '',
+        currencyDecimalDigits:
+            (json['currencyDecimalDigits'] as num?)?.toInt() ?? 2,
+        selectedBranchId: json['selectedBranchId']?.toString() ?? '',
+        branches: _maps(
+          json['branches'],
+        ).map(CustomerCatalogBranch.fromJson).toList(growable: false),
+        categories: _maps(
+          json['categories'],
+        ).map(CustomerCatalogCategory.fromJson).toList(growable: false),
+      );
 }
 
 Iterable<Map<String, dynamic>> _maps(dynamic value) =>
