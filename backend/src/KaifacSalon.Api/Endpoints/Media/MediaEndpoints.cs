@@ -49,7 +49,6 @@ public static class MediaEndpoints
                 AdministrationPermissionCodes.BranchesManage,
                 AdministrationPermissionCodes.BranchSettingsManage
             ],
-            ["expense"] = ["expenses.manage", "finance.manage"],
             ["inventory"] =
             [
                 InventoryPurchasePermissionCodes.InventoryAdjust,
@@ -105,7 +104,8 @@ public static class MediaEndpoints
         var rateKey = $"{salonId:N}:{userKey}";
         if (!TryConsumeUploadPermit(rateKey, DateTime.UtcNow, out var retryAfterSeconds))
         {
-            context.Response.Headers.RetryAfter = retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+            context.Response.Headers["Retry-After"] =
+                retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
             return Results.Problem(
                 statusCode: StatusCodes.Status429TooManyRequests,
                 title: "Image upload rate limit exceeded",
