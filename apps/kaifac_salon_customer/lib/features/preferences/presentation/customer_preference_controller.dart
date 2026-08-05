@@ -13,6 +13,7 @@ class CustomerPreferenceController extends GetxController {
   final employeeFavourites = <CustomerFavourite>[].obs;
   final isLoading = false.obs;
   final errorMessage = RxnString();
+  int _generation = 0;
 
   Future<void> load(String type) => _run(() async {
     final loaded = await _repository.loadFavourites(type);
@@ -55,15 +56,25 @@ class CustomerPreferenceController extends GetxController {
     Future<void> Function() action, {
     void Function()? onFailure,
   }) async {
+    final generation = _generation;
     isLoading.value = true;
     errorMessage.value = null;
     try {
       await action();
     } on ApiFailure catch (failure) {
-      errorMessage.value = failure.message;
+      if (generation == _generation) errorMessage.value = failure.message;
       onFailure?.call();
     } finally {
-      isLoading.value = false;
+      if (generation == _generation) isLoading.value = false;
     }
+  }
+
+  void clear() {
+    _generation += 1;
+    favourites.clear();
+    serviceFavourites.clear();
+    employeeFavourites.clear();
+    isLoading.value = false;
+    errorMessage.value = null;
   }
 }
