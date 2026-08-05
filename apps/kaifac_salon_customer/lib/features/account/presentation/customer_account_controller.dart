@@ -13,55 +13,70 @@ class CustomerAccountController extends GetxController {
   String? resetToken;
   int _generation = 0;
 
-  Future<bool> requestReset(String login) => _run(() async {
-    challengeId = await _repository.requestReset(login);
-    return challengeId!.isNotEmpty;
-  });
+  Future<bool> requestReset(String login) async {
+    final id = await _run(() => _repository.requestReset(login));
+    if (id == null || id.isEmpty) return false;
+    challengeId = id;
+    resetToken = null;
+    return true;
+  }
 
-  Future<bool> verifyReset(String code) => _run(() async {
+  Future<bool> verifyReset(String code) async {
     final id = challengeId;
     if (id == null) return false;
-    resetToken = await _repository.verifyReset(challengeId: id, code: code);
-    return resetToken!.isNotEmpty;
-  });
+    final token = await _run(
+      () => _repository.verifyReset(challengeId: id, code: code),
+    );
+    if (token == null || token.isEmpty) return false;
+    resetToken = token;
+    return true;
+  }
 
-  Future<bool> completeReset(String password) => _run(() async {
+  Future<bool> completeReset(String password) async {
     final id = challengeId;
     final token = resetToken;
     if (id == null || token == null) return false;
-    await _repository.completeReset(
-      challengeId: id,
-      resetToken: token,
-      newPassword: password,
-    );
+    final succeeded = await _run(() async {
+      await _repository.completeReset(
+        challengeId: id,
+        resetToken: token,
+        newPassword: password,
+      );
+      return true;
+    });
+    if (succeeded != true) return false;
     challengeId = null;
     resetToken = null;
     return true;
-  });
+  }
 
-  Future<bool> changePassword(String current, String next) => _run(() async {
-    await _repository.changePassword(
-      currentPassword: current,
-      newPassword: next,
-    );
-    return true;
-  });
+  Future<bool> changePassword(String current, String next) async =>
+      await _run(() async {
+        await _repository.changePassword(
+          currentPassword: current,
+          newPassword: next,
+        );
+        return true;
+      }) ??
+      false;
 
-  Future<bool> deactivate(String password, String reason) => _run(() async {
-    await _repository.deactivate(password: password, reason: reason);
-    return true;
-  });
+  Future<bool> deactivate(String password, String reason) async =>
+      await _run(() async {
+        await _repository.deactivate(password: password, reason: reason);
+        return true;
+      }) ??
+      false;
 
-  Future<bool> _run(Future<bool> Function() action) async {
+  Future<T?> _run<T>(Future<T> Function() action) async {
     final generation = _generation;
     isLoading.value = true;
     errorMessage.value = null;
     try {
       final result = await action();
-      return generation == _generation && result;
+      return generation == _generation ? result : null;
     } on ApiFailure catch (failure) {
       if (generation == _generation) errorMessage.value = failure.message;
-      return false;
+      return null;
     } finally {
       if (generation == _generation) isLoading.value = false;
     }
