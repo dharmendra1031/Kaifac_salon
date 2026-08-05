@@ -52,4 +52,5 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
-.aritfacts
+# Generated build and QA artifacts
+**/.artifacts/
