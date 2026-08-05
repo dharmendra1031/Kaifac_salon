@@ -15,6 +15,7 @@ class CustomerProfileController extends GetxController {
   final RxBool isSaving = false.obs;
   final RxnString errorMessage = RxnString();
   late final Worker _sessionWorker;
+  int _generation = 0;
 
   @override
   void onInit() {
@@ -37,48 +38,61 @@ class CustomerProfileController extends GetxController {
 
   Future<void> load() async {
     if (!_session.hasAuthenticatedSession.value || isLoading.value) return;
+    final generation = _generation;
     isLoading.value = true;
     errorMessage.value = null;
     try {
-      profile.value = await _repository.load();
+      final loaded = await _repository.load();
+      if (generation != _generation || !_session.hasAuthenticatedSession.value) {
+        return;
+      }
+      profile.value = loaded;
     } on ApiFailure catch (failure) {
       if (failure.statusCode == 401 || failure.statusCode == 403) {
         await _session.clearSession();
         profile.value = null;
-      } else {
+      } else if (generation == _generation) {
         errorMessage.value = failure.message.tr;
       }
     } catch (_) {
-      errorMessage.value = 'request_failed'.tr;
+      if (generation == _generation) errorMessage.value = 'request_failed'.tr;
     } finally {
-      isLoading.value = false;
+      if (generation == _generation) isLoading.value = false;
     }
   }
 
   Future<bool> save(CustomerProfileDraft draft) async {
     if (isSaving.value) return false;
+    final generation = _generation;
     isSaving.value = true;
     errorMessage.value = null;
     try {
-      profile.value = await _repository.update(draft);
+      final saved = await _repository.update(draft);
+      if (generation != _generation || !_session.hasAuthenticatedSession.value) {
+        return false;
+      }
+      profile.value = saved;
       return true;
     } on ApiFailure catch (failure) {
       if (failure.statusCode == 401 || failure.statusCode == 403) {
         await _session.clearSession();
         profile.value = null;
       }
-      errorMessage.value = failure.message.tr;
+      if (generation == _generation) errorMessage.value = failure.message.tr;
       return false;
     } catch (_) {
-      errorMessage.value = 'request_failed'.tr;
+      if (generation == _generation) errorMessage.value = 'request_failed'.tr;
       return false;
     } finally {
-      isSaving.value = false;
+      if (generation == _generation) isSaving.value = false;
     }
   }
 
   void clear() {
+    _generation += 1;
     profile.value = null;
+    isLoading.value = false;
+    isSaving.value = false;
     errorMessage.value = null;
   }
 }

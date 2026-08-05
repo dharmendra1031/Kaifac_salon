@@ -5,6 +5,7 @@ class CustomerBookingRepository {
   CustomerBookingRepository(this._api);
 
   final ApiClient _api;
+  final Map<String, String> _pendingCreateKeys = <String, String>{};
 
   Future<List<CustomerBookingStaff>> loadStaff({
     required String branchId,
@@ -110,19 +111,45 @@ class CustomerBookingRepository {
     required CustomerBookingSelection selection,
     required CustomerBookingSlot slot,
     String? notes,
-  }) => _api.postJson('/api/customer-app/bookings/', <String, dynamic>{
-    'branchId': branchId,
-    'localAppointmentDate': _date(slot.date),
-    'localStartTime': slot.startTime,
-    'services': <Map<String, dynamic>>[
-      CustomerBookingSelection(
-        serviceId: selection.serviceId,
-        preferredEmployeeId: slot.assignments.first.employeeId,
-      ).toJson(),
-    ],
-    'customerNotes': notes,
-    'idempotencyKey': 'customer-${DateTime.now().microsecondsSinceEpoch}',
-  });
+  }) async {
+    final fingerprint = _createFingerprint(
+      branchId: branchId,
+      selection: selection,
+      slot: slot,
+      notes: notes,
+    );
+    final idempotencyKey = _pendingCreateKeys.putIfAbsent(
+      fingerprint,
+      () => 'customer-${DateTime.now().microsecondsSinceEpoch}',
+    );
+
+    try {
+      final result = await _api.postJson(
+        '/api/customer-app/bookings/',
+        <String, dynamic>{
+          'branchId': branchId,
+          'localAppointmentDate': _date(slot.date),
+          'localStartTime': slot.startTime,
+          'services': <Map<String, dynamic>>[
+            CustomerBookingSelection(
+              serviceId: selection.serviceId,
+              preferredEmployeeId: slot.assignments.first.employeeId,
+            ).toJson(),
+          ],
+          'customerNotes': notes,
+          'idempotencyKey': idempotencyKey,
+        },
+      );
+      _pendingCreateKeys.remove(fingerprint);
+      return result;
+    } on ApiFailure catch (failure) {
+      final statusCode = failure.statusCode ?? 0;
+      if (statusCode >= 400 && statusCode < 500) {
+        _pendingCreateKeys.remove(fingerprint);
+      }
+      rethrow;
+    }
+  }
 
   Future<Map<String, dynamic>> cancel({
     required String appointmentId,
@@ -132,6 +159,28 @@ class CustomerBookingRepository {
     '/api/customer-app/bookings/$appointmentId/cancel',
     <String, dynamic>{'versionNumber': versionNumber, 'reason': reason},
   );
+
+  void clearPendingCreateKeys() => _pendingCreateKeys.clear();
+
+  static String _createFingerprint({
+    required String branchId,
+    required CustomerBookingSelection selection,
+    required CustomerBookingSlot slot,
+    String? notes,
+  }) {
+    final assignments = slot.assignments
+        .map((item) => '${item.serviceId}:${item.employeeId}')
+        .join(',');
+    return <String>[
+      branchId,
+      selection.serviceId,
+      selection.preferredEmployeeId ?? '',
+      _date(slot.date),
+      slot.startTime,
+      assignments,
+      notes?.trim() ?? '',
+    ].join('|');
+  }
 
   static String _date(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-'

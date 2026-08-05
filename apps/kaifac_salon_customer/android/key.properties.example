@@ -1,0 +1,5 @@
+# Copy this file to key.properties. Never commit key.properties or the keystore.
+storeFile=keifac-customer-release.jks
+storePassword=CHANGE_ME
+keyAlias=keifac-customer
+keyPassword=CHANGE_ME

@@ -1,4 +1,4 @@
-package com.kaifac.kaifac_salon_owner
+package com.keifac.salon.customer
 
 import io.flutter.embedding.android.FlutterActivity
 

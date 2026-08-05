@@ -11,16 +11,20 @@ class CustomerNotificationController extends GetxController {
   final notifications = <CustomerNotification>[].obs;
   final isLoading = false.obs;
   final errorMessage = RxnString();
+  int _generation = 0;
 
   Future<void> load() async {
+    final generation = _generation;
     isLoading.value = true;
     errorMessage.value = null;
     try {
-      notifications.assignAll(await _repository.load());
+      final loaded = await _repository.load();
+      if (generation != _generation) return;
+      notifications.assignAll(loaded);
     } on ApiFailure catch (failure) {
-      errorMessage.value = failure.message;
+      if (generation == _generation) errorMessage.value = failure.message;
     } finally {
-      isLoading.value = false;
+      if (generation == _generation) isLoading.value = false;
     }
   }
 
@@ -33,5 +37,12 @@ class CustomerNotificationController extends GetxController {
   Future<void> markAllRead() async {
     await _repository.markAllRead();
     await load();
+  }
+
+  void clear() {
+    _generation += 1;
+    notifications.clear();
+    isLoading.value = false;
+    errorMessage.value = null;
   }
 }

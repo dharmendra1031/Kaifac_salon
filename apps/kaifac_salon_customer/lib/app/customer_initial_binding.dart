@@ -123,5 +123,17 @@ class CustomerInitialBinding extends Bindings {
       CustomerOfferController(Get.find()),
       permanent: true,
     );
+
+    sessionController.onSessionCleared = () {
+      Get.find<CustomerBookingRepository>().clearPendingCreateKeys();
+      Get.find<CustomerProfileController>().clear();
+      Get.find<CustomerBookingController>().clear();
+      Get.find<CustomerLoyaltyController>().clear();
+      Get.find<CustomerNotificationController>().clear();
+      Get.find<CustomerAccountController>().clear();
+      Get.find<CustomerPreferenceController>().clear();
+      Get.find<CustomerBenefitController>().clear();
+      Get.find<CustomerOfferController>().clear();
+    };
   }
 }
