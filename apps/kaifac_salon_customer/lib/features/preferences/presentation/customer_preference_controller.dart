@@ -15,15 +15,25 @@ class CustomerPreferenceController extends GetxController {
   final errorMessage = RxnString();
   int _generation = 0;
 
-  Future<void> load(String type) => _run(() async {
-    final loaded = await _repository.loadFavourites(type);
-    favourites.assignAll(loaded);
-    if (type.toUpperCase() == 'SERVICE') {
-      serviceFavourites.assignAll(loaded);
-    } else if (type.toUpperCase() == 'EMPLOYEE') {
-      employeeFavourites.assignAll(loaded);
+  Future<void> load(String type) async {
+    final generation = _generation;
+    isLoading.value = true;
+    errorMessage.value = null;
+    try {
+      final loaded = await _repository.loadFavourites(type);
+      if (generation != _generation) return;
+      favourites.assignAll(loaded);
+      if (type.toUpperCase() == 'SERVICE') {
+        serviceFavourites.assignAll(loaded);
+      } else if (type.toUpperCase() == 'EMPLOYEE') {
+        employeeFavourites.assignAll(loaded);
+      }
+    } on ApiFailure catch (failure) {
+      if (generation == _generation) errorMessage.value = failure.message;
+    } finally {
+      if (generation == _generation) isLoading.value = false;
     }
-  });
+  }
 
   Future<bool> remove(CustomerFavourite favourite) async {
     var succeeded = true;
