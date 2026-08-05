@@ -32,6 +32,9 @@ export function PrintableReceipt({
   const currency = invoice.totals.currencyCode;
   const digits = invoice.totals.currencyDecimalDigits;
   const branch = workspace.branch;
+  const salonName = branch.salonName
+    || document.documentElement.dataset.salonName
+    || 'Keifac Salon';
   const address = [branch.addressLine1, branch.addressLine2, branch.locality, branch.administrativeArea, branch.postalCode]
     .filter((value): value is string => Boolean(value?.trim()))
     .join(', ');
@@ -43,7 +46,7 @@ export function PrintableReceipt({
   return (
     <article className="printable-receipt" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <header className="printable-receipt__business">
-        <strong>{branch.salonName || 'Kaifac Salon'}</strong>
+        <strong>{salonName}</strong>
         <span>{branch.name} · {branch.code}</span>
         {address && <small>{address}</small>}
         {(branch.phone || branch.email) && <small>{[branch.phone, branch.email].filter(Boolean).join(' · ')}</small>}
