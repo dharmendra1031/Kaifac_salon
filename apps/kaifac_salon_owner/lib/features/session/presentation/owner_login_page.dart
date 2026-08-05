@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/owner_branding_controller.dart';
 import '../../../app/owner_theme.dart';
 import 'owner_session_controller.dart';
 
@@ -9,6 +10,7 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
 
   @override
   Widget build(BuildContext context) {
+    final branding = Get.find<OwnerBrandingController>();
     return Scaffold(
       body: DecoratedBox(
         decoration: const BoxDecoration(
@@ -33,30 +35,10 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: <Widget>[
-                            Container(
-                              width: 58,
-                              height: 58,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: <Color>[
-                                    OwnerColors.navy,
-                                    OwnerColors.royal,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(18),
-                                boxShadow: const <BoxShadow>[
-                                  BoxShadow(
-                                    color: Color(0x332962FF),
-                                    blurRadius: 20,
-                                    offset: Offset(0, 8),
-                                  ),
-                                ],
-                              ),
-                              child: Text(
-                                'K',
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(color: Colors.white),
+                            Obx(
+                              () => _OwnerBrandLogo(
+                                salonName: branding.salonName.value,
+                                logoUrl: branding.logoUrl.value,
                               ),
                             ),
                             PopupMenuButton<String>(
@@ -78,13 +60,15 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
                           ],
                         ),
                         const SizedBox(height: 24),
-                        Text(
-                          'app_title'.tr,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.bodyMedium?.copyWith(
-                            color: OwnerColors.royal,
-                            fontWeight: FontWeight.w700,
+                        Obx(
+                          () => Text(
+                            branding.salonName.value,
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodyMedium?.copyWith(
+                              color: OwnerColors.royal,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -164,6 +148,58 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _OwnerBrandLogo extends StatelessWidget {
+  const _OwnerBrandLogo({required this.salonName, required this.logoUrl});
+
+  final String salonName;
+  final String? logoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = salonName.trim().isEmpty
+        ? 'K'
+        : salonName.trim().characters.first.toUpperCase();
+    return Container(
+      width: 58,
+      height: 58,
+      alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: <Color>[OwnerColors.navy, OwnerColors.royal],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x332962FF),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: logoUrl == null
+          ? Text(
+              initial,
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(color: Colors.white),
+            )
+          : Image.network(
+              logoUrl!,
+              width: 58,
+              height: 58,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Text(
+                initial,
+                style: Theme.of(
+                  context,
+                ).textTheme.headlineSmall?.copyWith(color: Colors.white),
+              ),
+            ),
     );
   }
 }
