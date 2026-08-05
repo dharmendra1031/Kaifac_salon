@@ -28,6 +28,7 @@ import '../features/benefits/data/customer_benefit_repository.dart';
 import '../features/benefits/presentation/customer_benefit_controller.dart';
 import '../features/offers/data/customer_offer_repository.dart';
 import '../features/offers/presentation/customer_offer_controller.dart';
+import 'customer_branding_controller.dart';
 import 'customer_navigation_controller.dart';
 
 class CustomerInitialBinding extends Bindings {
@@ -45,6 +46,10 @@ class CustomerInitialBinding extends Bindings {
         storage: storage,
         enableLogs: AppEnvironment.enableNetworkLogs,
       ),
+      permanent: true,
+    );
+    Get.put<CustomerBrandingController>(
+      CustomerBrandingController(Get.find()),
       permanent: true,
     );
     Get.put<PushNotificationGateway>(
