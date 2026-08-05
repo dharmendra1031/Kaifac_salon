@@ -6,6 +6,7 @@ class CustomerBookingRepository {
 
   final ApiClient _api;
   final Map<String, String> _pendingCreateKeys = <String, String>{};
+  void Function()? onBookingCreated;
 
   Future<List<CustomerBookingStaff>> loadStaff({
     required String branchId,
@@ -141,6 +142,7 @@ class CustomerBookingRepository {
         },
       );
       _pendingCreateKeys.remove(fingerprint);
+      onBookingCreated?.call();
       return result;
     } on ApiFailure catch (failure) {
       final statusCode = failure.statusCode ?? 0;
