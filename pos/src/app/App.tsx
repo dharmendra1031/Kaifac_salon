@@ -18,14 +18,14 @@ export function App() {
 
   useEffect(() => {
     function handleUnauthorizedSession() {
-      discardSession(session);
+      discardSession();
       setSession(null);
       setRestoreError(t('sessionExpired'));
     }
 
     window.addEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
     return () => window.removeEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
-  }, [session, t]);
+  }, [t]);
 
   useEffect(() => {
     if (!session) {
@@ -44,7 +44,7 @@ export function App() {
     )
       .then((user) => {
         if (!user.defaultBranchId || !user.permissions.includes('pos.view')) {
-          discardSession(session);
+          discardSession();
           setSession(null);
           setRestoreError(t('permissionRequiredDetail'));
           return;
@@ -56,7 +56,7 @@ export function App() {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        discardSession(session);
+        discardSession();
         setSession(null);
         setRestoreError(
           error instanceof ApiError && error.status !== 0
@@ -76,7 +76,7 @@ export function App() {
 
     const expiresAt = Date.parse(session.expiresAtUtc);
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-      discardSession(session);
+      discardSession();
       setSession(null);
       setRestoreError(t('sessionExpired'));
       return;
@@ -86,7 +86,7 @@ export function App() {
     const scheduleExpiryCheck = () => {
       const remainingMilliseconds = expiresAt - Date.now();
       if (remainingMilliseconds <= 0) {
-        discardSession(session);
+        discardSession();
         setSession(null);
         setRestoreError(t('sessionExpired'));
         return;
@@ -105,7 +105,7 @@ export function App() {
   }, [session, t]);
 
   function logout() {
-    discardSession(session);
+    discardSession();
     setSession(null);
     setRestoreError(null);
   }
@@ -184,7 +184,7 @@ export function App() {
   );
 }
 
-function discardSession(session: PosSession | null): void {
-  if (session) clearPosPrivateData(session);
+function discardSession(): void {
+  clearPosPrivateData();
   clearSession();
 }
