@@ -10,7 +10,9 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
 
   @override
   Widget build(BuildContext context) {
-    final branding = Get.find<OwnerBrandingController>();
+    final branding = Get.isRegistered<OwnerBrandingController>()
+        ? Get.find<OwnerBrandingController>()
+        : null;
     return Scaffold(
       body: DecoratedBox(
         decoration: const BoxDecoration(
@@ -35,12 +37,17 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: <Widget>[
-                            Obx(
-                              () => _OwnerBrandLogo(
-                                salonName: branding.salonName.value,
-                                logoUrl: branding.logoUrl.value,
-                              ),
-                            ),
+                            branding == null
+                                ? const _OwnerBrandLogo(
+                                    salonName: 'Keifac Salon',
+                                    logoUrl: null,
+                                  )
+                                : Obx(
+                                    () => _OwnerBrandLogo(
+                                      salonName: branding.salonName.value,
+                                      logoUrl: branding.logoUrl.value,
+                                    ),
+                                  ),
                             PopupMenuButton<String>(
                               tooltip: 'language'.tr,
                               onSelected: controller.changeLanguage,
@@ -60,17 +67,27 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
                           ],
                         ),
                         const SizedBox(height: 24),
-                        Obx(
-                          () => Text(
-                            branding.salonName.value,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.bodyMedium?.copyWith(
-                              color: OwnerColors.royal,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
+                        branding == null
+                            ? Text(
+                                'Keifac Salon',
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.bodyMedium?.copyWith(
+                                  color: OwnerColors.royal,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              )
+                            : Obx(
+                                () => Text(
+                                  branding.salonName.value,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.bodyMedium?.copyWith(
+                                    color: OwnerColors.royal,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
                         const SizedBox(height: 6),
                         Text(
                           'owner_login'.tr,
@@ -160,9 +177,10 @@ class _OwnerBrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = salonName.trim().isEmpty
+    final normalizedName = salonName.trim();
+    final initial = normalizedName.isEmpty
         ? 'K'
-        : salonName.trim().characters.first.toUpperCase();
+        : normalizedName.substring(0, 1).toUpperCase();
     return Container(
       width: 58,
       height: 58,
