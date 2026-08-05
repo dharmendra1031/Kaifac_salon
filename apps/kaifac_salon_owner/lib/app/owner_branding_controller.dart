@@ -34,6 +34,13 @@ class OwnerBrandingController extends GetxController {
       businessPhone.value = _optional(json['businessPhone']);
       businessEmail.value = _optional(json['businessEmail']);
 
+      Get.addTranslations(<String, Map<String, String>>{
+        'en': <String, String>{'app_title': name},
+        'ar': <String, String>{'app_title': name},
+      });
+      final currentLocale = Get.locale;
+      if (currentLocale != null) Get.updateLocale(currentLocale);
+
       await SystemChrome.setApplicationSwitcherDescription(
         ApplicationSwitcherDescription(label: '$name Owner'),
       );
