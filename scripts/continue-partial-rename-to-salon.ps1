@@ -33,14 +33,19 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw 'Git is required and was not found in PATH.'
 }
 
-$repoRoot = ([string](& git rev-parse --show-toplevel | Select-Object -First 1)).Trim()
-if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($repoRoot)) {
-    throw 'Run this script inside the repository.'
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$insideWorkTree = & git -C $repoRoot rev-parse --is-inside-work-tree 2>$null
+if ($LASTEXITCODE -ne 0 -or ([string]$insideWorkTree).Trim() -ne 'true') {
+    throw "Repository root could not be resolved from script path: $PSScriptRoot"
 }
 Set-Location $repoRoot
 
-$branch = ([string](& git branch --show-current | Select-Object -First 1)).Trim()
-if ($LASTEXITCODE -ne 0 -or $branch -ne 'development') {
+$branchOutput = & git branch --show-current
+if ($LASTEXITCODE -ne 0) {
+    throw 'Unable to read the current Git branch.'
+}
+$branch = ([string]($branchOutput | Select-Object -First 1)).Trim()
+if ($branch -ne 'development') {
     throw "Switch to the development branch first. Current branch: $branch"
 }
 
