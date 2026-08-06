@@ -1,6 +1,6 @@
 export const posTranslations = {
   en: {
-    appName: 'Keifac Salon',
+    appName: 'KVL Salon',
     pointOfSale: 'Point of Sale',
     authorizedAccount: 'Sign in with an authorized branch account.',
     emailOrPhone: 'Email or phone',
@@ -127,7 +127,7 @@ export const posTranslations = {
     walkIn: 'Walk-in guest',
   },
   ar: {
-    appName: 'صالون كيفك',
+    appName: 'KVL Salon',
     pointOfSale: 'نقطة البيع',
     authorizedAccount: 'سجّل الدخول بحساب فرع مخوّل.',
     emailOrPhone: 'البريد الإلكتروني أو الهاتف',
