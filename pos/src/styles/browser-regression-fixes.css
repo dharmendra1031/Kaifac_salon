@@ -49,6 +49,13 @@
     visibility: visible !important;
     opacity: 1 !important;
   }
+
+  /* The tools launcher is independently positioned beside the session group.
+     Keep a real gap so it never overlaps the branch selector at 1366px. */
+  .phase-five-launcher,
+  .pos-tools-launcher-guard {
+    transform: translateX(-12px) !important;
+  }
 }
 
 @media (max-width: 1280px) {
