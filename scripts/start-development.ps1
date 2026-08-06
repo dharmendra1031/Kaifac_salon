@@ -8,18 +8,15 @@ function Resolve-PowerShellExecutable {
     if (Get-Command pwsh -ErrorAction SilentlyContinue) {
         return "pwsh"
     }
-
     return "powershell"
 }
 
 if (-not (Test-Path (Join-Path $repoRoot ".env"))) {
-    throw "Missing repository .env file. Copy .env.example to .env and configure SQL Server, JWT, setup key, and CORS settings."
+    throw "Missing repository .env file. Run .\scripts\setup-project.ps1 first."
 }
-
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET SDK 8 or newer is required."
 }
-
 if (-not (Get-Command node -ErrorAction SilentlyContinue) -or
     -not (Get-Command npm -ErrorAction SilentlyContinue)) {
     throw "Node.js and npm are required for the Admin and POS frontends."
@@ -68,7 +65,8 @@ Start-Process $powerShellExecutable -ArgumentList @("-NoExit", "-Command", $admi
 Start-Sleep -Seconds 1
 Start-Process $powerShellExecutable -ArgumentList @("-NoExit", "-Command", $posCommand)
 
-Write-Host "Kaifac development servers started in separate terminals."
+Write-Host "KVL Salon development servers started in separate terminals."
+Write-Host "The visible brand switches to the active salon name/logo stored in the database."
 Write-Host "Admin:   http://localhost:5173"
 Write-Host "POS:     http://localhost:5174"
 Write-Host "Backend: https://localhost:7001"
