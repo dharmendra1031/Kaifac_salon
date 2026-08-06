@@ -1,30 +1,35 @@
 /* Final browser-regression guards. Keep this file loaded after the premium system. */
 
-/* Composite input shells own the visible frame. A transparent input border keeps
-   the native control surface measurable without creating a second visual ring. */
+/* Inputs nested inside a composite shell keep the visible frame on the parent. */
 .input-shell > .input-shell__input,
 .input-shell > input {
   border: 1px solid transparent !important;
 }
 
-/* Employee filters/editors still contain a few native inputs outside InputShell. */
-.employees-page input[type='text']:not(.input-shell__input),
-.employees-page input[type='search']:not(.input-shell__input),
-.employees-page input[type='tel']:not(.input-shell__input),
-.employees-page input[type='email']:not(.input-shell__input) {
-  min-height: 42px;
+/* Some shared fields place input-shell directly on the input, while employee
+   search/editor fields use a native input. Normalize both real DOM patterns. */
+.dashboard-main input.input-shell,
+.dashboard-main input[type='text']:not(.input-shell__input),
+.dashboard-main input[type='search']:not(.input-shell__input),
+.dashboard-main input[type='tel']:not(.input-shell__input),
+.dashboard-main input[type='email']:not(.input-shell__input) {
+  width: 100%;
+  min-height: 44px !important;
+  height: 44px !important;
   padding: 0 10px;
   border: 1px solid var(--ui-border-strong) !important;
   border-radius: 8px;
   background: var(--ui-surface);
   color: var(--ui-text);
   outline: 0;
+  box-shadow: none;
 }
 
-.employees-page input[type='text']:not(.input-shell__input):focus,
-.employees-page input[type='search']:not(.input-shell__input):focus,
-.employees-page input[type='tel']:not(.input-shell__input):focus,
-.employees-page input[type='email']:not(.input-shell__input):focus {
+.dashboard-main input.input-shell:focus,
+.dashboard-main input[type='text']:not(.input-shell__input):focus,
+.dashboard-main input[type='search']:not(.input-shell__input):focus,
+.dashboard-main input[type='tel']:not(.input-shell__input):focus,
+.dashboard-main input[type='email']:not(.input-shell__input):focus {
   border-color: var(--ui-focus) !important;
   box-shadow: 0 0 0 1px var(--ui-focus);
 }
