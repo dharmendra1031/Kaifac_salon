@@ -9,34 +9,34 @@ $ErrorActionPreference = 'Stop'
 
 function Invoke-Git {
     param(
-        [Parameter(Mandatory = $true)]
-        [string[]]$Arguments,
+        [Parameter(Mandatory = $true)][string[]]$Arguments,
         [switch]$CaptureOutput
     )
 
-    if ($CaptureOutput) {
-        $output = & git @Arguments
-        if ($LASTEXITCODE -ne 0) {
-            throw "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE."
-        }
-        return $output
-    }
-
-    & git @Arguments
+    $output = & git @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE."
     }
+
+    if ($CaptureOutput) {
+        return $output
+    }
 }
 
-function Replace-OrderedText {
+function Replace-LegacyText {
     param(
         [Parameter(Mandatory = $true)][string]$Value,
-        [Parameter(Mandatory = $true)][System.Collections.Specialized.OrderedDictionary]$Replacements
+        [Parameter(Mandatory = $true)][object[]]$Replacements
     )
 
     $updated = $Value
-    foreach ($key in $Replacements.Keys) {
-        $updated = $updated.Replace([string]$key, [string]$Replacements[$key])
+    foreach ($replacement in $Replacements) {
+        $updated = [regex]::Replace(
+            $updated,
+            [regex]::Escape([string]$replacement.From),
+            [string]$replacement.To,
+            [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+        )
     }
     return $updated
 }
@@ -64,63 +64,56 @@ $status = @(
         Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
 )
 if ($status.Count -gt 0) {
-    throw 'The Git working tree must be clean before this rename. Commit, stash, or discard current changes first.'
+    throw 'The Git working tree must be clean before this rename.'
 }
 
-$pathReplacements = [ordered]@{
-    'com/example/kaifac_salon_customer' = 'com/kvlsalon/customer'
-    'com/example/kaifac_salon_owner'    = 'com/kvlsalon/owner'
-    'KaifacSalon'                       = 'KvlSalon'
-    'kaifac_salon'                      = 'kvl_salon'
-    'kaifac-salon'                      = 'kvl-salon'
-    'keifac'                            = 'kvl'
-    'kaifac'                            = 'kvl'
-    'Keifac'                            = 'Kvl'
-    'Kaifac'                            = 'Kvl'
-}
+$pathReplacements = @(
+    [pscustomobject]@{ From = 'com/example/kaifac_salon_customer'; To = 'com/kvlsalon/customer' }
+    [pscustomobject]@{ From = 'com/example/keifac_salon_customer'; To = 'com/kvlsalon/customer' }
+    [pscustomobject]@{ From = 'com/example/kaifac_salon_owner'; To = 'com/kvlsalon/owner' }
+    [pscustomobject]@{ From = 'com/example/keifac_salon_owner'; To = 'com/kvlsalon/owner' }
+    [pscustomobject]@{ From = 'KaifacSalon'; To = 'KvlSalon' }
+    [pscustomobject]@{ From = 'KeifacSalon'; To = 'KvlSalon' }
+    [pscustomobject]@{ From = 'kaifac_salon'; To = 'kvl_salon' }
+    [pscustomobject]@{ From = 'keifac_salon'; To = 'kvl_salon' }
+    [pscustomobject]@{ From = 'kaifac-salon'; To = 'kvl-salon' }
+    [pscustomobject]@{ From = 'keifac-salon'; To = 'kvl-salon' }
+    [pscustomobject]@{ From = 'kaifac'; To = 'kvl' }
+    [pscustomobject]@{ From = 'keifac'; To = 'kvl' }
+)
 
-$contentReplacements = [ordered]@{
-    'com.example.kaifacSalonCustomer'   = 'com.kvlsalon.customer'
-    'com.example.kaifacSalonOwner'      = 'com.kvlsalon.owner'
-    'com.example.kaifac_salon_customer' = 'com.kvlsalon.customer'
-    'com.example.kaifac_salon_owner'    = 'com.kvlsalon.owner'
-    'KaifacSalon'                       = 'KvlSalon'
-    'kaifac_salon'                      = 'kvl_salon'
-    'kaifac-salon'                      = 'kvl-salon'
-    'Kaifac Salon'                      = 'KVL Salon'
-    'Keifac Salon'                      = 'KVL Salon'
-    'kaifac.'                           = 'kvl.'
-    'keifac.'                           = 'kvl.'
-    'Kaifac'                            = 'Kvl'
-    'Keifac'                            = 'Kvl'
-    'kaifac'                            = 'kvl'
-    'keifac'                            = 'kvl'
-    'كيفاك'                             = 'KVL Salon'
-    'كيفك'                              = 'KVL Salon'
-}
+$contentReplacements = @(
+    [pscustomobject]@{ From = 'com.example.kaifacSalonCustomer'; To = 'com.kvlsalon.customer' }
+    [pscustomobject]@{ From = 'com.example.keifacSalonCustomer'; To = 'com.kvlsalon.customer' }
+    [pscustomobject]@{ From = 'com.example.kaifacSalonOwner'; To = 'com.kvlsalon.owner' }
+    [pscustomobject]@{ From = 'com.example.keifacSalonOwner'; To = 'com.kvlsalon.owner' }
+    [pscustomobject]@{ From = 'com.example.kaifac_salon_customer'; To = 'com.kvlsalon.customer' }
+    [pscustomobject]@{ From = 'com.example.keifac_salon_customer'; To = 'com.kvlsalon.customer' }
+    [pscustomobject]@{ From = 'com.example.kaifac_salon_owner'; To = 'com.kvlsalon.owner' }
+    [pscustomobject]@{ From = 'com.example.keifac_salon_owner'; To = 'com.kvlsalon.owner' }
+    [pscustomobject]@{ From = 'KaifacSalon'; To = 'KvlSalon' }
+    [pscustomobject]@{ From = 'KeifacSalon'; To = 'KvlSalon' }
+    [pscustomobject]@{ From = 'kaifac_salon'; To = 'kvl_salon' }
+    [pscustomobject]@{ From = 'keifac_salon'; To = 'kvl_salon' }
+    [pscustomobject]@{ From = 'kaifac-salon'; To = 'kvl-salon' }
+    [pscustomobject]@{ From = 'keifac-salon'; To = 'kvl-salon' }
+    [pscustomobject]@{ From = 'Kaifac Salon'; To = 'KVL Salon' }
+    [pscustomobject]@{ From = 'Keifac Salon'; To = 'KVL Salon' }
+    [pscustomobject]@{ From = 'kaifac'; To = 'kvl' }
+    [pscustomobject]@{ From = 'keifac'; To = 'kvl' }
+    [pscustomobject]@{ From = 'كيفاك'; To = 'KVL Salon' }
+    [pscustomobject]@{ From = 'كيفك'; To = 'KVL Salon' }
+)
 
-Write-Host 'KVL technical rename plan' -ForegroundColor Cyan
+Write-Host 'KVL complete technical rename' -ForegroundColor Cyan
 Write-Host "Repository: $repoRoot"
-Write-Host ''
-Write-Host 'This operation will rename tracked technical paths and identifiers, including:'
-Write-Host '- backend/KaifacSalon.sln -> backend/KvlSalon.sln'
-Write-Host '- backend/src/KaifacSalon.* -> backend/src/KvlSalon.*'
-Write-Host '- backend/tests/KaifacSalon.* -> backend/tests/KvlSalon.*'
-Write-Host '- apps/kaifac_salon_customer -> apps/kvl_salon_customer'
-Write-Host '- apps/kaifac_salon_owner -> apps/kvl_salon_owner'
-Write-Host '- C# namespaces, project references, scripts, package names and storage keys'
-Write-Host '- Android/iOS/macOS/Windows/Web technical app identifiers'
-Write-Host ''
-Write-Host 'The existing SQL Server database name and data will NOT be renamed.' -ForegroundColor Yellow
-Write-Host 'Existing browser/mobile sessions will be signed out because local storage keys change.' -ForegroundColor Yellow
+Write-Host 'All Kaifac/Keifac spelling and case variants will be removed from tracked source.'
+Write-Host 'The existing SQL Server database itself is not renamed by this script.' -ForegroundColor Yellow
 
 if (-not $Apply) {
     Write-Host ''
     Write-Host 'Dry run only. No files were changed.' -ForegroundColor Green
-    Write-Host 'Run again with:'
-    Write-Host '.\scripts\rename-technical-identifiers-to-kvl.ps1 -Apply'
-    Write-Host ''
-    Write-Host 'To also remove ignored Flutter/build artifacts left inside old app folders:'
+    Write-Host 'Run:'
     Write-Host '.\scripts\rename-technical-identifiers-to-kvl.ps1 -Apply -RemoveIgnoredBuildArtifacts'
     exit 0
 }
@@ -129,22 +122,20 @@ $trackedFiles = @(
     Invoke-Git -Arguments @('ls-files') -CaptureOutput |
         Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
 )
-$movePlan = [System.Collections.Generic.List[object]]::new()
 
+$movePlan = [System.Collections.Generic.List[object]]::new()
 foreach ($source in $trackedFiles) {
-    $target = Replace-OrderedText -Value $source -Replacements $pathReplacements
+    $target = Replace-LegacyText -Value ([string]$source) -Replacements $pathReplacements
     if ($target -ne $source) {
-        $movePlan.Add([pscustomobject]@{ Source = $source; Target = $target })
+        $movePlan.Add([pscustomobject]@{ Source = [string]$source; Target = $target })
     }
 }
 
 $duplicateTargets = @($movePlan | Group-Object Target | Where-Object Count -gt 1)
 if ($duplicateTargets.Count -gt 0) {
-    $details = ($duplicateTargets | ForEach-Object Name) -join ', '
-    throw "Rename target collision detected: $details"
+    throw "Rename target collision detected: $(($duplicateTargets.Name) -join ', ')"
 }
 
-Write-Host ''
 Write-Host "Renaming $($movePlan.Count) tracked paths..." -ForegroundColor Cyan
 foreach ($move in $movePlan) {
     $targetDirectory = Split-Path -Parent $move.Target
@@ -154,13 +145,10 @@ foreach ($move in $movePlan) {
     Invoke-Git -Arguments @('mv', '--', $move.Source, $move.Target)
 }
 
-$patterns = @(
-    'KaifacSalon', 'kaifac_salon', 'kaifac-salon',
-    'Kaifac', 'kaifac', 'Keifac', 'keifac', 'كيفاك', 'كيفك'
-)
+$legacyPatterns = @('kaifac', 'keifac', 'كيفاك', 'كيفك')
 $grepArguments = [System.Collections.Generic.List[string]]::new()
-$grepArguments.AddRange([string[]]@('grep', '-I', '-l'))
-foreach ($pattern in $patterns) {
+$grepArguments.AddRange([string[]]@('grep', '-I', '-l', '-i'))
+foreach ($pattern in $legacyPatterns) {
     $grepArguments.Add('-e')
     $grepArguments.Add($pattern)
 }
@@ -172,28 +160,28 @@ $grepExitCode = $LASTEXITCODE
 if ($grepExitCode -notin @(0, 1)) {
     throw "git grep failed with exit code $grepExitCode."
 }
+
 $matchedFiles = @(
     $grepOutput | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
 )
-
 $utf8WithoutBom = [System.Text.UTF8Encoding]::new($false)
 $updatedFileCount = 0
+
 foreach ($relativePath in $matchedFiles) {
-    $fullPath = Join-Path $repoRoot $relativePath
+    $fullPath = Join-Path $repoRoot ([string]$relativePath)
     if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
         continue
     }
 
     $original = [System.IO.File]::ReadAllText($fullPath)
-    $updated = Replace-OrderedText -Value $original -Replacements $contentReplacements
+    $updated = Replace-LegacyText -Value $original -Replacements $contentReplacements
     if ($updated -ne $original) {
         [System.IO.File]::WriteAllText($fullPath, $updated, $utf8WithoutBom)
         $updatedFileCount++
     }
 }
 
-# Update local ignored environment files only for issuer/audience identifiers.
-# The SQL database name is intentionally preserved so an existing database keeps working.
+# Update ignored local environment identifiers but preserve the existing database name.
 foreach ($environmentPath in @('.env', 'admin/.env', 'pos/.env')) {
     $fullEnvironmentPath = Join-Path $repoRoot $environmentPath
     if (-not (Test-Path -LiteralPath $fullEnvironmentPath -PathType Leaf)) {
@@ -201,56 +189,81 @@ foreach ($environmentPath in @('.env', 'admin/.env', 'pos/.env')) {
     }
 
     $original = [System.IO.File]::ReadAllText($fullEnvironmentPath)
-    $updated = $original.Replace('Jwt__Issuer=KaifacSalon.Api', 'Jwt__Issuer=KvlSalon.Api')
-    $updated = $updated.Replace('Jwt__Audience=KaifacSalon.Clients', 'Jwt__Audience=KvlSalon.Clients')
+    $updated = $original
+    $updated = [regex]::Replace($updated, 'Jwt__Issuer=(?:Kaifac|Keifac)Salon\.Api', 'Jwt__Issuer=KvlSalon.Api', 'IgnoreCase')
+    $updated = [regex]::Replace($updated, 'Jwt__Audience=(?:Kaifac|Keifac)Salon\.Clients', 'Jwt__Audience=KvlSalon.Clients', 'IgnoreCase')
     if ($updated -ne $original) {
         [System.IO.File]::WriteAllText($fullEnvironmentPath, $updated, $utf8WithoutBom)
     }
 }
 
 if ($RemoveIgnoredBuildArtifacts) {
-    foreach ($legacyPath in @('apps/kaifac_salon_customer', 'apps/kaifac_salon_owner')) {
+    foreach ($legacyPath in @(
+        'apps/kaifac_salon_customer',
+        'apps/keifac_salon_customer',
+        'apps/kaifac_salon_owner',
+        'apps/keifac_salon_owner'
+    )) {
         $fullLegacyPath = Join-Path $repoRoot $legacyPath
         if (-not (Test-Path -LiteralPath $fullLegacyPath)) {
             continue
         }
 
-        $remainingTrackedFiles = @(
-            & git ls-files -- $legacyPath |
-                Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
-        )
+        $remainingTrackedFiles = @(& git ls-files -- $legacyPath)
         if ($LASTEXITCODE -ne 0) {
-            throw "Unable to verify the old folder before removal: $legacyPath"
+            throw "Unable to verify old folder: $legacyPath"
         }
-        if ($remainingTrackedFiles.Count -gt 0) {
-            throw "Tracked files still exist under $legacyPath; refusing to remove it."
+        if (@($remainingTrackedFiles | Where-Object { $_ }).Count -gt 0) {
+            throw "Tracked files still exist under $legacyPath."
         }
 
         Remove-Item -LiteralPath $fullLegacyPath -Recurse -Force
-        Write-Host "Removed ignored build artifacts from $legacyPath" -ForegroundColor Green
+        Write-Host "Removed ignored artifacts: $legacyPath" -ForegroundColor Green
     }
 }
 
-# This migration helper intentionally contains the legacy names it searches for.
-# Remove it from the final renamed project so no legacy technical identifiers remain.
+# Remove this one-time migration helper before the final zero-match verification.
 $selfPath = 'scripts/rename-technical-identifiers-to-kvl.ps1'
 if (Test-Path -LiteralPath (Join-Path $repoRoot $selfPath)) {
     Invoke-Git -Arguments @('rm', '--', $selfPath)
 }
 
+$legacyNameMatches = @(
+    Invoke-Git -Arguments @('ls-files') -CaptureOutput |
+        Select-String -Pattern '(?i)kaifac|keifac|كيفاك|كيفك'
+)
+
+$finalGrepArguments = [System.Collections.Generic.List[string]]::new()
+$finalGrepArguments.AddRange([string[]]@('grep', '-n', '-I', '-i'))
+foreach ($pattern in $legacyPatterns) {
+    $finalGrepArguments.Add('-e')
+    $finalGrepArguments.Add($pattern)
+}
+$finalGrepArguments.Add('--')
+$finalGrepArguments.Add('.')
+
+$legacyContentMatches = @(& git @finalGrepArguments)
+$finalGrepExitCode = $LASTEXITCODE
+if ($finalGrepExitCode -notin @(0, 1)) {
+    throw "Final git grep failed with exit code $finalGrepExitCode."
+}
+
+if ($legacyNameMatches.Count -gt 0 -or $legacyContentMatches.Count -gt 0) {
+    Write-Host 'Legacy names still found:' -ForegroundColor Red
+    $legacyNameMatches | ForEach-Object { Write-Host $_ }
+    $legacyContentMatches | ForEach-Object { Write-Host $_ }
+    throw 'Complete legacy-name removal did not finish. Review the matches above.'
+}
+
 Write-Host ''
-Write-Host "Renamed paths: $($movePlan.Count)" -ForegroundColor Green
+Write-Host "Renamed tracked paths: $($movePlan.Count)" -ForegroundColor Green
 Write-Host "Updated tracked text files: $updatedFileCount" -ForegroundColor Green
+Write-Host 'PASS: No Kaifac, Keifac or Arabic legacy brand remains in tracked source.' -ForegroundColor Green
 Write-Host ''
-Write-Host 'Next required commands:' -ForegroundColor Cyan
+Write-Host 'Next:' -ForegroundColor Cyan
 Write-Host '.\scripts\verify-development.ps1 -IncludeBrowserTests -IncludeFlutter'
 Write-Host 'git status'
 Write-Host 'git diff --stat'
-Write-Host ''
-Write-Host 'Do not commit until all builds and tests pass.' -ForegroundColor Yellow
-Write-Host 'To discard the tracked rename before committing:'
-Write-Host 'git reset --hard HEAD'
-Write-Host ''
-Write-Host 'Note: ignored .env issuer/audience values are not reverted by git reset.' -ForegroundColor Yellow
-Write-Host 'The local repository folder and GitHub repository name are outside tracked source files.' -ForegroundColor Yellow
-Write-Host 'After committing, stop all servers, leave this directory, and rename the local folder manually if required.'
+Write-Host 'git add -A'
+Write-Host 'git commit -m "Rename all technical identifiers to KvlSalon"'
+Write-Host 'git push origin development'
