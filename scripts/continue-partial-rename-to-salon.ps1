@@ -24,7 +24,12 @@ function Replace-Text {
 
     $updated = $Value
     foreach ($replacement in $Replacements) {
-        $updated = $updated.Replace([string]$replacement.From, [string]$replacement.To)
+        $updated = [regex]::Replace(
+            $updated,
+            [regex]::Escape([string]$replacement.From),
+            [string]$replacement.To,
+            [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+        )
     }
     return $updated
 }
@@ -65,6 +70,9 @@ $pathReplacements = @(
     [pscustomobject]@{ From = 'com/example/kaifac_salon_owner'; To = 'com/salon/owner' }
     [pscustomobject]@{ From = 'com/example/keifac_salon_owner'; To = 'com/salon/owner' }
     [pscustomobject]@{ From = 'com/kvlsalon/owner'; To = 'com/salon/owner' }
+    [pscustomobject]@{ From = 'Kaifac Salon'; To = 'Salon' }
+    [pscustomobject]@{ From = 'Keifac Salon'; To = 'Salon' }
+    [pscustomobject]@{ From = 'KVL Salon'; To = 'Salon' }
     [pscustomobject]@{ From = 'KaifacSalon'; To = 'Salon' }
     [pscustomobject]@{ From = 'KeifacSalon'; To = 'Salon' }
     [pscustomobject]@{ From = 'KvlSalon'; To = 'Salon' }
@@ -78,10 +86,6 @@ $pathReplacements = @(
     [pscustomobject]@{ From = 'Kaifac'; To = 'Salon' }
     [pscustomobject]@{ From = 'Keifac'; To = 'Salon' }
     [pscustomobject]@{ From = 'KVL'; To = 'SALON' }
-    [pscustomobject]@{ From = 'Kvl'; To = 'Salon' }
-    [pscustomobject]@{ From = 'kaifac'; To = 'salon' }
-    [pscustomobject]@{ From = 'keifac'; To = 'salon' }
-    [pscustomobject]@{ From = 'kvl'; To = 'salon' }
 )
 
 $contentReplacements = @(
@@ -94,7 +98,6 @@ $contentReplacements = @(
     [pscustomobject]@{ From = 'Kaifac Salon'; To = 'Salon' }
     [pscustomobject]@{ From = 'Keifac Salon'; To = 'Salon' }
     [pscustomobject]@{ From = 'KVL Salon'; To = 'Salon' }
-    [pscustomobject]@{ From = 'Kvl Salon'; To = 'Salon' }
     [pscustomobject]@{ From = 'KaifacSalon'; To = 'Salon' }
     [pscustomobject]@{ From = 'KeifacSalon'; To = 'Salon' }
     [pscustomobject]@{ From = 'KvlSalon'; To = 'Salon' }
@@ -105,15 +108,9 @@ $contentReplacements = @(
     [pscustomobject]@{ From = 'keifac-salon'; To = 'salon' }
     [pscustomobject]@{ From = 'kvl-salon'; To = 'salon' }
     [pscustomobject]@{ From = 'kvl-logo'; To = 'salon-logo' }
-    [pscustomobject]@{ From = 'KAIFAC'; To = 'SALON' }
-    [pscustomobject]@{ From = 'KEIFAC'; To = 'SALON' }
-    [pscustomobject]@{ From = 'KVL'; To = 'SALON' }
     [pscustomobject]@{ From = 'Kaifac'; To = 'Salon' }
     [pscustomobject]@{ From = 'Keifac'; To = 'Salon' }
-    [pscustomobject]@{ From = 'Kvl'; To = 'Salon' }
-    [pscustomobject]@{ From = 'kaifac'; To = 'salon' }
-    [pscustomobject]@{ From = 'keifac'; To = 'salon' }
-    [pscustomobject]@{ From = 'kvl'; To = 'salon' }
+    [pscustomobject]@{ From = 'KVL'; To = 'SALON' }
     [pscustomobject]@{ From = 'كيفاك'; To = 'Salon' }
     [pscustomobject]@{ From = 'كيفك'; To = 'Salon' }
 )
