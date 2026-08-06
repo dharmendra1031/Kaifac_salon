@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { startBrandingRuntime } from './core/branding';
 import { PosLocaleProvider } from './core/locale';
+import { startPosToolsLauncherGuard } from './core/posToolsLauncherGuard';
 import './styles/pos.css';
 import './styles/figma-fidelity.css';
 import './styles/mobile-navigation.css';
+import './styles/browser-regression-fixes.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -13,6 +15,7 @@ if (!rootElement) {
 }
 
 startBrandingRuntime();
+startPosToolsLauncherGuard();
 
 createRoot(rootElement).render(
   <StrictMode>
