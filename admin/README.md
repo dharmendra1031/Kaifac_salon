@@ -1,11 +1,13 @@
-# Kaifac Salon Admin
+# KVL Salon Admin
 
-React 19, TypeScript and Vite administration portal for the Kaifac Salon deployment.
+React 19, TypeScript and Vite administration portal. `KVL Salon` is the neutral fallback; after one-time setup, the visible salon name and logo are loaded from the active salon record through `/api/public/branding`.
 
 ## Runtime Flow
 
 ```text
 Application start
+-> Apply neutral KVL fallback branding
+-> Load public branding when a salon exists
 -> Check setup status
 -> Run one-time salon setup when required
 -> Owner or staff login
@@ -24,7 +26,7 @@ admin/src/
 └── styles/       global tokens, layouts and final visual system
 ```
 
-New screens must reuse the existing API client, authentication provider, permission guards, shared controls and design tokens.
+New screens must reuse the existing API client, authentication provider, permission guards, shared controls, branding runtime and design tokens. Do not hardcode a customer salon name.
 
 ## Requirements
 
@@ -40,13 +42,11 @@ From `admin/`:
 Copy-Item .env.example .env
 ```
 
-Default local API setting:
-
 ```env
 VITE_API_BASE_URL=https://localhost:7001
 ```
 
-The backend CORS configuration must include:
+Backend CORS:
 
 ```env
 Cors__AllowedOrigins__0=http://localhost:5173
@@ -64,30 +64,19 @@ Open `http://localhost:5173`.
 
 ## Verification
 
-Run the complete static Admin gate:
-
 ```powershell
 npm run check
-```
-
-This runs:
-
-- TypeScript-aware source linting
-- CSS audit rules
-- Production build
-
-Run Playwright tests:
-
-```powershell
 npx playwright install chromium
 npm run test:e2e
 ```
+
+The Playwright login test mocks `/api/public/branding` and verifies that the database-provided salon name updates the browser title and login branding.
 
 Build output is generated in `admin/dist/` and must not be committed.
 
 ## Security Rules
 
 - The one-time setup key is sent only with the setup request and is never stored in browser session storage.
-- JWT access tokens are stored in `sessionStorage` and verified against live backend state.
-- Permission checks in the UI improve usability but never replace backend authorization.
+- JWT access tokens are stored in `sessionStorage` and verified against live Backend state.
+- UI permission checks never replace Backend authorization.
 - Real credentials, environment files, test artifacts and screenshots must not be committed.
