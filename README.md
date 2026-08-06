@@ -16,56 +16,56 @@ Enterprise salon-management platform for a single salon deployment with branch-r
 - Node.js 20.19+ or 22.12+
 - npm
 - Microsoft SQL Server
-- Flutter SDK when working on mobile applications
+- Flutter SDK only when working on mobile applications
 
-## Local Environment
+## Fresh Installation
 
-From the repository root:
+The complete installation, handover, database, backup, production and troubleshooting instructions are in:
 
-```powershell
-Copy-Item .env.example .env
-Copy-Item admin/.env.example admin/.env
-Copy-Item pos/.env.example pos/.env
+```text
+INSTALLATION.md
 ```
 
-Update the root `.env` with the SQL Server connection, JWT key and one-time setup key. Do not commit real secrets.
+Recommended fresh setup from the repository root:
 
-## Start Development Servers
+```powershell
+.\scripts\setup-project.ps1
+.\scripts\start-development.ps1
+```
+
+The guided installer asks for the SQL Server connection string, creates local environment files, generates secure keys, installs packages, applies migrations, seeds catalogs and verifies the Backend, Admin and POS applications.
+
+After startup, open:
+
+```text
+Admin:   http://localhost:5173
+POS:     http://localhost:5174
+Backend: https://localhost:7001
+```
+
+On a new database, use the Admin setup wizard to create the real salon, main branch and first owner account. The installer prints the required one-time setup key.
+
+## Validate an Installation
+
+```powershell
+.\scripts\validate-installation.ps1
+```
+
+After the servers are running:
+
+```powershell
+.\scripts\validate-installation.ps1 `
+  -CheckRunningServices `
+  -AllowUntrustedCertificate
+```
+
+## Daily Development
+
+Start the Backend, Admin and POS:
 
 ```powershell
 .\scripts\start-development.ps1
 ```
-
-This opens separate terminals for:
-
-```text
-Backend: https://localhost:7001
-Admin:   http://localhost:5173
-POS:     http://localhost:5174
-```
-
-The root CORS settings must include the Admin and POS origins. The provided `.env.example` already contains the standard local ports.
-
-## Database Setup
-
-Restore the local EF tool and apply all committed migrations:
-
-```powershell
-dotnet tool restore
-dotnet ef database update `
-  --project backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj `
-  --startup-project backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj
-```
-
-Seed shared foundation catalogs:
-
-```powershell
-.\scripts\seed-foundation-data.ps1
-```
-
-The real salon, branch and owner account are created through the one-time setup flow, not by fake seed data.
-
-## Verification
 
 Run the normal development gate:
 
@@ -105,7 +105,8 @@ Run every optional gate together:
 ## Development Rules
 
 - Audit existing entities, migrations, routes, permissions and UI modules before adding a new feature.
-- Keep trusted totals, tax, stock, loyalty, packages, payments and commission rules on the backend.
+- Keep trusted totals, tax, stock, loyalty, packages, payments and commission rules on the Backend.
 - Reuse the existing API clients, authentication providers, route guards and design systems.
 - Keep generated build outputs, local environment files, logs, screenshots and Playwright artifacts out of Git.
 - Never edit or delete committed migrations after they have been applied to a shared database.
+- Never commit SQL passwords, JWT keys, setup keys or real customer data.
