@@ -13,7 +13,6 @@ import './styles/locale.css';
 // Shared controls, layouts and route systems.
 import './styles/admin-structure.css';
 import './styles/controls.css';
-import './styles/form-controls.css';
 import './styles/media-upload.css';
 import './styles/admin-system.css';
 import './styles/admin-routes.css';
@@ -45,10 +44,9 @@ import './styles/table-alignment.css';
 import './features/loyalty/loyalty.css';
 import './features/services/services.css';
 
-// Single final visual system. Keep presentation decisions here instead of
-// stacking route-specific theme and compatibility overrides.
+// Final production visual and form-control layers.
 import './styles/admin-premium-system.css';
-import './styles/browser-regression-fixes.css';
+import './styles/form-controls.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
