@@ -17,6 +17,7 @@ class OwnerBrandingController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _applyTranslations('KVL Salon');
     load();
   }
 
@@ -32,12 +33,7 @@ class OwnerBrandingController extends GetxController {
       businessPhone.value = _optional(json['businessPhone']);
       businessEmail.value = _optional(json['businessEmail']);
 
-      Get.addTranslations(<String, Map<String, String>>{
-        'en': <String, String>{'app_title': name},
-        'ar': <String, String>{'app_title': name},
-      });
-      final currentLocale = Get.locale;
-      if (currentLocale != null) Get.updateLocale(currentLocale);
+      _applyTranslations(name);
 
       await SystemChrome.setApplicationSwitcherDescription(
         ApplicationSwitcherDescription(label: '$name Owner'),
@@ -45,6 +41,21 @@ class OwnerBrandingController extends GetxController {
     } catch (_) {
       // Owner access remains available when public branding cannot be refreshed.
     }
+  }
+
+  void _applyTranslations(String name) {
+    Get.addTranslations(<String, Map<String, String>>{
+      'en': <String, String>{
+        'app_title': '$name Owner',
+        'server_unavailable': 'Unable to connect to the $name server.',
+      },
+      'ar': <String, String>{
+        'app_title': 'لوحة مالك $name',
+        'server_unavailable': 'تعذر الاتصال بخادم $name.',
+      },
+    });
+    final currentLocale = Get.locale;
+    if (currentLocale != null) Get.updateLocale(currentLocale);
   }
 
   static String? _optional(dynamic value) {
