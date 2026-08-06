@@ -1,23 +1,74 @@
-# Point of Sale
+# Kaifac Salon POS
 
-React-based responsive POS application.
+React 19, TypeScript and Vite point-of-sale application.
 
-Implemented responsibilities:
+## Responsibilities
 
-- Secure session foundation
-- Current branch context
-- Shared API client
-- Customer, service, product, cart, and payment state boundaries
+- Secure cashier session and branch context
+- Customer, appointment, service and product selection
 - Barcode-assisted product entry
-- Trusted backend quote, payment and invoice posting
-- Invoice history, returns and voids
-- Shared English/Arabic receipt rendering for sale confirmation and reprints
-- Browser printing with an 80 mm thermal receipt layout
+- Backend-trusted quotes, discounts, tax and totals
+- Split payments, sale posting and receipt rendering
+- Invoice history, reprints, returns and voids
+- English and Arabic interface support
 
-The receipt includes salon and branch identity, branch contact/address details,
-invoice and business-date metadata, cashier and customer identity, item prices,
-discount, tax, rounding, payments, cash change and refund state. Native printer
-drivers and cash-drawer commands remain deployment integrations outside the web
-application.
+Trusted totals, stock changes, loyalty, packages, payments and commission are validated and committed by the backend transaction. The browser UI is not the source of truth for financial calculations.
 
-The POS must not calculate trusted totals only on the client. Final totals, tax, discount permissions, stock updates, loyalty, packages, payments, and commission will be validated and committed by the backend transaction.
+## Requirements
+
+- Node.js 20.19+ or 22.12+
+- npm
+- Backend API running locally
+
+## Environment
+
+From `pos/`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Default local API setting:
+
+```env
+VITE_API_BASE_URL=https://localhost:7001
+```
+
+The backend CORS configuration must include the POS development origin:
+
+```env
+Cors__AllowedOrigins__2=http://localhost:5174
+```
+
+## Install and Run
+
+```powershell
+cd pos
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5174`.
+
+## Verification
+
+```powershell
+npm run check
+```
+
+This runs source linting and the production build.
+
+Run Playwright tests:
+
+```powershell
+npx playwright install chromium
+npm run test:e2e
+```
+
+Build output is generated in `pos/dist/` and must not be committed.
+
+## Receipt and Hardware Boundary
+
+The web receipt supports an 80 mm print layout and includes salon, branch, invoice, cashier, customer, item, discount, tax, payment, change and refund information.
+
+Native printer drivers, cash-drawer commands and device-specific integrations remain deployment concerns outside the browser application.
