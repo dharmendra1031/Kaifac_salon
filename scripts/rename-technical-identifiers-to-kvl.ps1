@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [switch]$Apply
+    [switch]$Apply,
+    [switch]$RemoveIgnoredBuildArtifacts
 )
 
 Set-StrictMode -Version Latest
@@ -44,19 +45,24 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw 'Git is required and was not found in PATH.'
 }
 
-$repoRoot = (Invoke-Git -Arguments @('rev-parse', '--show-toplevel') -CaptureOutput | Select-Object -First 1).Trim()
+$repoRootLine = Invoke-Git -Arguments @('rev-parse', '--show-toplevel') -CaptureOutput | Select-Object -First 1
+$repoRoot = ([string]$repoRootLine).Trim()
 if ([string]::IsNullOrWhiteSpace($repoRoot)) {
     throw 'Run this script inside the repository.'
 }
 
 Set-Location $repoRoot
 
-$branch = (Invoke-Git -Arguments @('branch', '--show-current') -CaptureOutput | Select-Object -First 1).Trim()
+$branchLine = Invoke-Git -Arguments @('branch', '--show-current') -CaptureOutput | Select-Object -First 1
+$branch = ([string]$branchLine).Trim()
 if ($branch -ne 'development') {
     throw "Switch to the development branch first. Current branch: $branch"
 }
 
-$status = @(Invoke-Git -Arguments @('status', '--porcelain') -CaptureOutput)
+$status = @(
+    Invoke-Git -Arguments @('status', '--porcelain') -CaptureOutput |
+        Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
+)
 if ($status.Count -gt 0) {
     throw 'The Git working tree must be clean before this rename. Commit, stash, or discard current changes first.'
 }
@@ -113,10 +119,16 @@ if (-not $Apply) {
     Write-Host 'Dry run only. No files were changed.' -ForegroundColor Green
     Write-Host 'Run again with:'
     Write-Host '.\scripts\rename-technical-identifiers-to-kvl.ps1 -Apply'
+    Write-Host ''
+    Write-Host 'To also remove ignored Flutter/build artifacts left inside old app folders:'
+    Write-Host '.\scripts\rename-technical-identifiers-to-kvl.ps1 -Apply -RemoveIgnoredBuildArtifacts'
     exit 0
 }
 
-$trackedFiles = @(Invoke-Git -Arguments @('ls-files') -CaptureOutput)
+$trackedFiles = @(
+    Invoke-Git -Arguments @('ls-files') -CaptureOutput |
+        Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
+)
 $movePlan = [System.Collections.Generic.List[object]]::new()
 
 foreach ($source in $trackedFiles) {
@@ -126,8 +138,8 @@ foreach ($source in $trackedFiles) {
     }
 }
 
-$duplicateTargets = $movePlan | Group-Object Target | Where-Object Count -gt 1
-if ($duplicateTargets) {
+$duplicateTargets = @($movePlan | Group-Object Target | Where-Object Count -gt 1)
+if ($duplicateTargets.Count -gt 0) {
     $details = ($duplicateTargets | ForEach-Object Name) -join ', '
     throw "Rename target collision detected: $details"
 }
@@ -155,18 +167,18 @@ foreach ($pattern in $patterns) {
 $grepArguments.Add('--')
 $grepArguments.Add('.')
 
-$matchedFiles = @(& git @grepArguments)
-if ($LASTEXITCODE -notin @(0, 1)) {
-    throw "git grep failed with exit code $LASTEXITCODE."
+$grepOutput = & git @grepArguments
+$grepExitCode = $LASTEXITCODE
+if ($grepExitCode -notin @(0, 1)) {
+    throw "git grep failed with exit code $grepExitCode."
 }
+$matchedFiles = @(
+    $grepOutput | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
+)
 
 $utf8WithoutBom = [System.Text.UTF8Encoding]::new($false)
 $updatedFileCount = 0
 foreach ($relativePath in $matchedFiles) {
-    if ([string]::IsNullOrWhiteSpace($relativePath)) {
-        continue
-    }
-
     $fullPath = Join-Path $repoRoot $relativePath
     if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
         continue
@@ -196,6 +208,36 @@ foreach ($environmentPath in @('.env', 'admin/.env', 'pos/.env')) {
     }
 }
 
+if ($RemoveIgnoredBuildArtifacts) {
+    foreach ($legacyPath in @('apps/kaifac_salon_customer', 'apps/kaifac_salon_owner')) {
+        $fullLegacyPath = Join-Path $repoRoot $legacyPath
+        if (-not (Test-Path -LiteralPath $fullLegacyPath)) {
+            continue
+        }
+
+        $remainingTrackedFiles = @(
+            & git ls-files -- $legacyPath |
+                Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
+        )
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unable to verify the old folder before removal: $legacyPath"
+        }
+        if ($remainingTrackedFiles.Count -gt 0) {
+            throw "Tracked files still exist under $legacyPath; refusing to remove it."
+        }
+
+        Remove-Item -LiteralPath $fullLegacyPath -Recurse -Force
+        Write-Host "Removed ignored build artifacts from $legacyPath" -ForegroundColor Green
+    }
+}
+
+# This migration helper intentionally contains the legacy names it searches for.
+# Remove it from the final renamed project so no legacy technical identifiers remain.
+$selfPath = 'scripts/rename-technical-identifiers-to-kvl.ps1'
+if (Test-Path -LiteralPath (Join-Path $repoRoot $selfPath)) {
+    Invoke-Git -Arguments @('rm', '--', $selfPath)
+}
+
 Write-Host ''
 Write-Host "Renamed paths: $($movePlan.Count)" -ForegroundColor Green
 Write-Host "Updated tracked text files: $updatedFileCount" -ForegroundColor Green
@@ -206,9 +248,9 @@ Write-Host 'git status'
 Write-Host 'git diff --stat'
 Write-Host ''
 Write-Host 'Do not commit until all builds and tests pass.' -ForegroundColor Yellow
-Write-Host 'To discard this uncommitted rename completely:'
+Write-Host 'To discard the tracked rename before committing:'
 Write-Host 'git reset --hard HEAD'
-Write-Host 'git clean -fd'
 Write-Host ''
+Write-Host 'Note: ignored .env issuer/audience values are not reverted by git reset.' -ForegroundColor Yellow
 Write-Host 'The local repository folder and GitHub repository name are outside tracked source files.' -ForegroundColor Yellow
 Write-Host 'After committing, stop all servers, leave this directory, and rename the local folder manually if required.'
