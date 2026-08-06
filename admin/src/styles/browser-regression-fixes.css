@@ -1,0 +1,52 @@
+/* Final browser-regression guards. Keep this file loaded after the premium system. */
+
+/* Composite input shells own the visible frame. A transparent input border keeps
+   the native control surface measurable without creating a second visual ring. */
+.input-shell > .input-shell__input,
+.input-shell > input {
+  border: 1px solid transparent !important;
+}
+
+/* Employee filters/editors still contain a few native inputs outside InputShell. */
+.employees-page input[type='text']:not(.input-shell__input),
+.employees-page input[type='search']:not(.input-shell__input),
+.employees-page input[type='tel']:not(.input-shell__input),
+.employees-page input[type='email']:not(.input-shell__input) {
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-strong) !important;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  outline: 0;
+}
+
+.employees-page input[type='text']:not(.input-shell__input):focus,
+.employees-page input[type='search']:not(.input-shell__input):focus,
+.employees-page input[type='tel']:not(.input-shell__input):focus,
+.employees-page input[type='email']:not(.input-shell__input):focus {
+  border-color: var(--ui-focus) !important;
+  box-shadow: 0 0 0 1px var(--ui-focus);
+}
+
+/* Laptop and small-desktop employee workspaces must be one column. */
+@media (max-width: 1440px) {
+  .employees-page .admin-resource-editor {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .employees-page .admin-resource-editor__index {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+
+  .employees-page .employee-directory-pagination {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+  }
+
+  .employees-page .admin-resource-editor__workspace {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+  }
+}
