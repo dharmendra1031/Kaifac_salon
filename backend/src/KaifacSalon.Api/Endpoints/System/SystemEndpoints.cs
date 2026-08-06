@@ -59,16 +59,19 @@ public static class SystemEndpoints
         KaifacSalonDbContext dbContext,
         CancellationToken cancellationToken)
     {
-        var normalizedCode = string.IsNullOrWhiteSpace(salonCode)
-            ? "KEIFAC"
-            : salonCode.Trim().ToUpperInvariant();
+        var normalizedCode = salonCode?.Trim().ToUpperInvariant();
 
-        var branding = await dbContext.Salons
+        var query = dbContext.Salons
             .AsNoTracking()
-            .Where(salon =>
-                salon.IsActive &&
-                salon.DeletedAtUtc == null &&
-                salon.Code == normalizedCode)
+            .Where(salon => salon.IsActive && salon.DeletedAtUtc == null);
+
+        if (!string.IsNullOrWhiteSpace(normalizedCode))
+        {
+            query = query.Where(salon => salon.Code == normalizedCode);
+        }
+
+        var branding = await query
+            .OrderBy(salon => salon.Id)
             .Select(salon => new
             {
                 salonId = salon.Id,
@@ -78,14 +81,16 @@ public static class SystemEndpoints
                 businessPhone = salon.BusinessPhone,
                 businessEmail = salon.BusinessEmail
             })
-            .SingleOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (branding is null)
         {
             return Results.NotFound(new
             {
                 title = "Branding not found",
-                detail = $"No active salon branding exists for code {normalizedCode}."
+                detail = string.IsNullOrWhiteSpace(normalizedCode)
+                    ? "No active salon branding exists. Complete the one-time salon setup first."
+                    : $"No active salon branding exists for code {normalizedCode}."
             });
         }
 
