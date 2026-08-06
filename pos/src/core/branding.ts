@@ -7,22 +7,29 @@ type PublicBranding = {
 };
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
-const fallbackName = 'Keifac Salon';
+const fallbackName = 'KVL Salon';
+const fallbackCode = 'KVL';
+const fallbackLogoUrl = '/kvl-logo.svg';
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
 
 export function startBrandingRuntime(): void {
+  applyBranding({
+    salonCode: fallbackCode,
+    salonName: fallbackName,
+    logoUrl: fallbackLogoUrl,
+    businessPhone: null,
+    businessEmail: null,
+  });
+  observeBrandingNodes();
   void loadBranding();
 }
 
 async function loadBranding(): Promise<void> {
-  if (!apiBaseUrl) {
-    document.title = `${fallbackName} POS`;
-    return;
-  }
+  if (!apiBaseUrl) return;
 
   try {
-    const response = await fetch(`${apiBaseUrl}/api/public/branding?salonCode=KEIFAC`, {
+    const response = await fetch(`${apiBaseUrl}/api/public/branding`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
     });
@@ -31,7 +38,6 @@ async function loadBranding(): Promise<void> {
     if (!payload.salonName?.trim()) return;
     currentBranding = payload;
     applyBranding(payload);
-    observeBrandingNodes();
   } catch {
     document.title = `${fallbackName} POS`;
   }
@@ -40,33 +46,39 @@ async function loadBranding(): Promise<void> {
 function observeBrandingNodes(): void {
   if (observer) return;
   observer = new MutationObserver(() => {
-    if (currentBranding) applyBranding(currentBranding);
+    applyBranding(currentBranding ?? {
+      salonCode: fallbackCode,
+      salonName: fallbackName,
+      logoUrl: fallbackLogoUrl,
+      businessPhone: null,
+      businessEmail: null,
+    });
   });
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
 function applyBranding(branding: PublicBranding): void {
-  const salonName = branding.salonName.trim();
+  const salonName = branding.salonName.trim() || fallbackName;
+  const salonCode = branding.salonCode?.trim() || fallbackCode;
   document.title = `${salonName} POS`;
   document.documentElement.dataset.salonName = salonName;
-  document.documentElement.dataset.salonCode = branding.salonCode;
+  document.documentElement.dataset.salonCode = salonCode;
 
   setAllText('.figma-pos-rail__brand strong', `${salonName} POS`);
   setAllText('.modern-pos-brand strong', salonName);
   setAllText('[data-brand-name]', salonName);
-  setAllText('.login-card .eyebrow', `${salonName} POS`);
+  setAllText('.login-card .eyebrow', salonName);
 
   const initial = salonName.charAt(0).toUpperCase();
   if (initial) setAllText('.figma-pos-rail__brand > span', initial);
 
-  const logoUrl = resolveMediaUrl(branding.logoUrl);
-  if (logoUrl) {
-    document.querySelectorAll<HTMLImageElement>('.modern-pos-brand img, img[data-brand-logo], img[alt="Keifac"]')
-      .forEach((image) => {
-        if (image.src !== logoUrl) image.src = logoUrl;
-        image.alt = salonName;
-      });
-  }
+  const logoUrl = resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl;
+  document.querySelectorAll<HTMLImageElement>(
+    '.modern-pos-brand img, img[data-brand-logo], .login-card img.brand-mark',
+  ).forEach((image) => {
+    if (image.src !== logoUrl) image.src = logoUrl;
+    image.alt = salonName;
+  });
 }
 
 function resolveMediaUrl(value: string | null): string | null {
