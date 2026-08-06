@@ -8,18 +8,28 @@ type PublicBranding = {
   businessEmail: string | null;
 };
 
-const fallbackName = 'Keifac Salon';
+const fallbackName = 'KVL Salon';
+const fallbackCode = 'KVL';
+const fallbackLogoUrl = '/kvl-logo.svg';
 const brandingSelector = '.brand-mark, .admin-brand, [data-salon-brand]';
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
 
 export function startBrandingRuntime(): void {
+  applyBranding({
+    salonCode: fallbackCode,
+    salonName: fallbackName,
+    logoUrl: fallbackLogoUrl,
+    businessPhone: null,
+    businessEmail: null,
+  });
+  observeBrandingNodes();
   void loadBranding();
 }
 
 async function loadBranding(): Promise<void> {
   try {
-    const response = await fetch(`${apiBaseUrl}/api/public/branding?salonCode=KEIFAC`, {
+    const response = await fetch(`${apiBaseUrl}/api/public/branding`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
     });
@@ -28,7 +38,6 @@ async function loadBranding(): Promise<void> {
     if (!payload.salonName?.trim()) return;
     currentBranding = payload;
     applyBranding(payload);
-    observeBrandingNodes();
   } catch {
     document.title = `${fallbackName} Admin`;
   }
@@ -37,28 +46,45 @@ async function loadBranding(): Promise<void> {
 function observeBrandingNodes(): void {
   if (observer) return;
   observer = new MutationObserver(() => {
-    if (currentBranding) applyBranding(currentBranding);
+    applyBranding(currentBranding ?? {
+      salonCode: fallbackCode,
+      salonName: fallbackName,
+      logoUrl: fallbackLogoUrl,
+      businessPhone: null,
+      businessEmail: null,
+    });
   });
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
 function applyBranding(branding: PublicBranding): void {
-  const salonName = branding.salonName.trim();
+  const salonName = branding.salonName.trim() || fallbackName;
+  const salonCode = branding.salonCode?.trim() || fallbackCode;
   document.title = `${salonName} Admin`;
   document.documentElement.dataset.salonName = salonName;
-  document.documentElement.dataset.salonCode = branding.salonCode;
+  document.documentElement.dataset.salonCode = salonCode;
 
-  const logoUrl = resolveMediaUrl(branding.logoUrl);
+  const logoUrl = resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl;
   document.querySelectorAll<HTMLElement>(brandingSelector).forEach((brand) => {
     brand.querySelectorAll<HTMLElement>('.brand-mark__text strong, [data-brand-name]')
       .forEach((element) => setText(element, salonName));
     brand.querySelectorAll<HTMLElement>('.brand-mark__text small, [data-brand-subtitle]')
       .forEach((element) => setText(element, 'Salon Admin'));
-    if (logoUrl) {
-      brand.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
-        if (image.src !== logoUrl) image.src = logoUrl;
-        image.alt = salonName;
-      });
+    brand.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
+      if (image.src !== logoUrl) image.src = logoUrl;
+      image.alt = salonName;
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('.auth-brand-token').forEach((token) => {
+    setText(token, salonName.charAt(0).toUpperCase() || 'K');
+    token.setAttribute('aria-label', salonName);
+  });
+
+  document.querySelectorAll<HTMLElement>('.auth-layout__brand-panel h1').forEach((heading) => {
+    const current = heading.textContent?.trim().toUpperCase();
+    if (current === 'KEIFAC SALON' || current === 'KVL SALON') {
+      setText(heading, salonName.toUpperCase());
     }
   });
 }
