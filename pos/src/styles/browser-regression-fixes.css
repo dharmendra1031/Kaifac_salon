@@ -16,6 +16,7 @@
 }
 
 @media (min-width: 721px) {
+  .pos-customer-modal,
   [role='dialog'][aria-label='Create new customer'] {
     width: min(820px, calc(100vw - 64px)) !important;
     max-width: 820px !important;
@@ -24,9 +25,36 @@
 }
 
 @media (max-width: 720px) {
+  .pos-customer-modal,
   [role='dialog'][aria-label='Create new customer'] {
     width: min(430px, calc(100vw - 24px)) !important;
     min-width: 0;
+  }
+}
+
+/* Full workstation widths have room for branch and language selectors.
+   Compact desktop keeps them in the cashier profile menu. */
+@media (min-width: 1281px) {
+  .enterprise-pos-header > .modern-pos-session {
+    width: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    overflow: visible !important;
+  }
+
+  .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
+  .enterprise-pos-header > .modern-pos-session > .locale-control {
+    display: grid !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+
+@media (max-width: 1280px) {
+  .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
+  .enterprise-pos-header > .modern-pos-session > .locale-control {
+    display: none !important;
   }
 }
 
