@@ -8,16 +8,27 @@ export function startPosToolsLauncherGuard(): void {
   let frame = 0;
   const scheduleSync = () => {
     window.cancelAnimationFrame(frame);
-    frame = window.requestAnimationFrame(syncLauncher);
+    frame = window.requestAnimationFrame(syncRuntimeControls);
   };
 
   const observer = new MutationObserver(scheduleSync);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['aria-current', 'class'],
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
   window.addEventListener('resize', scheduleSync);
   window.addEventListener('load', scheduleSync);
   scheduleSync();
 
-  function syncLauncher() {
+  function syncRuntimeControls() {
+    syncMobileNavigation(scheduleSync);
+    syncToolsLauncher();
+  }
+
+  function syncToolsLauncher() {
     const fallback = document.getElementById(fallbackId);
     const realLauncher = document.querySelector<HTMLButtonElement>(
       '.phase-five-launcher:not([data-pos-tools-fallback])',
@@ -62,6 +73,67 @@ export function startPosToolsLauncherGuard(): void {
       authenticatedShell.appendChild(button);
     }
   }
+}
+
+function syncMobileNavigation(scheduleSync: () => void): void {
+  const shell = document.querySelector<HTMLElement>('.modern-pos-shell');
+  const railButton = document.querySelector<HTMLButtonElement>(
+    '.figma-pos-rail nav button:first-child',
+  );
+  const viewButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('.modern-mobile-tabs button'),
+  );
+  const catalogButton = viewButtons[0];
+  const cartButton = viewButtons[1];
+
+  if (!shell || !railButton || !catalogButton || !cartButton) return;
+
+  const cartIsActive =
+    shell.classList.contains('mobile-view-cart') ||
+    cartButton.getAttribute('aria-current') === 'page';
+  const cartLabel = cartButton.textContent?.trim() || 'Cart';
+  const nextLabel = cartIsActive ? 'Catalog' : cartLabel;
+
+  if (railButton.getAttribute('aria-label') !== nextLabel) {
+    railButton.setAttribute('aria-label', nextLabel);
+  }
+  replaceDirectText(railButton, cartIsActive ? 'Catalog' : 'Cart');
+
+  if (railButton.dataset.mobileViewToggle === 'true') return;
+  railButton.dataset.mobileViewToggle = 'true';
+  railButton.addEventListener(
+    'click',
+    (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
+      const currentShell = document.querySelector<HTMLElement>('.modern-pos-shell');
+      const currentButtons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('.modern-mobile-tabs button'),
+      );
+      const currentCatalog = currentButtons[0];
+      const currentCart = currentButtons[1];
+      if (!currentShell || !currentCatalog || !currentCart) return;
+
+      const currentlyShowingCart =
+        currentShell.classList.contains('mobile-view-cart') ||
+        currentCart.getAttribute('aria-current') === 'page';
+      (currentlyShowingCart ? currentCatalog : currentCart).click();
+      window.setTimeout(scheduleSync, 0);
+    },
+    true,
+  );
+}
+
+function replaceDirectText(button: HTMLButtonElement, value: string): void {
+  const textNode = Array.from(button.childNodes).find(
+    (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+  );
+  if (textNode) {
+    if (textNode.textContent?.trim() !== value) textNode.textContent = value;
+    return;
+  }
+  button.append(document.createTextNode(value));
 }
 
 function requestToolsOpen(): void {
