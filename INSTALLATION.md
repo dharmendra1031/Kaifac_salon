@@ -1,20 +1,16 @@
-# Kaifac Salon Installation and Handover Guide
+# KVL Salon Installation and Handover Guide
 
-This guide explains how to install, configure, verify, run, transfer and maintain the Kaifac Salon project.
+This guide explains how to install, configure, verify, run, transfer, back up and deploy the salon-management project.
 
-The recommended local installation requires only:
+`KVL Salon` is the neutral fallback product name. During the one-time Admin setup, the installer enters the real salon name, salon code and salon details. After setup, Admin, POS and mobile applications load the active salon name and logo from the database through `/api/public/branding`.
 
-1. Install the required software.
-2. Clone the repository.
-3. Run the guided setup script.
-4. Start the project.
-5. Complete the one-time salon setup in the Admin browser.
+Technical folder names, C# namespaces, project filenames and migration identities containing `KaifacSalon` or `kaifac_salon` are intentionally preserved for build and migration compatibility. They are not customer-facing branding and must not be renamed casually.
 
 ---
 
-## 1. Applications in This Repository
+## 1. Applications
 
-| Folder | Application | Local URL |
+| Folder | Application | Default local URL |
 |---|---|---|
 | `backend/` | ASP.NET Core API | `https://localhost:7001` |
 | `admin/` | React Admin portal | `http://localhost:5173` |
@@ -22,24 +18,24 @@ The recommended local installation requires only:
 | `apps/kaifac_salon_customer/` | Flutter customer app | Mobile/Web development |
 | `apps/kaifac_salon_owner/` | Flutter owner app | Mobile/Web development |
 
-The Flutter SDK is not required when the person only needs the Backend, Admin and POS applications.
+The Flutter SDK is not required when only Backend, Admin and POS are needed.
 
 ---
 
 ## 2. Required Software
 
-Install these tools before running the project:
+Install:
 
 - Git
 - PowerShell 7 recommended; Windows PowerShell also works
 - .NET SDK 8 or newer
 - Node.js `20.19+` or `22.12+`
 - npm
-- Microsoft SQL Server
+- Microsoft SQL Server Database Engine
 - SQL Server Management Studio, Azure Data Studio or another SQL client
 - Flutter SDK only for mobile application work
 
-Check the installed tools:
+Check versions:
 
 ```powershell
 git --version
@@ -71,125 +67,127 @@ git checkout development
 git pull origin development
 ```
 
-For a customer handover, use the approved release branch or release tag instead of an active development branch.
+For customer delivery, use an approved release branch or release tag instead of an active development branch.
 
 ---
 
-## 4. Recommended One-Command Installation
+## 4. Recommended Guided Installation
 
-Run this command from the repository root:
+From the repository root:
 
 ```powershell
 .\scripts\setup-project.ps1
 ```
 
-The script asks for the SQL Server connection string. Paste the connection string and press Enter.
+The installer asks for a complete SQL Server connection string and then:
 
-The installer will:
+- checks .NET, Node.js and npm
+- creates `.env` from `.env.example` when missing
+- creates `admin/.env` and `pos/.env` when missing
+- stores the SQL Server connection string locally
+- generates a secure JWT key when needed
+- generates a different one-time setup key when needed
+- configures local CORS origins
+- configures Admin and POS API URLs
+- trusts the development HTTPS certificate when possible
+- restores local .NET tools
+- installs Admin and POS dependencies
+- applies committed Entity Framework migrations
+- creates the database when the SQL login has permission
+- seeds and verifies shared foundation catalogs
+- runs Backend application tests
+- runs Admin lint, CSS audit and production build
+- runs POS lint and production build
+- prints the one-time salon setup key
 
-- check .NET, Node.js and npm
-- create the root `.env` file when missing
-- create `admin/.env` and `pos/.env` when missing
-- store the configured SQL Server connection string
-- generate a secure random JWT key
-- generate a different secure one-time setup key
-- configure local Admin and POS CORS origins
-- configure the frontend API URLs
-- trust the ASP.NET Core development HTTPS certificate when possible
-- restore the local .NET tools
-- install Admin and POS packages
-- apply all committed Entity Framework migrations
-- create the database when the SQL login has permission
-- seed and verify the shared foundation catalogs
-- run Backend tests
-- run Admin lint, CSS audit and production build
-- run POS lint and production build
-- display the one-time salon setup key
-
-The setup script is repeat-safe. Existing valid JWT and setup keys are preserved, migrations are not duplicated, and the foundation seed is idempotent.
+The script is repeat-safe. Existing valid secrets are preserved, migrations are not duplicated and foundation seeding is idempotent.
 
 ### Pass the connection string directly
 
 ```powershell
 .\scripts\setup-project.ps1 `
-  -ConnectionString "Server=localhost;Database=KaifacSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
+  -ConnectionString "Server=localhost;Database=KvlSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
 ```
 
-Do not pass a SQL password directly on a shared computer because the command may remain in terminal history. Run the script without `-ConnectionString` and paste it into the interactive prompt instead.
+On a shared computer, avoid placing a SQL password in terminal history. Run the installer without `-ConnectionString` and paste it into the prompt.
 
-### Install and immediately start the project
+### Install and start immediately
 
 ```powershell
 .\scripts\setup-project.ps1 -StartServers
 ```
 
-### Useful setup switches
+### Optional switches
 
 ```powershell
-# Skip package installation only when packages already exist.
+# Use only when node_modules already exists.
 .\scripts\setup-project.ps1 -SkipDependencyInstall
 
-# Skip tests/build checks for a temporary quick setup.
+# Temporary quick setup; do not use for final handover.
 .\scripts\setup-project.ps1 -SkipVerification
 
-# Skip the HTTPS trust command.
+# Skip development HTTPS trust.
 .\scripts\setup-project.ps1 -SkipHttpsTrust
 ```
 
-A customer handover should not use `-SkipVerification` for the final installation.
-
 ---
 
-## 5. SQL Server Connection String Examples
+## 5. SQL Server Connection Strings
 
-### Local SQL Server with Windows Authentication
+### Windows Authentication
 
 ```text
-Server=localhost;Database=KaifacSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
+Server=localhost;Database=KvlSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
 ```
 
-### SQL Server Express with Windows Authentication
+### SQL Server Express
 
 ```text
-Server=.\SQLEXPRESS;Database=KaifacSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
+Server=.\SQLEXPRESS;Database=KvlSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
 ```
 
-### LocalDB with Windows Authentication
+### LocalDB
 
 ```text
-Server=(localdb)\MSSQLLocalDB;Database=KaifacSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
+Server=(localdb)\MSSQLLocalDB;Database=KvlSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
 ```
 
 ### SQL Authentication
 
 ```text
-Server=localhost;Database=KaifacSalon;User Id=kaifac_app;Password=<strong-password>;TrustServerCertificate=True;MultipleActiveResultSets=True;
+Server=localhost;Database=KvlSalon;User Id=kvl_salon_app;Password=<strong-password>;TrustServerCertificate=True;MultipleActiveResultSets=True;
 ```
 
 ### Remote SQL Server
 
 ```text
-Server=192.168.1.25,1433;Database=KaifacSalon;User Id=kaifac_app;Password=<strong-password>;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
+Server=192.168.1.25,1433;Database=KvlSalon;User Id=kvl_salon_app;Password=<strong-password>;Encrypt=True;TrustServerCertificate=False;MultipleActiveResultSets=True;
 ```
 
-For production, use `Encrypt=True` and a trusted server certificate. `TrustServerCertificate=True` is suitable for controlled local development but should be reviewed before production deployment.
+`Data Source=` and `Initial Catalog=` are also accepted:
 
-### SQL login permissions
+```text
+Data Source=localhost;Initial Catalog=KvlSalon;Integrated Security=True;TrustServerCertificate=True;
+```
 
-The installation login needs permission to:
+For production, use encrypted SQL connections and a trusted server certificate.
+
+### Required SQL permissions
+
+The deployment login must be able to:
 
 - connect to the SQL Server instance
-- create the database when it does not exist, or access a pre-created database
-- create and alter tables, keys and indexes through migrations
+- create the database, or access a pre-created database
+- create and alter tables, indexes and constraints through migrations
 - read and write application data
 
-For production, use a restricted deployment login for migrations and a separate restricted runtime login when the deployment policy requires it.
+A stricter production deployment may use one privileged migration login and a separate restricted runtime login.
 
 ---
 
 ## 6. Environment Files
 
-Real environment files contain secrets and are ignored by Git.
+Local secret files:
 
 ```text
 .env
@@ -197,7 +195,7 @@ admin/.env
 pos/.env
 ```
 
-Templates committed to Git:
+Committed templates:
 
 ```text
 .env.example
@@ -205,12 +203,12 @@ admin/.env.example
 pos/.env.example
 ```
 
-### Important root `.env` values
+Important root `.env` values:
 
 ```env
 ConnectionStrings__DefaultConnection=<complete SQL Server connection string>
-Jwt__Issuer=KaifacSalon.Api
-Jwt__Audience=KaifacSalon.Clients
+Jwt__Issuer=KvlSalon.Api
+Jwt__Audience=KvlSalon.Clients
 Jwt__Key=<random secret at least 32 characters>
 Jwt__AccessTokenMinutes=60
 InitialSetup__Key=<different random secret at least 32 characters>
@@ -219,30 +217,28 @@ Cors__AllowedOrigins__2=http://localhost:5174
 ASPNETCORE_ENVIRONMENT=Development
 ```
 
-Rules:
-
-- Never commit `.env` files.
-- JWT and setup keys must be different.
-- Both keys must be at least 32 characters.
-- Do not keep example or placeholder secrets.
-- Do not send production secrets through chat, email or source control.
-- Operating-system environment variables override values loaded from `.env`.
-
-### Admin and POS environment values
+Admin and POS:
 
 ```env
 VITE_API_BASE_URL=https://localhost:7001
 ```
 
-Change this URL when the Backend is deployed to another hostname.
+Rules:
+
+- Never commit `.env` files.
+- JWT and setup keys must be different.
+- Both keys must be at least 32 characters.
+- Replace all placeholder secrets.
+- Do not send production secrets through source control, normal email or chat.
+- Operating-system environment variables override `.env` values.
+- Restart the Backend after changing Backend environment values.
+- Restart the frontend development server after changing `VITE_API_BASE_URL`.
 
 ---
 
 ## 7. Manual Installation Fallback
 
-Use these steps only when the guided installer cannot be used.
-
-### Create environment files
+Use this only when the guided installer cannot be used.
 
 ```powershell
 Copy-Item .env.example .env
@@ -250,28 +246,24 @@ Copy-Item admin/.env.example admin/.env
 Copy-Item pos/.env.example pos/.env
 ```
 
-Edit `.env` and replace:
+Edit `.env` and configure:
 
-- SQL Server connection string
+- database connection string
 - `Jwt__Key`
 - `InitialSetup__Key`
-- CORS origins when the frontend ports/domains are different
+- CORS origins
 
-Generate a development HTTPS certificate:
+Trust the development certificate:
 
 ```powershell
 dotnet dev-certs https --trust
 ```
 
-Restore .NET tools:
+Restore tools and packages:
 
 ```powershell
 dotnet tool restore
-```
 
-Install frontend packages:
-
-```powershell
 cd admin
 npm ci
 cd ../pos
@@ -279,15 +271,13 @@ npm ci
 cd ..
 ```
 
-Apply migrations and seed the database:
+Apply migrations and seed catalogs:
 
 ```powershell
 .\scripts\seed-foundation-data.ps1
 ```
 
-This command applies all pending committed migrations, seeds shared catalogs and verifies seed integrity.
-
-Verify the code:
+Verify code:
 
 ```powershell
 .\scripts\verify-development.ps1
@@ -297,13 +287,11 @@ Verify the code:
 
 ## 8. Start the Project
 
-From the repository root:
-
 ```powershell
 .\scripts\start-development.ps1
 ```
 
-The script opens separate terminal windows:
+Default URLs:
 
 ```text
 Backend: https://localhost:7001
@@ -311,43 +299,43 @@ Admin:   http://localhost:5173
 POS:     http://localhost:5174
 ```
 
-Open the Admin portal:
+To stop local development, press `Ctrl+C` in each Backend, Admin and POS terminal or close those terminal windows.
+
+---
+
+## 9. One-Time Salon Setup
+
+Open:
 
 ```text
 http://localhost:5173
 ```
 
-To stop the local project, press `Ctrl+C` in each Backend, Admin and POS terminal, or close those terminal windows.
-
----
-
-## 9. One-Time Salon and Owner Setup
-
-On a fresh database, the Admin portal opens the secure setup wizard.
-
-The installer prints the one-time setup key. The same value is stored locally in:
+On a fresh database, the Admin portal opens the setup wizard. The guided installer prints the setup key; it is also stored locally as:
 
 ```text
 .env -> InitialSetup__Key
 ```
 
-Enter these details in the wizard:
+Enter the real customer information:
 
 - country
-- salon code and name
-- salon contact details
+- salon code
+- salon name
+- business contact details
 - main branch code and name
 - branch address and contact details
 - owner name
-- owner email
-- owner phone
+- owner email or phone
 - strong owner password
 - enabled languages
 - one-time setup key
 
+Do not use `KVL` as the customer salon code unless that is genuinely the customer’s chosen code. The setup form intentionally starts with blank salon name/code fields.
+
 The setup transaction creates:
 
-- the real salon
+- the real salon record
 - the main branch
 - country-based settings
 - enabled languages
@@ -355,48 +343,52 @@ The setup transaction creates:
 - supported payment methods
 - OWNER role and permissions
 - first owner account
-- owner branch access
+- branch access
 - document sequences
 - setup audit record
 
-The operation is transactional. Validation or database failure rolls back the full setup.
+A second salon cannot be created after setup is completed.
 
-A second salon cannot be created after setup is complete.
+### Database-driven branding
 
-After successful setup:
+Before setup, the neutral fallback is:
 
-1. Sign in with the owner email/phone and password.
-2. Confirm the Admin dashboard opens.
-3. Open the POS application.
-4. Confirm the owner can access the configured branch.
-5. Store the setup key securely and do not share it unnecessarily.
+```text
+KVL Salon
+```
+
+After setup, these clients call `/api/public/branding` and display the active salon name/logo stored in the database:
+
+- Admin browser title, login and navigation brand
+- POS browser title, login and navigation brand
+- Owner mobile app title and branding
+- Customer mobile app title and branding
+- printable barcode-label title
+
+The public branding endpoint no longer assumes a hardcoded salon code.
 
 ---
 
 ## 10. Validate the Installation
 
-Run the complete configuration, database and build validation:
-
 ```powershell
 .\scripts\validate-installation.ps1
 ```
 
-The validator checks:
+This checks:
 
 - required environment files
-- .NET, Node.js and npm availability
-- SQL connection string structure
-- required Backend settings
-- non-placeholder JWT and setup keys
-- different JWT and setup keys
+- .NET, Node.js and npm
+- database connection-string structure
+- required JWT/setup/CORS settings
+- non-placeholder secrets
 - Admin/POS API URLs
-- database migrations
-- foundation seed and integrity
-- Backend application tests
-- Admin lint, CSS audit and production build
-- POS lint and production build
+- migrations and foundation seed
+- Backend tests
+- Admin checks and build
+- POS checks and build
 
-After starting the servers, also validate live Backend endpoints:
+After starting the servers:
 
 ```powershell
 .\scripts\validate-installation.ps1 `
@@ -404,18 +396,26 @@ After starting the servers, also validate live Backend endpoints:
   -AllowUntrustedCertificate
 ```
 
-Useful validation switches:
+Live checks include:
+
+- `/health`
+- `/api/setup/status`
+- `/api/public/branding`
+
+When setup is complete, the validator prints the active salon name and code returned by the database.
+
+Optional temporary switches:
 
 ```powershell
 .\scripts\validate-installation.ps1 -SkipDatabaseCheck
 .\scripts\validate-installation.ps1 -SkipBuildChecks
 ```
 
-Do not skip database or build checks during a final handover.
+Do not skip database or build checks during final handover.
 
 ---
 
-## 11. Optional Browser and Flutter Verification
+## 11. Browser and Flutter Verification
 
 Install Playwright Chromium:
 
@@ -427,19 +427,19 @@ npx playwright install chromium
 cd ..
 ```
 
-Run browser tests:
+Browser tests:
 
 ```powershell
 .\scripts\verify-development.ps1 -IncludeBrowserTests
 ```
 
-Run Flutter analysis, tests and web debug builds:
+Flutter analysis, tests and web builds:
 
 ```powershell
 .\scripts\verify-development.ps1 -IncludeFlutter
 ```
 
-Run all optional checks:
+All optional checks:
 
 ```powershell
 .\scripts\verify-development.ps1 -IncludeBrowserTests -IncludeFlutter
@@ -447,30 +447,18 @@ Run all optional checks:
 
 ---
 
-## 12. Daily Development Use
-
-Update the branch:
+## 12. Daily Development
 
 ```powershell
 git checkout development
 git pull origin development
-```
-
-Start the project:
-
-```powershell
 .\scripts\start-development.ps1
 ```
 
-Before pushing code:
+Before pushing:
 
 ```powershell
 .\scripts\verify-development.ps1
-```
-
-Check changes:
-
-```powershell
 git status
 git diff
 ```
@@ -479,140 +467,130 @@ Do not commit:
 
 - `.env` files
 - SQL passwords
-- JWT or setup keys
+- JWT/setup keys
+- real customer data
 - `node_modules`
-- `bin` or `obj`
-- `dist` or Flutter build output
-- logs
-- screenshots
-- Playwright reports
+- `bin`, `obj`, `dist` or Flutter build output
+- logs, screenshots or Playwright reports
+
+Do not hardcode a customer salon name/code in UI or API requests. Use the salon record and `/api/public/branding`.
 
 ---
 
-## 13. Database Migration Rules
+## 13. Migration Rules
 
-Committed migrations are the database history.
+Committed migrations are database history.
 
-Rules:
+- Never delete or rename a migration applied to a shared database.
+- Never edit an applied migration.
+- Create a new migration for an intentional model change.
+- Review the migration, designer and model snapshot.
+- Back up production before applying migrations.
 
-- Never delete a committed migration applied to a shared database.
-- Never rename an applied migration.
-- Never manually edit an applied migration.
-- Create a new migration for an intentional reviewed model change.
-- Take a database backup before production migration.
-- Review the generated migration, designer and model snapshot.
-
-Apply committed migrations and seed catalogs:
+Apply committed migrations and synchronize foundation catalogs:
 
 ```powershell
 .\scripts\seed-foundation-data.ps1
 ```
 
-Create a new development migration only for a reviewed model change:
+Create a reviewed development migration:
 
 ```powershell
 .\scripts\create-initial-migration.ps1 -MigrationName "DescriptiveMigrationName"
 ```
 
-The filename is historical; the `-MigrationName` argument must describe the new change.
+The script filename is historical. Technical EF project and namespace names are intentionally preserved.
 
 ---
 
-## 14. Fresh Database Reset for Development Only
+## 14. Development Database Reset
 
-Do not use this process on production or any database containing real customer data.
+Never use this on production or a database containing real data.
 
 1. Stop the Backend.
-2. Confirm the configured database name.
-3. Delete the development database in SQL Server Management Studio.
-4. Run:
+2. Confirm the configured server and database.
+3. Take a backup when anything must be retained.
+4. Delete only the confirmed development database.
+5. Run:
 
 ```powershell
 .\scripts\seed-foundation-data.ps1
 ```
 
-5. Start the project.
-6. Complete the one-time salon setup again.
-
-Never delete a database unless its identity and backup status are confirmed.
+6. Start the project.
+7. Complete the one-time salon setup again.
 
 ---
 
-## 15. Transfer the Project to Another Computer
+## 15. Transfer to Another Computer
 
-On the old computer:
+Old computer:
 
-1. Commit and push approved source-code changes.
-2. Take a SQL Server database backup when existing business data must move.
-3. Back up uploaded media or external storage used by the installation.
-4. Record the application domains, ports and deployment settings.
-5. Transfer secrets through an approved secure channel, not Git.
+1. Push approved source changes.
+2. Back up the SQL database when business data must move.
+3. Back up uploaded media/external storage.
+4. Record domains, ports and environment settings.
+5. Transfer secrets through a secure channel.
 
-On the new computer:
+New computer:
 
-1. Install all required software.
-2. Clone the repository.
-3. Restore the SQL database when existing data is required.
+1. Install required software.
+2. Clone the approved release.
+3. Restore the SQL backup when existing data is required.
 4. Run `setup-project.ps1` with the new connection string.
-5. Configure Admin/POS API URLs and CORS domains.
+5. Configure frontend API URLs and Backend CORS.
 6. Run `validate-installation.ps1`.
 7. Start the project.
-8. Confirm login, branch access, POS and reports.
+8. Confirm branding, owner login, branch access, POS and reports.
 
-When restoring an existing configured database, do not run the salon setup wizard again. The setup-status endpoint will redirect users to login.
+When restoring an existing configured database, do not run the salon setup wizard again.
 
 ---
 
-## 16. SQL Server Backup and Restore
+## 16. Backup and Restore
 
-### Backup before handover or deployment
+### Full backup
 
-In SQL Server Management Studio:
-
-1. Right-click the `KaifacSalon` database.
-2. Select **Tasks > Back Up**.
-3. Choose **Full** backup.
-4. Select a protected `.bak` destination.
-5. Complete the backup and verify the file exists.
-
-Example T-SQL:
+Example using the default generic database name:
 
 ```sql
-BACKUP DATABASE [KaifacSalon]
-TO DISK = N'D:\SqlBackups\KaifacSalon_full.bak'
+BACKUP DATABASE [KvlSalon]
+TO DISK = N'D:\SqlBackups\KvlSalon_full.bak'
 WITH INIT, COMPRESSION, CHECKSUM, STATS = 10;
 ```
 
-Verify the backup:
+Verify:
 
 ```sql
 RESTORE VERIFYONLY
-FROM DISK = N'D:\SqlBackups\KaifacSalon_full.bak'
+FROM DISK = N'D:\SqlBackups\KvlSalon_full.bak'
 WITH CHECKSUM;
 ```
 
-### Restore on another SQL Server
+Restore:
 
 ```sql
-RESTORE DATABASE [KaifacSalon]
-FROM DISK = N'D:\SqlBackups\KaifacSalon_full.bak'
+RESTORE DATABASE [KvlSalon]
+FROM DISK = N'D:\SqlBackups\KvlSalon_full.bak'
 WITH RECOVERY, STATS = 10;
 ```
 
-File relocation may be required when the destination SQL Server uses different data directories. Use SSMS restore options or `WITH MOVE`.
+`WITH MOVE` may be required when destination data-file paths differ.
 
 After restore:
 
-1. Update the connection string.
-2. Run `seed-foundation-data.ps1` to apply newer pending migrations and synchronize catalogs.
-3. Run `validate-installation.ps1`.
-4. Confirm owner login and branch access.
+```powershell
+.\scripts\seed-foundation-data.ps1
+.\scripts\validate-installation.ps1
+```
 
-Store backups securely. Salon backups may contain personal, financial and operational data.
+Confirm the active salon name/logo returned by `/api/public/branding` and confirm owner login.
+
+Store backups securely because they may contain personal, financial and operational data.
 
 ---
 
-## 17. Local Ports and CORS
+## 17. Ports and CORS
 
 Default ports:
 
@@ -623,169 +601,132 @@ Admin:         5173
 POS:           5174
 ```
 
-The Backend CORS list must contain the exact Admin and POS origins.
-
-Example:
+CORS origins contain only scheme, hostname and port:
 
 ```env
 Cors__AllowedOrigins__0=http://localhost:5173
 Cors__AllowedOrigins__2=http://localhost:5174
 ```
 
+Do not include a path such as `/login`.
+
 Common CORS causes:
 
-- frontend URL missing from Backend `.env`
+- frontend origin missing from Backend configuration
 - wrong HTTP/HTTPS scheme
 - different port
-- trailing path added to an origin
-- Backend not restarted after changing `.env`
-
-CORS origins contain only scheme, hostname and port. Do not include `/api` or another path.
+- Backend not restarted after environment changes
 
 ---
 
 ## 18. Production Deployment Checklist
 
-Local development scripts are not a production hosting solution.
+Before production:
 
-Before production deployment, prepare:
+- use an approved release/tag
+- use `ASPNETCORE_ENVIRONMENT=Production`
+- use strong external secrets
+- use production SQL Server credentials
+- use encrypted SQL connections
+- configure exact HTTPS CORS origins
+- build Admin and POS with the production API URL
+- configure a trusted HTTPS certificate
+- configure IIS/reverse proxy/service management
+- configure persistent media storage
+- take a verified database backup
+- apply migrations through a controlled deployment step
+- run health and branding checks
+- configure log retention and monitoring
+- configure scheduled backups and restore testing
 
-- production SQL Server
-- restricted SQL logins
-- strong production JWT key
-- different production setup key
-- real API hostname
-- real Admin hostname
-- real POS hostname
-- trusted TLS certificate
-- reverse proxy or IIS configuration
-- production CORS origins
-- persistent media storage
-- application logs
-- database backup schedule
-- monitoring and health checks
-- firewall rules
-- secret-management process
-
-Production environment example:
-
-```env
-ConnectionStrings__DefaultConnection=Server=<server>;Database=KaifacSalon;User Id=<runtime-user>;Password=<secret>;Encrypt=True;TrustServerCertificate=False;MultipleActiveResultSets=True;
-Jwt__Issuer=https://api.example.com
-Jwt__Audience=KaifacSalon.Clients
-Jwt__Key=<production-secret>
-InitialSetup__Key=<different-production-secret>
-Cors__AllowedOrigins__0=https://admin.example.com
-Cors__AllowedOrigins__1=https://pos.example.com
-ASPNETCORE_ENVIRONMENT=Production
-```
-
-Admin and POS production build environment:
+Example frontend production value:
 
 ```env
 VITE_API_BASE_URL=https://api.example.com
 ```
 
-Build frontends:
+Example Backend production values:
 
-```powershell
-cd admin
-npm ci
-npm run check
-cd ../pos
-npm ci
-npm run check
-cd ..
+```env
+ConnectionStrings__DefaultConnection=<production SQL connection>
+Jwt__Issuer=KvlSalon.Api
+Jwt__Audience=KvlSalon.Clients
+Jwt__Key=<production secret>
+InitialSetup__Key=<different production secret>
+Cors__AllowedOrigins__0=https://admin.example.com
+Cors__AllowedOrigins__1=https://pos.example.com
+ASPNETCORE_ENVIRONMENT=Production
 ```
-
-Build Backend:
-
-```powershell
-dotnet publish backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj `
-  --configuration Release `
-  --output .artifacts/backend
-```
-
-Apply production migrations through a controlled deployment process after taking a verified backup.
-
-Do not expose the Backend directly without HTTPS, access controls, logging and a reverse proxy/hosting configuration appropriate for the environment.
 
 ---
 
 ## 19. Common Problems
 
-### `dotnet` is not recognized
+### PowerShell blocks scripts
 
-Install .NET SDK 8 or newer and reopen PowerShell.
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+```
 
-### `node` or `npm` is not recognized
+Then rerun the script in the same terminal.
 
-Install a supported Node.js version and reopen PowerShell.
-
-### SQL Server connection failed
+### SQL Server cannot connect
 
 Check:
 
 - SQL Server service is running
 - instance name is correct
-- SQL authentication mode is enabled when using a SQL login
-- username and password are correct
-- TCP/IP is enabled for remote SQL Server
-- firewall allows the SQL Server port
-- configured database/login permissions are sufficient
-- connection string is complete
+- authentication mode matches the connection string
+- login/password is correct
+- TCP/IP/firewall is configured for remote SQL
+- database/login permissions are sufficient
 
-### Login failed for user
-
-For Windows Authentication, run PowerShell under a Windows account that SQL Server accepts.
-
-For SQL Authentication, verify the SQL login is enabled and mapped to the database.
-
-### Certificate warning in the browser
-
-Run:
+### Development HTTPS warning
 
 ```powershell
 dotnet dev-certs https --clean
 dotnet dev-certs https --trust
 ```
 
-Restart the Backend and browser.
+Restart the browser and Backend.
 
 ### Port already in use
 
-Find the process:
-
 ```powershell
-Get-NetTCPConnection -LocalPort 7001,5173,5174 -ErrorAction SilentlyContinue |
-  Select-Object LocalPort, State, OwningProcess
+Get-NetTCPConnection -LocalPort 7001,5173,5174 -ErrorAction SilentlyContinue
 ```
 
-Stop the old process or change the configured port and corresponding API/CORS values.
+Stop the old process or configure different ports and matching CORS/API URLs.
 
-### Admin or POS cannot reach Backend
+### Admin/POS cannot reach API
 
 Check:
 
-- Backend terminal is running
-- `VITE_API_BASE_URL` is correct
-- Backend CORS origins match the frontend URLs
-- browser accepts the local HTTPS certificate
-- Backend health URL opens
-
-### Database migration failed
-
-Do not delete migration files. Read the complete error, confirm the configured database, restore permissions or repair the environment, then rerun:
-
-```powershell
-.\scripts\seed-foundation-data.ps1
+```text
+admin/.env -> VITE_API_BASE_URL
+pos/.env   -> VITE_API_BASE_URL
 ```
 
-### Setup form says setup already completed
+Restart frontend processes after changing these files.
 
-The database already contains a salon. Use the owner login page. Do not delete production data to reopen setup.
+### Branding still shows KVL Salon
 
-### Setup key is rejected
+This means public branding has not loaded. Check:
+
+1. one-time salon setup is completed
+2. Backend is running
+3. database contains one active non-deleted salon
+4. `/api/public/branding` returns the real salon name
+5. frontend API URL is correct
+6. CORS allows the frontend origin
+
+Test:
+
+```powershell
+Invoke-RestMethod https://localhost:7001/api/public/branding -SkipCertificateCheck
+```
+
+### Setup key rejected
 
 Confirm the entered value exactly matches:
 
@@ -795,96 +736,37 @@ Confirm the entered value exactly matches:
 
 Restart the Backend after changing the key.
 
-### Owner password is forgotten
+### Setup already completed
 
-Do not manually edit password hashes. Use an approved password-reset feature or a reviewed administrative recovery process.
-
-### `npm ci` fails
-
-Check the Node.js version, network/proxy settings and package-lock consistency. Do not delete the lockfile as a first response.
-
-### Validation fails after setup
-
-Run:
-
-```powershell
-.\scripts\validate-installation.ps1
-```
-
-Fix the first reported failure, then rerun the command.
+Expected for an existing database. Use the owner login instead of attempting to create another salon.
 
 ---
 
-## 20. Security Checklist
+## 20. Final Handover Checklist
 
-Before handing the project to another person:
+Before delivery confirm:
 
-- no `.env` file is committed
-- no SQL password is committed
-- no JWT key is committed
-- no setup key is committed
-- no real customer export is committed
-- no database backup is placed in the repository
-- production database has a verified backup
-- production uses HTTPS
-- production CORS contains only approved domains
-- SQL login permissions follow least privilege
-- owner uses a strong unique password
-- setup key is shared through a secure channel
-- logs and media storage have correct access permissions
+- approved source revision/tag recorded
+- installation guide included
+- no real secrets committed
+- database connection verified
+- migrations and seed passed
+- Backend tests passed
+- Admin checks/build passed
+- POS checks/build passed
+- optional browser/Flutter checks completed when included in scope
+- real salon name/code saved in database
+- real salon branding visible in Admin/POS/mobile apps
+- owner login verified
+- branch access verified
+- backup created and verified
+- production domains, CORS and HTTPS configured
+- recipient knows how to start, stop, validate and back up the system
 
-Check tracked environment files:
-
-```powershell
-git ls-files | Select-String -Pattern '(^|/)\.env($|\.)'
-```
-
-Only environment templates such as `.env.example` should be tracked.
-
----
-
-## 21. Final Handover Checklist
-
-Run and record the result:
+Recommended final commands:
 
 ```powershell
 .\scripts\validate-installation.ps1
-```
-
-After servers are running:
-
-```powershell
-.\scripts\validate-installation.ps1 `
-  -CheckRunningServices `
-  -AllowUntrustedCertificate
-```
-
-Confirm manually:
-
-- Backend health endpoint works
-- Admin opens
-- POS opens
-- setup wizard completes on a new database, or existing owner login works after restore
-- owner can switch/access the expected branch
-- services and products load
-- customer creation works
-- appointment workflow opens
-- POS can create a test transaction in a non-production test environment
-- reports open
-- database backup has been tested
-- installation owner has the source repository, database access and secure environment settings
-
-Recommended commands for a fresh installation:
-
-```powershell
-git clone <repository-url>
-cd Kaifac_salon
-.\scripts\setup-project.ps1
 .\scripts\start-development.ps1
-```
-
-Then open:
-
-```text
-http://localhost:5173
+.\scripts\validate-installation.ps1 -CheckRunningServices -AllowUntrustedCertificate
 ```
