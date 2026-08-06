@@ -20,21 +20,18 @@ $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
 $adminEnvironmentFile = Join-Path $adminPath ".env"
 $posEnvironmentFile = Join-Path $posPath ".env"
-$apiProject = Join-Path $repoRoot "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
 $testProject = Join-Path $repoRoot "backend/tests/KaifacSalon.Application.Tests/KaifacSalon.Application.Tests.csproj"
 $seedScript = Join-Path $PSScriptRoot "seed-foundation-data.ps1"
 $startScript = Join-Path $PSScriptRoot "start-development.ps1"
 
 function Write-Step {
     param([Parameter(Mandatory = $true)][string]$Message)
-
     Write-Host ""
     Write-Host "==> $Message" -ForegroundColor Cyan
 }
 
 function Assert-Command {
     param([Parameter(Mandatory = $true)][string]$Name)
-
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
         throw "Required command '$Name' was not found in PATH. See INSTALLATION.md for prerequisites."
     }
@@ -52,7 +49,6 @@ function Invoke-CheckedCommand {
     if ($LASTEXITCODE -ne 0) {
         throw "$Description failed with exit code $LASTEXITCODE."
     }
-
     Write-Host "PASS: $Description" -ForegroundColor Green
 }
 
@@ -60,20 +56,13 @@ function Get-EnvironmentValues {
     param([Parameter(Mandatory = $true)][string]$Path)
 
     $values = @{}
-    if (-not (Test-Path $Path)) {
-        return $values
-    }
+    if (-not (Test-Path $Path)) { return $values }
 
     foreach ($rawLine in Get-Content $Path) {
         $line = $rawLine.Trim()
-        if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith("#")) {
-            continue
-        }
-
+        if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith("#")) { continue }
         $separator = $line.IndexOf("=")
-        if ($separator -le 0) {
-            continue
-        }
+        if ($separator -le 0) { continue }
 
         $key = $line.Substring(0, $separator).Trim()
         $value = $line.Substring($separator + 1).Trim()
@@ -84,24 +73,14 @@ function Get-EnvironmentValues {
                 $value = $value.Substring(1, $value.Length - 2)
             }
         }
-
-        if (-not [string]::IsNullOrWhiteSpace($key)) {
-            $values[$key] = $value
-        }
+        if (-not [string]::IsNullOrWhiteSpace($key)) { $values[$key] = $value }
     }
-
     return $values
 }
 
 function Resolve-EnvironmentValue {
-    param(
-        [string]$Value,
-        [hashtable]$Values
-    )
-
-    if ([string]::IsNullOrWhiteSpace($Value)) {
-        return $Value
-    }
+    param([string]$Value, [hashtable]$Values)
+    if ([string]::IsNullOrWhiteSpace($Value)) { return $Value }
 
     $resolved = $Value
     for ($pass = 0; $pass -lt 10; $pass++) {
@@ -113,11 +92,8 @@ function Resolve-EnvironmentValue {
             }
             $resolved = $resolved.Replace(('${' + [string]$key + '}'), $replacement)
         }
-        if ($resolved -eq $before) {
-            break
-        }
+        if ($resolved -eq $before) { break }
     }
-
     return $resolved
 }
 
@@ -134,15 +110,12 @@ function Set-EnvironmentValue {
 
     $lines = [System.Collections.Generic.List[string]]::new()
     if (Test-Path $Path) {
-        foreach ($line in Get-Content $Path) {
-            $lines.Add($line)
-        }
+        foreach ($line in Get-Content $Path) { $lines.Add($line) }
     }
 
     $pattern = '^\s*' + [Regex]::Escape($Key) + '\s*='
     $replacement = "$Key=$Value"
     $updated = $false
-
     for ($index = 0; $index -lt $lines.Count; $index++) {
         if ($lines[$index] -match $pattern) {
             $lines[$index] = $replacement
@@ -158,34 +131,22 @@ function Set-EnvironmentValue {
         $lines.Add($replacement)
     }
 
-    [System.IO.File]::WriteAllLines(
-        $Path,
-        $lines,
-        [System.Text.UTF8Encoding]::new($false)
-    )
+    [System.IO.File]::WriteAllLines($Path, $lines, [System.Text.UTF8Encoding]::new($false))
 }
 
 function New-RandomSecret {
     $bytes = New-Object byte[] 48
     $generator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-    try {
-        $generator.GetBytes($bytes)
-    }
-    finally {
-        $generator.Dispose()
-    }
-
+    try { $generator.GetBytes($bytes) }
+    finally { $generator.Dispose() }
     return [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
 }
 
 function Test-ConfiguredSecret {
     param([string]$Value)
-
-    if ([string]::IsNullOrWhiteSpace($Value) -or $Value.Length -lt 32) {
-        return $false
-    }
-
-    return $Value -notmatch '(?i)replace_with|placeholder|change_me|example_secret'
+    return -not [string]::IsNullOrWhiteSpace($Value) `
+        -and $Value.Length -ge 32 `
+        -and $Value -notmatch '(?i)replace_with|placeholder|change_me|example_secret'
 }
 
 function Install-NodeDependencies {
@@ -203,12 +164,10 @@ function Install-NodeDependencies {
             Invoke-CheckedCommand -Executable "npm" -Arguments @("install") -Description "$Name dependency installation"
         }
     }
-    finally {
-        Pop-Location
-    }
+    finally { Pop-Location }
 }
 
-Write-Host "Kaifac Salon guided installation" -ForegroundColor White
+Write-Host "KVL Salon guided installation" -ForegroundColor White
 Write-Host "Repository: $repoRoot"
 
 Assert-Command -Name "dotnet"
@@ -218,7 +177,6 @@ Assert-Command -Name "npm"
 if (-not (Test-Path $rootEnvironmentExample)) {
     throw "Environment template was not found: $rootEnvironmentExample"
 }
-
 if (-not (Test-Path $rootEnvironmentFile)) {
     Copy-Item $rootEnvironmentExample $rootEnvironmentFile
     Write-Host "Created .env from .env.example." -ForegroundColor Green
@@ -237,11 +195,11 @@ if ([string]::IsNullOrWhiteSpace($ConnectionString)) {
         Write-Host "A connection string already exists in .env. Press Enter to keep it." -ForegroundColor Yellow
     }
     $enteredConnectionString = Read-Host "Paste the SQL Server connection string"
-    if (-not [string]::IsNullOrWhiteSpace($enteredConnectionString)) {
-        $ConnectionString = $enteredConnectionString.Trim()
+    $ConnectionString = if ([string]::IsNullOrWhiteSpace($enteredConnectionString)) {
+        $currentConnectionString
     }
     else {
-        $ConnectionString = $currentConnectionString
+        $enteredConnectionString.Trim()
     }
 }
 
@@ -251,8 +209,9 @@ if ([string]::IsNullOrWhiteSpace($ConnectionString)) {
 if ($ConnectionString -match '\$\{[A-Za-z_][A-Za-z0-9_]*\}') {
     throw "The connection string contains unresolved environment placeholders. Supply a complete connection string."
 }
-if ($ConnectionString -notmatch '(?i)Server\s*=' -or $ConnectionString -notmatch '(?i)Database\s*=|Initial Catalog\s*=') {
-    throw "The connection string must include Server and Database (or Initial Catalog)."
+if ($ConnectionString -notmatch '(?i)(Server|Data Source)\s*=' -or
+    $ConnectionString -notmatch '(?i)(Database|Initial Catalog)\s*=') {
+    throw "The connection string must include Server/Data Source and Database/Initial Catalog."
 }
 
 Set-EnvironmentValue -Path $rootEnvironmentFile -Key "ConnectionStrings__DefaultConnection" -Value $ConnectionString
@@ -267,9 +226,7 @@ if (-not (Test-ConfiguredSecret -Value $jwtKey)) {
     Set-EnvironmentValue -Path $rootEnvironmentFile -Key "Jwt__Key" -Value $jwtKey
     Write-Host "Generated a secure JWT key." -ForegroundColor Green
 }
-else {
-    Write-Host "Kept the existing configured JWT key." -ForegroundColor Green
-}
+else { Write-Host "Kept the existing configured JWT key." -ForegroundColor Green }
 
 $environmentValues = Get-EnvironmentValues -Path $rootEnvironmentFile
 $setupKey = if ($environmentValues.ContainsKey("InitialSetup__Key")) { [string]$environmentValues["InitialSetup__Key"] } else { "" }
@@ -278,9 +235,7 @@ if (-not (Test-ConfiguredSecret -Value $setupKey)) {
     Set-EnvironmentValue -Path $rootEnvironmentFile -Key "InitialSetup__Key" -Value $setupKey
     Write-Host "Generated a secure one-time salon setup key." -ForegroundColor Green
 }
-else {
-    Write-Host "Kept the existing configured setup key." -ForegroundColor Green
-}
+else { Write-Host "Kept the existing configured setup key." -ForegroundColor Green }
 
 foreach ($frontend in @(
     @{ Path = $adminEnvironmentFile; Example = (Join-Path $adminPath ".env.example"); Name = "Admin" },
@@ -301,7 +256,7 @@ if (-not $SkipHttpsTrust) {
         Invoke-CheckedCommand -Executable "dotnet" -Arguments @("dev-certs", "https", "--trust") -Description "Trust ASP.NET Core development HTTPS certificate"
     }
     catch {
-        Write-Warning "HTTPS certificate trust did not complete. Continue with the browser certificate warning, or rerun: dotnet dev-certs https --trust"
+        Write-Warning "HTTPS certificate trust did not complete. Rerun: dotnet dev-certs https --trust"
     }
 }
 
@@ -312,37 +267,31 @@ if (-not $SkipDependencyInstall) {
     Install-NodeDependencies -Path $posPath -Name "POS"
 }
 else {
-    Write-Warning "Frontend dependency installation was skipped."
+    Write-Warning "Frontend dependency installation was skipped. Existing node_modules folders are required for verification and startup."
 }
 
 Write-Step "Apply database migrations and seed foundation catalogs"
 & $seedScript
+if ($LASTEXITCODE -ne 0) {
+    throw "Database migration and foundation seed failed with exit code $LASTEXITCODE."
+}
 Write-Host "PASS: Database migrations and foundation seed" -ForegroundColor Green
 
 if (-not $SkipVerification) {
     Invoke-CheckedCommand -Executable "dotnet" -Arguments @("restore", $testProject) -Description "Restore Backend test packages"
     Invoke-CheckedCommand -Executable "dotnet" -Arguments @("test", $testProject, "--configuration", "Release", "--no-restore") -Description "Run Backend application tests"
 
-    if ($SkipDependencyInstall) {
-        Install-NodeDependencies -Path $adminPath -Name "Admin"
-        Install-NodeDependencies -Path $posPath -Name "POS"
-    }
-
     Push-Location $adminPath
     try {
         Invoke-CheckedCommand -Executable "npm" -Arguments @("run", "check") -Description "Verify Admin lint, CSS and production build"
     }
-    finally {
-        Pop-Location
-    }
+    finally { Pop-Location }
 
     Push-Location $posPath
     try {
         Invoke-CheckedCommand -Executable "npm" -Arguments @("run", "check") -Description "Verify POS lint and production build"
     }
-    finally {
-        Pop-Location
-    }
+    finally { Pop-Location }
 }
 else {
     Write-Warning "Build and test verification was skipped."
@@ -350,6 +299,8 @@ else {
 
 Write-Host ""
 Write-Host "Installation completed successfully." -ForegroundColor Green
+Write-Host "Neutral fallback brand: KVL Salon"
+Write-Host "The real salon name and logo will be loaded from the salon record created in the Admin setup wizard."
 Write-Host "Admin:   $($AdminOrigin.TrimEnd('/'))"
 Write-Host "POS:     $($PosOrigin.TrimEnd('/'))"
 Write-Host "Backend: $($ApiBaseUrl.TrimEnd('/'))"
