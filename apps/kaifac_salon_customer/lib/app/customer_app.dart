@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import 'customer_branding_controller.dart';
 import 'customer_initial_binding.dart';
+import 'customer_navigation_controller.dart';
 import 'customer_shell_page.dart';
 import 'customer_theme.dart';
 import 'customer_translations.dart';
@@ -18,6 +19,13 @@ class CustomerApp extends StatelessWidget {
           Get.isRegistered<CustomerBrandingController>()
               ? Get.find<CustomerBrandingController>().salonName.value
               : 'Keifac Salon',
+      routingCallback: (routing) {
+        final routeName = routing?.current ?? '';
+        if (routeName.contains('CustomerPaymentSuccessPage') &&
+            Get.isRegistered<CustomerNavigationController>()) {
+          Get.find<CustomerNavigationController>().showBookings();
+        }
+      },
       builder: (context, child) {
         if (!Get.isRegistered<CustomerBrandingController>()) {
           return child ?? const SizedBox.shrink();
