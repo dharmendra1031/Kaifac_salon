@@ -14,11 +14,11 @@ class CustomerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'Keifac Salon',
+      title: 'KVL Salon',
       onGenerateTitle: (_) =>
           Get.isRegistered<CustomerBrandingController>()
               ? Get.find<CustomerBrandingController>().salonName.value
-              : 'Keifac Salon',
+              : 'KVL Salon',
       routingCallback: (routing) {
         final routeName = routing?.current ?? '';
         if (routeName.contains('CustomerPaymentSuccessPage') &&
