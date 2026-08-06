@@ -9,7 +9,7 @@ type PublicBranding = {
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
 const fallbackName = 'KVL Salon';
 const fallbackCode = 'KVL';
-const fallbackLogoUrl = '/kvl-logo.svg';
+const fallbackLogoUrl = new URL('/kvl-logo.svg', window.location.origin).toString();
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
 
@@ -72,7 +72,9 @@ function applyBranding(branding: PublicBranding): void {
   const initial = salonName.charAt(0).toUpperCase();
   if (initial) setAllText('.figma-pos-rail__brand > span', initial);
 
-  const logoUrl = resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl;
+  const logoUrl = branding.logoUrl === fallbackLogoUrl
+    ? fallbackLogoUrl
+    : resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl;
   document.querySelectorAll<HTMLImageElement>(
     '.modern-pos-brand img, img[data-brand-logo], .login-card img.brand-mark',
   ).forEach((image) => {
