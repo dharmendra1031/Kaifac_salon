@@ -3,7 +3,8 @@ import { ApiError, apiRequest } from '../../core/apiClient';
 import { usePosLocale } from '../../core/locale';
 import { saveSession } from '../../core/session';
 import type { LoginResponse, PosSession } from '../../core/types';
-import logoUrl from '../../assets/logo.png';
+
+const fallbackLogoUrl = '/kvl-logo.svg';
 
 export function LoginPage({
   languageControl,
@@ -63,8 +64,13 @@ export function LoginPage({
     <main className="login-page">
       <section className="login-card">
         <div className="login-card__toolbar">{languageControl}</div>
-        <img className="brand-mark brand-mark--official" src={logoUrl} alt="Keifac" />
-        <p className="eyebrow">{t('appName')}</p>
+        <img
+          className="brand-mark brand-mark--official"
+          data-brand-logo
+          src={fallbackLogoUrl}
+          alt="KVL Salon"
+        />
+        <p className="eyebrow" data-brand-name>KVL Salon</p>
         <h1>{t('pointOfSale')}</h1>
         <p>{t('authorizedAccount')}</p>
 
