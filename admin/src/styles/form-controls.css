@@ -131,3 +131,56 @@
 .button.icon-button > span {
   display: contents;
 }
+
+/* Final Admin form and responsive layout guards. */
+.input-shell > .input-shell__input,
+.input-shell > input {
+  border: 1px solid transparent !important;
+}
+
+.dashboard-main input.input-shell,
+.dashboard-main input[type='text']:not(.input-shell__input),
+.dashboard-main input[type='search']:not(.input-shell__input),
+.dashboard-main input[type='tel']:not(.input-shell__input),
+.dashboard-main input[type='email']:not(.input-shell__input) {
+  width: 100%;
+  min-height: 44px !important;
+  height: 44px !important;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-strong) !important;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  outline: 0;
+  box-shadow: none;
+}
+
+.dashboard-main input.input-shell:focus,
+.dashboard-main input[type='text']:not(.input-shell__input):focus,
+.dashboard-main input[type='search']:not(.input-shell__input):focus,
+.dashboard-main input[type='tel']:not(.input-shell__input):focus,
+.dashboard-main input[type='email']:not(.input-shell__input):focus {
+  border-color: var(--ui-focus) !important;
+  box-shadow: 0 0 0 1px var(--ui-focus);
+}
+
+@media (max-width: 1440px) {
+  .employees-page .admin-resource-editor {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .employees-page .admin-resource-editor__index {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+
+  .employees-page .employee-directory-pagination {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+  }
+
+  .employees-page .admin-resource-editor__workspace {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+  }
+}
