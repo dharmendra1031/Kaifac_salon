@@ -13,11 +13,11 @@ class OwnerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'Keifac Salon Owner',
+      title: 'KVL Salon Owner',
       onGenerateTitle: (_) =>
           Get.isRegistered<OwnerBrandingController>()
               ? '${Get.find<OwnerBrandingController>().salonName.value} Owner'
-              : 'Keifac Salon Owner',
+              : 'KVL Salon Owner',
       builder: (context, child) {
         if (!Get.isRegistered<OwnerBrandingController>()) {
           return child ?? const SizedBox.shrink();
