@@ -44,14 +44,23 @@ const session = {
   user,
 };
 
+const branding = {
+  salonId: user.salonId,
+  salonCode: 'DEMO',
+  salonName: 'Demo Salon',
+  logoUrl: null,
+  businessPhone: '+91 98765 43210',
+  businessEmail: 'hello@demo.test',
+};
+
 const workspace = {
   branch: {
     id: branchId,
     code: 'MAIN',
     name: 'Main Branch',
-    salonName: 'Kaifac Salon',
+    salonName: branding.salonName,
     phone: '+91 98765 43210',
-    email: 'main@kaifac.test',
+    email: 'main@demo.test',
     addressLine1: '12 Salon Street',
     addressLine2: null,
     locality: 'Hyderabad',
@@ -164,7 +173,9 @@ async function openMockedPos(page: Page): Promise<string[]> {
     const path = url.pathname;
     let response: unknown;
 
-    if (path === '/api/auth/me') {
+    if (path === '/api/public/branding') {
+      response = branding;
+    } else if (path === '/api/auth/me') {
       response = user;
     } else if (path === '/api/pos/workspace') {
       response = workspace;
@@ -271,7 +282,7 @@ async function openMockedPos(page: Page): Promise<string[]> {
   });
 
   await page.goto('/');
-  await expect(page.locator('.figma-pos-rail__brand')).toContainText('Keifac POS');
+  await expect(page.locator('.figma-pos-rail__brand')).toContainText('Demo Salon POS');
   await expect(page.getByRole('button', { name: /^All/ })).toBeVisible();
   return pageErrors;
 }
@@ -343,7 +354,7 @@ test('completes a cash sale and shows the invoice confirmation', async ({ page }
 
   await expect(page.getByRole('heading', { name: 'INV-0001', exact: true })).toBeVisible();
   const receipt = page.locator('.printable-receipt');
-  await expect(receipt).toContainText('Kaifac Salon');
+  await expect(receipt).toContainText(branding.salonName);
   await expect(receipt).toContainText('Main Branch · MAIN');
   await expect(receipt).toContainText('POS Test User');
   await expect(receipt).toContainText('12 Salon Street, Hyderabad, Telangana, 500001');
