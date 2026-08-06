@@ -46,20 +46,13 @@ function Get-EnvironmentValues {
     param([Parameter(Mandatory = $true)][string]$Path)
 
     $values = @{}
-    if (-not (Test-Path $Path)) {
-        return $values
-    }
+    if (-not (Test-Path $Path)) { return $values }
 
     foreach ($rawLine in Get-Content $Path) {
         $line = $rawLine.Trim()
-        if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith("#")) {
-            continue
-        }
-
+        if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith("#")) { continue }
         $separator = $line.IndexOf("=")
-        if ($separator -le 0) {
-            continue
-        }
+        if ($separator -le 0) { continue }
 
         $key = $line.Substring(0, $separator).Trim()
         $value = $line.Substring($separator + 1).Trim()
@@ -70,20 +63,13 @@ function Get-EnvironmentValues {
                 $value = $value.Substring(1, $value.Length - 2)
             }
         }
-
-        if (-not [string]::IsNullOrWhiteSpace($key)) {
-            $values[$key] = $value
-        }
+        if (-not [string]::IsNullOrWhiteSpace($key)) { $values[$key] = $value }
     }
-
     return $values
 }
 
 function Resolve-EnvironmentValue {
-    param(
-        [string]$Value,
-        [hashtable]$Values
-    )
+    param([string]$Value, [hashtable]$Values)
 
     $resolved = $Value
     for ($pass = 0; $pass -lt 10; $pass++) {
@@ -95,16 +81,13 @@ function Resolve-EnvironmentValue {
             }
             $resolved = $resolved.Replace(('${' + [string]$key + '}'), $replacement)
         }
-        if ($resolved -eq $before) {
-            break
-        }
+        if ($resolved -eq $before) { break }
     }
     return $resolved
 }
 
 function Test-ConfiguredSecret {
     param([string]$Value)
-
     return -not [string]::IsNullOrWhiteSpace($Value) `
         -and $Value.Length -ge 32 `
         -and $Value -notmatch '(?i)replace_with|placeholder|change_me|example_secret'
@@ -116,22 +99,17 @@ function Invoke-ApiGet {
     if (-not $AllowUntrustedCertificate) {
         return Invoke-RestMethod -Uri $Uri -Method Get -TimeoutSec 15
     }
-
     if ($PSVersionTable.PSVersion.Major -ge 7) {
         return Invoke-RestMethod -Uri $Uri -Method Get -TimeoutSec 15 -SkipCertificateCheck
     }
 
     $previousCallback = [System.Net.ServicePointManager]::ServerCertificateValidationCallback
     [System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
-    try {
-        return Invoke-RestMethod -Uri $Uri -Method Get -TimeoutSec 15
-    }
-    finally {
-        [System.Net.ServicePointManager]::ServerCertificateValidationCallback = $previousCallback
-    }
+    try { return Invoke-RestMethod -Uri $Uri -Method Get -TimeoutSec 15 }
+    finally { [System.Net.ServicePointManager]::ServerCertificateValidationCallback = $previousCallback }
 }
 
-Write-Host "Kaifac Salon installation validation" -ForegroundColor White
+Write-Host "KVL Salon installation validation" -ForegroundColor White
 Write-Host "Repository: $repoRoot"
 
 Write-Check "Check required files"
@@ -142,22 +120,14 @@ foreach ($requiredFile in @(
     $seedScript,
     $verificationScript
 )) {
-    if (Test-Path $requiredFile) {
-        Write-Pass "Found $requiredFile"
-    }
-    else {
-        Add-Failure "Missing required file: $requiredFile"
-    }
+    if (Test-Path $requiredFile) { Write-Pass "Found $requiredFile" }
+    else { Add-Failure "Missing required file: $requiredFile" }
 }
 
 Write-Check "Check installed commands"
 foreach ($command in @("dotnet", "node", "npm")) {
-    if (Get-Command $command -ErrorAction SilentlyContinue) {
-        Write-Pass "$command is available"
-    }
-    else {
-        Add-Failure "$command is not available in PATH"
-    }
+    if (Get-Command $command -ErrorAction SilentlyContinue) { Write-Pass "$command is available" }
+    else { Add-Failure "$command is not available in PATH" }
 }
 
 if (Test-Path $rootEnvironmentFile) {
@@ -175,9 +145,7 @@ if (Test-Path $rootEnvironmentFile) {
         if ($values.ContainsKey($requiredKey) -and -not [string]::IsNullOrWhiteSpace([string]$values[$requiredKey])) {
             Write-Pass "$requiredKey is configured"
         }
-        else {
-            Add-Failure "$requiredKey is missing from .env"
-        }
+        else { Add-Failure "$requiredKey is missing from .env" }
     }
 
     if ($values.ContainsKey("ConnectionStrings__DefaultConnection")) {
@@ -187,98 +155,70 @@ if (Test-Path $rootEnvironmentFile) {
         if ($connectionString -match '\$\{[A-Za-z_][A-Za-z0-9_]*\}') {
             Add-Failure "The database connection string contains unresolved placeholders"
         }
-        elseif ($connectionString -notmatch '(?i)Server\s*=' -or $connectionString -notmatch '(?i)Database\s*=|Initial Catalog\s*=') {
-            Add-Failure "The database connection string must contain Server and Database (or Initial Catalog)"
+        elseif ($connectionString -notmatch '(?i)(Server|Data Source)\s*=' -or
+                $connectionString -notmatch '(?i)(Database|Initial Catalog)\s*=') {
+            Add-Failure "The database connection string must contain Server/Data Source and Database/Initial Catalog"
         }
-        else {
-            Write-Pass "Database connection string structure is valid"
-        }
+        else { Write-Pass "Database connection string structure is valid" }
     }
 
     $jwtKey = if ($values.ContainsKey("Jwt__Key")) { [string]$values["Jwt__Key"] } else { "" }
-    if (Test-ConfiguredSecret -Value $jwtKey) {
-        Write-Pass "JWT key is non-placeholder and at least 32 characters"
-    }
-    else {
-        Add-Failure "JWT key is missing, too short or still a placeholder"
-    }
+    if (Test-ConfiguredSecret -Value $jwtKey) { Write-Pass "JWT key is non-placeholder and at least 32 characters" }
+    else { Add-Failure "JWT key is missing, too short or still a placeholder" }
 
     $setupKey = if ($values.ContainsKey("InitialSetup__Key")) { [string]$values["InitialSetup__Key"] } else { "" }
-    if (Test-ConfiguredSecret -Value $setupKey) {
-        Write-Pass "Initial setup key is non-placeholder and at least 32 characters"
-    }
-    else {
-        Add-Failure "Initial setup key is missing, too short or still a placeholder"
-    }
+    if (Test-ConfiguredSecret -Value $setupKey) { Write-Pass "Initial setup key is non-placeholder and at least 32 characters" }
+    else { Add-Failure "Initial setup key is missing, too short or still a placeholder" }
 
     if ($jwtKey -eq $setupKey -and -not [string]::IsNullOrWhiteSpace($jwtKey)) {
         Add-Failure "Jwt__Key and InitialSetup__Key must be different"
     }
-    else {
-        Write-Pass "JWT and setup keys are different"
-    }
+    else { Write-Pass "JWT and setup keys are different" }
 }
 
 foreach ($frontendEnvironment in @(
     @{ Name = "Admin"; Path = $adminEnvironmentFile },
     @{ Name = "POS"; Path = $posEnvironmentFile }
 )) {
-    if (-not (Test-Path $frontendEnvironment.Path)) {
-        continue
-    }
-
+    if (-not (Test-Path $frontendEnvironment.Path)) { continue }
     $frontendValues = Get-EnvironmentValues -Path $frontendEnvironment.Path
     if ($frontendValues.ContainsKey("VITE_API_BASE_URL") -and
         [string]$frontendValues["VITE_API_BASE_URL"] -match '^https?://') {
         Write-Pass "$($frontendEnvironment.Name) API URL is configured"
     }
-    else {
-        Add-Failure "$($frontendEnvironment.Name) VITE_API_BASE_URL is missing or invalid"
-    }
+    else { Add-Failure "$($frontendEnvironment.Name) VITE_API_BASE_URL is missing or invalid" }
 }
 
 if ($failures.Count -eq 0 -and -not $SkipDatabaseCheck) {
     Write-Check "Apply pending migrations and verify foundation data"
     try {
         & $seedScript
+        if ($LASTEXITCODE -ne 0) { throw "Seed command exited with code $LASTEXITCODE." }
         Write-Pass "Database migrations, seed and integrity verification completed"
     }
-    catch {
-        Add-Failure "Database validation failed: $($_.Exception.Message)"
-    }
+    catch { Add-Failure "Database validation failed: $($_.Exception.Message)" }
 }
-elseif ($SkipDatabaseCheck) {
-    Add-Warning "Database migration and seed validation was skipped"
-}
+elseif ($SkipDatabaseCheck) { Add-Warning "Database migration and seed validation was skipped" }
 
 if ($failures.Count -eq 0 -and -not $SkipBuildChecks) {
     Write-Check "Run Backend, Admin and POS build checks"
     try {
         & $verificationScript
+        if ($LASTEXITCODE -ne 0) { throw "Verification command exited with code $LASTEXITCODE." }
         Write-Pass "Development build verification completed"
     }
-    catch {
-        Add-Failure "Build verification failed: $($_.Exception.Message)"
-    }
+    catch { Add-Failure "Build verification failed: $($_.Exception.Message)" }
 }
-elseif ($SkipBuildChecks) {
-    Add-Warning "Backend, Admin and POS build checks were skipped"
-}
+elseif ($SkipBuildChecks) { Add-Warning "Backend, Admin and POS build checks were skipped" }
 
 if ($CheckRunningServices) {
     Write-Check "Check running Backend endpoints"
     try {
         $health = Invoke-ApiGet -Uri "$($ApiBaseUrl.TrimEnd('/'))/health"
-        if ($null -ne $health) {
-            Write-Pass "Backend health endpoint is reachable"
-        }
-        else {
-            Add-Failure "Backend health endpoint returned an empty response"
-        }
+        if ($null -ne $health) { Write-Pass "Backend health endpoint is reachable" }
+        else { Add-Failure "Backend health endpoint returned an empty response" }
     }
-    catch {
-        Add-Failure "Backend health endpoint failed: $($_.Exception.Message)"
-    }
+    catch { Add-Failure "Backend health endpoint failed: $($_.Exception.Message)" }
 
     try {
         $setupStatus = Invoke-ApiGet -Uri "$($ApiBaseUrl.TrimEnd('/'))/api/setup/status"
@@ -286,12 +226,22 @@ if ($CheckRunningServices) {
             Write-Pass "Initial setup status endpoint is reachable"
             Write-Host "Setup completed: $($setupStatus.isSetupCompleted)"
         }
-        else {
-            Add-Failure "Setup status endpoint returned an invalid response"
+        else { Add-Failure "Setup status endpoint returned an invalid response" }
+    }
+    catch { Add-Failure "Setup status endpoint failed: $($_.Exception.Message)" }
+
+    try {
+        $branding = Invoke-ApiGet -Uri "$($ApiBaseUrl.TrimEnd('/'))/api/public/branding"
+        if ($null -ne $branding -and
+            $branding.PSObject.Properties.Name -contains "salonName" -and
+            -not [string]::IsNullOrWhiteSpace([string]$branding.salonName)) {
+            Write-Pass "Database-driven branding endpoint is reachable"
+            Write-Host "Active salon brand: $($branding.salonName) [$($branding.salonCode)]"
         }
+        else { Add-Failure "Branding endpoint returned an invalid response" }
     }
     catch {
-        Add-Failure "Setup status endpoint failed: $($_.Exception.Message)"
+        Add-Warning "Branding endpoint is not available yet. Complete the one-time salon setup if this is a fresh database."
     }
 }
 else {
@@ -301,17 +251,13 @@ else {
 Write-Host ""
 if ($warnings.Count -gt 0) {
     Write-Host "Warnings: $($warnings.Count)" -ForegroundColor Yellow
-    foreach ($warning in $warnings) {
-        Write-Host "- $warning" -ForegroundColor Yellow
-    }
+    foreach ($warning in $warnings) { Write-Host "- $warning" -ForegroundColor Yellow }
 }
 
 if ($failures.Count -gt 0) {
     Write-Host ""
     Write-Host "Installation validation failed with $($failures.Count) problem(s):" -ForegroundColor Red
-    foreach ($failure in $failures) {
-        Write-Host "- $failure" -ForegroundColor Red
-    }
+    foreach ($failure in $failures) { Write-Host "- $failure" -ForegroundColor Red }
     exit 1
 }
 
