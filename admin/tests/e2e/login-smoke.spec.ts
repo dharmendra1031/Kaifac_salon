@@ -6,16 +6,31 @@ test.beforeEach(async ({ page }) => {
     contentType: 'application/json',
     body: JSON.stringify({ isSetupCompleted: true }),
   }));
+  await page.route('**/api/public/branding', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      salonId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      salonCode: 'DEMO',
+      salonName: 'Demo Salon',
+      logoUrl: null,
+      businessPhone: null,
+      businessEmail: null,
+    }),
+  }));
 });
 
-test('renders usable login fields without icon overlap', async ({ page }) => {
+test('renders database branding and usable login fields without icon overlap', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.goto('/login');
   const logo = page.locator('.auth-layout__brand-panel .auth-brand-token');
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveText('K');
+  await expect(logo).toHaveText('D');
+  await expect(page.locator('.auth-layout__brand-panel h1')).toHaveText('DEMO SALON');
+  await expect(page).toHaveTitle('Demo Salon Admin');
+
   const login = page.getByLabel('Email or phone');
   const password = page.locator('#password');
   await expect(login).toBeVisible();
