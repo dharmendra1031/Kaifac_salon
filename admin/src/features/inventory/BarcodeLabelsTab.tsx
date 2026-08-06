@@ -94,8 +94,9 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
       setError(asApiError(new Error(), t('Allow pop-ups to print barcode labels.')));
       return;
     }
+    const salonName = document.documentElement.dataset.salonName?.trim() || 'KVL Salon';
     windowRef.opener = null;
-    windowRef.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Keifac barcode labels</title><style>
+    windowRef.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(salonName)} barcode labels</title><style>
       *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:12mm;color:#303030}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.label{height:42mm;border:1px solid #d5d5d5;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;break-inside:avoid}.label strong{font-size:11px}.label small{font-size:8px;color:#616161}.barcode{height:17mm;margin:2mm 0 1mm;width:100%}.barcode svg{display:block;height:100%;width:100%}.barcode-text{color:#303030!important;font-family:monospace;letter-spacing:1px}@media print{body{padding:0}.label{border-color:#111}}</style></head><body><main class="sheet">${cards}</main><script>window.onload=()=>window.print();</script></body></html>`);
     windowRef.document.close();
   }
