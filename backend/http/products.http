@@ -22,11 +22,11 @@ Content-Type: application/json
 
 {
   "code": "PROD-001",
-  "nameEnglish": "Phase 2 Shampoo",
-  "nameArabic": "شامبو المرحلة الثانية",
+  "nameEnglish": "Salon Shampoo",
+  "nameArabic": "شامبو الصالون",
   "descriptionEnglish": "Runtime smoke test product",
   "descriptionArabic": "منتج اختبار وقت التشغيل",
-  "brand": "Keifac Test",
+  "brand": "Demo Brand",
   "unitOfMeasure": "PCS",
   "costPrice": 2.500,
   "retailPrice": 4.750,
@@ -74,7 +74,7 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-  "barcode": "PHASE2-PROD-001",
+  "barcode": "DEMO-PROD-001",
   "barcodeType": "SKU",
   "isPrimary": true
 }
@@ -111,7 +111,7 @@ Authorization: Bearer {{accessToken}}
 # quantityOnHand = 0
 # quantityReserved = 0
 # availableQuantity = 0
-# No Phase 2 endpoint exists to edit these quantities.
+# No direct product endpoint edits these quantities.
 
 ### Update product
 PUT {{baseUrl}}/api/products/{{productId}}
@@ -120,11 +120,11 @@ Content-Type: application/json
 
 {
   "code": "PROD-001",
-  "nameEnglish": "Phase 2 Shampoo Updated",
-  "nameArabic": "شامبو المرحلة الثانية محدث",
+  "nameEnglish": "Salon Shampoo Updated",
+  "nameArabic": "شامبو الصالون محدث",
   "descriptionEnglish": "Updated runtime smoke test product",
   "descriptionArabic": "منتج اختبار محدث",
-  "brand": "Keifac Test",
+  "brand": "Demo Brand",
   "unitOfMeasure": "PCS",
   "costPrice": 2.500,
   "retailPrice": 5.000,
