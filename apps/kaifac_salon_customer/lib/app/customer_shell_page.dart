@@ -4,24 +4,21 @@ import 'package:get/get.dart';
 import '../features/booking/presentation/customer_booking_management_pages.dart';
 import '../features/engagement/presentation/customer_engagement_pages.dart';
 import '../features/home/presentation/customer_home_page.dart';
+import 'customer_navigation_controller.dart';
 import 'customer_theme.dart';
 
-class CustomerShellPage extends StatefulWidget {
+class CustomerShellPage extends StatelessWidget {
   const CustomerShellPage({super.key, this.pages});
 
   final List<Widget>? pages;
 
   @override
-  State<CustomerShellPage> createState() => _CustomerShellPageState();
-}
-
-class _CustomerShellPageState extends State<CustomerShellPage> {
-  int _selectedIndex = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final pages =
-        widget.pages ??
+    final navigation = Get.isRegistered<CustomerNavigationController>()
+        ? Get.find<CustomerNavigationController>()
+        : Get.put(CustomerNavigationController());
+    final shellPages =
+        pages ??
         const <Widget>[
           CustomerHomePage(),
           CustomerBookingsPage(),
@@ -29,12 +26,16 @@ class _CustomerShellPageState extends State<CustomerShellPage> {
           CustomerMorePage(),
         ];
 
-    return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: pages),
-      bottomNavigationBar: _PremiumBottomNavigation(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected:
-            (index) => setState(() => _selectedIndex = index),
+    return Obx(
+      () => Scaffold(
+        body: IndexedStack(
+          index: navigation.selectedIndex.value,
+          children: shellPages,
+        ),
+        bottomNavigationBar: _PremiumBottomNavigation(
+          selectedIndex: navigation.selectedIndex.value,
+          onDestinationSelected: navigation.select,
+        ),
       ),
     );
   }

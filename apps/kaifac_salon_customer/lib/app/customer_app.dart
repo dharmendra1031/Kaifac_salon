@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'customer_branding_controller.dart';
 import 'customer_initial_binding.dart';
 import 'customer_shell_page.dart';
 import 'customer_theme.dart';
@@ -13,6 +14,23 @@ class CustomerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetMaterialApp(
       title: 'Keifac Salon',
+      onGenerateTitle: (_) =>
+          Get.isRegistered<CustomerBrandingController>()
+              ? Get.find<CustomerBrandingController>().salonName.value
+              : 'Keifac Salon',
+      builder: (context, child) {
+        if (!Get.isRegistered<CustomerBrandingController>()) {
+          return child ?? const SizedBox.shrink();
+        }
+        final branding = Get.find<CustomerBrandingController>();
+        return Obx(
+          () => Title(
+            title: branding.salonName.value,
+            color: CustomerColors.espresso,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
       debugShowCheckedModeBanner: false,
       initialBinding: CustomerInitialBinding(),
       translations: CustomerTranslations(),

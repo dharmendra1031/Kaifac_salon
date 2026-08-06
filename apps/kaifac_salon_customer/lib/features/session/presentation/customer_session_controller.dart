@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -18,6 +20,15 @@ class CustomerSessionController extends GetxController {
   final RxnString authenticationError = RxnString();
   VoidCallback? onSessionCleared;
 
+  Future<void> Function()? _onSessionAuthenticated;
+  int _authenticatedRevision = 0;
+  int _notifiedRevision = 0;
+
+  set onSessionAuthenticated(Future<void> Function()? callback) {
+    _onSessionAuthenticated = callback;
+    unawaited(_notifySessionAuthenticated());
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -30,7 +41,12 @@ class CustomerSessionController extends GetxController {
     try {
       try {
         final token = await _repository.restoreAccessToken();
-        hasAuthenticatedSession.value = token != null && token.isNotEmpty;
+        if (token != null && token.isNotEmpty) {
+          _markAuthenticated();
+          await _notifySessionAuthenticated();
+        } else {
+          hasAuthenticatedSession.value = false;
+        }
       } catch (_) {
         _markSignedOut();
         initializationError.value = 'session_restore_failed'.tr;
@@ -90,7 +106,8 @@ class CustomerSessionController extends GetxController {
     authenticationError.value = null;
     try {
       await operation();
-      hasAuthenticatedSession.value = true;
+      _markAuthenticated();
+      await _notifySessionAuthenticated();
       return true;
     } on ApiFailure catch (failure) {
       authenticationError.value = failure.message.tr;
@@ -100,6 +117,28 @@ class CustomerSessionController extends GetxController {
       return false;
     } finally {
       isSubmitting.value = false;
+    }
+  }
+
+  void _markAuthenticated() {
+    hasAuthenticatedSession.value = true;
+    _authenticatedRevision += 1;
+  }
+
+  Future<void> _notifySessionAuthenticated() async {
+    final callback = _onSessionAuthenticated;
+    if (!hasAuthenticatedSession.value ||
+        callback == null ||
+        _notifiedRevision >= _authenticatedRevision) {
+      return;
+    }
+
+    final revision = _authenticatedRevision;
+    _notifiedRevision = revision;
+    try {
+      await callback();
+    } catch (_) {
+      // Authentication remains valid when optional personalized data fails to load.
     }
   }
 

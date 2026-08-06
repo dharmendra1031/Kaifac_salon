@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 
@@ -26,18 +28,28 @@ import '../features/benefits/data/customer_benefit_repository.dart';
 import '../features/benefits/presentation/customer_benefit_controller.dart';
 import '../features/offers/data/customer_offer_repository.dart';
 import '../features/offers/presentation/customer_offer_controller.dart';
+import 'customer_branding_controller.dart';
+import 'customer_navigation_controller.dart';
 
 class CustomerInitialBinding extends Bindings {
   @override
   void dependencies() {
     final storage = SecureSessionStorage(const FlutterSecureStorage());
     Get.put<SecureSessionStorage>(storage, permanent: true);
+    Get.put<CustomerNavigationController>(
+      CustomerNavigationController(),
+      permanent: true,
+    );
     Get.put<ApiClient>(
       ApiClient(
         baseUrl: AppEnvironment.apiBaseUrl,
         storage: storage,
         enableLogs: AppEnvironment.enableNetworkLogs,
       ),
+      permanent: true,
+    );
+    Get.put<CustomerBrandingController>(
+      CustomerBrandingController(Get.find()),
       permanent: true,
     );
     Get.put<PushNotificationGateway>(
@@ -67,10 +79,8 @@ class CustomerInitialBinding extends Bindings {
       CustomerProfileController(Get.find(), Get.find()),
       permanent: true,
     );
-    Get.put<CustomerBookingRepository>(
-      CustomerBookingRepository(Get.find()),
-      permanent: true,
-    );
+    final bookingRepository = CustomerBookingRepository(Get.find());
+    Get.put<CustomerBookingRepository>(bookingRepository, permanent: true);
     Get.put<CustomerBookingController>(
       CustomerBookingController(Get.find()),
       permanent: true,
@@ -124,6 +134,31 @@ class CustomerInitialBinding extends Bindings {
       permanent: true,
     );
 
+    Future<void> loadPersonalizedData() async {
+      final catalog = Get.find<CustomerCatalogController>().catalog.value;
+      if (catalog == null) return;
+
+      await Future.wait(<Future<void>>[
+        Get.find<CustomerProfileController>().load(),
+        Get.find<CustomerBookingController>().loadHomeData(
+          branchId: catalog.selectedBranchId,
+          serviceIds: catalog.categories
+              .expand((category) => category.services)
+              .where((service) => service.isBookable)
+              .map((service) => service.id),
+        ),
+        Get.find<CustomerLoyaltyController>().load(),
+        Get.find<CustomerOfferController>().load(catalog.selectedBranchId),
+        Get.find<CustomerPreferenceController>().load('SERVICE'),
+      ]);
+    }
+
+    bookingRepository.onBookingCreated = () {
+      Get.find<CustomerNavigationController>().showBookings();
+      unawaited(loadPersonalizedData());
+    };
+
+    sessionController.onSessionAuthenticated = loadPersonalizedData;
     sessionController.onSessionCleared = () {
       Get.find<CustomerBookingRepository>().clearPendingCreateKeys();
       Get.find<CustomerProfileController>().clear();

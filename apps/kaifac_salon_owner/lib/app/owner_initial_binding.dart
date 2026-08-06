@@ -10,6 +10,7 @@ import '../features/session/domain/owner_session_repository.dart';
 import '../features/session/presentation/owner_session_controller.dart';
 import '../features/dashboard/data/owner_dashboard_repository.dart';
 import '../features/dashboard/presentation/owner_dashboard_controller.dart';
+import 'owner_branding_controller.dart';
 
 class OwnerInitialBinding extends Bindings {
   @override
@@ -22,6 +23,10 @@ class OwnerInitialBinding extends Bindings {
         storage: storage,
         enableLogs: AppEnvironment.enableNetworkLogs,
       ),
+      permanent: true,
+    );
+    Get.put<OwnerBrandingController>(
+      OwnerBrandingController(Get.find()),
       permanent: true,
     );
     Get.put<PushNotificationGateway>(
@@ -37,7 +42,13 @@ class OwnerInitialBinding extends Bindings {
       sessionController,
       permanent: true,
     );
-    Get.put<OwnerDashboardRepository>(OwnerDashboardRepository(Get.find()), permanent: true);
-    Get.lazyPut<OwnerDashboardController>(() => OwnerDashboardController(Get.find(), sessionController), fenix: true);
+    Get.put<OwnerDashboardRepository>(
+      OwnerDashboardRepository(Get.find()),
+      permanent: true,
+    );
+    Get.lazyPut<OwnerDashboardController>(
+      () => OwnerDashboardController(Get.find(), sessionController),
+      fenix: true,
+    );
   }
 }

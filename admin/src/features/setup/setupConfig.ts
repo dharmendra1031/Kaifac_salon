@@ -4,7 +4,7 @@ import type { SetupFormState, SetupStep } from './setupTypes';
 export const initialSetupForm: SetupFormState = {
   countryCode: 'KW',
   salonCode: 'KEIFAC',
-  salonName: '',
+  salonName: 'Keifac Salon',
   businessPhone: '',
   businessEmail: '',
   branchCode: 'MAIN',

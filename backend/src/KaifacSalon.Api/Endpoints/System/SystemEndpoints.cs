@@ -24,6 +24,11 @@ public static class SystemEndpoints
             .WithName("GetReadiness")
             .WithTags("System");
 
+        endpoints.MapGet("/api/public/branding", GetPublicBrandingAsync)
+            .WithName("GetPublicBranding")
+            .WithTags("System")
+            .RequireRateLimiting("public-catalog");
+
         endpoints.MapGet("/api/context", GetCurrentContext)
             .WithName("GetCurrentContext")
             .WithTags("System")
@@ -46,6 +51,62 @@ public static class SystemEndpoints
         return databaseAvailable
             ? Results.Ok(response)
             : Results.Json(response, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    private static async Task<IResult> GetPublicBrandingAsync(
+        HttpContext context,
+        string? salonCode,
+        KaifacSalonDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        var normalizedCode = string.IsNullOrWhiteSpace(salonCode)
+            ? "KEIFAC"
+            : salonCode.Trim().ToUpperInvariant();
+
+        var branding = await dbContext.Salons
+            .AsNoTracking()
+            .Where(salon =>
+                salon.IsActive &&
+                salon.DeletedAtUtc == null &&
+                salon.Code == normalizedCode)
+            .Select(salon => new
+            {
+                salonId = salon.Id,
+                salonCode = salon.Code,
+                salonName = salon.Name,
+                logoUrl = salon.LogoUrl,
+                businessPhone = salon.BusinessPhone,
+                businessEmail = salon.BusinessEmail
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (branding is null)
+        {
+            return Results.NotFound(new
+            {
+                title = "Branding not found",
+                detail = $"No active salon branding exists for code {normalizedCode}."
+            });
+        }
+
+        return Results.Ok(new
+        {
+            branding.salonId,
+            branding.salonCode,
+            branding.salonName,
+            logoUrl = ToAbsoluteUrl(context, branding.logoUrl),
+            branding.businessPhone,
+            branding.businessEmail
+        });
+    }
+
+    private static string? ToAbsoluteUrl(HttpContext context, string? value)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed)) return null;
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var absolute)) return absolute.ToString();
+        if (!trimmed.StartsWith('/')) trimmed = $"/{trimmed}";
+        return $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}{trimmed}";
     }
 
     private static IResult GetCurrentContext(ICurrentUserContext context) =>

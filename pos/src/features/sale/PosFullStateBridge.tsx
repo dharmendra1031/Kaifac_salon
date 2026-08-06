@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { PosSession } from '../../core/types';
+import { readStoredPosDraft } from './PosSaleProvider';
 
 type HeldBillRecord = { id: string; createdAtUtc?: string };
 type LineUiSnapshot = {
@@ -41,7 +42,7 @@ export function PosFullStateBridge({ session }: { session: PosSession }) {
     const pendingRestore = readJson<PendingRestore>(pendingRestoreKey);
     if (pendingRestore?.snapshot) {
       removeStorage(pendingRestoreKey);
-      void restoreSnapshot(pendingRestore.snapshot);
+      void restoreSnapshot(pendingRestore.snapshot, branchId);
     }
 
     function handleClickCapture(event: MouseEvent) {
@@ -52,7 +53,7 @@ export function PosFullStateBridge({ session }: { session: PosSession }) {
       if (button.matches('.hold-current-card .button-primary')) {
         writeJson<PendingHold>(pendingHoldKey, {
           capturedAtUtc: new Date().toISOString(),
-          snapshot: captureSnapshot(),
+          snapshot: captureSnapshot(branchId),
         });
         return;
       }
@@ -82,23 +83,27 @@ export function PosFullStateBridge({ session }: { session: PosSession }) {
 
     document.addEventListener('click', handleClickCapture, true);
     return () => document.removeEventListener('click', handleClickCapture, true);
-  }, [scopeKey]);
+  }, [branchId, scopeKey]);
 
   return null;
 }
 
-function captureSnapshot(): PosUiSnapshot {
+function captureSnapshot(branchId: string): PosUiSnapshot {
   const customerCard = queryOne<HTMLElement>('.modern-selected-customer', '.selected-customer-card');
   const customerMeta = customerCard?.querySelector<HTMLElement>('small, span')?.textContent ?? '';
   const customerCode = customerMeta.split('·')[0]?.trim() ?? '';
   const customerName = customerCard?.querySelector<HTMLElement>('strong')?.textContent?.trim() ?? '';
   const appointmentId = appointmentSelect()?.value ?? '';
+  const draftLines = readStoredPosDraft(branchId)?.lines ?? [];
 
-  const lines = lineRows().map((row) => {
+  const lines = lineRows().map((row, index) => {
     const adjustment = queryWithin<HTMLElement>(row, '.modern-line-options', '.line-adjustments');
     const inputs = adjustment ? Array.from(adjustment.querySelectorAll<HTMLInputElement>('input')) : [];
+    const draftLine = draftLines[index];
     return {
-      signature: queryWithin<HTMLElement>(row, '.modern-cart-line__main strong', '.line-main strong')?.textContent?.trim() ?? '',
+      signature: draftLine
+        ? itemSignature(draftLine.type, draftLine.id)
+        : legacyLineSignature(row),
       employeeId: employeeSelect(row)?.value ?? '',
       discountMethod: adjustment?.querySelector<HTMLSelectElement>('fieldset:first-of-type select')?.value ?? 'AMOUNT',
       discountValue: inputs[0]?.value ?? '',
@@ -136,7 +141,7 @@ function reconcilePendingHold(heldBillsKey: string, heldUiKey: string, pendingHo
   removeStorage(pendingHoldKey);
 }
 
-async function restoreSnapshot(snapshot: PosUiSnapshot) {
+async function restoreSnapshot(snapshot: PosUiSnapshot, branchId: string) {
   try {
     await waitFor(() => queryOne('.modern-pos-shell', '.phase-three-pos'));
 
@@ -155,7 +160,7 @@ async function restoreSnapshot(snapshot: PosUiSnapshot) {
       await waitFor(() => !appointment.disabled && appointment.value === snapshot.appointmentId);
     }
 
-    await restoreLines(snapshot.lines);
+    await restoreLines(snapshot.lines, branchId);
 
     if (snapshot.payments.length > 0) {
       const pay = await waitFor(() => queryOne<HTMLButtonElement>('.modern-cart-summary > button:not(:disabled)', '.cart-calculate:not(:disabled)'));
@@ -190,14 +195,29 @@ async function restoreCustomer(searchValue: string) {
   await waitFor(() => queryOne('.modern-selected-customer', '.selected-customer-card'));
 }
 
-async function restoreLines(lines: LineUiSnapshot[]) {
+async function restoreLines(lines: LineUiSnapshot[], branchId: string) {
   if (lines.length === 0) return;
-  await waitFor(() => lineRows().length >= lines.length);
+  await waitFor(() => lineRows().length > 0 ? lineRows() : null);
 
-  for (let index = 0; index < lines.length; index++) {
-    const saved = lines[index];
-    const row = lineRows()[index];
+  const rows = lineRows();
+  const draftLines = readStoredPosDraft(branchId)?.lines ?? [];
+  const stableRows = new Map<string, HTMLElement[]>();
+  const legacyRows = new Map<string, HTMLElement[]>();
+  const usedRows = new Set<HTMLElement>();
+
+  rows.forEach((row, index) => {
+    const draftLine = draftLines[index];
+    if (draftLine) {
+      addMappedRow(stableRows, itemSignature(draftLine.type, draftLine.id), row);
+    }
+    addMappedRow(legacyRows, legacyLineSignature(row), row);
+  });
+
+  for (const saved of lines) {
+    const row = takeMappedRow(stableRows, saved.signature, usedRows)
+      ?? takeMappedRow(legacyRows, saved.signature, usedRows);
     if (!row) continue;
+    usedRows.add(row);
 
     const employee = employeeSelect(row);
     if (employee && saved.employeeId && Array.from(employee.options).some((option) => option.value === saved.employeeId)) {
@@ -276,6 +296,44 @@ function paymentRows(): HTMLElement[] {
 
 function employeeSelect(row: HTMLElement): HTMLSelectElement | null {
   return queryWithin<HTMLSelectElement>(row, '.modern-line-options__content > label select', '.line-employee-field select');
+}
+
+function itemSignature(type: string, id: string): string {
+  return normalizeSignature(`${type}:${id}`);
+}
+
+function legacyLineSignature(row: HTMLElement): string {
+  return normalizeSignature(
+    queryWithin<HTMLElement>(row, '.modern-cart-line__main strong', '.line-main strong')
+      ?.textContent
+      ?.trim() ?? '',
+  );
+}
+
+function normalizeSignature(value: string): string {
+  return value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+}
+
+function addMappedRow(map: Map<string, HTMLElement[]>, signature: string, row: HTMLElement) {
+  const normalized = normalizeSignature(signature);
+  if (!normalized) return;
+  const values = map.get(normalized) ?? [];
+  values.push(row);
+  map.set(normalized, values);
+}
+
+function takeMappedRow(
+  map: Map<string, HTMLElement[]>,
+  signature: string,
+  usedRows: Set<HTMLElement>,
+): HTMLElement | null {
+  const candidates = map.get(normalizeSignature(signature));
+  if (!candidates) return null;
+  while (candidates.length > 0) {
+    const row = candidates.shift();
+    if (row && !usedRows.has(row)) return row;
+  }
+  return null;
 }
 
 function queryOne<T extends Element = Element>(...selectors: string[]): T | null {
