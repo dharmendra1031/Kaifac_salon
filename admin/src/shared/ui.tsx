@@ -7,7 +7,8 @@ import type {
   ReactNode,
 } from "react";
 import { forwardRef, useEffect, useState } from "react";
-import logoUrl from "../../app_images/logo.png";
+
+const logoUrl = "/kvl-logo.svg";
 
 export type IconName =
   | "alert"
@@ -216,11 +217,11 @@ export function Icon({ name, size = 20, className }: IconProps) {
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <div className={`brand-mark ${compact ? "brand-mark--compact" : ""}`}>
-      <img className="brand-mark__symbol" src={logoUrl} alt="Keifac" />
+    <div className={`brand-mark ${compact ? "brand-mark--compact" : ""}`} data-salon-brand>
+      <img className="brand-mark__symbol" src={logoUrl} alt="KVL Salon" data-brand-logo />
       <span className="brand-mark__text">
-        <strong>KEIFAC</strong>
-        {!compact && <small>Salon Intelligence</small>}
+        <strong data-brand-name>KVL Salon</strong>
+        {!compact && <small data-brand-subtitle>Salon Admin</small>}
       </span>
     </div>
   );
@@ -584,7 +585,7 @@ export function AuthLayout({
         <div className="brand-panel__glow brand-panel__glow--one" />
         <div className="brand-panel__glow brand-panel__glow--two" />
         <div className="brand-panel__content">
-          <div className="auth-brand-token" aria-label="Keifac Salon">K</div>
+          <div className="auth-brand-token" aria-label="KVL Salon">K</div>
           <div className="brand-panel__headline">
             <span className="eyebrow eyebrow--light">{eyebrow}</span>
             <h1>{title}</h1>
