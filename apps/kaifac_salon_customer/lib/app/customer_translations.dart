@@ -6,7 +6,7 @@ class CustomerTranslations extends Translations {
     'en': <String, String>{
       'good_morning': 'Good morning',
       'customer': 'Customer',
-      'welcome_to_salon': 'Welcome to Keifac Salon',
+      'welcome_to_salon': 'Welcome to KVL Salon',
       'sign_in_to_view_account':
           'Sign in to view your appointments and rewards',
       'search_services': 'Search services',
@@ -32,7 +32,7 @@ class CustomerTranslations extends Translations {
       'offers_for_you': 'Offers for you',
       'view_all': 'View all',
       'book': 'Book',
-      'app_title': 'Keifac Salon',
+      'app_title': 'KVL Salon',
       'browse_services': 'Discover services and book your next visit',
       'branch': 'Branch',
       'minutes': 'minutes',
@@ -81,7 +81,7 @@ class CustomerTranslations extends Translations {
       'service_details_subtitle': 'Everything you need for your next visit.',
       'about_service': 'About this service',
       'service_description_fallback':
-          'A professional salon service delivered by the Keifac team.',
+          'A professional salon service delivered by the KVL Salon team.',
       'choose_staff': 'Choose staff',
       'choose_stylist_title': 'Choose your stylist',
       'choose_stylist_subtitle':
@@ -177,7 +177,7 @@ class CustomerTranslations extends Translations {
       'no_upcoming_bookings': 'No upcoming bookings',
       'no_past_bookings': 'No past bookings',
       'account_more': 'Account & more',
-      'account_more_title': 'Your Keifac account',
+      'account_more_title': 'Your KVL Salon account',
       'account_more_subtitle': 'Rewards, preferences, security and support.',
       'rewards_activity': 'Rewards & activity',
       'loyalty_wallet': 'Loyalty points & wallet',
@@ -239,11 +239,11 @@ class CustomerTranslations extends Translations {
       'faq_points': 'How do loyalty points work?',
       'faq_points_answer':
           'Eligible visits earn points that can be used on future bookings.',
-      'contact_title': 'Contact Keifac Salon',
+      'contact_title': 'Contact KVL Salon',
       'terms_body':
-          'By using Keifac Salon services, you agree to provide accurate booking information, follow appointment and cancellation policies, and use payment services lawfully. Service availability, pricing and policies may vary by branch.',
+          'By using KVL Salon services, you agree to provide accurate booking information, follow appointment and cancellation policies, and use payment services lawfully. Service availability, pricing and policies may vary by branch.',
       'privacy_body':
-          'Keifac Salon uses account, booking and contact information to provide appointments, payments, rewards and customer support. We protect this information and retain it only as required for service and legal obligations.',
+          'KVL Salon uses account, booking and contact information to provide appointments, payments, rewards and customer support. We protect this information and retain it only as required for service and legal obligations.',
       'last_updated': 'Last updated: 2 August 2026',
       'forgot_password': 'Forgot password?',
       'forgot_password_title': 'Forgot your password?',
@@ -298,13 +298,13 @@ class CustomerTranslations extends Translations {
           'The saved session could not be restored. You can continue as a guest.',
       'session_expired': 'Your session expired. Please sign in again.',
       'request_timeout': 'The request timed out. Please try again.',
-      'server_unavailable': 'Unable to connect to the Keifac Salon server.',
+      'server_unavailable': 'Unable to connect to the KVL Salon server.',
       'request_failed': 'The request could not be completed.',
     },
     'ar': <String, String>{
       'good_morning': 'صباح الخير',
       'customer': 'العميل',
-      'welcome_to_salon': 'مرحبًا بك في صالون كيفك',
+      'welcome_to_salon': 'مرحبًا بك في KVL Salon',
       'sign_in_to_view_account': 'سجل الدخول لعرض مواعيدك ومكافآتك',
       'search_services': 'ابحث عن الخدمات',
       'ready_for_next_visit': 'هل أنت مستعد لزيارتك القادمة؟',
@@ -321,7 +321,7 @@ class CustomerTranslations extends Translations {
       'booking_confirmed': 'تم تأكيد الحجز',
       'booking_confirmed_subtitle':
           'تم تأكيد موعدك. ادفع المبلغ المعروض في الصالون.',
-      'app_title': 'صالون كيفاك',
+      'app_title': 'KVL Salon',
       'browse_services': 'اكتشف الخدمات واحجز زيارتك القادمة',
       'branch': 'الفرع',
       'minutes': 'دقيقة',
@@ -369,7 +369,8 @@ class CustomerTranslations extends Translations {
       'service_details': 'تفاصيل الخدمة',
       'service_details_subtitle': 'كل ما تحتاجه لزيارتك القادمة.',
       'about_service': 'حول هذه الخدمة',
-      'service_description_fallback': 'خدمة صالون احترافية يقدمها فريق كيفاك.',
+      'service_description_fallback':
+          'خدمة صالون احترافية يقدمها فريق KVL Salon.',
       'choose_staff': 'اختر الموظف',
       'choose_stylist_title': 'اختر مصفف الشعر',
       'choose_stylist_subtitle':
@@ -460,7 +461,7 @@ class CustomerTranslations extends Translations {
       'no_upcoming_bookings': 'لا توجد حجوزات قادمة',
       'no_past_bookings': 'لا توجد حجوزات سابقة',
       'account_more': 'الحساب والمزيد',
-      'account_more_title': 'حسابك في كيفاك',
+      'account_more_title': 'حسابك في KVL Salon',
       'account_more_subtitle': 'المكافآت والتفضيلات والأمان والدعم.',
       'rewards_activity': 'المكافآت والنشاط',
       'loyalty_wallet': 'نقاط الولاء والمحفظة',
@@ -519,11 +520,11 @@ class CustomerTranslations extends Translations {
       'faq_points': 'كيف تعمل نقاط الولاء؟',
       'faq_points_answer':
           'تكسب الزيارات المؤهلة نقاطًا لاستخدامها في الحجوزات القادمة.',
-      'contact_title': 'تواصل مع صالون كيفاك',
+      'contact_title': 'تواصل مع KVL Salon',
       'terms_body':
-          'باستخدام خدمات صالون كيفاك، فإنك توافق على تقديم معلومات حجز دقيقة واتباع سياسات المواعيد والإلغاء واستخدام خدمات الدفع بشكل قانوني. قد يختلف توفر الخدمات والأسعار والسياسات حسب الفرع.',
+          'باستخدام خدمات KVL Salon، فإنك توافق على تقديم معلومات حجز دقيقة واتباع سياسات المواعيد والإلغاء واستخدام خدمات الدفع بشكل قانوني. قد يختلف توفر الخدمات والأسعار والسياسات حسب الفرع.',
       'privacy_body':
-          'يستخدم صالون كيفاك معلومات الحساب والحجز والتواصل لتقديم المواعيد والمدفوعات والمكافآت ودعم العملاء. نحمي هذه المعلومات ونحتفظ بها فقط حسب متطلبات الخدمة والالتزامات القانونية.',
+          'يستخدم KVL Salon معلومات الحساب والحجز والتواصل لتقديم المواعيد والمدفوعات والمكافآت ودعم العملاء. نحمي هذه المعلومات ونحتفظ بها فقط حسب متطلبات الخدمة والالتزامات القانونية.',
       'last_updated': 'آخر تحديث: 2 أغسطس 2026',
       'forgot_password': 'نسيت كلمة المرور؟',
       'forgot_password_title': 'هل نسيت كلمة المرور؟',
@@ -574,7 +575,7 @@ class CustomerTranslations extends Translations {
           'تعذر استعادة الجلسة المحفوظة. يمكنك المتابعة كضيف.',
       'session_expired': 'انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.',
       'request_timeout': 'انتهت مهلة الطلب. يرجى المحاولة مرة أخرى.',
-      'server_unavailable': 'تعذر الاتصال بخادم صالون كيفاك.',
+      'server_unavailable': 'تعذر الاتصال بخادم KVL Salon.',
       'request_failed': 'تعذر إكمال الطلب.',
       'top_picks_selected_salon': 'أفضل الخيارات في الصالون المحدد',
       'verified_professionals': 'محترفون موثوقون',
