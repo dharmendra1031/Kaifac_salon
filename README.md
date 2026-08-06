@@ -1,6 +1,6 @@
-# Kaifac Salon Management Software
+# KVL Salon Management Software
 
-Enterprise salon-management platform for a single salon deployment with branch-ready, India/Kuwait-aware configuration.
+Generic salon-management platform for a single salon deployment with branch-ready, India/Kuwait-aware configuration. The visible salon name and logo are loaded from the configured salon record in the database.
 
 ## Applications
 
@@ -9,6 +9,8 @@ Enterprise salon-management platform for a single salon deployment with branch-r
 - `pos/` — React point-of-sale application
 - `apps/kaifac_salon_customer/` — Flutter customer application
 - `apps/kaifac_salon_owner/` — Flutter owner application
+
+The existing technical folder and project names are preserved for build and migration compatibility. They are not used as the customer-facing salon brand.
 
 ## Requirements
 
@@ -43,7 +45,7 @@ POS:     http://localhost:5174
 Backend: https://localhost:7001
 ```
 
-On a new database, use the Admin setup wizard to create the real salon, main branch and first owner account. The installer prints the required one-time setup key.
+On a new database, use the Admin setup wizard to enter the real salon name/code, create the main branch and create the first owner account. After setup, Admin, POS and mobile apps use the salon name and logo stored in the database. Before setup, the neutral fallback brand is `KVL Salon`.
 
 ## Validate an Installation
 
@@ -110,3 +112,4 @@ Run every optional gate together:
 - Keep generated build outputs, local environment files, logs, screenshots and Playwright artifacts out of Git.
 - Never edit or delete committed migrations after they have been applied to a shared database.
 - Never commit SQL passwords, JWT keys, setup keys or real customer data.
+- Do not hardcode a customer salon name/code in UI or API requests; load public branding from `/api/public/branding`.
