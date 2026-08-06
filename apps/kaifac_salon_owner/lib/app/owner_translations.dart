@@ -4,7 +4,7 @@ class OwnerTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => <String, Map<String, String>>{
     'en': <String, String>{
-      'app_title': 'Keifac Owner',
+      'app_title': 'KVL Salon Owner',
       'owner_login': 'Owner login',
       'login_hint': 'Email or phone',
       'password': 'Password',
@@ -27,7 +27,7 @@ class OwnerTranslations extends Translations {
       'english': 'English',
       'arabic': 'Arabic',
       'request_timeout': 'The request timed out. Please try again.',
-      'server_unavailable': 'Unable to connect to the Keifac Salon server.',
+      'server_unavailable': 'Unable to connect to the KVL Salon server.',
       'request_failed': 'The request could not be completed.',
       'branch': 'Branch',
       'refresh': 'Refresh',
@@ -44,7 +44,7 @@ class OwnerTranslations extends Translations {
       'no_data': 'No activity in this date range.',
     },
     'ar': <String, String>{
-      'app_title': 'لوحة مالك كيفاك',
+      'app_title': 'لوحة مالك KVL Salon',
       'owner_login': 'تسجيل دخول المالك',
       'login_hint': 'البريد الإلكتروني أو الهاتف',
       'password': 'كلمة المرور',
@@ -67,7 +67,7 @@ class OwnerTranslations extends Translations {
       'english': 'الإنجليزية',
       'arabic': 'العربية',
       'request_timeout': 'انتهت مهلة الطلب. حاول مرة أخرى.',
-      'server_unavailable': 'تعذر الاتصال بخادم صالون كيفاك.',
+      'server_unavailable': 'تعذر الاتصال بخادم KVL Salon.',
       'request_failed': 'تعذر إكمال الطلب.',
       'branch': 'الفرع',
       'refresh': 'تحديث',
