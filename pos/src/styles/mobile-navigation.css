@@ -1,6 +1,6 @@
 @media (max-width: 940px) {
   .enterprise-pos-shell {
-    padding-bottom: 76px;
+    padding-bottom: 144px;
   }
 
   .figma-pos-rail {
@@ -64,10 +64,18 @@
     flex: 0 0 auto;
   }
 
-  /* The fixed rail is the only mobile navigation surface. The former
-     Catalog/Cart switcher sat underneath it and intercepted no visible space. */
+  /* Keep the existing Catalog/Cart switcher as a separate row above the
+     operational navigation rail. Both rows stay visible and clickable. */
   .modern-mobile-tabs {
-    display: none !important;
+    z-index: 270 !important;
+    inset-inline: 10px !important;
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+    display: grid !important;
+  }
+
+  .modern-pos-catalog,
+  .modern-pos-cart {
+    height: calc(100dvh - 216px) !important;
   }
 
   /* Invoice history is already available in the fixed rail. */
@@ -76,6 +84,6 @@
   }
 
   .phase-five-launcher {
-    bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+    bottom: calc(148px + env(safe-area-inset-bottom)) !important;
   }
 }
