@@ -15,13 +15,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - run: dotnet restore src/KaifacSalon.Api/KaifacSalon.Api.csproj
+      - run: dotnet restore src/Salon.Api/Salon.Api.csproj
         working-directory: backend
-      - run: dotnet restore tests/KaifacSalon.Application.Tests/KaifacSalon.Application.Tests.csproj
+      - run: dotnet restore tests/Salon.Application.Tests/Salon.Application.Tests.csproj
         working-directory: backend
-      - run: dotnet build src/KaifacSalon.Api/KaifacSalon.Api.csproj --no-restore --configuration Release
+      - run: dotnet build src/Salon.Api/Salon.Api.csproj --no-restore --configuration Release
         working-directory: backend
-      - run: dotnet test tests/KaifacSalon.Application.Tests/KaifacSalon.Application.Tests.csproj --no-restore --configuration Release
+      - run: dotnet test tests/Salon.Application.Tests/Salon.Application.Tests.csproj --no-restore --configuration Release
         working-directory: backend
 
   admin:

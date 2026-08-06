@@ -1,9 +1,9 @@
-# Kaifac Salon Postman API Tests
+# Salon Postman API Tests
 
 ## Files
 
-- `KaifacSalon.postman_collection.json` — executable collection with request examples and test scripts.
-- `KaifacSalon.local.postman_environment.json` — local variables and secret placeholders.
+- `Salon.postman_collection.json` — executable collection with request examples and test scripts.
+- `Salon.local.postman_environment.json` — local variables and secret placeholders.
 - `../scripts/generate-postman-collection.mjs` — regenerates both JSON files from the current backend source and `backend/http` contracts.
 
 The workspace contains 236 YAML artifacts: 219 executable requests and 17 collection/folder definitions. The generated JSON collection contains the same 219 requests:
@@ -12,14 +12,14 @@ The workspace contains 236 YAML artifacts: 219 executable requests and 17 collec
 - 4 focused health/security contract tests.
 - 86 source-inventory requests covering mapped endpoints without a rich `.http` example.
 
-Together, the rich examples and inventory cover every endpoint mapping currently discovered by the generator in `KaifacSalon.Api/Endpoints`. Some routes appear more than once because the collection includes both business examples and negative/contract tests.
+Together, the rich examples and inventory cover every endpoint mapping currently discovered by the generator in `Salon.Api/Endpoints`. Some routes appear more than once because the collection includes both business examples and negative/contract tests.
 
 ## Import and configure
 
 1. Import both JSON files into Postman.
-2. Select the **Kaifac Salon - Local** environment.
+2. Select the **Salon - Local** environment.
 3. Set `baseUrl` to `http://localhost:5001` while the backend is running.
-4. The local environment defaults `ownerLogin` to `admin@keifac.com`. Enter its password in the secret `ownerPassword` field.
+4. The local environment defaults `ownerLogin` to `admin@SALON.com`. Enter its password in the secret `ownerPassword` field.
 5. Run **authentication → Owner login** first when executing a folder manually. A complete collection run orders authentication first automatically and stores `accessToken`, the legacy `token` alias, and `branchId`.
 6. Run **00 - Contract and security tests**.
 7. Run read-only module requests, then mutation folders only against a disposable test database.

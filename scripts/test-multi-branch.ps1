@@ -1,6 +1,6 @@
 param(
     [string]$BaseUrl = "https://localhost:7001",
-    [string]$AccessToken = $env:KAIFAC_SMOKE_ACCESS_TOKEN,
+    [string]$AccessToken = $env:SALON_SMOKE_ACCESS_TOKEN,
     [switch]$AllowUntrustedCertificate
 )
 
@@ -35,7 +35,7 @@ function Assert-True([bool]$Condition, [string]$Message) {
 
 try {
     if ([string]::IsNullOrWhiteSpace($AccessToken)) {
-        throw "Set KAIFAC_SMOKE_ACCESS_TOKEN or pass -AccessToken. The token is never printed."
+        throw "Set SALON_SMOKE_ACCESS_TOKEN or pass -AccessToken. The token is never printed."
     }
     if ($AllowUntrustedCertificate -and -not $supportsSkipCertificateCheck) {
         [System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }

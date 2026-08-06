@@ -5,7 +5,7 @@
 Execution date: 2026-07-28  
 Runner: Newman 6.2.2  
 Backend: `http://127.0.0.1:5002` (isolated verification instance)  
-Authenticated account: `admin@keifac.com`
+Authenticated account: `admin@SALON.com`
 
 The Postman workspace contains 236 YAML files: 219 executable request files,
 16 folder-definition files, and one collection-definition file. The complete
@@ -44,7 +44,7 @@ a successful positive business-flow test.
 
 Execution date: 2026-07-28  
 Backend: `http://localhost:5001`  
-Authenticated account: `admin@keifac.com`  
+Authenticated account: `admin@SALON.com`  
 Password/token: intentionally not stored
 
 ## Result summary

@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
     contentType: 'application/json',
     body: JSON.stringify({ isSetupCompleted: true }),
   }));
-  await page.route('**/api/public/branding', (route) => route.fulfill({
+  await page.route('**/api/public/branding**', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify({

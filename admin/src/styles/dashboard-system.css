@@ -351,7 +351,7 @@
   .dashboard-chart__day { grid-template-rows: 1fr 25px; }
 }
 
-/* Kaifac dashboard — implemented from the approved design reference. */
+/* SALON dashboard — implemented from the approved design reference. */
 .live-dashboard {
   gap: 16px;
 }

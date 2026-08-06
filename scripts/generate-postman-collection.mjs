@@ -7,7 +7,7 @@ const outputDir = path.join(root, "postman");
 
 const defaultVariables = new Map([
   ["baseUrl", "http://localhost:5001"],
-  ["ownerLogin", "admin@keifac.com"],
+  ["ownerLogin", "admin@SALON.com"],
   ["ownerPassword", ""],
   ["accessToken", ""],
   ["branchId", ""],
@@ -102,7 +102,7 @@ function normalizeRoute(value) {
 }
 
 function discoverMappedEndpoints() {
-  const endpointRoot = path.join(root, "backend", "src", "KaifacSalon.Api", "Endpoints");
+  const endpointRoot = path.join(root, "backend", "src", "Salon.Api", "Endpoints");
   const files = [];
   const visit = directory => {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -227,7 +227,7 @@ const negativeTests = {
 
 const collection = {
   info: {
-    name: "Kaifac Salon API - Complete Test Collection",
+    name: "Salon API - Complete Test Collection",
     description: "Executable API examples generated from the repository HTTP contracts. Set ownerPassword, run the Authentication login request, then run folders in order. Mutation requests create or update test data; use a disposable test database for a full collection run.",
     schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
   },
@@ -237,8 +237,8 @@ const collection = {
 };
 
 const environment = {
-  id: "4a795d89-64be-4fbf-9884-kaifaclocal",
-  name: "Kaifac Salon - Local",
+  id: "4a795d89-64be-4fbf-9884-SALONlocal",
+  name: "Salon - Local",
   values: [...defaultVariables].map(([key, value]) => ({
     key,
     value,
@@ -246,12 +246,12 @@ const environment = {
     type: sensitiveVariableNames.has(key) ? "secret" : "default",
   })),
   _postman_variable_scope: "environment",
-  _postman_exported_using: "Kaifac Salon repository generator",
+  _postman_exported_using: "Salon repository generator",
 };
 
 fs.mkdirSync(outputDir, { recursive: true });
-fs.writeFileSync(path.join(outputDir, "KaifacSalon.postman_collection.json"), `${JSON.stringify(collection, null, 2)}\n`);
-fs.writeFileSync(path.join(outputDir, "KaifacSalon.local.postman_environment.json"), `${JSON.stringify(environment, null, 2)}\n`);
+fs.writeFileSync(path.join(outputDir, "Salon.postman_collection.json"), `${JSON.stringify(collection, null, 2)}\n`);
+fs.writeFileSync(path.join(outputDir, "Salon.local.postman_environment.json"), `${JSON.stringify(environment, null, 2)}\n`);
 
 const requestCount = folders.reduce((sum, folder) => sum + folder.item.length, 0) + negativeTests.item.length;
 console.log(`Generated ${requestCount} Postman requests in ${folders.length + 1} folders (${missingEndpoints.length} source-inventory requests).`);

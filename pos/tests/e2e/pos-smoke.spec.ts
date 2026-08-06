@@ -165,7 +165,7 @@ async function openMockedPos(page: Page): Promise<string[]> {
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.addInitScript((storedSession) => {
-    window.sessionStorage.setItem('kaifac.pos.session', JSON.stringify(storedSession));
+    window.sessionStorage.setItem('SALON.pos.session', JSON.stringify(storedSession));
   }, session);
 
   await page.route('**/api/**', async (route) => {
@@ -495,7 +495,7 @@ test('renders meaningful compact header controls without page overflow', async (
   const pageErrors = await openMockedPos(page);
 
   for (const control of [
-    page.getByRole('button', { name: /^Invoices/ }),
+    page.locator('.phase-four-launcher'),
     page.getByRole('button', { name: /^POS tools/ }),
   ]) {
     await expect(control).toBeVisible();
@@ -519,7 +519,7 @@ test('keeps desktop header controls separated at real workstation widths', async
     }
   };
 
-  const invoices = page.getByRole('button', { name: /^Invoices/ });
+  const invoices = page.locator('.phase-four-launcher');
   const tools = page.getByRole('button', { name: /^POS tools/ });
   const branch = page.locator('.enterprise-pos-header > .modern-pos-session > .enterprise-branch-control select');
   const language = page.locator('.enterprise-pos-header > .modern-pos-session > .locale-control select');

@@ -1,0 +1,241 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Salon.Application.Abstractions;
+using Salon.Application.Common.Security;
+using Salon.Application.Features.Authentication;
+using Salon.Application.Features.CustomerApp;
+using Salon.Domain.Entities;
+using Salon.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Salon.Infrastructure.Features.CustomerApp;
+
+public sealed class CustomerActivationService(
+    SalonDbContext dbContext,
+    ICurrentUserContext currentUserContext,
+    IPasswordHasher passwordHasher,
+    IAuthenticationService authenticationService) : ICustomerActivationService
+{
+    private const string CustomerRoleCode = "CUSTOMER_APP_USER";
+    private static readonly TimeSpan ActivationLifetime = TimeSpan.FromHours(24);
+
+    private readonly SalonDbContext _dbContext = dbContext;
+    private readonly ICurrentUserContext _currentUserContext = currentUserContext;
+    private readonly IPasswordHasher _passwordHasher = passwordHasher;
+    private readonly IAuthenticationService _authenticationService = authenticationService;
+
+    public async Task<CustomerActivationIssueResult> IssueAsync(
+        IssueCustomerActivationCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = GetScope();
+        if (command.CustomerId == Guid.Empty)
+            throw Validation("customerId", "A valid customer ID is required.");
+
+        var customer = await _dbContext.Customers.SingleOrDefaultAsync(item =>
+            item.Id == command.CustomerId &&
+            item.SalonId == scope.SalonId &&
+            item.IsActive &&
+            item.DeletedAtUtc == null,
+            cancellationToken)
+            ?? throw new CustomerActivationNotFoundException("Active customer was not found.");
+
+        if (await _dbContext.AppUsers.AnyAsync(item =>
+            item.SalonId == scope.SalonId &&
+            item.CustomerId == customer.Id &&
+            item.DeletedAtUtc == null,
+            cancellationToken))
+            throw new CustomerActivationConflictException(
+                "This customer already has an app account.");
+
+        var defaultBranchId = scope.BranchId is Guid currentBranchId &&
+            await IsActiveBranchAsync(scope.SalonId, currentBranchId, cancellationToken)
+                ? currentBranchId
+                : await _dbContext.Branches.AsNoTracking()
+                    .Where(item =>
+                        item.SalonId == scope.SalonId &&
+                        item.IsActive &&
+                        item.DeletedAtUtc == null)
+                    .OrderBy(item => item.CreatedAtUtc)
+                    .Select(item => item.Id)
+                    .FirstOrDefaultAsync(cancellationToken);
+        if (defaultBranchId == Guid.Empty)
+            throw new CustomerActivationConflictException("No active branch is available.");
+
+        var now = DateTime.UtcNow;
+        var existing = await _dbContext.CustomerActivations
+            .Where(item =>
+                item.SalonId == scope.SalonId &&
+                item.CustomerId == customer.Id &&
+                item.RedeemedAtUtc == null &&
+                item.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+        foreach (var item in existing)
+        {
+            item.RevokedAtUtc = now;
+            item.UpdatedAtUtc = now;
+            item.UpdatedByUserId = scope.UserId;
+        }
+
+        var activationCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        var activation = new CustomerActivation
+        {
+            SalonId = scope.SalonId,
+            CustomerId = customer.Id,
+            DefaultBranchId = defaultBranchId,
+            TokenHash = HashToken(activationCode),
+            ExpiresAtUtc = now.Add(ActivationLifetime),
+            CreatedByUserId = scope.UserId,
+        };
+        _dbContext.CustomerActivations.Add(activation);
+        AddAudit(scope.SalonId, defaultBranchId, scope.UserId,
+            "CUSTOMER_APP_ACTIVATION_ISSUED", customer.Id, new { activation.ExpiresAtUtc });
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return new CustomerActivationIssueResult(
+            customer.Id,
+            customer.FullName,
+            activationCode,
+            activation.ExpiresAtUtc);
+    }
+
+    public async Task<LoginResult> ActivateAsync(
+        ActivateCustomerAccountCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        CustomerActivationValidator.ValidateAndThrow(command);
+        var now = DateTime.UtcNow;
+        var tokenHash = HashToken(command.ActivationCode.Trim());
+        var activation = await _dbContext.CustomerActivations
+            .Include(item => item.Customer)
+            .SingleOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken)
+            ?? throw new CustomerActivationNotFoundException("Activation code is invalid.");
+
+        if (activation.RedeemedAtUtc.HasValue || activation.RevokedAtUtc.HasValue ||
+            activation.ExpiresAtUtc <= now)
+            throw new CustomerActivationConflictException(
+                "Activation code has expired or is no longer valid.");
+        if (!activation.Customer.IsActive || activation.Customer.DeletedAtUtc is not null)
+            throw new CustomerActivationConflictException("Customer account is inactive.");
+        if (await _dbContext.AppUsers.AnyAsync(item =>
+            item.SalonId == activation.SalonId &&
+            (item.CustomerId == activation.CustomerId ||
+             item.PhoneNormalized == activation.Customer.MobileNormalized) &&
+            item.DeletedAtUtc == null,
+            cancellationToken))
+            throw new CustomerActivationConflictException(
+                "An app account already exists for this customer or phone number.");
+
+        var branches = await _dbContext.Branches
+            .Where(item =>
+                item.SalonId == activation.SalonId &&
+                item.IsActive &&
+                item.DeletedAtUtc == null)
+            .OrderBy(item => item.Id == activation.DefaultBranchId ? 0 : 1)
+            .ThenBy(item => item.CreatedAtUtc)
+            .Select(item => item.Id)
+            .ToListAsync(cancellationToken);
+        if (branches.Count == 0 || !branches.Contains(activation.DefaultBranchId))
+            throw new CustomerActivationConflictException(
+                "The activation branch is no longer active.");
+
+        var role = await _dbContext.Roles.SingleOrDefaultAsync(item =>
+            item.SalonId == activation.SalonId &&
+            item.Code == CustomerRoleCode &&
+            item.DeletedAtUtc == null,
+            cancellationToken);
+        if (role is null)
+        {
+            role = new Role
+            {
+                SalonId = activation.SalonId,
+                Code = CustomerRoleCode,
+                Name = "Customer app user",
+                Description = "Customer self-service mobile application role.",
+            };
+            _dbContext.Roles.Add(role);
+        }
+        else if (!role.IsActive)
+        {
+            throw new CustomerActivationConflictException(
+                "Customer app access is currently disabled.");
+        }
+
+        var user = new AppUser
+        {
+            SalonId = activation.SalonId,
+            CustomerId = activation.CustomerId,
+            FullName = activation.Customer.FullName,
+            EmailNormalized = activation.Customer.EmailNormalized,
+            PhoneNormalized = activation.Customer.MobileNormalized,
+            AvatarUrl = activation.Customer.PhotoUrl,
+            PasswordHash = _passwordHasher.Hash(command.Password),
+            UserType = "CUSTOMER",
+        };
+        _dbContext.AppUsers.Add(user);
+        foreach (var branchId in branches)
+            _dbContext.UserBranchAccess.Add(new UserBranchAccess
+            {
+                UserId = user.Id,
+                BranchId = branchId,
+                IsDefault = branchId == activation.DefaultBranchId,
+            });
+        _dbContext.UserRoleAssignments.Add(new UserRoleAssignment
+        {
+            UserId = user.Id,
+            RoleId = role.Id,
+            SalonId = activation.SalonId,
+            ScopeType = "SALON",
+            ScopeId = activation.SalonId,
+            IsActive = true,
+        });
+        activation.RedeemedAtUtc = now;
+        activation.UpdatedAtUtc = now;
+        AddAudit(activation.SalonId, activation.DefaultBranchId, user.Id,
+            "CUSTOMER_APP_ACCOUNT_ACTIVATED", activation.CustomerId, null);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return await _authenticationService.LoginAsync(
+            new LoginCommand(activation.Customer.MobileNormalized, command.Password),
+            cancellationToken);
+    }
+
+    private (Guid UserId, Guid SalonId, Guid? BranchId) GetScope()
+    {
+        if (!_currentUserContext.IsAuthenticated ||
+            _currentUserContext.UserId is not Guid userId ||
+            _currentUserContext.SalonId is not Guid salonId)
+            throw new CustomerActivationAuthenticationException();
+        return (userId, salonId, _currentUserContext.BranchId);
+    }
+
+    private Task<bool> IsActiveBranchAsync(Guid salonId, Guid branchId,
+        CancellationToken cancellationToken) =>
+        _dbContext.Branches.AsNoTracking().AnyAsync(item =>
+            item.Id == branchId && item.SalonId == salonId &&
+            item.IsActive && item.DeletedAtUtc == null,
+            cancellationToken);
+
+    private static CustomerActivationValidationException Validation(string field, string message) =>
+        new(new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            [field] = [message],
+        });
+
+    private static string HashToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    private void AddAudit(Guid salonId, Guid? branchId, Guid? userId,
+        string action, Guid customerId, object? metadata) =>
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            SalonId = salonId,
+            BranchId = branchId,
+            UserId = userId,
+            Action = action,
+            EntityName = nameof(Customer),
+            EntityId = customerId.ToString(),
+            MetadataJson = metadata is null ? null : JsonSerializer.Serialize(metadata),
+        });
+}

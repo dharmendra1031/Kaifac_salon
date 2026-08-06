@@ -974,7 +974,7 @@ function ModernPosWorkspace({
       <aside className="figma-pos-rail" aria-label={locale === 'ar' ? 'تنقل نقطة البيع' : 'POS navigation'}>
         <div className="figma-pos-rail__brand">
           <span aria-hidden="true">K</span>
-          <div><strong>Keifac POS</strong><small>REGISTER 01</small></div>
+          <div><strong>SALON POS</strong><small>REGISTER 01</small></div>
         </div>
         <div className="figma-pos-rail__branch">
           <strong>{workspace.branch.name}</strong>
@@ -998,8 +998,8 @@ function ModernPosWorkspace({
       <header className="modern-pos-header enterprise-pos-header">
         <div className="figma-pos-title"><small>{locale === 'ar' ? 'الدفع' : 'CHECKOUT'}</small><strong>{locale === 'ar' ? 'مساحة الدفع الرئيسية' : 'Main Checkout Workspace'}</strong></div>
         <div className="modern-pos-brand enterprise-brand">
-          <span className="enterprise-brand__mark"><img src={logoUrl} alt="Keifac" /></span>
-          <div><strong>Kaifac</strong><small>Salon POS · {workspace.branch.code}</small></div>
+          <span className="enterprise-brand__mark"><img src={logoUrl} alt="SALON" /></span>
+          <div><strong>SALON</strong><small>Salon POS · {workspace.branch.code}</small></div>
         </div>
 
         <label className="modern-pos-search">

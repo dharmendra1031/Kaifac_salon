@@ -1,12 +1,12 @@
-# KVL Salon Admin
+# Salon Admin
 
-React 19, TypeScript and Vite administration portal. `KVL Salon` is the neutral fallback; after one-time setup, the visible salon name and logo are loaded from the active salon record through `/api/public/branding`.
+React 19, TypeScript and Vite administration portal. `Salon` is the neutral fallback; after one-time setup, the visible salon name and logo are loaded from the active salon record through `/api/public/branding`.
 
 ## Runtime Flow
 
 ```text
 Application start
--> Apply neutral KVL fallback branding
+-> Apply neutral SALON fallback branding
 -> Load public branding when a salon exists
 -> Check setup status
 -> Run one-time salon setup when required

@@ -8,9 +8,9 @@ type PublicBranding = {
   businessEmail: string | null;
 };
 
-const fallbackName = 'KVL Salon';
-const fallbackCode = 'KVL';
-const fallbackLogoUrl = new URL('/kvl-logo.svg', window.location.origin).toString();
+const fallbackName = 'Salon';
+const fallbackCode = 'SALON';
+const fallbackLogoUrl = new URL('/salon-logo.svg', window.location.origin).toString();
 const brandingSelector = '.brand-mark, .admin-brand, [data-salon-brand]';
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
@@ -84,10 +84,7 @@ function applyBranding(branding: PublicBranding): void {
   });
 
   document.querySelectorAll<HTMLElement>('.auth-layout__brand-panel h1').forEach((heading) => {
-    const current = heading.textContent?.trim().toUpperCase();
-    if (current === 'KEIFAC SALON' || current === 'KVL SALON') {
-      setText(heading, salonName.toUpperCase());
-    }
+    setText(heading, salonName.toUpperCase());
   });
 }
 

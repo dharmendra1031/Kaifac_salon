@@ -165,7 +165,7 @@ export function App() {
       <main className="access-page">
         <section className="login-card">
           {languageControl}
-          <p className="eyebrow" data-brand-name>KVL Salon</p>
+          <p className="eyebrow" data-brand-name>Salon</p>
           <h1>{t('permissionRequired')}</h1>
           <p>{t('permissionRequiredDetail')}</p>
           <button onClick={logout} type="button">{t('logout')}</button>

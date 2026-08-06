@@ -1,7 +1,7 @@
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
 const defaultTimeoutMilliseconds = 30_000;
 
-export const unauthorizedSessionEvent = 'kaifac:pos-unauthorized-session';
+export const unauthorizedSessionEvent = 'SALON:pos-unauthorized-session';
 
 export class ApiError extends Error {
   constructor(

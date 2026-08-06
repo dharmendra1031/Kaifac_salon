@@ -3,7 +3,7 @@ import type { ProblemDetails } from './types';
 const fallbackApiBaseUrl = 'https://localhost:7001';
 const defaultTimeoutMilliseconds = 30_000;
 
-export const unauthorizedSessionEvent = 'kaifac:unauthorized-session';
+export const unauthorizedSessionEvent = 'SALON:unauthorized-session';
 
 export const apiBaseUrl = (
   import.meta.env.VITE_API_BASE_URL?.trim() || fallbackApiBaseUrl

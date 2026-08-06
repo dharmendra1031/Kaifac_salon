@@ -8,13 +8,13 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
-$backendProject = Join-Path $repoRoot "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
-$backendTestProject = Join-Path $repoRoot "backend/tests/KaifacSalon.Application.Tests/KaifacSalon.Application.Tests.csproj"
+$backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
+$backendTestProject = Join-Path $repoRoot "backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj"
 $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
 $flutterApps = @(
-    (Join-Path $repoRoot "apps/kaifac_salon_customer"),
-    (Join-Path $repoRoot "apps/kaifac_salon_owner")
+    (Join-Path $repoRoot "apps/salon_customer"),
+    (Join-Path $repoRoot "apps/salon_owner")
 )
 
 function Assert-Command {

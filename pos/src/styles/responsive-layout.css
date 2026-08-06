@@ -170,3 +170,23 @@
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+/* Keep mobile POS tools away from the cashier profile. */
+@media (max-width: 720px) {
+  .phase-five-launcher,
+  .pos-tools-launcher-guard {
+    top: auto !important;
+    inset-inline-start: 12px !important;
+    inset-inline-end: auto !important;
+    bottom: calc(148px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px);
+    z-index: 250 !important;
+  }
+
+  .enterprise-profile,
+  .enterprise-profile__trigger {
+    position: relative;
+    z-index: 320;
+  }
+}

@@ -23,10 +23,10 @@ type PosUiSnapshot = {
 type PendingHold = { capturedAtUtc: string; snapshot: PosUiSnapshot };
 type PendingRestore = { billId: string; snapshot: PosUiSnapshot };
 
-const heldBillsPrefix = 'kaifac:pos:held-bills:';
-const heldUiPrefix = 'kaifac:pos:held-ui:';
-const pendingHoldPrefix = 'kaifac:pos:pending-hold-ui:';
-const pendingRestorePrefix = 'kaifac:pos:pending-restore-ui:';
+const heldBillsPrefix = 'SALON:pos:held-bills:';
+const heldUiPrefix = 'SALON:pos:held-ui:';
+const pendingHoldPrefix = 'SALON:pos:pending-hold-ui:';
+const pendingRestorePrefix = 'SALON:pos:pending-restore-ui:';
 
 export function PosFullStateBridge({ session }: { session: PosSession }) {
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;

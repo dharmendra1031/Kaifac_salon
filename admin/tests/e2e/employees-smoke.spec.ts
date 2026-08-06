@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 
 const user = {
   userId: 'user-1', salonId: 'salon-1', defaultBranchId: 'branch-1', currentBranchId: 'branch-1',
-  fullName: 'Kaifac Owner', userType: 'OWNER', email: 'owner@kaifac.test', phone: null,
+  fullName: 'SALON Owner', userType: 'OWNER', email: 'owner@SALON.test', phone: null,
   roles: ['OWNER'], permissions: ['employees.view', 'employees.manage'],
   branches: [{ branchId: 'branch-1', code: 'MAIN', name: 'Main Branch', timeZoneId: 'Asia/Kolkata', isDefault: true }],
 };
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript((sessionUser) => sessionStorage.setItem('kaifac.admin.session', JSON.stringify({
+  await page.addInitScript((sessionUser) => sessionStorage.setItem('SALON.admin.session', JSON.stringify({
     accessToken: 'employee-test-token', tokenType: 'Bearer',
     expiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(), user: sessionUser,
   })), user);

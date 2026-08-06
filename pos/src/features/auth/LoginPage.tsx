@@ -4,7 +4,7 @@ import { usePosLocale } from '../../core/locale';
 import { saveSession } from '../../core/session';
 import type { LoginResponse, PosSession } from '../../core/types';
 
-const fallbackLogoUrl = '/kvl-logo.svg';
+const fallbackLogoUrl = '/salon-logo.svg';
 
 export function LoginPage({
   languageControl,
@@ -68,9 +68,9 @@ export function LoginPage({
           className="brand-mark brand-mark--official"
           data-brand-logo
           src={fallbackLogoUrl}
-          alt="KVL Salon"
+          alt="Salon"
         />
-        <p className="eyebrow" data-brand-name>KVL Salon</p>
+        <p className="eyebrow" data-brand-name>Salon</p>
         <h1>{t('pointOfSale')}</h1>
         <p>{t('authorizedAccount')}</p>
 

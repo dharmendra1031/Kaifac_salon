@@ -1,6 +1,6 @@
-# KVL Salon POS
+# Salon POS
 
-React 19, TypeScript and Vite point-of-sale application. `KVL Salon` is the neutral fallback; the active salon name/logo are loaded from `/api/public/branding`.
+React 19, TypeScript and Vite point-of-sale application. `Salon` is the neutral fallback; the active salon name/logo are loaded from `/api/public/branding`.
 
 ## Responsibilities
 

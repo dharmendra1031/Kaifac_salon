@@ -5,9 +5,9 @@ const user = {
   salonId: 'salon-1',
   defaultBranchId: 'branch-1',
   currentBranchId: 'branch-1',
-  fullName: 'Keifac Owner',
+  fullName: 'SALON Owner',
   userType: 'OWNER',
-  email: 'owner@keifac.test',
+  email: 'owner@SALON.test',
   phone: null,
   roles: ['OWNER'],
   permissions: ['appointments.view', 'appointments.manage', 'customers.view', 'inventory.view', 'reports.view'],
@@ -16,7 +16,7 @@ const user = {
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((sessionUser) => {
-    sessionStorage.setItem('kaifac.admin.session', JSON.stringify({
+    sessionStorage.setItem('SALON.admin.session', JSON.stringify({
       accessToken: 'dashboard-test-token',
       tokenType: 'Bearer',
       expiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),

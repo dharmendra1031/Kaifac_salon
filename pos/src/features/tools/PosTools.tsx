@@ -74,7 +74,7 @@ type PosCustomerBenefits = {
 
 type PhaseFiveCopy = { [K in keyof typeof phaseFiveCopy.en]: string };
 
-const HELD_BILLS_STORAGE_PREFIX = 'kaifac:pos:held-bills:';
+const HELD_BILLS_STORAGE_PREFIX = 'SALON:pos:held-bills:';
 
 const phaseFiveCopy = {
   en: {

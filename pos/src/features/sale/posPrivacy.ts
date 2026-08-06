@@ -1,9 +1,9 @@
 const privateStoragePrefixes = [
-  'kaifac:pos:active-draft:',
-  'kaifac:pos:held-bills:',
-  'kaifac:pos:held-ui:',
-  'kaifac:pos:pending-hold-ui:',
-  'kaifac:pos:pending-restore-ui:',
+  'SALON:pos:active-draft:',
+  'SALON:pos:held-bills:',
+  'SALON:pos:held-ui:',
+  'SALON:pos:pending-hold-ui:',
+  'SALON:pos:pending-restore-ui:',
 ] as const;
 
 export function clearPosPrivateData(): void {

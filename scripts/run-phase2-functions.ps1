@@ -100,10 +100,10 @@ foreach ($candidate in $candidates) {
 if ([string]::IsNullOrWhiteSpace($selectedUrl)) {
     $failureText = $probeFailures -join [Environment]::NewLine
     throw @"
-The Kaifac Salon API is not reachable on the configured development URLs.
+The Salon API is not reachable on the configured development URLs.
 
 Start it in another PowerShell window:
-  dotnet run --project .\backend\src\KaifacSalon.Api
+  dotnet run --project .\backend\src\Salon.Api
 
 Wait for one of these messages:
   Now listening on: https://localhost:7001

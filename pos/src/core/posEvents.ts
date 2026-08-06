@@ -1,1 +1,1 @@
-export const OPEN_POS_TOOLS_EVENT = 'kaifac:pos:open-tools';
+export const OPEN_POS_TOOLS_EVENT = 'SALON:pos:open-tools';

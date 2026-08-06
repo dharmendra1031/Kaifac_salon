@@ -22,7 +22,7 @@ interface LocaleContextValue {
   t: (source: string, values?: AdminTranslationValues) => string;
 }
 
-const storageKey = 'kaifac.admin.locale';
+const storageKey = 'SALON.admin.locale';
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 function initialLocale(): AdminLocale {

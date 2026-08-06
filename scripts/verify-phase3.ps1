@@ -1,7 +1,7 @@
 param(
     [string]$BaseUrl = "https://localhost:7001",
-    [string]$AccessToken = $env:KAIFAC_SMOKE_ACCESS_TOKEN,
-    [string]$BranchId = $env:KAIFAC_SMOKE_BRANCH_ID,
+    [string]$AccessToken = $env:SALON_SMOKE_ACCESS_TOKEN,
+    [string]$BranchId = $env:SALON_SMOKE_BRANCH_ID,
     [ValidateRange(1, 31)]
     [int]$SearchDays = 14,
     [switch]$AllowUntrustedCertificate,
@@ -14,7 +14,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
-$backendProject = Join-Path $repoRoot "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
+$backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
 $adminDirectory = Join-Path $repoRoot "admin"
 $apiSmokeScript = Join-Path $PSScriptRoot "test-phase3-appointments.ps1"
 

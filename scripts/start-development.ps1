@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
-$backendProject = Join-Path $repoRoot "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
+$backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
 
 function Resolve-PowerShellExecutable {
     if (Get-Command pwsh -ErrorAction SilentlyContinue) {
@@ -65,7 +65,7 @@ Start-Process $powerShellExecutable -ArgumentList @("-NoExit", "-Command", $admi
 Start-Sleep -Seconds 1
 Start-Process $powerShellExecutable -ArgumentList @("-NoExit", "-Command", $posCommand)
 
-Write-Host "KVL Salon development servers started in separate terminals."
+Write-Host "Salon development servers started in separate terminals."
 Write-Host "The visible brand switches to the active salon name/logo stored in the database."
 Write-Host "Admin:   http://localhost:5173"
 Write-Host "POS:     http://localhost:5174"

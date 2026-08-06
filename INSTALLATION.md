@@ -1,10 +1,10 @@
-# KVL Salon Installation and Handover Guide
+# Salon Installation and Handover Guide
 
 This guide explains how to install, configure, verify, run, transfer, back up and deploy the salon-management project.
 
-`KVL Salon` is the neutral fallback product name. During the one-time Admin setup, the installer enters the real salon name, salon code and salon details. After setup, Admin, POS and mobile applications load the active salon name and logo from the database through `/api/public/branding`.
+`Salon` is the neutral fallback product name. During the one-time Admin setup, the installer enters the real salon name, salon code and salon details. After setup, Admin, POS and mobile applications load the active salon name and logo from the database through `/api/public/branding`.
 
-Technical folder names, C# namespaces, project filenames and migration identities containing `KaifacSalon` or `kaifac_salon` are intentionally preserved for build and migration compatibility. They are not customer-facing branding and must not be renamed casually.
+Technical folder names, C# namespaces, project filenames and migration identities containing `Salon` or `salon` are intentionally preserved for build and migration compatibility. They are not customer-facing branding and must not be renamed casually.
 
 ---
 
@@ -15,8 +15,8 @@ Technical folder names, C# namespaces, project filenames and migration identitie
 | `backend/` | ASP.NET Core API | `https://localhost:7001` |
 | `admin/` | React Admin portal | `http://localhost:5173` |
 | `pos/` | React Point of Sale | `http://localhost:5174` |
-| `apps/kaifac_salon_customer/` | Flutter customer app | Mobile/Web development |
-| `apps/kaifac_salon_owner/` | Flutter owner app | Mobile/Web development |
+| `apps/salon_customer/` | Flutter customer app | Mobile/Web development |
+| `apps/salon_owner/` | Flutter owner app | Mobile/Web development |
 
 The Flutter SDK is not required when only Backend, Admin and POS are needed.
 
@@ -62,7 +62,7 @@ SERVER-NAME\INSTANCE-NAME
 
 ```powershell
 git clone <repository-url>
-cd Kaifac_salon
+cd salon
 git checkout development
 git pull origin development
 ```
@@ -106,7 +106,7 @@ The script is repeat-safe. Existing valid secrets are preserved, migrations are 
 
 ```powershell
 .\scripts\setup-project.ps1 `
-  -ConnectionString "Server=localhost;Database=KvlSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
+  -ConnectionString "Server=localhost;Database=Salon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
 ```
 
 On a shared computer, avoid placing a SQL password in terminal history. Run the installer without `-ConnectionString` and paste it into the prompt.
@@ -137,37 +137,37 @@ On a shared computer, avoid placing a SQL password in terminal history. Run the 
 ### Windows Authentication
 
 ```text
-Server=localhost;Database=KvlSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
+Server=localhost;Database=Salon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
 ```
 
 ### SQL Server Express
 
 ```text
-Server=.\SQLEXPRESS;Database=KvlSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
+Server=.\SQLEXPRESS;Database=Salon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
 ```
 
 ### LocalDB
 
 ```text
-Server=(localdb)\MSSQLLocalDB;Database=KvlSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
+Server=(localdb)\MSSQLLocalDB;Database=Salon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;
 ```
 
 ### SQL Authentication
 
 ```text
-Server=localhost;Database=KvlSalon;User Id=kvl_salon_app;Password=<strong-password>;TrustServerCertificate=True;MultipleActiveResultSets=True;
+Server=localhost;Database=Salon;User Id=salon_app;Password=<strong-password>;TrustServerCertificate=True;MultipleActiveResultSets=True;
 ```
 
 ### Remote SQL Server
 
 ```text
-Server=192.168.1.25,1433;Database=KvlSalon;User Id=kvl_salon_app;Password=<strong-password>;Encrypt=True;TrustServerCertificate=False;MultipleActiveResultSets=True;
+Server=192.168.1.25,1433;Database=Salon;User Id=salon_app;Password=<strong-password>;Encrypt=True;TrustServerCertificate=False;MultipleActiveResultSets=True;
 ```
 
 `Data Source=` and `Initial Catalog=` are also accepted:
 
 ```text
-Data Source=localhost;Initial Catalog=KvlSalon;Integrated Security=True;TrustServerCertificate=True;
+Data Source=localhost;Initial Catalog=Salon;Integrated Security=True;TrustServerCertificate=True;
 ```
 
 For production, use encrypted SQL connections and a trusted server certificate.
@@ -207,8 +207,8 @@ Important root `.env` values:
 
 ```env
 ConnectionStrings__DefaultConnection=<complete SQL Server connection string>
-Jwt__Issuer=KvlSalon.Api
-Jwt__Audience=KvlSalon.Clients
+Jwt__Issuer=Salon.Api
+Jwt__Audience=Salon.Clients
 Jwt__Key=<random secret at least 32 characters>
 Jwt__AccessTokenMinutes=60
 InitialSetup__Key=<different random secret at least 32 characters>
@@ -331,7 +331,7 @@ Enter the real customer information:
 - enabled languages
 - one-time setup key
 
-Do not use `KVL` as the customer salon code unless that is genuinely the customer’s chosen code. The setup form intentionally starts with blank salon name/code fields.
+Do not use `SALON` as the customer salon code unless that is genuinely the customer’s chosen code. The setup form intentionally starts with blank salon name/code fields.
 
 The setup transaction creates:
 
@@ -354,7 +354,7 @@ A second salon cannot be created after setup is completed.
 Before setup, the neutral fallback is:
 
 ```text
-KVL Salon
+Salon
 ```
 
 After setup, these clients call `/api/public/branding` and display the active salon name/logo stored in the database:
@@ -554,8 +554,8 @@ When restoring an existing configured database, do not run the salon setup wizar
 Example using the default generic database name:
 
 ```sql
-BACKUP DATABASE [KvlSalon]
-TO DISK = N'D:\SqlBackups\KvlSalon_full.bak'
+BACKUP DATABASE [Salon]
+TO DISK = N'D:\SqlBackups\Salon_full.bak'
 WITH INIT, COMPRESSION, CHECKSUM, STATS = 10;
 ```
 
@@ -563,15 +563,15 @@ Verify:
 
 ```sql
 RESTORE VERIFYONLY
-FROM DISK = N'D:\SqlBackups\KvlSalon_full.bak'
+FROM DISK = N'D:\SqlBackups\Salon_full.bak'
 WITH CHECKSUM;
 ```
 
 Restore:
 
 ```sql
-RESTORE DATABASE [KvlSalon]
-FROM DISK = N'D:\SqlBackups\KvlSalon_full.bak'
+RESTORE DATABASE [Salon]
+FROM DISK = N'D:\SqlBackups\Salon_full.bak'
 WITH RECOVERY, STATS = 10;
 ```
 
@@ -649,8 +649,8 @@ Example Backend production values:
 
 ```env
 ConnectionStrings__DefaultConnection=<production SQL connection>
-Jwt__Issuer=KvlSalon.Api
-Jwt__Audience=KvlSalon.Clients
+Jwt__Issuer=Salon.Api
+Jwt__Audience=Salon.Clients
 Jwt__Key=<production secret>
 InitialSetup__Key=<different production secret>
 Cors__AllowedOrigins__0=https://admin.example.com
@@ -709,7 +709,7 @@ pos/.env   -> VITE_API_BASE_URL
 
 Restart frontend processes after changing these files.
 
-### Branding still shows KVL Salon
+### Branding still shows Salon
 
 This means public branding has not loaded. Check:
 

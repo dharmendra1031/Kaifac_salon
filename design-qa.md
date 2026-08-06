@@ -4,7 +4,7 @@ final result: passed
 
 ## Comparison targets
 
-- Admin source visual truth: `.artifacts/figma-audit/admin-source-normalized-1440x900.png`, derived from the selected 1440×900 Admin dashboard frame in `C:\Users\win10\Downloads\Keifac Salon — Customer App, Admin & POScc.fig`; `C:\Users\win10\Downloads\Admin.pdf` was also inspected as the authoritative 16-screen Admin board.
+- Admin source visual truth: `.artifacts/figma-audit/admin-source-normalized-1440x900.png`, derived from the selected 1440×900 Admin dashboard frame in `C:\Users\win10\Downloads\Salon — Customer App, Admin & POScc.fig`; `C:\Users\win10\Downloads\Admin.pdf` was also inspected as the authoritative 16-screen Admin board.
 - Admin implementation: `.artifacts/figma-audit/19-final-admin-dashboard-1440x900.png`.
 - Admin comparison evidence: `.artifacts/figma-audit/admin-final-comparison.png`.
 - POS source visual truth: `.artifacts/figma-audit/pos-source-normalized-1366x768.png`, derived from the selected 1366×768 Main Checkout Workspace frame in the supplied Figma file.
@@ -30,7 +30,7 @@ final result: passed
 
 - All 16 authenticated Admin routes were captured at 1440×900 after the final shared-shell changes: Dashboard, Services, Service Packages, Customers, Membership Plans, Membership Subscriptions, Loyalty, Employees, Attendance, Commissions, Payroll, Products, Inventory, Appointments, Reports, and Administration.
 - Admin route contact sheet: `.artifacts/figma-audit/admin-routes-contact-sheet-final.png`.
-- Admin login was signed out, visually verified with the real Keifac logo asset, and signed back in successfully. Evidence: `.artifacts/figma-audit/36-admin-login-brand-fixed.png`.
+- Admin login was signed out, visually verified with the real SALON logo asset, and signed back in successfully. Evidence: `.artifacts/figma-audit/36-admin-login-brand-fixed.png`.
 - POS states captured at 1366×768: populated checkout, Bill options, payment, split payment, held bills, barcode search, customer benefits, invoice history/detail, and new-customer validation.
 - POS workflow contact sheet: `.artifacts/figma-audit/pos-workflows-contact-sheet-final.png`.
 - Destructive transaction actions (confirm payment, refund, and void) were intentionally not submitted; their surrounding functional screens were inspected without changing business data.
@@ -40,7 +40,7 @@ final result: passed
 - Fonts and typography: compact sans-serif hierarchy, weights, truncation, labels, KPI values, and dense table/card text align with the references. Runtime data produces expected copy/value differences.
 - Spacing and layout rhythm: desktop sidebar/header dimensions, main gutters, four-column Admin KPI grid, two-panel dashboard split, three-column POS catalog, 440px bill rail, radii, and panel spacing match the supplied frames closely.
 - Colors and tokens: dark navy shell, cool gray canvas, white surfaces, blue primary actions, subdued borders, green synced/healthy state, and semantic error/success colors map to the reference palette.
-- Image and icon fidelity: supplied Keifac logo remains on authentication; workspace navigation and actions use the existing React icon components. No emoji or text-glyph icons were introduced.
+- Image and icon fidelity: supplied SALON logo remains on authentication; workspace navigation and actions use the existing React icon components. No emoji or text-glyph icons were introduced.
 - Copy and content: application copy remains sourced from existing runtime/localization data. Reference-only sample customers, sales, and appointment values were not hard-coded.
 
 ## Comparison history
@@ -50,7 +50,7 @@ final result: passed
 3. P2 — Admin had a duplicated blank row because an older fidelity layer overrode the new grid. Fixed by making `figma-desktop.css` the final Admin presentation layer. Post-fix evidence: `19-final-admin-dashboard-1440x900.png`.
 4. P2 — POS quick actions and catalog search were in the wrong hierarchy. Fixed by adding the catalog search, moving quick actions below the catalog, and matching the Synced/Hold-bill header state. Post-fix evidence: `26-final-pos-populated-1366x768.png`.
 5. P2 — POS sidebar Invoices opened held bills. Fixed by reusing the existing invoice-history launcher; verified in `27-pos-invoices-open.png`.
-6. P1 — Admin login and both desktop rails used blank or synthetic letter tiles instead of the supplied brand asset. Replaced them with the real `keifac-logo.png`/existing `logoUrl`; post-fix evidence: `28-admin-administration-brand-fixed.png`, `29-pos-brand-fixed.png`, and `36-admin-login-brand-fixed.png`.
+6. P1 — Admin login and both desktop rails used blank or synthetic letter tiles instead of the supplied brand asset. Replaced them with the real `salon-logo.png`/existing `logoUrl`; post-fix evidence: `28-admin-administration-brand-fixed.png`, `29-pos-brand-fixed.png`, and `36-admin-login-brand-fixed.png`.
 7. P2 — Admin topbar always displayed “Dashboard” on every route. Replaced the static CSS label with the active route label from the existing navigation configuration; verified across the 16-route contact sheet.
 
 ## Findings

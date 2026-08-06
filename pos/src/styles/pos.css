@@ -1,5 +1,5 @@
 /*
- * Kaifac POS styles.
+ * SALON POS styles.
  *
  * This is the only stylesheet entry point. Sections retain their former source
  * names in comments so existing selectors remain searchable during refactoring.
@@ -8,7 +8,7 @@
 /* ========================================================================== */
 /* Source: pos-system.css */
 /* ========================================================================== */
-/* Kaifac POS — single production component and layout system. */
+/* SALON POS — single production component and layout system. */
 :root {
   color-scheme: light;
   --pos-bg: #f1f1f1;
@@ -4561,7 +4561,7 @@ textarea {
 /* ========================================================================== */
 /* Source: modern-pos.css */
 /* ========================================================================== */
-/* Kaifac checkout workspace: approved warm editorial POS direction. */
+/* SALON checkout workspace: approved warm editorial POS direction. */
 :root {
   --pos-bg: #f7f9fc;
   --pos-surface: #fff;

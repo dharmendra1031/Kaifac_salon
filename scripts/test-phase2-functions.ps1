@@ -237,7 +237,7 @@ function New-ProductPayload {
         nameArabic = "Phase 2 Test Product Arabic"
         descriptionEnglish = "Automated Phase 2 smoke test product"
         descriptionArabic = "Automated Phase 2 Test Product Arabic"
-        brand = "Keifac Test"
+        brand = "SALON Test"
         unitOfMeasure = "PCS"
         costPrice = $CostPrice
         retailPrice = $RetailPrice

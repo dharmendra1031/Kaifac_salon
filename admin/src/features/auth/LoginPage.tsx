@@ -99,7 +99,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       eyebrow={t('Secure administration workspace')}
-      title={t('KVL SALON')}
+      title={t('Salon')}
       description={t('Secure administration workspace')}
       points={[
         { icon: 'branch', title: t('Branch-aware context'), description: t('Your default branch is selected securely at login.') },

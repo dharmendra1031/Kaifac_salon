@@ -1,7 +1,7 @@
 param(
     [string]$BaseUrl = "https://localhost:7001",
-    [string]$AccessToken = $env:KAIFAC_SMOKE_ACCESS_TOKEN,
-    [string]$BranchId = $env:KAIFAC_SMOKE_BRANCH_ID,
+    [string]$AccessToken = $env:SALON_SMOKE_ACCESS_TOKEN,
+    [string]$BranchId = $env:SALON_SMOKE_BRANCH_ID,
     [switch]$AllowUntrustedCertificate
 )
 
@@ -16,7 +16,7 @@ function Write-Step([string]$Message) { Write-Host "`n==> $Message" -ForegroundC
 function Write-Pass([string]$Message) { Write-Host "PASS: $Message" -ForegroundColor Green }
 function Assert-True([bool]$Condition, [string]$Message) { if (-not $Condition) { throw "Assertion failed: $Message" } }
 
-function Invoke-KaifacApi {
+function Invoke-SALONApi {
     param(
         [ValidateSet("GET", "POST", "PUT", "PATCH", "DELETE")][string]$Method,
         [string]$Path,
@@ -42,13 +42,13 @@ function Get-Balance {
     param([string]$ResolvedBranchId, [string]$ProductCode)
     $encodedBranch = [Uri]::EscapeDataString($ResolvedBranchId)
     $encodedSearch = [Uri]::EscapeDataString($ProductCode)
-    $page = Invoke-KaifacApi -Method GET -Path "/api/inventory/balances?branchId=$encodedBranch&search=$encodedSearch&activeOnly=true&page=1&pageSize=20"
+    $page = Invoke-SALONApi -Method GET -Path "/api/inventory/balances?branchId=$encodedBranch&search=$encodedSearch&activeOnly=true&page=1&pageSize=20"
     return @($page.items) | Where-Object { [string]$_.productCode -eq $ProductCode } | Select-Object -First 1
 }
 
 function Invoke-PurchaseAction {
     param([object]$Order, [string]$Action, [string]$Reason = $null)
-    return Invoke-KaifacApi -Method POST -Path "/api/purchase/orders/$($Order.id)/$Action" -Body @{
+    return Invoke-SALONApi -Method POST -Path "/api/purchase/orders/$($Order.id)/$Action" -Body @{
         versionNumber = [long]$Order.versionNumber
         reason = $Reason
     }
@@ -56,7 +56,7 @@ function Invoke-PurchaseAction {
 
 function Invoke-TransferAction {
     param([object]$Transfer, [string]$Action, [string]$IdempotencyKey = $null, [string]$Reason = $null)
-    return Invoke-KaifacApi -Method POST -Path "/api/inventory/transfers/$($Transfer.id)/$Action" -Body @{
+    return Invoke-SALONApi -Method POST -Path "/api/inventory/transfers/$($Transfer.id)/$Action" -Body @{
         versionNumber = [long]$Transfer.versionNumber
         reason = $Reason
         idempotencyKey = $IdempotencyKey
@@ -65,17 +65,17 @@ function Invoke-TransferAction {
 
 try {
     if ([string]::IsNullOrWhiteSpace($AccessToken)) {
-        throw "Access token is required. Set `$env:KAIFAC_SMOKE_ACCESS_TOKEN or pass -AccessToken."
+        throw "Access token is required. Set `$env:SALON_SMOKE_ACCESS_TOKEN or pass -AccessToken."
     }
     if ($AllowUntrustedCertificate -and -not $script:SupportsSkipCertificateCheck) {
         [System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
     }
 
     Write-Step "Checking authenticated session and Phase 4 options"
-    $me = Invoke-KaifacApi -Method GET -Path "/api/auth/me"
+    $me = Invoke-SALONApi -Method GET -Path "/api/auth/me"
     $resolvedBranchId = if ([string]::IsNullOrWhiteSpace($BranchId)) { [string]$me.defaultBranchId } else { $BranchId.Trim() }
     Assert-True (-not [string]::IsNullOrWhiteSpace($resolvedBranchId)) "A branch id is required."
-    $options = Invoke-KaifacApi -Method GET -Path "/api/inventory/options?branchId=$([Uri]::EscapeDataString($resolvedBranchId))"
+    $options = Invoke-SALONApi -Method GET -Path "/api/inventory/options?branchId=$([Uri]::EscapeDataString($resolvedBranchId))"
     $branch = @($options.branches) | Where-Object { [string]$_.id -eq $resolvedBranchId } | Select-Object -First 1
     Assert-True ($null -ne $branch) "Selected branch must be available in the inventory workspace."
     Assert-True ([bool]$branch.canViewInventory) "Selected branch requires inventory.view access."
@@ -95,7 +95,7 @@ try {
 
     $suffix = [DateTime]::UtcNow.ToString("yyyyMMddHHmmss") + "-" + [Guid]::NewGuid().ToString("N").Substring(0, 6)
     Write-Step "Creating supplier"
-    $supplier = Invoke-KaifacApi -Method POST -Path "/api/purchase/suppliers" -Body @{
+    $supplier = Invoke-SALONApi -Method POST -Path "/api/purchase/suppliers" -Body @{
         code = "SMOKE-$suffix"
         nameEnglish = "Phase 4 Smoke Supplier $suffix"
         # ASCII text keeps this runner parseable in Windows PowerShell 5.1,
@@ -133,8 +133,8 @@ try {
         })
         idempotencyKey = $poKey
     }
-    $order = Invoke-KaifacApi -Method POST -Path "/api/purchase/orders" -Body $poBody
-    $replayedOrder = Invoke-KaifacApi -Method POST -Path "/api/purchase/orders" -Body $poBody
+    $order = Invoke-SALONApi -Method POST -Path "/api/purchase/orders" -Body $poBody
+    $replayedOrder = Invoke-SALONApi -Method POST -Path "/api/purchase/orders" -Body $poBody
     Assert-True ([string]$replayedOrder.id -eq [string]$order.id) "Purchase-order idempotency replay must return the original order."
     Assert-True ([string]$order.status -eq "DRAFT") "New purchase order must be DRAFT."
     Write-Pass "Purchase order creation and idempotency replay passed"
@@ -149,7 +149,7 @@ try {
 
     Write-Step "Creating and posting goods receipt"
     $orderLine = @($order.lines) | Select-Object -First 1
-    $receipt = Invoke-KaifacApi -Method POST -Path "/api/purchase/receipts" -Body @{
+    $receipt = Invoke-SALONApi -Method POST -Path "/api/purchase/receipts" -Body @{
         purchaseOrderId = [string]$order.id
         localReceiptDate = [string]$options.todayLocalDate
         supplierInvoiceNumber = "SMOKE-INV-$suffix"
@@ -167,7 +167,7 @@ try {
         idempotencyKey = "phase4-grn-$suffix"
     }
     Assert-True ([string]$receipt.status -eq "DRAFT") "New goods receipt must be DRAFT."
-    $receipt = Invoke-KaifacApi -Method POST -Path "/api/purchase/receipts/$($receipt.id)/post" -Body @{
+    $receipt = Invoke-SALONApi -Method POST -Path "/api/purchase/receipts/$($receipt.id)/post" -Body @{
         versionNumber = [long]$receipt.versionNumber
         idempotencyKey = "phase4-grn-post-$suffix"
     }
@@ -178,7 +178,7 @@ try {
     Write-Pass "Goods receipt posting updated stock atomically"
 
     Write-Step "Voiding goods receipt and verifying stock reversal"
-    $receipt = Invoke-KaifacApi -Method POST -Path "/api/purchase/receipts/$($receipt.id)/void" -Body @{
+    $receipt = Invoke-SALONApi -Method POST -Path "/api/purchase/receipts/$($receipt.id)/void" -Body @{
         versionNumber = [long]$receipt.versionNumber
         reason = "Automated Phase 4 reversal check"
         idempotencyKey = "phase4-grn-void-$suffix"
@@ -190,7 +190,7 @@ try {
     Write-Pass "Goods receipt reversal restored stock"
 
     Write-Step "Testing manual adjustment and damage/wastage reversal"
-    $null = Invoke-KaifacApi -Method POST -Path "/api/inventory/adjustments" -Body @{
+    $null = Invoke-SALONApi -Method POST -Path "/api/inventory/adjustments" -Body @{
         branchId = $resolvedBranchId
         localBusinessDate = [string]$options.todayLocalDate
         transactionType = "MANUAL_ADJUSTMENT"
@@ -210,7 +210,7 @@ try {
         $destinationBaseline = Get-Balance -ResolvedBranchId ([string]$destination.id) -ProductCode ([string]$product.code)
         Assert-True ($null -ne $destinationBaseline) "Destination stock balance is required."
         $destinationQuantity = [decimal]$destinationBaseline.quantityOnHand
-        $transfer = Invoke-KaifacApi -Method POST -Path "/api/inventory/transfers" -Body @{
+        $transfer = Invoke-SALONApi -Method POST -Path "/api/inventory/transfers" -Body @{
             sourceBranchId = $resolvedBranchId
             destinationBranchId = [string]$destination.id
             localTransferDate = [string]$options.todayLocalDate
@@ -228,7 +228,7 @@ try {
         $destinationAfterTransfer = Get-Balance -ResolvedBranchId ([string]$destination.id) -ProductCode ([string]$product.code)
         Assert-True ([decimal]$sourceAfterTransfer.quantityOnHand -eq $baselineQuantity) "Transfer shipment must restore source to its baseline after the smoke adjustment."
         Assert-True ([decimal]$destinationAfterTransfer.quantityOnHand -eq ($destinationQuantity + 1)) "Transfer receipt must increase destination stock."
-        $null = Invoke-KaifacApi -Method POST -Path "/api/inventory/adjustments" -Body @{
+        $null = Invoke-SALONApi -Method POST -Path "/api/inventory/adjustments" -Body @{
             branchId = [string]$destination.id
             localBusinessDate = [string]$options.todayLocalDate
             transactionType = "DAMAGE_WASTAGE"
@@ -241,7 +241,7 @@ try {
         Write-Pass "Transfer approval, shipment, receipt and cleanup passed"
     }
     else {
-        $null = Invoke-KaifacApi -Method POST -Path "/api/inventory/adjustments" -Body @{
+        $null = Invoke-SALONApi -Method POST -Path "/api/inventory/adjustments" -Body @{
             branchId = $resolvedBranchId
             localBusinessDate = [string]$options.todayLocalDate
             transactionType = "DAMAGE_WASTAGE"
@@ -256,7 +256,7 @@ try {
 
     if (-not [string]::IsNullOrWhiteSpace([string]$product.primaryBarcode)) {
         Write-Step "Preparing barcode label payload"
-        $labels = Invoke-KaifacApi -Method POST -Path "/api/inventory/barcode-labels" -Body @{
+        $labels = Invoke-SALONApi -Method POST -Path "/api/inventory/barcode-labels" -Body @{
             branchId = $resolvedBranchId
             productIds = @([string]$product.id)
             copiesPerProduct = 2
@@ -271,12 +271,12 @@ try {
     }
 
     Write-Step "Cancelling smoke purchase order and deactivating supplier"
-    $order = Invoke-KaifacApi -Method GET -Path "/api/purchase/orders/$($order.id)"
+    $order = Invoke-SALONApi -Method GET -Path "/api/purchase/orders/$($order.id)"
     if ([string]$order.status -eq "APPROVED") {
         $order = Invoke-PurchaseAction -Order $order -Action "cancel" -Reason "Phase 4 smoke cleanup"
     }
     Assert-True ([string]$order.status -eq "CANCELLED") "Smoke purchase order must be cancelled after receipt reversal."
-    $supplier = Invoke-KaifacApi -Method PATCH -Path "/api/purchase/suppliers/$($supplier.id)/status" -Body @{
+    $supplier = Invoke-SALONApi -Method PATCH -Path "/api/purchase/suppliers/$($supplier.id)/status" -Body @{
         isActive = $false
         versionNumber = [long]$supplier.versionNumber
     }

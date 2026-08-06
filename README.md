@@ -1,4 +1,4 @@
-# KVL Salon Management Software
+# Salon Management Software
 
 Generic salon-management platform for a single salon deployment with branch-ready, India/Kuwait-aware configuration. The visible salon name and logo are loaded from the configured salon record in the database.
 
@@ -7,8 +7,8 @@ Generic salon-management platform for a single salon deployment with branch-read
 - `backend/` — ASP.NET Core 8 API and Entity Framework Core migrations
 - `admin/` — React administration portal
 - `pos/` — React point-of-sale application
-- `apps/kaifac_salon_customer/` — Flutter customer application
-- `apps/kaifac_salon_owner/` — Flutter owner application
+- `apps/salon_customer/` — Flutter customer application
+- `apps/salon_owner/` — Flutter owner application
 
 The existing technical folder and project names are preserved for build and migration compatibility. They are not used as the customer-facing salon brand.
 
@@ -45,7 +45,7 @@ POS:     http://localhost:5174
 Backend: https://localhost:7001
 ```
 
-On a new database, use the Admin setup wizard to enter the real salon name/code, create the main branch and create the first owner account. After setup, Admin, POS and mobile apps use the salon name and logo stored in the database. Before setup, the neutral fallback brand is `KVL Salon`.
+On a new database, use the Admin setup wizard to enter the real salon name/code, create the main branch and create the first owner account. After setup, Admin, POS and mobile apps use the salon name and logo stored in the database. Before setup, the neutral fallback brand is `Salon`.
 
 ## Validate an Installation
 

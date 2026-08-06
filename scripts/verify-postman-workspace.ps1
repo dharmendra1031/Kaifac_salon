@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($CollectionRoot)) {
-    $CollectionRoot = Join-Path $PSScriptRoot '..\postman\postman\collections\Kaifac Salon API - Complete Test Collection'
+    $CollectionRoot = Join-Path $PSScriptRoot '..\postman\postman\collections\Salon API - Complete Test Collection'
 }
 $resolvedRoot = (Resolve-Path -LiteralPath $CollectionRoot).Path
 $files = @(Get-ChildItem -LiteralPath $resolvedRoot -Recurse -File -Filter '*.yaml')
@@ -69,7 +69,7 @@ foreach ($file in $definitionFiles) {
     }
 }
 
-$jsonEnvironmentPath = Join-Path $postmanRoot 'KaifacSalon.local.postman_environment.json'
+$jsonEnvironmentPath = Join-Path $postmanRoot 'Salon.local.postman_environment.json'
 if (-not (Test-Path -LiteralPath $jsonEnvironmentPath)) {
     $errors.Add('Generated JSON environment is missing.')
 }
@@ -90,7 +90,7 @@ else {
     }
 }
 
-$yamlEnvironmentPath = Join-Path $postmanRoot 'postman\environments\Kaifac Salon - Local.environment.yaml'
+$yamlEnvironmentPath = Join-Path $postmanRoot 'postman\environments\Salon - Local.environment.yaml'
 if (-not (Test-Path -LiteralPath $yamlEnvironmentPath)) {
     $errors.Add('Postman workspace YAML environment is missing.')
 }

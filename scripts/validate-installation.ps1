@@ -109,7 +109,7 @@ function Invoke-ApiGet {
     finally { [System.Net.ServicePointManager]::ServerCertificateValidationCallback = $previousCallback }
 }
 
-Write-Host "KVL Salon installation validation" -ForegroundColor White
+Write-Host "Salon installation validation" -ForegroundColor White
 Write-Host "Repository: $repoRoot"
 
 Write-Check "Check required files"

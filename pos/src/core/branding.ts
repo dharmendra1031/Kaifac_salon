@@ -7,9 +7,9 @@ type PublicBranding = {
 };
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
-const fallbackName = 'KVL Salon';
-const fallbackCode = 'KVL';
-const fallbackLogoUrl = new URL('/kvl-logo.svg', window.location.origin).toString();
+const fallbackName = 'Salon';
+const fallbackCode = 'SALON';
+const fallbackLogoUrl = new URL('/salon-logo.svg', window.location.origin).toString();
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
 

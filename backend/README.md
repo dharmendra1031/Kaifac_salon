@@ -1,14 +1,14 @@
-# KVL Salon Backend
+# Salon Backend
 
 ASP.NET Core 8 Web API using Entity Framework Core 8 and Microsoft SQL Server.
 
-`KVL Salon` is the neutral product fallback. The real customer salon name, code, contacts and logo are stored in the `Salons` data and exposed to clients through:
+`Salon` is the neutral product fallback. The real customer salon name, code, contacts and logo are stored in the `Salons` data and exposed to clients through:
 
 ```text
 GET /api/public/branding
 ```
 
-The API selects the active non-deleted salon when no optional `salonCode` is supplied. Technical namespaces and project filenames such as `KaifacSalon.Api` are intentionally preserved for build and migration compatibility.
+The API selects the active non-deleted salon when no optional `salonCode` is supplied. Technical namespaces and project filenames such as `Salon.Api` are intentionally preserved for build and migration compatibility.
 
 ## Requirements
 
@@ -28,9 +28,9 @@ Example local values:
 
 ```env
 SQLSERVER_SERVER=(localdb)\MSSQLLocalDB
-SQLSERVER_DATABASE=KvlSalon
-Jwt__Issuer=KvlSalon.Api
-Jwt__Audience=KvlSalon.Clients
+SQLSERVER_DATABASE=Salon
+Jwt__Issuer=Salon.Api
+Jwt__Audience=Salon.Clients
 Jwt__Key=<random-secret-at-least-32-characters>
 InitialSetup__Key=<different-random-secret-at-least-32-characters>
 ```
@@ -41,10 +41,10 @@ Do not commit `.env`. Operating-system environment variables override values loa
 
 ```powershell
 dotnet tool restore
-dotnet restore backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj
-dotnet restore backend/tests/KaifacSalon.Application.Tests/KaifacSalon.Application.Tests.csproj
-dotnet build backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj --configuration Release --no-restore
-dotnet test backend/tests/KaifacSalon.Application.Tests/KaifacSalon.Application.Tests.csproj --configuration Release --no-restore
+dotnet restore backend/src/Salon.Api/Salon.Api.csproj
+dotnet restore backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj
+dotnet build backend/src/Salon.Api/Salon.Api.csproj --configuration Release --no-restore
+dotnet test backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj --configuration Release --no-restore
 ```
 
 Repository-level verification:
@@ -74,7 +74,7 @@ Create a new migration only for an intentional reviewed model change:
 ## Run the API
 
 ```powershell
-dotnet run --project backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj --launch-profile https
+dotnet run --project backend/src/Salon.Api/Salon.Api.csproj --launch-profile https
 ```
 
 Endpoints:
@@ -105,10 +105,10 @@ A second salon setup request is rejected after initialization is complete.
 ```text
 backend/
 ├── src/
-│   ├── KaifacSalon.Domain/          business entities and rules
-│   ├── KaifacSalon.Application/     contracts, validation and abstractions
-│   ├── KaifacSalon.Infrastructure/  EF Core, SQL Server and implementations
-│   └── KaifacSalon.Api/             endpoints, JWT and composition root
+│   ├── Salon.Domain/          business entities and rules
+│   ├── Salon.Application/     contracts, validation and abstractions
+│   ├── Salon.Infrastructure/  EF Core, SQL Server and implementations
+│   └── Salon.Api/             endpoints, JWT and composition root
 ├── tests/                           application tests
 └── http/                            focused local request files
 ```

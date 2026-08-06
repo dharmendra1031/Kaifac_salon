@@ -1,6 +1,6 @@
 import type { AuthenticatedUser, LoginResponse } from './types';
 
-const sessionStorageKey = 'kaifac.admin.session';
+const sessionStorageKey = 'SALON.admin.session';
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');

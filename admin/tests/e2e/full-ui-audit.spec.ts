@@ -4,10 +4,10 @@ import path from 'node:path';
 
 const auditRoot = path.resolve(process.cwd(), '../.artifacts/admin-playwright-audit');
 
-const branch = { id: 'branch-1', code: 'GURUGRAM', name: 'Kaifac Salon Gurugram', isActive: true, canManage: true };
+const branch = { id: 'branch-1', code: 'GURUGRAM', name: 'Salon Gurugram', isActive: true, canManage: true };
 const user = {
   userId: 'user-1', salonId: 'salon-1', defaultBranchId: 'branch-1', currentBranchId: 'branch-1',
-  fullName: 'Kaifac Administrator', userType: 'OWNER', email: 'owner@keifac.test', phone: null,
+  fullName: 'SALON Administrator', userType: 'OWNER', email: 'owner@SALON.test', phone: null,
   roles: ['OWNER'], permissions: [
     'appointments.view', 'appointments.manage', 'customers.view', 'customers.manage', 'services.view', 'services.manage',
     'membership.view', 'membership.manage', 'loyalty.view', 'loyalty.manage', 'employees.view', 'employees.manage',
@@ -17,7 +17,7 @@ const user = {
     'roles.view', 'roles.manage', 'settings.view', 'settings.manage', 'settings.currency.manage', 'settings.tax.manage',
     'settings.payments.manage', 'settings.languages.manage', 'settings.branch.manage', 'marketing.manage',
   ],
-  branches: [{ branchId: 'branch-1', code: 'GURUGRAM', name: 'Kaifac Salon Gurugram', timeZoneId: 'Asia/Kolkata', isDefault: true }],
+  branches: [{ branchId: 'branch-1', code: 'GURUGRAM', name: 'Salon Gurugram', timeZoneId: 'Asia/Kolkata', isDefault: true }],
 };
 
 const today = '2026-08-03';
@@ -55,8 +55,8 @@ async function mockApi(route: Route) {
   if (p === '/api/loyalty/accounts/cust-1') return json({ account: { accountId: 'loy-1', customerId: 'cust-1', customerCode: 'CUS-001', customerName: 'Meera Iyer', customerMobile: '9811110105', currentPoints: 650, lifetimeEarnedPoints: 800, lifetimeRedeemedPoints: 150, lifetimeExpiredPoints: 0, lifetimeAdjustmentPoints: 0, lifetimeReversalPoints: 0, lastTransactionAtUtc: null, versionNumber: 1 }, page: 1, pageSize: 50, totalCount: 0, totalPages: 0, transactions: [] });
 
   if (p === '/api/employees/options') return json({ todayLocalDate: today, branches: [branch], services: [{ id: 'svc-1', code: 'HAIRCUT', nameEnglish: 'Classic Haircut', nameArabic: '', durationMinutes: 45 }], canManageMaster: true, phoneCountryCode: '+91', phoneMinLength: 10, phoneMaxLength: 10 });
-  if (p === '/api/employees') return json([{ id: 'emp-1', code: 'EMP-001', nameEnglish: 'Neha Verma', nameArabic: '', photoUrl: null, mobileNormalized: '9811110101', emailNormalized: 'neha@example.com', jobTitleEnglish: 'Senior Hair Stylist', jobTitleArabic: '', hireDate: '2025-01-01', isBookable: true, isActive: true, branches: [{ id: 'eba-1', branchId: 'branch-1', branchCode: 'GURUGRAM', branchName: 'Kaifac Salon Gurugram', isPrimary: true, isActive: true, versionNumber: 1 }], skills: [], versionNumber: 1 }]);
-  if (p === '/api/employees/emp-1') return json({ id: 'emp-1', code: 'EMP-001', nameEnglish: 'Neha Verma', nameArabic: '', photoUrl: null, mobileNormalized: '9811110101', emailNormalized: 'neha@example.com', jobTitleEnglish: 'Senior Hair Stylist', jobTitleArabic: '', hireDate: '2025-01-01', isBookable: true, isActive: true, branches: [{ id: 'eba-1', branchId: 'branch-1', branchCode: 'GURUGRAM', branchName: 'Kaifac Salon Gurugram', isPrimary: true, isActive: true, versionNumber: 1 }], skills: [], notes: null, versionNumber: 1 });
+  if (p === '/api/employees') return json([{ id: 'emp-1', code: 'EMP-001', nameEnglish: 'Neha Verma', nameArabic: '', photoUrl: null, mobileNormalized: '9811110101', emailNormalized: 'neha@example.com', jobTitleEnglish: 'Senior Hair Stylist', jobTitleArabic: '', hireDate: '2025-01-01', isBookable: true, isActive: true, branches: [{ id: 'eba-1', branchId: 'branch-1', branchCode: 'GURUGRAM', branchName: 'Salon Gurugram', isPrimary: true, isActive: true, versionNumber: 1 }], skills: [], versionNumber: 1 }]);
+  if (p === '/api/employees/emp-1') return json({ id: 'emp-1', code: 'EMP-001', nameEnglish: 'Neha Verma', nameArabic: '', photoUrl: null, mobileNormalized: '9811110101', emailNormalized: 'neha@example.com', jobTitleEnglish: 'Senior Hair Stylist', jobTitleArabic: '', hireDate: '2025-01-01', isBookable: true, isActive: true, branches: [{ id: 'eba-1', branchId: 'branch-1', branchCode: 'GURUGRAM', branchName: 'Salon Gurugram', isPrimary: true, isActive: true, versionNumber: 1 }], skills: [], notes: null, versionNumber: 1 });
   if (p.includes('/availability') || p.includes('/employee-shifts')) return json([]);
 
   if (p === '/api/attendance/options') return json({ todayLocalDate: today, branches: [branch], employees: [{ id: 'emp-1', code: 'EMP-001', name: 'Neha Verma', branchIds: ['branch-1'] }] });
@@ -78,10 +78,10 @@ async function mockApi(route: Route) {
   if (p === '/api/appointments/available-slots') return json({ items: [], isTruncated: false });
 
   if (p === '/api/reports/catalog') return json([{ key: 'sales', title: 'Sales & Finance', reports: [{ key: 'sales-summary', title: 'Sales Summary', description: 'Posted invoices and reconciled sales.', isAvailable: true, setupMessage: null }] }]);
-  if (p === '/api/reports/operational') return json({ branchId: 'branch-1', branchCode: 'GURUGRAM', branchName: 'Kaifac Salon Gurugram', from: today, to: today, currencyCode: 'INR', currencyDecimalDigits: 2, grossSales: 0, discounts: 0, tax: 0, refunds: 0, netSales: 0, invoiceCount: 0, appointmentCount: 0, appointmentStatuses: [], paymentMethods: [], dailySales: [], topServices: [], topProducts: [], topEmployees: [], lowStockProductCount: 0 });
+  if (p === '/api/reports/operational') return json({ branchId: 'branch-1', branchCode: 'GURUGRAM', branchName: 'Salon Gurugram', from: today, to: today, currencyCode: 'INR', currencyDecimalDigits: 2, grossSales: 0, discounts: 0, tax: 0, refunds: 0, netSales: 0, invoiceCount: 0, appointmentCount: 0, appointmentStatuses: [], paymentMethods: [], dailySales: [], topServices: [], topProducts: [], topEmployees: [], lowStockProductCount: 0 });
   if (p.startsWith('/api/reports/detail/')) return json({ reportKey: 'sales-summary', branchId: 'branch-1', from: today, to: today, currencyCode: 'INR', currencyDecimalDigits: 2, page: 1, pageSize: 25, totalCount: 0, rows: [] });
 
-  if (p === '/api/administration/overview') return json({ branches: [{ ...branch, timeZoneId: 'Asia/Kolkata', versionNumber: 1 }], roles: [{ id: 'role-1', code: 'OWNER', name: 'Owner', description: null, permissionIds: [], isSystemOwnerRole: true, isActive: true, versionNumber: 1 }], permissions: [], users: [{ id: 'user-1', fullName: 'Kaifac Administrator', email: 'owner@keifac.test', phone: null, userType: 'OWNER', isCurrentUser: true, isActive: true, versionNumber: 1, branches: [], roles: [] }], salonSettings: { logoUrl: null, countryCode: 'IN', currencyCode: 'INR', currencySymbol: '₹', currencyDecimalDigits: 2, timeZoneId: 'Asia/Kolkata', defaultLanguageCode: 'en', dateFormat: 'dd/MM/yyyy', timeFormat: 'HH:mm', weekStartDay: 1, fiscalYearStartMonth: 4, fiscalYearStartDay: 1, invoiceRoundingMode: 'NONE', invoiceRoundingDecimalDigits: 2, isTaxEnabled: true, pricesIncludeTax: false, versionNumber: 1 }, languages: [{ id: 'lang-1', code: 'en', name: 'English', nativeName: 'English', isRightToLeft: false, isEnabled: true, isDefault: true, isRequired: true }], paymentMethods: [] });
+  if (p === '/api/administration/overview') return json({ branches: [{ ...branch, timeZoneId: 'Asia/Kolkata', versionNumber: 1 }], roles: [{ id: 'role-1', code: 'OWNER', name: 'Owner', description: null, permissionIds: [], isSystemOwnerRole: true, isActive: true, versionNumber: 1 }], permissions: [], users: [{ id: 'user-1', fullName: 'SALON Administrator', email: 'owner@SALON.test', phone: null, userType: 'OWNER', isCurrentUser: true, isActive: true, versionNumber: 1, branches: [], roles: [] }], salonSettings: { logoUrl: null, countryCode: 'IN', currencyCode: 'INR', currencySymbol: '₹', currencyDecimalDigits: 2, timeZoneId: 'Asia/Kolkata', defaultLanguageCode: 'en', dateFormat: 'dd/MM/yyyy', timeFormat: 'HH:mm', weekStartDay: 1, fiscalYearStartMonth: 4, fiscalYearStartDay: 1, invoiceRoundingMode: 'NONE', invoiceRoundingDecimalDigits: 2, isTaxEnabled: true, pricesIncludeTax: false, versionNumber: 1 }, languages: [{ id: 'lang-1', code: 'en', name: 'English', nativeName: 'English', isRightToLeft: false, isEnabled: true, isDefault: true, isRequired: true }], paymentMethods: [] });
   if (p.startsWith('/api/administration/foundation-settings')) return json({ branchSettings: [], taxSchemes: [], notificationTemplates: [] });
 
   return json([]);
@@ -99,7 +99,7 @@ async function settle(page: Page) {
 test('captures every admin route and nested component state', async ({ page }, testInfo) => {
   test.setTimeout(360_000);
   await mkdir(auditRoot, { recursive: true });
-  await page.addInitScript((sessionUser) => sessionStorage.setItem('kaifac.admin.session', JSON.stringify({ accessToken: 'audit-token', tokenType: 'Bearer', expiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(), user: sessionUser })), user);
+  await page.addInitScript((sessionUser) => sessionStorage.setItem('SALON.admin.session', JSON.stringify({ accessToken: 'audit-token', tokenType: 'Bearer', expiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(), user: sessionUser })), user);
   await page.route('**/api/**', mockApi);
 
   const issues: Array<Record<string, unknown>> = [];

@@ -162,8 +162,8 @@ export function AdminShell() {
 
       <aside aria-label={t('Workspace navigation')} aria-modal={isSidebarOpen ? true : undefined} className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`} id="dashboard-navigation">
         <div className="sidebar__header">
-          <div className="figma-admin-brand" aria-label="Keifac Admin">
-            <img alt="Keifac" src="/keifac-logo.png" />
+          <div className="figma-admin-brand" aria-label="SALON Admin">
+            <img alt="SALON" src="/salon-logo.png" />
             <small>{t('Admin · Salon operations')}</small>
           </div>
           <ActionButton aria-label={t('Close menu')} className="icon-button sidebar__close" onClick={() => setIsSidebarOpen(false)} type="button"><Icon name="close" size={20} /></ActionButton>

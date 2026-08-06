@@ -34,7 +34,7 @@ export function PrintableReceipt({
   const branch = workspace.branch;
   const salonName = branch.salonName
     || document.documentElement.dataset.salonName
-    || 'Keifac Salon';
+    || 'Salon';
   const address = [branch.addressLine1, branch.addressLine2, branch.locality, branch.administrativeArea, branch.postalCode]
     .filter((value): value is string => Boolean(value?.trim()))
     .join(', ');

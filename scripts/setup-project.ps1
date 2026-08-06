@@ -20,7 +20,7 @@ $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
 $adminEnvironmentFile = Join-Path $adminPath ".env"
 $posEnvironmentFile = Join-Path $posPath ".env"
-$testProject = Join-Path $repoRoot "backend/tests/KaifacSalon.Application.Tests/KaifacSalon.Application.Tests.csproj"
+$testProject = Join-Path $repoRoot "backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj"
 $seedScript = Join-Path $PSScriptRoot "seed-foundation-data.ps1"
 $startScript = Join-Path $PSScriptRoot "start-development.ps1"
 
@@ -167,7 +167,7 @@ function Install-NodeDependencies {
     finally { Pop-Location }
 }
 
-Write-Host "KVL Salon guided installation" -ForegroundColor White
+Write-Host "Salon guided installation" -ForegroundColor White
 Write-Host "Repository: $repoRoot"
 
 Assert-Command -Name "dotnet"
@@ -299,7 +299,7 @@ else {
 
 Write-Host ""
 Write-Host "Installation completed successfully." -ForegroundColor Green
-Write-Host "Neutral fallback brand: KVL Salon"
+Write-Host "Neutral fallback brand: Salon"
 Write-Host "The real salon name and logo will be loaded from the salon record created in the Admin setup wizard."
 Write-Host "Admin:   $($AdminOrigin.TrimEnd('/'))"
 Write-Host "POS:     $($PosOrigin.TrimEnd('/'))"

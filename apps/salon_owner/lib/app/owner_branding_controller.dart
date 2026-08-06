@@ -1,0 +1,65 @@
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+
+import '../core/network/api_client.dart';
+
+class OwnerBrandingController extends GetxController {
+  OwnerBrandingController(this._api);
+
+  final ApiClient _api;
+
+  final salonName = 'Salon'.obs;
+  final salonCode = 'SALON'.obs;
+  final logoUrl = RxnString();
+  final businessPhone = RxnString();
+  final businessEmail = RxnString();
+
+  @override
+  void onInit() {
+    super.onInit();
+    _applyTranslations('Salon');
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final json = await _api.getJson('/api/public/branding');
+      final name = (json['salonName'] as String?)?.trim();
+      if (name == null || name.isEmpty) return;
+
+      salonName.value = name;
+      salonCode.value = (json['salonCode'] as String?)?.trim() ?? 'SALON';
+      logoUrl.value = _optional(json['logoUrl']);
+      businessPhone.value = _optional(json['businessPhone']);
+      businessEmail.value = _optional(json['businessEmail']);
+
+      _applyTranslations(name);
+
+      await SystemChrome.setApplicationSwitcherDescription(
+        ApplicationSwitcherDescription(label: '$name Owner'),
+      );
+    } catch (_) {
+      // Owner access remains available when public branding cannot be refreshed.
+    }
+  }
+
+  void _applyTranslations(String name) {
+    Get.addTranslations(<String, Map<String, String>>{
+      'en': <String, String>{
+        'app_title': '$name Owner',
+        'server_unavailable': 'Unable to connect to the $name server.',
+      },
+      'ar': <String, String>{
+        'app_title': 'لوحة مالك $name',
+        'server_unavailable': 'تعذر الاتصال بخادم $name.',
+      },
+    });
+    final currentLocale = Get.locale;
+    if (currentLocale != null) Get.updateLocale(currentLocale);
+  }
+
+  static String? _optional(dynamic value) {
+    final text = value is String ? value.trim() : '';
+    return text.isEmpty ? null : text;
+  }
+}

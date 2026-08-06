@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
-$customerAppPath = Join-Path $repoRoot "apps/kaifac_salon_customer"
+$customerAppPath = Join-Path $repoRoot "apps/salon_customer"
 
 if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
     throw "Flutter is required and must be available in PATH."

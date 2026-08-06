@@ -4,6 +4,6 @@ workspace:
 
 localResources:
   collections:
-    - ../KaifacSalon.postman_collection.json
+    - ../Salon.postman_collection.json
   environments:
-    - ../KaifacSalon.local.postman_environment.json
+    - ../Salon.local.postman_environment.json

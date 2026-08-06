@@ -9,10 +9,10 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
-$apiProject = Join-Path $repoRoot "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
-$infrastructureProject = Join-Path $repoRoot "backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj"
-$migrationsDirectory = Join-Path $repoRoot "backend/src/KaifacSalon.Infrastructure/Persistence/Migrations"
-$modelSnapshot = Join-Path $migrationsDirectory "KaifacSalonDbContextModelSnapshot.cs"
+$apiProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
+$infrastructureProject = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Salon.Infrastructure.csproj"
+$migrationsDirectory = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Persistence/Migrations"
+$modelSnapshot = Join-Path $migrationsDirectory "SalonDbContextModelSnapshot.cs"
 $environmentFile = Join-Path $repoRoot ".env"
 $phase5MigrationSuffix = "Phase5PosPaymentFoundation"
 
@@ -196,7 +196,7 @@ function Assert-Phase5MigrationArtifacts {
     $snapshotContent = Get-Content $modelSnapshot -Raw
     $missingSnapshotEntities = @(
         $expectedSnapshotEntities | Where-Object {
-            $snapshotContent -notmatch ('KaifacSalon\.Domain\.Entities\.' + [regex]::Escape($_) + '"')
+            $snapshotContent -notmatch ('Salon\.Domain\.Entities\.' + [regex]::Escape($_) + '"')
         }
     )
     if ($missingSnapshotEntities.Count -gt 0) {
@@ -252,7 +252,7 @@ try {
         "--configuration", "Release",
         "--project", $infrastructureProject,
         "--startup-project", $apiProject,
-        "--context", "KaifacSalonDbContext",
+        "--context", "SalonDbContext",
         "--no-build"
     ) -Description "EF pending-model verification"
 
@@ -280,7 +280,7 @@ try {
             "--configuration", "Release",
             "--project", $infrastructureProject,
             "--startup-project", $apiProject,
-            "--context", "KaifacSalonDbContext",
+            "--context", "SalonDbContext",
             "--no-build"
         ) -Description "Forward database migration update"
     }

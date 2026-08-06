@@ -4,8 +4,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$token = $env:KAIFAC_SMOKE_ACCESS_TOKEN
-if ([string]::IsNullOrWhiteSpace($token)) { throw "Set KAIFAC_SMOKE_ACCESS_TOKEN to an authenticated user token with reports.view and reports.export." }
+$token = $env:SALON_SMOKE_ACCESS_TOKEN
+if ([string]::IsNullOrWhiteSpace($token)) { throw "Set SALON_SMOKE_ACCESS_TOKEN to an authenticated user token with reports.view and reports.export." }
 $headers = @{ Authorization = "Bearer $token" }
 $requestOptions = @{ Headers = $headers }
 if ($AllowUntrustedCertificate -and (Get-Command Invoke-RestMethod).Parameters.ContainsKey("SkipCertificateCheck")) { $requestOptions.SkipCertificateCheck = $true }
