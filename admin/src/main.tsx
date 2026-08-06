@@ -48,6 +48,7 @@ import './features/services/services.css';
 // Single final visual system. Keep presentation decisions here instead of
 // stacking route-specific theme and compatibility overrides.
 import './styles/admin-premium-system.css';
+import './styles/browser-regression-fixes.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
