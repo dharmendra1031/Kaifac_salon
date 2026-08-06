@@ -1,0 +1,172 @@
+/* Consolidated POS responsive navigation and final layout guards.
+   Keep this file loaded after pos.css. */
+
+@media (max-width: 940px) {
+  .enterprise-pos-shell {
+    padding-bottom: 144px;
+  }
+
+  .figma-pos-rail {
+    position: fixed !important;
+    z-index: 260 !important;
+    inset: auto 0 0 !important;
+    width: 100% !important;
+    min-height: 68px;
+    padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) !important;
+    display: block !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-top: 1px solid #2f3944 !important;
+    background: #0b1016 !important;
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.18);
+  }
+
+  .figma-pos-rail > :not(nav) {
+    display: none !important;
+  }
+
+  .figma-pos-rail nav {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .figma-pos-rail nav button {
+    min-width: 0;
+    min-height: 54px;
+    padding: 5px 2px;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #aeb8c2;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .figma-pos-rail nav button.is-active,
+  .figma-pos-rail nav button:focus-visible {
+    background: #15354c;
+    color: #ffffff;
+  }
+
+  .figma-pos-rail nav button:focus-visible {
+    outline: 2px solid #79b9e3;
+    outline-offset: 1px;
+  }
+
+  .figma-pos-rail nav svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+  }
+
+  /* Keep the Catalog/Cart switcher above the operational navigation rail. */
+  .modern-mobile-tabs {
+    z-index: 270 !important;
+    inset-inline: 10px !important;
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+    display: grid !important;
+  }
+
+  .modern-pos-catalog,
+  .modern-pos-cart {
+    height: calc(100dvh - 216px) !important;
+  }
+
+  .phase-four-launcher {
+    display: none !important;
+  }
+
+  .phase-five-launcher {
+    bottom: calc(148px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+.phase-five-launcher,
+.pos-tools-launcher-guard {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.pos-tools-launcher-guard span {
+  display: inline;
+}
+
+@media (min-width: 721px) {
+  .pos-customer-modal,
+  [role='dialog'][aria-label='Create new customer'] {
+    width: min(820px, calc(100vw - 64px)) !important;
+    max-width: 820px !important;
+    min-width: 702px;
+  }
+}
+
+@media (max-width: 720px) {
+  .pos-customer-modal,
+  [role='dialog'][aria-label='Create new customer'] {
+    width: min(430px, calc(100vw - 24px)) !important;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1281px) {
+  .enterprise-pos-header > .modern-pos-session {
+    width: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    overflow: visible !important;
+  }
+
+  .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
+  .enterprise-pos-header > .modern-pos-session > .locale-control {
+    display: grid !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .phase-five-launcher,
+  .pos-tools-launcher-guard {
+    transform: translateX(-12px) !important;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1280px) {
+  .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
+  .enterprise-pos-header > .modern-pos-session > .locale-control {
+    display: none !important;
+  }
+
+  .phase-five-launcher,
+  .pos-tools-launcher-guard {
+    transform: translateX(-28px) !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
+  .enterprise-pos-header > .modern-pos-session > .locale-control {
+    display: none !important;
+  }
+}
+
+.bill-options-shell [role='dialog'] p,
+[role='dialog'][aria-label='Bill options'] p {
+  display: block !important;
+  max-height: none !important;
+  overflow: visible !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
