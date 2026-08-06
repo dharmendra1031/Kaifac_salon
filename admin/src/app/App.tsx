@@ -120,7 +120,7 @@ function StartupGate() {
           <BrandMark />
           <span className="connection-card__icon"><Icon name="alert" size={28} /></span>
           <span className="eyebrow">{t('Connection required')}</span>
-          <h1>{t('We could not reach the Keifac API.')}</h1>
+          <h1>{t('We could not reach the salon API.')}</h1>
           <p>{t(error.message)}</p>
           <div className="connection-card__details">
             <small>{t('Configured API')}</small>
