@@ -15,6 +15,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - run: dotnet restore src/KaifacSalon.Api/KaifacSalon.Api.csproj
+        working-directory: backend
       - run: dotnet restore tests/KaifacSalon.Application.Tests/KaifacSalon.Application.Tests.csproj
         working-directory: backend
       - run: dotnet build src/KaifacSalon.Api/KaifacSalon.Api.csproj --no-restore --configuration Release
