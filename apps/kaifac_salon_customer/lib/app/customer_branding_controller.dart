@@ -8,8 +8,8 @@ class CustomerBrandingController extends GetxController {
 
   final ApiClient _api;
 
-  final salonName = 'Keifac Salon'.obs;
-  final salonCode = 'KEIFAC'.obs;
+  final salonName = 'KVL Salon'.obs;
+  final salonCode = 'KVL'.obs;
   final logoUrl = RxnString();
   final businessPhone = RxnString();
   final businessEmail = RxnString();
@@ -22,14 +22,12 @@ class CustomerBrandingController extends GetxController {
 
   Future<void> load() async {
     try {
-      final json = await _api.getJson(
-        '/api/public/branding?salonCode=KEIFAC',
-      );
+      final json = await _api.getJson('/api/public/branding');
       final name = (json['salonName'] as String?)?.trim();
       if (name == null || name.isEmpty) return;
 
       salonName.value = name;
-      salonCode.value = (json['salonCode'] as String?)?.trim() ?? 'KEIFAC';
+      salonCode.value = (json['salonCode'] as String?)?.trim() ?? 'KVL';
       logoUrl.value = _optional(json['logoUrl']);
       businessPhone.value = _optional(json['businessPhone']);
       businessEmail.value = _optional(json['businessEmail']);
