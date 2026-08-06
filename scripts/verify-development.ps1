@@ -99,7 +99,8 @@ Assert-Command -Name "npm"
 
 Push-Location $repoRoot
 try {
-    Invoke-CheckedCommand -Executable "dotnet" -Arguments @("restore", $backendTestProject) -Description "Backend package restore"
+    Invoke-CheckedCommand -Executable "dotnet" -Arguments @("restore", $backendProject) -Description "Backend API package restore"
+    Invoke-CheckedCommand -Executable "dotnet" -Arguments @("restore", $backendTestProject) -Description "Backend test package restore"
     Invoke-CheckedCommand -Executable "dotnet" -Arguments @(
         "build",
         $backendProject,
