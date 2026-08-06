@@ -64,6 +64,17 @@
     flex: 0 0 auto;
   }
 
+  /* The fixed rail is the only mobile navigation surface. The former
+     Catalog/Cart switcher sat underneath it and intercepted no visible space. */
+  .modern-mobile-tabs {
+    display: none !important;
+  }
+
+  /* Invoice history is already available in the fixed rail. */
+  .phase-four-launcher {
+    display: none !important;
+  }
+
   .phase-five-launcher {
     bottom: calc(80px + env(safe-area-inset-bottom)) !important;
   }
