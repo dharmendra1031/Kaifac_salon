@@ -5,9 +5,7 @@ import { startBrandingRuntime } from './core/branding';
 import { PosLocaleProvider } from './core/locale';
 import { startPosToolsLauncherGuard } from './core/posToolsLauncherGuard';
 import './styles/pos.css';
-import './styles/figma-fidelity.css';
-import './styles/mobile-navigation.css';
-import './styles/browser-regression-fixes.css';
+import './styles/responsive-layout.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
