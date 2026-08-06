@@ -1,57 +1,36 @@
 # Kaifac Salon Admin
 
-Premium React + TypeScript administration portal for the single-client Kaifac Salon deployment.
+React 19, TypeScript and Vite administration portal for the Kaifac Salon deployment.
 
-## Current Flow
+## Runtime Flow
 
 ```text
 Application start
-→ Check GET /api/setup/status
-→ First-time setup form when no salon exists
-→ Owner login after setup
-→ JWT session verification through GET /api/auth/me
-→ Protected enterprise dashboard
+-> Check setup status
+-> Run one-time salon setup when required
+-> Owner or staff login
+-> Verify JWT session through /api/auth/me
+-> Load permission-aware Admin routes
 ```
 
-The frontend now verifies the backend through the real UI. Postman or `.http` files remain useful for focused debugging, but they are no longer the primary day-to-day workflow.
-
-## Frontend Architecture
+## Structure
 
 ```text
 admin/src/
-├── app/
-│   ├── App.tsx                 # routing and route guards
-│   └── AuthProvider.tsx        # verified browser session state
-├── core/
-│   ├── apiClient.ts            # centralized fetch/error handling
-│   ├── session.ts              # sessionStorage token lifecycle
-│   └── types.ts                # backend API contracts
-├── features/
-│   ├── setup/SetupPage.tsx
-│   ├── auth/LoginPage.tsx
-│   └── dashboard/DashboardPage.tsx
-├── shared/ui.tsx               # reusable controls, icons and branded layouts
-└── styles/
-    ├── tokens.css              # design system tokens
-    └── global.css              # responsive component styling
+├── app/          application shell, providers and route composition
+├── core/         API client, branding, session and shared contracts
+├── features/     business modules and feature-owned styles
+├── shared/       reusable UI and cross-feature helpers
+└── styles/       global tokens, layouts and final visual system
 ```
 
-## Design Rules
-
-- premium neutral-and-gold visual system
-- clear spacing, typography and hierarchy
-- responsive desktop, tablet and mobile layouts
-- logical CSS properties for future RTL support
-- no copied dashboard template
-- no fake business metrics
-- all API errors are presented through reusable UI states
-- future modules must reuse the existing shell, API client and design tokens
+New screens must reuse the existing API client, authentication provider, permission guards, shared controls and design tokens.
 
 ## Requirements
 
-- Node.js compatible with Vite 8
+- Node.js 20.19+ or 22.12+
 - npm
-- Kaifac Salon API running at `https://localhost:7001`
+- Backend API running locally
 
 ## Environment
 
@@ -61,56 +40,54 @@ From `admin/`:
 Copy-Item .env.example .env
 ```
 
-Default local setting:
+Default local API setting:
 
 ```env
 VITE_API_BASE_URL=https://localhost:7001
 ```
 
-Change this only when the backend is running on another URL.
-
-## Install and Run
-
-```powershell
-cd admin
-npm install
-npm run dev
-```
-
-Open:
-
-```text
-http://localhost:5173
-```
-
-The backend CORS configuration must include the same frontend origin:
+The backend CORS configuration must include:
 
 ```env
 Cors__AllowedOrigins__0=http://localhost:5173
 ```
 
-## Production Build
+## Install and Run
 
 ```powershell
 cd admin
-npm run lint
-npm run build
+npm ci
+npm run dev
 ```
 
-Build output:
+Open `http://localhost:5173`.
 
-```text
-admin/dist/
+## Verification
+
+Run the complete static Admin gate:
+
+```powershell
+npm run check
 ```
 
-## Browser Test Flow
+This runs:
 
-1. Start the backend.
-2. Start the admin frontend.
-3. The browser automatically checks setup status.
-4. Complete the real one-time salon setup when required.
-5. Sign in using the owner email or phone and password.
-6. Confirm the protected dashboard loads.
-7. Sign out and confirm the login route returns.
+- TypeScript-aware source linting
+- CSS audit rules
+- Production build
 
-The setup key is submitted only with the one-time setup request and is never stored in browser session storage. The JWT access token is stored in `sessionStorage`, expires according to the backend setting, and is verified against `/api/auth/me` when the frontend starts.
+Run Playwright tests:
+
+```powershell
+npx playwright install chromium
+npm run test:e2e
+```
+
+Build output is generated in `admin/dist/` and must not be committed.
+
+## Security Rules
+
+- The one-time setup key is sent only with the setup request and is never stored in browser session storage.
+- JWT access tokens are stored in `sessionStorage` and verified against live backend state.
+- Permission checks in the UI improve usability but never replace backend authorization.
+- Real credentials, environment files, test artifacts and screenshots must not be committed.
