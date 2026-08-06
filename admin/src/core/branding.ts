@@ -10,7 +10,7 @@ type PublicBranding = {
 
 const fallbackName = 'KVL Salon';
 const fallbackCode = 'KVL';
-const fallbackLogoUrl = '/kvl-logo.svg';
+const fallbackLogoUrl = new URL('/kvl-logo.svg', window.location.origin).toString();
 const brandingSelector = '.brand-mark, .admin-brand, [data-salon-brand]';
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
@@ -64,7 +64,9 @@ function applyBranding(branding: PublicBranding): void {
   document.documentElement.dataset.salonName = salonName;
   document.documentElement.dataset.salonCode = salonCode;
 
-  const logoUrl = resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl;
+  const logoUrl = branding.logoUrl === fallbackLogoUrl
+    ? fallbackLogoUrl
+    : resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl;
   document.querySelectorAll<HTMLElement>(brandingSelector).forEach((brand) => {
     brand.querySelectorAll<HTMLElement>('.brand-mark__text strong, [data-brand-name]')
       .forEach((element) => setText(element, salonName));
