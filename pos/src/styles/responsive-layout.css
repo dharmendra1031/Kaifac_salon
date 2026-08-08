@@ -1,10 +1,8 @@
-/* Consolidated POS responsive navigation and final layout guards.
-   Keep this file loaded after pos.css. */
+/* Final responsive POS overrides. Loaded after pos.css. */
 
+/* Compact bottom navigation */
 @media (max-width: 940px) {
-  .enterprise-pos-shell {
-    padding-bottom: 144px;
-  }
+  .enterprise-pos-shell { padding-bottom: 144px; }
 
   .figma-pos-rail {
     position: fixed !important;
@@ -18,19 +16,11 @@
     border: 0 !important;
     border-top: 1px solid #2f3944 !important;
     background: #0b1016 !important;
-    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.18);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / .18);
   }
 
-  .figma-pos-rail > :not(nav) {
-    display: none !important;
-  }
-
-  .figma-pos-rail nav {
-    display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 4px;
-  }
-
+  .figma-pos-rail > :not(nav) { display: none !important; }
+  .figma-pos-rail nav { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .figma-pos-rail nav button {
     min-width: 0;
     min-height: 54px;
@@ -49,46 +39,23 @@
     line-height: 1.1;
     text-align: center;
   }
-
   .figma-pos-rail nav button.is-active,
-  .figma-pos-rail nav button:focus-visible {
-    background: #15354c;
-    color: #ffffff;
-  }
+  .figma-pos-rail nav button:focus-visible { background: #15354c; color: #fff; }
+  .figma-pos-rail nav button:focus-visible { outline: 2px solid #79b9e3; outline-offset: 1px; }
+  .figma-pos-rail nav svg { width: 19px; height: 19px; flex: 0 0 auto; }
 
-  .figma-pos-rail nav button:focus-visible {
-    outline: 2px solid #79b9e3;
-    outline-offset: 1px;
-  }
-
-  .figma-pos-rail nav svg {
-    width: 19px;
-    height: 19px;
-    flex: 0 0 auto;
-  }
-
-  /* Keep the Catalog/Cart switcher above the operational navigation rail. */
   .modern-mobile-tabs {
     z-index: 270 !important;
     inset-inline: 10px !important;
     bottom: calc(76px + env(safe-area-inset-bottom)) !important;
     display: grid !important;
   }
-
   .modern-pos-catalog,
-  .modern-pos-cart {
-    height: calc(100dvh - 216px) !important;
-  }
-
-  .phase-four-launcher {
-    display: none !important;
-  }
-
-  .phase-five-launcher {
-    bottom: calc(148px + env(safe-area-inset-bottom)) !important;
-  }
+  .modern-pos-cart { height: calc(100dvh - 216px) !important; }
 }
 
+/* Launcher visibility and shared sizing */
+.phase-four-launcher,
 .phase-five-launcher,
 .pos-tools-launcher-guard {
   display: inline-flex !important;
@@ -100,10 +67,9 @@
   pointer-events: auto !important;
 }
 
-.pos-tools-launcher-guard span {
-  display: inline;
-}
+.pos-tools-launcher-guard span { display: inline; }
 
+/* Customer dialog */
 @media (min-width: 721px) {
   .pos-customer-modal,
   [role='dialog'][aria-label='Create new customer'] {
@@ -121,6 +87,7 @@
   }
 }
 
+/* Desktop workstation header */
 @media (min-width: 1281px) {
   .enterprise-pos-header > .modern-pos-session {
     width: auto !important;
@@ -137,31 +104,42 @@
     opacity: 1 !important;
   }
 
+  /* Keep POS tools clear of the branch selector by a small safety gap. */
   .phase-five-launcher,
-  .pos-tools-launcher-guard {
-    transform: translateX(-12px) !important;
-  }
+  .pos-tools-launcher-guard { transform: translateX(-16px) !important; }
 }
 
+/* Tablet header */
 @media (min-width: 721px) and (max-width: 1280px) {
   .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
-  .enterprise-pos-header > .modern-pos-session > .locale-control {
-    display: none !important;
-  }
+  .enterprise-pos-header > .modern-pos-session > .locale-control { display: none !important; }
+
+  .phase-five-launcher,
+  .pos-tools-launcher-guard { transform: translateX(-28px) !important; }
+}
+
+/* Mobile header */
+@media (max-width: 720px) {
+  .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
+  .enterprise-pos-header > .modern-pos-session > .locale-control { display: none !important; }
 
   .phase-five-launcher,
   .pos-tools-launcher-guard {
-    transform: translateX(-28px) !important;
+    top: auto !important;
+    inset-inline: auto auto !important;
+    bottom: calc(148px + env(safe-area-inset-bottom)) !important;
+    inset-inline-start: 12px !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px);
+    z-index: 250 !important;
+    transform: none !important;
   }
+
+  .enterprise-profile,
+  .enterprise-profile__trigger { position: relative; z-index: 320; }
 }
 
-@media (max-width: 720px) {
-  .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
-  .enterprise-pos-header > .modern-pos-session > .locale-control {
-    display: none !important;
-  }
-}
-
+/* Bill options content must remain readable. */
 .bill-options-shell [role='dialog'] p,
 [role='dialog'][aria-label='Bill options'] p {
   display: block !important;
@@ -169,24 +147,4 @@
   overflow: visible !important;
   visibility: visible !important;
   opacity: 1 !important;
-}
-
-/* Keep mobile POS tools away from the cashier profile. */
-@media (max-width: 720px) {
-  .phase-five-launcher,
-  .pos-tools-launcher-guard {
-    top: auto !important;
-    inset-inline-start: 12px !important;
-    inset-inline-end: auto !important;
-    bottom: calc(148px + env(safe-area-inset-bottom)) !important;
-    width: auto !important;
-    max-width: calc(100vw - 24px);
-    z-index: 250 !important;
-  }
-
-  .enterprise-profile,
-  .enterprise-profile__trigger {
-    position: relative;
-    z-index: 320;
-  }
 }
