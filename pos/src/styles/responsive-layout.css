@@ -105,8 +105,26 @@
   }
 }
 
+/* 1280px workstation: branch/language collapse, so launchers must reserve the profile slot. */
+@media (min-width: 1025px) and (max-width: 1280px) {
+  .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
+  .enterprise-pos-header > .modern-pos-session > .locale-control { display: none !important; }
+
+  .phase-four-launcher {
+    inset-inline-end: 212px !important;
+    width: 94px !important;
+  }
+
+  .phase-five-launcher,
+  .pos-tools-launcher-guard {
+    inset-inline-end: 100px !important;
+    width: 100px !important;
+    transform: none !important;
+  }
+}
+
 /* Tablet header */
-@media (min-width: 721px) and (max-width: 1280px) {
+@media (min-width: 721px) and (max-width: 1024px) {
   .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
   .enterprise-pos-header > .modern-pos-session > .locale-control { display: none !important; }
 
