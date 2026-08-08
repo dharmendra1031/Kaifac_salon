@@ -103,10 +103,6 @@
     visibility: visible !important;
     opacity: 1 !important;
   }
-
-  /* Keep POS tools clear of the branch selector by a small safety gap. */
-  .phase-five-launcher,
-  .pos-tools-launcher-guard { transform: translateX(-16px) !important; }
 }
 
 /* Tablet header */
