@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -24,11 +26,11 @@ class _CustomerMobileSignupPageState extends State<CustomerMobileSignupPage> {
       const SizedBox(height: 20),
       Text('Enter your mobile number', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 8),
-      const Text('We will send a 6-digit verification code by SMS.', textAlign: TextAlign.center),
+      const Text('We will send a 6-digit verification code by SMS. You can enter a local number or an international number with +country code.', textAlign: TextAlign.center),
       const SizedBox(height: 28),
       TextFormField(key: const ValueKey('signup-mobile'), controller: _mobile, keyboardType: TextInputType.phone,
         autofillHints: const <String>[AutofillHints.telephoneNumber],
-        decoration: const InputDecoration(labelText: 'Mobile number', prefixIcon: Icon(Icons.phone_outlined)),
+        decoration: const InputDecoration(labelText: 'Mobile number', hintText: '+965 5000 0000', prefixIcon: Icon(Icons.phone_outlined)),
         validator: (value) => (value ?? '').replaceAll(RegExp(r'\D'), '').length < 8 ? 'Enter a valid mobile number' : null),
       const SizedBox(height: 24),
       FilledButton(onPressed: _submitting ? null : _send, child: Text(_submitting ? 'Sending…' : 'Send OTP')),
@@ -37,15 +39,22 @@ class _CustomerMobileSignupPageState extends State<CustomerMobileSignupPage> {
   Future<void> _send() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _submitting = true);
-    final challenge = await Get.find<CustomerSessionController>().requestSignupOtp(
-      Get.find<CustomerBrandingController>().salonCode.value, _mobile.text);
+    final salonCode = Get.find<CustomerBrandingController>().salonCode.value;
+    final challenge = await Get.find<CustomerSessionController>().requestSignupOtp(salonCode, _mobile.text);
     if (mounted) setState(() => _submitting = false);
-    if (challenge != null) Get.to<void>(() => CustomerSignupOtpPage(mobile: _mobile.text, challenge: challenge));
+    if (challenge != null) {
+      Get.to<void>(() => CustomerSignupOtpPage(
+        salonCode: salonCode,
+        mobile: _mobile.text,
+        challenge: challenge,
+      ));
+    }
   }
 }
 
 class CustomerSignupOtpPage extends StatefulWidget {
-  const CustomerSignupOtpPage({required this.mobile, required this.challenge, super.key});
+  const CustomerSignupOtpPage({required this.salonCode, required this.mobile, required this.challenge, super.key});
+  final String salonCode;
   final String mobile;
   final CustomerSignupOtpChallenge challenge;
   @override State<CustomerSignupOtpPage> createState() => _CustomerSignupOtpPageState();
@@ -53,14 +62,45 @@ class CustomerSignupOtpPage extends StatefulWidget {
 
 class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
   final _code = TextEditingController();
+  late CustomerSignupOtpChallenge _challenge;
+  Timer? _resendTimer;
+  int _resendSeconds = 0;
   bool _submitting = false;
-  @override void dispose() { _code.dispose(); super.dispose(); }
+
+  @override
+  void initState() {
+    super.initState();
+    _challenge = widget.challenge;
+    _startResendCountdown();
+  }
+
+  @override
+  void dispose() {
+    _resendTimer?.cancel();
+    _code.dispose();
+    super.dispose();
+  }
+
+  void _startResendCountdown() {
+    _resendTimer?.cancel();
+    void refresh() {
+      final remaining = _challenge.resendAvailableAtUtc.difference(DateTime.now().toUtc()).inSeconds;
+      if (!mounted) return;
+      setState(() => _resendSeconds = remaining > 0 ? remaining + 1 : 0);
+      if (remaining <= 0) _resendTimer?.cancel();
+    }
+    refresh();
+    if (_resendSeconds > 0) {
+      _resendTimer = Timer.periodic(const Duration(seconds: 1), (_) => refresh());
+    }
+  }
+
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Verify mobile')),
     body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: <Widget>[
       const Icon(Icons.sms_outlined, size: 64, color: CustomerColors.coffee), const SizedBox(height: 20),
       Text('Enter the code sent to ${widget.mobile}', textAlign: TextAlign.center),
-      if (widget.challenge.testCode?.isNotEmpty == true) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Test OTP: ${widget.challenge.testCode}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))),
+      if (_challenge.testCode?.isNotEmpty == true) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Test OTP: ${_challenge.testCode}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))),
       const SizedBox(height: 28),
       TextField(key: const ValueKey('signup-otp'), controller: _code, keyboardType: TextInputType.number,
         maxLength: 6, inputFormatters: <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly],
@@ -68,13 +108,33 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
         decoration: const InputDecoration(labelText: '6-digit OTP', prefixIcon: Icon(Icons.password_outlined))),
       const SizedBox(height: 16),
       FilledButton(onPressed: _submitting || _code.text.length != 6 ? null : _verify, child: Text(_submitting ? 'Verifying…' : 'Verify & continue')),
+      const SizedBox(height: 8),
+      TextButton(
+        onPressed: _submitting || _resendSeconds > 0 ? null : _resend,
+        child: Text(_resendSeconds > 0 ? 'Resend OTP in ${_resendSeconds}s' : 'Resend OTP'),
+      ),
     ])),
   );
+
+  Future<void> _resend() async {
+    setState(() => _submitting = true);
+    final next = await Get.find<CustomerSessionController>().requestSignupOtp(widget.salonCode, widget.mobile);
+    if (!mounted) return;
+    setState(() {
+      _submitting = false;
+      if (next != null) {
+        _challenge = next;
+        _code.clear();
+      }
+    });
+    if (next != null) _startResendCountdown();
+  }
+
   Future<void> _verify() async {
     setState(() => _submitting = true);
-    final token = await Get.find<CustomerSessionController>().verifySignupOtp(widget.challenge.challengeId, _code.text);
+    final token = await Get.find<CustomerSessionController>().verifySignupOtp(_challenge.challengeId, _code.text);
     if (mounted) setState(() => _submitting = false);
-    if (token != null) Get.to<void>(() => CustomerSignupProfilePage(challengeId: widget.challenge.challengeId, registrationToken: token, mobile: widget.mobile));
+    if (token != null) Get.to<void>(() => CustomerSignupProfilePage(challengeId: _challenge.challengeId, registrationToken: token, mobile: widget.mobile));
   }
 }
 
