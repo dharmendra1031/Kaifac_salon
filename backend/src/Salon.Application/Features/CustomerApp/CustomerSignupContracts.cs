@@ -7,7 +7,11 @@ public sealed record CustomerSignupOptionsResult(
     bool ActivationCodeEnabled);
 
 public sealed record RequestCustomerSignupOtpCommand(string SalonCode, string Mobile);
-public sealed record RequestCustomerSignupOtpResult(Guid ChallengeId, DateTime ExpiresAtUtc, string TestCode);
+public sealed record RequestCustomerSignupOtpResult(
+    Guid ChallengeId,
+    DateTime ExpiresAtUtc,
+    DateTime ResendAvailableAtUtc,
+    string? TestCode);
 public sealed record VerifyCustomerSignupOtpCommand(Guid ChallengeId, string Code);
 public sealed record VerifyCustomerSignupOtpResult(Guid ChallengeId, string RegistrationToken);
 public sealed record CompleteCustomerSignupCommand(
