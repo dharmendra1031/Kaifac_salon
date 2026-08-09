@@ -60,6 +60,27 @@ internal sealed class CustomerPasswordResetChallengeConfiguration
     }
 }
 
+internal sealed class CustomerSignupChallengeConfiguration
+    : IEntityTypeConfiguration<CustomerSignupChallenge>
+{
+    public void Configure(EntityTypeBuilder<CustomerSignupChallenge> builder)
+    {
+        builder.ConfigureAuditableEntity();
+        builder.Property(item => item.MobileNormalized).HasMaxLength(30).IsRequired();
+        builder.Property(item => item.CodeHash).HasMaxLength(64).IsRequired();
+        builder.Property(item => item.RegistrationTokenHash).HasMaxLength(64);
+        builder.HasIndex(item => new { item.SalonId, item.MobileNormalized, item.CreatedAtUtc });
+        builder.HasIndex(item => new { item.SalonId, item.MobileNormalized })
+            .HasFilter("[consumed_at_utc] IS NULL AND [revoked_at_utc] IS NULL");
+        builder.HasOne(item => item.Salon).WithMany()
+            .HasForeignKey(item => item.SalonId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.DefaultBranch).WithMany()
+            .HasForeignKey(item => new { item.DefaultBranchId, item.SalonId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId })
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class CustomerAppointmentReviewConfiguration
     : IEntityTypeConfiguration<CustomerAppointmentReview>
 {

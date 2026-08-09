@@ -2,6 +2,14 @@ using Salon.Application.Features.Administration;
 
 namespace Salon.Api.Endpoints.Administration;
 
+public sealed record UpdateCustomerSignupSettingsRequest(
+    bool MobileOtpEnabled,
+    bool ActivationCodeEnabled)
+{
+    public UpdateCustomerSignupSettingsCommand ToCommand() =>
+        new(MobileOtpEnabled, ActivationCodeEnabled);
+}
+
 public sealed record UpdateBookingPolicySettingsRequest(
     bool OnlineBookingEnabled,
     string StaffSelectionMode,

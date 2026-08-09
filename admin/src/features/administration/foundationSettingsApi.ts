@@ -2,6 +2,7 @@ import { apiRequest } from '../../core/apiClient';
 import type {
   BranchSettingsOverride,
   BookingPolicySettings,
+  CustomerSignupSettings,
   FoundationSettingsOverview,
   NotificationTemplateSetting,
   TaxComponentSetting,
@@ -20,6 +21,18 @@ export function updateBookingPolicy(token: string, policy: BookingPolicySettings
     token,
     method: 'PUT',
     body: JSON.stringify(policy),
+  });
+}
+
+export function getCustomerSignupSettings(token: string) {
+  return apiRequest<CustomerSignupSettings>(`${basePath}/customer-signup`, { token });
+}
+
+export function updateCustomerSignupSettings(token: string, settings: CustomerSignupSettings) {
+  return apiRequest<CustomerSignupSettings>(`${basePath}/customer-signup`, {
+    token,
+    method: 'PUT',
+    body: JSON.stringify(settings),
   });
 }
 

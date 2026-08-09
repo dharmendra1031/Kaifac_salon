@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/customer_theme.dart';
+import '../../../app/customer_branding_controller.dart';
+import '../domain/customer_session_repository.dart';
+import 'customer_mobile_signup_pages.dart';
 import 'customer_recovery_pages.dart';
 import 'customer_session_controller.dart';
 
@@ -17,8 +20,56 @@ class CustomerSignUpPage extends StatelessWidget {
   const CustomerSignUpPage({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const _CustomerAuthPage(mode: _CustomerAuthMode.signUp);
+  Widget build(BuildContext context) => const _CustomerSignupChoicePage();
+}
+
+class _CustomerSignupChoicePage extends StatefulWidget {
+  const _CustomerSignupChoicePage();
+  @override
+  State<_CustomerSignupChoicePage> createState() => _CustomerSignupChoicePageState();
+}
+
+class _CustomerSignupChoicePageState extends State<_CustomerSignupChoicePage> {
+  late final Future<CustomerSignupOptions?> _options = Get.find<CustomerSessionController>()
+      .loadSignupOptions(Get.isRegistered<CustomerBrandingController>()
+          ? Get.find<CustomerBrandingController>().salonCode.value : 'SALON');
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(),
+    body: SafeArea(child: FutureBuilder<CustomerSignupOptions?>(
+      future: _options,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final options = snapshot.data;
+        if (options == null) return Center(child: Text('request_failed'.tr));
+        return ListView(padding: const EdgeInsets.all(24), children: <Widget>[
+          const Icon(Icons.person_add_alt_1_rounded, size: 64, color: CustomerColors.coffee),
+          const SizedBox(height: 20),
+          Text('Create your account', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          Text('Choose how you want to verify your salon account.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: CustomerColors.textMuted)),
+          const SizedBox(height: 32),
+          if (options.mobileOtpEnabled) Card(child: ListTile(
+            leading: const Icon(Icons.sms_outlined), title: const Text('Continue with mobile OTP'),
+            subtitle: const Text('Enter your number and verify the code sent by SMS.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Get.to<void>(() => const CustomerMobileSignupPage()),
+          )),
+          if (options.activationCodeEnabled) Card(child: ListTile(
+            leading: const Icon(Icons.key_outlined), title: const Text('Use salon activation code'),
+            subtitle: const Text('Use the code issued by salon reception.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Get.to<void>(() => const _CustomerAuthPage(mode: _CustomerAuthMode.signUp)),
+          )),
+          if (!options.mobileOtpEnabled && !options.activationCodeEnabled)
+            const Text('Customer signup is currently disabled.', textAlign: TextAlign.center),
+        ]);
+      },
+    )),
+  );
 }
 
 enum _CustomerAuthMode { signIn, signUp }

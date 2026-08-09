@@ -41,6 +41,22 @@ public sealed class CustomerPasswordResetChallenge : AuditableEntity
     public AppUser User { get; set; } = null!;
 }
 
+public sealed class CustomerSignupChallenge : AuditableEntity
+{
+    public Guid SalonId { get; set; }
+    public Guid DefaultBranchId { get; set; }
+    public required string MobileNormalized { get; set; }
+    public required string CodeHash { get; set; }
+    public int FailedAttemptCount { get; set; }
+    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime? VerifiedAtUtc { get; set; }
+    public string? RegistrationTokenHash { get; set; }
+    public DateTime? ConsumedAtUtc { get; set; }
+    public DateTime? RevokedAtUtc { get; set; }
+    public Salon Salon { get; set; } = null!;
+    public Branch DefaultBranch { get; set; } = null!;
+}
+
 public sealed class CustomerAppointmentReview : AuditableEntity
 {
     public Guid SalonId { get; set; }

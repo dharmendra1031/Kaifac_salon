@@ -112,6 +112,21 @@ public sealed class CustomerActivationService(
             .SingleOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken)
             ?? throw new CustomerActivationNotFoundException("Activation code is invalid.");
 
+        var activationDefinition = await _dbContext.SettingDefinitions.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Key == "customer_signup.activation_code_enabled" &&
+                item.IsActive && item.DeletedAtUtc == null, cancellationToken);
+        if (activationDefinition is not null)
+        {
+            var configured = await _dbContext.SalonSettingValues.AsNoTracking()
+                .Where(item => item.SalonId == activation.SalonId &&
+                    item.SettingDefinitionId == activationDefinition.Id)
+                .Select(item => item.ValueJson).FirstOrDefaultAsync(cancellationToken)
+                ?? activationDefinition.DefaultValueJson ?? "true";
+            if (!JsonSerializer.Deserialize<bool>(configured))
+                throw new CustomerActivationConflictException(
+                    "Activation-code signup is disabled for this salon.");
+        }
+
         if (activation.RedeemedAtUtc.HasValue || activation.RevokedAtUtc.HasValue ||
             activation.ExpiresAtUtc <= now)
             throw new CustomerActivationConflictException(

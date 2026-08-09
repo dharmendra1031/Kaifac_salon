@@ -31,6 +31,13 @@ public static class FoundationSettingsEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
 
+        group.MapGet("/customer-signup", GetCustomerSignupSettingsAsync)
+            .RequireAuthorization(policy =>
+                policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
+        group.MapPut("/customer-signup", UpdateCustomerSignupSettingsAsync)
+            .RequireAuthorization(policy =>
+                policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
+
         group.MapPost("/tax/schemes", CreateTaxSchemeAsync)
             .WithName("CreateTaxScheme")
             .RequireAuthorization(policy =>
@@ -110,6 +117,18 @@ public static class FoundationSettingsEndpoints
         ExecuteAsync(async () => Results.Ok(
             await service.UpdateBookingPolicyAsync(
                 request.ToCommand(branchId), cancellationToken)));
+
+    private static Task<IResult> GetCustomerSignupSettingsAsync(
+        IFoundationSettingsManagementService service,
+        CancellationToken cancellationToken) => ExecuteAsync(async () =>
+            Results.Ok(await service.GetCustomerSignupSettingsAsync(cancellationToken)));
+
+    private static Task<IResult> UpdateCustomerSignupSettingsAsync(
+        UpdateCustomerSignupSettingsRequest request,
+        IFoundationSettingsManagementService service,
+        CancellationToken cancellationToken) => ExecuteAsync(async () =>
+            Results.Ok(await service.UpdateCustomerSignupSettingsAsync(
+                request.ToCommand(), cancellationToken)));
 
     private static Task<IResult> CreateTaxSchemeAsync(
         CreateTaxSchemeRequest request,

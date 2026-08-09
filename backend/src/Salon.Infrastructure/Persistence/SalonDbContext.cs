@@ -84,6 +84,7 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options)
     public DbSet<CustomerNotification> CustomerNotifications => Set<CustomerNotification>();
     public DbSet<CustomerDeviceRegistration> CustomerDeviceRegistrations => Set<CustomerDeviceRegistration>();
     public DbSet<CustomerPasswordResetChallenge> CustomerPasswordResetChallenges => Set<CustomerPasswordResetChallenge>();
+    public DbSet<CustomerSignupChallenge> CustomerSignupChallenges => Set<CustomerSignupChallenge>();
     public DbSet<CustomerAppointmentReview> CustomerAppointmentReviews => Set<CustomerAppointmentReview>();
     public DbSet<CustomerFavourite> CustomerFavourites => Set<CustomerFavourite>();
     public DbSet<CustomerOffer> CustomerOffers => Set<CustomerOffer>();

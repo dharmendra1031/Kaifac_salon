@@ -51,6 +51,15 @@ public sealed partial class FoundationSettingsIntegrityService(
         CancellationToken cancellationToken = default) =>
         _innerService.UpdateBookingPolicyAsync(command, cancellationToken);
 
+    public Task<CustomerSignupSettingsResult> GetCustomerSignupSettingsAsync(
+        CancellationToken cancellationToken = default) =>
+        _innerService.GetCustomerSignupSettingsAsync(cancellationToken);
+
+    public Task<CustomerSignupSettingsResult> UpdateCustomerSignupSettingsAsync(
+        UpdateCustomerSignupSettingsCommand command,
+        CancellationToken cancellationToken = default) =>
+        _innerService.UpdateCustomerSignupSettingsAsync(command, cancellationToken);
+
     public Task<TaxSchemeResult> CreateTaxSchemeAsync(
         CreateTaxSchemeCommand command,
         CancellationToken cancellationToken = default) =>

@@ -9,6 +9,50 @@ class CustomerSessionRepositoryImpl implements CustomerSessionRepository {
   final ApiClient _api;
 
   @override
+  Future<CustomerSignupOptions> loadSignupOptions(String salonCode) async {
+    final query = Uri(queryParameters: <String, String>{'salonCode': salonCode}).query;
+    final json = await _api.getJson('/api/customer-app/signup/options?$query');
+    return CustomerSignupOptions(
+      mobileOtpEnabled: json['mobileOtpEnabled'] == true,
+      activationCodeEnabled: json['activationCodeEnabled'] == true,
+    );
+  }
+
+  @override
+  Future<CustomerSignupOtpChallenge> requestSignupOtp(String salonCode, String mobile) async {
+    final json = await _api.postJson('/api/customer-app/signup/otp/request',
+      <String, dynamic>{'salonCode': salonCode, 'mobile': mobile});
+    return CustomerSignupOtpChallenge(
+      challengeId: json['challengeId']?.toString() ?? '',
+      testCode: json['testCode']?.toString(),
+    );
+  }
+
+  @override
+  Future<String> verifySignupOtp(String challengeId, String code) async {
+    final json = await _api.postJson('/api/customer-app/signup/otp/verify',
+      <String, dynamic>{'challengeId': challengeId, 'code': code});
+    return json['registrationToken']?.toString() ?? '';
+  }
+
+  @override
+  Future<void> completeMobileSignup(CustomerMobileSignupDraft draft) async {
+    String? optional(String? value) => value == null || value.trim().isEmpty ? null : value.trim();
+    final response = await _api.postJson('/api/customer-app/signup/complete', <String, dynamic>{
+      'challengeId': draft.challengeId,
+      'registrationToken': draft.registrationToken,
+      'password': draft.password,
+      'fullName': optional(draft.fullName),
+      'whatsApp': optional(draft.whatsApp),
+      'email': optional(draft.email),
+      'gender': optional(draft.gender),
+      'dateOfBirth': draft.dateOfBirth?.toIso8601String().split('T').first,
+      'preferredLanguageCode': null,
+    });
+    await _saveCustomerSession(response);
+  }
+
+  @override
   Future<void> clearSession() => _storage.clearAccessToken();
 
   @override

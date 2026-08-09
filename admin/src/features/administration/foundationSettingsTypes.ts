@@ -103,3 +103,8 @@ export interface BookingPolicySettings {
   couponsEnabled: boolean;
   loyaltyEnabled: boolean;
 }
+
+export interface CustomerSignupSettings {
+  mobileOtpEnabled: boolean;
+  activationCodeEnabled: boolean;
+}

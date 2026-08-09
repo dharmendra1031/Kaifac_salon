@@ -411,6 +411,18 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
             branchOverridable: true,
             permission: "appointments.manage"),
         Setting(
+            "customer_signup.mobile_otp_enabled",
+            "BOOLEAN",
+            true,
+            branchOverridable: false,
+            permission: "settings.branch.manage"),
+        Setting(
+            "customer_signup.activation_code_enabled",
+            "BOOLEAN",
+            true,
+            branchOverridable: false,
+            permission: "settings.branch.manage"),
+        Setting(
             "online_booking.staff_selection_mode",
             "STRING",
             "OPTIONAL",

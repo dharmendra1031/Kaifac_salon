@@ -139,6 +139,14 @@ public sealed record UpdateBookingPolicySettingsCommand(
     bool CouponsEnabled,
     bool LoyaltyEnabled);
 
+public sealed record CustomerSignupSettingsResult(
+    bool MobileOtpEnabled,
+    bool ActivationCodeEnabled);
+
+public sealed record UpdateCustomerSignupSettingsCommand(
+    bool MobileOtpEnabled,
+    bool ActivationCodeEnabled);
+
 public sealed record UpdateBranchSettingsOverrideCommand(
     Guid BranchId,
     string? CurrencyCode,
@@ -242,6 +250,13 @@ public interface IFoundationSettingsManagementService
 
     Task<BookingPolicySettingsResult> UpdateBookingPolicyAsync(
         UpdateBookingPolicySettingsCommand command,
+        CancellationToken cancellationToken = default);
+
+    Task<CustomerSignupSettingsResult> GetCustomerSignupSettingsAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<CustomerSignupSettingsResult> UpdateCustomerSignupSettingsAsync(
+        UpdateCustomerSignupSettingsCommand command,
         CancellationToken cancellationToken = default);
 
     Task<TaxSchemeResult> CreateTaxSchemeAsync(

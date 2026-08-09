@@ -22,6 +22,15 @@ public static class CustomerCatalogEndpoints
             .AllowAnonymous()
             .RequireRateLimiting("authentication");
 
+        endpoints.MapGet("/api/customer-app/signup/options", GetSignupOptionsAsync)
+            .WithTags("Customer App").AllowAnonymous().RequireRateLimiting("public-catalog");
+        endpoints.MapPost("/api/customer-app/signup/otp/request", RequestSignupOtpAsync)
+            .WithTags("Customer App").AllowAnonymous().RequireRateLimiting("authentication");
+        endpoints.MapPost("/api/customer-app/signup/otp/verify", VerifySignupOtpAsync)
+            .WithTags("Customer App").AllowAnonymous().RequireRateLimiting("authentication");
+        endpoints.MapPost("/api/customer-app/signup/complete", CompleteSignupAsync)
+            .WithTags("Customer App").AllowAnonymous().RequireRateLimiting("authentication");
+
         endpoints.MapGet("/api/customer-app/profile", GetProfileAsync)
             .WithTags("Customer App")
             .WithName("GetCustomerAppProfile")
@@ -137,9 +146,80 @@ public static class CustomerCatalogEndpoints
                 title: "Customer activation unavailable", detail: exception.Message);
         }
     }
+
+    private static async Task<IResult> GetSignupOptionsAsync(
+        string? salonCode, ICustomerSignupService service, CancellationToken token) =>
+        await ExecuteSignupAsync(async () => Results.Ok(await service.GetOptionsAsync(salonCode, token)));
+
+    private static async Task<IResult> RequestSignupOtpAsync(
+        RequestCustomerSignupOtpRequest request,
+        IWebHostEnvironment environment,
+        ICustomerSignupService service,
+        CancellationToken token) => await ExecuteSignupAsync(async () =>
+        {
+            var result = await service.RequestOtpAsync(new(request.SalonCode, request.Mobile), token);
+            return Results.Accepted(value: new
+            {
+                result.ChallengeId,
+                result.ExpiresAtUtc,
+                testCode = environment.IsDevelopment() ? result.TestCode : null
+            });
+        });
+
+    private static async Task<IResult> VerifySignupOtpAsync(
+        VerifyCustomerSignupOtpRequest request, ICustomerSignupService service, CancellationToken token) =>
+        await ExecuteSignupAsync(async () => Results.Ok(await service.VerifyOtpAsync(
+            new(request.ChallengeId, request.Code), token)));
+
+    private static async Task<IResult> CompleteSignupAsync(
+        CompleteCustomerSignupRequest request,
+        HttpResponse response,
+        ICustomerSignupService service,
+        CancellationToken token)
+    {
+        response.Headers.CacheControl = "no-store";
+        return await ExecuteSignupAsync(async () => Results.Ok(LoginResponse.FromResult(
+            await service.CompleteAsync(request.ToCommand(), token))));
+    }
+
+    private static async Task<IResult> ExecuteSignupAsync(Func<Task<IResult>> action)
+    {
+        try { return await action(); }
+        catch (CustomerSignupValidationException exception)
+        {
+            return Results.ValidationProblem(exception.Errors.ToDictionary(
+                pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase));
+        }
+        catch (CustomerSignupCredentialException exception)
+        {
+            return Results.Problem(statusCode: 401, title: "Invalid verification code", detail: exception.Message);
+        }
+        catch (CustomerSignupUnavailableException exception)
+        {
+            return Results.Problem(statusCode: 409, title: "Customer signup unavailable", detail: exception.Message);
+        }
+    }
 }
 
 public sealed record ActivateCustomerAccountRequest(string ActivationCode, string Password);
+
+public sealed record RequestCustomerSignupOtpRequest(string SalonCode, string Mobile);
+public sealed record VerifyCustomerSignupOtpRequest(Guid ChallengeId, string Code);
+public sealed record CompleteCustomerSignupRequest(
+    Guid ChallengeId,
+    string RegistrationToken,
+    string Password,
+    string? FullName,
+    string? WhatsApp,
+    string? Email,
+    string? Gender,
+    DateOnly? DateOfBirth,
+    string? PreferredLanguageCode)
+{
+    public CompleteCustomerSignupCommand ToCommand() => new(
+        ChallengeId, RegistrationToken, Password, FullName, WhatsApp, Email,
+        Gender, DateOfBirth, PreferredLanguageCode);
+}
 
 public sealed record UpdateCustomerProfileRequest(
     string FullName,

@@ -94,6 +94,24 @@ class CustomerSessionController extends GetxController {
             _repository.activate(activationCode.trim().toUpperCase(), password),
       );
 
+  Future<CustomerSignupOptions?> loadSignupOptions(String salonCode) async {
+    try { return await _repository.loadSignupOptions(salonCode); }
+    on ApiFailure catch (failure) { authenticationError.value = failure.message.tr; return null; }
+  }
+
+  Future<CustomerSignupOtpChallenge?> requestSignupOtp(String salonCode, String mobile) async {
+    try { return await _repository.requestSignupOtp(salonCode, mobile.trim()); }
+    on ApiFailure catch (failure) { authenticationError.value = failure.message.tr; return null; }
+  }
+
+  Future<String?> verifySignupOtp(String challengeId, String code) async {
+    try { return await _repository.verifySignupOtp(challengeId, code); }
+    on ApiFailure catch (failure) { authenticationError.value = failure.message.tr; return null; }
+  }
+
+  Future<bool> completeMobileSignup(CustomerMobileSignupDraft draft) =>
+      _authenticate(() => _repository.completeMobileSignup(draft));
+
   Future<bool> _authenticate(Future<void> Function() operation) async {
     if (isSubmitting.value) return false;
     isSubmitting.value = true;

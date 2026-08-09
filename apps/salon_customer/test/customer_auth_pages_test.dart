@@ -67,6 +67,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Create your account'), findsOneWidget);
+    expect(find.text('Continue with mobile OTP'), findsOneWidget);
+    await tester.tap(find.text('Use salon activation code'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('activation code provided'), findsOneWidget);
 
     await tester.enterText(
@@ -117,6 +120,20 @@ class _FakeSessionRepository implements CustomerSessionRepository {
   String? lastLogin;
   String? lastActivationCode;
   String? lastPassword;
+
+  @override
+  Future<CustomerSignupOptions> loadSignupOptions(String salonCode) async =>
+      const CustomerSignupOptions(mobileOtpEnabled: true, activationCodeEnabled: true);
+
+  @override
+  Future<CustomerSignupOtpChallenge> requestSignupOtp(String salonCode, String mobile) async =>
+      const CustomerSignupOtpChallenge(challengeId: 'challenge', testCode: '123456');
+
+  @override
+  Future<String> verifySignupOtp(String challengeId, String code) async => 'token';
+
+  @override
+  Future<void> completeMobileSignup(CustomerMobileSignupDraft draft) async {}
 
   @override
   Future<void> activate(String activationCode, String password) async {
