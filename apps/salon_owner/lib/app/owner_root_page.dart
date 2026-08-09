@@ -12,9 +12,7 @@ class OwnerRootPage extends GetView<OwnerSessionController> {
   Widget build(BuildContext context) {
     return Obx(() {
       if (controller.isInitializing.value) {
-        return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        );
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
 
       return controller.session.value == null

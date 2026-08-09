@@ -7,27 +7,28 @@ import '../core/config/app_environment.dart';
 import '../core/network/api_client.dart';
 import '../core/notifications/push_notification_gateway.dart';
 import '../core/storage/secure_session_storage.dart';
-import '../features/session/data/customer_session_repository_impl.dart';
-import '../features/session/domain/customer_session_repository.dart';
-import '../features/session/presentation/customer_session_controller.dart';
-import '../features/catalog/data/customer_catalog_repository.dart';
-import '../features/catalog/presentation/customer_catalog_controller.dart';
-import '../features/profile/data/customer_profile_repository.dart';
-import '../features/profile/presentation/customer_profile_controller.dart';
+import '../features/account/data/customer_account_repository.dart';
+import '../features/account/presentation/customer_account_controller.dart';
+import '../features/benefits/data/customer_benefit_repository.dart';
+import '../features/benefits/presentation/customer_benefit_controller.dart';
 import '../features/booking/data/customer_booking_repository.dart';
 import '../features/booking/presentation/customer_booking_controller.dart';
+import '../features/catalog/data/customer_catalog_repository.dart';
+import '../features/catalog/presentation/customer_catalog_controller.dart';
 import '../features/loyalty/data/customer_loyalty_repository.dart';
 import '../features/loyalty/presentation/customer_loyalty_controller.dart';
 import '../features/notifications/data/customer_notification_repository.dart';
 import '../features/notifications/presentation/customer_notification_controller.dart';
-import '../features/account/data/customer_account_repository.dart';
-import '../features/account/presentation/customer_account_controller.dart';
-import '../features/preferences/data/customer_preference_repository.dart';
-import '../features/preferences/presentation/customer_preference_controller.dart';
-import '../features/benefits/data/customer_benefit_repository.dart';
-import '../features/benefits/presentation/customer_benefit_controller.dart';
 import '../features/offers/data/customer_offer_repository.dart';
 import '../features/offers/presentation/customer_offer_controller.dart';
+import '../features/preferences/data/customer_preference_repository.dart';
+import '../features/preferences/presentation/customer_preference_controller.dart';
+import '../features/profile/data/customer_profile_repository.dart';
+import '../features/profile/presentation/customer_profile_controller.dart';
+import '../features/session/data/customer_session_repository_impl.dart';
+import '../features/session/domain/customer_session_repository.dart';
+import '../features/session/presentation/customer_session_controller.dart';
+import '../features/startup/presentation/customer_startup_controller.dart';
 import 'customer_branding_controller.dart';
 import 'customer_navigation_controller.dart';
 
@@ -133,9 +134,19 @@ class CustomerInitialBinding extends Bindings {
       CustomerOfferController(Get.find()),
       permanent: true,
     );
+    Get.put<CustomerStartupController>(
+      CustomerStartupController(
+        session: sessionController,
+        catalog: Get.find(),
+        branding: Get.find(),
+      ),
+      permanent: true,
+    );
 
     Future<void> loadPersonalizedData() async {
-      final catalog = Get.find<CustomerCatalogController>().catalog.value;
+      final catalogController = Get.find<CustomerCatalogController>();
+      await catalogController.load();
+      final catalog = catalogController.catalog.value;
       if (catalog == null) return;
 
       await Future.wait(<Future<void>>[

@@ -117,10 +117,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Booking help'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Open My bookings'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Open My bookings'), findsOneWidget);
     expect(find.text('Got it'), findsOneWidget);
   });
 

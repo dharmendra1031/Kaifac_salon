@@ -34,6 +34,12 @@ public sealed record CustomerCatalogResult(
     string CurrencyCode,
     string CurrencySymbol,
     int CurrencyDecimalDigits,
+    string TimeZoneId,
+    string DateFormat,
+    string TimeFormat,
+    int WeekStartDay,
+    bool IsTaxEnabled,
+    bool PricesIncludeTax,
     Guid SelectedBranchId,
     IReadOnlyCollection<CustomerCatalogBranchResult> Branches,
     IReadOnlyCollection<CustomerCatalogCategoryResult> Categories);

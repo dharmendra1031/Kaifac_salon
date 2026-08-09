@@ -242,17 +242,30 @@ class _CustomerOtpVerificationPageState
           ),
           const SizedBox(height: 8),
           TextButton(
-            onPressed:
-                () => Get.snackbar(
+            onPressed: () async {
+              final controller = Get.find<CustomerAccountController>();
+              if (!await controller.requestReset(widget.phone)) {
+                if (mounted) {
+                  Get.snackbar(
+                    'request_failed'.tr,
+                    controller.errorMessage.value ?? 'request_failed'.tr,
+                  );
+                }
+                return;
+              }
+              if (mounted) {
+                Get.snackbar(
                   'code_sent'.tr,
                   'code_sent_message'.tr,
                   snackPosition: SnackPosition.BOTTOM,
-                ),
-            child: Text('${'resend_code'.tr} by SMS'),
+                );
+              }
+            },
+            child: Text('resend_code_sms'.tr),
           ),
           TextButton(
             onPressed: Get.back<void>,
-            child: const Text('Change phone number'),
+            child: Text('change_phone_number'.tr),
           ),
         ],
       ),

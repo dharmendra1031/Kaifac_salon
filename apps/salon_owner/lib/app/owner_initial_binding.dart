@@ -38,10 +38,7 @@ class OwnerInitialBinding extends Bindings {
       permanent: true,
     );
     final sessionController = OwnerSessionController(Get.find(), storage);
-    Get.put<OwnerSessionController>(
-      sessionController,
-      permanent: true,
-    );
+    Get.put<OwnerSessionController>(sessionController, permanent: true);
     Get.put<OwnerDashboardRepository>(
       OwnerDashboardRepository(Get.find()),
       permanent: true,

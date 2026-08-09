@@ -20,7 +20,11 @@ class SecureSessionStorage {
   Future<void> writeAccessToken(String token) async {
     final normalized = token.trim();
     if (normalized.isEmpty) {
-      throw ArgumentError.value(token, 'token', 'Access token cannot be empty.');
+      throw ArgumentError.value(
+        token,
+        'token',
+        'Access token cannot be empty.',
+      );
     }
     await _storage.write(key: _accessTokenKey, value: normalized);
   }
@@ -35,7 +39,11 @@ class SecureSessionStorage {
   Future<void> writeLocale(String languageCode) {
     final normalized = languageCode.trim().toLowerCase();
     if (normalized != 'en' && normalized != 'ar') {
-      throw ArgumentError.value(languageCode, 'languageCode', 'Language must be en or ar.');
+      throw ArgumentError.value(
+        languageCode,
+        'languageCode',
+        'Language must be en or ar.',
+      );
     }
     return _storage.write(key: _localeKey, value: normalized);
   }

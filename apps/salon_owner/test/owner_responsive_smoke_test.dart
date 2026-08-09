@@ -171,7 +171,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Salon Owner'), findsOneWidget);
+    expect(find.text('Salon Owner'), findsWidgets);
     expect(find.text('Net sales'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

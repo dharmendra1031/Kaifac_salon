@@ -757,7 +757,9 @@ class _CustomerBookingReviewPageState extends State<CustomerBookingReviewPage> {
                 widget.booking.serviceName,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              subtitle: Text('Completed on 28 Jul 2026'),
+              subtitle: Text(
+                '${'completed_on'.tr} ${MaterialLocalizations.of(context).formatMediumDate(widget.booking.date)}',
+              ),
             ),
           ),
           const SizedBox(height: 34),

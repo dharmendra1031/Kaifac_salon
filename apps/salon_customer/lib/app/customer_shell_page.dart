@@ -14,9 +14,10 @@ class CustomerShellPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final navigation = Get.isRegistered<CustomerNavigationController>()
-        ? Get.find<CustomerNavigationController>()
-        : Get.put(CustomerNavigationController());
+    final navigation =
+        Get.isRegistered<CustomerNavigationController>()
+            ? Get.find<CustomerNavigationController>()
+            : Get.put(CustomerNavigationController());
     final shellPages =
         pages ??
         const <Widget>[

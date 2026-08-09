@@ -100,7 +100,11 @@ class OwnerSessionController extends GetxController {
 
   Future<bool> switchBranch(String branchId) async {
     final current = session.value;
-    if (current == null || current.user.currentBranchId == branchId || isSwitchingBranch.value) return false;
+    if (current == null ||
+        current.user.currentBranchId == branchId ||
+        isSwitchingBranch.value) {
+      return false;
+    }
     isSwitchingBranch.value = true;
     errorMessage.value = null;
     try {

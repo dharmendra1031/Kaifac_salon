@@ -30,14 +30,27 @@ void main() {
 
   test('operational report parses financial and drill-down values', () {
     final report = DashboardReport.fromJson(<String, dynamic>{
-      'branchName': 'Main Branch', 'from': '2026-07-24', 'to': '2026-07-30',
-      'currencyCode': 'INR', 'currencyDecimalDigits': 2,
-      'grossSales': 1200.5, 'discounts': 50, 'tax': 90, 'refunds': 100,
-      'netSales': 1050.5, 'invoiceCount': 12, 'appointmentCount': 9,
+      'branchName': 'Main Branch',
+      'from': '2026-07-24',
+      'to': '2026-07-30',
+      'currencyCode': 'INR',
+      'currencyDecimalDigits': 2,
+      'grossSales': 1200.5,
+      'discounts': 50,
+      'tax': 90,
+      'refunds': 100,
+      'netSales': 1050.5,
+      'invoiceCount': 12,
+      'appointmentCount': 9,
       'lowStockProductCount': 3,
-      'appointmentStatuses': <Map<String, dynamic>>[<String, dynamic>{'code': 'COMPLETED', 'value': 0, 'count': 7}],
-      'paymentMethods': <Map<String, dynamic>>[<String, dynamic>{'code': 'CASH', 'value': 800, 'count': 8}],
-      'topServices': <Map<String, dynamic>>[], 'topEmployees': <Map<String, dynamic>>[],
+      'appointmentStatuses': <Map<String, dynamic>>[
+        <String, dynamic>{'code': 'COMPLETED', 'value': 0, 'count': 7},
+      ],
+      'paymentMethods': <Map<String, dynamic>>[
+        <String, dynamic>{'code': 'CASH', 'value': 800, 'count': 8},
+      ],
+      'topServices': <Map<String, dynamic>>[],
+      'topEmployees': <Map<String, dynamic>>[],
     });
 
     expect(report.netSales, 1050.5);

@@ -20,7 +20,9 @@ class CustomerProfileController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _sessionWorker = ever<bool>(_session.hasAuthenticatedSession, (isAuthenticated) {
+    _sessionWorker = ever<bool>(_session.hasAuthenticatedSession, (
+      isAuthenticated,
+    ) {
       if (isAuthenticated) {
         load();
       } else {
@@ -43,7 +45,8 @@ class CustomerProfileController extends GetxController {
     errorMessage.value = null;
     try {
       final loaded = await _repository.load();
-      if (generation != _generation || !_session.hasAuthenticatedSession.value) {
+      if (generation != _generation ||
+          !_session.hasAuthenticatedSession.value) {
         return;
       }
       profile.value = loaded;
@@ -68,7 +71,8 @@ class CustomerProfileController extends GetxController {
     errorMessage.value = null;
     try {
       final saved = await _repository.update(draft);
-      if (generation != _generation || !_session.hasAuthenticatedSession.value) {
+      if (generation != _generation ||
+          !_session.hasAuthenticatedSession.value) {
         return false;
       }
       profile.value = saved;

@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_session_storage.dart';
 import '../domain/customer_session_repository.dart';
-import '../../../core/network/api_client.dart';
 
 class CustomerSessionController extends GetxController {
   CustomerSessionController(this._repository, this._storage);
@@ -27,12 +27,6 @@ class CustomerSessionController extends GetxController {
   set onSessionAuthenticated(Future<void> Function()? callback) {
     _onSessionAuthenticated = callback;
     unawaited(_notifySessionAuthenticated());
-  }
-
-  @override
-  void onInit() {
-    super.onInit();
-    initialize();
   }
 
   Future<void> initialize() async {

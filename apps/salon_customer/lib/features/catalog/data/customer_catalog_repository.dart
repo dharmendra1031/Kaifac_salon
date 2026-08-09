@@ -7,9 +7,10 @@ class CustomerCatalogRepository {
   final ApiClient _api;
 
   Future<CustomerCatalog> load({String? branchId}) async {
-    final query = branchId == null
-        ? ''
-        : '?${Uri(queryParameters: <String, String>{'branchId': branchId}).query}';
+    final query =
+        branchId == null
+            ? ''
+            : '?${Uri(queryParameters: <String, String>{'branchId': branchId}).query}';
     return CustomerCatalog.fromJson(
       await _api.getJson('/api/customer-app/catalog$query'),
     );

@@ -13,19 +13,34 @@ class CustomerBrandingController extends GetxController {
   final logoUrl = RxnString();
   final businessPhone = RxnString();
   final businessEmail = RxnString();
+  final isLoading = false.obs;
+  final errorMessage = RxnString();
+  Future<bool>? _pendingLoad;
 
   @override
   void onInit() {
     super.onInit();
     _applyTranslations('Salon');
-    load();
   }
 
-  Future<void> load() async {
+  Future<bool> load() {
+    final pending = _pendingLoad;
+    if (pending != null) return pending;
+    final operation = _load();
+    _pendingLoad = operation;
+    return operation.whenComplete(() => _pendingLoad = null);
+  }
+
+  Future<bool> _load() async {
+    isLoading.value = true;
+    errorMessage.value = null;
     try {
       final json = await _api.getJson('/api/public/branding');
       final name = (json['salonName'] as String?)?.trim();
-      if (name == null || name.isEmpty) return;
+      if (name == null || name.isEmpty) {
+        errorMessage.value = 'invalid_branding_response'.tr;
+        return false;
+      }
 
       salonName.value = name;
       salonCode.value = (json['salonCode'] as String?)?.trim() ?? 'SALON';
@@ -38,13 +53,20 @@ class CustomerBrandingController extends GetxController {
       await SystemChrome.setApplicationSwitcherDescription(
         ApplicationSwitcherDescription(label: name),
       );
+      return true;
+    } on ApiFailure catch (failure) {
+      errorMessage.value = failure.message;
+      return false;
     } catch (_) {
-      // The catalog still provides salon branding after startup.
+      errorMessage.value = 'request_failed'.tr;
+      return false;
+    } finally {
+      isLoading.value = false;
     }
   }
 
   void _applyTranslations(String name) {
-    Get.addTranslations(<String, Map<String, String>>{
+    Get.appendTranslations(<String, Map<String, String>>{
       'en': <String, String>{
         'welcome_to_salon': 'Welcome to $name',
         'app_title': name,

@@ -5,9 +5,8 @@ class CustomerProfileRepository {
   CustomerProfileRepository(this._api);
   final ApiClient _api;
 
-  Future<CustomerProfile> load() async => CustomerProfile.fromJson(
-    await _api.getJson('/api/customer-app/profile'),
-  );
+  Future<CustomerProfile> load() async =>
+      CustomerProfile.fromJson(await _api.getJson('/api/customer-app/profile'));
 
   Future<CustomerProfile> update(CustomerProfileDraft draft) async =>
       CustomerProfile.fromJson(

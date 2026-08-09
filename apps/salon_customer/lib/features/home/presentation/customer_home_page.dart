@@ -6,7 +6,7 @@ import '../../../app/customer_theme.dart';
 import '../../catalog/domain/customer_catalog.dart';
 import '../../catalog/presentation/customer_catalog_controller.dart';
 import '../../catalog/presentation/customer_service_details_page.dart';
-import '../../session/presentation/customer_recovery_pages.dart';
+import '../../session/presentation/customer_auth_pages.dart';
 import '../../session/presentation/customer_session_controller.dart';
 import '../../profile/domain/customer_profile.dart';
 import '../../profile/presentation/customer_profile_controller.dart';
@@ -171,11 +171,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                   customerName: profileController.profile.value?.fullName,
                   authenticated: isAuthenticated,
                   onSignIn:
-                      () => _showAuthenticationDialog(
-                        context,
-                        session,
-                        activate: false,
-                      ),
+                      () => Get.to<void>(() => const CustomerSignInPage()),
                   onNotifications:
                       () =>
                           Get.to<void>(() => const CustomerNotificationsPage()),
@@ -329,132 +325,6 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
         }),
       ),
     );
-  }
-
-  Future<void> _showAuthenticationDialog(
-    BuildContext context,
-    CustomerSessionController session, {
-    required bool activate,
-  }) async {
-    session.authenticationError.value = null;
-    final identityController = TextEditingController();
-    final passwordController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    await showDialog<void>(
-      context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text((activate ? 'activate_account' : 'sign_in').tr),
-            content: Form(
-              key: formKey,
-              child: Obx(
-                () => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    TextFormField(
-                      controller: identityController,
-                      textCapitalization:
-                          activate
-                              ? TextCapitalization.characters
-                              : TextCapitalization.none,
-                      keyboardType:
-                          activate ? TextInputType.text : TextInputType.phone,
-                      decoration: InputDecoration(
-                        labelText: (activate ? 'activation_code' : 'phone').tr,
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator:
-                          (value) =>
-                              value == null || value.trim().isEmpty
-                                  ? 'required_field'.tr
-                                  : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: passwordController,
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        labelText: 'password'.tr,
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator:
-                          (value) =>
-                              value == null || value.length < 8
-                                  ? 'password_minimum'.tr
-                                  : null,
-                    ),
-                    if (!activate)
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton(
-                          onPressed: () {
-                            Navigator.pop(dialogContext);
-                            Get.to<void>(
-                              () => const CustomerForgotPasswordPage(),
-                            );
-                          },
-                          child: Text('forgot_password'.tr),
-                        ),
-                      ),
-                    if (session.authenticationError.value
-                        case final error?) ...<Widget>[
-                      const SizedBox(height: 12),
-                      Text(
-                        error,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed:
-                    session.isSubmitting.value
-                        ? null
-                        : () => Navigator.pop(dialogContext),
-                child: Text('cancel'.tr),
-              ),
-              Obx(
-                () => FilledButton(
-                  onPressed:
-                      session.isSubmitting.value
-                          ? null
-                          : () async {
-                            if (!(formKey.currentState?.validate() ?? false)) {
-                              return;
-                            }
-                            final success =
-                                activate
-                                    ? await session.activate(
-                                      identityController.text,
-                                      passwordController.text,
-                                    )
-                                    : await session.signIn(
-                                      identityController.text,
-                                      passwordController.text,
-                                    );
-                            if (success && dialogContext.mounted) {
-                              Navigator.pop(dialogContext);
-                            }
-                          },
-                  child:
-                      session.isSubmitting.value
-                          ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                          : Text((activate ? 'activate' : 'sign_in').tr),
-                ),
-              ),
-            ],
-          ),
-    );
-    identityController.dispose();
-    passwordController.dispose();
   }
 
   Future<void> _showProfileDialog(

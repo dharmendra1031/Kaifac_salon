@@ -93,6 +93,12 @@ class CustomerCatalog {
     required this.currencyCode,
     required this.currencySymbol,
     required this.currencyDecimalDigits,
+    this.timeZoneId = '',
+    this.dateFormat = '',
+    this.timeFormat = '',
+    this.weekStartDay = 1,
+    this.isTaxEnabled = false,
+    this.pricesIncludeTax = false,
     required this.selectedBranchId,
     required this.branches,
     required this.categories,
@@ -104,9 +110,24 @@ class CustomerCatalog {
   final String currencyCode;
   final String currencySymbol;
   final int currencyDecimalDigits;
+  final String timeZoneId;
+  final String dateFormat;
+  final String timeFormat;
+  final int weekStartDay;
+  final bool isTaxEnabled;
+  final bool pricesIncludeTax;
   final String selectedBranchId;
   final List<CustomerCatalogBranch> branches;
   final List<CustomerCatalogCategory> categories;
+
+  bool get hasRequiredAppSettings =>
+      salonName.trim().isNotEmpty &&
+      currencyCode.trim().isNotEmpty &&
+      currencySymbol.trim().isNotEmpty &&
+      timeZoneId.trim().isNotEmpty &&
+      dateFormat.trim().isNotEmpty &&
+      timeFormat.trim().isNotEmpty &&
+      selectedBranchId.trim().isNotEmpty;
 
   factory CustomerCatalog.fromJson(Map<String, dynamic> json) =>
       CustomerCatalog(
@@ -116,6 +137,12 @@ class CustomerCatalog {
         currencySymbol: json['currencySymbol']?.toString() ?? '',
         currencyDecimalDigits:
             (json['currencyDecimalDigits'] as num?)?.toInt() ?? 2,
+        timeZoneId: json['timeZoneId']?.toString() ?? '',
+        dateFormat: json['dateFormat']?.toString() ?? '',
+        timeFormat: json['timeFormat']?.toString() ?? '',
+        weekStartDay: (json['weekStartDay'] as num?)?.toInt() ?? 1,
+        isTaxEnabled: json['isTaxEnabled'] == true,
+        pricesIncludeTax: json['pricesIncludeTax'] == true,
         selectedBranchId: json['selectedBranchId']?.toString() ?? '',
         branches: _maps(
           json['branches'],

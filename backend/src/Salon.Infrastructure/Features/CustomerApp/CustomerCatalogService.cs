@@ -33,7 +33,13 @@ public sealed class CustomerCatalogService(
                 item.Salon.LogoUrl,
                 item.Settings.CurrencyCode ?? item.Salon.Settings.CurrencyCode,
                 item.Settings.CurrencySymbol ?? item.Salon.Settings.CurrencySymbol,
-                item.Settings.CurrencyDecimalDigits ?? item.Salon.Settings.CurrencyDecimalDigits))
+                item.Settings.CurrencyDecimalDigits ?? item.Salon.Settings.CurrencyDecimalDigits,
+                item.Settings.TimeZoneId ?? item.TimeZoneId,
+                item.Settings.DateFormat ?? item.Salon.Settings.DateFormat,
+                item.Settings.TimeFormat ?? item.Salon.Settings.TimeFormat,
+                item.Salon.Settings.WeekStartDay,
+                item.Settings.IsTaxEnabled ?? item.Salon.Settings.IsTaxEnabled,
+                item.Settings.PricesIncludeTax ?? item.Salon.Settings.PricesIncludeTax))
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new CustomerCatalogNotFoundException("No active branch was found.");
 
@@ -165,6 +171,12 @@ public sealed class CustomerCatalogService(
             selectedBranch.CurrencyCode,
             selectedBranch.CurrencySymbol,
             selectedBranch.CurrencyDecimalDigits,
+            selectedBranch.TimeZoneId,
+            selectedBranch.DateFormat,
+            selectedBranch.TimeFormat,
+            selectedBranch.WeekStartDay,
+            selectedBranch.IsTaxEnabled,
+            selectedBranch.PricesIncludeTax,
             selectedBranch.Id,
             branches,
             categories);
@@ -177,7 +189,13 @@ public sealed class CustomerCatalogService(
         string? LogoUrl,
         string CurrencyCode,
         string CurrencySymbol,
-        int CurrencyDecimalDigits);
+        int CurrencyDecimalDigits,
+        string TimeZoneId,
+        string DateFormat,
+        string TimeFormat,
+        int WeekStartDay,
+        bool IsTaxEnabled,
+        bool PricesIncludeTax);
 
     private sealed record ServiceRating(
         Guid ServiceId,

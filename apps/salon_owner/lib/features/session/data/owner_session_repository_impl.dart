@@ -24,35 +24,40 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
 
   @override
   Future<OwnerSession> switchBranch(String branchId) async {
-    final json = await _apiClient.postJson('/api/auth/switch-branch', <String, dynamic>{'branchId': branchId});
+    final json = await _apiClient.postJson(
+      '/api/auth/switch-branch',
+      <String, dynamic>{'branchId': branchId},
+    );
     return _saveLoginResponse(json);
   }
 
   Future<OwnerSession> _saveLoginResponse(Map<String, dynamic> json) async {
-    final token = json['accessToken'] is String
-        ? (json['accessToken'] as String).trim()
-        : '';
+    final token =
+        json['accessToken'] is String
+            ? (json['accessToken'] as String).trim()
+            : '';
     final expiresAt = DateTime.tryParse(json['expiresAtUtc']?.toString() ?? '');
     final userJson = json['user'];
     if (token.isEmpty ||
         expiresAt == null ||
         !expiresAt.toUtc().isAfter(DateTime.now().toUtc()) ||
         userJson is! Map<String, dynamic>) {
-      throw const ApiFailure(message: 'The login response is incomplete or expired.');
+      throw const ApiFailure(
+        message: 'The login response is incomplete or expired.',
+      );
     }
 
     late final OwnerUser user;
     try {
       user = OwnerUser.fromJson(userJson);
     } on FormatException {
-      throw const ApiFailure(message: 'The login response contains invalid user data.');
+      throw const ApiFailure(
+        message: 'The login response contains invalid user data.',
+      );
     }
 
     if (!_isOwner(user)) {
-      throw const ApiFailure(
-        statusCode: 403,
-        message: 'owner_access_required',
-      );
+      throw const ApiFailure(statusCode: 403, message: 'owner_access_required');
     }
 
     final session = OwnerSession(

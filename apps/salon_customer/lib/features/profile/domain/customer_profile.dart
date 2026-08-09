@@ -33,23 +33,24 @@ class CustomerProfile {
   final String? postalCode;
   final int versionNumber;
 
-  factory CustomerProfile.fromJson(Map<String, dynamic> json) => CustomerProfile(
-    id: json['id']?.toString() ?? '',
-    code: json['code']?.toString() ?? '',
-    fullName: json['fullName']?.toString() ?? '',
-    photoUrl: json['photoUrl']?.toString(),
-    mobile: json['mobile']?.toString() ?? '',
-    email: json['email']?.toString(),
-    gender: json['gender']?.toString(),
-    dateOfBirth: DateTime.tryParse(json['dateOfBirth']?.toString() ?? ''),
-    preferredLanguageCode: json['preferredLanguageCode']?.toString(),
-    addressLine1: json['addressLine1']?.toString(),
-    addressLine2: json['addressLine2']?.toString(),
-    locality: json['locality']?.toString(),
-    administrativeArea: json['administrativeArea']?.toString(),
-    postalCode: json['postalCode']?.toString(),
-    versionNumber: (json['versionNumber'] as num?)?.toInt() ?? 0,
-  );
+  factory CustomerProfile.fromJson(Map<String, dynamic> json) =>
+      CustomerProfile(
+        id: json['id']?.toString() ?? '',
+        code: json['code']?.toString() ?? '',
+        fullName: json['fullName']?.toString() ?? '',
+        photoUrl: json['photoUrl']?.toString(),
+        mobile: json['mobile']?.toString() ?? '',
+        email: json['email']?.toString(),
+        gender: json['gender']?.toString(),
+        dateOfBirth: DateTime.tryParse(json['dateOfBirth']?.toString() ?? ''),
+        preferredLanguageCode: json['preferredLanguageCode']?.toString(),
+        addressLine1: json['addressLine1']?.toString(),
+        addressLine2: json['addressLine2']?.toString(),
+        locality: json['locality']?.toString(),
+        administrativeArea: json['administrativeArea']?.toString(),
+        postalCode: json['postalCode']?.toString(),
+        versionNumber: (json['versionNumber'] as num?)?.toInt() ?? 0,
+      );
 }
 
 class CustomerProfileDraft {

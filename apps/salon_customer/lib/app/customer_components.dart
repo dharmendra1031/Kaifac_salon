@@ -149,9 +149,9 @@ class CustomerLoadingState extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: CustomerColors.textMuted,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
           ),
         ],
       ),
@@ -200,9 +200,9 @@ class CustomerEmptyState extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: CustomerColors.textMuted,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
         ),
         if (actionLabel != null && onAction != null) ...<Widget>[
           const SizedBox(height: 20),
@@ -262,9 +262,9 @@ class CustomerErrorState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: CustomerColors.textMuted,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
           ),
           const SizedBox(height: 20),
           FilledButton.icon(

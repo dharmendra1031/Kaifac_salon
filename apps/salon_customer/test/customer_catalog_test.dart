@@ -9,6 +9,12 @@ void main() {
       'currencyCode': 'AED',
       'currencySymbol': 'AED',
       'currencyDecimalDigits': 2,
+      'timeZoneId': 'Asia/Dubai',
+      'dateFormat': 'dd/MM/yyyy',
+      'timeFormat': 'HH:mm',
+      'weekStartDay': 6,
+      'isTaxEnabled': true,
+      'pricesIncludeTax': true,
       'selectedBranchId': 'branch-1',
       'branches': <Map<String, dynamic>>[
         <String, dynamic>{'id': 'branch-1', 'code': 'MAIN', 'name': 'Main'},
@@ -35,6 +41,11 @@ void main() {
     });
 
     expect(catalog.selectedBranchId, 'branch-1');
+    expect(catalog.timeZoneId, 'Asia/Dubai');
+    expect(catalog.weekStartDay, 6);
+    expect(catalog.isTaxEnabled, isTrue);
+    expect(catalog.pricesIncludeTax, isTrue);
+    expect(catalog.hasRequiredAppSettings, isTrue);
     expect(catalog.branches.single.name, 'Main');
     expect(catalog.categories.single.services.single.price, 125.5);
     expect(catalog.categories.single.services.single.durationMinutes, 45);

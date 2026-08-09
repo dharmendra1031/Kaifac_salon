@@ -30,13 +30,23 @@ class CustomerNotificationController extends GetxController {
 
   Future<void> markRead(CustomerNotification notification) async {
     if (notification.isRead) return;
-    await _repository.markRead(notification.id);
-    await load();
+    await _mutate(() => _repository.markRead(notification.id));
   }
 
   Future<void> markAllRead() async {
-    await _repository.markAllRead();
-    await load();
+    await _mutate(_repository.markAllRead);
+  }
+
+  Future<void> _mutate(Future<void> Function() action) async {
+    errorMessage.value = null;
+    try {
+      await action();
+      await load();
+    } on ApiFailure catch (failure) {
+      errorMessage.value = failure.message;
+    } catch (_) {
+      errorMessage.value = 'request_failed'.tr;
+    }
   }
 
   void clear() {

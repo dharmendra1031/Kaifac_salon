@@ -40,9 +40,7 @@ class _CustomerBenefitsPageState extends State<CustomerBenefitsPage> {
       body: SafeArea(
         child:
             controller?.isLoading.value == true
-                ? const CustomerLoadingState(
-                  label: 'Loading your benefits…',
-                )
+                ? const CustomerLoadingState(label: 'Loading your benefits…')
                 : controller?.errorMessage.value != null
                 ? CustomerErrorState(
                   title: "We couldn't load your benefits",

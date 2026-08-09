@@ -1,0 +1,14 @@
+name: salon_app_core
+description: Shared runtime infrastructure for Salon Flutter applications.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: '>=3.7.0 <4.0.0'
+
+dependencies:
+  dio: ^5.10.0
+  flutter:
+    sdk: flutter
+  get: ^4.7.3
+

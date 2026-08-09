@@ -10,9 +10,12 @@ class OwnerTranslations extends Translations {
       'password': 'Password',
       'sign_in': 'Sign in',
       'login_required': 'Enter your login and password.',
-      'owner_access_required': 'This application is restricted to the salon owner account.',
-      'session_restore_failed': 'The saved owner session could not be restored.',
-      'logout_failed': 'The local session could not be cleared completely. Please close the application.',
+      'owner_access_required':
+          'This application is restricted to the salon owner account.',
+      'session_restore_failed':
+          'The saved owner session could not be restored.',
+      'logout_failed':
+          'The local session could not be cleared completely. Please close the application.',
       'unexpected_error': 'An unexpected error occurred. Please try again.',
       'welcome': 'Welcome',
       'today_overview': 'Today overview',
@@ -21,7 +24,8 @@ class OwnerTranslations extends Translations {
       'branch_overview': 'Branch overview',
       'employee_performance': 'Employee performance',
       'alerts': 'Alerts',
-      'secured_api_pending': 'Live data will appear when its secured reporting API is available.',
+      'secured_api_pending':
+          'Live data will appear when its secured reporting API is available.',
       'logout': 'Log out',
       'language': 'Language',
       'english': 'English',
@@ -61,7 +65,8 @@ class OwnerTranslations extends Translations {
       'branch_overview': 'نظرة عامة على الفروع',
       'employee_performance': 'أداء الموظفين',
       'alerts': 'التنبيهات',
-      'secured_api_pending': 'ستظهر البيانات الحية عند توفر واجهة التقارير الآمنة.',
+      'secured_api_pending':
+          'ستظهر البيانات الحية عند توفر واجهة التقارير الآمنة.',
       'logout': 'تسجيل الخروج',
       'language': 'اللغة',
       'english': 'الإنجليزية',

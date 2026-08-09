@@ -11,15 +11,17 @@ class CustomerCatalogController extends GetxController {
   final Rxn<CustomerCatalog> catalog = Rxn<CustomerCatalog>();
   final RxBool isLoading = false.obs;
   final RxnString errorMessage = RxnString();
+  Future<void>? _pendingLoad;
 
-  @override
-  void onInit() {
-    super.onInit();
-    load();
+  Future<void> load({String? branchId}) {
+    final pending = _pendingLoad;
+    if (pending != null) return pending;
+    final operation = _load(branchId: branchId);
+    _pendingLoad = operation;
+    return operation.whenComplete(() => _pendingLoad = null);
   }
 
-  Future<void> load({String? branchId}) async {
-    if (isLoading.value) return;
+  Future<void> _load({String? branchId}) async {
     isLoading.value = true;
     errorMessage.value = null;
     try {

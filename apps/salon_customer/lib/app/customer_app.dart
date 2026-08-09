@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../features/startup/presentation/customer_splash_page.dart';
 import 'customer_branding_controller.dart';
 import 'customer_initial_binding.dart';
 import 'customer_navigation_controller.dart';
-import 'customer_shell_page.dart';
 import 'customer_theme.dart';
 import 'customer_translations.dart';
 
@@ -15,10 +15,11 @@ class CustomerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetMaterialApp(
       title: 'Salon',
-      onGenerateTitle: (_) =>
-          Get.isRegistered<CustomerBrandingController>()
-              ? Get.find<CustomerBrandingController>().salonName.value
-              : 'Salon',
+      onGenerateTitle:
+          (_) =>
+              Get.isRegistered<CustomerBrandingController>()
+                  ? Get.find<CustomerBrandingController>().salonName.value
+                  : 'Salon',
       routingCallback: (routing) {
         final routeName = routing?.current ?? '';
         if (routeName.contains('CustomerPaymentSuccessPage') &&
@@ -48,7 +49,7 @@ class CustomerApp extends StatelessWidget {
               : const Locale('en'),
       fallbackLocale: const Locale('en'),
       theme: CustomerTheme.light(),
-      home: const CustomerShellPage(),
+      home: const CustomerSplashPage(),
     );
   }
 }

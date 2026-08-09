@@ -14,10 +14,11 @@ class OwnerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetMaterialApp(
       title: 'Salon Owner',
-      onGenerateTitle: (_) =>
-          Get.isRegistered<OwnerBrandingController>()
-              ? '${Get.find<OwnerBrandingController>().salonName.value} Owner'
-              : 'Salon Owner',
+      onGenerateTitle:
+          (_) =>
+              Get.isRegistered<OwnerBrandingController>()
+                  ? '${Get.find<OwnerBrandingController>().salonName.value} Owner'
+                  : 'Salon Owner',
       builder: (context, child) {
         if (!Get.isRegistered<OwnerBrandingController>()) {
           return child ?? const SizedBox.shrink();
@@ -34,9 +35,10 @@ class OwnerApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialBinding: OwnerInitialBinding(),
       translations: OwnerTranslations(),
-      locale: Get.deviceLocale?.languageCode == 'ar'
-          ? const Locale('ar')
-          : const Locale('en'),
+      locale:
+          Get.deviceLocale?.languageCode == 'ar'
+              ? const Locale('ar')
+              : const Locale('en'),
       fallbackLocale: const Locale('en'),
       theme: OwnerTheme.light(),
       home: const OwnerRootPage(),

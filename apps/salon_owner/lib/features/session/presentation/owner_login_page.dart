@@ -10,9 +10,10 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
 
   @override
   Widget build(BuildContext context) {
-    final branding = Get.isRegistered<OwnerBrandingController>()
-        ? Get.find<OwnerBrandingController>()
-        : null;
+    final branding =
+        Get.isRegistered<OwnerBrandingController>()
+            ? Get.find<OwnerBrandingController>()
+            : null;
     return Scaffold(
       body: DecoratedBox(
         decoration: const BoxDecoration(
@@ -39,15 +40,15 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
                           children: <Widget>[
                             branding == null
                                 ? const _OwnerBrandLogo(
-                                    salonName: 'Salon',
-                                    logoUrl: null,
-                                  )
+                                  salonName: 'Salon',
+                                  logoUrl: null,
+                                )
                                 : Obx(
-                                    () => _OwnerBrandLogo(
-                                      salonName: branding.salonName.value,
-                                      logoUrl: branding.logoUrl.value,
-                                    ),
+                                  () => _OwnerBrandLogo(
+                                    salonName: branding.salonName.value,
+                                    logoUrl: branding.logoUrl.value,
                                   ),
+                                ),
                             PopupMenuButton<String>(
                               tooltip: 'language'.tr,
                               onSelected: controller.changeLanguage,
@@ -69,25 +70,25 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
                         const SizedBox(height: 24),
                         branding == null
                             ? Text(
-                                'Salon',
+                              'Salon',
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodyMedium?.copyWith(
+                                color: OwnerColors.royal,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            )
+                            : Obx(
+                              () => Text(
+                                branding.salonName.value,
                                 style: Theme.of(
                                   context,
                                 ).textTheme.bodyMedium?.copyWith(
                                   color: OwnerColors.royal,
                                   fontWeight: FontWeight.w700,
                                 ),
-                              )
-                            : Obx(
-                                () => Text(
-                                  branding.salonName.value,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.bodyMedium?.copyWith(
-                                    color: OwnerColors.royal,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
                               ),
+                            ),
                         const SizedBox(height: 6),
                         Text(
                           'owner_login'.tr,
@@ -178,9 +179,10 @@ class _OwnerBrandLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final normalizedName = salonName.trim();
-    final initial = normalizedName.isEmpty
-        ? 'K'
-        : normalizedName.substring(0, 1).toUpperCase();
+    final initial =
+        normalizedName.isEmpty
+            ? 'K'
+            : normalizedName.substring(0, 1).toUpperCase();
     return Container(
       width: 58,
       height: 58,
@@ -199,25 +201,27 @@ class _OwnerBrandLogo extends StatelessWidget {
           ),
         ],
       ),
-      child: logoUrl == null
-          ? Text(
-              initial,
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(color: Colors.white),
-            )
-          : Image.network(
-              logoUrl!,
-              width: 58,
-              height: 58,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Text(
+      child:
+          logoUrl == null
+              ? Text(
                 initial,
                 style: Theme.of(
                   context,
                 ).textTheme.headlineSmall?.copyWith(color: Colors.white),
+              )
+              : Image.network(
+                logoUrl!,
+                width: 58,
+                height: 58,
+                fit: BoxFit.cover,
+                errorBuilder:
+                    (_, _, _) => Text(
+                      initial,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.headlineSmall?.copyWith(color: Colors.white),
+                    ),
               ),
-            ),
     );
   }
 }

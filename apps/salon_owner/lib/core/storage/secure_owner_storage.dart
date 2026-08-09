@@ -26,10 +26,18 @@ class SecureOwnerStorage {
   }) async {
     final normalizedToken = accessToken.trim();
     if (normalizedToken.isEmpty) {
-      throw ArgumentError.value(accessToken, 'accessToken', 'Access token cannot be empty.');
+      throw ArgumentError.value(
+        accessToken,
+        'accessToken',
+        'Access token cannot be empty.',
+      );
     }
     if (!expiresAtUtc.toUtc().isAfter(DateTime.now().toUtc())) {
-      throw ArgumentError.value(expiresAtUtc, 'expiresAtUtc', 'Session expiry must be in the future.');
+      throw ArgumentError.value(
+        expiresAtUtc,
+        'expiresAtUtc',
+        'Session expiry must be in the future.',
+      );
     }
 
     await _storage.write(key: _accessTokenKey, value: normalizedToken);
@@ -66,7 +74,10 @@ class SecureOwnerStorage {
     }
 
     if (firstError != null) {
-      Error.throwWithStackTrace(firstError, firstStackTrace ?? StackTrace.current);
+      Error.throwWithStackTrace(
+        firstError,
+        firstStackTrace ?? StackTrace.current,
+      );
     }
   }
 
@@ -78,7 +89,11 @@ class SecureOwnerStorage {
   Future<void> writeLocale(String languageCode) {
     final normalized = languageCode.trim().toLowerCase();
     if (normalized != 'en' && normalized != 'ar') {
-      throw ArgumentError.value(languageCode, 'languageCode', 'Language must be en or ar.');
+      throw ArgumentError.value(
+        languageCode,
+        'languageCode',
+        'Language must be en or ar.',
+      );
     }
     return _storage.write(key: _localeKey, value: normalized);
   }

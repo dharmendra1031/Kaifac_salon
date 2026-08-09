@@ -114,9 +114,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No upcoming bookings'), findsOneWidget);
-    expect(
-      find.textContaining('date, time and status'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('date, time and status'), findsOneWidget);
   });
 }

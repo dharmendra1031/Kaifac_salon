@@ -1,5 +1,11 @@
 class OwnerBranch {
-  const OwnerBranch({required this.branchId, required this.code, required this.name, required this.timeZoneId, required this.isDefault});
+  const OwnerBranch({
+    required this.branchId,
+    required this.code,
+    required this.name,
+    required this.timeZoneId,
+    required this.isDefault,
+  });
 
   final String branchId;
   final String code;
@@ -50,7 +56,10 @@ class OwnerUser {
       json['defaultBranchId'],
       'defaultBranchId',
     );
-    final currentBranchId = _requiredIdentifier(json['currentBranchId'], 'currentBranchId');
+    final currentBranchId = _requiredIdentifier(
+      json['currentBranchId'],
+      'currentBranchId',
+    );
     final fullName = _requiredText(json['fullName'], 'fullName');
     final userType = _requiredText(json['userType'], 'userType');
 
@@ -102,7 +111,9 @@ class OwnerUser {
     final result = <String>[];
     for (final item in value) {
       if (item is! String || item.trim().isEmpty) {
-        throw FormatException('The owner session field $field contains an invalid value.');
+        throw FormatException(
+          'The owner session field $field contains an invalid value.',
+        );
       }
       result.add(item.trim());
     }
@@ -111,16 +122,26 @@ class OwnerUser {
 
   static List<OwnerBranch> _branchList(dynamic value) {
     if (value is! List || value.isEmpty) {
-      throw const FormatException('The owner session must contain accessible branches.');
+      throw const FormatException(
+        'The owner session must contain accessible branches.',
+      );
     }
-    return List<OwnerBranch>.unmodifiable(value.map((item) {
-      if (item is! Map<String, dynamic>) throw const FormatException('The owner session contains an invalid branch.');
-      return OwnerBranch.fromJson(item);
-    }));
+    return List<OwnerBranch>.unmodifiable(
+      value.map((item) {
+        if (item is! Map<String, dynamic>) {
+          throw const FormatException(
+            'The owner session contains an invalid branch.',
+          );
+        }
+        return OwnerBranch.fromJson(item);
+      }),
+    );
   }
 
-  static String requiredIdentifier(dynamic value, String field) => _requiredIdentifier(value, field);
-  static String requiredText(dynamic value, String field) => _requiredText(value, field);
+  static String requiredIdentifier(dynamic value, String field) =>
+      _requiredIdentifier(value, field);
+  static String requiredText(dynamic value, String field) =>
+      _requiredText(value, field);
 }
 
 class OwnerSession {

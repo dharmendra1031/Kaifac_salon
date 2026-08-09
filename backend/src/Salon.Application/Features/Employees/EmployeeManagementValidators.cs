@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using System.Text.RegularExpressions;
+using static Salon.Application.Common.ValidationRules;
 
 namespace Salon.Application.Features.Employees;
 
@@ -215,39 +216,11 @@ public static partial class EmployeeManagementValidators
         return errors;
     }
 
-    private static void ValidateCode(string code, IDictionary<string, string[]> errors)
-    {
-        var normalized = code?.Trim() ?? string.Empty;
-        if (normalized.Length == 0) errors[nameof(code)] = ["Code is required."];
-        else if (normalized.Length > 50) errors[nameof(code)] = ["Code cannot exceed 50 characters."];
-        else if (!CodePattern().IsMatch(normalized)) errors[nameof(code)] = ["Code can contain letters, numbers, hyphens and underscores only."];
-    }
-
-    private static void ValidateRequired(string? value, string fieldName, string label, int maximumLength, IDictionary<string, string[]> errors)
-    {
-        var normalized = value?.Trim() ?? string.Empty;
-        if (normalized.Length == 0) errors[fieldName] = [$"{label} is required."];
-        else if (normalized.Length > maximumLength) errors[fieldName] = [$"{label} cannot exceed {maximumLength} characters."];
-    }
-
-    private static void ValidateOptional(string? value, string fieldName, string label, int maximumLength, IDictionary<string, string[]> errors)
-    {
-        if (!string.IsNullOrWhiteSpace(value) && value.Trim().Length > maximumLength)
-        {
-            errors[fieldName] = [$"{label} cannot exceed {maximumLength} characters."];
-        }
-    }
-
     private static void ValidateVersionAndThrow(long versionNumber)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
         ValidateVersion(versionNumber, errors);
         ThrowIfInvalid(errors);
-    }
-
-    private static void ValidateVersion(long versionNumber, IDictionary<string, string[]> errors)
-    {
-        if (versionNumber < 1) errors[nameof(versionNumber)] = ["A valid record version is required."];
     }
 
     private static bool IsValidEmail(string value)
@@ -266,9 +239,6 @@ public static partial class EmployeeManagementValidators
     {
         if (errors.Count > 0) throw new EmployeeManagementValidationException(errors);
     }
-
-    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_-]*$", RegexOptions.CultureInvariant)]
-    private static partial Regex CodePattern();
 
     [GeneratedRegex("^\\+?[0-9]{7,15}$", RegexOptions.CultureInvariant)]
     private static partial Regex PhonePattern();
