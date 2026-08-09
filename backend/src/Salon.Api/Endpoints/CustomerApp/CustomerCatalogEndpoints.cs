@@ -162,6 +162,7 @@ public static class CustomerCatalogEndpoints
             {
                 result.ChallengeId,
                 result.ExpiresAtUtc,
+                result.ResendAvailableAtUtc,
                 testCode = environment.IsDevelopment() ? result.TestCode : null
             });
         });
