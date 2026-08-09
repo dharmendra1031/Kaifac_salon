@@ -211,7 +211,10 @@ public sealed class AppointmentManagementService(
                 token);
             var initialStatus = plan.Source == AppointmentSources.WalkIn
                 ? AppointmentStatuses.CheckedIn
-                : AppointmentStatuses.Booked;
+                : plan.Source == AppointmentSources.CustomerApp &&
+                  runtime.CustomerBookingPolicy.ConfirmationMode == "AUTOMATIC"
+                    ? AppointmentStatuses.Confirmed
+                    : AppointmentStatuses.Booked;
             var now = DateTime.UtcNow;
             var appointment = new SalonAppointment
             {

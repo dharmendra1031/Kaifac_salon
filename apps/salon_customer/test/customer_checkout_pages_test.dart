@@ -100,4 +100,29 @@ void main() {
     expect(find.byType(CustomerPaymentSuccessPage), findsOneWidget);
     expect(find.text('Booking confirmed'), findsOneWidget);
   });
+
+  testWidgets('hides coupon action without hiding booking details', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: CustomerTranslations(),
+        locale: const Locale('en'),
+        theme: CustomerTheme.light(),
+        home: CustomerBookingSummaryPage(
+          service: service,
+          catalog: catalog,
+          staff: staff,
+          date: DateTime(2026, 8, 3),
+          time: '10:00 AM',
+          policy: const CustomerBookingPolicy(couponsEnabled: false),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Haircut & Styling'), findsOneWidget);
+    expect(find.text('Maya Ali'), findsOneWidget);
+    expect(find.text('Apply coupon'), findsNothing);
+  });
 }

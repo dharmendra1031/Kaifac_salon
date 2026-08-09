@@ -26,6 +26,11 @@ public static class FoundationSettingsEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
 
+        group.MapPut("/branches/{branchId:guid}/booking-policy", UpdateBookingPolicyAsync)
+            .WithName("UpdateBranchBookingPolicy")
+            .RequireAuthorization(policy =>
+                policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
+
         group.MapPost("/tax/schemes", CreateTaxSchemeAsync)
             .WithName("CreateTaxScheme")
             .RequireAuthorization(policy =>
@@ -96,6 +101,15 @@ public static class FoundationSettingsEndpoints
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () => Results.Ok(
             await service.UpdateBranchSettingsAsync(request.ToCommand(branchId), cancellationToken)));
+
+    private static Task<IResult> UpdateBookingPolicyAsync(
+        Guid branchId,
+        UpdateBookingPolicySettingsRequest request,
+        IFoundationSettingsManagementService service,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync(async () => Results.Ok(
+            await service.UpdateBookingPolicyAsync(
+                request.ToCommand(branchId), cancellationToken)));
 
     private static Task<IResult> CreateTaxSchemeAsync(
         CreateTaxSchemeRequest request,

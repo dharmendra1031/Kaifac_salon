@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Salon.Application.Features.Appointments;
+using Salon.Application.Features.CustomerApp;
 using Salon.Application.Features.Customers;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Persistence;
@@ -13,13 +14,39 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
     private const string AllowWalkInKey = "appointments.allow_walk_in";
     private const string MaximumEmployeesKey = "services.max_employees_per_service";
     private const string ContributionMethodKey = "services.default_contribution_method";
+    private const string OnlineBookingEnabledKey = "online_booking.enabled";
+    private const string StaffSelectionModeKey = "online_booking.staff_selection_mode";
+    private const string AllowAnyEmployeeKey = "online_booking.allow_any_employee";
+    private const string PaymentModeKey = "online_booking.payment_mode";
+    private const string DepositTypeKey = "online_booking.deposit_type";
+    private const string DepositValueKey = "online_booking.deposit_value";
+    private const string ConfirmationModeKey = "online_booking.confirmation_mode";
+    private const string MinimumNoticeKey = "online_booking.minimum_notice_minutes";
+    private const string MaximumAdvanceDaysKey = "online_booking.maximum_advance_days";
+    private const string CancellationNoticeKey = "online_booking.cancellation_notice_minutes";
+    private const string RescheduleNoticeKey = "online_booking.reschedule_notice_minutes";
+    private const string CouponsEnabledKey = "online_booking.coupons_enabled";
+    private const string LoyaltyEnabledKey = "online_booking.loyalty_enabled";
 
     private static readonly string[] RequiredSettingKeys =
     [
         SlotIntervalKey,
         AllowWalkInKey,
         MaximumEmployeesKey,
-        ContributionMethodKey
+        ContributionMethodKey,
+        OnlineBookingEnabledKey,
+        StaffSelectionModeKey,
+        AllowAnyEmployeeKey,
+        PaymentModeKey,
+        DepositTypeKey,
+        DepositValueKey,
+        ConfirmationModeKey,
+        MinimumNoticeKey,
+        MaximumAdvanceDaysKey,
+        CancellationNoticeKey,
+        RescheduleNoticeKey,
+        CouponsEnabledKey,
+        LoyaltyEnabledKey
     ];
 
     private readonly SalonDbContext _dbContext = dbContext;
@@ -119,6 +146,20 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
         var contributionMethod = Deserialize<string>(
             EffectiveJson(definitionsByKey[ContributionMethodKey]),
             ContributionMethodKey).Trim().ToUpperInvariant();
+        var bookingPolicy = new CustomerBookingPolicyRuntime(
+            Deserialize<bool>(EffectiveJson(definitionsByKey[OnlineBookingEnabledKey]), OnlineBookingEnabledKey),
+            Deserialize<string>(EffectiveJson(definitionsByKey[StaffSelectionModeKey]), StaffSelectionModeKey).Trim().ToUpperInvariant(),
+            Deserialize<bool>(EffectiveJson(definitionsByKey[AllowAnyEmployeeKey]), AllowAnyEmployeeKey),
+            Deserialize<string>(EffectiveJson(definitionsByKey[PaymentModeKey]), PaymentModeKey).Trim().ToUpperInvariant(),
+            Deserialize<string>(EffectiveJson(definitionsByKey[DepositTypeKey]), DepositTypeKey).Trim().ToUpperInvariant(),
+            Deserialize<decimal>(EffectiveJson(definitionsByKey[DepositValueKey]), DepositValueKey),
+            Deserialize<string>(EffectiveJson(definitionsByKey[ConfirmationModeKey]), ConfirmationModeKey).Trim().ToUpperInvariant(),
+            Deserialize<int>(EffectiveJson(definitionsByKey[MinimumNoticeKey]), MinimumNoticeKey),
+            Deserialize<int>(EffectiveJson(definitionsByKey[MaximumAdvanceDaysKey]), MaximumAdvanceDaysKey),
+            Deserialize<int>(EffectiveJson(definitionsByKey[CancellationNoticeKey]), CancellationNoticeKey),
+            Deserialize<int>(EffectiveJson(definitionsByKey[RescheduleNoticeKey]), RescheduleNoticeKey),
+            Deserialize<bool>(EffectiveJson(definitionsByKey[CouponsEnabledKey]), CouponsEnabledKey),
+            Deserialize<bool>(EffectiveJson(definitionsByKey[LoyaltyEnabledKey]), LoyaltyEnabledKey));
 
         if (slotInterval is < 5 or > 120 ||
             maximumEmployees is < 1 or > 20 ||
@@ -126,6 +167,23 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
         {
             throw new AppointmentConflictException(
                 "One or more effective appointment settings are invalid.");
+        }
+        if (bookingPolicy.StaffSelectionMode is not ("REQUIRED" or "OPTIONAL" or "HIDDEN") ||
+            bookingPolicy.PaymentMode is not ("PAY_AT_SALON" or "ONLINE" or "BOTH") ||
+            bookingPolicy.DepositType is not ("NONE" or "PERCENTAGE" or "FIXED") ||
+            bookingPolicy.ConfirmationMode is not ("AUTOMATIC" or "APPROVAL_REQUIRED") ||
+            bookingPolicy.MinimumNoticeMinutes is < 0 or > 43200 ||
+            bookingPolicy.MaximumAdvanceDays is < 1 or > 730 ||
+            bookingPolicy.CancellationNoticeMinutes is < 0 or > 43200 ||
+            bookingPolicy.RescheduleNoticeMinutes is < 0 or > 43200 ||
+            bookingPolicy.DepositValue < 0 ||
+            (bookingPolicy.DepositType == "PERCENTAGE" && bookingPolicy.DepositValue > 100) ||
+            (bookingPolicy.StaffSelectionMode == "HIDDEN" && !bookingPolicy.AllowAnyEmployee) ||
+            (bookingPolicy.DepositType != "NONE" && bookingPolicy.DepositValue > 0 &&
+             bookingPolicy.PaymentMode == "PAY_AT_SALON"))
+        {
+            throw new AppointmentConflictException(
+                "One or more effective online-booking settings are invalid.");
         }
 
         var timeZoneId = FirstNotBlank(
@@ -166,6 +224,7 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
             allowWalkIn,
             maximumEmployees,
             contributionMethod,
+            bookingPolicy,
             branch.PhoneCountryCode,
             minimumPhoneLength,
             maximumPhoneLength);
@@ -340,6 +399,22 @@ public sealed record AppointmentBranchRuntime(
     bool AllowWalkIn,
     int MaximumEmployeesPerService,
     string DefaultContributionMethod,
+    CustomerBookingPolicyRuntime CustomerBookingPolicy,
     string PhoneCountryCode,
     int PhoneMinimumLength,
     int PhoneMaximumLength);
+
+public sealed record CustomerBookingPolicyRuntime(
+    bool OnlineBookingEnabled,
+    string StaffSelectionMode,
+    bool AllowAnyEmployee,
+    string PaymentMode,
+    string DepositType,
+    decimal DepositValue,
+    string ConfirmationMode,
+    int MinimumNoticeMinutes,
+    int MaximumAdvanceDays,
+    int CancellationNoticeMinutes,
+    int RescheduleNoticeMinutes,
+    bool CouponsEnabled,
+    bool LoyaltyEnabled);

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -23,6 +24,7 @@ class CustomerBookingSummaryPage extends StatefulWidget {
     required this.staff,
     required this.date,
     required this.time,
+    this.policy = const CustomerBookingPolicy(),
     this.draft,
     this.couponValidator,
     this.bookingAction,
@@ -34,6 +36,7 @@ class CustomerBookingSummaryPage extends StatefulWidget {
   final CustomerBookingStaff? staff;
   final DateTime date;
   final String time;
+  final CustomerBookingPolicy policy;
   final CustomerBookingDraft? draft;
   final CustomerCouponValidator? couponValidator;
   final Future<void> Function()? bookingAction;
@@ -156,40 +159,43 @@ class _CustomerBookingSummaryPageState
               ),
             ),
             const SizedBox(height: 16),
-            Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: _openCoupon,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: <Widget>[
-                      const Icon(Icons.local_offer_outlined),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              _couponCode ?? 'apply_coupon'.tr,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            if (_couponCode != null)
+            if (widget.policy.couponsEnabled) ...<Widget>[
+              Card(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: _openCoupon,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(Icons.local_offer_outlined),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
                               Text(
-                                '${'coupon_validated'.tr}: ${_money(_discount)}',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: CustomerColors.success),
+                                _couponCode ?? 'apply_coupon'.tr,
+                                style: Theme.of(context).textTheme.titleMedium,
                               ),
-                          ],
+                              if (_couponCode != null)
+                                Text(
+                                  '${'coupon_validated'.tr}: ${_money(_discount)}',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: CustomerColors.success),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const Icon(Icons.chevron_right_rounded),
-                    ],
+                        const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
+              const SizedBox(height: 20),
+            ] else
+              const SizedBox(height: 4),
             CustomerSectionHeader(title: 'price_details'.tr),
             const SizedBox(height: 12),
             Card(
@@ -253,6 +259,7 @@ class _CustomerBookingSummaryPageState
                 staffName: widget.staff?.name ?? 'Any available professional',
                 date: widget.date,
                 time: widget.time,
+                policy: widget.policy,
               ),
             ),
       ),
@@ -381,6 +388,7 @@ class CustomerPaymentMethodPage extends StatefulWidget {
     this.staffName = 'Any available professional',
     this.date,
     this.time = '',
+    this.policy = const CustomerBookingPolicy(),
     super.key,
   });
 
@@ -394,6 +402,7 @@ class CustomerPaymentMethodPage extends StatefulWidget {
   final String staffName;
   final DateTime? date;
   final String time;
+  final CustomerBookingPolicy policy;
 
   @override
   State<CustomerPaymentMethodPage> createState() =>
@@ -402,11 +411,24 @@ class CustomerPaymentMethodPage extends StatefulWidget {
 
 class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
   bool _isSubmitting = false;
+  late bool _useTestOnlinePayment =
+      widget.policy.requiresDeposit || !widget.policy.allowsPayAtSalon;
 
   @override
   Widget build(BuildContext context) {
     final totalLabel =
         '${widget.currencySymbol} ${widget.total.toStringAsFixed(widget.currencyDecimalDigits)}';
+    final deposit = switch (widget.policy.depositType) {
+      'PERCENTAGE' => widget.total * widget.policy.depositValue / 100,
+      'FIXED' => widget.policy.depositValue,
+      _ => 0.0,
+    };
+    final depositLabel =
+        '${widget.currencySymbol} ${deposit.toStringAsFixed(widget.currencyDecimalDigits)}';
+    final onlineAmount = widget.policy.requiresDeposit ? deposit : widget.total;
+    final onlineAmountLabel =
+        '${widget.currencySymbol} ${onlineAmount.toStringAsFixed(widget.currencyDecimalDigits)}';
+    final testProviderAvailable = kDebugMode;
     return Scaffold(
       appBar: AppBar(title: Text('payment_method'.tr)),
       body: SafeArea(
@@ -426,18 +448,52 @@ class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
               ).textTheme.bodyMedium?.copyWith(color: CustomerColors.textMuted),
             ),
             const SizedBox(height: 20),
-            _PaymentOption(
-              icon: Icons.storefront_rounded,
-              title: 'pay_at_salon'.tr,
-              subtitle: 'pay_at_salon_subtitle'.tr,
-              selected: true,
-              onTap: () {},
-            ),
+            if (widget.policy.allowsPayAtSalon)
+              _PaymentOption(
+                icon: Icons.storefront_rounded,
+                title: 'pay_at_salon'.tr,
+                subtitle: 'pay_at_salon_subtitle'.tr,
+                selected: !_useTestOnlinePayment,
+                onTap:
+                    widget.policy.requiresDeposit
+                        ? () {}
+                        : () => setState(() => _useTestOnlinePayment = false),
+              ),
+            if (widget.policy.allowsOnlinePayment) ...<Widget>[
+              if (widget.policy.allowsPayAtSalon) const SizedBox(height: 12),
+              if (testProviderAvailable)
+                _PaymentOption(
+                  icon: Icons.science_outlined,
+                  title: 'Test online payment',
+                  subtitle:
+                      'Sandbox only · No real charge · Pay $onlineAmountLabel',
+                  selected: _useTestOnlinePayment,
+                  onTap: () => setState(() => _useTestOnlinePayment = true),
+                )
+              else
+                CustomerErrorState(
+                  title: 'Online payment unavailable',
+                  message:
+                      'Online payment is enabled, but no production provider is configured.',
+                  onRetry: Get.back<void>,
+                  retryLabel: 'Go back',
+                ),
+            ],
+            if (widget.policy.requiresDeposit) ...<Widget>[
+              const SizedBox(height: 16),
+              _TrustNote(
+                icon: Icons.account_balance_wallet_outlined,
+                text:
+                    'Deposit required: $depositLabel. The remaining amount is payable at the salon.',
+              ),
+            ],
             const SizedBox(height: 24),
-            const _TrustNote(
+            _TrustNote(
               icon: Icons.lock_outline_rounded,
               text:
-                  'No online charge will be made. Your appointment is created securely and payment is collected at the salon.',
+                  _useTestOnlinePayment
+                      ? 'TEST MODE: payment is simulated and no real money is charged. Production builds remain blocked until a real provider is configured.'
+                      : 'No online charge will be made. Payment is collected at the salon.',
             ),
             const SizedBox(height: 16),
             Card(
@@ -457,13 +513,29 @@ class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
         label:
             _isSubmitting
                 ? 'Confirming…'
+                : _useTestOnlinePayment
+                ? 'Test pay $onlineAmountLabel & confirm'
                 : 'Confirm booking · Pay $totalLabel at salon',
-        onPressed: _isSubmitting ? null : _startBooking,
+        onPressed:
+            _isSubmitting ||
+                    (_useTestOnlinePayment
+                        ? !testProviderAvailable ||
+                            !widget.policy.allowsOnlinePayment
+                        : !widget.policy.allowsPayAtSalon ||
+                            widget.policy.requiresDeposit)
+                ? null
+                : () => _startBooking(
+                  useTestOnlinePayment: _useTestOnlinePayment,
+                  paymentLabel: onlineAmountLabel,
+                ),
       ),
     );
   }
 
-  Future<void> _startBooking() async {
+  Future<void> _startBooking({
+    required bool useTestOnlinePayment,
+    required String paymentLabel,
+  }) async {
     setState(() => _isSubmitting = true);
     await Get.to<void>(
       () => CustomerPaymentProcessingPage(
@@ -476,6 +548,8 @@ class _CustomerPaymentMethodPageState extends State<CustomerPaymentMethodPage> {
         time: widget.time,
         totalLabel:
             '${widget.currencySymbol} ${widget.total.toStringAsFixed(widget.currencyDecimalDigits)}',
+        useTestOnlinePayment: useTestOnlinePayment,
+        paymentLabel: paymentLabel,
       ),
     );
     if (mounted) setState(() => _isSubmitting = false);
@@ -492,6 +566,8 @@ class CustomerPaymentProcessingPage extends StatefulWidget {
     this.date,
     this.time = '',
     this.totalLabel = '',
+    this.useTestOnlinePayment = false,
+    this.paymentLabel = '',
     super.key,
   });
 
@@ -503,6 +579,8 @@ class CustomerPaymentProcessingPage extends StatefulWidget {
   final DateTime? date;
   final String time;
   final String totalLabel;
+  final bool useTestOnlinePayment;
+  final String paymentLabel;
 
   @override
   State<CustomerPaymentProcessingPage> createState() =>
@@ -528,6 +606,12 @@ class _CustomerPaymentProcessingPageState
       });
     }
     try {
+      if (widget.useTestOnlinePayment) {
+        if (!kDebugMode) {
+          throw StateError('Test payments are disabled in production builds.');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+      }
       final bookingAction = widget.bookingAction;
       if (bookingAction != null) {
         await bookingAction();
@@ -540,6 +624,8 @@ class _CustomerPaymentProcessingPageState
               date: widget.date,
               time: widget.time,
               totalLabel: widget.totalLabel,
+              testPaymentLabel:
+                  widget.useTestOnlinePayment ? widget.paymentLabel : null,
             ),
           );
         }
@@ -568,6 +654,8 @@ class _CustomerPaymentProcessingPageState
             date: widget.date,
             time: widget.time,
             totalLabel: widget.totalLabel,
+            testPaymentLabel:
+                widget.useTestOnlinePayment ? widget.paymentLabel : null,
           ),
         );
       }
@@ -639,6 +727,7 @@ class CustomerPaymentSuccessPage extends StatelessWidget {
     this.date,
     this.time = '',
     this.totalLabel = '',
+    this.testPaymentLabel,
     super.key,
   });
 
@@ -649,6 +738,7 @@ class CustomerPaymentSuccessPage extends StatelessWidget {
   final DateTime? date;
   final String time;
   final String totalLabel;
+  final String? testPaymentLabel;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -717,7 +807,13 @@ class CustomerPaymentSuccessPage extends StatelessWidget {
                         const SizedBox(height: 12),
                         _SuccessDetail(label: 'Time', value: time),
                       ],
-                      if (totalLabel.isNotEmpty) ...<Widget>[
+                      if (testPaymentLabel?.isNotEmpty == true) ...<Widget>[
+                        const Divider(height: 24),
+                        _SuccessDetail(
+                          label: 'Payment status',
+                          value: 'TEST payment approved · $testPaymentLabel',
+                        ),
+                      ] else if (totalLabel.isNotEmpty) ...<Widget>[
                         const Divider(height: 24),
                         _SuccessDetail(
                           label: 'Payment status',

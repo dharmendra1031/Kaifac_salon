@@ -13,8 +13,35 @@ public sealed record CustomerBookingOptionsResult(
     DateOnly TodayLocalDate,
     string TimeZoneId,
     int SlotIntervalMinutes,
+    CustomerBookingPolicyResult Policy,
     IReadOnlyCollection<AppointmentServiceOptionResult> Services,
     IReadOnlyCollection<AppointmentEmployeeOptionResult> Employees);
+
+public sealed record CustomerBookingPolicyResult(
+    bool OnlineBookingEnabled,
+    string StaffSelectionMode,
+    bool AllowAnyEmployee,
+    string PaymentMode,
+    string DepositType,
+    decimal DepositValue,
+    string ConfirmationMode,
+    int MinimumNoticeMinutes,
+    int MaximumAdvanceDays,
+    int CancellationNoticeMinutes,
+    int RescheduleNoticeMinutes,
+    bool CouponsEnabled,
+    bool LoyaltyEnabled);
+
+public static class CustomerBookingContributionResolver
+{
+    public static decimal? ResolveSingleEmployeeValue(string contributionMethod) =>
+        string.Equals(
+            contributionMethod,
+            Salon.Domain.Entities.AppointmentContributionMethods.Percentage,
+            StringComparison.OrdinalIgnoreCase)
+                ? 100m
+                : null;
+}
 
 public sealed record CustomerBookingSlotSearchCommand(
     Guid BranchId,

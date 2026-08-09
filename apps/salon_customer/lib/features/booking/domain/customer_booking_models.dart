@@ -20,6 +20,78 @@ class CustomerBookingStaff {
       );
 }
 
+class CustomerBookingPolicy {
+  const CustomerBookingPolicy({
+    this.onlineBookingEnabled = true,
+    this.staffSelectionMode = 'OPTIONAL',
+    this.allowAnyEmployee = true,
+    this.paymentMode = 'PAY_AT_SALON',
+    this.depositType = 'NONE',
+    this.depositValue = 0,
+    this.confirmationMode = 'AUTOMATIC',
+    this.minimumNoticeMinutes = 0,
+    this.maximumAdvanceDays = 90,
+    this.cancellationNoticeMinutes = 0,
+    this.rescheduleNoticeMinutes = 0,
+    this.couponsEnabled = true,
+    this.loyaltyEnabled = true,
+  });
+
+  final bool onlineBookingEnabled;
+  final String staffSelectionMode;
+  final bool allowAnyEmployee;
+  final String paymentMode;
+  final String depositType;
+  final double depositValue;
+  final String confirmationMode;
+  final int minimumNoticeMinutes;
+  final int maximumAdvanceDays;
+  final int cancellationNoticeMinutes;
+  final int rescheduleNoticeMinutes;
+  final bool couponsEnabled;
+  final bool loyaltyEnabled;
+
+  bool get requiresStaff => staffSelectionMode == 'REQUIRED';
+  bool get hidesStaff => staffSelectionMode == 'HIDDEN';
+  bool get allowsAnyStaffChoice =>
+      allowAnyEmployee && !requiresStaff && !hidesStaff;
+  bool get allowsPayAtSalon => paymentMode != 'ONLINE';
+  bool get allowsOnlinePayment => paymentMode != 'PAY_AT_SALON';
+  bool get requiresDeposit => depositType != 'NONE' && depositValue > 0;
+
+  factory CustomerBookingPolicy.fromJson(Map<String, dynamic>? json) {
+    final value = json ?? const <String, dynamic>{};
+    return CustomerBookingPolicy(
+      onlineBookingEnabled: value['onlineBookingEnabled'] != false,
+      staffSelectionMode:
+          value['staffSelectionMode']?.toString().toUpperCase() ?? 'OPTIONAL',
+      allowAnyEmployee: value['allowAnyEmployee'] != false,
+      paymentMode:
+          value['paymentMode']?.toString().toUpperCase() ?? 'PAY_AT_SALON',
+      depositType: value['depositType']?.toString().toUpperCase() ?? 'NONE',
+      depositValue: (value['depositValue'] as num?)?.toDouble() ?? 0,
+      confirmationMode:
+          value['confirmationMode']?.toString().toUpperCase() ?? 'AUTOMATIC',
+      minimumNoticeMinutes:
+          (value['minimumNoticeMinutes'] as num?)?.toInt() ?? 0,
+      maximumAdvanceDays: (value['maximumAdvanceDays'] as num?)?.toInt() ?? 90,
+      cancellationNoticeMinutes:
+          (value['cancellationNoticeMinutes'] as num?)?.toInt() ?? 0,
+      rescheduleNoticeMinutes:
+          (value['rescheduleNoticeMinutes'] as num?)?.toInt() ?? 0,
+      couponsEnabled: value['couponsEnabled'] != false,
+      loyaltyEnabled: value['loyaltyEnabled'] != false,
+    );
+  }
+}
+
+class CustomerBookingOptions {
+  const CustomerBookingOptions({required this.policy, required this.staff});
+
+  final CustomerBookingPolicy policy;
+  final List<CustomerBookingStaff> staff;
+}
+
 class CustomerBookingSelection {
   const CustomerBookingSelection({
     required this.serviceId,

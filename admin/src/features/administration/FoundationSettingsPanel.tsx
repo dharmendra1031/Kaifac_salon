@@ -6,13 +6,14 @@ import { InlineAlert,
   ActionButton
 } from '../../shared/ui';
 import { BranchOverrideSettingsPanel } from './BranchOverrideSettingsPanel';
+import { BookingPolicySettingsPanel } from './BookingPolicySettingsPanel';
 import { getFoundationSettingsOverview } from './foundationSettingsApi';
 import type { FoundationSettingsOverview } from './foundationSettingsTypes';
 import { NotificationTemplateSettingsPanel } from './NotificationTemplateSettingsPanel';
 import { TaxSettingsPanel } from './TaxSettingsPanel';
 import type { AdministrationLanguage } from './administrationTypes';
 
-type FoundationTab = 'branch' | 'tax' | 'notifications';
+type FoundationTab = 'branch' | 'booking' | 'tax' | 'notifications';
 
 interface FoundationSettingsPanelProps {
   token: string;
@@ -65,12 +66,14 @@ export function FoundationSettingsPanel({
 
       <PageTabs label={t('Advanced foundation')}>
         <ActionButton aria-selected={tab === 'branch'} className={tab === 'branch' ? 'is-active' : ''} onClick={() => setTab('branch')} type="button">{t('Branch overrides')}</ActionButton>
+        <ActionButton aria-selected={tab === 'booking'} className={tab === 'booking' ? 'is-active' : ''} onClick={() => setTab('booking')} type="button">{t('Online booking')}</ActionButton>
         <ActionButton aria-selected={tab === 'tax'} className={tab === 'tax' ? 'is-active' : ''} onClick={() => setTab('tax')} type="button">{t('Tax structure')}</ActionButton>
         <ActionButton aria-selected={tab === 'notifications'} className={tab === 'notifications' ? 'is-active' : ''} onClick={() => setTab('notifications')} type="button">{t('Notification templates')}</ActionButton>
       </PageTabs>
 
       {isLoading && !overview && <p className="administration-empty">{t('Loading foundation settings…')}</p>}
       {overview && tab === 'branch' && <BranchOverrideSettingsPanel settings={overview.branchSettings} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
+      {overview && tab === 'booking' && <BookingPolicySettingsPanel policies={overview.bookingPolicies} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
       {overview && tab === 'tax' && <TaxSettingsPanel branchSettings={overview.branchSettings} schemes={overview.taxSchemes} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
       {overview && tab === 'notifications' && <NotificationTemplateSettingsPanel branchSettings={overview.branchSettings} languages={languages.filter((language) => language.isEnabled)} templates={overview.notificationTemplates} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
     </FormCard>

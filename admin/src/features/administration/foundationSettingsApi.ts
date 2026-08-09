@@ -1,6 +1,7 @@
 import { apiRequest } from '../../core/apiClient';
 import type {
   BranchSettingsOverride,
+  BookingPolicySettings,
   FoundationSettingsOverview,
   NotificationTemplateSetting,
   TaxComponentSetting,
@@ -12,6 +13,14 @@ const basePath = '/api/administration/foundation-settings';
 
 export function getFoundationSettingsOverview(token: string) {
   return apiRequest<FoundationSettingsOverview>(`${basePath}/`, { token });
+}
+
+export function updateBookingPolicy(token: string, policy: BookingPolicySettings) {
+  return apiRequest<BookingPolicySettings>(`${basePath}/branches/${policy.branchId}/booking-policy`, {
+    token,
+    method: 'PUT',
+    body: JSON.stringify(policy),
+  });
 }
 
 export function updateBranchSettingsOverride(

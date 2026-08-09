@@ -2,6 +2,7 @@ using Salon.Application.Abstractions;
 using Salon.Application.Features.Appointments;
 using Salon.Application.Features.CustomerApp;
 using Salon.Domain.Entities;
+using Salon.Infrastructure.Features.Appointments;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,19 +12,21 @@ public sealed class CustomerBookingService(
     SalonDbContext dbContext,
     ICustomerIdentityResolver identityResolver,
     IAppointmentManagementService appointmentService,
-    IAppointmentAvailabilityService availabilityService)
+    IAppointmentAvailabilityService availabilityService,
+    AppointmentRuntimeResolver runtimeResolver)
     : ICustomerBookingService
 {
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly ICustomerIdentityResolver _identityResolver = identityResolver;
     private readonly IAppointmentManagementService _appointmentService = appointmentService;
     private readonly IAppointmentAvailabilityService _availabilityService = availabilityService;
+    private readonly AppointmentRuntimeResolver _runtimeResolver = runtimeResolver;
 
     public async Task<CustomerBookingOptionsResult> GetOptionsAsync(
         Guid branchId,
         CancellationToken cancellationToken = default)
     {
-        await GetIdentityAsync(cancellationToken);
+        var identity = await GetIdentityAsync(cancellationToken);
         if (branchId == Guid.Empty)
             throw Validation("branchId", "Branch is required.");
 
@@ -31,6 +34,9 @@ public sealed class CustomerBookingService(
             () => _appointmentService.GetOptionsAsync(branchId, cancellationToken));
         var branch = options.Branches.SingleOrDefault(item => item.Id == branchId)
             ?? throw new CustomerBookingNotFoundException("Booking branch was not found.");
+        var runtime = await _runtimeResolver.ResolveBranchAsync(
+            identity.SalonId, branchId, cancellationToken);
+        var policy = runtime.CustomerBookingPolicy;
         return new CustomerBookingOptionsResult(
             branch.Id,
             branch.Code,
@@ -38,6 +44,7 @@ public sealed class CustomerBookingService(
             options.TodayLocalDate,
             options.TimeZoneId,
             options.SlotIntervalMinutes,
+            MapPolicy(policy),
             options.Services,
             options.Employees);
     }
@@ -47,8 +54,18 @@ public sealed class CustomerBookingService(
         CancellationToken cancellationToken = default)
     {
         CustomerBookingValidators.ValidateAndThrow(command);
-        await GetIdentityAsync(cancellationToken);
-        return await ExecuteAsync(() => _availabilityService.SearchAsync(
+        var identity = await GetIdentityAsync(cancellationToken);
+        var runtime = await _runtimeResolver.ResolveBranchAsync(
+            identity.SalonId, command.BranchId, cancellationToken);
+        EnsureBookingAllowed(runtime, command.From);
+        var maximumDate = runtime.TodayLocalDate.AddDays(
+            runtime.CustomerBookingPolicy.MaximumAdvanceDays);
+        if (command.To > maximumDate)
+            throw Validation(
+                "to",
+                $"Slot searches can extend up to {runtime.CustomerBookingPolicy.MaximumAdvanceDays} days in advance.");
+        EnsureStaffPolicy(runtime.CustomerBookingPolicy, command.Services);
+        var result = await ExecuteAsync(() => _availabilityService.SearchAsync(
             new AppointmentSlotSearchCommand(
                 command.BranchId,
                 command.From,
@@ -57,6 +74,21 @@ public sealed class CustomerBookingService(
                     item.ServiceId,
                     item.PreferredEmployeeId)).ToArray()),
             cancellationToken));
+        var earliestUtc = DateTime.UtcNow.AddMinutes(
+            runtime.CustomerBookingPolicy.MinimumNoticeMinutes);
+        return result with
+        {
+            Slots = result.Slots
+                .Select(slot => slot with
+                {
+                    Combinations = slot.Combinations
+                        .Where(combination => combination.Assignments.Count > 0 &&
+                            combination.Assignments.Min(item => item.StartAtUtc) >= earliestUtc)
+                        .ToArray()
+                })
+                .Where(slot => slot.Combinations.Count > 0)
+                .ToArray()
+        };
     }
 
     public async Task<CustomerBookingPageResult> GetBookingsAsync(
@@ -139,8 +171,12 @@ public sealed class CustomerBookingService(
         CancellationToken cancellationToken = default)
     {
         CustomerBookingValidators.ValidateAndThrow(command);
-        EnsureEmployeesSelected(command.Services);
         var identity = await GetIdentityAsync(cancellationToken);
+        var runtime = await _runtimeResolver.ResolveBranchAsync(
+            identity.SalonId, command.BranchId, cancellationToken);
+        EnsureBookingAllowed(
+            runtime, command.LocalAppointmentDate, command.LocalStartTime);
+        EnsureEmployeesSelected(command.Services);
         var options = await ExecuteAsync(
             () => _appointmentService.GetOptionsAsync(command.BranchId, cancellationToken));
         var result = await ExecuteAsync(() => _appointmentService.CreateAppointmentAsync(
@@ -172,6 +208,17 @@ public sealed class CustomerBookingService(
             () => _appointmentService.GetAppointmentAsync(command.AppointmentId, cancellationToken));
         EnsureOwned(current, identity.CustomerId);
         EnsureCustomerMutable(current);
+        var runtime = await _runtimeResolver.ResolveBranchAsync(
+            identity.SalonId, current.BranchId, cancellationToken);
+        EnsureModificationNotice(
+            runtime,
+            current.LocalAppointmentDate,
+            current.LocalStartTime,
+            runtime.CustomerBookingPolicy.RescheduleNoticeMinutes,
+            "rescheduled");
+        EnsureBookingAllowed(
+            runtime, command.LocalAppointmentDate, command.LocalStartTime);
+        EnsureStaffPolicy(runtime.CustomerBookingPolicy, command.Services);
         var options = await ExecuteAsync(
             () => _appointmentService.GetOptionsAsync(current.BranchId, cancellationToken));
         var result = await ExecuteAsync(() => _appointmentService.UpdateAppointmentAsync(
@@ -203,6 +250,14 @@ public sealed class CustomerBookingService(
             () => _appointmentService.GetAppointmentAsync(command.AppointmentId, cancellationToken));
         EnsureOwned(current, identity.CustomerId);
         EnsureCustomerMutable(current);
+        var runtime = await _runtimeResolver.ResolveBranchAsync(
+            identity.SalonId, current.BranchId, cancellationToken);
+        EnsureModificationNotice(
+            runtime,
+            current.LocalAppointmentDate,
+            current.LocalStartTime,
+            runtime.CustomerBookingPolicy.CancellationNoticeMinutes,
+            "cancelled");
         var result = await ExecuteAsync(() => _appointmentService.CancelAsync(
             new AppointmentLifecycleCommand(
                 command.AppointmentId,
@@ -227,7 +282,79 @@ public sealed class CustomerBookingService(
                 IsPrimary: true,
                 RoleCode: null,
                 contributionMethod,
-                ContributionValue: null)])).ToArray();
+                ContributionValue:
+                    CustomerBookingContributionResolver.ResolveSingleEmployeeValue(
+                        contributionMethod))])).ToArray();
+
+    private static CustomerBookingPolicyResult MapPolicy(CustomerBookingPolicyRuntime policy) =>
+        new(
+            policy.OnlineBookingEnabled,
+            policy.StaffSelectionMode,
+            policy.AllowAnyEmployee,
+            policy.PaymentMode,
+            policy.DepositType,
+            policy.DepositValue,
+            policy.ConfirmationMode,
+            policy.MinimumNoticeMinutes,
+            policy.MaximumAdvanceDays,
+            policy.CancellationNoticeMinutes,
+            policy.RescheduleNoticeMinutes,
+            policy.CouponsEnabled,
+            policy.LoyaltyEnabled);
+
+    private static void EnsureBookingAllowed(
+        AppointmentBranchRuntime runtime,
+        DateOnly appointmentDate,
+        TimeOnly? appointmentTime = null)
+    {
+        var policy = runtime.CustomerBookingPolicy;
+        if (!policy.OnlineBookingEnabled)
+            throw new CustomerBookingUnavailableException(
+                "Online booking is disabled for this branch.");
+        var maximumDate = runtime.TodayLocalDate.AddDays(policy.MaximumAdvanceDays);
+        if (appointmentDate > maximumDate)
+            throw Validation(
+                "localAppointmentDate",
+                $"Bookings can be made up to {policy.MaximumAdvanceDays} days in advance.");
+        if (appointmentTime is not null)
+        {
+            var appointmentUtc = TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(
+                    appointmentDate.ToDateTime(appointmentTime.Value),
+                    DateTimeKind.Unspecified),
+                runtime.TimeZone);
+            if (appointmentUtc < DateTime.UtcNow.AddMinutes(policy.MinimumNoticeMinutes))
+                throw Validation(
+                    "localStartTime",
+                    $"Bookings require at least {policy.MinimumNoticeMinutes} minutes notice.");
+        }
+    }
+
+    private static void EnsureModificationNotice(
+        AppointmentBranchRuntime runtime,
+        DateOnly appointmentDate,
+        TimeOnly appointmentTime,
+        int noticeMinutes,
+        string action)
+    {
+        var appointmentUtc = TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(
+                appointmentDate.ToDateTime(appointmentTime),
+                DateTimeKind.Unspecified),
+            runtime.TimeZone);
+        if (appointmentUtc < DateTime.UtcNow.AddMinutes(noticeMinutes))
+            throw new CustomerBookingConflictException(
+                $"This appointment cannot be {action} within {noticeMinutes} minutes of its start time.");
+    }
+
+    private static void EnsureStaffPolicy(
+        CustomerBookingPolicyRuntime policy,
+        IReadOnlyCollection<CustomerBookingServiceSelection> services)
+    {
+        if ((policy.StaffSelectionMode == "REQUIRED" || !policy.AllowAnyEmployee) &&
+            services.Any(item => item.PreferredEmployeeId is null))
+            throw Validation("services", "Select a specific employee for this booking.");
+    }
 
     private static void EnsureEmployeesSelected(
         IReadOnlyCollection<CustomerBookingServiceSelection> services)

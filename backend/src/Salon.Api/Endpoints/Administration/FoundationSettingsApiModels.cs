@@ -2,6 +2,38 @@ using Salon.Application.Features.Administration;
 
 namespace Salon.Api.Endpoints.Administration;
 
+public sealed record UpdateBookingPolicySettingsRequest(
+    bool OnlineBookingEnabled,
+    string StaffSelectionMode,
+    bool AllowAnyEmployee,
+    string PaymentMode,
+    string DepositType,
+    decimal DepositValue,
+    string ConfirmationMode,
+    int MinimumNoticeMinutes,
+    int MaximumAdvanceDays,
+    int CancellationNoticeMinutes,
+    int RescheduleNoticeMinutes,
+    bool CouponsEnabled,
+    bool LoyaltyEnabled)
+{
+    public UpdateBookingPolicySettingsCommand ToCommand(Guid branchId) => new(
+        branchId,
+        OnlineBookingEnabled,
+        StaffSelectionMode,
+        AllowAnyEmployee,
+        PaymentMode,
+        DepositType,
+        DepositValue,
+        ConfirmationMode,
+        MinimumNoticeMinutes,
+        MaximumAdvanceDays,
+        CancellationNoticeMinutes,
+        RescheduleNoticeMinutes,
+        CouponsEnabled,
+        LoyaltyEnabled);
+}
+
 public sealed record UpdateBranchSettingsOverrideRequest(
     string? CurrencyCode,
     string? CurrencySymbol,

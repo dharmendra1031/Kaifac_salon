@@ -11,16 +11,30 @@ class CustomerBookingRepository {
   Future<List<CustomerBookingStaff>> loadStaff({
     required String branchId,
     required String serviceId,
+  }) async =>
+      (await loadOptions(branchId: branchId, serviceId: serviceId)).staff;
+
+  Future<CustomerBookingOptions> loadOptions({
+    required String branchId,
+    required String serviceId,
   }) async {
     final query =
         Uri(queryParameters: <String, String>{'branchId': branchId}).query;
     final json = await _api.getJson(
       '/api/customer-app/bookings/options?$query',
     );
-    return _maps(json['employees'])
+    final staff = _maps(json['employees'])
         .map(CustomerBookingStaff.fromJson)
         .where((employee) => employee.serviceIds.contains(serviceId))
         .toList(growable: false);
+    return CustomerBookingOptions(
+      policy: CustomerBookingPolicy.fromJson(
+        json['policy'] is Map<String, dynamic>
+            ? json['policy'] as Map<String, dynamic>
+            : null,
+      ),
+      staff: staff,
+    );
   }
 
   Future<List<CustomerBookingSlot>> loadSlots({

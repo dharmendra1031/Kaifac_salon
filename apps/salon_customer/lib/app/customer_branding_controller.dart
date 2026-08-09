@@ -50,9 +50,7 @@ class CustomerBrandingController extends GetxController {
 
       _applyTranslations(name);
 
-      await SystemChrome.setApplicationSwitcherDescription(
-        ApplicationSwitcherDescription(label: name),
-      );
+      await _updateApplicationLabel(name);
       return true;
     } on ApiFailure catch (failure) {
       errorMessage.value = failure.message;
@@ -62,6 +60,16 @@ class CustomerBrandingController extends GetxController {
       return false;
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  Future<void> _updateApplicationLabel(String name) async {
+    try {
+      await SystemChrome.setApplicationSwitcherDescription(
+        ApplicationSwitcherDescription(label: name),
+      );
+    } catch (_) {
+      // Branding remains valid when a platform cannot update its task label.
     }
   }
 

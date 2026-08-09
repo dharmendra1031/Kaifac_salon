@@ -232,12 +232,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                   onBook:
                       services.isEmpty
                           ? null
-                          : () => Get.to<void>(
-                            () => CustomerStaffSelectionPage(
-                              service: services.first,
-                              catalog: catalog,
-                            ),
-                          ),
+                          : () => _openBooking(services.first, catalog),
                 ),
                 const SizedBox(height: 12),
                 const _BookingTrustRow(),
@@ -1423,13 +1418,7 @@ class CustomerHomeServiceCard extends StatelessWidget {
                         if (service.isBookable) ...<Widget>[
                           const SizedBox(width: 6),
                           FilledButton.tonal(
-                            onPressed:
-                                () => Get.to<void>(
-                                  () => CustomerStaffSelectionPage(
-                                    service: service,
-                                    catalog: catalog,
-                                  ),
-                                ),
+                            onPressed: () => _openBooking(service, catalog),
                             style: FilledButton.styleFrom(
                               minimumSize: const Size(48, 32),
                               padding: const EdgeInsets.symmetric(
@@ -1473,6 +1462,21 @@ class CustomerHomeServiceCard extends StatelessWidget {
             : slot.startTime;
     return '$dayLabel, $time';
   }
+}
+
+Future<void> _openBooking(
+  CustomerCatalogService service,
+  CustomerCatalog catalog,
+) async {
+  final session = Get.find<CustomerSessionController>();
+  if (!session.hasAuthenticatedSession.value) {
+    await Get.to<void>(() => const CustomerSignInPage());
+  }
+  if (!session.hasAuthenticatedSession.value) return;
+
+  await Get.to<void>(
+    () => CustomerStaffSelectionPage(service: service, catalog: catalog),
+  );
 }
 
 class _ServiceBadge extends StatelessWidget {

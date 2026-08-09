@@ -44,11 +44,14 @@ public sealed partial class FoundationSettingsManagementService(
             .ThenBy(item => item.Channel)
             .ThenBy(item => item.Language.Code)
             .ToListAsync(cancellationToken);
+        var bookingPolicies = await GetBookingPoliciesAsync(
+            scope.SalonId, branches, cancellationToken);
 
         return new FoundationSettingsOverviewResult(
             branches.Select(branch => MapBranchSettings(branch, salonSettings)).ToArray(),
             taxSchemes.Select(MapTaxScheme).ToArray(),
-            templates.Select(MapNotificationTemplate).ToArray());
+            templates.Select(MapNotificationTemplate).ToArray(),
+            bookingPolicies);
     }
 
     public async Task<BranchSettingsOverrideResult> UpdateBranchSettingsAsync(

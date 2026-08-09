@@ -29,9 +29,12 @@ class CustomerStaffSelectionPage extends StatefulWidget {
 
 class _CustomerStaffSelectionPageState
     extends State<CustomerStaffSelectionPage> {
-  late Future<List<CustomerBookingStaff>> _staffFuture;
+  late Future<CustomerBookingOptions> _staffFuture;
   List<CustomerBookingStaff> _staff = const <CustomerBookingStaff>[];
+  CustomerBookingPolicy _policy = const CustomerBookingPolicy();
   String? _selectedStaffId;
+  bool _hasAutoAdvanced = false;
+  bool _hasAppliedPolicy = false;
 
   @override
   void initState() {
@@ -39,16 +42,24 @@ class _CustomerStaffSelectionPageState
     _staffFuture = _loadStaff();
   }
 
-  Future<List<CustomerBookingStaff>> _loadStaff() =>
+  Future<CustomerBookingOptions> _loadStaff() =>
       widget.staffOverride != null
-          ? Future<List<CustomerBookingStaff>>.value(widget.staffOverride)
+          ? Future<CustomerBookingOptions>.value(
+            CustomerBookingOptions(
+              policy: const CustomerBookingPolicy(),
+              staff: widget.staffOverride!,
+            ),
+          )
           : Get.isRegistered<CustomerBookingRepository>()
-          ? Get.find<CustomerBookingRepository>().loadStaff(
+          ? Get.find<CustomerBookingRepository>().loadOptions(
             branchId: widget.catalog.selectedBranchId,
             serviceId: widget.service.id,
           )
-          : Future<List<CustomerBookingStaff>>.value(
-            const <CustomerBookingStaff>[],
+          : Future<CustomerBookingOptions>.value(
+            const CustomerBookingOptions(
+              policy: CustomerBookingPolicy(),
+              staff: <CustomerBookingStaff>[],
+            ),
           );
 
   void _retryStaff() => setState(() => _staffFuture = _loadStaff());
@@ -75,15 +86,7 @@ class _CustomerStaffSelectionPageState
           const SizedBox(height: 20),
           const _BookingProgress(currentStep: 1),
           const SizedBox(height: 20),
-          _SelectionCard(
-            selected: _selectedStaffId == null,
-            onTap: () => setState(() => _selectedStaffId = null),
-            leading: const Icon(Icons.auto_awesome_rounded),
-            title: 'any_available_stylist'.tr,
-            subtitle: 'fastest_available_time'.tr,
-          ),
-          const SizedBox(height: 20),
-          FutureBuilder<List<CustomerBookingStaff>>(
+          FutureBuilder<CustomerBookingOptions>(
             future: _staffFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
@@ -99,20 +102,72 @@ class _CustomerStaffSelectionPageState
                   onRetry: _retryStaff,
                 );
               }
-              _staff = snapshot.data ?? const <CustomerBookingStaff>[];
+              final options =
+                  snapshot.data ??
+                  const CustomerBookingOptions(
+                    policy: CustomerBookingPolicy(),
+                    staff: <CustomerBookingStaff>[],
+                  );
+              _policy = options.policy;
+              _staff = options.staff;
+              if (!_hasAppliedPolicy) {
+                _hasAppliedPolicy = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() {});
+                });
+              }
+              if (!_policy.onlineBookingEnabled) {
+                return CustomerErrorState(
+                  title: 'Online booking unavailable',
+                  message:
+                      'This salon is not accepting online bookings right now.',
+                  onRetry: Get.back<void>,
+                  retryLabel: 'Go back',
+                );
+              }
+              if (_policy.hidesStaff && !_hasAutoAdvanced) {
+                _hasAutoAdvanced = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  Get.off<void>(
+                    () => CustomerDateSelectionPage(
+                      service: widget.service,
+                      catalog: widget.catalog,
+                      staff: null,
+                      policy: _policy,
+                      slotsOverride: widget.slotsOverride,
+                    ),
+                  );
+                });
+                return const CustomerLoadingState(
+                  label: 'Preparing available dates…',
+                );
+              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  CustomerSectionHeader(title: 'our_stylists'.tr),
-                  const SizedBox(height: 12),
-                  if (_staff.isEmpty)
+                  if (_policy.allowsAnyStaffChoice) ...<Widget>[
+                    _SelectionCard(
+                      selected: _selectedStaffId == null,
+                      onTap: () => setState(() => _selectedStaffId = null),
+                      leading: const Icon(Icons.auto_awesome_rounded),
+                      title: 'any_available_stylist'.tr,
+                      subtitle: 'fastest_available_time'.tr,
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  if (!_policy.hidesStaff) ...<Widget>[
+                    CustomerSectionHeader(title: 'our_stylists'.tr),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_staff.isEmpty && !_policy.hidesStaff)
                     const CustomerEmptyState(
                       icon: Icons.people_outline_rounded,
                       title: 'No specific professionals listed',
                       message:
                           'Continue with Any available professional to get the earliest suitable time.',
-                    )
-                  else
+                    ),
+                  if (_staff.isNotEmpty && !_policy.hidesStaff)
                     ..._staff.map(
                       (staff) => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
@@ -136,17 +191,22 @@ class _CustomerStaffSelectionPageState
     bottomNavigationBar: _BookingBottomAction(
       label: 'continue_action'.tr,
       onPressed:
-          () => Get.to<void>(
-            () => CustomerDateSelectionPage(
-              service: widget.service,
-              catalog: widget.catalog,
-              staff:
-                  _staff
-                      .where((staff) => staff.id == _selectedStaffId)
-                      .firstOrNull,
-              slotsOverride: widget.slotsOverride,
-            ),
-          ),
+          !_hasAppliedPolicy ||
+                  ((_policy.requiresStaff || !_policy.allowAnyEmployee) &&
+                      _selectedStaffId == null)
+              ? null
+              : () => Get.to<void>(
+                () => CustomerDateSelectionPage(
+                  service: widget.service,
+                  catalog: widget.catalog,
+                  staff:
+                      _staff
+                          .where((staff) => staff.id == _selectedStaffId)
+                          .firstOrNull,
+                  policy: _policy,
+                  slotsOverride: widget.slotsOverride,
+                ),
+              ),
     ),
   );
 }
@@ -156,6 +216,7 @@ class CustomerDateSelectionPage extends StatefulWidget {
     required this.service,
     required this.catalog,
     required this.staff,
+    this.policy = const CustomerBookingPolicy(),
     this.slotsOverride,
     super.key,
   });
@@ -163,6 +224,7 @@ class CustomerDateSelectionPage extends StatefulWidget {
   final CustomerCatalogService service;
   final CustomerCatalog catalog;
   final CustomerBookingStaff? staff;
+  final CustomerBookingPolicy policy;
   final List<CustomerBookingSlot>? slotsOverride;
 
   @override
@@ -215,7 +277,9 @@ class _CustomerDateSelectionPageState extends State<CustomerDateSelectionPage> {
                 child: CalendarDatePicker(
                   initialDate: _selectedDate,
                   firstDate: today,
-                  lastDate: today.add(const Duration(days: 90)),
+                  lastDate: today.add(
+                    Duration(days: widget.policy.maximumAdvanceDays),
+                  ),
                   onDateChanged: (date) => setState(() => _selectedDate = date),
                 ),
               ),
@@ -231,6 +295,7 @@ class _CustomerDateSelectionPageState extends State<CustomerDateSelectionPage> {
                 service: widget.service,
                 catalog: widget.catalog,
                 staff: widget.staff,
+                policy: widget.policy,
                 date: _selectedDate,
                 slotsOverride: widget.slotsOverride,
               ),
@@ -246,6 +311,7 @@ class CustomerTimeSelectionPage extends StatefulWidget {
     required this.catalog,
     required this.staff,
     required this.date,
+    this.policy = const CustomerBookingPolicy(),
     this.slotsOverride,
     super.key,
   });
@@ -254,6 +320,7 @@ class CustomerTimeSelectionPage extends StatefulWidget {
   final CustomerCatalog catalog;
   final CustomerBookingStaff? staff;
   final DateTime date;
+  final CustomerBookingPolicy policy;
   final List<CustomerBookingSlot>? slotsOverride;
 
   @override
@@ -426,6 +493,7 @@ class _CustomerTimeSelectionPageState extends State<CustomerTimeSelectionPage> {
                       serviceId: widget.service.id,
                       slot: _selectedSlot!,
                     ),
+                    policy: widget.policy,
                   ),
                 ),
       ),

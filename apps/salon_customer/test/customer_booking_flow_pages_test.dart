@@ -99,4 +99,28 @@ void main() {
       isNotNull,
     );
   });
+
+  testWidgets('keeps continue disabled until booking policy is loaded', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: CustomerTranslations(),
+        locale: const Locale('en'),
+        theme: CustomerTheme.light(),
+        home: const CustomerStaffSelectionPage(
+          service: service,
+          catalog: catalog,
+          staffOverride: <CustomerBookingStaff>[],
+        ),
+      ),
+    );
+
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'))
+          .onPressed,
+      isNull,
+    );
+  });
 }

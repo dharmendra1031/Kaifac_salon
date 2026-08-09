@@ -27,6 +27,11 @@ public sealed class SafeFoundationSettingsManagementService(
         CancellationToken cancellationToken = default) =>
         _innerService.UpdateBranchSettingsAsync(command, cancellationToken);
 
+    public Task<BookingPolicySettingsResult> UpdateBookingPolicyAsync(
+        UpdateBookingPolicySettingsCommand command,
+        CancellationToken cancellationToken = default) =>
+        _innerService.UpdateBookingPolicyAsync(command, cancellationToken);
+
     public Task<TaxSchemeResult> CreateTaxSchemeAsync(
         CreateTaxSchemeCommand command,
         CancellationToken cancellationToken = default) =>

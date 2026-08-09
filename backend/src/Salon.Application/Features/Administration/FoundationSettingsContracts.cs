@@ -102,7 +102,42 @@ public sealed record NotificationTemplateResult(
 public sealed record FoundationSettingsOverviewResult(
     IReadOnlyCollection<BranchSettingsOverrideResult> BranchSettings,
     IReadOnlyCollection<TaxSchemeResult> TaxSchemes,
-    IReadOnlyCollection<NotificationTemplateResult> NotificationTemplates);
+    IReadOnlyCollection<NotificationTemplateResult> NotificationTemplates,
+    IReadOnlyCollection<BookingPolicySettingsResult> BookingPolicies);
+
+public sealed record BookingPolicySettingsResult(
+    Guid BranchId,
+    string BranchCode,
+    string BranchName,
+    bool OnlineBookingEnabled,
+    string StaffSelectionMode,
+    bool AllowAnyEmployee,
+    string PaymentMode,
+    string DepositType,
+    decimal DepositValue,
+    string ConfirmationMode,
+    int MinimumNoticeMinutes,
+    int MaximumAdvanceDays,
+    int CancellationNoticeMinutes,
+    int RescheduleNoticeMinutes,
+    bool CouponsEnabled,
+    bool LoyaltyEnabled);
+
+public sealed record UpdateBookingPolicySettingsCommand(
+    Guid BranchId,
+    bool OnlineBookingEnabled,
+    string StaffSelectionMode,
+    bool AllowAnyEmployee,
+    string PaymentMode,
+    string DepositType,
+    decimal DepositValue,
+    string ConfirmationMode,
+    int MinimumNoticeMinutes,
+    int MaximumAdvanceDays,
+    int CancellationNoticeMinutes,
+    int RescheduleNoticeMinutes,
+    bool CouponsEnabled,
+    bool LoyaltyEnabled);
 
 public sealed record UpdateBranchSettingsOverrideCommand(
     Guid BranchId,
@@ -203,6 +238,10 @@ public interface IFoundationSettingsManagementService
 
     Task<BranchSettingsOverrideResult> UpdateBranchSettingsAsync(
         UpdateBranchSettingsOverrideCommand command,
+        CancellationToken cancellationToken = default);
+
+    Task<BookingPolicySettingsResult> UpdateBookingPolicyAsync(
+        UpdateBookingPolicySettingsCommand command,
         CancellationToken cancellationToken = default);
 
     Task<TaxSchemeResult> CreateTaxSchemeAsync(
