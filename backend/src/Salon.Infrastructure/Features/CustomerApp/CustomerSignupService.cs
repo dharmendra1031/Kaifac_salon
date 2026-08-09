@@ -2,9 +2,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Salon.Application.Common.Security;
 using Salon.Application.Features.Authentication;
 using Salon.Application.Features.CustomerApp;
+using Salon.Application.Features.Customers;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Persistence;
 
@@ -13,11 +15,14 @@ namespace Salon.Infrastructure.Features.CustomerApp;
 public sealed class CustomerSignupService(
     SalonDbContext dbContext,
     IPasswordHasher passwordHasher,
-    IAuthenticationService authenticationService) : ICustomerSignupService
+    IAuthenticationService authenticationService,
+    IConfiguration configuration) : ICustomerSignupService
 {
     private const string MobileEnabledKey = "customer_signup.mobile_otp_enabled";
     private const string ActivationEnabledKey = "customer_signup.activation_code_enabled";
     private const string CustomerRoleCode = "CUSTOMER_APP_USER";
+    private static readonly TimeSpan OtpLifetime = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan OtpResendCooldown = TimeSpan.FromSeconds(30);
 
     public async Task<CustomerSignupOptionsResult> GetOptionsAsync(
         string? salonCode, CancellationToken cancellationToken = default)
@@ -33,12 +38,12 @@ public sealed class CustomerSignupService(
         var options = await LoadOptionsAsync(salon.Id, cancellationToken);
         if (!options.MobileOtpEnabled)
             throw new CustomerSignupUnavailableException("Mobile OTP signup is disabled for this salon.");
-        var mobile = NormalizePhone(command.Mobile);
-        if (mobile.Length is < 8 or > 15)
-            throw Validation("mobile", "Enter a valid mobile number containing 8 to 15 digits.");
+
+        var phone = await NormalizeSignupPhoneAsync(salon.Id, command.Mobile, cancellationToken);
         if (await dbContext.AppUsers.AnyAsync(item => item.SalonId == salon.Id &&
-                item.PhoneNormalized == mobile && item.DeletedAtUtc == null, cancellationToken))
+                item.PhoneNormalized == phone.StoredDigits && item.DeletedAtUtc == null, cancellationToken))
             throw new CustomerSignupUnavailableException("An account already exists for this mobile number.");
+
         var branchId = await dbContext.Branches.AsNoTracking()
             .Where(item => item.SalonId == salon.Id && item.IsActive && item.DeletedAtUtc == null)
             .OrderBy(item => item.CreatedAtUtc).Select(item => item.Id)
@@ -47,21 +52,36 @@ public sealed class CustomerSignupService(
             throw new CustomerSignupUnavailableException("No active branch is available.");
 
         var now = DateTime.UtcNow;
-        var existing = await dbContext.CustomerSignupChallenges.Where(item =>
-            item.SalonId == salon.Id && item.MobileNormalized == mobile &&
-            item.ConsumedAtUtc == null && item.RevokedAtUtc == null).ToListAsync(cancellationToken);
-        if (existing.Count(item => item.CreatedAtUtc >= now.AddHours(-1)) >= 5)
+        var recent = await dbContext.CustomerSignupChallenges
+            .Where(item => item.SalonId == salon.Id &&
+                item.MobileNormalized == phone.StoredDigits &&
+                item.CreatedAtUtc >= now.AddHours(-1))
+            .OrderByDescending(item => item.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+
+        if (recent.Count >= 5)
             throw new CustomerSignupUnavailableException("Too many verification requests. Try again later.");
-        foreach (var item in existing) item.RevokedAtUtc = now;
+
+        var latest = recent.FirstOrDefault();
+        if (latest is not null && latest.CreatedAtUtc.Add(OtpResendCooldown) > now)
+        {
+            var retryAfter = Math.Max(1, (int)Math.Ceiling(
+                (latest.CreatedAtUtc.Add(OtpResendCooldown) - now).TotalSeconds));
+            throw new CustomerSignupUnavailableException(
+                $"Please wait {retryAfter} seconds before requesting another verification code.");
+        }
+
+        var active = recent.Where(item => item.ConsumedAtUtc == null && item.RevokedAtUtc == null).ToArray();
+        foreach (var item in active) item.RevokedAtUtc = now;
 
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         var challenge = new CustomerSignupChallenge
         {
             SalonId = salon.Id,
             DefaultBranchId = branchId,
-            MobileNormalized = mobile,
+            MobileNormalized = phone.StoredDigits,
             CodeHash = Hash(code),
-            ExpiresAtUtc = now.AddMinutes(10)
+            ExpiresAtUtc = now.Add(OtpLifetime)
         };
         dbContext.CustomerSignupChallenges.Add(challenge);
         dbContext.OutboxMessages.Add(new OutboxMessage
@@ -70,13 +90,20 @@ public sealed class CustomerSignupService(
             PayloadJson = JsonSerializer.Serialize(new
             {
                 challenge.SalonId,
-                Destination = mobile,
+                challenge.Id,
+                Destination = phone.E164,
                 Code = code,
                 challenge.ExpiresAtUtc
             })
         });
         await dbContext.SaveChangesAsync(cancellationToken);
-        return new(challenge.Id, challenge.ExpiresAtUtc, code);
+
+        var exposeTestOtp = configuration.GetValue<bool>("CustomerSignup:ExposeTestOtp");
+        return new(
+            challenge.Id,
+            challenge.ExpiresAtUtc,
+            now.Add(OtpResendCooldown),
+            exposeTestOtp ? code : null);
     }
 
     public async Task<VerifyCustomerSignupOtpResult> VerifyOtpAsync(
@@ -181,6 +208,40 @@ public sealed class CustomerSignupService(
             new LoginCommand(challenge.MobileNormalized, command.Password), cancellationToken);
     }
 
+    private async Task<NormalizedSignupPhone> NormalizeSignupPhoneAsync(
+        Guid salonId,
+        string input,
+        CancellationToken cancellationToken)
+    {
+        if (!CustomerPhoneText.IsPhoneLikeSearch(input))
+            throw Validation("mobile", "Enter a valid mobile number.");
+
+        var rules = await dbContext.Salons.AsNoTracking()
+            .Where(item => item.Id == salonId)
+            .Select(item => new
+            {
+                item.CountryProfile.PhoneCountryCode,
+                item.CountryProfile.PhoneMaxLength
+            })
+            .SingleAsync(cancellationToken);
+
+        var countryDigits = CustomerPhoneText.ExtractAsciiDigits(rules.PhoneCountryCode);
+        var maximumLocalLength = rules.PhoneMaxLength ?? 30;
+        if (countryDigits.Length == 0 || maximumLocalLength is < 1 or > 30)
+            throw new CustomerSignupUnavailableException("Salon phone country configuration is invalid.");
+
+        var storedDigits = CustomerPhoneText.NormalizeSearchDigits(
+            input,
+            rules.PhoneCountryCode,
+            maximumLocalLength);
+        var e164Digits = countryDigits + storedDigits;
+        if (storedDigits.Length < 4 || storedDigits.Length > maximumLocalLength ||
+            e164Digits.Length is < 8 or > 15 || e164Digits[0] == '0')
+            throw Validation("mobile", "Enter a valid mobile number for the salon country.");
+
+        return new(storedDigits, $"+{e164Digits}");
+    }
+
     private async Task<CustomerSignupOptionsResult> LoadOptionsAsync(Guid salonId, CancellationToken token)
     {
         var definitions = await dbContext.SettingDefinitions.AsNoTracking()
@@ -205,11 +266,12 @@ public sealed class CustomerSignupService(
             ?? throw new CustomerSignupUnavailableException("Salon is unavailable.");
     }
 
-    private static string NormalizePhone(string value) => new(value.Where(char.IsDigit).ToArray());
     private static string? NormalizeOptionalPhone(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : NormalizePhone(value);
+        string.IsNullOrWhiteSpace(value) ? null : CustomerPhoneText.ExtractAsciiDigits(value);
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     private static bool FixedEquals(string left, string right) => CryptographicOperations.FixedTimeEquals(Convert.FromHexString(left), Convert.FromHexString(right));
     private static CustomerSignupValidationException Validation(string field, string message) =>
         new(new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) { [field] = [message] });
+
+    private sealed record NormalizedSignupPhone(string StoredDigits, string E164);
 }
