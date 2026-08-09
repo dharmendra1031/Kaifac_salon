@@ -7,6 +7,8 @@ public static class CustomerAccountEndpoints
 {
     public static IEndpointRouteBuilder MapCustomerAccountEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        CustomerSignupOtpOutboxProcessor.Start(endpoints.ServiceProvider);
+
         var signup = endpoints.MapGroup("/api/customer-app/signup")
             .WithTags("Customer App")
             .AllowAnonymous()
