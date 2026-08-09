@@ -36,16 +36,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_customer_signup_challenges", x => x.id);
                     table.ForeignKey(
-                        name: "FK_customer_signup_challenges_salons_salon_id",
-                        column: x => x.salon_id,
-                        principalTable: "salons",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
                         name: "FK_customer_signup_challenges_branches_default_branch_id_salon_id",
                         columns: x => new { x.default_branch_id, x.salon_id },
                         principalTable: "branches",
                         principalColumns: new[] { "id", "salon_id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_customer_signup_challenges_salons_salon_id",
+                        column: x => x.salon_id,
+                        principalTable: "salons",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
 
@@ -55,21 +55,22 @@ namespace Salon.Infrastructure.Persistence.Migrations
                 columns: new[] { "default_branch_id", "salon_id" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_customer_signup_challenges_salon_id_mobile_normalized_created_at_utc",
-                table: "customer_signup_challenges",
-                columns: new[] { "salon_id", "mobile_normalized", "created_at_utc" });
-
-            migrationBuilder.CreateIndex(
                 name: "IX_customer_signup_challenges_salon_id_mobile_normalized",
                 table: "customer_signup_challenges",
                 columns: new[] { "salon_id", "mobile_normalized" },
                 filter: "[consumed_at_utc] IS NULL AND [revoked_at_utc] IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_customer_signup_challenges_salon_id_mobile_normalized_created_at_utc",
+                table: "customer_signup_challenges",
+                columns: new[] { "salon_id", "mobile_normalized", "created_at_utc" });
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "customer_signup_challenges");
+            migrationBuilder.DropTable(
+                name: "customer_signup_challenges");
         }
     }
 }

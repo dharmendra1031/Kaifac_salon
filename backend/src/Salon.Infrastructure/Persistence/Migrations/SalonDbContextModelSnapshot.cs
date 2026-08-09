@@ -3041,6 +3041,97 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.ToTable("customer_password_reset_challenges");
                 });
 
+            modelBuilder.Entity("Salon.Domain.Entities.CustomerSignupChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("consumed_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("DefaultBranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("default_branch_id");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<int>("FailedAttemptCount")
+                        .HasColumnType("int")
+                        .HasColumnName("failed_attempt_count");
+
+                    b.Property<string>("MobileNormalized")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("mobile_normalized");
+
+                    b.Property<string>("RegistrationTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("registration_token_hash");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("revoked_at_utc");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<DateTime?>("VerifiedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("verified_at_utc");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DefaultBranchId", "SalonId");
+
+                    b.HasIndex("SalonId", "MobileNormalized")
+                        .HasFilter("[consumed_at_utc] IS NULL AND [revoked_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "MobileNormalized", "CreatedAtUtc");
+
+                    b.ToTable("customer_signup_challenges");
+                });
+
             modelBuilder.Entity("Salon.Domain.Entities.DocumentSequence", b =>
                 {
                     b.Property<Guid>("Id")
@@ -10820,6 +10911,26 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Salon.Domain.Entities.CustomerSignupChallenge", b =>
+                {
+                    b.HasOne("Salon.Domain.Entities.Salon", "Salon")
+                        .WithMany()
+                        .HasForeignKey("SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salon.Domain.Entities.Branch", "DefaultBranch")
+                        .WithMany()
+                        .HasForeignKey("DefaultBranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DefaultBranch");
+
+                    b.Navigation("Salon");
                 });
 
             modelBuilder.Entity("Salon.Domain.Entities.DocumentSequence", b =>
