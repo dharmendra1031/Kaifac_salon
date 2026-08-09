@@ -28,8 +28,15 @@ class CustomerSignupOptions {
 }
 
 class CustomerSignupOtpChallenge {
-  const CustomerSignupOtpChallenge({required this.challengeId, this.testCode});
+  const CustomerSignupOtpChallenge({
+    required this.challengeId,
+    required this.expiresAtUtc,
+    required this.resendAvailableAtUtc,
+    this.testCode,
+  });
   final String challengeId;
+  final DateTime expiresAtUtc;
+  final DateTime resendAvailableAtUtc;
   final String? testCode;
 }
 
