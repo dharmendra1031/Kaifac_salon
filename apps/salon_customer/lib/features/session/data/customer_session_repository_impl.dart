@@ -22,8 +22,15 @@ class CustomerSessionRepositoryImpl implements CustomerSessionRepository {
   Future<CustomerSignupOtpChallenge> requestSignupOtp(String salonCode, String mobile) async {
     final json = await _api.postJson('/api/customer-app/signup/otp/request',
       <String, dynamic>{'salonCode': salonCode, 'mobile': mobile});
+    final expiresAtUtc = DateTime.tryParse(json['expiresAtUtc']?.toString() ?? '');
+    final resendAvailableAtUtc = DateTime.tryParse(json['resendAvailableAtUtc']?.toString() ?? '');
+    if (expiresAtUtc == null || resendAvailableAtUtc == null) {
+      throw const ApiFailure(message: 'invalid_signup_response');
+    }
     return CustomerSignupOtpChallenge(
       challengeId: json['challengeId']?.toString() ?? '',
+      expiresAtUtc: expiresAtUtc.toUtc(),
+      resendAvailableAtUtc: resendAvailableAtUtc.toUtc(),
       testCode: json['testCode']?.toString(),
     );
   }
