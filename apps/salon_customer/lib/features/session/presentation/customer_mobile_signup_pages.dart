@@ -19,7 +19,7 @@ class CustomerMobileSignupPage extends StatefulWidget {
 class _CustomerMobileSignupPageState extends State<CustomerMobileSignupPage> {
   final _formKey = GlobalKey<FormState>();
   final _mobile = TextEditingController();
-  bool _submitting = false;
+  bool _busy = false;
 
   CustomerSessionController get _session => Get.find<CustomerSessionController>();
 
@@ -36,7 +36,7 @@ class _CustomerMobileSignupPageState extends State<CustomerMobileSignupPage> {
   }
 
   @override
-  Widget build(BuildContext context) => _SignupPageShell(
+  Widget build(BuildContext context) => _SignupShell(
     title: 'Create account',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -46,9 +46,9 @@ class _CustomerMobileSignupPageState extends State<CustomerMobileSignupPage> {
           icon: Icons.phone_iphone_rounded,
           title: 'Verify your mobile',
           subtitle:
-              'Enter the mobile number you want to use for your salon account. We will send a secure 6-digit OTP.',
+              'Enter the mobile number you want to use for your salon account.',
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 26),
         _SignupCard(
           child: Form(
             key: _formKey,
@@ -57,7 +57,10 @@ class _CustomerMobileSignupPageState extends State<CustomerMobileSignupPage> {
               children: <Widget>[
                 Text(
                   'Mobile number',
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: CustomerColors.espresso,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -82,49 +85,42 @@ class _CustomerMobileSignupPageState extends State<CustomerMobileSignupPage> {
                   ),
                   validator: (value) {
                     final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-                    if (digits.length < 8) return 'Enter a valid mobile number';
-                    return null;
+                    return digits.length < 8 ? 'Enter a valid mobile number' : null;
                   },
                   onChanged: (_) => _session.clearAuthenticationError(),
-                  onFieldSubmitted: (_) => _submitting ? null : _send(),
+                  onFieldSubmitted: (_) {
+                    if (!_busy) _sendOtp();
+                  },
                 ),
                 const SizedBox(height: 14),
-                const _SignupInfoRow(
-                  icon: Icons.lock_clock_outlined,
-                  text: 'OTP is valid for 10 minutes and can be resent after 30 seconds.',
+                const _InfoBox(
+                  icon: Icons.shield_outlined,
+                  text:
+                      'We use this number only to verify and secure your customer account.',
                 ),
-                const SizedBox(height: 18),
-                _SignupError(controller: _session),
+                const SizedBox(height: 16),
+                _SignupError(session: _session),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: _submitting ? null : _send,
-                  child: _ButtonContent(
-                    loading: _submitting,
-                    label: 'Send OTP',
+                  onPressed: _busy ? null : _sendOtp,
+                  child: _ButtonLabel(
+                    busy: _busy,
                     icon: Icons.arrow_forward_rounded,
+                    text: 'Send OTP',
                   ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 18),
-        Text(
-          'By continuing, you confirm that this mobile number belongs to you and can receive verification messages.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: CustomerColors.textMuted,
-            height: 1.5,
-          ),
-        ),
       ],
     ),
   );
 
-  Future<void> _send() async {
-    if (_submitting || !(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _sendOtp() async {
+    if (_busy || !(_formKey.currentState?.validate() ?? false)) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _submitting = true);
+    setState(() => _busy = true);
     try {
       final branding = Get.find<CustomerBrandingController>();
       final salonCode = branding.salonCode.value.trim();
@@ -136,6 +132,7 @@ class _CustomerMobileSignupPageState extends State<CustomerMobileSignupPage> {
 
       final challenge = await _session.requestSignupOtp(salonCode, _mobile.text);
       if (!mounted || challenge == null) return;
+
       Get.to<void>(
         () => CustomerSignupOtpPage(
           salonCode: salonCode,
@@ -144,7 +141,7 @@ class _CustomerMobileSignupPageState extends State<CustomerMobileSignupPage> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 }
@@ -171,7 +168,7 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
   Timer? _timer;
   int _resendSeconds = 0;
   int _expirySeconds = 0;
-  bool _submitting = false;
+  bool _busy = false;
 
   CustomerSessionController get _session => Get.find<CustomerSessionController>();
 
@@ -180,8 +177,8 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
     super.initState();
     _session.clearAuthenticationError();
     _challenge = widget.challenge;
-    _applyLocalTestCode();
-    _startCountdowns();
+    _fillTestCode();
+    _startTimer();
   }
 
   @override
@@ -191,15 +188,15 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
     super.dispose();
   }
 
-  void _applyLocalTestCode() {
-    final testCode = _challenge.testCode?.trim();
-    if (testCode != null && testCode.length == 6) {
-      _code.text = testCode;
-      _code.selection = TextSelection.collapsed(offset: testCode.length);
+  void _fillTestCode() {
+    final code = _challenge.testCode?.trim();
+    if (code != null && code.length == 6) {
+      _code.text = code;
+      _code.selection = TextSelection.collapsed(offset: code.length);
     }
   }
 
-  void _startCountdowns() {
+  void _startTimer() {
     _timer?.cancel();
 
     void refresh() {
@@ -218,14 +215,14 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => refresh());
   }
 
-  String get _expiryLabel {
+  String get _expiryText {
     final minutes = _expirySeconds ~/ 60;
     final seconds = _expirySeconds % 60;
     return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
   @override
-  Widget build(BuildContext context) => _SignupPageShell(
+  Widget build(BuildContext context) => _SignupShell(
     title: 'Verify mobile',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -236,7 +233,7 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
           title: 'Enter verification code',
           subtitle: 'We sent a 6-digit OTP to ${widget.mobile}.',
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 26),
         _SignupCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -246,25 +243,15 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
                   Expanded(
                     child: Text(
                       'One-time password',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _expirySeconds > 0
-                          ? CustomerColors.cream
-                          : const Color(0xFFFDECEC),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      _expirySeconds > 0 ? 'Expires in $_expiryLabel' : 'Expired',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: _expirySeconds > 0
-                            ? CustomerColors.espresso
-                            : CustomerColors.error,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: CustomerColors.espresso,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
+                  ),
+                  _TimeBadge(
+                    text: _expirySeconds > 0 ? _expiryText : 'Expired',
+                    expired: _expirySeconds <= 0,
                   ),
                 ],
               ),
@@ -277,57 +264,57 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
                 textInputAction: TextInputAction.done,
                 maxLength: 6,
                 textAlign: TextAlign.center,
+                inputFormatters: const <TextInputFormatter>[],
                 style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 10,
                   color: CustomerColors.espresso,
+                  fontSize: 27,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 9,
                 ),
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
-                autofillHints: const <String>[AutofillHints.oneTimeCode],
                 decoration: const InputDecoration(
                   counterText: '',
                   hintText: '••••••',
-                  contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                  contentPadding: EdgeInsets.symmetric(vertical: 18),
                 ),
                 onChanged: (_) {
                   _session.clearAuthenticationError();
                   setState(() {});
                 },
                 onSubmitted: (_) {
-                  if (_code.text.length == 6 && !_submitting) _verify();
+                  if (_code.text.length == 6 && !_busy) _verify();
                 },
               ),
               if (_challenge.testCode?.isNotEmpty == true) ...<Widget>[
-                const SizedBox(height: 14),
-                _LocalOtpBanner(
+                const SizedBox(height: 12),
+                _TestOtpBanner(
                   code: _challenge.testCode!,
                   onUse: () {
                     _code.text = _challenge.testCode!;
-                    _code.selection = TextSelection.collapsed(offset: _code.text.length);
+                    _code.selection = TextSelection.collapsed(
+                      offset: _code.text.length,
+                    );
                     setState(() {});
                   },
                 ),
               ],
-              const SizedBox(height: 16),
-              _SignupError(controller: _session),
+              const SizedBox(height: 14),
+              _SignupError(session: _session),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: _submitting || _code.text.length != 6 || _expirySeconds <= 0
+                onPressed: _busy ||
+                        _code.text.length != 6 ||
+                        _expirySeconds <= 0
                     ? null
                     : _verify,
-                child: _ButtonContent(
-                  loading: _submitting,
-                  label: 'Verify & continue',
+                child: _ButtonLabel(
+                  busy: _busy,
                   icon: Icons.verified_outlined,
+                  text: 'Verify & continue',
                 ),
               ),
               const SizedBox(height: 8),
               TextButton(
-                onPressed: _submitting || _resendSeconds > 0 ? null : _resend,
+                onPressed: _busy || _resendSeconds > 0 ? null : _resend,
                 child: Text(
                   _resendSeconds > 0
                       ? 'Resend OTP in ${_resendSeconds}s'
@@ -337,9 +324,9 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         TextButton.icon(
-          onPressed: _submitting ? null : () => Get.back<void>(),
+          onPressed: _busy ? null : () => Get.back<void>(),
           icon: const Icon(Icons.edit_outlined, size: 18),
           label: const Text('Change mobile number'),
         ),
@@ -348,32 +335,31 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
   );
 
   Future<void> _resend() async {
-    if (_submitting) return;
-    setState(() => _submitting = true);
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
       final next = await _session.requestSignupOtp(widget.salonCode, widget.mobile);
       if (!mounted || next == null) return;
-      setState(() {
-        _challenge = next;
-        _code.clear();
-      });
-      _applyLocalTestCode();
-      _startCountdowns();
+      _challenge = next;
+      _code.clear();
+      _fillTestCode();
+      _startTimer();
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _verify() async {
-    if (_submitting || _code.text.length != 6) return;
+    if (_busy || _code.text.length != 6) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _submitting = true);
+    setState(() => _busy = true);
     try {
       final token = await _session.verifySignupOtp(
         _challenge.challengeId,
         _code.text,
       );
       if (!mounted || token == null) return;
+
       Get.to<void>(
         () => CustomerSignupProfilePage(
           challengeId: _challenge.challengeId,
@@ -382,7 +368,7 @@ class _CustomerSignupOtpPageState extends State<CustomerSignupOtpPage> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 }
@@ -410,12 +396,13 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
   final _name = TextEditingController();
   final _whatsApp = TextEditingController();
   final _email = TextEditingController();
-  String? _gender;
-  DateTime? _dob;
-  bool _submitting = false;
+
+  bool _busy = false;
   bool _showPassword = false;
   bool _showConfirm = false;
-  bool _showOptionalDetails = false;
+  bool _showOptional = false;
+  String? _gender;
+  DateTime? _dob;
 
   CustomerSessionController get _session => Get.find<CustomerSessionController>();
 
@@ -427,20 +414,16 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
 
   @override
   void dispose() {
-    for (final controller in <TextEditingController>[
-      _password,
-      _confirm,
-      _name,
-      _whatsApp,
-      _email,
-    ]) {
-      controller.dispose();
-    }
+    _password.dispose();
+    _confirm.dispose();
+    _name.dispose();
+    _whatsApp.dispose();
+    _email.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => _SignupPageShell(
+  Widget build(BuildContext context) => _SignupShell(
     title: 'Complete account',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -450,17 +433,17 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
           icon: Icons.person_add_alt_1_rounded,
           title: 'Secure your account',
           subtitle:
-              'Create a password. You can add profile details now or complete them later from your account.',
+              'Create your password. Profile details can be added now or later.',
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 26),
         _SignupCard(
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _VerifiedMobileBadge(mobile: widget.mobile),
-                const SizedBox(height: 22),
+                _VerifiedMobile(mobile: widget.mobile),
+                const SizedBox(height: 20),
                 TextFormField(
                   key: const ValueKey<String>('signup-password'),
                   controller: _password,
@@ -471,9 +454,12 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
                     labelText: 'Password',
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
-                      onPressed: () => setState(() => _showPassword = !_showPassword),
+                      onPressed: () =>
+                          setState(() => _showPassword = !_showPassword),
                       icon: Icon(
-                        _showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        _showPassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
                       ),
                     ),
                   ),
@@ -484,6 +470,7 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
+                  key: const ValueKey<String>('signup-confirm-password'),
                   controller: _confirm,
                   obscureText: !_showConfirm,
                   textInputAction: TextInputAction.done,
@@ -492,9 +479,12 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
                     labelText: 'Confirm password',
                     prefixIcon: const Icon(Icons.lock_reset_rounded),
                     suffixIcon: IconButton(
-                      onPressed: () => setState(() => _showConfirm = !_showConfirm),
+                      onPressed: () =>
+                          setState(() => _showConfirm = !_showConfirm),
                       icon: Icon(
-                        _showConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        _showConfirm
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
                       ),
                     ),
                   ),
@@ -502,57 +492,28 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
                       ? 'Passwords do not match'
                       : null,
                 ),
-                const SizedBox(height: 18),
-                InkWell(
-                  onTap: () => setState(() => _showOptionalDetails = !_showOptionalDetails),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: CustomerColors.cream,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: CustomerColors.border),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        const Icon(Icons.badge_outlined, color: CustomerColors.coffee),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                'Optional profile details',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'Name, WhatsApp, email, gender and date of birth',
-                                style: TextStyle(
-                                  color: CustomerColors.textMuted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          _showOptionalDetails
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.keyboard_arrow_down_rounded,
-                        ),
-                      ],
-                    ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _showOptional = !_showOptional),
+                  icon: Icon(
+                    _showOptional
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.badge_outlined,
+                  ),
+                  label: Text(
+                    _showOptional
+                        ? 'Hide optional profile details'
+                        : 'Add optional profile details',
                   ),
                 ),
                 AnimatedCrossFade(
                   duration: const Duration(milliseconds: 220),
-                  crossFadeState: _showOptionalDetails
+                  crossFadeState: _showOptional
                       ? CrossFadeState.showSecond
                       : CrossFadeState.showFirst,
                   firstChild: const SizedBox.shrink(),
                   secondChild: Padding(
-                    padding: const EdgeInsets.only(top: 16),
+                    padding: const EdgeInsets.only(top: 14),
                     child: Column(
                       children: <Widget>[
                         TextFormField(
@@ -562,9 +523,6 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
                             labelText: 'Full name',
                             prefixIcon: Icon(Icons.person_outline_rounded),
                           ),
-                          validator: (value) => (value ?? '').trim().length > 160
-                              ? 'Name cannot exceed 160 characters'
-                              : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -586,10 +544,10 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
                           validator: (value) {
                             final text = (value ?? '').trim();
                             if (text.isEmpty) return null;
-                            if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
-                              return 'Enter a valid email address';
-                            }
-                            return null;
+                            return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                    .hasMatch(text)
+                                ? null
+                                : 'Enter a valid email address';
                           },
                         ),
                         const SizedBox(height: 12),
@@ -601,7 +559,10 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
                           ),
                           items: const <DropdownMenuItem<String>>[
                             DropdownMenuItem(value: 'MALE', child: Text('Male')),
-                            DropdownMenuItem(value: 'FEMALE', child: Text('Female')),
+                            DropdownMenuItem(
+                              value: 'FEMALE',
+                              child: Text('Female'),
+                            ),
                             DropdownMenuItem(value: 'OTHER', child: Text('Other')),
                             DropdownMenuItem(
                               value: 'PREFER_NOT_TO_SAY',
@@ -611,40 +572,38 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
                           onChanged: (value) => setState(() => _gender = value),
                         ),
                         const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: _selectDateOfBirth,
-                          icon: const Icon(Icons.cake_outlined),
-                          label: Text(
-                            _dob == null
-                                ? 'Add date of birth'
-                                : MaterialLocalizations.of(context).formatMediumDate(_dob!),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _selectDob,
+                            icon: const Icon(Icons.cake_outlined),
+                            label: Text(
+                              _dob == null
+                                  ? 'Add date of birth'
+                                  : MaterialLocalizations.of(context)
+                                      .formatMediumDate(_dob!),
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
-                _SignupError(controller: _session),
                 const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _submitting ? null : _complete,
-                  child: _ButtonContent(
-                    loading: _submitting,
-                    label: 'Create account & sign in',
-                    icon: Icons.login_rounded,
-                  ),
-                ),
-                if (!_showOptionalDetails) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Optional details are skipped. You can add them later from Profile.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: CustomerColors.textMuted,
+                _SignupError(session: _session),
+                const SizedBox(height: 16),
+                Obx(
+                  () => FilledButton(
+                    onPressed: _busy || _session.isSubmitting.value
+                        ? null
+                        : _complete,
+                    child: _ButtonLabel(
+                      busy: _busy || _session.isSubmitting.value,
+                      icon: Icons.login_rounded,
+                      text: 'Create account & sign in',
                     ),
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -653,23 +612,23 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
     ),
   );
 
-  Future<void> _selectDateOfBirth() async {
+  Future<void> _selectDob() async {
     final now = DateTime.now();
-    final value = await showDatePicker(
+    final result = await showDatePicker(
       context: context,
       firstDate: DateTime(1900),
       lastDate: now,
       initialDate: _dob ?? DateTime(now.year - 25, now.month, now.day),
     );
-    if (value != null && mounted) setState(() => _dob = value);
+    if (result != null && mounted) setState(() => _dob = result);
   }
 
   Future<void> _complete() async {
-    if (_submitting || !(_formKey.currentState?.validate() ?? false)) return;
+    if (_busy || !(_formKey.currentState?.validate() ?? false)) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _submitting = true);
+    setState(() => _busy = true);
     try {
-      final ok = await _session.completeMobileSignup(
+      final success = await _session.completeMobileSignup(
         CustomerMobileSignupDraft(
           challengeId: widget.challengeId,
           registrationToken: widget.registrationToken,
@@ -681,16 +640,16 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
           dateOfBirth: _dob,
         ),
       );
-      if (!mounted || !ok) return;
+      if (!mounted || !success) return;
       Get.until((route) => route.isFirst);
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 }
 
-class _SignupPageShell extends StatelessWidget {
-  const _SignupPageShell({required this.title, required this.child});
+class _SignupShell extends StatelessWidget {
+  const _SignupShell({required this.title, required this.child});
 
   final String title;
   final Widget child;
@@ -712,7 +671,7 @@ class _SignupPageShell extends StatelessWidget {
             colors: <Color>[Color(0xFFF7F9FD), Colors.white],
           ),
         ),
-        child: Center(
+        child: Align(
           alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -745,32 +704,32 @@ class _SignupHero extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: <Widget>[
       Container(
-        width: 68,
-        height: 68,
+        width: 66,
+        height: 66,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[CustomerColors.espresso, CustomerColors.coffee],
           ),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(21),
           boxShadow: const <BoxShadow>[
             BoxShadow(
-              color: Color(0x302962FF),
+              color: Color(0x2A2962FF),
               blurRadius: 22,
               offset: Offset(0, 10),
             ),
           ],
         ),
-        child: Icon(icon, color: Colors.white, size: 32),
+        child: Icon(icon, color: Colors.white, size: 31),
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 17),
       Text(
         step,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: CustomerColors.coffee,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.2,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 1.15,
         ),
       ),
       const SizedBox(height: 7),
@@ -779,7 +738,7 @@ class _SignupHero extends StatelessWidget {
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
           color: CustomerColors.espresso,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w900,
         ),
       ),
       const SizedBox(height: 8),
@@ -788,7 +747,7 @@ class _SignupHero extends StatelessWidget {
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: CustomerColors.textMuted,
-          height: 1.55,
+          height: 1.5,
         ),
       ),
     ],
@@ -820,17 +779,18 @@ class _SignupCard extends StatelessWidget {
 }
 
 class _SignupError extends StatelessWidget {
-  const _SignupError({required this.controller});
+  const _SignupError({required this.session});
 
-  final CustomerSessionController controller;
+  final CustomerSessionController session;
 
   @override
   Widget build(BuildContext context) => Obx(() {
-    final error = controller.authenticationError.value?.trim();
-    if (error == null || error.isEmpty) return const SizedBox.shrink();
+    final message = session.authenticationError.value?.trim();
+    if (message == null || message.isEmpty) return const SizedBox.shrink();
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF1F0),
         borderRadius: BorderRadius.circular(12),
@@ -839,11 +799,15 @@ class _SignupError extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Icon(Icons.error_outline_rounded, color: CustomerColors.error, size: 20),
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 20,
+            color: CustomerColors.error,
+          ),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-              error,
+              message,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: CustomerColors.error,
                 fontWeight: FontWeight.w600,
@@ -856,8 +820,8 @@ class _SignupError extends StatelessWidget {
   });
 }
 
-class _SignupInfoRow extends StatelessWidget {
-  const _SignupInfoRow({required this.icon, required this.text});
+class _InfoBox extends StatelessWidget {
+  const _InfoBox({required this.icon, required this.text});
 
   final IconData icon;
   final String text;
@@ -887,16 +851,16 @@ class _SignupInfoRow extends StatelessWidget {
   );
 }
 
-class _ButtonContent extends StatelessWidget {
-  const _ButtonContent({
-    required this.loading,
-    required this.label,
+class _ButtonLabel extends StatelessWidget {
+  const _ButtonLabel({
+    required this.busy,
     required this.icon,
+    required this.text,
   });
 
-  final bool loading;
-  final String label;
+  final bool busy;
   final IconData icon;
+  final String text;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -904,7 +868,7 @@ class _ButtonContent extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        if (loading)
+        if (busy)
           const SizedBox.square(
             dimension: 19,
             child: CircularProgressIndicator(
@@ -915,21 +879,44 @@ class _ButtonContent extends StatelessWidget {
         else
           Icon(icon, size: 19),
         const SizedBox(width: 9),
-        Text(label),
+        Text(text),
       ],
     ),
   );
 }
 
-class _LocalOtpBanner extends StatelessWidget {
-  const _LocalOtpBanner({required this.code, required this.onUse});
+class _TimeBadge extends StatelessWidget {
+  const _TimeBadge({required this.text, required this.expired});
+
+  final String text;
+  final bool expired;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: expired ? const Color(0xFFFFF1F0) : CustomerColors.cream,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: expired ? CustomerColors.error : CustomerColors.espresso,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+}
+
+class _TestOtpBanner extends StatelessWidget {
+  const _TestOtpBanner({required this.code, required this.onUse});
 
   final String code;
   final VoidCallback onUse;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+    padding: const EdgeInsets.fromLTRB(13, 10, 8, 10),
     decoration: BoxDecoration(
       color: const Color(0xFFFFF8E8),
       borderRadius: BorderRadius.circular(12),
@@ -937,7 +924,7 @@ class _LocalOtpBanner extends StatelessWidget {
     ),
     child: Row(
       children: <Widget>[
-        const Icon(Icons.science_outlined, color: Color(0xFF9A6A14), size: 20),
+        const Icon(Icons.science_outlined, color: Color(0xFF8B6218)),
         const SizedBox(width: 9),
         Expanded(
           child: Column(
@@ -951,7 +938,6 @@ class _LocalOtpBanner extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 2),
               Text(
                 code,
                 style: const TextStyle(
@@ -976,14 +962,14 @@ class _LocalOtpBanner extends StatelessWidget {
   );
 }
 
-class _VerifiedMobileBadge extends StatelessWidget {
-  const _VerifiedMobileBadge({required this.mobile});
+class _VerifiedMobile extends StatelessWidget {
+  const _VerifiedMobile({required this.mobile});
 
   final String mobile;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(13),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: const Color(0xFFECF8F2),
       borderRadius: BorderRadius.circular(12),
@@ -991,7 +977,11 @@ class _VerifiedMobileBadge extends StatelessWidget {
     ),
     child: Row(
       children: <Widget>[
-        const Icon(Icons.verified_rounded, color: CustomerColors.success, size: 22),
+        const Icon(
+          Icons.verified_rounded,
+          color: CustomerColors.success,
+          size: 22,
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -1005,7 +995,6 @@ class _VerifiedMobileBadge extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 2),
               Text(
                 mobile,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
