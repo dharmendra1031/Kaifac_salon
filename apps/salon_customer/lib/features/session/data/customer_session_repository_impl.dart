@@ -66,6 +66,19 @@ class CustomerSessionRepositoryImpl implements CustomerSessionRepository {
   Future<String?> restoreAccessToken() => _storage.readAccessToken();
 
   @override
+  Future<void> validateCurrentSession() async {
+    final response = await _api.getJson('/api/auth/me');
+    final userType = response['userType']?.toString().trim().toUpperCase();
+    if (userType != 'CUSTOMER') {
+      await clearSession();
+      throw const ApiFailure(
+        statusCode: 403,
+        message: 'customer_account_required',
+      );
+    }
+  }
+
+  @override
   Future<void> saveAccessToken(String accessToken) =>
       _storage.writeAccessToken(accessToken);
 
