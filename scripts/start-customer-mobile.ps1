@@ -73,11 +73,7 @@ if ($parsedApiBaseUrl.AbsolutePath -ne "/") {
 
 Write-Host "Checking backend connectivity..." -ForegroundColor Cyan
 try {
-    $setupStatus = Invoke-RestMethod \
-        -Uri "$ApiBaseUrl/api/setup/status" \
-        -Method Get \
-        -TimeoutSec 7
-
+    $setupStatus = Invoke-RestMethod -Uri "$ApiBaseUrl/api/setup/status" -Method Get -TimeoutSec 7
     Write-Host "Backend reachable: $ApiBaseUrl" -ForegroundColor Green
     if ($null -ne $setupStatus.isSetupCompleted) {
         Write-Host "Salon setup completed: $($setupStatus.isSetupCompleted)"
