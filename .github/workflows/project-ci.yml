@@ -24,6 +24,21 @@ jobs:
       - run: dotnet test tests/Salon.Application.Tests/Salon.Application.Tests.csproj --no-restore --configuration Release
         working-directory: backend
 
+  customer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/salon_customer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
   admin:
     runs-on: ubuntu-latest
     defaults:
