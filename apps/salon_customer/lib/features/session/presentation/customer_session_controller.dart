@@ -80,6 +80,8 @@ class CustomerSessionController extends GetxController {
     }
   }
 
+  void clearAuthenticationError() => authenticationError.value = null;
+
   void handleUnauthorized() {
     authenticationError.value = 'session_expired'.tr;
     _markSignedOut();
@@ -95,18 +97,51 @@ class CustomerSessionController extends GetxController {
       );
 
   Future<CustomerSignupOptions?> loadSignupOptions(String salonCode) async {
-    try { return await _repository.loadSignupOptions(salonCode); }
-    on ApiFailure catch (failure) { authenticationError.value = failure.message.tr; return null; }
+    authenticationError.value = null;
+    try {
+      return await _repository.loadSignupOptions(salonCode.trim());
+    } on ApiFailure catch (failure) {
+      authenticationError.value = failure.message.tr;
+      return null;
+    } catch (_) {
+      authenticationError.value = 'request_failed'.tr;
+      return null;
+    }
   }
 
-  Future<CustomerSignupOtpChallenge?> requestSignupOtp(String salonCode, String mobile) async {
-    try { return await _repository.requestSignupOtp(salonCode, mobile.trim()); }
-    on ApiFailure catch (failure) { authenticationError.value = failure.message.tr; return null; }
+  Future<CustomerSignupOtpChallenge?> requestSignupOtp(
+    String salonCode,
+    String mobile,
+  ) async {
+    authenticationError.value = null;
+    try {
+      return await _repository.requestSignupOtp(salonCode.trim(), mobile.trim());
+    } on ApiFailure catch (failure) {
+      authenticationError.value = failure.message.tr;
+      return null;
+    } catch (_) {
+      authenticationError.value = 'request_failed'.tr;
+      return null;
+    }
   }
 
   Future<String?> verifySignupOtp(String challengeId, String code) async {
-    try { return await _repository.verifySignupOtp(challengeId, code); }
-    on ApiFailure catch (failure) { authenticationError.value = failure.message.tr; return null; }
+    authenticationError.value = null;
+    try {
+      final registrationToken =
+          await _repository.verifySignupOtp(challengeId, code.trim());
+      if (registrationToken.trim().isEmpty) {
+        authenticationError.value = 'invalid_signup_response'.tr;
+        return null;
+      }
+      return registrationToken;
+    } on ApiFailure catch (failure) {
+      authenticationError.value = failure.message.tr;
+      return null;
+    } catch (_) {
+      authenticationError.value = 'request_failed'.tr;
+      return null;
+    }
   }
 
   Future<bool> completeMobileSignup(CustomerMobileSignupDraft draft) =>
