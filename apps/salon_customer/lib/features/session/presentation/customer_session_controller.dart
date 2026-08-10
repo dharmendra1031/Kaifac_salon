@@ -32,14 +32,32 @@ class CustomerSessionController extends GetxController {
   Future<void> initialize() async {
     isInitializing.value = true;
     initializationError.value = null;
+    authenticationError.value = null;
     try {
       try {
         final token = await _repository.restoreAccessToken();
-        if (token != null && token.isNotEmpty) {
+        if (token == null || token.isEmpty) {
+          hasAuthenticatedSession.value = false;
+        } else {
+          await _repository.validateCurrentSession();
           _markAuthenticated();
           await _notifySessionAuthenticated();
+        }
+      } on ApiFailure catch (failure) {
+        if (failure.statusCode == 401 || failure.statusCode == 403) {
+          try {
+            await _repository.clearSession();
+          } catch (_) {
+            // Session state must still be rejected when local cleanup fails.
+          }
+          _markSignedOut();
+          authenticationError.value =
+              failure.statusCode == 403
+                  ? 'customer_account_required'.tr
+                  : 'session_expired'.tr;
         } else {
-          hasAuthenticatedSession.value = false;
+          _markSignedOut();
+          initializationError.value = 'session_restore_failed'.tr;
         }
       } catch (_) {
         _markSignedOut();
