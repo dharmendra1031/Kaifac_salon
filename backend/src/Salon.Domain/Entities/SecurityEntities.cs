@@ -11,6 +11,7 @@ public sealed class AppUser : MasterEntity
     public string? PhoneNormalized { get; set; }
     public required string PasswordHash { get; set; }
     public required string UserType { get; set; }
+    public int AuthVersion { get; set; } = 1;
     public DateTime? LastLoginAtUtc { get; set; }
     public Salon Salon { get; set; } = null!;
     public ICollection<UserBranchAccess> BranchAccess { get; set; } = new List<UserBranchAccess>();
