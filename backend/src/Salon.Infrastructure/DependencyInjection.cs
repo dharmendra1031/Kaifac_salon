@@ -54,6 +54,7 @@ public static class DependencyInjection
         }
 
         services.AddScoped<ProductBarcodeInvariantInterceptor>();
+        services.AddScoped<AuthVersionSaveChangesInterceptor>();
         services.AddDbContext<SalonDbContext>((serviceProvider, options) =>
             options
                 .UseSqlServer(
@@ -67,7 +68,8 @@ public static class DependencyInjection
                         sqlServer.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
                     })
                 .AddInterceptors(
-                    serviceProvider.GetRequiredService<ProductBarcodeInvariantInterceptor>()));
+                    serviceProvider.GetRequiredService<ProductBarcodeInvariantInterceptor>(),
+                    serviceProvider.GetRequiredService<AuthVersionSaveChangesInterceptor>()));
 
         services.AddScoped<FoundationDataSeeder>();
         services.AddScoped<MultiBranchSmokeSeeder>();
