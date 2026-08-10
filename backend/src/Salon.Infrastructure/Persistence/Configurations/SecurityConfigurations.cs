@@ -28,7 +28,6 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(x => x.PhoneNormalized).HasMaxLength(30);
         builder.Property(x => x.PasswordHash).HasMaxLength(500).IsRequired();
         builder.Property(x => x.UserType).HasMaxLength(30).IsRequired();
-        builder.Property(x => x.AuthVersion).HasDefaultValue(1);
         builder.HasOne(x => x.Salon)
             .WithMany()
             .HasForeignKey(x => x.SalonId)
