@@ -12,6 +12,8 @@ abstract interface class CustomerSessionRepository {
 
   Future<String?> restoreAccessToken();
 
+  Future<void> validateCurrentSession();
+
   Future<void> saveAccessToken(String accessToken);
 
   Future<void> signIn(String login, String password);
