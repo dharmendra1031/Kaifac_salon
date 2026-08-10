@@ -24,6 +24,7 @@ class CustomerStartupController extends GetxController {
   final Duration minimumSplashDuration;
 
   final status = CustomerStartupStatus.loading.obs;
+  final failureMessage = RxnString();
   Future<void>? _pendingInitialization;
 
   @override
@@ -44,10 +45,12 @@ class CustomerStartupController extends GetxController {
 
   Future<void> _initialize() async {
     status.value = CustomerStartupStatus.loading;
+    failureMessage.value = null;
     final minimumDuration = Future<void>.delayed(minimumSplashDuration);
 
     final brandingLoaded = await _branding.load();
     if (!brandingLoaded) {
+      failureMessage.value = _branding.errorMessage.value ?? 'Unable to load salon branding.';
       await minimumDuration;
       status.value = CustomerStartupStatus.failed;
       return;
@@ -55,7 +58,15 @@ class CustomerStartupController extends GetxController {
 
     await _catalog.load();
     final catalog = _catalog.catalog.value;
-    if (catalog == null || !catalog.hasRequiredAppSettings) {
+    if (catalog == null) {
+      failureMessage.value = _catalog.errorMessage.value ?? 'Unable to load salon services.';
+      await minimumDuration;
+      status.value = CustomerStartupStatus.failed;
+      return;
+    }
+
+    if (!catalog.hasRequiredAppSettings) {
+      failureMessage.value = 'Salon app settings are incomplete. Please contact the salon administrator.';
       await minimumDuration;
       status.value = CustomerStartupStatus.failed;
       return;
