@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,8 @@ public sealed class JwtSessionValidator(SalonDbContext dbContext)
     {
         if (!TryGetGuidClaim(principal, "sub", out var userId) ||
             !TryGetGuidClaim(principal, "salon_id", out var salonId) ||
-            !TryGetGuidClaim(principal, "branch_id", out var branchId))
+            !TryGetGuidClaim(principal, "branch_id", out var branchId) ||
+            !TryGetPositiveIntClaim(principal, "auth_version", out var authVersion))
         {
             return false;
         }
@@ -24,6 +26,7 @@ public sealed class JwtSessionValidator(SalonDbContext dbContext)
             .AnyAsync(user =>
                 user.Id == userId &&
                 user.SalonId == salonId &&
+                user.AuthVersion == authVersion &&
                 user.IsActive &&
                 user.DeletedAtUtc == null &&
                 user.Salon.IsActive &&
@@ -103,5 +106,19 @@ public sealed class JwtSessionValidator(SalonDbContext dbContext)
     {
         var claimValue = principal.FindFirstValue(claimType);
         return Guid.TryParse(claimValue, out value);
+    }
+
+    private static bool TryGetPositiveIntClaim(
+        ClaimsPrincipal principal,
+        string claimType,
+        out int value)
+    {
+        var claimValue = principal.FindFirstValue(claimType);
+        return int.TryParse(
+                   claimValue,
+                   NumberStyles.None,
+                   CultureInfo.InvariantCulture,
+                   out value) &&
+               value > 0;
     }
 }
