@@ -366,7 +366,7 @@ class _AuthShell extends StatelessWidget {
             colors: <Color>[Color(0xFFF7F9FD), Colors.white],
           ),
         ),
-        child: Center(
+        child: Align(
           alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
