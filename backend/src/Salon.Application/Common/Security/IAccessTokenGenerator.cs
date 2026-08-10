@@ -12,7 +12,8 @@ public sealed record AccessTokenSubject(
     string FullName,
     string UserType,
     IReadOnlyCollection<string> Roles,
-    IReadOnlyCollection<string> Permissions);
+    IReadOnlyCollection<string> Permissions,
+    int AuthVersion = 1);
 
 public sealed record AccessTokenResult(
     string Token,
