@@ -73,7 +73,7 @@ void main() {
       'Password1',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Confirm password'),
+      find.byType(TextFormField).at(1),
       'Password1',
     );
     await tester.tap(
