@@ -101,6 +101,7 @@ public sealed class CustomerAccountService(
             !FixedEquals(challenge.ResetTokenHash, Hash(command.ResetToken.Trim())))
             throw new CustomerAccountCredentialException();
         challenge.User.PasswordHash = passwordHasher.Hash(command.NewPassword);
+        challenge.User.AuthVersion = checked(challenge.User.AuthVersion + 1);
         challenge.ConsumedAtUtc = DateTime.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -118,6 +119,7 @@ public sealed class CustomerAccountService(
             throw new CustomerBookingValidationException(
                 new Dictionary<string, string[]> { ["newPassword"] = ["New password must be different from the current password."] });
         user.PasswordHash = passwordHasher.Hash(command.NewPassword);
+        user.AuthVersion = checked(user.AuthVersion + 1);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
