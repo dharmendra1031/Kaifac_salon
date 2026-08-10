@@ -50,7 +50,7 @@ public sealed class AuthenticationService(
             user,
             preferredBranchId: null,
             cancellationToken);
-        var result = CreateLoginResult(session);
+        var result = CreateLoginResult(session, user.AuthVersion);
 
         user.LastLoginAtUtc = DateTime.UtcNow;
 
@@ -111,7 +111,7 @@ public sealed class AuthenticationService(
         await EnsureAccountIsActiveAsync(user, cancellationToken);
 
         var session = await BuildSessionAsync(user, branchId, cancellationToken);
-        var result = CreateLoginResult(session);
+        var result = CreateLoginResult(session, user.AuthVersion);
         var currentBranch = session.Branches.Single(item => item.BranchId == session.CurrentBranchId);
 
         _dbContext.AuditLogs.Add(new AuditLog
@@ -133,7 +133,7 @@ public sealed class AuthenticationService(
         return result;
     }
 
-    private LoginResult CreateLoginResult(AuthenticatedUserResult session)
+    private LoginResult CreateLoginResult(AuthenticatedUserResult session, int authVersion)
     {
         var token = _accessTokenGenerator.Generate(
             new AccessTokenSubject(
@@ -143,7 +143,8 @@ public sealed class AuthenticationService(
                 FullName: session.FullName,
                 UserType: session.UserType,
                 Roles: session.Roles,
-                Permissions: session.Permissions));
+                Permissions: session.Permissions,
+                AuthVersion: authVersion));
 
         return new LoginResult(
             AccessToken: token.Token,
