@@ -30,6 +30,8 @@ public sealed class AuthVersionSaveChangesInterceptor : SaveChangesInterceptor
             return;
         }
 
+        dbContext.ChangeTracker.DetectChanges();
+
         foreach (var entry in dbContext.ChangeTracker.Entries<AppUser>())
         {
             if (entry.State != EntityState.Modified ||
