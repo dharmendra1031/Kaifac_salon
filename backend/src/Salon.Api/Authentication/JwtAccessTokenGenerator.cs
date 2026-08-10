@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -35,7 +36,8 @@ public sealed class JwtAccessTokenGenerator(IOptions<JwtOptions> options)
             new("name", subject.FullName),
             new("salon_id", subject.SalonId.ToString()),
             new("branch_id", subject.BranchId.ToString()),
-            new("user_type", subject.UserType)
+            new("user_type", subject.UserType),
+            new("auth_version", subject.AuthVersion.ToString(CultureInfo.InvariantCulture))
         };
 
         claims.AddRange(
