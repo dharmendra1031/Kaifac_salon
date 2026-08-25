@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { administrationConsolePermissions } from '../core/permissions';
 import { AdminTopBar } from '../shared/AdminSystem';
+import { ThemeToggle } from '../shared/ThemeToggle';
 import { Icon, type IconName,
   ActionButton,
   SelectInput
@@ -215,6 +216,7 @@ export function AdminShell() {
         searchValue={searchQuery}
         trailing={(
           <>
+            <ThemeToggle compact />
             <LanguageSelect compact />
             <div className="admin-topbar-user">
               <span className="avatar">{initials(user.fullName)}</span>
