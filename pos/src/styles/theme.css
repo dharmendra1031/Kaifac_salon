@@ -1,0 +1,281 @@
+/* Final POS theme layer. Purple stays the shared brand accent in both modes. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --pos-bg: #f1f5f9;
+  --pos-surface: #ffffff;
+  --pos-subdued: #f8fafc;
+  --pos-hover: #f1f5f9;
+  --pos-selected: #f5f3ff;
+  --pos-text: #18212c;
+  --pos-muted: #64748b;
+  --pos-disabled: #94a3b8;
+  --pos-border: #e2e8f0;
+  --pos-border-strong: #cbd5e1;
+  --pos-action: #7c3aed;
+  --pos-action-hover: #6d28d9;
+  --pos-focus: #8b5cf6;
+  --pos-success: #16a34a;
+  --pos-success-bg: #dcfce7;
+  --pos-danger: #dc2626;
+  --pos-danger-bg: #fee2e2;
+  --pos-warning: #d97706;
+  --pos-warning-bg: #fef3c7;
+  --pos-info: #0284c7;
+  --pos-info-bg: #e0f2fe;
+  --pos-shadow: 0 2px 10px rgb(15 23 42 / 0.06);
+  --pos-shadow-lg: 0 20px 54px rgb(15 23 42 / 0.14);
+  --pos-theme-rail: #111827;
+  --pos-theme-rail-surface: #192337;
+  --pos-theme-rail-border: #2a3548;
+  --pos-theme-rail-text: #f8fafc;
+  --pos-theme-rail-muted: #94a3b8;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --pos-bg: #0b0f14;
+  --pos-surface: #111827;
+  --pos-subdued: #172033;
+  --pos-hover: #1d2738;
+  --pos-selected: #271b45;
+  --pos-text: #f8fafc;
+  --pos-muted: #cbd5e1;
+  --pos-disabled: #64748b;
+  --pos-border: #2a3342;
+  --pos-border-strong: #3b475a;
+  --pos-action: #7c3aed;
+  --pos-action-hover: #6d28d9;
+  --pos-focus: #a78bfa;
+  --pos-success: #22c55e;
+  --pos-success-bg: #123524;
+  --pos-danger: #ef4444;
+  --pos-danger-bg: #3a171b;
+  --pos-warning: #f59e0b;
+  --pos-warning-bg: #3a2a0c;
+  --pos-info: #0ea5e9;
+  --pos-info-bg: #102f42;
+  --pos-shadow: 0 5px 18px rgb(0 0 0 / 0.28);
+  --pos-shadow-lg: 0 24px 64px rgb(0 0 0 / 0.42);
+  --pos-theme-rail: #080d14;
+  --pos-theme-rail-surface: #111827;
+  --pos-theme-rail-border: #263244;
+  --pos-theme-rail-text: #f8fafc;
+  --pos-theme-rail-muted: #94a3b8;
+}
+
+html,
+body,
+#root,
+.modern-pos-shell,
+.enterprise-pos-shell,
+.loading-page,
+.access-page {
+  background: var(--pos-bg);
+  color: var(--pos-text);
+}
+
+.enterprise-pos-shell {
+  background: var(--pos-bg) !important;
+}
+
+.modern-pos-header,
+.enterprise-pos-header,
+.modern-pos-catalog,
+.enterprise-pos-catalog,
+.modern-pos-cart,
+.enterprise-pos-cart,
+.modern-catalog-card,
+.enterprise-catalog-card,
+.modern-pos-panel,
+.phase-four-dialog,
+.phase-five-dialog,
+.pos-customer-modal,
+.login-card {
+  background: var(--pos-surface);
+  color: var(--pos-text);
+  border-color: var(--pos-border);
+}
+
+.figma-pos-rail {
+  background: var(--pos-theme-rail) !important;
+  color: var(--pos-theme-rail-text) !important;
+  border-inline-end-color: var(--pos-theme-rail-border) !important;
+}
+
+.figma-pos-rail__branch,
+.figma-pos-rail__shift,
+.figma-pos-rail__user,
+.figma-pos-rail nav button:hover,
+.figma-pos-rail nav button.is-active {
+  background: var(--pos-theme-rail-surface) !important;
+  border-color: var(--pos-theme-rail-border) !important;
+}
+
+.figma-pos-rail__brand small,
+.figma-pos-rail__branch small,
+.figma-pos-rail__user small,
+.figma-pos-rail__shift small,
+.figma-pos-rail__shift span {
+  color: var(--pos-theme-rail-muted) !important;
+}
+
+.figma-pos-rail__brand > span,
+.figma-pos-rail__user > span,
+.enterprise-brand__mark,
+.enterprise-profile__trigger > span:first-child {
+  background: var(--pos-action) !important;
+  color: #fff !important;
+}
+
+.figma-pos-rail nav button.is-active {
+  box-shadow: inset 3px 0 var(--pos-action), inset 0 0 0 1px var(--pos-theme-rail-border) !important;
+}
+
+[dir='rtl'] .figma-pos-rail nav button.is-active {
+  box-shadow: inset -3px 0 var(--pos-action), inset 0 0 0 1px var(--pos-theme-rail-border) !important;
+}
+
+.modern-pos-header,
+.enterprise-pos-header {
+  border-bottom-color: var(--pos-border);
+  box-shadow: var(--pos-shadow);
+}
+
+.modern-pos-search,
+.figma-catalog-search,
+.enterprise-branch-control select,
+.locale-control select,
+.modern-pos-session select,
+.modern-pos-session input,
+.modern-pos-workspace input,
+.modern-pos-workspace select,
+.modern-pos-workspace textarea,
+.phase-four-dialog input,
+.phase-four-dialog select,
+.phase-five-dialog input,
+.phase-five-dialog select,
+.pos-customer-modal input,
+.pos-customer-modal select,
+.pos-customer-modal textarea,
+.login-card input {
+  background: var(--pos-subdued);
+  color: var(--pos-text);
+  border-color: var(--pos-border);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--pos-muted);
+}
+
+.modern-pos-tabs button,
+.modern-pos-refresh,
+.figma-pos-hold,
+.enterprise-profile__trigger,
+.enterprise-profile__menu,
+.theme-toggle {
+  background: var(--pos-subdued);
+  color: var(--pos-text);
+  border-color: var(--pos-border);
+}
+
+.modern-pos-tabs button[aria-current='page'],
+.modern-pos-tabs button.is-active,
+.enterprise-catalog-card__footer button,
+.modern-pos-primary,
+.login-card button[type='submit'] {
+  background: var(--pos-action) !important;
+  border-color: var(--pos-action) !important;
+  color: #fff !important;
+}
+
+.modern-pos-tabs button[aria-current='page']:hover,
+.enterprise-catalog-card__footer button:hover:not(:disabled),
+.modern-pos-primary:hover,
+.login-card button[type='submit']:hover:not(:disabled) {
+  background: var(--pos-action-hover) !important;
+  border-color: var(--pos-action-hover) !important;
+}
+
+.modern-catalog-card,
+.enterprise-catalog-card {
+  box-shadow: var(--pos-shadow);
+}
+
+.modern-catalog-card:hover,
+.enterprise-catalog-card:hover {
+  border-color: color-mix(in srgb, var(--pos-action) 42%, var(--pos-border));
+  box-shadow: var(--pos-shadow-lg);
+}
+
+.enterprise-card-quantity,
+.modern-pos-badge.is-selected {
+  background: var(--pos-action);
+  color: #fff;
+}
+
+.modern-pos-alert,
+.field-error {
+  color: var(--pos-danger);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--pos-focus) 34%, transparent);
+  outline-offset: 2px;
+}
+
+.pos-preference-controls {
+  display: inline-flex;
+  align-items: end;
+  gap: 8px;
+}
+
+.theme-toggle {
+  min-height: 38px;
+  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--pos-border);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.theme-toggle:hover {
+  background: var(--pos-selected);
+  border-color: color-mix(in srgb, var(--pos-action) 45%, var(--pos-border));
+}
+
+:root[data-theme='dark'] .modern-pos-brand img,
+:root[data-theme='dark'] img[data-brand-logo] {
+  filter: brightness(1.08) contrast(1.05);
+}
+
+@media (max-width: 1080px) {
+  .theme-toggle > span:last-child {
+    display: none;
+  }
+
+  .theme-toggle {
+    width: 38px;
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .pos-preference-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
