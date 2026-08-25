@@ -6,6 +6,7 @@ import type { AuthenticatedUser, LoginResponse, PosSession } from '../core/types
 import { LoginPage } from '../features/auth/LoginPage';
 import { clearPosPrivateData } from '../features/sale/posPrivacy';
 import { PosApplicationShell } from '../features/shell/PosApplicationShell';
+import { ThemeToggle } from '../shared/ThemeToggle';
 
 const maxTimerDelayMilliseconds = 2_147_000_000;
 
@@ -129,17 +130,20 @@ export function App() {
   }
 
   const languageControl = (
-    <label className="locale-control">
-      <span>{t('language')}</span>
-      <select
-        aria-label={t('language')}
-        value={locale}
-        onChange={(event) => setLocale(event.target.value === 'ar' ? 'ar' : 'en')}
-      >
-        <option value="en">{t('english')}</option>
-        <option value="ar">{t('arabic')}</option>
-      </select>
-    </label>
+    <div className="pos-preference-controls">
+      <label className="locale-control">
+        <span>{t('language')}</span>
+        <select
+          aria-label={t('language')}
+          value={locale}
+          onChange={(event) => setLocale(event.target.value === 'ar' ? 'ar' : 'en')}
+        >
+          <option value="en">{t('english')}</option>
+          <option value="ar">{t('arabic')}</option>
+        </select>
+      </label>
+      <ThemeToggle />
+    </div>
   );
 
   if (isRestoring) {
