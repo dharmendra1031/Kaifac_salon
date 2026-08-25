@@ -1,0 +1,206 @@
+/* Final theme layer: shared Admin surfaces use semantic tokens instead of route-specific hardcoded colors. */
+html,
+body,
+#root,
+.dashboard-shell {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  color: var(--color-ink);
+}
+
+.dashboard-main {
+  background: var(--color-canvas);
+}
+
+.sidebar {
+  background: var(--color-sidebar);
+  color: var(--color-sidebar-text);
+  border-inline-end-color: var(--color-border);
+  box-shadow: var(--shadow-md);
+}
+
+.sidebar__header,
+.sidebar__workspace,
+.admin-topbar,
+.figma-admin-contextbar,
+.admin-filter-bar,
+.admin-form-card,
+.admin-metric-card,
+.admin-index,
+.resource-workspace-header,
+.resource-workspace-tabs,
+.admin-save-bar {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-border);
+}
+
+.sidebar-link,
+.sidebar__label,
+.admin-topbar-user small,
+.figma-admin-contextbar,
+.admin-form-card__header p,
+.resource-workspace-header p,
+.resource-workspace-header small,
+.admin-metric-card small,
+.admin-metric-card span {
+  color: var(--color-ink-soft);
+}
+
+.sidebar-link:hover,
+.sidebar-link:focus-visible,
+.resource-workspace-tab:hover,
+.admin-tabs a:hover {
+  background: var(--color-surface-soft);
+  color: var(--color-ink);
+}
+
+.sidebar-link.is-active,
+.resource-workspace-tab.is-active,
+.admin-tabs a[aria-current='page'] {
+  background: var(--color-brand-faint);
+  color: var(--color-accent);
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+
+[dir='rtl'] .sidebar-link.is-active,
+[dir='rtl'] .resource-workspace-tab.is-active,
+[dir='rtl'] .admin-tabs a[aria-current='page'] {
+  box-shadow: inset -3px 0 var(--color-accent);
+}
+
+button,
+input,
+select,
+textarea,
+.admin-index__row,
+.admin-index__header,
+.admin-filter-pill,
+.admin-status-badge {
+  border-color: var(--color-border);
+}
+
+input,
+select,
+textarea {
+  background: var(--color-surface-soft);
+  color: var(--color-ink);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-ink-muted);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-accent) 32%, transparent);
+  outline-offset: 2px;
+}
+
+.button-primary,
+button.primary,
+.admin-save-bar button[type='submit'] {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: #fff;
+  box-shadow: var(--shadow-brand);
+}
+
+.button-primary:hover,
+button.primary:hover,
+.admin-save-bar button[type='submit']:hover {
+  background: var(--color-brand-strong);
+  border-color: var(--color-brand-strong);
+}
+
+.admin-index__header {
+  background: var(--color-surface-soft);
+  color: var(--color-ink-soft);
+}
+
+.admin-index__row {
+  background: var(--color-surface);
+}
+
+.admin-index__row:hover,
+.admin-index__row.is-clickable:focus-visible {
+  background: var(--color-surface-soft);
+}
+
+.status-dot {
+  box-shadow: 0 0 0 3px var(--color-success-soft);
+}
+
+.avatar,
+.sidebar__workspace-icon {
+  background: var(--color-brand-faint);
+  color: var(--color-accent);
+}
+
+.theme-toggle {
+  min-width: 88px;
+  min-height: 38px;
+  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-soft);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.theme-toggle:hover {
+  background: var(--color-brand-faint);
+  border-color: color-mix(in srgb, var(--color-accent) 42%, var(--color-border));
+}
+
+.theme-toggle:active {
+  transform: translateY(1px);
+}
+
+.theme-toggle--compact {
+  min-width: 38px;
+  width: 38px;
+  padding: 0;
+}
+
+.theme-toggle__icon {
+  font-size: 17px;
+  line-height: 1;
+}
+
+:root[data-theme='dark'] img[data-brand-logo],
+:root[data-theme='dark'] .figma-admin-brand img {
+  filter: brightness(1.08) contrast(1.05);
+}
+
+@media (max-width: 760px) {
+  .theme-toggle {
+    min-width: 38px;
+    width: 38px;
+    padding-inline: 0;
+  }
+
+  .theme-toggle > span:last-child:not(.theme-toggle__icon) {
+    display: none;
+  }
+}
