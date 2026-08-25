@@ -1,0 +1,113 @@
+/* Final UI cleanup layer: keep visual rhythm consistent without feature-specific overrides. */
+:root {
+  --ui-control-height: 42px;
+  --ui-content-gap: 20px;
+  --ui-section-gap: 24px;
+}
+
+.dashboard-shell {
+  min-height: 100dvh;
+}
+
+.dashboard-shell main,
+.dashboard-shell [role='main'] {
+  min-width: 0;
+}
+
+.sidebar__workspace--selector select {
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea,
+button {
+  min-height: var(--ui-control-height);
+}
+
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+button,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th,
+td {
+  vertical-align: middle;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+@media (max-width: 960px) {
+  :root {
+    --ui-content-gap: 16px;
+    --ui-section-gap: 20px;
+  }
+
+  .sidebar__workspace--selector {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --ui-control-height: 44px;
+    --ui-content-gap: 14px;
+    --ui-section-gap: 18px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .sidebar__branch-selector,
+  .sidebar__branch-selector select {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
