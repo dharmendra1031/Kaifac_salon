@@ -1,0 +1,76 @@
+/* POS cleanup layer: keep controls readable and layout predictable across desktop and touch screens. */
+:root {
+  --pos-control-height: 44px;
+}
+
+.enterprise-pos-shell,
+.modern-pos-shell,
+.phase-five-shell {
+  min-height: 100dvh;
+  min-width: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+input:not([type='checkbox']):not([type='radio']),
+select {
+  min-height: var(--pos-control-height);
+}
+
+textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+button,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.phase-five-launcher {
+  justify-content: center;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --pos-control-height: 46px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
