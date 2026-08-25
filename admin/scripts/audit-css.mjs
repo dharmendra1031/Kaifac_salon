@@ -6,6 +6,7 @@ import postcss from 'postcss';
 const adminRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = path.join(adminRoot, 'src');
 const entryFile = path.join(sourceRoot, 'main.tsx');
+const stylesheetEntryFile = path.join(sourceRoot, 'styles', 'app.css');
 
 const cssFiles = await collectCssFiles(sourceRoot);
 const failures = [];
@@ -29,12 +30,38 @@ if (failures.length > 0) {
 
 async function auditImports() {
   const entry = await readFile(entryFile, 'utf8');
-  const imports = [...entry.matchAll(/import\s+['"](.+?\.css)['"];?/g)].map((match) => match[1]);
+  const directImports = [...entry.matchAll(/import\s+['"](.+?\.css)['"];?/g)].map((match) => match[1]);
+
+  if (directImports.length !== 1 || directImports[0] !== './styles/app.css') {
+    failures.push('src/main.tsx must load CSS only through ./styles/app.css.');
+  }
+
+  const stylesheetEntry = await readFile(stylesheetEntryFile, 'utf8');
+  const imports = [...stylesheetEntry.matchAll(/@import\s+['"](.+?\.css)['"];?/g)].map((match) => match[1]);
   const seen = new Set();
 
   for (const cssImport of imports) {
-    if (seen.has(cssImport)) failures.push(`Duplicate CSS import in src/main.tsx: ${cssImport}`);
+    if (seen.has(cssImport)) failures.push(`Duplicate CSS import in src/styles/app.css: ${cssImport}`);
     seen.add(cssImport);
+
+    const target = path.resolve(path.dirname(stylesheetEntryFile), cssImport);
+    try {
+      const details = await stat(target);
+      if (!details.isFile()) failures.push(`CSS import is not a file: ${cssImport}`);
+    } catch {
+      failures.push(`Missing CSS import in src/styles/app.css: ${cssImport}`);
+    }
+  }
+
+  const importedFiles = new Set(
+    imports.map((cssImport) => path.resolve(path.dirname(stylesheetEntryFile), cssImport)),
+  );
+
+  for (const file of cssFiles) {
+    if (file === stylesheetEntryFile) continue;
+    if (!importedFiles.has(file)) {
+      warnings.push(`Stylesheet is not loaded by src/styles/app.css: ${path.relative(adminRoot, file).replaceAll(path.sep, '/')}`);
+    }
   }
 }
 
@@ -94,6 +121,7 @@ function extractSelectors(content) {
 function isFinalLayerOverlap(owners) {
   const finalLayers = [
     'src/styles/admin-premium-system.css',
+    'src/styles/ui-cleanup.css',
     'src/features/loyalty/loyalty.css',
     'src/features/services/services.css',
   ];
