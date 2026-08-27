@@ -1,0 +1,5 @@
+$kind: http-request
+description: Returns all items ordered by serial number.
+url: "{{baseUrl}}/api/Allitems"
+method: GET
+order: 1000
