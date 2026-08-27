@@ -28,6 +28,12 @@ The complete installation, handover, database, backup, production and troublesho
 INSTALLATION.md
 ```
 
+For a concise developer handoff using a fresh SQL Server database, use:
+
+```text
+DEVELOPER_HANDOFF.md
+```
+
 Recommended fresh setup from the repository root:
 
 ```powershell
