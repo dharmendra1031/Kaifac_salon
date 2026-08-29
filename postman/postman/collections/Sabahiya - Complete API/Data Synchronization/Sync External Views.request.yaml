@@ -1,0 +1,107 @@
+$kind: http-request
+description: Replaces synchronized snapshot tables. The pre-request script signs the exact raw JSON as HMAC-SHA256(timestamp + "." + body) using syncKey.
+url: "{{baseUrl}}/api/Ingest/sync-views"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Timestamp: "{{ingestTimestamp}}"
+  X-Signature: "{{ingestSignature}}"
+body:
+  type: json
+  content: |-
+    {
+      "Items": [
+        {
+          "Id": 1,
+          "parcode_code": "{{barcode}}",
+          "code": "ITEM-001",
+          "desc_a": "Sample item",
+          "price1": 1.25,
+          "SyncReceivedAt": null
+        }
+      ],
+      "ShareholderBalances": [
+        {
+          "Id": 1,
+          "CustomerNumber": "{{customerNumber}}",
+          "shareholdername_a": "Sample shareholder",
+          "civilidno": "{{civilId}}",
+          "total": 25.5,
+          "SyncReceivedAt": null
+        }
+      ],
+      "ShareholderLastBills": [
+        {
+          "Id": 1,
+          "CustomerNumber": "{{customerNumber}}",
+          "shareholdername_a": "Sample shareholder",
+          "civilidno": "{{civilId}}",
+          "PosName": "POS-1",
+          "BillNo": "BILL-001",
+          "BillDate": "2026-08-24 10:00:00",
+          "BillTotal": 5.75,
+          "SyncReceivedAt": null
+        }
+      ],
+      "ShareholderMaster": [
+        {
+          "Id": 1,
+          "shareholderno": "{{customerNumber}}",
+          "boxno": "1",
+          "shareholdername_a": "Sample shareholder",
+          "shareholdername_e": "Sample Shareholder",
+          "sex": "M",
+          "status": "Active",
+          "loading_flg": "Y",
+          "profit": 10.5,
+          "civilidno": "{{civilId}}",
+          "idno": "1",
+          "mobile": "{{mobileNumber}}",
+          "birthdate": "1990-01-01",
+          "joindate": "2020-01-01",
+          "hometelno": "",
+          "email": "sample@example.com",
+          "area": "Sabahiya",
+          "block": "1",
+          "street": "1",
+          "buildingnumber": "1",
+          "SyncReceivedAt": null
+        }
+      ],
+      "Employees": [
+        {
+          "Id": 1,
+          "Coop_Number": 1,
+          "Coop_Name": "Sabahiya",
+          "Employee_Number": "EMP-001",
+          "Full_Name": "Sample Employee",
+          "Gender": "M",
+          "Nationality": "Kuwaiti",
+          "Job_Title": "Tester",
+          "Department": "IT",
+          "Employment_Status": "Active",
+          "Hire_Date": "2020-01-01T00:00:00Z",
+          "Contract_Type_Code": 1,
+          "Basic_Salary": 500,
+          "Total_Salary": 600,
+          "Civil_ID_Number": "{{civilId}}",
+          "Last_Update": "2026-08-24T00:00:00Z",
+          "SyncReceivedAt": null
+        }
+      ],
+      "SyncTime": "2026-08-24T00:00:00Z"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const timestamp = Math.floor(Date.now() / 1000).toString();
+      const body = pm.variables.replaceIn(pm.request.body.raw);
+      const key = pm.environment.get("syncKey") || pm.collectionVariables.get("syncKey");
+      if (!key) throw new Error("Set syncKey in the active environment before calling ingest.");
+      const signature = CryptoJS.HmacSHA256(`${timestamp}.${body}`, key).toString(CryptoJS.enc.Hex);
+      pm.environment.set("ingestTimestamp", timestamp);
+      pm.environment.set("ingestSignature", signature);
+    language: text/javascript
+order: 1000

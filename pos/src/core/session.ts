@@ -1,6 +1,6 @@
 import type { AuthenticatedUser, PosSession } from './types';
 
-const storageKey = 'kaifac.pos.session';
+const storageKey = 'SALON.pos.session';
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');

@@ -18,6 +18,7 @@ export interface ProductSummary {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  primaryImageUrl?: string | null;
   brand?: string | null;
   unitOfMeasure: string;
   costPrice: number;
@@ -65,6 +66,7 @@ export interface BranchStockBalance {
 }
 
 export interface ProductDetails extends ProductSummary {
+  galleryImageUrlsJson?: string | null;
   descriptionEnglish?: string | null;
   descriptionArabic?: string | null;
   barcodes: ProductBarcode[];
@@ -76,6 +78,8 @@ export interface SaveProductPayload {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  primaryImageUrl: string | null;
+  galleryImageUrlsJson: string | null;
   descriptionEnglish: string | null;
   descriptionArabic: string | null;
   brand: string | null;

@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, Icon, InlineAlert, TextInput,
+  ActionButton,
+  SelectInput,
+  TextAreaInput
+} from '../../shared/ui';
 import { postLoyaltyMovement } from './loyaltyApi';
 import {
   createLoyaltyIdempotencyKey,
@@ -156,7 +160,7 @@ export function LoyaltyMovementDialog({
             <h2 id="loyalty-movement-title">{copy.title}</h2>
             <p>{copy.description}</p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close loyalty transaction dialog"
             className="icon-button"
             disabled={isSubmitting}
@@ -164,7 +168,7 @@ export function LoyaltyMovementDialog({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
@@ -188,7 +192,7 @@ export function LoyaltyMovementDialog({
             label="Branch"
           >
             <span className="select-shell">
-              <select
+              <SelectInput
                 disabled={isSubmitting}
                 id="loyalty-branch"
                 onChange={(event) => updateDraft({ branchId: event.target.value })}
@@ -201,7 +205,7 @@ export function LoyaltyMovementDialog({
                     {branch.name} · {branch.code}
                   </option>
                 ))}
-              </select>
+              </SelectInput>
             </span>
           </Field>
 
@@ -231,7 +235,7 @@ export function LoyaltyMovementDialog({
             htmlFor="loyalty-reason"
             label="Reason"
           >
-            <textarea
+            <TextAreaInput
               className="textarea-input"
               disabled={isSubmitting}
               id="loyalty-reason"
@@ -285,17 +289,17 @@ export function LoyaltyMovementDialog({
           />
 
           <footer className="editor-panel__actions">
-            <Button
+            <ActionButton
               disabled={isSubmitting}
               onClick={requestClose}
               type="button"
               variant="ghost"
             >
               Cancel
-            </Button>
-            <Button disabled={!canSubmit} isLoading={isSubmitting} type="submit">
+            </ActionButton>
+            <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
               {copy.action}
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

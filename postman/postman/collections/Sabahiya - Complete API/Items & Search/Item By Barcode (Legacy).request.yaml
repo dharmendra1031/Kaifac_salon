@@ -1,0 +1,7 @@
+$kind: http-request
+description: Legacy item lookup using the main item table.
+url: "{{baseUrl}}/api/itemsbyBarcode?BarCode={{barcode}}"
+method: GET
+queryParams:
+  BarCode: "{{barcode}}"
+order: 3000

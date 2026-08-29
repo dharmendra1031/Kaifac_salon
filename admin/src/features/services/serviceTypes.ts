@@ -16,6 +16,7 @@ export interface SalonService {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  imageUrl: string | null;
   descriptionEnglish: string | null;
   descriptionArabic: string | null;
   durationMinutes: number;
@@ -44,6 +45,7 @@ export interface SalonServiceDraft {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  imageUrl: string;
   descriptionEnglish: string;
   descriptionArabic: string;
   durationMinutes: string;
@@ -69,6 +71,7 @@ export const emptyServiceDraft: SalonServiceDraft = {
   code: '',
   nameEnglish: '',
   nameArabic: '',
+  imageUrl: '',
   descriptionEnglish: '',
   descriptionArabic: '',
   durationMinutes: '30',
@@ -91,6 +94,7 @@ export function serviceToDraft(service: SalonService): SalonServiceDraft {
     code: service.code,
     nameEnglish: service.nameEnglish,
     nameArabic: service.nameArabic,
+    imageUrl: service.imageUrl ?? '',
     descriptionEnglish: service.descriptionEnglish ?? '',
     descriptionArabic: service.descriptionArabic ?? '',
     durationMinutes: String(service.durationMinutes),

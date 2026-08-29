@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, Icon, InlineAlert, TextInput,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import {
   createMembershipSubscription,
   renewMembershipSubscription,
@@ -225,7 +228,7 @@ export function MembershipSubscriptionForm({
                 : 'Select an active customer, plan and authorized purchase branch.'}
             </p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close membership subscription editor"
             className="icon-button"
             disabled={isSubmitting}
@@ -233,7 +236,7 @@ export function MembershipSubscriptionForm({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
@@ -257,7 +260,7 @@ export function MembershipSubscriptionForm({
                   </small>
                 </span>
                 {!isRenewal && (
-                  <button
+                  <ActionButton
                     disabled={isSubmitting}
                     onClick={() => setDraft((current) => ({
                       ...current,
@@ -266,7 +269,7 @@ export function MembershipSubscriptionForm({
                     type="button"
                   >
                     Change
-                  </button>
+                  </ActionButton>
                 )}
               </article>
             ) : (
@@ -305,14 +308,14 @@ export function MembershipSubscriptionForm({
                   customerSearch.trim().length >= 2 && (
                     <div className="customer-search-results">
                       {customerResults.length ? customerResults.map((customer) => (
-                        <button
+                        <ActionButton
                           key={customer.id}
                           onClick={() => selectCustomer(customer)}
                           type="button"
                         >
                           <strong>{customer.fullName}</strong>
                           <small>{customer.code} · {customer.mobile}</small>
-                        </button>
+                        </ActionButton>
                       )) : (
                         <p>No active customers matched this search.</p>
                       )}
@@ -335,7 +338,7 @@ export function MembershipSubscriptionForm({
                 label="Purchase branch"
               >
                 <span className="select-shell">
-                  <select
+                  <SelectInput
                     disabled={isSubmitting}
                     id="subscription-branch"
                     onChange={(event) => updateBranch(event.target.value)}
@@ -348,7 +351,7 @@ export function MembershipSubscriptionForm({
                         {branch.name} · {branch.code}
                       </option>
                     ))}
-                  </select>
+                  </SelectInput>
                 </span>
               </Field>
 
@@ -358,7 +361,7 @@ export function MembershipSubscriptionForm({
                 label="Membership plan"
               >
                 <span className="select-shell">
-                  <select
+                  <SelectInput
                     disabled={isSubmitting || isRenewal}
                     id="subscription-plan"
                     onChange={(event) => setDraft((current) => ({
@@ -374,7 +377,7 @@ export function MembershipSubscriptionForm({
                         {plan.nameEnglish} · {plan.code}
                       </option>
                     ))}
-                  </select>
+                  </SelectInput>
                 </span>
               </Field>
             </div>
@@ -442,21 +445,21 @@ export function MembershipSubscriptionForm({
           </section>
 
           <footer className="editor-panel__actions">
-            <Button
+            <ActionButton
               disabled={isSubmitting}
               onClick={requestClose}
               type="button"
               variant="ghost"
             >
               Cancel
-            </Button>
-            <Button
+            </ActionButton>
+            <ActionButton
               disabled={!canSubmit}
               isLoading={isSubmitting}
               type="submit"
             >
               {isRenewal ? 'Create renewal' : 'Create subscription'}
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

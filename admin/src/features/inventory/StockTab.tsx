@@ -11,7 +11,11 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Button, InlineAlert, TextInput } from '../../shared/ui';
+import { InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import {
   getInventoryBalances,
   getStockMovements,
@@ -152,35 +156,35 @@ export function StockTab({ branch, options, permissions, token, onStockChanged }
 
       <FilterBar summary={`${balances.length} ${t('products')}`}>
         <TextInput aria-label={t('Search stock')} onChange={(event) => setSearch(event.target.value)} placeholder={t('Search product code, name or barcode')} value={search} />
-        <label className="inventory-check"><input checked={lowStockOnly} onChange={(event) => setLowStockOnly(event.target.checked)} type="checkbox" />{t('Low stock only')}</label>
-        {canAdjust && <Button onClick={() => setShowAdjustment((value) => !value)} variant="secondary">{t(showAdjustment ? 'Close adjustment' : 'Post adjustment')}</Button>}
+        <label className="inventory-check"><InputControl checked={lowStockOnly} onChange={(event) => setLowStockOnly(event.target.checked)} type="checkbox" />{t('Low stock only')}</label>
+        {canAdjust && <ActionButton onClick={() => setShowAdjustment((value) => !value)} variant="secondary">{t(showAdjustment ? 'Close adjustment' : 'Post adjustment')}</ActionButton>}
       </FilterBar>
 
       {showAdjustment && canAdjust && (
         <form onSubmit={submitAdjustment}>
           <FormCard title={t('Post stock adjustment')} description={t('Create an audited stock correction for this branch.')}>
             <div className="inventory-form-grid">
-              <label>{t('Adjustment type')}<select value={adjustmentType} onChange={(event) => setAdjustmentType(event.target.value)}><option value="MANUAL_ADJUSTMENT">{t('Manual adjustment')}</option><option value="DAMAGE_WASTAGE">{t('Damage / wastage')}</option></select></label>
-              <label>{t('Business date')}<input required type="date" value={adjustmentDate} onChange={(event) => setAdjustmentDate(event.target.value)} /></label>
-              <label className="inventory-span-2">{t('Reason')}<input required value={adjustmentReason} onChange={(event) => setAdjustmentReason(event.target.value)} /></label>
+              <label>{t('Adjustment type')}<SelectInput value={adjustmentType} onChange={(event) => setAdjustmentType(event.target.value)}><option value="MANUAL_ADJUSTMENT">{t('Manual adjustment')}</option><option value="DAMAGE_WASTAGE">{t('Damage / wastage')}</option></SelectInput></label>
+              <label>{t('Business date')}<InputControl required type="date" value={adjustmentDate} onChange={(event) => setAdjustmentDate(event.target.value)} /></label>
+              <label className="inventory-span-2">{t('Reason')}<InputControl required value={adjustmentReason} onChange={(event) => setAdjustmentReason(event.target.value)} /></label>
             </div>
             <div className="inventory-line-editor">
               {adjustmentLines.map((line, index) => (
                 <div className="inventory-line-row" key={`${index}-${line.productId}`}>
-                  <label>{t('Product')}<select required value={line.productId} onChange={(event) => updateAdjustmentLine(index, { productId: event.target.value })}><option value="">{t('Select product')}</option>{options.products.filter((product) => product.trackStock).map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code}</option>)}</select></label>
-                  <label>{t('Quantity change')}<input required step="0.0001" type="number" value={line.quantityDelta} onChange={(event) => updateAdjustmentLine(index, { quantityDelta: Number(event.target.value) })} /></label>
-                  <label>{t('Unit cost')}<input min="0" step="0.0001" type="number" value={line.unitCost} onChange={(event) => updateAdjustmentLine(index, { unitCost: event.target.value })} /></label>
-                  <label>{t('Notes')}<input value={line.notes} onChange={(event) => updateAdjustmentLine(index, { notes: event.target.value })} /></label>
-                  <button aria-label={t('Remove line')} disabled={adjustmentLines.length === 1} onClick={() => setAdjustmentLines((lines) => lines.filter((_, lineIndex) => lineIndex !== index))} type="button">×</button>
+                  <label>{t('Product')}<SelectInput required value={line.productId} onChange={(event) => updateAdjustmentLine(index, { productId: event.target.value })}><option value="">{t('Select product')}</option>{options.products.filter((product) => product.trackStock).map((product) => <option key={product.id} value={product.id}>{locale === 'ar' ? product.nameArabic : product.nameEnglish} · {product.code}</option>)}</SelectInput></label>
+                  <label>{t('Quantity change')}<InputControl required step="0.0001" type="number" value={line.quantityDelta} onChange={(event) => updateAdjustmentLine(index, { quantityDelta: Number(event.target.value) })} /></label>
+                  <label>{t('Unit cost')}<InputControl min="0" step="0.0001" type="number" value={line.unitCost} onChange={(event) => updateAdjustmentLine(index, { unitCost: event.target.value })} /></label>
+                  <label>{t('Notes')}<InputControl value={line.notes} onChange={(event) => updateAdjustmentLine(index, { notes: event.target.value })} /></label>
+                  <ActionButton aria-label={t('Remove line')} disabled={adjustmentLines.length === 1} onClick={() => setAdjustmentLines((lines) => lines.filter((_, lineIndex) => lineIndex !== index))} type="button">×</ActionButton>
                 </div>
               ))}
             </div>
-            <div className="inventory-form-actions"><Button onClick={() => setAdjustmentLines((lines) => [...lines, { ...emptyAdjustmentLine }])} type="button" variant="ghost">{t('Add line')}</Button></div>
+            <div className="inventory-form-actions"><ActionButton onClick={() => setAdjustmentLines((lines) => [...lines, { ...emptyAdjustmentLine }])} type="button" variant="ghost">{t('Add line')}</ActionButton></div>
           </FormCard>
           <SaveBar
             message={t('Post this adjustment to the append-only stock ledger.')}
-            primaryAction={<Button disabled={isSaving} type="submit">{t(isSaving ? 'Posting…' : 'Post adjustment')}</Button>}
-            secondaryActions={<Button onClick={() => setShowAdjustment(false)} type="button" variant="secondary">{t('Cancel')}</Button>}
+            primaryAction={<ActionButton disabled={isSaving} type="submit">{t(isSaving ? 'Posting…' : 'Post adjustment')}</ActionButton>}
+            secondaryActions={<ActionButton onClick={() => setShowAdjustment(false)} type="button" variant="secondary">{t('Cancel')}</ActionButton>}
           />
         </form>
       )}

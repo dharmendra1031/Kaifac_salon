@@ -10,10 +10,10 @@ import type {
 } from '../../core/types';
 import {
   AuthLayout,
-  Button,
   Icon,
   InlineAlert,
   PageLoader,
+  ActionButton
 } from '../../shared/ui';
 import { initialSetupForm, setupSteps } from './setupConfig';
 import { SetupStepContent } from './SetupStepContent';
@@ -211,9 +211,9 @@ export function SetupPage() {
         <div className="form-container form-container--compact">
           <div className="login-language-control"><LanguageSelect /></div>
           {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
-          <Button onClick={() => setStatusRefreshKey((value) => value + 1)} trailingIcon="arrow">
+          <ActionButton onClick={() => setStatusRefreshKey((value) => value + 1)} trailingIcon="arrow">
             {t('Retry setup status')}
-          </Button>
+          </ActionButton>
         </div>
       </AuthLayout>
     );
@@ -265,20 +265,20 @@ export function SetupPage() {
           </fieldset>
 
           <div className="setup-wizard__actions">
-            <Button
+            <ActionButton
               type="button"
               variant="secondary"
               onClick={goBack}
               disabled={currentStep === 0 || isSubmitting}
             >
               {t('Back')}
-            </Button>
+            </ActionButton>
             <span className="setup-wizard__progress-copy">
               {t('Step {current} of {total}', { current: currentStep + 1, total: setupSteps.length })}
             </span>
-            <Button type="submit" isLoading={isSubmitting} trailingIcon="arrow">
+            <ActionButton type="submit" isLoading={isSubmitting} trailingIcon="arrow">
               {t(currentStep === 2 ? 'Create salon workspace' : 'Continue')}
-            </Button>
+            </ActionButton>
           </div>
         </form>
       </div>
@@ -348,9 +348,9 @@ function SetupSuccess({
           <div><small>{t('Default language')}</small><strong>{result.defaultLanguageCode.toUpperCase()}</strong></div>
           <div><small>{t('Country')}</small><strong>{result.countryCode}</strong></div>
         </div>
-        <Button onClick={onContinue} trailingIcon="arrow">
+        <ActionButton onClick={onContinue} trailingIcon="arrow">
           {t('Continue to owner sign in')}
-        </Button>
+        </ActionButton>
       </div>
     </AuthLayout>
   );

@@ -1,0 +1,5 @@
+$kind: http-request
+description: Returns Diwaniya records.
+url: "{{baseUrl}}/api/DivanNiyas"
+method: GET
+order: 5000

@@ -157,7 +157,21 @@ function Get-PropertyValue {
     }
 
     $property = $Object.PSObject.Properties[$Name]
-    return if ($null -eq $property) { $null } else { $property.Value }
+    if ($null -eq $property) {
+        return $null
+    }
+
+    return $property.Value
+}
+
+function Copy-Dictionary {
+    param([Parameter(Mandatory = $true)][System.Collections.IDictionary]$Source)
+
+    $copy = [ordered]@{}
+    foreach ($key in $Source.Keys) {
+        $copy[$key] = $Source[$key]
+    }
+    return $copy
 }
 
 function New-EmployeePayload {
@@ -179,7 +193,9 @@ function New-EmployeePayload {
         mobile = $Mobile
         email = $Email
         jobTitleEnglish = "Phase 2 Tester"
-        jobTitleArabic = "مختبر المرحلة الثانية"
+        # Keep the smoke runner ASCII-compatible because Windows PowerShell 5.1
+        # decodes UTF-8 scripts without a BOM using the active ANSI code page.
+        jobTitleArabic = "Phase 2 Tester Arabic"
         hireDate = [DateTime]::UtcNow.ToString("yyyy-MM-dd")
         isBookable = $true
         notes = "Automated Phase 2 function smoke test $runId"
@@ -218,10 +234,10 @@ function New-ProductPayload {
     $payload = [ordered]@{
         code = $Code
         nameEnglish = $Name
-        nameArabic = "منتج اختبار المرحلة الثانية"
+        nameArabic = "Phase 2 Test Product Arabic"
         descriptionEnglish = "Automated Phase 2 smoke test product"
-        descriptionArabic = "منتج اختبار آلي للمرحلة الثانية"
-        brand = "Keifac Test"
+        descriptionArabic = "Automated Phase 2 Test Product Arabic"
+        brand = "SALON Test"
         unitOfMeasure = "PCS"
         costPrice = $CostPrice
         retailPrice = $RetailPrice
@@ -277,7 +293,7 @@ try {
     $nullArraysResponse = Invoke-Api -Method POST -Path "/api/employees" -Token $AccessToken -Body @{
         code = "EMP-NULL-$runId"
         nameEnglish = "Null Arrays"
-        nameArabic = "مصفوفات فارغة"
+        nameArabic = "Empty Arrays Arabic"
         mobile = $null
         email = $null
         jobTitleEnglish = $null
@@ -290,14 +306,14 @@ try {
     }
     Assert-Status -Name "Null employee arrays return validation" -Response $nullArraysResponse -ExpectedStatus 400 | Out-Null
 
-    $noPrimaryPayload = New-EmployeePayload -Code "EMP-NP-$runId" -Name "No Primary" -ArabicName "بدون فرع رئيسي" -Mobile "+919100000001" -Email "no-primary-$runId@example.com" -BranchId $branchId -ServiceId $serviceId
+    $noPrimaryPayload = New-EmployeePayload -Code "EMP-NP-$runId" -Name "No Primary" -ArabicName "No Primary Arabic" -Mobile "+919100000001" -Email "no-primary-$runId@example.com" -BranchId $branchId -ServiceId $serviceId
     $noPrimaryPayload.branches[0].isPrimary = $false
     $noPrimaryResponse = Invoke-Api -Method POST -Path "/api/employees" -Token $AccessToken -Body $noPrimaryPayload
     Assert-Status -Name "Employee requires exactly one primary branch" -Response $noPrimaryResponse -ExpectedStatus 400 | Out-Null
 
     $mobileOne = "+919" + (Get-Random -Minimum 100000000 -Maximum 999999999)
     $employeeOneCode = "EMP-A-$runId"
-    $employeeOnePayload = New-EmployeePayload -Code $employeeOneCode -Name "Phase 2 Employee A" -ArabicName "موظف المرحلة الثانية أ" -Mobile $mobileOne -Email "employee-a-$runId@example.com" -BranchId $branchId -ServiceId $serviceId
+    $employeeOnePayload = New-EmployeePayload -Code $employeeOneCode -Name "Phase 2 Employee A" -ArabicName "Phase 2 Employee A Arabic" -Mobile $mobileOne -Email "employee-a-$runId@example.com" -BranchId $branchId -ServiceId $serviceId
     $createEmployeeOneResponse = Invoke-Api -Method POST -Path "/api/employees" -Token $AccessToken -Body $employeeOnePayload
     Assert-Status -Name "Create employee" -Response $createEmployeeOneResponse -ExpectedStatus 201 -Required | Out-Null
     $employeeOne = $createEmployeeOneResponse.Json
@@ -310,7 +326,7 @@ try {
     $getEmployeeResponse = Invoke-Api -Method GET -Path "/api/employees/$employeeOneId" -Token $AccessToken
     Assert-Status -Name "Get employee detail" -Response $getEmployeeResponse -ExpectedStatus 200 | Out-Null
 
-    $employeeUpdatePayload = New-EmployeePayload -Code $employeeOneCode -Name "Phase 2 Employee A Updated" -ArabicName "موظف المرحلة الثانية أ محدث" -Mobile $mobileOne -Email "employee-a-$runId@example.com" -BranchId $branchId -ServiceId $serviceId -VersionNumber $employeeOneVersion
+    $employeeUpdatePayload = New-EmployeePayload -Code $employeeOneCode -Name "Phase 2 Employee A Updated" -ArabicName "Phase 2 Employee A Updated Arabic" -Mobile $mobileOne -Email "employee-a-$runId@example.com" -BranchId $branchId -ServiceId $serviceId -VersionNumber $employeeOneVersion
     $employeeUpdatePayload.skills[0].proficiencyLevel = 5
     $employeeUpdatePayload.skills[0].customDurationMinutes = 45
     $updateEmployeeResponse = Invoke-Api -Method PUT -Path "/api/employees/$employeeOneId" -Token $AccessToken -Body $employeeUpdatePayload
@@ -322,7 +338,7 @@ try {
     Assert-Status -Name "Stale employee update rejected" -Response $staleEmployeeResponse -ExpectedStatus 409 | Out-Null
 
     $mobileTwo = "+918" + (Get-Random -Minimum 100000000 -Maximum 999999999)
-    $employeeTwoPayload = New-EmployeePayload -Code "EMP-B-$runId" -Name "Phase 2 Employee B" -ArabicName "موظف المرحلة الثانية ب" -Mobile $mobileTwo -Email "employee-b-$runId@example.com" -BranchId $branchId -ServiceId $serviceId
+    $employeeTwoPayload = New-EmployeePayload -Code "EMP-B-$runId" -Name "Phase 2 Employee B" -ArabicName "Phase 2 Employee B Arabic" -Mobile $mobileTwo -Email "employee-b-$runId@example.com" -BranchId $branchId -ServiceId $serviceId
     $createEmployeeTwoResponse = Invoke-Api -Method POST -Path "/api/employees" -Token $AccessToken -Body $employeeTwoPayload
     Assert-Status -Name "Create second employee" -Response $createEmployeeTwoResponse -ExpectedStatus 201 -Required | Out-Null
     $employeeTwoId = [string]$createEmployeeTwoResponse.Json.id
@@ -345,7 +361,7 @@ try {
     $availabilityId = [string]$availability.id
     $availabilityVersion = [long]$availability.versionNumber
 
-    $overlapAvailabilityPayload = $availabilityPayload.Clone()
+    $overlapAvailabilityPayload = Copy-Dictionary $availabilityPayload
     $overlapAvailabilityPayload.startTime = "12:00:00"
     $overlapAvailabilityPayload.endTime = "20:00:00"
     $overlapAvailabilityResponse = Invoke-Api -Method POST -Path "/api/employee-availability" -Token $AccessToken -Body $overlapAvailabilityPayload
@@ -354,7 +370,7 @@ try {
     $availabilityListResponse = Invoke-Api -Method GET -Path "/api/employees/$employeeOneId/availability?includeInactive=true" -Token $AccessToken
     Assert-Status -Name "List employee availability" -Response $availabilityListResponse -ExpectedStatus 200 | Out-Null
 
-    $availabilityUpdatePayload = $availabilityPayload.Clone()
+    $availabilityUpdatePayload = Copy-Dictionary $availabilityPayload
     $availabilityUpdatePayload.startTime = "08:30:00"
     $availabilityUpdatePayload.endTime = "17:30:00"
     $availabilityUpdatePayload.versionNumber = $availabilityVersion
@@ -366,7 +382,7 @@ try {
     $staleAvailabilityResponse = Invoke-Api -Method PUT -Path "/api/employee-availability/$availabilityId" -Token $AccessToken -Body $availabilityUpdatePayload
     Assert-Status -Name "Stale availability update rejected" -Response $staleAvailabilityResponse -ExpectedStatus 409 | Out-Null
 
-    $changeAvailabilityEmployeePayload = $availabilityUpdatePayload.Clone()
+    $changeAvailabilityEmployeePayload = Copy-Dictionary $availabilityUpdatePayload
     $changeAvailabilityEmployeePayload.employeeId = $employeeTwoId
     $changeAvailabilityEmployeePayload.versionNumber = $availabilityVersion
     $changeAvailabilityEmployeeResponse = Invoke-Api -Method PUT -Path "/api/employee-availability/$availabilityId" -Token $AccessToken -Body $changeAvailabilityEmployeePayload
@@ -387,7 +403,7 @@ try {
     $shiftId = [string]$shift.id
     $shiftVersion = [long]$shift.versionNumber
 
-    $overlapShiftPayload = $shiftPayload.Clone()
+    $overlapShiftPayload = Copy-Dictionary $shiftPayload
     $overlapShiftPayload.branchId = $secondBranchId
     $overlapShiftPayload.startTime = "12:00:00"
     $overlapShiftPayload.endTime = "20:00:00"
@@ -398,13 +414,13 @@ try {
     $shiftListResponse = Invoke-Api -Method GET -Path "/api/employee-shifts?employeeId=$employeeOneId&from=$effectiveFrom&to=$($today.AddDays(30).ToString('yyyy-MM-dd'))&includeInactive=true" -Token $AccessToken
     Assert-Status -Name "List employee shifts" -Response $shiftListResponse -ExpectedStatus 200 | Out-Null
 
-    $changeShiftEmployeePayload = $shiftPayload.Clone()
+    $changeShiftEmployeePayload = Copy-Dictionary $shiftPayload
     $changeShiftEmployeePayload.employeeId = $employeeTwoId
     $changeShiftEmployeePayload.versionNumber = $shiftVersion
     $changeShiftEmployeeResponse = Invoke-Api -Method PUT -Path "/api/employee-shifts/$shiftId" -Token $AccessToken -Body $changeShiftEmployeePayload
     Assert-Status -Name "Existing shift employee cannot be changed" -Response $changeShiftEmployeeResponse -ExpectedStatus 409 | Out-Null
 
-    $shiftUpdatePayload = $shiftPayload.Clone()
+    $shiftUpdatePayload = Copy-Dictionary $shiftPayload
     $shiftUpdatePayload.startTime = "08:30:00"
     $shiftUpdatePayload.endTime = "17:30:00"
     $shiftUpdatePayload.breakMinutes = 45

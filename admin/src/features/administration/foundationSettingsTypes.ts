@@ -72,6 +72,7 @@ export interface NotificationTemplateSetting {
   code: string;
   channel: 'WHATSAPP' | 'SMS' | 'PUSH';
   subject?: string | null;
+  bannerImageUrl?: string | null;
   body: string;
   isActive: boolean;
   versionNumber: number;
@@ -81,4 +82,29 @@ export interface FoundationSettingsOverview {
   branchSettings: BranchSettingsOverride[];
   taxSchemes: TaxSchemeSetting[];
   notificationTemplates: NotificationTemplateSetting[];
+  bookingPolicies: BookingPolicySettings[];
+}
+
+export interface BookingPolicySettings {
+  branchId: string;
+  branchCode: string;
+  branchName: string;
+  onlineBookingEnabled: boolean;
+  staffSelectionMode: 'REQUIRED' | 'OPTIONAL' | 'HIDDEN';
+  allowAnyEmployee: boolean;
+  paymentMode: 'PAY_AT_SALON' | 'ONLINE' | 'BOTH';
+  depositType: 'NONE' | 'PERCENTAGE' | 'FIXED';
+  depositValue: number;
+  confirmationMode: 'AUTOMATIC' | 'APPROVAL_REQUIRED';
+  minimumNoticeMinutes: number;
+  maximumAdvanceDays: number;
+  cancellationNoticeMinutes: number;
+  rescheduleNoticeMinutes: number;
+  couponsEnabled: boolean;
+  loyaltyEnabled: boolean;
+}
+
+export interface CustomerSignupSettings {
+  mobileOtpEnabled: boolean;
+  activationCodeEnabled: boolean;
 }

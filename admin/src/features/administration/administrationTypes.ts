@@ -10,6 +10,8 @@ export interface AdministrationBranch {
   id: string;
   code: string;
   name: string;
+  coverImageUrl?: string | null;
+  galleryImageUrlsJson?: string | null;
   phone?: string | null;
   email?: string | null;
   addressLine1?: string | null;
@@ -57,6 +59,7 @@ export interface AdministrationUserRole {
 export interface AdministrationUser {
   id: string;
   fullName: string;
+  avatarUrl?: string | null;
   email?: string | null;
   phone?: string | null;
   userType: string;
@@ -91,6 +94,7 @@ export interface AdministrationPaymentMethod {
 }
 
 export interface AdministrationSalonSettings {
+  logoUrl?: string | null;
   countryCode: string;
   currencyCode: string;
   currencySymbol: string;
@@ -132,6 +136,7 @@ export interface AdministrationUserRoleInput {
 
 export interface AdministrationUserPayload {
   fullName: string;
+  avatarUrl: string | null;
   email: string | null;
   phone: string | null;
   userType: string;

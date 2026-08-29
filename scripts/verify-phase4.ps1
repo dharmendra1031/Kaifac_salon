@@ -1,7 +1,7 @@
 param(
     [string]$BaseUrl = "https://localhost:7001",
-    [string]$AccessToken = $env:KAIFAC_SMOKE_ACCESS_TOKEN,
-    [string]$BranchId = $env:KAIFAC_SMOKE_BRANCH_ID,
+    [string]$AccessToken = $env:SALON_SMOKE_ACCESS_TOKEN,
+    [string]$BranchId = $env:SALON_SMOKE_BRANCH_ID,
     [switch]$AllowUntrustedCertificate,
     [switch]$IncludeMigrationCheck,
     [switch]$SkipRuntime
@@ -11,8 +11,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$apiProject = Join-Path $root 'backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj'
-$infrastructureProject = Join-Path $root 'backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj'
+$apiProject = Join-Path $root 'backend/src/Salon.Api/Salon.Api.csproj'
+$infrastructureProject = Join-Path $root 'backend/src/Salon.Infrastructure/Salon.Infrastructure.csproj'
 $adminDirectory = Join-Path $root 'admin'
 $runtimeScript = Join-Path $PSScriptRoot 'test-phase4-inventory-purchase.ps1'
 
@@ -63,7 +63,7 @@ if ($IncludeMigrationCheck) {
         '--startup-project',
         $apiProject,
         '--context',
-        'KaifacSalonDbContext'
+        'SalonDbContext'
     ) 'EF pending-model verification'
 }
 else {
@@ -84,7 +84,7 @@ if ($SkipRuntime) {
     Write-Warning 'Runtime smoke verification was skipped by -SkipRuntime.'
 }
 elseif ([string]::IsNullOrWhiteSpace($AccessToken)) {
-    Write-Warning 'Runtime smoke verification was skipped because no access token was supplied. Set KAIFAC_SMOKE_ACCESS_TOKEN or pass -AccessToken.'
+    Write-Warning 'Runtime smoke verification was skipped because no access token was supplied. Set SALON_SMOKE_ACCESS_TOKEN or pass -AccessToken.'
 }
 else {
     $runtimeArguments = @(

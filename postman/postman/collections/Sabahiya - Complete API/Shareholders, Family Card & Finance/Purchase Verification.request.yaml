@@ -1,0 +1,13 @@
+$kind: http-request
+description: Verifies shareholder purchase access using fund number, Civil ID and mobile number.
+url: "{{baseUrl}}/api/purchase"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "FUND_NUMBER": "{{fundNumber}}",
+      "CIVILIDNUMBER": "{{civilId}}",
+      "MOBILE_NUMBER": "{{mobileNumber}}"
+    }
+order: 5000

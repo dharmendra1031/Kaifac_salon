@@ -1,0 +1,19 @@
+/* Loyalty route contrast adjustments. */
+.loyalty-hero__seal {
+  color: #4f46e5;
+  border: 1px solid #d9e2ff;
+  background: linear-gradient(135deg, #eef2ff, #f8fafc);
+  box-shadow:
+    0 8px 20px rgb(79 70 229 / 0.1),
+    inset 0 1px 0 #fff;
+}
+
+.loyalty-hero__seal svg {
+  color: #4f46e5;
+}
+
+.loyalty-hero__seal small {
+  color: #334155;
+  opacity: 1;
+  text-shadow: none;
+}

@@ -3,7 +3,12 @@ import { useAuth } from "../../app/AuthProvider";
 import { useLocale } from "../../app/LocaleProvider";
 import { ApiError } from "../../core/apiClient";
 import { AdminPage, FilterBar, PageTabs } from "../../shared/AdminSystem";
-import { Button, InlineAlert } from "../../shared/ui";
+import { InlineAlert,
+  Icon,
+  InputControl,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import {
   exportReport,
   getBranchPerformance,
@@ -337,12 +342,13 @@ export function ReportsPage() {
     <AdminPage
       badge={report ? `${report.branchCode} · ${report.branchName}` : undefined}
       breadcrumbs={["Management", "Reports"]}
+      className="reports-page"
       title={t(definition.title)}
       subtitle={t(definition.description)}
       primaryAction={
         definition.isAvailable &&
         session?.user.permissions.includes("reports.export") ? (
-          <Button onClick={() => void exportCsv()}>{t("Export CSV")}</Button>
+          <ActionButton onClick={() => void exportCsv()}>{t("Export CSV")}</ActionButton>
         ) : undefined
       }
     >
@@ -361,7 +367,7 @@ export function ReportsPage() {
               },
             ]
         ).map((item) => (
-          <button
+          <ActionButton
             aria-selected={item.key === categoryKey}
             className={item.key === categoryKey ? "is-active" : ""}
             key={item.key}
@@ -372,13 +378,13 @@ export function ReportsPage() {
             type="button"
           >
             {t(item.title)} <small>{item.reports.length}</small>
-          </button>
+          </ActionButton>
         ))}
       </PageTabs>
       <section className="shopify-section">
         <label>
           {t("Report")}{" "}
-          <select
+          <SelectInput
             value={reportKey}
             onChange={(event) =>
               setReportKey(event.target.value as SalesReportKey)
@@ -392,13 +398,13 @@ export function ReportsPage() {
                   : ""}
               </option>
             ))}
-          </select>
+          </SelectInput>
         </label>
       </section>
       <FilterBar summary={loading ? "Loading…" : `${totalRows} rows`}>
         <label>
           {t("From")}{" "}
-          <input
+          <InputControl
             type="date"
             value={from}
             onChange={(event) => setFrom(event.target.value)}
@@ -406,7 +412,7 @@ export function ReportsPage() {
         </label>
         <label>
           {t("To")}{" "}
-          <input
+          <InputControl
             type="date"
             value={to}
             onChange={(event) => setTo(event.target.value)}
@@ -414,21 +420,21 @@ export function ReportsPage() {
         </label>
         <label>
           {t("Rows")}{" "}
-          <select
+          <SelectInput
             value={pageSize}
             onChange={(event) => setPageSize(Number(event.target.value))}
           >
             <option>25</option>
             <option>50</option>
             <option>100</option>
-          </select>
+          </SelectInput>
         </label>
-        <Button
+        <ActionButton
           disabled={!from || !to || from > to || loading}
           onClick={() => setRange({ from, to })}
         >
           {t("Apply filters")}
-        </Button>
+        </ActionButton>
       </FilterBar>
       {error && <InlineAlert title={error.title} message={error.message} />}
       {!definition.isAvailable && (
@@ -505,27 +511,30 @@ export function ReportsPage() {
                 <ReportRow key={item.key} label={item.label} detail={`${item.detail} · ${item.count}`} value={formatTabularValue(item)} />
               ))}
             {totalRows === 0 && (
-              <p>{t("No report data found for the selected filters.")}</p>
+              <div className="report-empty-state">
+                <span className="report-empty-state__icon"><Icon name="reports" size={22} /></span>
+                <strong>{t("No report data found for the selected filters.")}</strong>
+              </div>
             )}
           </section>
           <div className="admin-pagination">
-            <Button
+            <ActionButton
               disabled={page <= 1}
               onClick={() => setPage((value) => value - 1)}
               variant="secondary"
             >
               {t("Previous")}
-            </Button>
+            </ActionButton>
             <span>
               Page {page} of {totalPages}
             </span>
-            <Button
+            <ActionButton
               disabled={page >= totalPages}
               onClick={() => setPage((value) => value + 1)}
               variant="secondary"
             >
               {t("Next")}
-            </Button>
+            </ActionButton>
           </div>
         </>
       )}

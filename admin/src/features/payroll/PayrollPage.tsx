@@ -15,7 +15,10 @@ import {
   IndexTable,
   SaveBar,
 } from '../../shared/AdminSystem';
-import { Button, Field, Icon, InlineAlert, PageLoader, TextInput } from '../../shared/ui';
+import { Field, Icon, InlineAlert, PageLoader, TextInput,
+  ActionButton,
+  TextAreaInput
+} from '../../shared/ui';
 import {
   approve,
   cancel,
@@ -218,7 +221,7 @@ export function PayrollPage() {
               <Field label="Notes" htmlFor="pay-notes" optional><TextInput id="pay-notes" maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} /></Field>
             </div>
           </FormCard>
-          <SaveBar message="Create and calculate the payroll period." primaryAction={<Button isLoading={saving} type="submit">Create & calculate</Button>} />
+          <SaveBar message="Create and calculate the payroll period." primaryAction={<ActionButton isLoading={saving} type="submit">Create & calculate</ActionButton>} />
         </form>
       )}
 
@@ -234,7 +237,7 @@ export function PayrollPage() {
             <IndexRow className={selected?.id === period.id ? 'is-selected' : ''} key={period.id} onClick={() => void openPeriod(period.id)}>
               <IndexCell>
                 <strong>{period.periodNumber}</strong>
-                <small>{period.startDate} → {period.endDate}</small>
+                <small>{payrollDate(period.startDate)} → {payrollDate(period.endDate)}</small>
                 <small>{money(period.netAmount, period)}</small>
               </IndexCell>
               <IndexCell><span className={`status-pill status-${period.status.toLowerCase()}`}>{period.status}</span></IndexCell>
@@ -314,13 +317,13 @@ function PayrollDetail({
 
   return (
     <>
-      <FormCard title={period.periodNumber} description={`${period.startDate} → ${period.endDate}`}>
+      <FormCard title={period.periodNumber} description={`${payrollDate(period.startDate)} → ${payrollDate(period.endDate)}`}>
         <div className="payroll-heading-actions">
           <span className={`status-pill status-${period.status.toLowerCase()}`}>{period.status}</span>
           <div className="editor-actions">
-            {period.status === 'DRAFT' && canManage && <><Button disabled={saving} onClick={onRecalculate} type="button" variant="secondary">Recalculate</Button><Button disabled={saving} onClick={onCancel} type="button" variant="ghost">Cancel period</Button></>}
-            {period.status === 'DRAFT' && canApprove && <Button disabled={saving} onClick={onApprove} type="button">Approve</Button>}
-            {period.status === 'APPROVED' && canApprove && <Button disabled={saving} onClick={onPay} type="button">Record payment</Button>}
+            {period.status === 'DRAFT' && canManage && <><ActionButton disabled={saving} onClick={onRecalculate} type="button" variant="secondary">Recalculate</ActionButton><ActionButton disabled={saving} onClick={onCancel} type="button" variant="ghost">Cancel period</ActionButton></>}
+            {period.status === 'DRAFT' && canApprove && <ActionButton disabled={saving} onClick={onApprove} type="button">Approve</ActionButton>}
+            {period.status === 'APPROVED' && canApprove && <ActionButton disabled={saving} onClick={onPay} type="button">Record payment</ActionButton>}
           </div>
         </div>
 
@@ -349,7 +352,7 @@ function PayrollDetail({
             <IndexCell className="is-numeric">{money(entry.adjustmentAmount, period)}</IndexCell>
             <IndexCell className="is-numeric"><strong>{money(entry.netAmount, period)}</strong></IndexCell>
             <IndexCell>{entry.workedMinutes}/{entry.scheduledMinutes}m<small>{entry.absentDays} absent</small></IndexCell>
-            <IndexCell className="resource-index__actions">{period.status === 'DRAFT' && canManage && <button type="button" onClick={() => onEdit(entry)}>Edit salary</button>}</IndexCell>
+            <IndexCell className="resource-index__actions">{period.status === 'DRAFT' && canManage && <ActionButton type="button" onClick={() => onEdit(entry)}>Edit salary</ActionButton>}</IndexCell>
           </IndexRow>
         ))}
       </IndexTable>
@@ -371,14 +374,14 @@ function EntryDialog({ entry, draft, saving, onChange, onClose, onSubmit }: {
   return (
     <div className="editor-backdrop" role="presentation" onMouseDown={onClose}>
       <form aria-labelledby="payroll-entry-title" aria-modal="true" className="editor-panel editor-panel--compact payroll-dialog" onMouseDown={(event) => event.stopPropagation()} onSubmit={onSubmit} role="dialog">
-        <header className="editor-panel__header"><div><h2 id="payroll-entry-title">{entry.employeeName}</h2><p>{entry.employeeCode} · Enter approved salary values.</p></div><button aria-label="Close salary editor" className="icon-button" disabled={saving} onClick={onClose} type="button"><Icon name="close" size={20} /></button></header>
+        <header className="editor-panel__header"><div><h2 id="payroll-entry-title">{entry.employeeName}</h2><p>{entry.employeeCode} · Enter approved salary values.</p></div><ActionButton aria-label="Close salary editor" className="icon-button" disabled={saving} onClick={onClose} type="button"><Icon name="close" size={20} /></ActionButton></header>
         <div className="payroll-dialog__grid">
           <NumberField id="salary-base" label="Base salary" value={draft.baseSalaryAmount} min="0" onChange={(value) => onChange({ ...draft, baseSalaryAmount: value })} />
           <NumberField id="salary-deduction" label="Attendance deduction" value={draft.attendanceDeductionAmount} min="0" onChange={(value) => onChange({ ...draft, attendanceDeductionAmount: value })} />
           <NumberField id="salary-adjustment" label="Adjustment" value={draft.adjustmentAmount} onChange={(value) => onChange({ ...draft, adjustmentAmount: value })} />
-          <Field label="Notes" htmlFor="salary-notes" optional><textarea className="textarea-input" id="salary-notes" maxLength={1000} rows={3} value={draft.notes} onChange={(event) => onChange({ ...draft, notes: event.target.value })} /></Field>
+          <Field label="Notes" htmlFor="salary-notes" optional><TextAreaInput className="textarea-input" id="salary-notes" maxLength={1000} rows={3} value={draft.notes} onChange={(event) => onChange({ ...draft, notes: event.target.value })} /></Field>
         </div>
-        <footer className="editor-panel__actions"><Button disabled={saving} onClick={onClose} type="button" variant="secondary">Discard</Button><Button isLoading={saving} type="submit">Save entry</Button></footer>
+        <footer className="editor-panel__actions"><ActionButton disabled={saving} onClick={onClose} type="button" variant="secondary">Discard</ActionButton><ActionButton isLoading={saving} type="submit">Save entry</ActionButton></footer>
       </form>
     </div>
   );
@@ -396,10 +399,10 @@ function PaymentDialog({ reference, period, saving, onChange, onClose, onSubmit 
   return (
     <div className="editor-backdrop" role="presentation" onMouseDown={onClose}>
       <form aria-labelledby="payroll-payment-title" aria-modal="true" className="editor-panel editor-panel--compact payroll-dialog" onMouseDown={(event) => event.stopPropagation()} onSubmit={onSubmit} role="dialog">
-        <header className="editor-panel__header"><div><h2 id="payroll-payment-title">Record payroll payment</h2><p>{period.periodNumber} · {money(period.netAmount, period)}</p></div><button aria-label="Close payment dialog" className="icon-button" disabled={saving} onClick={onClose} type="button"><Icon name="close" size={20} /></button></header>
+        <header className="editor-panel__header"><div><h2 id="payroll-payment-title">Record payroll payment</h2><p>{period.periodNumber} · {money(period.netAmount, period)}</p></div><ActionButton aria-label="Close payment dialog" className="icon-button" disabled={saving} onClick={onClose} type="button"><Icon name="close" size={20} /></ActionButton></header>
         <Field label="Payment reference" htmlFor="payment-reference" hint="Bank transfer, cheque, or settlement reference"><TextInput autoFocus id="payment-reference" required maxLength={160} value={reference} onChange={(event) => onChange(event.target.value)} /></Field>
         <InlineAlert title="Permanent status change" message="Paid payroll is locked from recalculation and editing." tone="info" />
-        <footer className="editor-panel__actions"><Button disabled={saving} onClick={onClose} type="button" variant="secondary">Not yet</Button><Button disabled={!reference.trim()} isLoading={saving} type="submit">Confirm payment</Button></footer>
+        <footer className="editor-panel__actions"><ActionButton disabled={saving} onClick={onClose} type="button" variant="secondary">Not yet</ActionButton><ActionButton disabled={!reference.trim()} isLoading={saving} type="submit">Confirm payment</ActionButton></footer>
       </form>
     </div>
   );
@@ -426,6 +429,12 @@ function useDialog(onClose: () => void, locked: boolean) {
 
 function money(value: number, period: PayrollPeriod) {
   return `${value.toFixed(period.currencyDecimalDigits)} ${period.currencyCode}`;
+}
+
+function payrollDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match || Number(match[1]) <= 1) return 'Not set';
+  return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
 function localDate() {

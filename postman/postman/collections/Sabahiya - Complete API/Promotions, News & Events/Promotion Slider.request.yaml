@@ -1,0 +1,8 @@
+$kind: http-request
+description: Returns paginated promotion slider records.
+url: "{{baseUrl}}/api/PromotionSlider?page={{sliderPage}}&pageSize={{sliderPageSize}}"
+method: GET
+queryParams:
+  page: "{{sliderPage}}"
+  pageSize: "{{sliderPageSize}}"
+order: 2000

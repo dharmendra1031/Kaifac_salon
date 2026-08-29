@@ -1,0 +1,25 @@
+$kind: http-request
+description: Submits an item report with an optional image upload.
+url: "{{baseUrl}}/api/AddItemReport"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: Name
+      value: Test User
+    - type: text
+      key: Phone
+      value: "{{mobileNumber}}"
+    - type: text
+      key: ShopName
+      value: Test Branch
+    - type: text
+      key: Note
+      value: Postman test report
+    - type: file
+      key: ImageFile
+      src: []
+auth:
+  type: noauth
+order: 3000

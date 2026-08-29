@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import type { CountryCode } from '../../core/types';
-import { Field, Icon, TextInput } from '../../shared/ui';
+import { Field, Icon, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import { setupLanguageOptions } from './setupConfig';
 import type { SetupFormState, SetupStep } from './setupTypes';
 
@@ -46,14 +50,14 @@ function BusinessStep({
         <Field htmlFor="countryCode" label={t('Country')} error={fieldError('CountryCode')}>
           <span className="select-shell">
             <Icon name="globe" size={18} />
-            <select
+            <SelectInput
               id="countryCode"
               value={form.countryCode}
               onChange={(event) => onCountryChange(event.target.value as CountryCode)}
             >
               <option value="KW">{t('Kuwait')}</option>
               <option value="IN">{t('India')}</option>
-            </select>
+            </SelectInput>
           </span>
         </Field>
         <Field htmlFor="salonCode" label={t('Salon code')} error={fieldError('SalonCode')}>
@@ -87,7 +91,7 @@ function BusinessStep({
           <div className="choice-row" id="languages">
             {languages.map((language) => (
               <label className="choice-chip" key={language.code}>
-                <input
+                <InputControl
                   type="checkbox"
                   checked={form.enabledLanguageCodes.includes(language.code)}
                   onChange={() => onLanguageToggle(language.code)}
@@ -178,9 +182,9 @@ function OwnerStep({
             value={form.password}
             onChange={(event) => onFieldChange('password', event.target.value)}
             action={
-              <button className="icon-button" type="button" onClick={onPasswordVisibilityToggle} aria-label={t(showPassword ? 'Hide password' : 'Show password')}>
+              <ActionButton className="icon-button" type="button" onClick={onPasswordVisibilityToggle} aria-label={t(showPassword ? 'Hide password' : 'Show password')}>
                 <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
-              </button>
+              </ActionButton>
             }
             required
           />

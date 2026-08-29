@@ -30,6 +30,7 @@ export interface MembershipPlan {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  artworkUrl: string | null;
   descriptionEnglish: string | null;
   descriptionArabic: string | null;
   price: number;
@@ -66,6 +67,7 @@ export interface MembershipPlanDraft {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  artworkUrl: string;
   descriptionEnglish: string;
   descriptionArabic: string;
   price: string;
@@ -86,6 +88,7 @@ export function emptyMembershipPlanDraft(
     code: '',
     nameEnglish: '',
     nameArabic: '',
+    artworkUrl: '',
     descriptionEnglish: '',
     descriptionArabic: '',
     price: '',
@@ -107,6 +110,7 @@ export function membershipPlanToDraft(
     code: value.code,
     nameEnglish: value.nameEnglish,
     nameArabic: value.nameArabic,
+    artworkUrl: value.artworkUrl ?? '',
     descriptionEnglish: value.descriptionEnglish ?? '',
     descriptionArabic: value.descriptionArabic ?? '',
     price: String(value.price),

@@ -1,0 +1,7 @@
+$kind: http-request
+description: Searches items by product name.
+url: "{{baseUrl}}/api/searchitemsbyname?ProductName={{productName}}"
+method: GET
+queryParams:
+  ProductName: "{{productName}}"
+order: 4000

@@ -1,10 +1,14 @@
 import type {
   ButtonHTMLAttributes,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
   InputHTMLAttributes,
   PropsWithChildren,
   ReactNode,
 } from "react";
-import logoUrl from "../../app_images/logo.png";
+import { forwardRef, useEffect, useState } from "react";
+
+const logoUrl = "/salon-logo.svg";
 
 export type IconName =
   | "alert"
@@ -213,18 +217,18 @@ export function Icon({ name, size = 20, className }: IconProps) {
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <div className={`brand-mark ${compact ? "brand-mark--compact" : ""}`}>
-      <img className="brand-mark__symbol" src={logoUrl} alt="Keifac" />
+    <div className={`brand-mark ${compact ? "brand-mark--compact" : ""}`} data-salon-brand>
+      <img className="brand-mark__symbol" src={logoUrl} alt="Salon" data-brand-logo />
       <span className="brand-mark__text">
-        <strong>KEIFAC</strong>
-        {!compact && <small>Salon Intelligence</small>}
+        <strong data-brand-name>Salon</strong>
+        {!compact && <small data-brand-subtitle>Salon Admin</small>}
       </span>
     </div>
   );
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   isLoading?: boolean;
   leadingIcon?: IconName;
   trailingIcon?: IconName;
@@ -304,12 +308,220 @@ export function TextInput({
   className = "",
   ...props
 }: TextInputProps) {
+  const control = props.type === "date"
+    ? <DateInput className="input-shell__input" {...props} />
+    : <input className="input-shell__input" {...props} />;
+
   return (
-    <span className={`input-shell ${className}`}>
+    <span className={`input-shell${icon ? " input-shell--with-icon" : ""}${action ? " input-shell--with-action" : ""}${className ? ` ${className}` : ""}`}>
       {icon && <Icon className="input-shell__icon" name={icon} size={18} />}
-      <input className="input-shell__input" {...props} />
+      {control}
       {action && <span className="input-shell__action">{action}</span>}
     </span>
+  );
+}
+
+function isoToDisplayDate(value: unknown): string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const [year, month, day] = value.split("-");
+  return `${day}-${month}-${year}`;
+}
+
+function displayToIsoDate(value: string): string | null {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value);
+  if (!match) return null;
+  const [, day, month, year] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (
+    date.getUTCFullYear() !== Number(year) ||
+    date.getUTCMonth() !== Number(month) - 1 ||
+    date.getUTCDate() !== Number(day)
+  ) return null;
+  return `${year}-${month}-${day}`;
+}
+
+function maskDisplayDate(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+}
+
+function dateChangeEvent(
+  event: React.ChangeEvent<HTMLInputElement>,
+  value: string,
+): React.ChangeEvent<HTMLInputElement> {
+  const control = new Proxy(event.currentTarget, {
+    get(target, property, receiver) {
+      return property === "value" ? value : Reflect.get(target, property, receiver);
+    },
+  });
+  return new Proxy(event, {
+    get(target, property, receiver) {
+      return property === "target" || property === "currentTarget"
+        ? control
+        : Reflect.get(target, property, receiver);
+    },
+  });
+}
+
+const DateInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function DateInput({ value, defaultValue, onChange, onBlur, min, max, className = "", ...props }, ref) {
+    const externalValue = value ?? defaultValue ?? "";
+    const [displayValue, setDisplayValue] = useState(() => isoToDisplayDate(externalValue));
+
+    useEffect(() => {
+      setDisplayValue(isoToDisplayDate(externalValue));
+    }, [externalValue]);
+
+    return (
+      <input
+        {...props}
+        ref={ref}
+        className={`date-input ${className}`}
+        inputMode="numeric"
+        maxLength={10}
+        pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}"
+        placeholder="DD-MM-YYYY"
+        type="text"
+        value={displayValue}
+        onChange={(event) => {
+          const nextDisplay = maskDisplayDate(event.target.value);
+          const nextIso = displayToIsoDate(nextDisplay);
+          setDisplayValue(nextDisplay);
+          event.currentTarget.setCustomValidity("");
+          if (nextDisplay === "") onChange?.(dateChangeEvent(event, ""));
+          else if (nextIso && (!min || nextIso >= String(min)) && (!max || nextIso <= String(max))) {
+            onChange?.(dateChangeEvent(event, nextIso));
+          }
+        }}
+        onBlur={(event) => {
+          const iso = displayToIsoDate(displayValue);
+          const outsideRange = Boolean(iso && ((min && iso < String(min)) || (max && iso > String(max))));
+          event.currentTarget.setCustomValidity(
+            displayValue && (!iso || outsideRange)
+              ? "Enter a valid date in DD-MM-YYYY format."
+              : "",
+          );
+          onBlur?.(event);
+        }}
+      />
+    );
+  },
+);
+
+export const InputControl = forwardRef<
+  HTMLInputElement,
+  InputHTMLAttributes<HTMLInputElement>
+>(function InputControl(props, ref) {
+  return props.type === "date"
+    ? <DateInput ref={ref} {...props} />
+    : <input ref={ref} {...props} />;
+});
+
+export function ActionButton(props: ButtonProps) {
+  const {
+    className,
+    variant,
+    isLoading,
+    leadingIcon,
+    trailingIcon,
+    ...nativeProps
+  } = props;
+  const isCustomControl =
+    Boolean(className) ||
+    nativeProps.role === "tab" ||
+    nativeProps["aria-selected"] !== undefined;
+  if (!isCustomControl || variant || isLoading || leadingIcon || trailingIcon)
+    return <Button {...props} />;
+  const { type = "button", ...rest } = nativeProps;
+  return <button className={className} type={type} {...rest} />;
+}
+
+export interface SelectInputProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  children: ReactNode;
+}
+
+export function SelectInput({
+  className = "",
+  children,
+  ...props
+}: SelectInputProps) {
+  return (
+    <span className={`select-shell ${className}`}>
+      <select className="select-shell__control" {...props}>
+        {children}
+      </select>
+      <span aria-hidden="true" className="select-shell__chevron">
+        ⌄
+      </span>
+    </span>
+  );
+}
+
+export function TextAreaInput({
+  className = "",
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={`textarea-input ${className}`} {...props} />;
+}
+
+interface ChoiceInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "type"
+> {
+  label?: ReactNode;
+  type?: "checkbox" | "radio";
+}
+
+export function ChoiceInput({
+  className = "",
+  label,
+  type = "checkbox",
+  ...props
+}: ChoiceInputProps) {
+  return (
+    <label className={`choice-input ${className}`}>
+      <input type={type} {...props} />
+      <span className="choice-input__indicator" />
+      {label != null && <span className="choice-input__label">{label}</span>}
+    </label>
+  );
+}
+
+export function ToggleInput({
+  className = "",
+  label,
+  ...props
+}: Omit<ChoiceInputProps, "type">) {
+  return (
+    <label className={`toggle-input ${className}`}>
+      <input type="checkbox" {...props} />
+      <span className="toggle-input__track" />
+      {label != null && <span className="toggle-input__label">{label}</span>}
+    </label>
+  );
+}
+
+export function IconButton({
+  icon,
+  label,
+  className = "",
+  variant = "ghost",
+  ...props
+}: Omit<ButtonProps, "children" | "leadingIcon"> & {
+  icon: IconName;
+  label: string;
+}) {
+  return (
+    <Button
+      aria-label={label}
+      className={`icon-button ${className}`}
+      variant={variant}
+      {...props}
+    >
+      <Icon name={icon} size={18} />
+    </Button>
   );
 }
 
@@ -373,7 +585,7 @@ export function AuthLayout({
         <div className="brand-panel__glow brand-panel__glow--one" />
         <div className="brand-panel__glow brand-panel__glow--two" />
         <div className="brand-panel__content">
-          <BrandMark />
+          <div className="auth-brand-token" aria-label="Salon">K</div>
           <div className="brand-panel__headline">
             <span className="eyebrow eyebrow--light">{eyebrow}</span>
             <h1>{title}</h1>

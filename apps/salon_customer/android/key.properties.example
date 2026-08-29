@@ -1,0 +1,5 @@
+# Copy this file to key.properties. Never commit key.properties or the keystore.
+storeFile=SALON-customer-release.jks
+storePassword=CHANGE_ME
+keyAlias=SALON-customer
+keyPassword=CHANGE_ME

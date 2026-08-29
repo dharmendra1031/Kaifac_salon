@@ -1,0 +1,5 @@
+$kind: http-request
+description: Returns active promotion PDF records.
+url: "{{baseUrl}}/api/PromotionPdf"
+method: GET
+order: 1000

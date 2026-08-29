@@ -5,7 +5,8 @@
 GET {{baseUrl}}/api/setup/status
 Accept: application/json
 
-### Initialize the single salon once
+### Initialize the real customer salon once
+# Replace DEMO and Demo Salon with the customer's actual salon code/name.
 POST {{baseUrl}}/api/setup/initialize
 Content-Type: application/json
 Accept: application/json
@@ -13,8 +14,8 @@ X-Setup-Key: {{setupKey}}
 
 {
   "countryCode": "KW",
-  "salonCode": "KAIFAC",
-  "salonName": "Kaifac Salon",
+  "salonCode": "DEMO",
+  "salonName": "Demo Salon",
   "businessPhone": "55555555",
   "businessEmail": "salon@example.com",
   "branchCode": "MAIN",
@@ -32,6 +33,10 @@ X-Setup-Key: {{setupKey}}
   "password": "Strong@Password1",
   "enabledLanguageCodes": ["ar", "en"]
 }
+
+### Read the database-driven public brand after setup
+GET {{baseUrl}}/api/public/branding
+Accept: application/json
 
 ### Confirm the second setup attempt is blocked with 409 Conflict
 POST {{baseUrl}}/api/setup/initialize

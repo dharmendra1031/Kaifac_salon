@@ -10,7 +10,11 @@ import {
   PageTabs,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Icon, InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import { BranchServicePriceForm } from './BranchServicePriceForm';
 import { ServicePackageForm } from './ServicePackageForm';
 import {
@@ -237,9 +241,9 @@ export function ServicePackagesPage() {
       breadcrumbs={['Services & pricing']}
       className="packages-page"
       primaryAction={canManage && options ? (
-        <Button disabled={isBusy || !canCreateCurrentRecord} onClick={() => activeTab === 'packages' ? setPackageEditor(null) : setPriceEditor(null)}>
+        <ActionButton disabled={isBusy || !canCreateCurrentRecord} onClick={() => activeTab === 'packages' ? setPackageEditor(null) : setPriceEditor(null)}>
           {activeTab === 'packages' ? 'Add package' : 'Add branch price'}
-        </Button>
+        </ActionButton>
       ) : undefined}
       subtitle="Create bilingual service bundles and controlled branch-specific service prices."
       title="Packages & Branch Prices"
@@ -250,16 +254,16 @@ export function ServicePackagesPage() {
       )}
 
       <PageTabs label="Package management sections">
-        <button aria-selected={activeTab === 'packages'} className={activeTab === 'packages' ? 'is-active' : ''} disabled={isMutating} onClick={() => changeTab('packages')} type="button">Service Packages</button>
-        <button aria-selected={activeTab === 'prices'} className={activeTab === 'prices' ? 'is-active' : ''} disabled={isMutating} onClick={() => changeTab('prices')} type="button">Branch Service Prices</button>
+        <ActionButton aria-selected={activeTab === 'packages'} className={activeTab === 'packages' ? 'is-active' : ''} disabled={isMutating} onClick={() => changeTab('packages')} type="button">Service Packages</ActionButton>
+        <ActionButton aria-selected={activeTab === 'prices'} className={activeTab === 'prices' ? 'is-active' : ''} disabled={isMutating} onClick={() => changeTab('prices')} type="button">Branch Service Prices</ActionButton>
       </PageTabs>
 
       {activeTab === 'packages' ? (
         <>
           <FilterBar summary={isLoading ? 'Loading…' : `${packageList?.items.length ?? 0} packages`}>
             <TextInput aria-label="Search packages" disabled={isMutating} maxLength={100} onChange={(event) => { beginReload(); setSearchInput(event.target.value); }} placeholder="Search code, English or Arabic name" value={searchInput} />
-            <select aria-label="Filter packages by branch" disabled={isMutating} onChange={(event) => updatePackageFilters({ branchId: event.target.value })} value={packageFilters.branchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ' (Inactive)'}</option>)}</select>
-            <label className="inventory-check"><input checked={packageFilters.includeInactive} disabled={isMutating} onChange={(event) => updatePackageFilters({ includeInactive: event.target.checked })} type="checkbox" />Show inactive</label>
+            <SelectInput aria-label="Filter packages by branch" disabled={isMutating} onChange={(event) => updatePackageFilters({ branchId: event.target.value })} value={packageFilters.branchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ' (Inactive)'}</option>)}</SelectInput>
+            <label className="inventory-check"><InputControl checked={packageFilters.includeInactive} disabled={isMutating} onChange={(event) => updatePackageFilters({ includeInactive: event.target.checked })} type="checkbox" />Show inactive</label>
           </FilterBar>
 
           <IndexTable
@@ -276,7 +280,7 @@ export function ServicePackagesPage() {
                 <IndexCell className="is-numeric">{value.items.length}</IndexCell>
                 <IndexCell className="is-numeric">{value.branches.filter((branch) => branch.isActive).length}</IndexCell>
                 <IndexCell><StatusBadge tone={value.isOperational ? 'success' : value.isActive ? 'warning' : 'neutral'}>{value.isOperational ? 'Operational' : value.isActive ? 'Blocked' : 'Inactive'}</StatusBadge></IndexCell>
-                <IndexCell className="resource-index__actions">{canManagePackageMaster && <><button disabled={isBusy} onClick={() => void openPackageEditor(value)} type="button">Edit</button><button disabled={isBusy} onClick={() => void handlePackageStatus(value)} type="button">{value.isActive ? 'Deactivate' : 'Activate'}</button></>}</IndexCell>
+                <IndexCell className="resource-index__actions">{canManagePackageMaster && <><ActionButton disabled={isBusy} onClick={() => void openPackageEditor(value)} type="button">Edit</ActionButton><ActionButton disabled={isBusy} onClick={() => void handlePackageStatus(value)} type="button">{value.isActive ? 'Deactivate' : 'Activate'}</ActionButton></>}</IndexCell>
               </IndexRow>
             ))}
           </IndexTable>
@@ -284,8 +288,8 @@ export function ServicePackagesPage() {
       ) : (
         <>
           <FilterBar summary={isLoading ? 'Loading…' : `${priceList?.items.length ?? 0} price rules`}>
-            <select aria-label="Filter prices by branch" disabled={isMutating} onChange={(event) => { beginReload(); setPriceBranchId(event.target.value); }} value={priceBranchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.canManage ? '' : ' (Read only)'}</option>)}</select>
-            <label className="inventory-check"><input checked={priceIncludeInactive} disabled={isMutating} onChange={(event) => { beginReload(); setPriceIncludeInactive(event.target.checked); }} type="checkbox" />Show inactive</label>
+            <SelectInput aria-label="Filter prices by branch" disabled={isMutating} onChange={(event) => { beginReload(); setPriceBranchId(event.target.value); }} value={priceBranchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.canManage ? '' : ' (Read only)'}</option>)}</SelectInput>
+            <label className="inventory-check"><InputControl checked={priceIncludeInactive} disabled={isMutating} onChange={(event) => { beginReload(); setPriceIncludeInactive(event.target.checked); }} type="checkbox" />Show inactive</label>
           </FilterBar>
 
           <IndexTable
@@ -304,7 +308,7 @@ export function ServicePackagesPage() {
                   <IndexCell className="is-numeric"><strong>{formatMoney(value.price, currencySymbol, decimalDigits)}</strong></IndexCell>
                   <IndexCell>{formatDate(value.effectiveFrom)} — {value.effectiveTo ? formatDate(value.effectiveTo) : 'Open'}</IndexCell>
                   <IndexCell><StatusBadge tone={value.isActive ? 'success' : 'neutral'}>{value.isActive ? 'Active' : 'Inactive'}</StatusBadge></IndexCell>
-                  <IndexCell className="resource-index__actions">{rowCanManage && <><button disabled={isBusy} onClick={() => setPriceEditor(value)} type="button">Edit</button><button disabled={isBusy} onClick={() => void handlePriceStatus(value)} type="button">{value.isActive ? 'Deactivate' : 'Activate'}</button></>}</IndexCell>
+                  <IndexCell className="resource-index__actions">{rowCanManage && <><ActionButton disabled={isBusy} onClick={() => setPriceEditor(value)} type="button">Edit</ActionButton><ActionButton disabled={isBusy} onClick={() => void handlePriceStatus(value)} type="button">{value.isActive ? 'Deactivate' : 'Activate'}</ActionButton></>}</IndexCell>
                 </IndexRow>
               );
             })}

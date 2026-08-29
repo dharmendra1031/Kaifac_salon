@@ -1,6 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <RootNamespace>KaifacSalon.Domain</RootNamespace>
-    <AssemblyName>KaifacSalon.Domain</AssemblyName>
-  </PropertyGroup>
-</Project>

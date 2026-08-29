@@ -14,9 +14,9 @@ import type {
   PosSaleDraft,
 } from '../../core/types';
 
-export const POS_ADD_ITEM_EVENT = 'kaifac:pos:add-item';
-export const POS_DRAFT_CHANGED_EVENT = 'kaifac:pos:draft-changed';
-const ACTIVE_DRAFT_STORAGE_PREFIX = 'kaifac:pos:active-draft:';
+export const POS_ADD_ITEM_EVENT = 'SALON:pos:add-item';
+export const POS_DRAFT_CHANGED_EVENT = 'SALON:pos:draft-changed';
+const ACTIVE_DRAFT_STORAGE_PREFIX = 'SALON:pos:active-draft:';
 
 interface PosSaleContextValue {
   draft: PosSaleDraft;

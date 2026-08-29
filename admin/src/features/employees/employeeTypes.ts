@@ -18,6 +18,9 @@ export interface EmployeeOptions {
   branches: EmployeeBranchOption[];
   services: EmployeeServiceOption[];
   canManageMaster: boolean;
+  phoneCountryCode: string;
+  phoneMinLength: number | null;
+  phoneMaxLength: number | null;
 }
 
 export interface EmployeeBranchAssignment {
@@ -48,6 +51,7 @@ export interface EmployeeSummary {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  photoUrl: string | null;
   mobileNormalized?: string | null;
   emailNormalized?: string | null;
   jobTitleEnglish?: string | null;
@@ -98,6 +102,7 @@ export interface SaveEmployeePayload {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  photoUrl: string | null;
   mobile: string | null;
   email: string | null;
   jobTitleEnglish: string | null;

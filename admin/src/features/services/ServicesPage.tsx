@@ -9,7 +9,13 @@ import {
   IndexTable,
   PageTabs,
 } from '../../shared/AdminSystem';
-import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import {
+  ActionButton,
+  Icon,
+  InlineAlert,
+  SelectInput,
+  TextInput,
+} from '../../shared/ui';
 import { ServiceCategoryForm } from './ServiceCategoryForm';
 import { ServiceForm } from './ServiceForm';
 import {
@@ -238,14 +244,14 @@ export function ServicesPage() {
       breadcrumbs={['Catalog']}
       className="services-page"
       primaryAction={canManage ? (
-        <Button disabled={isBusy || !catalog || activeCategories.length === 0} onClick={() => setServiceEditor(null)}>
+        <ActionButton disabled={isBusy || !catalog || activeCategories.length === 0} onClick={() => setServiceEditor(null)}>
           Add service
-        </Button>
+        </ActionButton>
       ) : undefined}
       secondaryActions={canManage ? (
-        <Button disabled={isBusy} onClick={() => setCategoryEditor(null)} variant="secondary">
+        <ActionButton disabled={isBusy} onClick={() => setCategoryEditor(null)} variant="secondary">
           Add category
-        </Button>
+        </ActionButton>
       ) : undefined}
       subtitle="Manage service categories, duration, bilingual names, pricing and availability."
       title="Services"
@@ -253,11 +259,11 @@ export function ServicesPage() {
       {error && <InlineAlert title={error.title} message={error.message} />}
 
       <PageTabs label="Service views">
-        <button aria-selected={!filters.includeInactive} className={!filters.includeInactive ? 'is-active' : ''} onClick={() => changeFilters({ includeInactive: false })} type="button">Active</button>
-        <button aria-selected={filters.includeInactive} className={filters.includeInactive ? 'is-active' : ''} onClick={() => changeFilters({ includeInactive: true })} type="button">All</button>
+        <ActionButton aria-selected={!filters.includeInactive} className={!filters.includeInactive ? 'is-active' : ''} onClick={() => changeFilters({ includeInactive: false })} type="button">Active</ActionButton>
+        <ActionButton aria-selected={filters.includeInactive} className={filters.includeInactive ? 'is-active' : ''} onClick={() => changeFilters({ includeInactive: true })} type="button">All</ActionButton>
       </PageTabs>
 
-      <FilterBar summary={currencyCode}>
+      <FilterBar>
         <TextInput
           aria-label="Search services"
           disabled={isMutating}
@@ -266,7 +272,7 @@ export function ServicesPage() {
           placeholder="Search code, English or Arabic name"
           value={searchInput}
         />
-        <select
+        <SelectInput
           aria-label="Filter by category"
           disabled={isMutating}
           onChange={(event) => changeFilters({ categoryId: event.target.value })}
@@ -278,13 +284,13 @@ export function ServicesPage() {
               {category.nameEnglish}{category.isActive ? '' : ' (Inactive)'}
             </option>
           ))}
-        </select>
+        </SelectInput>
       </FilterBar>
 
       <div className="admin-split-grid admin-split-grid--narrow">
         <IndexTable
           ariaLabel="Service categories"
-          columns="minmax(180px, 1fr) 82px minmax(120px, auto)"
+          columns="minmax(150px, 1fr) 72px minmax(108px, auto)"
           empty="No categories found"
           headers={['Category', 'Status', 'Actions']}
         >
@@ -293,14 +299,13 @@ export function ServicesPage() {
               <IndexCell>
                 <strong>{category.nameEnglish}</strong>
                 <small>{category.code}</small>
-                <small dir="rtl">{category.nameArabic}</small>
               </IndexCell>
               <IndexCell><span className={`status-badge ${category.isActive ? 'is-active' : ''}`}>{category.isActive ? 'Active' : 'Inactive'}</span></IndexCell>
               <IndexCell className="resource-index__actions">
                 {canManage ? (
                   <>
-                    <button disabled={isBusy} onClick={() => setCategoryEditor(category)} type="button">Edit</button>
-                    <button disabled={isBusy} onClick={() => void handleCategoryStatus(category)} type="button">{category.isActive ? 'Deactivate' : 'Activate'}</button>
+                    <ActionButton disabled={isBusy} onClick={() => setCategoryEditor(category)} type="button">Edit</ActionButton>
+                    <ActionButton disabled={isBusy} onClick={() => void handleCategoryStatus(category)} type="button">{category.isActive ? 'Deactivate' : 'Activate'}</ActionButton>
                   </>
                 ) : <span className="read-only-label">Read only</span>}
               </IndexCell>
@@ -313,7 +318,7 @@ export function ServicesPage() {
         ) : (
           <IndexTable
             ariaLabel="Salon services"
-            columns="minmax(220px, 1.35fr) minmax(170px, 1fr) 90px 110px 86px minmax(150px, auto)"
+            columns="minmax(170px, 1.35fr) minmax(125px, 1fr) 68px 102px 72px minmax(126px, auto)"
             empty={(
               <div>
                 <Icon name="services" size={30} />
@@ -321,27 +326,23 @@ export function ServicesPage() {
                 <p>Change the filters or create the first service.</p>
               </div>
             )}
-            headers={['Service', 'Category', 'Duration', 'Price', 'Status', 'Actions']}
+            headers={['Service', 'Category', 'Duration', `Price (${currencyCode})`, 'Status', 'Actions']}
           >
             {catalog?.items.map((service) => (
               <IndexRow className={!service.isActive ? 'is-muted' : ''} key={service.id}>
                 <IndexCell>
                   <strong>{service.nameEnglish}</strong>
                   <small>{service.code}</small>
-                  <small dir="rtl">{service.nameArabic}</small>
                 </IndexCell>
-                <IndexCell>
-                  <strong>{service.categoryNameEnglish}</strong>
-                  <small dir="rtl">{service.categoryNameArabic}</small>
-                </IndexCell>
+                <IndexCell><strong>{service.categoryNameEnglish}</strong></IndexCell>
                 <IndexCell>{service.durationMinutes} min</IndexCell>
                 <IndexCell className="is-numeric">{formatPrice(service.price, currencySymbol, currencyDecimalDigits)}</IndexCell>
                 <IndexCell><span className={`status-badge ${service.isActive ? 'is-active' : ''}`}>{service.isActive ? 'Active' : 'Inactive'}</span></IndexCell>
                 <IndexCell className="resource-index__actions">
                   {canManage ? (
                     <>
-                      <button disabled={isBusy} onClick={() => openServiceEditor(service)} type="button">Edit</button>
-                      <button disabled={isBusy} onClick={() => void handleServiceStatus(service)} type="button">{service.isActive ? 'Deactivate' : 'Activate'}</button>
+                      <ActionButton disabled={isBusy} onClick={() => openServiceEditor(service)} type="button">Edit</ActionButton>
+                      <ActionButton disabled={isBusy} onClick={() => void handleServiceStatus(service)} type="button">{service.isActive ? 'Deactivate' : 'Activate'}</ActionButton>
                     </>
                   ) : <span className="read-only-label">Read only</span>}
                 </IndexCell>

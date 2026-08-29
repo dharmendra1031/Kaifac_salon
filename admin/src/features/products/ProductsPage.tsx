@@ -13,7 +13,14 @@ import {
   PageTabs,
   SaveBar,
 } from '../../shared/AdminSystem';
-import { Button, InlineAlert, TextInput } from '../../shared/ui';
+import { InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput,
+  TextAreaInput
+} from '../../shared/ui';
+import { ImageUploadField } from '../../shared/ImageUploadField';
+import { ImageGalleryUploadField } from '../../shared/ImageGalleryUploadField';
 import {
   changeProductBarcodeStatus,
   changeProductStatus,
@@ -42,6 +49,8 @@ interface ProductDraft {
   code: string;
   nameEnglish: string;
   nameArabic: string;
+  primaryImageUrl: string;
+  galleryImageUrls: string[];
   descriptionEnglish: string;
   descriptionArabic: string;
   brand: string;
@@ -71,7 +80,7 @@ interface BranchSettingDraft {
 }
 
 const emptyProduct: ProductDraft = {
-  id: '', code: '', nameEnglish: '', nameArabic: '', descriptionEnglish: '', descriptionArabic: '',
+  id: '', code: '', nameEnglish: '', nameArabic: '', primaryImageUrl: '', galleryImageUrls: [], descriptionEnglish: '', descriptionArabic: '',
   brand: '', unitOfMeasure: 'PCS', costPrice: 0, retailPrice: 0, displayOrder: 0, trackStock: true, versionNumber: 0,
 };
 const emptyBarcode: BarcodeDraft = { id: '', barcode: '', barcodeType: 'EAN13', isPrimary: true, versionNumber: 0 };
@@ -168,6 +177,8 @@ export function ProductsPage() {
       code: productDraft.code.trim(),
       nameEnglish: productDraft.nameEnglish.trim(),
       nameArabic: productDraft.nameArabic.trim(),
+      primaryImageUrl: productDraft.primaryImageUrl.trim() || null,
+      galleryImageUrlsJson: productDraft.galleryImageUrls.length ? JSON.stringify(productDraft.galleryImageUrls) : null,
       descriptionEnglish: productDraft.descriptionEnglish.trim() || null,
       descriptionArabic: productDraft.descriptionArabic.trim() || null,
       brand: productDraft.brand.trim() || null,
@@ -294,7 +305,7 @@ export function ProductsPage() {
       breadcrumbs={[t('Products')]}
       className="products-page"
       primaryAction={canManage && options?.canManageMaster ? (
-        <Button leadingIcon="services" onClick={startNewProduct}>{t('Add product')}</Button>
+        <ActionButton leadingIcon="services" onClick={startNewProduct}>{t('Add product')}</ActionButton>
       ) : undefined}
       subtitle={t('Manage products, barcodes, branch prices and stock settings.')}
       title={t('Products')}
@@ -303,16 +314,16 @@ export function ProductsPage() {
       {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
       <PageTabs label={t('Product views')}>
-        <button aria-selected={!includeInactive} className={!includeInactive ? 'is-active' : ''} onClick={() => setIncludeInactive(false)} type="button">{t('Active')}</button>
-        <button aria-selected={includeInactive} className={includeInactive ? 'is-active' : ''} onClick={() => setIncludeInactive(true)} type="button">{t('All products')}</button>
+        <ActionButton aria-selected={!includeInactive} className={!includeInactive ? 'is-active' : ''} onClick={() => setIncludeInactive(false)} type="button">{t('Active')}</ActionButton>
+        <ActionButton aria-selected={includeInactive} className={includeInactive ? 'is-active' : ''} onClick={() => setIncludeInactive(true)} type="button">{t('All products')}</ActionButton>
       </PageTabs>
 
       <FilterBar summary={isLoading ? t('Loading…') : `${products.length} ${t('products')}`}>
         <TextInput aria-label={t('Search products')} icon="services" onChange={(event) => setSearch(event.target.value)} placeholder={t('Search code, name, brand or barcode')} value={search} />
-        <select aria-label={t('Branch')} onChange={(event) => setBranchId(event.target.value)} value={branchId}>
+        <SelectInput aria-label={t('Branch')} onChange={(event) => setBranchId(event.target.value)} value={branchId}>
           <option value="">{t('All accessible branches')}</option>
           {options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-        </select>
+        </SelectInput>
       </FilterBar>
 
       <div className="admin-resource-editor">
@@ -341,33 +352,35 @@ export function ProductsPage() {
               <FormLayout
                 main={(
                   <FormCard title={t(productDraft.id ? 'Edit product' : 'Add product')} description={t('Product information and retail pricing.')}>
+                    <ImageUploadField label={t('Primary product image')} onChange={(primaryImageUrl) => setProductDraft((draft) => ({ ...draft, primaryImageUrl }))} purpose="product" token={token ?? ''} value={productDraft.primaryImageUrl} />
+                    <ImageGalleryUploadField label={t('Product gallery')} onChange={(galleryImageUrls) => setProductDraft((draft) => ({ ...draft, galleryImageUrls }))} purpose="product" token={token ?? ''} values={productDraft.galleryImageUrls} />
                     <div className="phase2-grid">
-                      <label>{t('Product code')}<input required value={productDraft.code} onChange={(event) => setProductDraft((draft) => ({ ...draft, code: event.target.value }))} /></label>
-                      <label>{t('Brand')}<input value={productDraft.brand} onChange={(event) => setProductDraft((draft) => ({ ...draft, brand: event.target.value }))} /></label>
-                      <label>{t('English name')}<input required value={productDraft.nameEnglish} onChange={(event) => setProductDraft((draft) => ({ ...draft, nameEnglish: event.target.value }))} /></label>
-                      <label>{t('Arabic name')}<input dir="rtl" required value={productDraft.nameArabic} onChange={(event) => setProductDraft((draft) => ({ ...draft, nameArabic: event.target.value }))} /></label>
-                      <label>{t('Unit of measure')}<select value={productDraft.unitOfMeasure} onChange={(event) => setProductDraft((draft) => ({ ...draft, unitOfMeasure: event.target.value }))}>{['PCS','ML','L','G','KG','BOX','PACK'].map((unit) => <option key={unit}>{unit}</option>)}</select></label>
-                      <label>{t('Display order')}<input min={0} type="number" value={productDraft.displayOrder} onChange={(event) => setProductDraft((draft) => ({ ...draft, displayOrder: Number(event.target.value) }))} /></label>
-                      <label>{t('Cost price')}<input min={0} step="0.001" type="number" value={productDraft.costPrice} onChange={(event) => setProductDraft((draft) => ({ ...draft, costPrice: Number(event.target.value) }))} /></label>
-                      <label>{t('Retail price')}<input min={0} step="0.001" type="number" value={productDraft.retailPrice} onChange={(event) => setProductDraft((draft) => ({ ...draft, retailPrice: Number(event.target.value) }))} /></label>
+                      <label>{t('Product code')}<InputControl required value={productDraft.code} onChange={(event) => setProductDraft((draft) => ({ ...draft, code: event.target.value }))} /></label>
+                      <label>{t('Brand')}<InputControl value={productDraft.brand} onChange={(event) => setProductDraft((draft) => ({ ...draft, brand: event.target.value }))} /></label>
+                      <label>{t('English name')}<InputControl required value={productDraft.nameEnglish} onChange={(event) => setProductDraft((draft) => ({ ...draft, nameEnglish: event.target.value }))} /></label>
+                      <label>{t('Arabic name')}<InputControl dir="rtl" required value={productDraft.nameArabic} onChange={(event) => setProductDraft((draft) => ({ ...draft, nameArabic: event.target.value }))} /></label>
+                      <label>{t('Unit of measure')}<SelectInput value={productDraft.unitOfMeasure} onChange={(event) => setProductDraft((draft) => ({ ...draft, unitOfMeasure: event.target.value }))}>{['PCS','ML','L','G','KG','BOX','PACK'].map((unit) => <option key={unit}>{unit}</option>)}</SelectInput></label>
+                      <label>{t('Display order')}<InputControl min={0} type="number" value={productDraft.displayOrder} onChange={(event) => setProductDraft((draft) => ({ ...draft, displayOrder: Number(event.target.value) }))} /></label>
+                      <label>{t('Cost price')}<InputControl min={0} step="0.001" type="number" value={productDraft.costPrice} onChange={(event) => setProductDraft((draft) => ({ ...draft, costPrice: Number(event.target.value) }))} /></label>
+                      <label>{t('Retail price')}<InputControl min={0} step="0.001" type="number" value={productDraft.retailPrice} onChange={(event) => setProductDraft((draft) => ({ ...draft, retailPrice: Number(event.target.value) }))} /></label>
                     </div>
                     <div className="phase2-grid">
-                      <label>{t('English description')}<textarea rows={3} value={productDraft.descriptionEnglish} onChange={(event) => setProductDraft((draft) => ({ ...draft, descriptionEnglish: event.target.value }))} /></label>
-                      <label>{t('Arabic description')}<textarea dir="rtl" rows={3} value={productDraft.descriptionArabic} onChange={(event) => setProductDraft((draft) => ({ ...draft, descriptionArabic: event.target.value }))} /></label>
+                      <label>{t('English description')}<TextAreaInput rows={3} value={productDraft.descriptionEnglish} onChange={(event) => setProductDraft((draft) => ({ ...draft, descriptionEnglish: event.target.value }))} /></label>
+                      <label>{t('Arabic description')}<TextAreaInput dir="rtl" rows={3} value={productDraft.descriptionArabic} onChange={(event) => setProductDraft((draft) => ({ ...draft, descriptionArabic: event.target.value }))} /></label>
                     </div>
                   </FormCard>
                 )}
                 aside={(
                   <FormCard title={t('Status')} description={t('Sales and inventory behavior.')}>
-                    <label className="phase2-check"><input checked={productDraft.trackStock} onChange={(event) => setProductDraft((draft) => ({ ...draft, trackStock: event.target.checked }))} type="checkbox" />{t('Track branch stock for this product')}</label>
-                    {selected && <Button disabled={isSaving} onClick={toggleProduct} type="button" variant="secondary">{t(selected.isActive ? 'Deactivate' : 'Activate')}</Button>}
+                    <label className="phase2-check"><InputControl checked={productDraft.trackStock} onChange={(event) => setProductDraft((draft) => ({ ...draft, trackStock: event.target.checked }))} type="checkbox" />{t('Track branch stock for this product')}</label>
+                    {selected && <ActionButton disabled={isSaving} onClick={toggleProduct} type="button" variant="secondary">{t(selected.isActive ? 'Deactivate' : 'Activate')}</ActionButton>}
                   </FormCard>
                 )}
               />
               <SaveBar
                 message={t(productDraft.id ? 'Save product changes' : 'Create the product to continue with barcodes and branch settings.')}
-                primaryAction={<Button disabled={isSaving} isLoading={isSaving} type="submit">{t(productDraft.id ? 'Save product' : 'Create product')}</Button>}
-                secondaryActions={<Button disabled={isSaving} onClick={discardProductChanges} type="button" variant="secondary">{t('Discard')}</Button>}
+                primaryAction={<ActionButton disabled={isSaving} isLoading={isSaving} type="submit">{t(productDraft.id ? 'Save product' : 'Create product')}</ActionButton>}
+                secondaryActions={<ActionButton disabled={isSaving} onClick={discardProductChanges} type="button" variant="secondary">{t('Discard')}</ActionButton>}
               />
             </form>
           )}
@@ -376,12 +389,12 @@ export function ProductsPage() {
             <form onSubmit={submitBarcode}>
               <FormCard title={t('Product barcodes')} description={t('Manage scan identities for this product.')}>
                 <div className="phase2-grid">
-                  <label>{t('Barcode')}<input required value={barcodeDraft.barcode} onChange={(event) => setBarcodeDraft((draft) => ({ ...draft, barcode: event.target.value }))} /></label>
-                  <label>{t('Barcode type')}<select value={barcodeDraft.barcodeType} onChange={(event) => setBarcodeDraft((draft) => ({ ...draft, barcodeType: event.target.value }))}>{['EAN13','EAN8','UPC','CODE128','SKU'].map((type) => <option key={type}>{type}</option>)}</select></label>
+                  <label>{t('Barcode')}<InputControl required value={barcodeDraft.barcode} onChange={(event) => setBarcodeDraft((draft) => ({ ...draft, barcode: event.target.value }))} /></label>
+                  <label>{t('Barcode type')}<SelectInput value={barcodeDraft.barcodeType} onChange={(event) => setBarcodeDraft((draft) => ({ ...draft, barcodeType: event.target.value }))}>{['EAN13','EAN8','UPC','CODE128','SKU'].map((type) => <option key={type}>{type}</option>)}</SelectInput></label>
                 </div>
-                <label className="phase2-check"><input checked={barcodeDraft.isPrimary} onChange={(event) => setBarcodeDraft((draft) => ({ ...draft, isPrimary: event.target.checked }))} type="checkbox" />{t('Primary barcode')}</label>
-                <Button disabled={isSaving} type="submit">{t(barcodeDraft.id ? 'Update barcode' : 'Add barcode')}</Button>
-                <div className="phase2-record-list">{selected.barcodes.map((barcode) => <article key={barcode.id}><span><strong>{barcode.barcode}</strong><small>{barcode.barcodeType} · {t(barcode.isPrimary ? 'Primary' : 'Alternate')} · {t(barcode.isActive ? 'Active' : 'Inactive')}</small></span><div><button onClick={() => setBarcodeDraft({ id: barcode.id, barcode: barcode.barcode, barcodeType: barcode.barcodeType, isPrimary: barcode.isPrimary, versionNumber: barcode.versionNumber })} type="button">{t('Edit')}</button><button onClick={() => void toggleBarcode(barcode)} type="button">{t(barcode.isActive ? 'Disable' : 'Enable')}</button></div></article>)}</div>
+                <label className="phase2-check"><InputControl checked={barcodeDraft.isPrimary} onChange={(event) => setBarcodeDraft((draft) => ({ ...draft, isPrimary: event.target.checked }))} type="checkbox" />{t('Primary barcode')}</label>
+                <ActionButton disabled={isSaving} type="submit">{t(barcodeDraft.id ? 'Update barcode' : 'Add barcode')}</ActionButton>
+                <div className="phase2-record-list">{selected.barcodes.map((barcode) => <article key={barcode.id}><span><strong>{barcode.barcode}</strong><small>{barcode.barcodeType} · {t(barcode.isPrimary ? 'Primary' : 'Alternate')} · {t(barcode.isActive ? 'Active' : 'Inactive')}</small></span><div><ActionButton onClick={() => setBarcodeDraft({ id: barcode.id, barcode: barcode.barcode, barcodeType: barcode.barcodeType, isPrimary: barcode.isPrimary, versionNumber: barcode.versionNumber })} type="button">{t('Edit')}</ActionButton><ActionButton onClick={() => void toggleBarcode(barcode)} type="button">{t(barcode.isActive ? 'Disable' : 'Enable')}</ActionButton></div></article>)}</div>
               </FormCard>
             </form>
           )}
@@ -390,13 +403,13 @@ export function ProductsPage() {
             <form onSubmit={submitBranchSetting}>
               <FormCard title={t('Pricing & reorder settings')} description={t('Control branch availability, pricing and low-stock level.')}>
                 <div className="phase2-grid">
-                  <label>{t('Branch')}<select required value={branchDraft.branchId} onChange={(event) => { const nextBranchId = event.target.value; const existing = selected.branchSettings.find((item) => item.branchId === nextBranchId); setBranchDraft(existing ? { branchId: existing.branchId, overridePrice: existing.overridePrice?.toString() ?? '', reorderLevel: existing.reorderLevel, isAvailableForSale: existing.isAvailableForSale, isActive: existing.isActive, versionNumber: existing.versionNumber } : { ...emptyBranchSetting, branchId: nextBranchId }); }}><option value="">{t('Select branch')}</option>{options?.branches.filter((branch) => branch.canManage).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
-                  <label>{t('Branch price override')}<input min={0} placeholder={money(selected.retailPrice)} step="0.001" type="number" value={branchDraft.overridePrice} onChange={(event) => setBranchDraft((draft) => ({ ...draft, overridePrice: event.target.value }))} /></label>
-                  <label>{t('Low-stock reorder level')}<input min={0} step="0.001" type="number" value={branchDraft.reorderLevel} onChange={(event) => setBranchDraft((draft) => ({ ...draft, reorderLevel: Number(event.target.value) }))} /></label>
+                  <label>{t('Branch')}<SelectInput required value={branchDraft.branchId} onChange={(event) => { const nextBranchId = event.target.value; const existing = selected.branchSettings.find((item) => item.branchId === nextBranchId); setBranchDraft(existing ? { branchId: existing.branchId, overridePrice: existing.overridePrice?.toString() ?? '', reorderLevel: existing.reorderLevel, isAvailableForSale: existing.isAvailableForSale, isActive: existing.isActive, versionNumber: existing.versionNumber } : { ...emptyBranchSetting, branchId: nextBranchId }); }}><option value="">{t('Select branch')}</option>{options?.branches.filter((branch) => branch.canManage).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</SelectInput></label>
+                  <label>{t('Branch price override')}<InputControl min={0} placeholder={money(selected.retailPrice)} step="0.001" type="number" value={branchDraft.overridePrice} onChange={(event) => setBranchDraft((draft) => ({ ...draft, overridePrice: event.target.value }))} /></label>
+                  <label>{t('Low-stock reorder level')}<InputControl min={0} step="0.001" type="number" value={branchDraft.reorderLevel} onChange={(event) => setBranchDraft((draft) => ({ ...draft, reorderLevel: Number(event.target.value) }))} /></label>
                 </div>
-                <div className="products-toggle-row"><label className="phase2-check"><input checked={branchDraft.isAvailableForSale} onChange={(event) => setBranchDraft((draft) => ({ ...draft, isAvailableForSale: event.target.checked }))} type="checkbox" />{t('Available for sale')}</label><label className="phase2-check"><input checked={branchDraft.isActive} onChange={(event) => setBranchDraft((draft) => ({ ...draft, isActive: event.target.checked }))} type="checkbox" />{t('Branch setting active')}</label></div>
-                <Button disabled={isSaving || !branchDraft.branchId} type="submit">{t('Save branch setting')}</Button>
-                <div className="phase2-record-list">{selected.branchSettings.map((setting) => <article key={setting.id}><span><strong>{setting.branchName} · {money(setting.effectivePrice)}</strong><small>{t('Reorder at')} {setting.reorderLevel} · {t(setting.isAvailableForSale ? 'For sale' : 'Not for sale')} · {t(setting.isActive ? 'Active' : 'Inactive')}</small></span><div><button onClick={() => editBranchSetting(setting)} type="button">{t('Edit')}</button></div></article>)}</div>
+                <div className="products-toggle-row"><label className="phase2-check"><InputControl checked={branchDraft.isAvailableForSale} onChange={(event) => setBranchDraft((draft) => ({ ...draft, isAvailableForSale: event.target.checked }))} type="checkbox" />{t('Available for sale')}</label><label className="phase2-check"><InputControl checked={branchDraft.isActive} onChange={(event) => setBranchDraft((draft) => ({ ...draft, isActive: event.target.checked }))} type="checkbox" />{t('Branch setting active')}</label></div>
+                <ActionButton disabled={isSaving || !branchDraft.branchId} type="submit">{t('Save branch setting')}</ActionButton>
+                <div className="phase2-record-list">{selected.branchSettings.map((setting) => <article key={setting.id}><span><strong>{setting.branchName} · {money(setting.effectivePrice)}</strong><small>{t('Reorder at')} {setting.reorderLevel} · {t(setting.isAvailableForSale ? 'For sale' : 'Not for sale')} · {t(setting.isActive ? 'Active' : 'Inactive')}</small></span><div><ActionButton onClick={() => editBranchSetting(setting)} type="button">{t('Edit')}</ActionButton></div></article>)}</div>
               </FormCard>
             </form>
           )}
@@ -420,6 +433,8 @@ function toProductDraft(product: ProductDetails): ProductDraft {
     code: product.code,
     nameEnglish: product.nameEnglish,
     nameArabic: product.nameArabic,
+    primaryImageUrl: product.primaryImageUrl ?? '',
+    galleryImageUrls: parseImageUrls(product.galleryImageUrlsJson),
     descriptionEnglish: product.descriptionEnglish ?? '',
     descriptionArabic: product.descriptionArabic ?? '',
     brand: product.brand ?? '',
@@ -430,6 +445,10 @@ function toProductDraft(product: ProductDetails): ProductDraft {
     trackStock: product.trackStock,
     versionNumber: product.versionNumber,
   };
+}
+
+function parseImageUrls(value?: string | null): string[] {
+  try { return value ? JSON.parse(value) as string[] : []; } catch { return []; }
 }
 
 function asApiError(error: unknown, fallback: string): ApiError {

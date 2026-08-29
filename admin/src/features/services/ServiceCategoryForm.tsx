@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, Icon, InlineAlert, TextInput,
+  ActionButton
+} from '../../shared/ui';
 import {
   createServiceCategory,
   updateServiceCategory,
@@ -129,7 +131,7 @@ export function ServiceCategoryForm({
             </h2>
             <p>Keep English and Arabic names together in one master record.</p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close category form"
             className="icon-button"
             disabled={isSubmitting}
@@ -137,7 +139,7 @@ export function ServiceCategoryForm({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
@@ -215,17 +217,17 @@ export function ServiceCategoryForm({
           </Field>
 
           <footer className="editor-panel__actions">
-            <Button
+            <ActionButton
               disabled={isSubmitting}
               onClick={requestClose}
               type="button"
               variant="ghost"
             >
               Cancel
-            </Button>
-            <Button isLoading={isSubmitting} type="submit">
+            </ActionButton>
+            <ActionButton isLoading={isSubmitting} type="submit">
               {isEditing ? 'Save category' : 'Create category'}
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

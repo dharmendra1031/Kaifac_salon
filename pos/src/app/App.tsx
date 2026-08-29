@@ -4,7 +4,8 @@ import { usePosLocale } from '../core/locale';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, LoginResponse, PosSession } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
-import { PremiumPosShell } from '../features/shell/PremiumPosShell';
+import { clearPosPrivateData } from '../features/sale/posPrivacy';
+import { PosApplicationShell } from '../features/shell/PosApplicationShell';
 
 const maxTimerDelayMilliseconds = 2_147_000_000;
 
@@ -17,7 +18,7 @@ export function App() {
 
   useEffect(() => {
     function handleUnauthorizedSession() {
-      clearSession();
+      discardSession();
       setSession(null);
       setRestoreError(t('sessionExpired'));
     }
@@ -43,7 +44,7 @@ export function App() {
     )
       .then((user) => {
         if (!user.defaultBranchId || !user.permissions.includes('pos.view')) {
-          clearSession();
+          discardSession();
           setSession(null);
           setRestoreError(t('permissionRequiredDetail'));
           return;
@@ -55,7 +56,7 @@ export function App() {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        clearSession();
+        discardSession();
         setSession(null);
         setRestoreError(
           error instanceof ApiError && error.status !== 0
@@ -75,7 +76,7 @@ export function App() {
 
     const expiresAt = Date.parse(session.expiresAtUtc);
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-      clearSession();
+      discardSession();
       setSession(null);
       setRestoreError(t('sessionExpired'));
       return;
@@ -85,7 +86,7 @@ export function App() {
     const scheduleExpiryCheck = () => {
       const remainingMilliseconds = expiresAt - Date.now();
       if (remainingMilliseconds <= 0) {
-        clearSession();
+        discardSession();
         setSession(null);
         setRestoreError(t('sessionExpired'));
         return;
@@ -104,7 +105,7 @@ export function App() {
   }, [session, t]);
 
   function logout() {
-    clearSession();
+    discardSession();
     setSession(null);
     setRestoreError(null);
   }
@@ -164,7 +165,7 @@ export function App() {
       <main className="access-page">
         <section className="login-card">
           {languageControl}
-          <p className="eyebrow">{t('appName')}</p>
+          <p className="eyebrow" data-brand-name>Salon</p>
           <h1>{t('permissionRequired')}</h1>
           <p>{t('permissionRequiredDetail')}</p>
           <button onClick={logout} type="button">{t('logout')}</button>
@@ -174,11 +175,16 @@ export function App() {
   }
 
   return (
-    <PremiumPosShell
+    <PosApplicationShell
       languageControl={languageControl}
       session={session}
       onLogout={logout}
       onSwitchBranch={switchBranch}
     />
   );
+}
+
+function discardSession(): void {
+  clearPosPrivateData();
+  clearSession();
 }

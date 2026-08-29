@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Field, Icon, InlineAlert, TextInput,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import {
   createBranchServicePrice,
   updateBranchServicePrice,
@@ -131,7 +134,7 @@ export function BranchServicePriceForm({
             </h2>
             <p>Override the salon service price for one authorized branch and a controlled date range.</p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close branch price editor"
             className="icon-button"
             disabled={isSubmitting}
@@ -139,7 +142,7 @@ export function BranchServicePriceForm({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
@@ -166,7 +169,7 @@ export function BranchServicePriceForm({
               label="Branch"
             >
               <span className="select-shell">
-                <select
+                <SelectInput
                   disabled={isSubmitting || isEditing}
                   id="branch-price-branch"
                   onChange={(event) => update('branchId', event.target.value)}
@@ -184,7 +187,7 @@ export function BranchServicePriceForm({
                           : ' — Read only'}
                     </option>
                   ))}
-                </select>
+                </SelectInput>
               </span>
             </Field>
 
@@ -194,7 +197,7 @@ export function BranchServicePriceForm({
               label="Service"
             >
               <span className="select-shell">
-                <select
+                <SelectInput
                   disabled={isSubmitting || isEditing}
                   id="branch-price-service"
                   onChange={(event) => update('serviceId', event.target.value)}
@@ -208,7 +211,7 @@ export function BranchServicePriceForm({
                       {service.isActive && service.isCategoryActive ? '' : ' — Inactive'}
                     </option>
                   ))}
-                </select>
+                </SelectInput>
               </span>
             </Field>
           </div>
@@ -280,12 +283,12 @@ export function BranchServicePriceForm({
           />
 
           <footer className="editor-panel__actions">
-            <Button disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">
+            <ActionButton disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">
               Cancel
-            </Button>
-            <Button disabled={hasBlockedSelection} isLoading={isSubmitting} type="submit">
+            </ActionButton>
+            <ActionButton disabled={hasBlockedSelection} isLoading={isSubmitting} type="submit">
               {value ? 'Save price' : 'Create price'}
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

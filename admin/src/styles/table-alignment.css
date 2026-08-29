@@ -100,3 +100,78 @@
 [dir='rtl'] .dashboard-main td[data-align='end'] {
   text-align: start !important;
 }
+
+/* On narrow devices, shared index tables become readable stacked records.
+ * Column names are supplied by IndexTable, so feature screens need no duplicate mobile markup. */
+@media (max-width: 600px) {
+  .admin-index {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .admin-index__header {
+    display: none !important;
+  }
+
+  .admin-index__body {
+    min-width: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .admin-index__body > .admin-index__row {
+    min-width: 0 !important;
+    padding: 10px 12px !important;
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-radius: 10px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow);
+  }
+
+  .admin-index__row > .admin-index__cell {
+    min-width: 0;
+    padding-block: 8px;
+    display: block !important;
+    text-align: start !important;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  .admin-index__row > .admin-index__cell:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-index__cell[data-label]::before {
+    margin-bottom: 4px;
+    display: block;
+    color: var(--ui-text-subdued);
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+  }
+
+  .admin-index__row > .admin-index__cell.resource-index__actions,
+  .admin-index__row > .admin-index__cell.row-actions,
+  .admin-index__row > .admin-index__cell.is-actions {
+    text-align: start !important;
+  }
+
+  .admin-index__empty {
+    min-height: 120px;
+    border: 1px dashed var(--ui-border-strong);
+    border-radius: 10px;
+    background: var(--ui-surface);
+  }
+
+  .dashboard-main table {
+    min-width: 640px;
+  }
+}

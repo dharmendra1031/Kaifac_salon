@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Button, Field, Icon, InlineAlert } from '../../shared/ui';
+import { Field, Icon, InlineAlert,
+  ActionButton,
+  TextAreaInput
+} from '../../shared/ui';
 import { cancelMembershipSubscription } from './membershipSubscriptionsApi';
 import type { MembershipSubscription } from './membershipSubscriptionTypes';
 
@@ -84,7 +87,7 @@ export function MembershipSubscriptionCancelDialog({
               The purchase snapshot and audit history will remain available.
             </p>
           </div>
-          <button
+          <ActionButton
             aria-label="Close cancellation dialog"
             className="icon-button"
             disabled={isSubmitting}
@@ -92,7 +95,7 @@ export function MembershipSubscriptionCancelDialog({
             type="button"
           >
             <Icon name="close" size={20} />
-          </button>
+          </ActionButton>
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
@@ -103,7 +106,7 @@ export function MembershipSubscriptionCancelDialog({
             htmlFor="membership-cancel-reason"
             label="Cancellation reason"
           >
-            <textarea
+            <TextAreaInput
               autoFocus
               className="textarea-input"
               disabled={isSubmitting}
@@ -125,21 +128,21 @@ export function MembershipSubscriptionCancelDialog({
           />
 
           <footer className="editor-panel__actions">
-            <Button
+            <ActionButton
               disabled={isSubmitting}
               onClick={requestClose}
               type="button"
               variant="ghost"
             >
               Keep subscription
-            </Button>
-            <Button
+            </ActionButton>
+            <ActionButton
               disabled={!canSubmit}
               isLoading={isSubmitting}
               type="submit"
             >
               Cancel subscription
-            </Button>
+            </ActionButton>
           </footer>
         </form>
       </section>

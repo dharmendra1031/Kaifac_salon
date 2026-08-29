@@ -20,6 +20,9 @@
 **/.flutter-plugins-dependencies
 **/android/.gradle/
 **/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
 **/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 **/ios/Flutter/ephemeral/
 **/ios/Flutter/Generated.xcconfig
@@ -52,3 +55,6 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Generated build and QA artifacts
+**/.artifacts/

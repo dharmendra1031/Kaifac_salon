@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
-$apiProject = "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
+$apiProject = "backend/src/Salon.Api/Salon.Api.csproj"
 
 function Invoke-DotNet {
     param(

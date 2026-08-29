@@ -1,6 +1,6 @@
 export const posTranslations = {
   en: {
-    appName: 'Keifac Salon',
+    appName: 'Salon',
     pointOfSale: 'Point of Sale',
     authorizedAccount: 'Sign in with an authorized branch account.',
     emailOrPhone: 'Email or phone',
@@ -17,6 +17,7 @@ export const posTranslations = {
     permissionRequired: 'POS permission required',
     permissionRequiredDetail: 'This account does not have POS access for the current branch.',
     logout: 'Log out',
+    cashierProfile: 'Cashier profile',
     ownerRole: 'Owner',
     adminRole: 'Admin',
     branchManagerRole: 'Branch manager',
@@ -126,7 +127,7 @@ export const posTranslations = {
     walkIn: 'Walk-in guest',
   },
   ar: {
-    appName: 'صالون كيفك',
+    appName: 'Salon',
     pointOfSale: 'نقطة البيع',
     authorizedAccount: 'سجّل الدخول بحساب فرع مخوّل.',
     emailOrPhone: 'البريد الإلكتروني أو الهاتف',
@@ -143,6 +144,7 @@ export const posTranslations = {
     permissionRequired: 'صلاحية نقطة البيع مطلوبة',
     permissionRequiredDetail: 'لا يملك هذا الحساب صلاحية نقطة البيع للفرع الحالي.',
     logout: 'تسجيل الخروج',
+    cashierProfile: 'ملف أمين الصندوق',
     ownerRole: 'المالك',
     adminRole: 'المسؤول',
     branchManagerRole: 'مدير الفرع',

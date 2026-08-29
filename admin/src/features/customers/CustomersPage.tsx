@@ -9,7 +9,11 @@ import {
   IndexTable,
   PageTabs,
 } from '../../shared/AdminSystem';
-import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Icon, InlineAlert, TextInput,
+  InputControl,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import { CustomerDetailsPanel } from './CustomerDetailsPanel';
 import { CustomerForm } from './CustomerForm';
 import {
@@ -328,12 +332,12 @@ export function CustomersPage() {
       breadcrumbs={['Customers']}
       className="customers-page"
       primaryAction={canManage ? (
-        <Button disabled={isBusy || !options} leadingIcon="customers" onClick={() => setCustomerEditor(null)}>
+        <ActionButton disabled={isBusy || !options} leadingIcon="customers" onClick={() => setCustomerEditor(null)}>
           Add customer
-        </Button>
+        </ActionButton>
       ) : undefined}
       secondaryActions={(
-        <Button disabled={isBusy} onClick={refresh} variant="secondary">Refresh</Button>
+        <ActionButton disabled={isBusy} onClick={refresh} variant="secondary">Refresh</ActionButton>
       )}
       subtitle="Manage customer profiles, contact details and visit history."
       title="Customers"
@@ -343,16 +347,16 @@ export function CustomersPage() {
           <InlineAlert title={visibleError.title} message={visibleError.message} />
           {optionsError && (
             <div className="customer-error-actions">
-              <Button disabled={isOptionsLoading} onClick={retryOptions} variant="secondary">
+              <ActionButton disabled={isOptionsLoading} onClick={retryOptions} variant="secondary">
                 Reload customer settings
-              </Button>
+              </ActionButton>
             </div>
           )}
         </>
       )}
 
       <PageTabs label="Customer views">
-        <button
+        <ActionButton
           aria-selected={!filters.includeInactive}
           className={!filters.includeInactive ? 'is-active' : ''}
           disabled={isMutating}
@@ -360,8 +364,8 @@ export function CustomersPage() {
           type="button"
         >
           Active
-        </button>
-        <button
+        </ActionButton>
+        <ActionButton
           aria-selected={filters.includeInactive}
           className={filters.includeInactive ? 'is-active' : ''}
           disabled={isMutating}
@@ -369,7 +373,7 @@ export function CustomersPage() {
           type="button"
         >
           All customers
-        </button>
+        </ActionButton>
       </PageTabs>
 
       <FilterBar summary={`Page ${list?.page ?? filters.page} · ${customerCountLabel}`}>
@@ -381,7 +385,7 @@ export function CustomersPage() {
           placeholder="Search name, code, mobile or email"
           value={searchInput}
         />
-        <select
+        <SelectInput
           aria-label="Filter by birthday month"
           disabled={isMutating}
           onChange={(event) => changeFilters({ birthdayMonth: event.target.value })}
@@ -391,16 +395,16 @@ export function CustomersPage() {
           {months.map((month, index) => (
             <option key={month} value={String(index + 1)}>{month} birthdays</option>
           ))}
-        </select>
+        </SelectInput>
       </FilterBar>
 
       {selectedRows.length > 0 && canManage && (
         <div className="resource-index__selection" role="status">
           <strong>{selectedRows.length} selected</strong>
           <div>
-            <Button disabled={isBusy} onClick={() => void handleBulkStatusChange(true)} variant="secondary">Activate</Button>
-            <Button disabled={isBusy} onClick={() => void handleBulkStatusChange(false)} variant="secondary">Deactivate</Button>
-            <Button onClick={() => setSelectedIds(new Set())} variant="ghost">Clear</Button>
+            <ActionButton disabled={isBusy} onClick={() => void handleBulkStatusChange(true)} variant="secondary">Activate</ActionButton>
+            <ActionButton disabled={isBusy} onClick={() => void handleBulkStatusChange(false)} variant="secondary">Deactivate</ActionButton>
+            <ActionButton onClick={() => setSelectedIds(new Set())} variant="ghost">Clear</ActionButton>
           </div>
         </div>
       )}
@@ -412,7 +416,7 @@ export function CustomersPage() {
           <Icon name="alert" size={32} />
           <strong>Customer directory could not be loaded</strong>
           <p>{listError.message}</p>
-          <Button onClick={refresh} variant="secondary">Try again</Button>
+          <ActionButton onClick={refresh} variant="secondary">Try again</ActionButton>
         </div>
       ) : (
         <IndexTable
@@ -429,7 +433,7 @@ export function CustomersPage() {
           )}
           headers={[
             <label className="resource-index__checkbox" key="select-all">
-              <input aria-label="Select all customers on this page" checked={allVisibleSelected} onChange={toggleAllVisible} type="checkbox" />
+              <InputControl aria-label="Select all customers on this page" checked={allVisibleSelected} onChange={toggleAllVisible} type="checkbox" />
             </label>,
             'Customer',
             'Contact',
@@ -442,15 +446,15 @@ export function CustomersPage() {
             <IndexRow className={selectedIds.has(customer.id) ? 'is-selected' : ''} key={customer.id}>
               <IndexCell>
                 <label className="resource-index__checkbox">
-                  <input aria-label={`Select ${customer.fullName}`} checked={selectedIds.has(customer.id)} onChange={() => toggleSelection(customer.id)} type="checkbox" />
+                  <InputControl aria-label={`Select ${customer.fullName}`} checked={selectedIds.has(customer.id)} onChange={() => toggleSelection(customer.id)} type="checkbox" />
                 </label>
               </IndexCell>
               <IndexCell className="resource-index__primary">
                 <span className="customer-avatar">{initials(customer.fullName)}</span>
                 <span>
-                  <button className="resource-index__primary-link" disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">
+                  <ActionButton className="resource-index__primary-link" disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">
                     {customer.fullName}
-                  </button>
+                  </ActionButton>
                   <small>{customer.code} · {customer.isActive ? 'Active' : 'Inactive'}</small>
                 </span>
               </IndexCell>
@@ -461,13 +465,13 @@ export function CustomersPage() {
               <IndexCell>{formatDate(customer.dateOfBirth) || '—'}</IndexCell>
               <IndexCell>{customer.lastVisitAtUtc ? formatDateTime(customer.lastVisitAtUtc, options?.timeZoneId) : 'No visits'}</IndexCell>
               <IndexCell className="resource-index__actions">
-                <button disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">View</button>
+                <ActionButton disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">View</ActionButton>
                 {canManage && (
                   <>
-                    <button disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'edit')} type="button">Edit</button>
-                    <button disabled={isBusy} onClick={() => void handleStatusChange(customer)} type="button">
+                    <ActionButton disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'edit')} type="button">Edit</ActionButton>
+                    <ActionButton disabled={isBusy} onClick={() => void handleStatusChange(customer)} type="button">
                       {customer.isActive ? 'Deactivate' : 'Activate'}
-                    </button>
+                    </ActionButton>
                   </>
                 )}
               </IndexCell>
@@ -478,9 +482,9 @@ export function CustomersPage() {
 
       {list && list.totalPages > 1 && (
         <footer className="resource-index__pagination" aria-label="Customer pages">
-          <Button disabled={isBusy || list.page <= 1} onClick={() => changeFilters({ page: list.page - 1 })} variant="secondary">Previous</Button>
+          <ActionButton disabled={isBusy || list.page <= 1} onClick={() => changeFilters({ page: list.page - 1 })} variant="secondary">Previous</ActionButton>
           <span>Page <strong>{list.page}</strong> of <strong>{list.totalPages}</strong></span>
-          <Button disabled={isBusy || list.page >= list.totalPages} onClick={() => changeFilters({ page: list.page + 1 })} variant="secondary">Next</Button>
+          <ActionButton disabled={isBusy || list.page >= list.totalPages} onClick={() => changeFilters({ page: list.page + 1 })} variant="secondary">Next</ActionButton>
         </footer>
       )}
 
@@ -494,6 +498,7 @@ export function CustomersPage() {
             setSelectedCustomer(null);
           }}
           options={options}
+          token={token ?? ''}
         />
       )}
 

@@ -23,7 +23,7 @@ interface LocaleContextValue {
 }
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
-const storageKey = 'kaifac.pos.locale';
+const storageKey = 'SALON.pos.locale';
 
 function readInitialLocale(): PosLocale {
   try {

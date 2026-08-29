@@ -1,8 +1,11 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { administrationConsolePermissions } from '../core/permissions';
 import { AdminTopBar } from '../shared/AdminSystem';
-import { BrandMark, Icon, type IconName } from '../shared/ui';
+import { Icon, type IconName,
+  ActionButton,
+  SelectInput
+} from '../shared/ui';
 import { useAuth } from './AuthProvider';
 import { LanguageSelect, useLocale } from './LocaleProvider';
 
@@ -21,14 +24,18 @@ interface NavigationSection {
 }
 
 const navigationSections: NavigationSection[] = [
-  { label: 'Overview', items: [{ label: 'Dashboard', icon: 'dashboard', path: '/dashboard' }] },
   {
-    label: 'Salon',
+    label: 'Workspace',
     items: [
-      { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
-      { label: 'Customers', icon: 'customers', path: '/customers', requiredPermission: 'customers.view' },
+      { label: 'Dashboard', icon: 'dashboard', path: '/dashboard' },
       { label: 'Services', icon: 'services', path: '/services', requiredPermission: 'services.view' },
-      { label: 'Packages', icon: 'branch', path: '/service-packages', requiredPermission: 'services.view' },
+      { label: 'Customers', icon: 'customers', path: '/customers', requiredPermission: 'customers.view' },
+      { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
+      { label: 'Attendance', icon: 'calendar', path: '/attendance', requiredPermission: 'attendance.view' },
+      { label: 'Inventory', icon: 'branch', path: '/inventory', anyPermissions: ['inventory.view', 'purchase.view', 'products.view'] },
+      { label: 'Appointments', icon: 'calendar', path: '/appointments', requiredPermission: 'appointments.view' },
+      { label: 'Reports', icon: 'reports', path: '/reports', requiredPermission: 'reports.view' },
+      { label: 'Administration', icon: 'branch', path: '/administration', requiredPermissions: administrationConsolePermissions },
     ],
   },
   {
@@ -40,10 +47,8 @@ const navigationSections: NavigationSection[] = [
     ],
   },
   {
-    label: 'Team',
+    label: 'Finance',
     items: [
-      { label: 'Employees', icon: 'user', path: '/employees', requiredPermission: 'employees.view' },
-      { label: 'Attendance', icon: 'calendar', path: '/attendance', requiredPermission: 'attendance.view' },
       { label: 'Commissions', icon: 'reports', path: '/commissions', requiredPermission: 'commission.view' },
       { label: 'Payroll', icon: 'reports', path: '/payroll', requiredPermission: 'payroll.view' },
     ],
@@ -52,20 +57,14 @@ const navigationSections: NavigationSection[] = [
     label: 'Stock',
     items: [
       { label: 'Products', icon: 'services', path: '/products', requiredPermission: 'products.view' },
-      { label: 'Inventory & Purchase', icon: 'branch', path: '/inventory', anyPermissions: ['inventory.view', 'purchase.view', 'products.view'] },
-    ],
-  },
-  {
-    label: 'Management',
-    items: [
-      { label: 'Reports', icon: 'reports', path: '/reports', requiredPermission: 'reports.view' },
-      { label: 'Branches & Administration', icon: 'branch', path: '/administration', requiredPermissions: administrationConsolePermissions },
+      { label: 'Packages', icon: 'branch', path: '/service-packages', requiredPermission: 'services.view' },
     ],
   },
 ];
 
 export function AdminShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { session, signOut, switchBranch } = useAuth();
   const { t } = useLocale();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -74,6 +73,7 @@ export function AdminShell() {
   const user = session?.user;
   const accessibleBranches = user?.branches ?? [];
   const currentBranchId = user?.currentBranchId || user?.defaultBranchId || '';
+  const currentBranch = accessibleBranches.find((branch) => branch.branchId === currentBranchId);
 
   useEffect(() => {
     if (!isSidebarOpen) return;
@@ -120,6 +120,7 @@ export function AdminShell() {
     () => visibleNavigationSections.flatMap((section) => section.items),
     [visibleNavigationSections],
   );
+  const activeNavigationLabel = searchableItems.find((item) => location.pathname.startsWith(item.path))?.label ?? 'Dashboard';
 
   if (!user) return null;
 
@@ -157,22 +158,26 @@ export function AdminShell() {
 
   return (
     <div className="dashboard-shell">
-      <button aria-hidden={!isSidebarOpen} aria-label={t('Close navigation')} className={`sidebar-backdrop ${isSidebarOpen ? 'is-visible' : ''}`} onClick={() => setIsSidebarOpen(false)} tabIndex={isSidebarOpen ? 0 : -1} type="button" />
+      <ActionButton aria-hidden={!isSidebarOpen} aria-label={t('Close navigation')} className={`sidebar-backdrop ${isSidebarOpen ? 'is-visible' : ''}`} onClick={() => setIsSidebarOpen(false)} tabIndex={isSidebarOpen ? 0 : -1} type="button" />
 
       <aside aria-label={t('Workspace navigation')} aria-modal={isSidebarOpen ? true : undefined} className={`sidebar ${isSidebarOpen ? 'is-open' : ''}`} id="dashboard-navigation">
         <div className="sidebar__header">
-          <BrandMark compact />
-          <button aria-label={t('Close menu')} className="icon-button sidebar__close" onClick={() => setIsSidebarOpen(false)} type="button"><Icon name="close" size={20} /></button>
+          <div className="figma-admin-brand" aria-label="SALON Admin">
+            <img alt="SALON" src="/salon-logo.png" />
+            <small>{t('Admin · Salon operations')}</small>
+          </div>
+          <ActionButton aria-label={t('Close menu')} className="icon-button sidebar__close" onClick={() => setIsSidebarOpen(false)} type="button"><Icon name="close" size={20} /></ActionButton>
         </div>
 
         <div className="sidebar__workspace sidebar__workspace--selector">
           <span className="sidebar__workspace-icon"><Icon name="building" size={18} /></span>
           <label className="sidebar__branch-selector">
             <small>{t('Current branch')}</small>
-            <select
+            <SelectInput
               aria-label={t('Current branch')}
               disabled={isSwitchingBranch || accessibleBranches.length <= 1}
               onChange={(event) => void handleBranchChange(event.target.value)}
+              title={currentBranch ? `${currentBranch.name} · ${currentBranch.code}` : t('Current branch')}
               value={currentBranchId}
             >
               {accessibleBranches.map((branch) => (
@@ -180,28 +185,30 @@ export function AdminShell() {
                   {branch.name} · {branch.code}
                 </option>
               ))}
-            </select>
+            </SelectInput>
           </label>
           <span className={`status-dot ${isSwitchingBranch ? 'is-loading' : ''}`} title={t(isSwitchingBranch ? 'Switching branch' : 'Connected')} />
         </div>
 
         <nav className="sidebar__nav" aria-label={t('Workspace')}>
           {visibleNavigationSections.map((section) => (
-            <Fragment key={section.label}>
-              <small className="sidebar__label">{t(section.label)}</small>
-              {section.items.map((item) => (
-                <NavLink className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`} key={item.label} onClick={() => setIsSidebarOpen(false)} to={item.path}>
-                  <Icon name={item.icon} size={19} />
-                  <span>{t(item.label)}</span>
-                </NavLink>
-              ))}
-            </Fragment>
+            <details className="sidebar__section" key={section.label} open>
+              <summary className="sidebar__label"><span>{t(section.label)}</span><span aria-hidden="true" className="sidebar__section-chevron">⌄</span></summary>
+              <div className="sidebar__section-links">
+                {section.items.map((item) => (
+                  <NavLink className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`} key={item.label} onClick={() => setIsSidebarOpen(false)} to={item.path}>
+                    <Icon name={item.icon} size={19} />
+                    <span>{t(item.label)}</span>
+                  </NavLink>
+                ))}
+              </div>
+            </details>
           ))}
         </nav>
       </aside>
 
       <AdminTopBar
-        leading={<button aria-controls="dashboard-navigation" aria-expanded={isSidebarOpen} aria-label={t('Open navigation')} className="icon-button dashboard-mobile-menu" onClick={() => setIsSidebarOpen(true)} type="button"><Icon name="menu" size={22} /></button>}
+        leading={<><ActionButton aria-controls="dashboard-navigation" aria-expanded={isSidebarOpen} aria-label={t('Open navigation')} className="icon-button dashboard-mobile-menu" onClick={() => setIsSidebarOpen(true)} type="button"><Icon name="menu" size={22} /></ActionButton><span className="figma-admin-section-title">{t(activeNavigationLabel)}</span></>}
         onSearchChange={setSearchQuery}
         onSearchSubmit={submitAdminSearch}
         searchPlaceholder={t('Search admin')}
@@ -213,10 +220,15 @@ export function AdminShell() {
               <span className="avatar">{initials(user.fullName)}</span>
               <span><strong>{user.fullName}</strong><small>{user.roles.map((role) => t(role.replaceAll('_', ' '))).join(' • ') || t('No active role')}</small></span>
             </div>
-            <button aria-label={t('Sign out')} className="icon-button" onClick={handleSignOut} type="button"><Icon name="logout" size={18} /></button>
+            <ActionButton aria-label={t('Sign out')} className="icon-button" onClick={handleSignOut} type="button"><Icon name="logout" size={18} /></ActionButton>
           </>
         )}
       />
+
+      <div className="figma-admin-contextbar">
+        <span>{t('Home')}</span><b aria-hidden="true">›</b><strong>{t(activeNavigationLabel)}</strong>
+        <small><span className="status-dot" /> {t('All systems normal')}</small>
+      </div>
 
       <main className="dashboard-main"><Outlet key={currentBranchId} /></main>
     </div>

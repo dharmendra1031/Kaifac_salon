@@ -5,9 +5,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
-$apiProject = "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
-$infrastructureProject = "backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj"
-$migrationsDirectory = Join-Path $repoRoot "backend/src/KaifacSalon.Infrastructure/Persistence/Migrations"
+$apiProject = "backend/src/Salon.Api/Salon.Api.csproj"
+$infrastructureProject = "backend/src/Salon.Infrastructure/Salon.Infrastructure.csproj"
+$migrationsDirectory = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Persistence/Migrations"
 $buildConfiguration = "Release"
 
 function Invoke-DotNet {

@@ -37,6 +37,14 @@ export interface PosBranch {
   id: string;
   code: string;
   name: string;
+  salonName?: string;
+  phone?: string | null;
+  email?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  locality?: string | null;
+  administrativeArea?: string | null;
+  postalCode?: string | null;
   countryCode: string;
   currencyCode: string;
   currencyDecimalDigits: number;
@@ -175,6 +183,10 @@ export interface PosCatalogItem {
   unitPrice: number;
   availableQuantity: number;
   trackStock: boolean;
+  durationMinutes?: number | null;
+  validityDays?: number | null;
+  discountPercentage?: number | null;
+  includedServiceCount?: number | null;
 }
 
 export interface PosCartLine extends PosCatalogItem {

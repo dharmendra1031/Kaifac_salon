@@ -1,0 +1,9 @@
+$kind: http-request
+description: Returns a page of items. productName is optional.
+url: "{{baseUrl}}/api/allpagination?pagenumber={{pageNumber}}&pagesize={{pageSize}}&productName={{productName}}"
+method: GET
+queryParams:
+  pagenumber: "{{pageNumber}}"
+  pagesize: "{{pageSize}}"
+  productName: "{{productName}}"
+order: 2000

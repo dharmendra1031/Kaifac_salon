@@ -1,7 +1,7 @@
 param(
     [string]$BaseUrl = "https://localhost:7001",
-    [string]$AccessToken = $env:KAIFAC_SMOKE_ACCESS_TOKEN,
-    [string]$BranchId = $env:KAIFAC_SMOKE_BRANCH_ID,
+    [string]$AccessToken = $env:SALON_SMOKE_ACCESS_TOKEN,
+    [string]$BranchId = $env:SALON_SMOKE_BRANCH_ID,
     [ValidateRange(1, 31)]
     [int]$SearchDays = 14,
     [switch]$AllowUntrustedCertificate
@@ -57,7 +57,7 @@ function Get-HttpStatusCode {
     }
 }
 
-function Invoke-KaifacApi {
+function Invoke-SALONApi {
     param(
         [ValidateSet("GET", "POST", "PUT", "PATCH", "DELETE")]
         [string]$Method,
@@ -94,7 +94,7 @@ function Assert-ApiStatus {
     )
 
     try {
-        $null = Invoke-KaifacApi -Method $Method -Path $Path -Body $Body
+        $null = Invoke-SALONApi -Method $Method -Path $Path -Body $Body
     }
     catch {
         $statusCode = Get-HttpStatusCode -ErrorRecord $_
@@ -133,7 +133,7 @@ function Invoke-LifecycleAction {
         reason = $Reason
     }
 
-    $updated = Invoke-KaifacApi `
+    $updated = Invoke-SALONApi `
         -Method POST `
         -Path "/api/appointments/$($Appointment.id)/$Action" `
         -Body $body
@@ -148,7 +148,7 @@ function Invoke-LifecycleAction {
 
 try {
     if ([string]::IsNullOrWhiteSpace($AccessToken)) {
-        throw "Access token is required. Set `$env:KAIFAC_SMOKE_ACCESS_TOKEN or pass -AccessToken. The token is never printed."
+        throw "Access token is required. Set `$env:SALON_SMOKE_ACCESS_TOKEN or pass -AccessToken. The token is never printed."
     }
 
     if ($AllowUntrustedCertificate -and -not $script:InvokeRestMethodSupportsSkipCertificateCheck) {
@@ -156,7 +156,7 @@ try {
     }
 
     Write-Step "Checking authenticated session"
-    $me = Invoke-KaifacApi -Method GET -Path "/api/auth/me"
+    $me = Invoke-SALONApi -Method GET -Path "/api/auth/me"
     Assert-True -Condition ($null -ne $me) -Message "Authenticated session response is required."
     Write-Pass "Authenticated as $($me.fullName)"
 
@@ -173,7 +173,7 @@ try {
 
     Write-Step "Loading appointment options"
     $encodedBranchId = [System.Uri]::EscapeDataString($resolvedBranchId)
-    $options = Invoke-KaifacApi `
+    $options = Invoke-SALONApi `
         -Method GET `
         -Path "/api/appointments/options?branchId=$encodedBranchId"
 
@@ -218,7 +218,7 @@ try {
         )
     }
 
-    $slotSearch = Invoke-KaifacApi `
+    $slotSearch = Invoke-SALONApi `
         -Method POST `
         -Path "/api/appointments/available-slots" `
         -Body $slotSearchBody
@@ -241,7 +241,7 @@ try {
     Write-Step "Resolving an active customer or walk-in fallback"
     $customer = $null
     try {
-        $customerPage = Invoke-KaifacApi `
+        $customerPage = Invoke-SALONApi `
             -Method GET `
             -Path "/api/customers?page=1&pageSize=1&includeInactive=false"
         $customer = @($customerPage.items) | Select-Object -First 1
@@ -296,12 +296,12 @@ try {
     }
 
     Write-Step "Creating smoke appointment"
-    $created = Invoke-KaifacApi -Method POST -Path "/api/appointments" -Body $createBody
+    $created = Invoke-SALONApi -Method POST -Path "/api/appointments" -Body $createBody
     Assert-True -Condition (-not [string]::IsNullOrWhiteSpace([string]$created.id)) -Message "Created appointment id is required."
     Write-Pass "Created appointment $($created.appointmentNumber) with status $($created.status)"
 
     Write-Step "Verifying idempotency replay"
-    $replayed = Invoke-KaifacApi -Method POST -Path "/api/appointments" -Body $createBody
+    $replayed = Invoke-SALONApi -Method POST -Path "/api/appointments" -Body $createBody
     Assert-True `
         -Condition ([string]$replayed.id -eq [string]$created.id) `
         -Message "Replaying the same idempotency key must return the same appointment."
@@ -320,7 +320,7 @@ try {
         -ExpectedStatus 409
 
     Write-Step "Verifying detail endpoint"
-    $detail = Invoke-KaifacApi -Method GET -Path "/api/appointments/$($created.id)"
+    $detail = Invoke-SALONApi -Method GET -Path "/api/appointments/$($created.id)"
     Assert-True `
         -Condition ([string]$detail.appointmentNumber -eq [string]$created.appointmentNumber) `
         -Message "Appointment detail should match the created appointment."
@@ -361,7 +361,7 @@ try {
 
     Write-Step "Verifying list/search endpoint"
     $encodedAppointmentNumber = [System.Uri]::EscapeDataString([string]$current.appointmentNumber)
-    $list = Invoke-KaifacApi `
+    $list = Invoke-SALONApi `
         -Method GET `
         -Path "/api/appointments?branchId=$encodedBranchId&from=$slotDate&to=$slotDate&search=$encodedAppointmentNumber&page=1&pageSize=20"
 
@@ -375,7 +375,7 @@ try {
         -Message "List/search should show the final cancelled status."
     Write-Pass "List/search returns the final appointment state"
 
-    $finalDetail = Invoke-KaifacApi -Method GET -Path "/api/appointments/$($current.id)"
+    $finalDetail = Invoke-SALONApi -Method GET -Path "/api/appointments/$($current.id)"
     Assert-True `
         -Condition (@($finalDetail.statusHistory).Count -ge 3) `
         -Message "Status history should contain create and lifecycle transitions."

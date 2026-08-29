@@ -1,3 +1,4 @@
+import { SelectInput } from '../shared/ui';
 import {
   createContext,
   useCallback,
@@ -21,7 +22,7 @@ interface LocaleContextValue {
   t: (source: string, values?: AdminTranslationValues) => string;
 }
 
-const storageKey = 'kaifac.admin.locale';
+const storageKey = 'SALON.admin.locale';
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 function initialLocale(): AdminLocale {
@@ -73,14 +74,14 @@ export function LanguageSelect({ compact = false }: { compact?: boolean }) {
   return (
     <label className={`language-select ${compact ? 'language-select--compact' : ''}`}>
       {!compact && <span>{t('Language')}</span>}
-      <select
+      <SelectInput
         aria-label={t('Language')}
         value={locale}
         onChange={(event) => setLocale(event.target.value === 'ar' ? 'ar' : 'en')}
       >
         <option value="en">{t('English')}</option>
         <option value="ar">{t('Arabic')}</option>
-      </select>
+      </SelectInput>
     </label>
   );
 }

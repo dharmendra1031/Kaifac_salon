@@ -3,7 +3,10 @@ import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { AdminPage, PageTabs } from '../../shared/AdminSystem';
-import { InlineAlert } from '../../shared/ui';
+import { InlineAlert,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import { BarcodeLabelsTab } from './BarcodeLabelsTab';
 import { GoodsReceiptsTab } from './GoodsReceiptsTab';
 import {
@@ -104,9 +107,9 @@ export function InventoryPurchasePage() {
       secondaryActions={(
         <label className="inventory-branch-picker">
           <span>{t('Working branch')}</span>
-          <select aria-label={t('Working branch')} value={branchId} onChange={(event) => setBranchId(event.target.value)}>
+          <SelectInput aria-label={t('Working branch')} value={branchId} onChange={(event) => setBranchId(event.target.value)}>
             {(options?.branches ?? []).map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
-          </select>
+          </SelectInput>
         </label>
       )}
       subtitle={t('Manage stock, suppliers, purchase orders, receiving, transfers and barcode labels in one audited workspace.')}
@@ -122,7 +125,7 @@ export function InventoryPurchasePage() {
         <>
           <PageTabs label={t('Inventory workspace sections')}>
             {visibleTabs.map((tab) => (
-              <button
+              <ActionButton
                 aria-selected={activeTab === tab.id}
                 className={activeTab === tab.id ? 'is-active' : ''}
                 key={tab.id}
@@ -130,7 +133,7 @@ export function InventoryPurchasePage() {
                 type="button"
               >
                 {t(tab.label)}
-              </button>
+              </ActionButton>
             ))}
           </PageTabs>
 

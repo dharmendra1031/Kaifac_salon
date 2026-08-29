@@ -1,0 +1,7 @@
+$kind: http-request
+description: Mobile barcode lookup using synchronized item data.
+url: "{{baseUrl}}/api/MobileApiItemByBarcode?parcode_code={{barcode}}"
+method: GET
+queryParams:
+  parcode_code: "{{barcode}}"
+order: 5000

@@ -11,7 +11,10 @@ import {
   PageTabs,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Button, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { Icon, InlineAlert, TextInput,
+  ActionButton,
+  SelectInput
+} from '../../shared/ui';
 import { MembershipSubscriptionCancelDialog } from './MembershipSubscriptionCancelDialog';
 import { MembershipSubscriptionForm } from './MembershipSubscriptionForm';
 import {
@@ -184,7 +187,7 @@ export function MembershipSubscriptionsPage() {
       badge={`${totalCount} subscriptions`}
       breadcrumbs={['Customer benefits']}
       className="membership-subscriptions-page"
-      primaryAction={canCreate && options ? <Button disabled={isBusy} onClick={() => setEditor(null)}>New subscription</Button> : undefined}
+      primaryAction={canCreate && options ? <ActionButton disabled={isBusy} onClick={() => setEditor(null)}>New subscription</ActionButton> : undefined}
       subtitle="Sell memberships, preserve purchase snapshots, renew history and control cancellation by branch permission."
       title="Membership Subscriptions"
     >
@@ -200,14 +203,14 @@ export function MembershipSubscriptionsPage() {
 
       <FilterBar summary={isLoading ? 'Loading…' : `${totalCount} subscriptions`}>
         <TextInput aria-label="Search membership subscriptions" disabled={isDetailLoading} maxLength={100} onChange={(event) => { requestSequence.current += 1; setIsLoading(true); setSearchInput(event.target.value); }} placeholder="Customer, mobile, plan name or code" value={searchInput} />
-        <select aria-label="Filter subscriptions by branch" disabled={isDetailLoading} onChange={(event) => updateFilters({ branchId: event.target.value })} value={filters.branchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ' (Inactive)'}</option>)}</select>
-        <select aria-label="Filter subscriptions by plan" disabled={isDetailLoading} onChange={(event) => updateFilters({ membershipPlanId: event.target.value })} value={filters.membershipPlanId}><option value="">All plans</option>{options?.plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.nameEnglish} · {plan.code}</option>)}</select>
-        <select aria-label="Filter subscriptions by status" disabled={isDetailLoading} onChange={(event) => updateFilters({ status: event.target.value as MembershipSubscriptionFilters['status'] })} value={filters.status}>{statusOptions.map((status) => <option key={status.value || 'all'} value={status.value}>{status.label}</option>)}</select>
+        <SelectInput aria-label="Filter subscriptions by branch" disabled={isDetailLoading} onChange={(event) => updateFilters({ branchId: event.target.value })} value={filters.branchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ' (Inactive)'}</option>)}</SelectInput>
+        <SelectInput aria-label="Filter subscriptions by plan" disabled={isDetailLoading} onChange={(event) => updateFilters({ membershipPlanId: event.target.value })} value={filters.membershipPlanId}><option value="">All plans</option>{options?.plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.nameEnglish} · {plan.code}</option>)}</SelectInput>
+        <SelectInput aria-label="Filter subscriptions by status" disabled={isDetailLoading} onChange={(event) => updateFilters({ status: event.target.value as MembershipSubscriptionFilters['status'] })} value={filters.status}>{statusOptions.map((status) => <option key={status.value || 'all'} value={status.value}>{status.label}</option>)}</SelectInput>
       </FilterBar>
 
       <IndexTable
         ariaLabel="Membership subscriptions"
-        columns="minmax(210px, 1fr) minmax(210px, 1fr) minmax(150px, .75fr) 180px 140px 110px minmax(150px, auto)"
+        columns="minmax(170px, 1fr) minmax(170px, 1fr) minmax(120px, .75fr) 150px 115px 86px minmax(110px, auto)"
         empty={isLoading ? 'Loading membership subscriptions' : 'No membership subscriptions found.'}
         headers={['Customer', 'Membership', 'Branch', 'Period', 'Value', 'Status', 'Actions']}
       >
@@ -225,7 +228,7 @@ export function MembershipSubscriptionsPage() {
               <IndexCell><strong>{value.startDate} → {value.expiryDate}</strong><small>{value.validityDays} days</small></IndexCell>
               <IndexCell className="is-numeric"><strong>{currencySymbol} {value.purchasedPrice.toFixed(decimalDigits)}</strong><small>{currencyCode} · {value.discountPercentage.toFixed(2)}% off</small></IndexCell>
               <IndexCell><StatusBadge tone={subscriptionTone(value.status)}>{statusLabel(value.status)}</StatusBadge>{value.renewedFromSubscriptionId && <small>Renewal</small>}{value.renewalSubscriptionId && <small>Renewed</small>}{value.cancellationReason && <small>{value.cancellationReason}</small>}</IndexCell>
-              <IndexCell className="resource-index__actions">{canRenew && <button disabled={isBusy} onClick={() => void openRenewal(value)} type="button">Renew</button>}{canCancel && <button disabled={isBusy} onClick={() => void openCancellation(value)} type="button">Cancel</button>}{!canRenew && !canCancel && <small className="read-only-label">History only</small>}</IndexCell>
+              <IndexCell className="resource-index__actions">{canRenew && <ActionButton disabled={isBusy} onClick={() => void openRenewal(value)} type="button">Renew</ActionButton>}{canCancel && <ActionButton disabled={isBusy} onClick={() => void openCancellation(value)} type="button">Cancel</ActionButton>}{!canRenew && !canCancel && <small className="read-only-label">History only</small>}</IndexCell>
             </IndexRow>
           );
         })}
@@ -233,9 +236,9 @@ export function MembershipSubscriptionsPage() {
 
       {list && list.totalPages > 1 && (
         <nav className="resource-index__pagination" aria-label="Subscription pages">
-          <Button disabled={isLoading || list.page <= 1} onClick={() => updateFilters({ page: list.page - 1 })} variant="secondary">Previous</Button>
+          <ActionButton disabled={isLoading || list.page <= 1} onClick={() => updateFilters({ page: list.page - 1 })} variant="secondary">Previous</ActionButton>
           <span>Page {list.page} of {list.totalPages}</span>
-          <Button disabled={isLoading || list.page >= list.totalPages} onClick={() => updateFilters({ page: list.page + 1 })} variant="secondary">Next</Button>
+          <ActionButton disabled={isLoading || list.page >= list.totalPages} onClick={() => updateFilters({ page: list.page + 1 })} variant="secondary">Next</ActionButton>
         </nav>
       )}
 

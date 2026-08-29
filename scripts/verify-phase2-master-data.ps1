@@ -4,8 +4,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
-$apiProject = Join-Path $repoRoot "backend/src/KaifacSalon.Api/KaifacSalon.Api.csproj"
-$infrastructureProject = Join-Path $repoRoot "backend/src/KaifacSalon.Infrastructure/KaifacSalon.Infrastructure.csproj"
+$apiProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
+$infrastructureProject = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Salon.Infrastructure.csproj"
 $adminDirectory = Join-Path $repoRoot "admin"
 
 function Invoke-CheckedCommand {
