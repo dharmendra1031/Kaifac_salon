@@ -119,7 +119,7 @@ test('redirects to login and never exposes setup fields after setup is completed
   await expect(page.getByRole('button', { name: 'Sign in securely' })).toBeVisible();
 });
 
-test('keeps setup labels localized and exposes the language choices as a group in Arabic', async ({ page }) => {
+test('keeps setup labels and validation localized in Arabic', async ({ page }) => {
   await page.goto('/setup');
   await page.getByLabel('Language').selectOption('ar');
 
@@ -130,4 +130,10 @@ test('keeps setup labels localized and exposes the language choices as a group i
   await expect(page.locator('.field__label').filter({ hasText: 'اختياري' }).first()).toBeVisible();
   await expect(page.locator('.setup-wizard')).not.toContainText('Optional');
   await expect(page.locator('#languages')).not.toContainText('Default');
+
+  await page.locator('#salonCode').fill('KEIFAC');
+  await page.locator('#salonName').fill('Keifac Salon');
+  await page.locator('#businessPhone').fill('123');
+  await page.locator('.setup-wizard__actions button[type="submit"]').click();
+  await expect(page.getByText('أدخل 8 أرقام محلية للدولة المحددة.')).toBeVisible();
 });
