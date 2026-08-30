@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { AdminPage, StatusBadge, type StatusTone } from '../../shared/AdminSystem';
+import { addBusinessDays, businessDateValue } from '../../shared/businessDate';
 import { Icon, InlineAlert, type IconName,
   ActionButton
 } from '../../shared/ui';
@@ -11,13 +12,6 @@ import type { OperationalReport } from '../reports/reportTypes';
 import { getDashboardSnapshot, type DashboardSnapshot } from './dashboardApi';
 
 const emptySnapshot: DashboardSnapshot = { report: null, appointments: null, lowStock: null, errors: [] };
-
-function isoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 function statusTone(status: AppointmentStatus): StatusTone {
   if (status === 'COMPLETED') return 'success';
@@ -36,12 +30,15 @@ export function DashboardPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const user = session?.user;
   const permissions = useMemo(() => new Set(user?.permissions ?? []), [user?.permissions]);
-  const today = useMemo(() => isoDate(new Date()), []);
-  const from = useMemo(() => {
-    const date = new Date();
-    date.setDate(date.getDate() - 6);
-    return isoDate(date);
-  }, []);
+  const currentBranch = useMemo(
+    () => user?.branches.find((branch) => branch.branchId === user.currentBranchId),
+    [user],
+  );
+  const branchTimeZoneId = currentBranch?.timeZoneId ?? 'UTC';
+
+  // Dashboard range hamesha selected branch ke business day par based rahega.
+  const today = useMemo(() => businessDateValue(branchTimeZoneId), [branchTimeZoneId]);
+  const from = useMemo(() => addBusinessDays(today, -6), [today]);
 
   useEffect(() => {
     if (!session || !user) return;
@@ -71,15 +68,14 @@ export function DashboardPage() {
   ).format(value), [locale, snapshot.report]);
   const number = useCallback((value: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar-KW' : 'en').format(value), [locale]);
   const todayLabel = useMemo(() => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', {
-    weekday: 'long', day: 'numeric', month: 'long',
-  }).format(new Date()), [locale]);
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: branchTimeZoneId,
+  }).format(new Date()), [branchTimeZoneId, locale]);
 
   if (!session || !user) return null;
 
   const report = snapshot.report;
   const appointments = snapshot.appointments;
   const todaySales = report?.dailySales.find((item) => item.date === today);
-  const currentBranch = user.branches.find((branch) => branch.branchId === user.currentBranchId);
   const maxSales = Math.max(1, ...(report?.dailySales.map((item) => item.netSales) ?? [1]));
   return (
     <AdminPage
@@ -90,7 +86,7 @@ export function DashboardPage() {
       ) : undefined}
       secondaryActions={(
         <ActionButton leadingIcon="arrow" onClick={() => setRefreshKey((value) => value + 1)} variant="secondary">
-          {isLoading ? t('Refreshing...') : t('Export')}
+          {isLoading ? t('Refreshing...') : t('Refresh')}
         </ActionButton>
       )}
       subtitle={`${currentBranch?.name || t('Current branch')} · ${todayLabel}`}
@@ -106,7 +102,7 @@ export function DashboardPage() {
 
       <section aria-label={t('Today at a glance')} className="dashboard-kpis">
         <DashboardKpi icon="reports" label={t('Today net sales')} loading={isLoading} value={report ? currency(todaySales?.netSales ?? 0) : '—'} />
-        <DashboardKpi detail={t('{count} invoices', { count: number(todaySales?.invoiceCount ?? 0) })} icon="customers" label={t('Today appointments')} loading={isLoading} value={appointments ? number(appointments.length) : '—'} />
+        <DashboardKpi detail={t('Current branch schedule')} icon="customers" label={t('Today appointments')} loading={isLoading} value={appointments ? number(appointments.length) : '—'} />
         <DashboardKpi detail={t('Needs attention now')} icon="services" label={t('In service')} loading={isLoading} value={appointments ? number(appointments.filter((item) => item.status === 'IN_SERVICE').length) : '—'} tone="info" />
         <DashboardKpi detail={t('At or below reorder level')} icon="alert" label={t('Low stock')} loading={isLoading} value={snapshot.lowStock ? number(snapshot.lowStock.length) : report ? number(report.lowStockProductCount) : '—'} tone={(snapshot.lowStock?.length ?? report?.lowStockProductCount ?? 0) > 0 ? 'warning' : 'success'} />
       </section>
