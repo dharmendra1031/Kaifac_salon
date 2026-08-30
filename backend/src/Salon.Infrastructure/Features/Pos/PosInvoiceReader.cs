@@ -17,7 +17,10 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
         var invoice = await _dbContext.SalonInvoices.AsNoTracking()
             .AsSplitQuery()
             .Include(item => item.Lines)
+                .ThenInclude(line => line.ReturnLines)
+                    .ThenInclude(returnLine => returnLine.SalesReturn)
             .Include(item => item.Payments)
+                .ThenInclude(payment => payment.Refunds)
             .SingleOrDefaultAsync(item => item.Id == invoiceId && item.SalonId == salonId, cancellationToken)
             ?? throw new PosNotFoundException("POS invoice was not found.");
         return Map(invoice);
@@ -93,7 +96,13 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
             invoice.VersionNumber);
 
         var lines = invoice.Lines.OrderBy(item => item.DisplayOrder).Select(item =>
-            new PosSaleLineResult(
+        {
+            var returnedQuantity = item.ReturnLines
+                .Where(returnLine => returnLine.SalesReturn.Status == SalesReturnStatuses.Posted)
+                .Sum(returnLine => returnLine.ReturnedQuantity);
+            var returnableQuantity = Math.Max(0m, item.Quantity - returnedQuantity);
+
+            return new PosSaleLineResult(
                 item.Id,
                 item.DisplayOrder,
                 item.LineType,
@@ -106,20 +115,35 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
                 item.GrossAmount,
                 item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount,
                 item.TaxAmount,
-                item.LineTotalAmount)).ToArray();
+                item.LineTotalAmount,
+                returnedQuantity,
+                returnableQuantity);
+        }).ToArray();
 
         var payments = invoice.Payments
             .Where(item => item.Direction == InvoicePaymentDirections.Payment)
             .OrderBy(item => item.CreatedAtUtc)
-            .Select(item => new PosPaymentResult(
-                item.Id,
-                item.PaymentNumber ?? string.Empty,
-                item.MethodCodeSnapshot,
-                item.MethodNameSnapshot,
-                item.Amount,
-                item.CashTenderedAmount,
-                item.CashChangeReturnedAmount,
-                item.Status)).ToArray();
+            .Select(item =>
+            {
+                var refundedAmount = item.Refunds
+                    .Where(refund => refund.Direction == InvoicePaymentDirections.Refund &&
+                                     refund.Status == InvoicePaymentStatuses.Succeeded)
+                    .Sum(refund => refund.Amount);
+                var refundableAmount = Math.Max(0m, item.Amount - refundedAmount);
+
+                return new PosPaymentResult(
+                    item.Id,
+                    item.PaymentNumber ?? string.Empty,
+                    item.MethodCodeSnapshot,
+                    item.MethodNameSnapshot,
+                    item.Amount,
+                    item.CashTenderedAmount,
+                    item.CashChangeReturnedAmount,
+                    item.Status,
+                    item.SalonPaymentMethodId,
+                    refundedAmount,
+                    refundableAmount);
+            }).ToArray();
 
         var totals = new PosSaleTotalsResult(
             invoice.GrossAmount,
