@@ -243,3 +243,124 @@
 - **Code fix:** Dashboard sales fallback/empty/summary text existing locale helper se localize kiya.
 - **Pending high risks:** target/bonus domain, membership Arabic UX, loyalty/inventory concurrency proof, package entitlement lifecycle, appointment concurrent transitions, missing audit report/viewer, branch receipt branding, auth/session invalidation.
 - **Next 10 feature area:** Administration Settings/Foundation, Tax Settings, Booking Policies, Notification Templates, Customer Signup Settings, POS Invoice Management, POS Void/Refund, POS Customer Search/Create, POS Employee Attribution, POS Discounts/Price Override.
+
+## Batch 03 — 31 Aug 2026
+
+### 1) Administration — Settings / Foundation
+- **Kya test/audit hua:** Foundation tabs, refresh behaviour, overview loading/error state, branch/booking/signup/tax/notification composition aur backend overview permission policy static review ki.
+- **UI/button status:** Existing `FormCard`, `PageTabs`, `ActionButton` aur `InlineAlert` reuse ho rahe hain; refresh loading state guarded hai aur feature-specific panels isolated hain.
+- **Logic/API/backend/DB status:** Frontend `/api/administration/foundation-settings/` overview consume karta hai. Backend overview endpoint `BranchSettingsManage`, `TaxManage` aur `NotificationTemplatesManage` teenon claims ek saath demand karta hai, jabki write endpoints feature-wise alag permission enforce karte hain.
+- **Issue/bug:** Split-permission admin role ke liye overview 403 ho sakta hai aur allowed sub-feature bhi UI me load nahi hoga. Ye permission-model mismatch risk hai.
+- **Root cause:** Aggregate overview endpoint all-or-nothing authorization use karta hai, lekin mutation endpoints granular RBAC use karte hain.
+- **Fix:** Authorization contract ko bina role/UAT proof ke relax nahi kiya; data exposure boundaries change ho sakti hain.
+- **Files changed:** None.
+- **Verification:** Static policy mismatch confirmed; affected real roles ka proof pending hai.
+- **Remaining risk/next step:** Role matrix se verify karo ki koi user partial foundation permissions rakhta hai ya nahi. Agar rakhta hai to permission-aware overview DTO ya separate read endpoints design karo. **Runtime/manual verification needed**.
+
+### 2) Administration — Tax Settings
+- **Kya test/audit hua:** scheme/component/rate create-edit-status flows, effective date validation, branch scope, percentage/order bounds, inactive context guard, version-number concurrency aur API contracts review kiye.
+- **UI/button status:** Shared tables/forms/save bars use ho rahe hain; busy guard + confirmation status actions present hain. Invalid enabled rate context ke liye visible alert hai.
+- **Logic/API/backend/DB status:** Tax CRUD `/tax/schemes`, `/tax/components`, `/tax/rates` endpoints se wired hai aur backend dedicated `TaxManage` permission enforce karta hai. Update payloads version number carry karte hain.
+- **Issue/bug:** Is static pass me safe deterministic tax-calculation defect confirm nahi hua. Main risk overlapping effective-dated rates aur simultaneous edits ka runtime conflict behaviour hai.
+- **Root cause:** Static UI/source se DB overlap constraint aur final POS runtime tax resolution prove nahi hota.
+- **Fix:** No speculative financial/tax change.
+- **Files changed:** None.
+- **Verification:** Frontend validation/API wiring static pass; transactional/effective-date proof pending.
+- **Remaining risk/next step:** Same component/scope par overlapping effective dates, branch deactivate + enabled rate, tax-inclusive/exclusive rounding aur concurrent version conflict integration test karo. **Runtime/manual verification needed**.
+
+### 3) Administration — Booking Policies
+- **Kya test/audit hua:** branch selector, online enable, staff-selection mode, any-staff rule, payment/deposit combination, notice windows, advance days, confirmation, coupons/loyalty aur save busy state audit kiya.
+- **UI/button status:** Policy form branch-scoped hai; invalid combinations visible alert aur disabled save ke through blocked hain.
+- **Logic/API/backend/DB status:** `updateBookingPolicy` branch endpoint ko full typed policy bhejta hai; backend `BranchSettingsManage` permission enforce karta hai.
+- **Issue/bug:** Is pass me deterministic UI/backend contract bug confirm nahi hua. Booking policy change ka actual customer booking eligibility/scheduling enforcement runtime proof pending hai.
+- **Root cause:** Admin setting save aur customer booking engine consumption alag runtime paths hain.
+- **Fix:** No code change.
+- **Files changed:** None.
+- **Verification:** Static validation and endpoint wiring passed.
+- **Remaining risk/next step:** Deposit + PAY_AT_SALON invalid combinations, hidden staff mode, notice boundary minute, timezone/day rollover aur disabled online booking ko real customer flow par test karo. **Runtime/manual verification needed**.
+
+### 4) Administration — Notification Templates
+- **Kya test/audit hua:** salon/branch scope, enabled language restriction, active branch restriction, WhatsApp/SMS/PUSH channel, subject/banner/body fields, status toggle, optimistic version and provider-boundary messaging audit ki.
+- **UI/button status:** Existing admin editor/table/image upload/save bar components reuse ho rahe hain; inactive language/branch edits ke liye visible guidance hai.
+- **Logic/API/backend/DB status:** Create/update/status endpoints dedicated `NotificationTemplatesManage` permission use karte hain. Template code/body validation frontend me present hai; provider delivery intentionally separate boundary hai.
+- **Issue/bug:** Live provider dispatch/placeholder validation static admin editor se guaranteed nahi hai; malformed unsupported placeholders production delivery me fail kar sakte hain.
+- **Root cause:** Template editor stable-placeholder convention mention karta hai, lekin dispatcher/provider schema validation is screen par enforce nahi hoti.
+- **Fix:** Provider contract ke bina arbitrary placeholder parser add nahi kiya.
+- **Files changed:** None.
+- **Verification:** Template CRUD wiring static pass; live channel delivery unverified.
+- **Remaining risk/next step:** Approved placeholder catalog, preview/test-send and provider response handling add/test karo. **Runtime/manual verification needed**.
+
+### 5) Administration — Customer Signup Settings
+- **Kya test/audit hua:** initial loading, API failure, OTP/activation-code switches, minimum-one-method validation, save state aur backend get/update endpoints review kiye.
+- **UI/button status:** Save guard already present tha, lekin initial GET failure par screen dead-end thi aur user ke paas retry action nahi tha.
+- **Logic/API/backend/DB status:** `/customer-signup` GET/PUT `BranchSettingsManage` permission se protected hain. Updated UI stale async response ko current retry/token state overwrite karne se guard karti hai.
+- **Issue/bug:** Load failure ke baad retry button missing tha; token/retry change ke baad old request resolve ho kar newer state overwrite kar sakti thi.
+- **Root cause:** Load effect me active-request guard aur reload trigger nahi tha.
+- **Fix:** `Try again` action, clean reload state aur stale-response guard add kiya. Relevant async behaviour ke paas simple Hinglish developer comment add kiya.
+- **Files changed:** `admin/src/features/administration/CustomerSignupSettingsPanel.tsx`.
+- **Verification:** Updated `development` source re-read karke static verification passed; save contract untouched.
+- **Remaining risk/next step:** Browser me failed GET → retry success, token refresh during load aur both signup methods disable validation test karo. **Runtime/manual verification needed**.
+
+### 6) POS — Invoice Management
+- **Kya test/audit hua:** invoice history open/close, date/search filters, pagination, list/detail request sequencing, branch reset, detail selection, receipt/reprint, loading/error/empty state and permissions audit kiye.
+- **UI/button status:** Modal focus trap, Escape behaviour, body-scroll lock, bilingual copy, refresh/search/date controls and selected-detail panel present hain.
+- **Logic/API/backend/DB status:** `/api/pos/invoices` list and `/api/pos/invoices/{id}` detail endpoints `pos.view` permission se protected hain. UI request-sequence refs stale list/detail responses ko ignore karne ke liye use karta hai.
+- **Issue/bug:** Is static pass me deterministic invoice-history defect confirm nahi hua. Search/date paging and branch switch race browser execution ke bina fully prove nahi hue.
+- **Root cause:** UI has defensive sequencing but actual network timing/server paging needs runtime test.
+- **Fix:** No code change.
+- **Files changed:** None.
+- **Verification:** Static request-state and permission wiring acceptable.
+- **Remaining risk/next step:** Slow list + fast branch switch, date range edge, page > totalPages after search, invoice reprint and Arabic modal keyboard navigation smoke test karo. **Runtime/manual verification needed**.
+
+### 7) POS — Void / Refund
+- **Kya test/audit hua:** refund/void permissions, posted-only eligibility, reason requirement, return quantities, membership/package full-return rule, non-cash refund reference, payment-method mapping and destructive action states audit kiye.
+- **UI/button status:** Refund and void separate modes hain; processing guard, validation messages and bilingual confirmations present hain.
+- **Logic/API/backend/DB status:** Backend `/api/pos/returns` requires `pos.view + pos.refund`; `/api/pos/invoices/{id}/void` requires `pos.view + pos.void`. UI workspace capability flags ke saath permission claims bhi check karta hai.
+- **Issue/bug:** Existing UI earlier partial refund ke baad further partial return ko explicitly unsupported batata hai. Ye operator limitation/production workflow gap hai, direct calculation bug nahi.
+- **Root cause:** Current return screen single prior-refund-safe workflow tak limited hai; cumulative remaining-return calculation UI me generalized nahi hai.
+- **Fix:** Financial return logic ko runtime ledger proof ke bina expand nahi kiya.
+- **Files changed:** None.
+- **Verification:** Permission and frontend validation static pass; atomic ledger/stock restoration proof pending.
+- **Remaining risk/next step:** Partial refund → second valid return, non-cash reference, full void after payment, stock restock/damaged disposition, membership/package entitlement restoration and duplicate-submit idempotency integration test karo. **Runtime/manual verification needed**.
+
+### 8) POS — Customer Search / Create
+- **Kya test/audit hua:** 2-character search debounce/cancel, active customer filtering, selected-customer state, new-customer modal, permission guard, required name/mobile, optional WhatsApp/email/gender/DOB/notes and create-select flow audit kiye.
+- **UI/button status:** Search loading/error/empty states present hain; create modal bilingual hai, submit lock use karta hai aur current bill छोड़े bina customer create/select karta hai.
+- **Logic/API/backend/DB status:** POS search active customers tak scope hota hai; backend salon/branch access enforce karta hai. New customer `/api/customers` POST normal customer management endpoint use karta hai aur field errors UI me map hote hain.
+- **Issue/bug:** Is pass me safe deterministic customer create/search bug confirm nahi hua. Duplicate normalized mobile and permission mismatch ka actual server response browser se verify karna baaki hai.
+- **Root cause:** Duplicate/mobile normalization source backend-driven hai aur static modal code se final behaviour prove nahi hota.
+- **Fix:** No code change.
+- **Files changed:** None.
+- **Verification:** Static search/create wiring passed.
+- **Remaining risk/next step:** Existing mobile duplicate create, Arabic/English names, invalid phone/email, customer permission denied, slow search cancellation and create-then-benefit-load test karo. **Runtime/manual verification needed**.
+
+### 9) POS — Employee Attribution
+- **Kya test/audit hua:** branch-scoped employee load, active/bookable filtering, service skill filtering, unassigned state, line-level employee selection and sale request attribution mapping review ki.
+- **UI/button status:** Employee selector sirf service line par dikh raha hai; eligible staff list branch/bookable/skill context se filter hoti hai.
+- **Logic/API/backend/DB status:** Backend employees query active branch assignment, employee active/bookable and active/bookable service skills filter karta hai. Sale request service line par selected employee ko primary attribution ke roop me send karta hai.
+- **Issue/bug:** Skill-less active employee current UI rule me every service ke liye eligible ban sakta hai because `activeSkills.length === 0` ko universal eligibility maana gaya hai. Ye business-rule ambiguity hai, deterministic defect tabhi hai jab no-skill employee ko service assign nahi hona chahiye.
+- **Root cause:** Empty skill list ka semantic `all services` vs `no services` requirements me runtime/UAT se lock nahi hua.
+- **Fix:** Business rule confirm kiye bina eligibility condition flip nahi ki.
+- **Files changed:** None.
+- **Verification:** Static frontend/backend filtering path confirmed.
+- **Remaining risk/next step:** No-skill employee expected behaviour lock karo; wrong-branch employee, deactivated skill, appointment-assigned employee and concurrent employee status change ke against quote/post test karo. **Runtime/manual verification needed**.
+
+### 10) POS — Discounts / Price Override
+- **Kya test/audit hua:** invoice discount, line discount, percentage/amount validation, required reasons, line price override, adjustment permission, quote recalculation and sale payload mapping audit kiye.
+- **UI/button status:** Adjustment controls permission-gated hain; invalid values/reason errors quote/payment ko block karte hain. Price override drawer existing POS design reuse karta hai.
+- **Logic/API/backend/DB status:** Quote/post request line override amount + reason and invoice/line discounts structured payload me bhejte hain; final totals backend quote/sale path se authoritative rahte hain.
+- **Issue/bug:** Price-override reason input ka placeholder discount-reason translation reuse karta hai, isliye operator ko semantic hint thoda misleading milta hai. Financial calculation defect confirm nahi hua.
+- **Root cause:** UI copy key reuse hua, dedicated price-override reason label/copy nahi hai.
+- **Fix:** Large checkout file ko sirf cosmetic placeholder ke liye blindly replace nahi kiya; next UI localization/polish pass me dedicated bilingual copy key add karna safer hai.
+- **Files changed:** None.
+- **Verification:** Validation/payload static pass; final authorization/totals runtime pending.
+- **Remaining risk/next step:** 100% discount, discount > subtotal, zero/negative override, override equal catalog price, permission-denied quote/post and rounding combinations integration test karo. **Runtime/manual verification needed**.
+
+## Batch 03 Production-readiness summary
+- **Batch audited features:** 10
+- **Cumulative audited features:** 30
+- **Bugs / material gaps found in this batch:** 6 (foundation permission aggregation risk, notification placeholder/provider validation gap, customer-signup retry/stale-response bug, repeat partial-refund limitation, employee skill-empty ambiguity, price-override copy polish gap)
+- **Bugs fixed safely in this batch:** 1
+- **Code fix:** Customer Signup Settings me failed-load retry + stale async response guard add kiya.
+- **Pending high risks:** partial foundation RBAC compatibility, live notification provider/placeholder validation, refund/void idempotency + repeat partial returns, employee skill eligibility rule, POS financial/stock runtime proof.
+- **Next 10 feature area:** Administration Payment Methods, Administration Languages/RTL, Branch Override Settings, POS Payment Methods/Split Payment, POS Cash Tender/Change, POS Register/Workspace Access, POS Appointment Attach/Billing, POS Membership Benefits, POS Package Benefits, POS Held Bill full-state restore.
