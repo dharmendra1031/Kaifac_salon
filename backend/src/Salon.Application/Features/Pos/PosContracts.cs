@@ -58,7 +58,9 @@ public sealed record PosCatalogItemResult(
     int? DurationMinutes,
     int? ValidityDays,
     decimal? DiscountPercentage,
-    int? IncludedServiceCount);
+    int? IncludedServiceCount,
+    // Visual-first POS: actual uploaded artwork can be rendered, with type icon as fallback.
+    string? ImageUrl = null);
 
 public sealed record PosEmployeeInput(
     Guid EmployeeId,
