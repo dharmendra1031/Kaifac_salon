@@ -255,6 +255,8 @@ export interface PosSaleLineResult {
   discountAmount: number;
   taxAmount: number;
   totalAmount: number;
+  returnedQuantity: number;
+  returnableQuantity: number;
 }
 
 export interface PosSaleTotals {
@@ -297,6 +299,9 @@ export interface PosPaymentResult {
   cashTenderedAmount: number | null;
   cashChangeReturnedAmount: number | null;
   status: string;
+  salonPaymentMethodId: string;
+  refundedAmount: number;
+  refundableAmount: number;
 }
 
 export interface PosInvoice {
