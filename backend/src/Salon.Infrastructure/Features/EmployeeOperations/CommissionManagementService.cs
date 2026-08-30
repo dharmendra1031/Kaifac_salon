@@ -58,7 +58,12 @@ public sealed class CommissionManagementService(
             .ToListAsync(token);
         var services = await db
             .Services.AsNoTracking()
-            .Where(x => x.SalonId == scope.SalonId && x.IsActive && x.DeletedAtUtc == null)
+            .Where(x =>
+                x.SalonId == scope.SalonId
+                && x.IsActive
+                && x.DeletedAtUtc == null
+                && x.Category.IsActive
+                && x.Category.DeletedAtUtc == null)
             .OrderBy(x => x.NameEnglish)
             .Select(x => new CommissionItemOption(x.Id, x.Code, x.NameEnglish))
             .ToListAsync(token);
@@ -354,7 +359,19 @@ public sealed class CommissionManagementService(
             );
         }
         db.EmployeeCommissions.AddRange(created);
-        await db.SaveChangesAsync(token);
+        try
+        {
+            await db.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            // Do managers same range generate karein to DB uniqueness winner decide karega;
+            // loser ko generic 500 ke bajay clean conflict milna chahiye.
+            db.ChangeTracker.Clear();
+            throw new CommissionConflictException(
+                "Commission earnings were generated concurrently. Refresh and retry."
+            );
+        }
         return new(
             assignments.Count,
             created.Count,
@@ -420,7 +437,15 @@ public sealed class CommissionManagementService(
             Employee = source.Employee,
         };
         db.EmployeeCommissions.Add(reversal);
-        await db.SaveChangesAsync(token);
+        try
+        {
+            await db.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            db.ChangeTracker.Clear();
+            throw new CommissionConflictException("Commission earning is already reversed.");
+        }
         return new(
             reversal.Id,
             reversal.BranchId,
@@ -477,7 +502,9 @@ public sealed class CommissionManagementService(
                     x.Id == c.ServiceId
                     && x.SalonId == salonId
                     && x.IsActive
-                    && x.DeletedAtUtc == null,
+                    && x.DeletedAtUtc == null
+                    && x.Category.IsActive
+                    && x.Category.DeletedAtUtc == null,
                 token
             )
         )
