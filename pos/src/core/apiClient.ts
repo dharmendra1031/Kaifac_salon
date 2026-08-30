@@ -15,6 +15,34 @@ export class ApiError extends Error {
   }
 }
 
+function posScopedPath(path: string): string {
+  // Legacy checkout calls ko centrally POS-scoped read endpoints par route karte hain.
+  // Isse cashier ko employees.view / appointments.view Admin permissions ki zarurat nahi padti.
+  if (path.startsWith('/api/employees/?')) {
+    const query = new URLSearchParams(path.split('?')[1] ?? '');
+    const branchId = query.get('branchId');
+    return branchId
+      ? `/api/pos/employees?branchId=${encodeURIComponent(branchId)}`
+      : path;
+  }
+
+  if (path.startsWith('/api/appointments/?')) {
+    const query = new URLSearchParams(path.split('?')[1] ?? '');
+    const branchId = query.get('branchId');
+    const date = query.get('from');
+    return branchId && date
+      ? `/api/pos/appointments?branchId=${encodeURIComponent(branchId)}&date=${encodeURIComponent(date)}`
+      : path;
+  }
+
+  const appointmentDetail = path.match(/^\/api\/appointments\/([0-9a-f-]+)$/i);
+  if (appointmentDetail) {
+    return `/api/pos/appointments/${appointmentDetail[1]}`;
+  }
+
+  return path;
+}
+
 export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
@@ -48,7 +76,7 @@ export async function apiRequest<T>(
 
   let response: Response;
   try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
+    response = await fetch(`${apiBaseUrl}${posScopedPath(path)}`, {
       ...init,
       signal: controller.signal,
       headers,
