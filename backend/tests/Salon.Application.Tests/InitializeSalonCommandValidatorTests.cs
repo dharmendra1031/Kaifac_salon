@@ -23,6 +23,32 @@ public sealed class InitializeSalonCommandValidatorTests
         Assert.Contains(nameof(InitializeSalonCommand.BusinessPhone), exception.Errors.Keys);
     }
 
+    [Theory]
+    [InlineData("1234567")]
+    [InlineData("+965 1234 567")]
+    [InlineData("123456789")]
+    public void Kuwait_phone_with_wrong_local_digit_count_is_rejected(string phone)
+    {
+        var exception = Assert.Throws<InitialSetupValidationException>(() =>
+            InitializeSalonCommandValidator.ValidateAndThrow(ValidCommand() with { BranchPhone = phone }));
+
+        Assert.Contains(nameof(InitializeSalonCommand.BranchPhone), exception.Errors.Keys);
+    }
+
+    [Fact]
+    public void India_phone_accepts_local_or_country_prefixed_ten_digits()
+    {
+        var command = ValidCommand() with
+        {
+            CountryCode = "IN",
+            BusinessPhone = "+91 98765 43210",
+            BranchPhone = "9876543210",
+            EnabledLanguageCodes = ["en", "hi"]
+        };
+
+        InitializeSalonCommandValidator.ValidateAndThrow(command);
+    }
+
     [Fact]
     public void Owner_login_identity_is_required()
     {
