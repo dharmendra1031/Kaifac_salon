@@ -402,6 +402,31 @@ public sealed class AttendanceManagementService(
             && (!c.CheckInAtUtc.HasValue || c.CheckOutAtUtc < c.CheckInAtUtc)
         )
             throw new AttendanceValidationException("Check-out requires a valid check-in.");
+
+        // Payroll ko impossible attendance combinations feed nahi hone dene hain.
+        if (c.BreakMinutes > c.WorkedMinutes)
+            throw new AttendanceValidationException("Break minutes cannot exceed worked minutes.");
+        if (c.LateMinutes > c.ScheduledMinutes)
+            throw new AttendanceValidationException("Late minutes cannot exceed scheduled minutes.");
+        if (c.WorkedMinutes > c.ScheduledMinutes + c.OvertimeMinutes)
+            throw new AttendanceValidationException(
+                "Worked minutes cannot exceed scheduled plus overtime minutes."
+            );
+
+        if (s is AttendanceStatuses.Absent or AttendanceStatuses.Leave)
+        {
+            if (
+                c.WorkedMinutes != 0
+                || c.BreakMinutes != 0
+                || c.LateMinutes != 0
+                || c.OvertimeMinutes != 0
+                || c.CheckInAtUtc.HasValue
+                || c.CheckOutAtUtc.HasValue
+            )
+                throw new AttendanceValidationException(
+                    "Absent or leave attendance cannot contain work, break, late, overtime, check-in, or check-out values."
+                );
+        }
     }
 
     private static void ValidateTimeOff(CreateTimeOffCommand c)
