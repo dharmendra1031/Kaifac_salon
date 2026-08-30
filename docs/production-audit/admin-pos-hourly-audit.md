@@ -4,129 +4,130 @@
 > Rule: har batch me exactly 10 naye/adhure features audit karne hain. Static code audit ko runtime test nahi maana jayega; jahan browser/API/DB run proof nahi mila wahan `Runtime/manual verification needed` likha jayega.
 
 ## Audit history index
-- **Batch 01–04 detailed history:** immutable Git commit `3f36bec15d1adecde84127fd2425eea2822f5e01` par available hai (`docs/production-audit/admin-pos-hourly-audit.md`).
-- **Batch 01–04 cumulative audited features:** 40.
-- **Batch 01–04 safe fixes:** Arabic receipt POSTED translation, Dashboard Arabic sales copy, Customer Signup retry/stale-response guard, Held Bill catalog metadata restore.
-- Current file ko is run se compact index + latest detailed batches format me continue kiya ja raha hai taaki audit history Git commit reference se traceable rahe aur latest production blockers clear dikhen.
+- **Batch 01–04 detailed history:** commit `3f36bec15d1adecde84127fd2425eea2822f5e01` par available hai.
+- **Batch 05 detailed history:** commit `84a2486a00c5d7bae39e6174b4744d7668ba37ba` par available hai.
+- **Batch 01–05 cumulative audited features:** 50.
+- **Batch 01–05 safe fixes:** Arabic receipt POSTED translation, Dashboard Arabic sales copy, Customer Signup retry/stale-response guard, Held Bill metadata restore, POS new-customer trimmed validation.
+- Current file latest detailed batch ko rakhta hai; purane batches immutable Git commits se traceable hain.
 
-## Batch 05 — 31 Aug 2026
+## Batch 06 — 31 Aug 2026
 
-### 1) POS — Barcode Scan / Add
-- **Kya test/audit hua:** POS catalog search, searchable fields, product catalog item code/barcode exposure aur add-to-cart flow static review kiya.
-- **UI/button status:** Catalog search aur Add action available hai; code/name search hota hai. Dedicated scanner capture/focus-buffer/Enter-to-add flow source me confirm nahi hua.
-- **Logic/API/backend/DB status:** POS catalog endpoint se product code/metadata load hota hai aur selected catalog item normal `addItem` flow se cart me jata hai.
-- **Issue/bug:** Dedicated barcode scanner workflow missing/incomplete hai; hardware scanner se exact barcode scan karke single deterministic add path production-ready prove nahi hai.
-- **Root cause:** Current catalog UX generic text search centric hai; scanner-specific input/event handling separate feature ke roop me present nahi mila.
-- **Fix:** Hardware behaviour guess karke key-buffer handler add nahi kiya; scanner suffix, focus rules, duplicate quantity policy aur exact barcode uniqueness runtime contract chahiye.
+### 1) POS — Catalog 200-item limit / discoverability
+- **Kya test/audit hua:** checkout workspace catalog load, backend catalog query, type merge/order aur local search/filter path review kiya.
+- **UI/button status:** Catalog tabs, search, result count aur Refresh button present hain. Search current loaded array par client-side filter hota hai.
+- **Logic/API/backend/DB status:** POS frontend `/api/pos/catalog?branchId=...&limit=200` call karta hai. Backend services/products/memberships/packages ko query karta hai aur final merged result par `Take(query.Limit)` lagata hai.
+- **Issue/bug:** 200 se zyada sellable catalog items hone par item initial payload ke bahar ho sakta hai aur current local search se operator usko dhoondh nahi paayega. Backend search capability hai, frontend usse checkout search me use nahi kar raha.
+- **Root cause:** Checkout catalog ek fixed 200-record snapshot load karta hai aur search server-side discovery ko call nahi karta.
+- **Fix:** Pagination/search interaction contract aur large-catalog UX ko bina browser/API regression proof ke patch nahi kiya.
 - **Files changed:** None.
-- **Verification:** Static feature gap confirmed.
-- **Remaining risk/next step:** USB/HID scanner se exact barcode, rapid repeated scans, unknown barcode, modal-open scan aur duplicate barcode cases test/implement karo. **Runtime/manual verification needed**.
+- **Verification:** Static limit path confirmed.
+- **Remaining risk/next step:** 201+ mixed catalog dataset par item #201 search/add test karo; preferred fix server-backed debounced search ya proper pagination/infinite catalog hai. **Runtime/manual verification needed**.
 
-### 2) POS — Product Stock Guard
-- **Kya test/audit hua:** cart add quantity guard, tracked-stock available quantity, quote/post path, backend serializable sale transaction aur stock-ledger posting review kiya.
-- **UI/button status:** Tracked product zero stock ya cart quantity available quantity tak pahunchne par `Stock limit reached` error dikhata hai.
-- **Logic/API/backend/DB status:** UI catalog snapshot se guard karta hai. Final sale backend `Serializable` transaction me re-price karta hai aur `StockLedgerService.PostAsync` se negative sale posting karta hai; inventory conflicts POS conflict me map hote hain.
-- **Issue/bug:** Deterministic oversell bug static source me confirm nahi hua. UI stock snapshot stale ho sakta hai, lekin backend authoritative conflict path present hai.
-- **Root cause:** Multi-terminal inventory naturally race-prone hai; final correctness stock-ledger DB checks par depend karti hai.
-- **Fix:** No speculative stock logic change.
+### 2) POS — Catalog stale availability / reconciliation
+- **Kya test/audit hua:** stored/held draft restore, `reconcileCatalog`, latest price/stock metadata replacement aur missing catalog item behaviour review kiya.
+- **UI/button status:** Refresh workspace current catalog ko reload karta hai aur tracked-stock cards latest loaded quantity dikhate hain.
+- **Logic/API/backend/DB status:** `reconcileCatalog` same type+id milne par latest catalog data se draft line replace karta hai; zero-stock tracked product remove hota hai. Lekin latest map me item missing ho to old draft line preserve hoti hai.
+- **Issue/bug:** Fixed 200 catalog snapshot ki wajah se valid item sirf limit ke bahar hone par bhi reconcile me `missing` dikhega; isliye old stored price/availability metadata line me preserve ho sakta hai. Final quote/post server authoritative reprice karta hai, par cart preview stale reh sakta hai.
+- **Root cause:** Reconciliation `missing = unavailable` assume nahi karta (sahi safety), par limited snapshot complete catalog authority bhi nahi hai.
+- **Fix:** Missing line ko blindly remove nahi kiya kyunki woh genuinely active item ho sakta hai jo 200-limit ke bahar hai.
 - **Files changed:** None.
-- **Verification:** Static frontend + server transaction guard passed; actual simultaneous-terminal proof pending.
-- **Remaining risk/next step:** Do terminals se last unit same time sell karke one-success/one-conflict behaviour aur UI recovery verify karo. **Runtime/manual verification needed**.
+- **Verification:** Static stale-preview risk confirmed; server quote authority present.
+- **Remaining risk/next step:** Held bill me item >200, changed price, changed stock aur deactivated item cases run karke catalog completeness/search contract fix karo. **Runtime/manual verification needed**.
 
-### 3) POS — Quote Recalculation / Race Protection
-- **Kya test/audit hua:** draft/customer/appointment/employee/discount/override changes, quote debounce, stale response invalidation, payment reset aur sale idempotency-key refresh review kiya.
-- **UI/button status:** Draft change par old quote/payment review clear hote hain aur 220ms debounce ke baad fresh quote calculate hota hai.
-- **Logic/API/backend/DB status:** `quoteRequestSequenceRef` har relevant state change par invalidate hota hai; `calculateQuote` apna sequence capture karke stale success/error response ko state me apply nahi karta.
-- **Issue/bug:** Is pass me quote race ka deterministic defect confirm nahi hua; sequence protection current implementation me present hai.
+### 3) POS — Branch switch with unsaved draft
+- **Kya test/audit hua:** draft-data detection, branch selector, switch confirmation, branch-scoped stored draft aur failure recovery review kiya.
+- **UI/button status:** Multiple branches par selector enabled hota hai; switch busy state selector disable karta hai. Draft present ho to confirmation dialog aata hai.
+- **Logic/API/backend/DB status:** `hasDraftData` lines/customer/guest/notes/discount/appointment/employee/adjustment state cover karta hai. `onSwitchBranch` fail ho to current workspace/draft retained rehta hai aur error show hota hai. Branch-wise localStorage key separate hai.
+- **Issue/bug:** Deterministic unsaved-draft loss defect is pass me confirm nahi hua.
 - **Root cause:** N/A.
 - **Fix:** No code change.
 - **Files changed:** None.
-- **Verification:** Static stale-response protection passed.
-- **Remaining risk/next step:** Slow quote A + fast cart change + quote B, branch switch during quote aur permission/price change during quote/post ko network throttling ke saath verify karo. **Runtime/manual verification needed**.
+- **Verification:** Static guard passed.
+- **Remaining risk/next step:** Cancel/confirm switch, network failure during switch aur branch A/B stored draft restore browser par verify karo. **Runtime/manual verification needed**.
 
-### 4) POS — New Customer Modal Validation
-- **Kya test/audit hua:** required name/mobile, optional WhatsApp/email/gender/DOB/notes, submit lock, API field errors, create-and-select flow aur whitespace input review kiya.
-- **UI/button status:** Bilingual modal, browser required/type validation, busy lock aur API alert present hain.
-- **Logic/API/backend/DB status:** `/api/customers` POST se trimmed payload create hota hai; backend field errors UI me map hote hain.
-- **Issue/bug:** HTML `required` whitespace-only value ko non-empty maan sakta tha, isliye `"   "` name/mobile API tak ja sakte the aur unnecessary backend validation round-trip hota tha.
-- **Root cause:** Submit se pehle semantic required check raw browser validity par depend tha; trimmed identity explicitly validate nahi thi.
-- **Fix:** `fullName` aur `mobile` ko trim karke API call se pehle reject kiya; English/Arabic validation copy add ki aur simple Hinglish developer comment se rule explain kiya.
-- **Files changed:** `pos/src/features/checkout/NewCustomerModal.tsx`.
-- **Verification:** Safe source-level validation fix committed on `development`; payload ab validated trimmed values reuse karta hai. Browser smoke test pending.
-- **Remaining risk/next step:** spaces-only, duplicate normalized mobile, invalid email, permission denied aur create-then-benefit flow browser/API par test karo. **Runtime/manual verification needed**.
-
-### 5) POS — Receipt Reprint / Printer UX
-- **Kya test/audit hua:** invoice-history detail, receipt component reuse, reprint action, bilingual receipt content, historical invoice snapshot and print entry point review kiya.
-- **UI/button status:** Invoice history me receipt/reprint action available hai; selected historical invoice detail se printable receipt render hota hai.
-- **Logic/API/backend/DB status:** Reprint current live catalog totals recalculate nahi karta; persisted invoice snapshot/detail read karta hai, jo historical correctness ke liye sahi direction hai.
-- **Issue/bug:** Printer-dialog success, popup/browser print policy, thermal paper width aur failed/cancelled print operator feedback static code se prove nahi hota.
-- **Root cause:** Browser printing external UI/device boundary hai.
-- **Fix:** Printer-specific API/driver guess karke change nahi kiya.
+### 4) POS — Complete-sale idempotency retry
+- **Kya test/audit hua:** quote generation, idempotency key lifecycle, complete-sale retry aur draft mutation invalidation review kiya.
+- **UI/button status:** Completing state duplicate submit ko block karta hai; failed sale error ke baad operator same review flow se retry kar sakta hai.
+- **Logic/API/backend/DB status:** Successful quote par key create hoti hai. `completeSale` existing key reuse karta hai; catch/failure me key clear nahi hoti. Draft/quote-invalidating change par key reset hoti hai; success par key null hoti hai.
+- **Issue/bug:** Same unchanged sale retry ke liye deterministic duplicate-post defect confirm nahi hua; client correctly same idempotency key preserve karta hai.
+- **Root cause:** N/A.
+- **Fix:** No code change.
 - **Files changed:** None.
-- **Verification:** Static reprint path present; physical/browser print proof pending.
-- **Remaining risk/next step:** Chrome print cancel/retry, 58/80mm preview, Arabic RTL, long item names aur disconnected printer behaviour test karo. **Runtime/manual verification needed**.
+- **Verification:** Static idempotency lifecycle passed; backend duplicate-request proof runtime pending.
+- **Remaining risk/next step:** Response-lost/timeout simulation me same key se retry karke exactly-one invoice/payment/stock post prove karo. **Runtime/manual verification needed**.
 
-### 6) Administration — Branch CRUD Validation
-- **Kya test/audit hua:** create/edit/status, code/name/timezone required validation, optional email/phone/address, image fields, last-active-branch protection, submit lock and current-branch deactivation behaviour review kiya.
-- **UI/button status:** Shared FormCard/SaveBar/Field controls reuse hote hain; email browser validation aur last active branch warning present hai.
-- **Logic/API/backend/DB status:** Normalized payload create/update APIs ko jata hai; update version number carry karta hai. Last active branch client-side deactivate se protected hai.
-- **Issue/bug:** Deterministic CRUD defect confirm nahi hua. Timezone free-text hai, isliye typo server validation ke quality par depend karta hai; concurrent branch status change bhi runtime proof maangta hai.
-- **Root cause:** Timezone controlled catalog selector ke bajay text input hai.
-- **Fix:** Supported timezone catalog contract ke bina arbitrary client allow-list add nahi ki.
+### 5) POS — Payment / post failure recovery
+- **Kya test/audit hua:** split/simple payment validation, non-cash reference, cash tender, post error handling, payment-review state aur retry behaviour review kiya.
+- **UI/button status:** Payment totals mismatch, reference/tender validation, completing lock aur visible sale error available hain. Failed post par payment/draft data reset nahi hota.
+- **Logic/API/backend/DB status:** POST failure catch sirf error set karta hai; quote/payments/idempotency key intact rehte hain. Success ke baad completed receipt state aata hai.
+- **Issue/bug:** Deterministic client data-loss defect confirm nahi hua. Ambiguous network timeout me operator ko `payment may already be posted, retry safely` jaisa explicit state nahi milta; correctness backend idempotency par depend karti hai.
+- **Root cause:** Generic error UX transport failure aur authoritative business rejection ko operator-facing level par differentiate nahi karta.
+- **Fix:** Provider/payment state guess karke financial messaging/flow change nahi kiya.
 - **Files changed:** None.
-- **Verification:** Static form/status guards passed.
-- **Remaining risk/next step:** invalid timezone, duplicate code, stale version update, two-admin last-branch deactivate race aur current-branch deactivate logout test karo. **Runtime/manual verification needed**.
+- **Verification:** Static retry-preservation passed.
+- **Remaining risk/next step:** 409/422/500/network timeout/response-lost cases run karo aur ambiguous outcome ke liye invoice lookup/retry UX define karo. **Runtime/manual verification needed**.
 
-### 7) Administration — User Branch Assignment
-- **Kya test/audit hua:** active assignable branches, default branch invariant, branch toggle, branch-scoped role cleanup, duplicate role scope, protected owner/current user and create/update payload review kiya.
-- **UI/button status:** User ko at least one selected/default branch + at least one valid role ke bina save nahi kar sakte; invalid/duplicate assignments visible alerts se block hote hain.
-- **Logic/API/backend/DB status:** Branch assignments payload me `isDefault` snapshot jata hai; branch remove karne par us branch ke scoped roles local draft se remove hote hain.
-- **Issue/bug:** Existing inactive branch assignments edit draft me active assignable set se filter ho sakti hain; inactive user ko baad me edit/save karte waqt historical inactive assignment silently drop hone ka risk hai.
-- **Root cause:** `assignableBranchIds` sirf active branches se banta hai aur edit normalization existing assignments ko isi set se filter karta hai.
-- **Fix:** Inactive branch assignment preservation business/security policy clear kiye bina change nahi kiya.
+### 6) Administration — Optimistic concurrency UX
+- **Kya test/audit hua:** Branch edit/status flow ko representative Admin versioned mutation ke roop me review kiya; version number payload, submit lock, error rendering aur data refresh path check kiya.
+- **UI/button status:** Submit busy lock aur InlineAlert present hain. Edit draft original `versionNumber` carry karta hai.
+- **Logic/API/backend/DB status:** Update/status APIs version number ke saath mutation bhejte hain; request failure ApiError ke roop me screen par dikh sakta hai.
+- **Issue/bug:** Stale-version/concurrency conflict ke liye dedicated `someone else changed this record -> reload latest` recovery action current Branch editor me nahi hai. Generic error ke baad old draft/version wahi rehta hai, operator same stale save repeat kar sakta hai.
+- **Root cause:** Optimistic concurrency backend contract UI me generic request error ke roop me surface hota hai; refresh/rebase workflow absent hai.
+- **Fix:** Common 409/412 contract sab Admin modules ke liye verify kiye bina ek panel-specific workaround nahi add kiya.
 - **Files changed:** None.
-- **Verification:** Static data-loss risk path identified; server/UAT policy pending.
-- **Remaining risk/next step:** Inactive branch wali inactive user profile edit/save karke confirm karo ki assignment preserve/remove expected policy ke mutabik ho. **Runtime/manual verification needed**.
+- **Verification:** Static UX gap identified.
+- **Remaining risk/next step:** Do admin sessions se same Branch edit karke exact status/problem response verify karo; common conflict alert + Reload latest action design-system level par add karo. **Runtime/manual verification needed**.
 
-### 8) Administration — Role Permission Editing
-- **Kya test/audit hua:** role create/edit, permission grouping/toggle, protected OWNER role, required permission set, status toggle, version number and submit lock review kiya.
-- **UI/button status:** Permission module groups checkbox UI me hain; OWNER role protected/read-only hai; empty permission role save blocked hai.
-- **Logic/API/backend/DB status:** Create/update payload permission IDs + version number carry karta hai; status mutation separate API use karti hai.
-- **Issue/bug:** Deterministic safe defect confirm nahi hua. High-risk case current admin apni effective permissions indirect role edit se remove kare aur active session UI stale rahe—runtime authorization behaviour verify karna hai.
-- **Root cause:** Role catalog mutation aur current session claim refresh alag lifecycle hain.
-- **Fix:** Auth/session contract ko blindly change nahi kiya.
+### 7) Administration — Image upload validation / recovery
+- **Kya test/audit hua:** shared image picker, accepted MIME types, 5 MB copy, upload API error path, retry/reset behaviour aur backend media validation cross-check kiya.
+- **UI/button status:** Preview, Upload/Change, Remove, busy state aur inline error present hain. Same file retry ke liye input value finally reset hoti hai.
+- **Logic/API/backend/DB status:** Backend max 5 MB, JPEG/PNG/WebP allow-list, signature validation, permissions, rate limit aur storage quota enforce karta hai.
+- **Issue/bug:** Client label 5 MB/type rule batata tha lekin upload se pehle file size/type explicitly validate nahi karta tha; invalid/oversize file unnecessary request/rate-limit slot consume kar sakti thi.
+- **Root cause:** `<input accept>` ko UX filter maana gaya tha, semantic preflight validation missing thi.
+- **Fix:** Shared `ImageUploadField` me JPEG/PNG/WebP MIME allow-list aur 5 MB preflight add ki; invalid file par clear inline error aur input reset hota hai. Simple Hinglish developer comment add kiya, server ko final authority rakha.
+- **Files changed:** `admin/src/shared/ImageUploadField.tsx`.
+- **Verification:** Source-level fix re-fetched on `development`; backend constants/rules se exact match verified. Browser smoke pending.
+- **Remaining risk/next step:** 0-byte, renamed fake image, 5 MB boundary, 429 quota/rate-limit aur same-file retry browser/API par test karo. **Runtime/manual verification needed**.
+
+### 8) Admin Reports — Catalog fallback / setup-required states
+- **Kya test/audit hua:** report catalog fetch, fallback sales definitions, category tabs, availability/setup message aur export gating review kiya.
+- **UI/button status:** Catalog milne par unavailable report option me `Setup required` dikh sakta hai aur info alert render hota hai.
+- **Logic/API/backend/DB status:** `getReportCatalog` failure silently `catalog=[]` karta hai; UI fallback sales reports ko sab `isAvailable: true` ke saath synthesize karta hai.
+- **Issue/bug:** Catalog API temporarily fail ho to genuinely setup-required sales report fallback me available dikh sakta hai; operator real configuration state aur catalog-load failure distinguish nahi kar paata.
+- **Root cause:** Transport failure aur intentional fallback same empty-catalog state me collapse ho rahe hain.
+- **Fix:** Availability ko guess karke disable nahi kiya; catalog error state/Retry UX ko separate safe follow-up chahiye.
 - **Files changed:** None.
-- **Verification:** Static editor guards passed.
-- **Remaining risk/next step:** Self-role downgrade, concurrent role version conflict, last management permission removal aur inactive role reactivation integration test karo. **Runtime/manual verification needed**.
+- **Verification:** Static fallback ambiguity confirmed.
+- **Remaining risk/next step:** Catalog 500/offline + setup-required report scenario test karo; catalog load warning + Retry aur last-known/explicit fallback state add karo. **Runtime/manual verification needed**.
 
-### 9) Administration — Audit Trail Visibility
-- **Kya test/audit hua:** Admin navigation/features me audit viewer search aur backend POS mutation audit persistence review kiya.
-- **UI/button status:** Dedicated operator-facing Audit Trail/Audit Log screen current Admin feature search me confirm nahi hua.
-- **Logic/API/backend/DB status:** Backend POS sale `AuditLog` entry (`POS_INVOICE_POSTED`) persist karta hai; broader system me audit entity/persistence evidence present hai.
-- **Issue/bug:** Audit data write ho raha hai lekin Admin se searchable/readable audit trail visibility incomplete/missing hai; production support aur compliance investigation weak hoti hai.
-- **Root cause:** Write-side auditing implemented hai, read-side Admin viewer/report complete nahi hua.
-- **Fix:** Permission model, retention, sensitive metadata redaction aur pagination contract ke bina ad-hoc viewer expose nahi kiya.
+### 9) Admin Reports — Pagination / range stale-data handling
+- **Kya test/audit hua:** draft dates vs applied range, page reset, page-size change, tabular request lifecycle, mounted guard, total rows/pages aur loading state review kiya.
+- **UI/button status:** Invalid range Apply disabled hai; Apply/loading guard aur Previous/Next controls present hain.
+- **Logic/API/backend/DB status:** New request old response ko unmounted guard se state me overwrite nahi karne deta. Lekin request start par previous `tabularReport` clear nahi hota; `totalRows` sirf `reportKey` match check karta hai.
+- **Issue/bug:** Range/page/pageSize change ke dauran old rows aur old total temporarily naye selected controls ke neeche render ho sakte hain jab tak fresh request return na kare. Ye stale-data UX bug hai; financial data mutate nahi hota.
+- **Root cause:** Request identity me range/page/pageSize state bind nahi hai aur loading ke waqt previous table snapshot visible rehta hai.
+- **Fix:** Full Reports component regression test bina is run me state lifecycle patch combine nahi kiya.
 - **Files changed:** None.
-- **Verification:** Static read-side gap confirmed.
-- **Remaining risk/next step:** `audit.view`-style permission, server paging/filter by date/user/entity/action/branch, safe metadata display and immutable detail screen implement/test karo. **Runtime/manual verification needed**.
+- **Verification:** Static stale-render path confirmed.
+- **Remaining risk/next step:** Slow network par Page 1→2, 25→100 rows aur date Apply test karo; request-key matched response state ya loading-time table reset/skeleton use karo. **Runtime/manual verification needed**.
 
-### 10) Admin — Reports CSV Export / Filtering
-- **Kya test/audit hua:** report catalog/category selection, date draft vs applied range, page/page-size reset, loading counter, specialized report fetch, tabular fetch, export permission and CSV download flow review kiya.
-- **UI/button status:** From/To, Rows, report/category controls, Apply action and permission-gated `Export CSV` present hain; invalid date range Apply se blocked hai.
-- **Logic/API/backend/DB status:** Export server `exportReport` endpoint se Blob leta hai; browser local table ko CSV me stringify nahi karta, isliye CSV escaping/backend authority server par centralized hai.
-- **Issue/bug:** Export-in-progress dedicated busy lock/feedback state nahi hai, isliye operator repeated click se parallel exports start kar sakta hai. Ye UX/duplicate-request risk hai, data corruption bug nahi.
-- **Root cause:** Page loading counter report fetches cover karta hai, export action ka separate state nahi rakha gaya.
-- **Fix:** Is batch me customer validation fix ko priority di; report export UX change ko browser regression proof ke bina combine nahi kiya.
+### 10) POS — Global error / offline recovery
+- **Kya test/audit hua:** `navigator.onLine`, online/offline listeners, workspace load failure retry, catalog refresh, sale errors aur network status presentation review kiya.
+- **UI/button status:** Sidebar/profile/quickbar me online/offline indicator hai. Initial workspace failure dedicated Retry screen deta hai; loaded workspace me generic alert + Refresh available hai.
+- **Logic/API/backend/DB status:** Offline event sirf status state update karta hai; quote/sale actions automatically queue nahi hote aur explicit offline transaction mode present nahi hai.
+- **Issue/bug:** Loaded POS offline hone par operator payment/confirm flow attempt kar sakta hai aur generic request failure milega; clear `online required` action guard/retry guidance nahi hai. Agar product intended online-only hai to UX incomplete hai, data corruption static source me confirm nahi hui.
+- **Root cause:** Connectivity indicator presentation aur transactional action policy separate hain.
+- **Fix:** Offline sales queue/cache jaisa high-risk architecture blindly add nahi kiya.
 - **Files changed:** None.
-- **Verification:** Static filtering/export permission path passed; actual downloaded CSV encoding/content pending.
-- **Remaining risk/next step:** Large CSV, Arabic text, commas/quotes/newlines, 401/403, repeated-click export, category switch + stale page and from>to browser tests karo. **Runtime/manual verification needed**.
+- **Verification:** Static online-only recovery gap identified.
+- **Remaining risk/next step:** Checkout open karke network disconnect, quote, complete sale, reconnect aur Refresh/Retry test karo; online-only policy ho to pay/confirm par explicit offline guard add karo. **Runtime/manual verification needed**.
 
-## Batch 05 Production-readiness summary
+## Batch 06 Production-readiness summary
 - **Batch audited features:** 10
-- **Cumulative audited features:** 50
-- **Bugs / material gaps found in this batch:** 6 (barcode scanner flow missing, whitespace-only new-customer validation, user inactive-branch assignment preservation risk, audit viewer missing, report export duplicate-request UX, printer/device verification gap)
+- **Cumulative audited features:** 60
+- **Bugs / material gaps found in this batch:** 7
 - **Bugs fixed safely in this batch:** 1
-- **Code fix:** POS New Customer modal ab trimmed full name/mobile ko API hit se pehle validate karta hai; bilingual error + simple Hinglish developer comment added.
-- **Confirmed strong guards:** quote stale-response sequence protection; tracked-stock UI guard + serializable server stock posting/conflict path; branch/role submit guards.
-- **Pending high risks:** real scanner integration, multi-terminal last-stock race proof, printer/thermal validation, inactive-branch user assignment policy, role/session downgrade behaviour, Admin audit viewer, export UX/content verification.
-- **Next 10 feature area:** POS Catalog 200-item limit/pagination, POS Catalog stale availability reconciliation, POS Branch Switch with unsaved draft, POS Complete-sale idempotency retry, POS payment/post failure recovery, Administration optimistic-concurrency UX, Administration image upload validation/recovery, Reports catalog fallback/setup-required states, Reports pagination/range stale-data handling, POS global error/offline recovery.
+- **Safe fix:** shared Admin image uploader ab invalid MIME/oversize file ko request se pehle reject karta hai; backend validation final authority hai.
+- **Confirmed strong guards:** unsaved branch-switch confirmation, branch-scoped stored drafts, quote/sale idempotency-key retry preservation, payment draft preservation after post failure, backend media signature/size/type enforcement.
+- **Pending high risks:** large catalog >200 discoverability, limited-snapshot stale cart preview, ambiguous payment timeout UX, Admin concurrency conflict recovery, Reports catalog-failure ambiguity, Reports stale rows during request, explicit POS offline transaction policy.
+- **Next 10 feature area:** POS barcode tools exact-match/duplicate handling, POS held-bill storage isolation, POS invoice history pagination/search, POS refund quantity/amount validation, Admin media gallery upload validation, Admin session/token-expiry recovery, Admin destructive-action confirmation consistency, Reports export busy/duplicate-click guard, Reports locale/currency formatting, Admin/POS accessibility keyboard-focus/error-summary pass.
