@@ -73,7 +73,7 @@
 
 ### 7) Admin — Products
 - **Kya test/audit hua:** route-level `products.view` permission aur product/inventory coverage review ki.
-- **UI/button status:** Product module protected route me present hai; inventory route products/inventory/purchase permissions me se any-of allow karta hai.
+- **UI/button status:** Product module protected Admin route me present hai; inventory route products/inventory/purchase permissions me se any-of allow karta hai.
 - **Logic/API/backend/DB status:** Product CRUD, barcode, branch pricing/availability, stock, supplier/purchase/receipt/transfer/adjustment flows existing audit me implemented hain.
 - **Issue/bug:** Dedicated product-category entity/management path requirement ke against missing hai.
 - **Root cause:** Product model category master ke bina implement hua.
@@ -325,7 +325,7 @@
 
 ### 8) POS — Customer Search / Create
 - **Kya test/audit hua:** 2-character search debounce/cancel, active customer filtering, selected-customer state, new-customer modal, permission guard, required name/mobile, optional WhatsApp/email/gender/DOB/notes and create-select flow audit kiye.
-- **UI/button status:** Search loading/error/empty states present hain; create modal bilingual hai, submit lock use karta hai aur current bill छोड़े bina customer create/select karta hai.
+- **UI/button status:** Search loading/error/empty states present hain; create modal bilingual hai, submit lock use karta hai aur current bill chhode bina customer create/select karta hai.
 - **Logic/API/backend/DB status:** POS search active customers tak scope hota hai; backend salon/branch access enforce karta hai. New customer `/api/customers` POST normal customer management endpoint use karta hai aur field errors UI me map hote hain.
 - **Issue/bug:** Is pass me safe deterministic customer create/search bug confirm nahi hua. Duplicate normalized mobile and permission mismatch ka actual server response browser se verify karna baaki hai.
 - **Root cause:** Duplicate/mobile normalization source backend-driven hai aur static modal code se final behaviour prove nahi hota.
@@ -364,3 +364,124 @@
 - **Code fix:** Customer Signup Settings me failed-load retry + stale async response guard add kiya.
 - **Pending high risks:** partial foundation RBAC compatibility, live notification provider/placeholder validation, refund/void idempotency + repeat partial returns, employee skill eligibility rule, POS financial/stock runtime proof.
 - **Next 10 feature area:** Administration Payment Methods, Administration Languages/RTL, Branch Override Settings, POS Payment Methods/Split Payment, POS Cash Tender/Change, POS Register/Workspace Access, POS Appointment Attach/Billing, POS Membership Benefits, POS Package Benefits, POS Held Bill full-state restore.
+
+## Batch 04 — 31 Aug 2026
+
+### 1) Administration — Payment Methods
+- **Kya test/audit hua:** Admin feature tree, initial salon setup payment seeding, salon payment-method records, branch override model aur POS effective-method loading static review kiya.
+- **UI/button status:** Current Administration panels me dedicated payment-method management screen nahi mila; operator existing Admin UI se salon payment methods enable/disable/reorder/provider-code manage nahi kar sakta.
+- **Logic/API/backend/DB status:** `PaymentMethodCatalog`, `SalonPaymentMethods` aur `BranchPaymentMethodOverrides` backend/data model me present hain. Initial setup country-approved methods salon me seed karta hai aur POS unko read karta hai.
+- **Issue/bug:** Runtime payment-method configuration data model me hai lekin Admin management surface missing hai; configuration change ke liye seed/DB path par dependency reh sakti hai.
+- **Root cause:** Payment domain ko POS runtime me consume kiya gaya, par corresponding Administration CRUD/override UI complete nahi hua.
+- **Fix:** Financial configuration ke liye ad-hoc UI/API create nahi kiya; permission, audit, validation aur country-rule contract pehle lock hona chahiye.
+- **Files changed:** None.
+- **Verification:** Static gap confirmed from Administration feature tree + payment setup/runtime code.
+- **Remaining risk/next step:** Dedicated payment-method Admin endpoint/UI, country-approved allow-list, salon enable/order/provider mapping, branch override aur audit log ke saath implement/test karo. **Runtime/manual verification needed**.
+
+### 2) Administration — Languages / RTL
+- **Kya test/audit hua:** Admin `LocaleProvider`, POS locale provider, browser language persistence, `document.documentElement.lang/dir`, English/Arabic switch aur initial setup salon-language seeding review kiya.
+- **UI/button status:** English/Arabic switch available hai aur RTL direction document root par update hoti hai. Language selection local browser preference me persist hoti hai.
+- **Logic/API/backend/DB status:** Salon languages DB me seed/enabled hote hain, lekin Admin/POS runtime language selector direct `en/ar` client list use karta hai; selected salon-enabled language catalog se dynamically bind nahi hota.
+- **Issue/bug:** UI language availability salon language configuration se disconnected hai; disabled/non-enabled Arabic ko bhi client selector technically expose kar sakta hai.
+- **Root cause:** Locale provider static two-language client contract use karta hai, while salon language configuration separate backend domain hai.
+- **Fix:** Runtime language entitlement ko bina settings/API contract ke force nahi kiya, kyunki notification/content-language workflows par regression ho sakta hai.
+- **Files changed:** None.
+- **Verification:** Static architecture mismatch confirmed; actual salon language rows ka runtime proof pending.
+- **Remaining risk/next step:** Enabled/default salon languages ko session/config API me expose karke language selector filter karo; Admin + POS full Arabic RTL visual regression run karo. **Runtime/manual verification needed**.
+
+### 3) Administration — Branch Override Settings
+- **Kya test/audit hua:** branch selector, inheritance state, reset action, currency code/symbol/digits, timezone/date/time format, invoice rounding, tax enabled, tax-inclusive dependency, save lock/error/notice flow review kiya.
+- **UI/button status:** Shared `FilterBar`, `Field`, `SelectInput`, `SaveBar`, `InlineAlert` reuse ho rahe hain. Submit validation 3-letter currency, integer decimal digits 0-4 aur tax-inclusive dependency guard karti hai.
+- **Logic/API/backend/DB status:** Override draft nullable values se salon defaults inherit karta hai; save payload text normalize/uppercase karta hai aur tax disabled hone par `pricesIncludeTax=false` enforce karta hai.
+- **Issue/bug:** Is static pass me deterministic unsafe defect confirm nahi hua. `Reset to salon defaults` button sirf local draft clear karta hai; persistence ke liye separate Save required hai, jo operator UX me explicit confirmation test demand karta hai.
+- **Root cause:** Reset intentionally draft-level action hai, lekin label immediate persisted reset jaisa interpret ho sakta hai.
+- **Fix:** Behaviour contract change nahi kiya; UI wording/browser UX proof ke bina auto-save reset financial settings ke liye unsafe hota.
+- **Files changed:** None.
+- **Verification:** Static validation/state path passed.
+- **Remaining risk/next step:** Reset → branch switch → unsaved changes, invalid timezone/date format, rounding edge aur concurrent settings update API test karo. **Runtime/manual verification needed**.
+
+### 4) POS — Payment Methods / Split Payment
+- **Kya test/audit hua:** workspace effective payment methods, country allow-list, salon enable flag, branch override flag/order, split rows, exact-total rule, non-cash reference requirement aur complete-sale transaction review kiya.
+- **UI/button status:** Simple/split payment flows, remaining amount helper, max 10 rows, payment-method selection aur review confirmation copy present hai.
+- **Logic/API/backend/DB status:** Server payment rows ko current salon/branch method availability ke against re-resolve karta hai. `ValidatePaymentsAsync` split sum ko rounded grand total ke exactly equal require karta hai aur unavailable method reject karta hai.
+- **Issue/bug:** Is pass me deterministic split-payment calculation defect confirm nahi hua. Duplicate same-method rows and concurrent method-disable during checkout ka runtime UX still unverified hai.
+- **Root cause:** Backend authoritative validation strong hai, lekin race/operator recovery browser execution ke bina prove nahi hoti.
+- **Fix:** No speculative financial change.
+- **Files changed:** None.
+- **Verification:** Static backend validation/atomic transaction path passed.
+- **Remaining risk/next step:** CASH+CARD/UPI/WAMD split, 3+ rows, rounding fractions, method disable between quote/post, duplicate submit/idempotency integration test karo. **Runtime/manual verification needed**.
+
+### 5) POS — Cash Tender / Change
+- **Kya test/audit hua:** cash tender input semantics, backend currency precision, tender >= cash amount rule, per-payment change calculation aur invoice payment snapshot review kiya.
+- **UI/button status:** Cash payment row tender field aur change display supported hai; non-cash rows cash tender accept nahi karte.
+- **Logic/API/backend/DB status:** Backend cash tender missing/imprecise/less-than-payment ko reject karta hai. Successful payment par `CashChangeReturnedAmount = CashTenderedAmount - Amount` server side save hota hai.
+- **Issue/bug:** Deterministic calculation bug nahi mila. Multiple CASH split rows me operator-entered tender/change UX aur receipt presentation runtime test nahi hua.
+- **Root cause:** Calculation authoritative hai; main residual risk human-entry flow/rounding presentation hai.
+- **Fix:** No code change.
+- **Files changed:** None.
+- **Verification:** Static server rule passed.
+- **Remaining risk/next step:** Exact cash, over-tender, decimal precision, two cash rows, zero-total sale aur receipt change amount browser/API/DB se verify karo. **Runtime/manual verification needed**.
+
+### 6) POS — Register / Workspace Access
+- **Kya test/audit hua:** authenticated scope, active salon/branch checks, `UserBranchAccess`, salon/branch scoped role permissions, readable/create-sale/discount/refund/void sets aur branch switch UI review kiya.
+- **UI/button status:** Current register branch selector authorized session branches dikhata hai; create sale capability workspace snapshot se UI me enforce hoti hai.
+- **Logic/API/backend/DB status:** Backend each POS request par DB se active branch access + scoped permissions resolve karta hai; direct branchId bypass ke against `EnsureReadable/EnsureSaleCreatable` guards hain.
+- **Issue/bug:** Core workspace authorization strong hai. Residual risk session ke client-side branch list stale hone ka hai after mid-session branch-access removal, though backend operation should reject removed access.
+- **Root cause:** Session UI branch list login/switch snapshot hai while backend permissions live DB resolution use karte hain.
+- **Fix:** Auth/session refresh architecture ko is batch me duplicate scope me change nahi kiya.
+- **Files changed:** None.
+- **Verification:** Static authorization path passed; mid-session mutation runtime pending.
+- **Remaining risk/next step:** Branch access remove while POS open, role downgrade, inactive branch, direct foreign branchId and stale UI recovery test karo. **Runtime/manual verification needed**.
+
+### 7) POS — Appointment Attach / Billing
+- **Kya test/audit hua:** appointment picker, details load/stale request guard, customer identity merge, service merge, employee mapping, backend appointment status/date/customer/service validation aur completion transaction review kiya.
+- **UI/button status:** Only selectable appointment states exposed, attach confirmation/customer conflict guards present hain; attached services cart me merge hote hain.
+- **Logic/API/backend/DB status:** Backend sirf `CHECKED_IN`/`IN_SERVICE` appointment bill karta hai, business date/customer identity match require karta hai, every active appointment service invoice me require karta hai aur same transaction me appointment/services completed karta hai.
+- **Issue/bug:** UI cart line key service item id par based hai; same appointment me same service multiple active rows ho to attach flow rows ko ek cart line me collapse/max quantity kar sakta hai, jabki backend every appointment service ko individually match/consume karna require karta hai. Posting conflict ka risk hai.
+- **Root cause:** Generic POS cart product/service identity unique item id hai, appointment-service instance id nahi.
+- **Fix:** Cart identity/domain request ko bina model/UAT ke refactor nahi kiya; appointment line-instance support broader change hai.
+- **Files changed:** None.
+- **Verification:** Static mismatch confirmed from UI merge logic + backend `usedAppointmentServices` completeness check.
+- **Remaining risk/next step:** Duplicate same-service appointment rows, different employee same service, quantity >1 aur concurrent status change test karo; zarurat par appointmentServiceId-aware cart line identity implement karo. **Runtime/manual verification needed**.
+
+### 8) POS — Membership Benefits
+- **Kya test/audit hua:** membership catalog data, customer-required purchase guard, pricing resolution, completed invoice membership line, subscription creation/renewal chain, validity/discount snapshots review kiye.
+- **UI/button status:** Membership catalog validity/discount metadata dikhata hai aur saved customer ke bina membership add block hota hai.
+- **Logic/API/backend/DB status:** POS purchase par `MembershipSubscription` create hoti hai; previous active subscription se next start date chain hoti hai aur plan discount snapshot save hota hai.
+- **Issue/bug:** Current POS pricing path active customer membership subscription ko service pricing/discount eligibility me apply karta hua nahi mila; membership purchase implemented hai, benefit redemption/application production-ready prove nahi hai.
+- **Root cause:** `PosBenefitPostingService` purchase-posting karta hai, lekin `PosSalePricingService` active membership entitlement lookup/apply flow expose nahi karta.
+- **Fix:** Financial discount benefit ko guessed rule se auto-apply nahi kiya; eligible services, stacking, branch scope, expiry aur refund semantics lock hona zaroori hai.
+- **Files changed:** None.
+- **Verification:** Static functional gap/risk confirmed from current POS pricing + benefit posting paths.
+- **Remaining risk/next step:** Membership benefit rules define karke quote/post me server-authoritative entitlement application, receipt disclosure, return/void reversal aur tests add karo. **Runtime/manual verification needed**.
+
+### 9) POS — Package Benefits
+- **Kya test/audit hua:** package catalog availability/date, customer-required purchase, package purchase posting, balances, opening usage transaction, remaining quantity and idempotency-key creation review kiya.
+- **UI/button status:** Package card included-service count/validity dikhata hai aur customer selection required hai.
+- **Logic/API/backend/DB status:** Purchase par `CustomerPackage`, per-service `CustomerPackageBalance` aur opening usage transactions atomically create hote hain.
+- **Issue/bug:** Normal POS service billing path me existing customer package balance consume/apply karne ka flow current pricing/complete path me confirm nahi hua; purchase opening ledger hai, redemption path production-ready prove nahi hai.
+- **Root cause:** Purchase entitlement creation isolated hai; service checkout pricing request package balance selection/consumption input carry nahi karta.
+- **Fix:** Package quantity ko silently consume karna unsafe hai; service matching, partial quantity, expiry, branch rules, rollback/refund semantics chahiye.
+- **Files changed:** None.
+- **Verification:** Static functional gap/risk confirmed.
+- **Remaining risk/next step:** Eligible package selector + server balance reservation/consume transaction + idempotency/concurrency + refund restoration integration tests implement karo. **Runtime/manual verification needed**.
+
+### 10) POS — Held Bill Full-state Restore
+- **Kya test/audit hua:** active-draft storage key, JSON sanitize, line reconstruction, catalog reconciliation, guest/notes/invoice discount persistence aur checkout-owned customer/appointment/employee/line-adjustment/payment states compare kiye.
+- **UI/button status:** Browser-local draft automatically restore hota hai; catalog reload restored lines ko current catalog data se reconcile karta hai.
+- **Logic/API/backend/DB status:** `PosSaleProvider` only core draft persist karta hai. Checkout ke selected customer id, appointment id, line employee attribution, line discounts, price overrides and payment rows provider draft ka part nahi hain.
+- **Issue/bug:** Deterministic restore bug mila: sanitizer optional catalog metadata (`durationMinutes`, `validityDays`, `discountPercentage`, `includedServiceCount`) drop kar raha tha, isliye held/resumed line display/benefit context incomplete ho sakta tha. Full-state hold ab bhi incomplete hai because several checkout states persist nahi hote.
+- **Root cause:** Sanitizer required core catalog fields tak limited tha; broader checkout state provider ke bahar local component state me hai.
+- **Fix:** Safe narrow fix: validated optional numeric catalog metadata sanitizer me preserve ki. Simple Hinglish developer comment add kiya. Financial/customer/appointment state ko blindly localStorage me add nahi kiya.
+- **Files changed:** `pos/src/features/sale/PosSaleProvider.tsx`.
+- **Verification:** Updated `development` source re-read karke metadata fields/comment verify kiye; no backend/financial API changed.
+- **Remaining risk/next step:** True production hold ke liye server-side draft entity + customer/appointment/employee/adjustment/payment state + optimistic concurrency + multi-terminal resume chahiye. **Runtime/manual verification needed**.
+
+## Batch 04 Production-readiness summary
+- **Batch audited features:** 10
+- **Cumulative audited features:** 40
+- **Bugs / material gaps found in this batch:** 6 (missing Admin payment-method management, salon-language/runtime selector mismatch, duplicate-service appointment attach risk, missing membership benefit application proof, missing package benefit consumption proof, held-draft metadata/full-state restore gap)
+- **Bugs fixed safely in this batch:** 1
+- **Code fix:** Held/resumed POS draft sanitizer ab service/membership/package optional catalog metadata preserve karta hai.
+- **Pending high risks:** payment-method Admin configuration, language entitlement alignment, duplicate appointment-service cart identity, membership/package entitlement redemption, full server-side held bill.
+- **Next 10 feature area:** POS Barcode Scan/Add, POS Product Stock Guard, POS Quote Recalculation/Race Protection, POS New Customer Modal Validation, POS Receipt Reprint/Printer UX, Administration Branch CRUD Validation, Administration User Branch Assignment, Administration Role Permission Editing, Administration Audit Trail Visibility, Reports CSV Export/Filtering.
