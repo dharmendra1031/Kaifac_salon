@@ -118,3 +118,16 @@ test('redirects to login and never exposes setup fields after setup is completed
   await expect(page.locator('#salonCode')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sign in securely' })).toBeVisible();
 });
+
+test('keeps setup labels localized and exposes the language choices as a group in Arabic', async ({ page }) => {
+  await page.goto('/setup');
+  await page.getByLabel('Language').selectOption('ar');
+
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('#languages')).toHaveAttribute('role', 'group');
+  await expect(page.locator('#languages')).toHaveAttribute('aria-label', /.+/);
+  await expect(page.locator('#languages .choice-chip').first()).toContainText('افتراضي');
+  await expect(page.locator('.field__label').filter({ hasText: 'اختياري' }).first()).toBeVisible();
+  await expect(page.locator('.setup-wizard')).not.toContainText('Optional');
+  await expect(page.locator('#languages')).not.toContainText('Default');
+});
