@@ -29,6 +29,10 @@ public static partial class InitializeSalonCommandValidator
         ValidateOptionalEmail(errors, nameof(command.OwnerEmail), command.OwnerEmail);
         ValidateOptionalPhone(errors, nameof(command.OwnerPhone), command.OwnerPhone);
 
+        ValidateCountryPhoneLength(errors, nameof(command.BusinessPhone), command.BusinessPhone, command.CountryCode);
+        ValidateCountryPhoneLength(errors, nameof(command.BranchPhone), command.BranchPhone, command.CountryCode);
+        ValidateCountryPhoneLength(errors, nameof(command.OwnerPhone), command.OwnerPhone, command.CountryCode);
+
         ValidateCode(errors, nameof(command.CountryCode), command.CountryCode, 2, countryCode: true);
         ValidateCode(errors, nameof(command.SalonCode), command.SalonCode, 50, countryCode: false);
         ValidateCode(errors, nameof(command.BranchCode), command.BranchCode, 50, countryCode: false);
@@ -132,6 +136,44 @@ public static partial class InitializeSalonCommandValidator
                 errors,
                 field,
                 $"{field} may contain decimal digits, spaces, one leading +, -, parentheses, periods or slashes only.");
+        }
+    }
+
+    private static void ValidateCountryPhoneLength(
+        IDictionary<string, List<string>> errors,
+        string field,
+        string? value,
+        string? countryCode)
+    {
+        if (string.IsNullOrWhiteSpace(value) || !PhonePattern().IsMatch(value.Trim()))
+        {
+            return;
+        }
+
+        var rules = countryCode?.Trim().ToUpperInvariant() switch
+        {
+            "KW" => (Prefix: "965", LocalDigits: 8),
+            "IN" => (Prefix: "91", LocalDigits: 10),
+            _ => (Prefix: string.Empty, LocalDigits: 0)
+        };
+        if (rules.LocalDigits == 0)
+        {
+            return;
+        }
+
+        var digits = new string(value.Where(char.IsAsciiDigit).ToArray());
+        if (digits.Length == rules.Prefix.Length + rules.LocalDigits &&
+            digits.StartsWith(rules.Prefix, StringComparison.Ordinal))
+        {
+            digits = digits[rules.Prefix.Length..];
+        }
+
+        if (digits.Length != rules.LocalDigits)
+        {
+            AddError(
+                errors,
+                field,
+                $"{field} must contain {rules.LocalDigits} local digits for country '{countryCode!.Trim().ToUpperInvariant()}'.");
         }
     }
 
