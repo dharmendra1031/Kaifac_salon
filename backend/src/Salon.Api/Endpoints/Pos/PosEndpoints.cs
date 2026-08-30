@@ -20,6 +20,12 @@ public static class PosEndpoints
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapGet("/customers", SearchCustomersAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapGet("/employees", GetEmployeesAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapGet("/appointments", GetAppointmentsAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapGet("/appointments/{id:guid}", GetAppointmentAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapGet("/customer-benefits", GetCustomerBenefitsAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapPost("/quote", QuoteAsync)
@@ -116,11 +122,229 @@ public static class PosEndpoints
                     item.Id,
                     item.Code,
                     item.FullName,
-                    Mobile = item.MobileNormalized
+                    Mobile = item.MobileNormalized,
+                    Email = item.EmailNormalized,
+                    item.DateOfBirth,
+                    item.LastVisitAtUtc,
+                    item.IsActive,
+                    item.VersionNumber
                 })
                 .ToArrayAsync(token);
 
             return Results.Ok(customers);
+        });
+    }
+
+    private static Task<IResult> GetEmployeesAsync(
+        Guid? branchId,
+        SalonDbContext dbContext,
+        PosAccessService accessService,
+        CancellationToken token)
+    {
+        if (branchId is null || branchId == Guid.Empty)
+            return ValidationProblemAsync("branchId", "A valid branch ID is required.");
+
+        return ExecuteAsync(async () =>
+        {
+            var scope = accessService.GetScope();
+            var access = await accessService.GetAccessAsync(scope, token);
+            PosAccessService.EnsureReadable(access, branchId.Value);
+
+            var rows = await dbContext.Employees
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(item => item.Skills.Where(skill =>
+                    skill.IsActive &&
+                    skill.DeletedAtUtc == null &&
+                    skill.Service.IsActive &&
+                    skill.Service.DeletedAtUtc == null &&
+                    skill.Service.Category.IsActive &&
+                    skill.Service.Category.DeletedAtUtc == null))
+                .Where(item =>
+                    item.SalonId == scope.SalonId &&
+                    item.IsActive &&
+                    item.IsBookable &&
+                    item.DeletedAtUtc == null &&
+                    item.BranchAssignments.Any(assignment =>
+                        assignment.BranchId == branchId.Value &&
+                        assignment.IsActive &&
+                        assignment.DeletedAtUtc == null))
+                .OrderBy(item => item.NameEnglish)
+                .ThenBy(item => item.Code)
+                .ToListAsync(token);
+
+            // POS ko sirf sale attribution ke liye zaroori, branch-scoped staff data dete hain.
+            return Results.Ok(rows.Select(item => new
+            {
+                item.Id,
+                item.Code,
+                item.NameEnglish,
+                item.NameArabic,
+                item.JobTitleEnglish,
+                item.JobTitleArabic,
+                item.IsBookable,
+                item.IsActive,
+                Skills = item.Skills.Select(skill => new
+                {
+                    skill.ServiceId,
+                    skill.IsBookable,
+                    skill.IsActive
+                }).ToArray()
+            }).ToArray());
+        });
+    }
+
+    private static Task<IResult> GetAppointmentsAsync(
+        Guid? branchId,
+        DateOnly? date,
+        SalonDbContext dbContext,
+        PosAccessService accessService,
+        CancellationToken token)
+    {
+        if (branchId is null || branchId == Guid.Empty)
+            return ValidationProblemAsync("branchId", "A valid branch ID is required.");
+        if (date is null)
+            return ValidationProblemAsync("date", "A business date is required.");
+
+        return ExecuteAsync(async () =>
+        {
+            var scope = accessService.GetScope();
+            var access = await accessService.GetAccessAsync(scope, token);
+            PosAccessService.EnsureReadable(access, branchId.Value);
+
+            var rows = await dbContext.Appointments
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(item => item.Branch)
+                .Include(item => item.Customer)
+                .Include(item => item.Services.Where(service =>
+                    service.DeletedAtUtc == null &&
+                    service.Status != AppointmentServiceStatuses.Cancelled))
+                    .ThenInclude(service => service.Employees.Where(employee => employee.DeletedAtUtc == null))
+                        .ThenInclude(employee => employee.Employee)
+                .Where(item =>
+                    item.SalonId == scope.SalonId &&
+                    item.BranchId == branchId.Value &&
+                    item.LocalAppointmentDate == date.Value &&
+                    item.DeletedAtUtc == null &&
+                    (item.Status == AppointmentStatuses.CheckedIn ||
+                     item.Status == AppointmentStatuses.InService))
+                .OrderBy(item => item.LocalStartTimeSnapshot)
+                .ThenBy(item => item.AppointmentNumber)
+                .Take(100)
+                .ToListAsync(token);
+
+            var items = rows.Select(item => new
+            {
+                item.Id,
+                item.AppointmentNumber,
+                item.BranchId,
+                BranchCode = item.Branch.Code,
+                BranchName = item.Branch.Name,
+                item.CustomerId,
+                CustomerDisplayName = item.Customer?.FullName ?? item.GuestName ?? "Walk-in customer",
+                CustomerMobile = item.Customer?.MobileNormalized ?? item.GuestMobileNormalized,
+                item.Source,
+                item.Status,
+                item.LocalAppointmentDate,
+                LocalStartTime = item.LocalStartTimeSnapshot,
+                LocalEndTime = item.LocalEndTimeSnapshot,
+                item.StartAtUtc,
+                item.EndAtUtc,
+                ServiceCount = item.Services.Count,
+                EmployeeNames = item.Services
+                    .SelectMany(service => service.Employees)
+                    .Select(employee => employee.Employee.NameEnglish)
+                    .Distinct()
+                    .OrderBy(name => name)
+                    .ToArray(),
+                item.VersionNumber
+            }).ToArray();
+
+            return Results.Ok(new
+            {
+                Items = items,
+                Page = 1,
+                PageSize = 100,
+                TotalCount = items.Length,
+                TotalPages = items.Length == 0 ? 0 : 1
+            });
+        });
+    }
+
+    private static Task<IResult> GetAppointmentAsync(
+        Guid id,
+        SalonDbContext dbContext,
+        PosAccessService accessService,
+        CancellationToken token)
+    {
+        if (id == Guid.Empty)
+            return ValidationProblemAsync("id", "A valid appointment ID is required.");
+
+        return ExecuteAsync(async () =>
+        {
+            var scope = accessService.GetScope();
+            var access = await accessService.GetAccessAsync(scope, token);
+
+            var item = await dbContext.Appointments
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(appointment => appointment.Customer)
+                .Include(appointment => appointment.Services.Where(service =>
+                    service.DeletedAtUtc == null &&
+                    service.Status != AppointmentServiceStatuses.Cancelled))
+                    .ThenInclude(service => service.Employees.Where(employee => employee.DeletedAtUtc == null))
+                        .ThenInclude(employee => employee.Employee)
+                .SingleOrDefaultAsync(appointment =>
+                    appointment.Id == id &&
+                    appointment.SalonId == scope.SalonId &&
+                    appointment.DeletedAtUtc == null,
+                    token)
+                ?? throw new PosNotFoundException("POS appointment was not found.");
+
+            PosAccessService.EnsureReadable(access, item.BranchId);
+            if (item.Status is not AppointmentStatuses.CheckedIn and not AppointmentStatuses.InService)
+                throw new PosConflictException("Only checked-in or in-service appointments can be billed.");
+
+            return Results.Ok(new
+            {
+                item.Id,
+                item.AppointmentNumber,
+                item.BranchId,
+                item.CustomerId,
+                CustomerCode = item.Customer?.Code,
+                CustomerDisplayName = item.Customer?.FullName ?? item.GuestName ?? "Walk-in customer",
+                CustomerMobile = item.Customer?.MobileNormalized ?? item.GuestMobileNormalized,
+                item.GuestName,
+                item.GuestMobileNormalized,
+                item.Status,
+                item.LocalAppointmentDate,
+                LocalStartTime = item.LocalStartTimeSnapshot,
+                LocalEndTime = item.LocalEndTimeSnapshot,
+                Services = item.Services
+                    .OrderBy(service => service.DisplayOrder)
+                    .Select(service => new
+                    {
+                        service.ServiceId,
+                        ServiceCode = service.ServiceCodeSnapshot,
+                        ServiceNameEnglish = service.ServiceNameEnglishSnapshot,
+                        ServiceNameArabic = service.ServiceNameArabicSnapshot,
+                        service.Quantity,
+                        Employees = service.Employees
+                            .OrderByDescending(employee => employee.IsPrimary)
+                            .ThenBy(employee => employee.Employee.Code)
+                            .Select(employee => new
+                            {
+                                employee.EmployeeId,
+                                EmployeeCode = employee.Employee.Code,
+                                EmployeeNameEnglish = employee.Employee.NameEnglish,
+                                EmployeeNameArabic = employee.Employee.NameArabic,
+                                employee.IsPrimary
+                            })
+                            .ToArray()
+                    })
+                    .ToArray()
+            });
         });
     }
 
