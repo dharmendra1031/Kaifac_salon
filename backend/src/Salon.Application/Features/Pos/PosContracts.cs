@@ -127,7 +127,6 @@ public sealed record PosSaleTotalsResult(
     decimal GrossAmount,
     decimal DiscountAmount,
     decimal TaxableAmount,
-    decimal TaxAmount,
     decimal RoundingAmount,
     decimal GrandTotalAmount,
     string CurrencyCode,
@@ -148,7 +147,10 @@ public sealed record PosPaymentResult(
     decimal? CashChangeReturnedAmount,
     string Status,
     // Historical payment method disable hone ke baad bhi refund ko original method identity chahiye.
-    Guid SalonPaymentMethodId = default);
+    Guid SalonPaymentMethodId = default,
+    // Split/partial refund me har parent payment ka real remaining amount UI ko dena zaroori hai.
+    decimal RefundedAmount = 0,
+    decimal RefundableAmount = 0);
 
 public sealed record PosInvoiceSummaryResult(
     Guid Id,
