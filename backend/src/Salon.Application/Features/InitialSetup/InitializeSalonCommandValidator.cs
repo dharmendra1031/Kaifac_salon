@@ -17,9 +17,9 @@ public static partial class InitializeSalonCommandValidator
         ValidateRequired(errors, nameof(command.OwnerName), command.OwnerName, 160);
         ValidateRequired(errors, nameof(command.Password), command.Password, 128);
 
-        ValidateOptionalLength(errors, nameof(command.BusinessPhone), command.BusinessPhone, 30);
+        ValidateOptionalPhone(errors, nameof(command.BusinessPhone), command.BusinessPhone);
         ValidateOptionalEmail(errors, nameof(command.BusinessEmail), command.BusinessEmail);
-        ValidateOptionalLength(errors, nameof(command.BranchPhone), command.BranchPhone, 30);
+        ValidateOptionalPhone(errors, nameof(command.BranchPhone), command.BranchPhone);
         ValidateOptionalEmail(errors, nameof(command.BranchEmail), command.BranchEmail);
         ValidateOptionalLength(errors, nameof(command.AddressLine1), command.AddressLine1, 250);
         ValidateOptionalLength(errors, nameof(command.AddressLine2), command.AddressLine2, 250);
@@ -27,7 +27,7 @@ public static partial class InitializeSalonCommandValidator
         ValidateOptionalLength(errors, nameof(command.AdministrativeArea), command.AdministrativeArea, 120);
         ValidateOptionalLength(errors, nameof(command.PostalCode), command.PostalCode, 20);
         ValidateOptionalEmail(errors, nameof(command.OwnerEmail), command.OwnerEmail);
-        ValidateOptionalLength(errors, nameof(command.OwnerPhone), command.OwnerPhone, 30);
+        ValidateOptionalPhone(errors, nameof(command.OwnerPhone), command.OwnerPhone);
 
         ValidateCode(errors, nameof(command.CountryCode), command.CountryCode, 2, countryCode: true);
         ValidateCode(errors, nameof(command.SalonCode), command.SalonCode, 50, countryCode: false);
@@ -112,6 +112,26 @@ public static partial class InitializeSalonCommandValidator
         if (!string.IsNullOrWhiteSpace(value) && value.Trim().Length > maxLength)
         {
             AddError(errors, field, $"{field} cannot exceed {maxLength} characters.");
+        }
+    }
+
+    private static void ValidateOptionalPhone(
+        IDictionary<string, List<string>> errors,
+        string field,
+        string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        var normalized = value.Trim();
+        if (normalized.Length > 30 || !PhonePattern().IsMatch(normalized))
+        {
+            AddError(
+                errors,
+                field,
+                $"{field} may contain decimal digits, spaces, one leading +, -, parentheses, periods or slashes only.");
         }
     }
 
@@ -207,4 +227,7 @@ public static partial class InitializeSalonCommandValidator
 
     [GeneratedRegex("^[A-Za-z]{2,8}(?:-[A-Za-z]{2,8})?$", RegexOptions.CultureInvariant)]
     private static partial Regex LanguageCodePattern();
+
+    [GeneratedRegex("^\\+?[0-9\\s().\\-/]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex PhonePattern();
 }
