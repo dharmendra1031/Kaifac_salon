@@ -50,6 +50,16 @@ public sealed class InitializeSalonCommandValidatorTests
     }
 
     [Fact]
+    public void Cross_country_language_is_rejected()
+    {
+        var exception = Assert.Throws<InitialSetupValidationException>(() =>
+            InitializeSalonCommandValidator.ValidateAndThrow(
+                ValidCommand() with { EnabledLanguageCodes = ["ar", "en", "hi"] }));
+
+        Assert.Contains(nameof(InitializeSalonCommand.EnabledLanguageCodes), exception.Errors.Keys);
+    }
+
+    [Fact]
     public void Owner_login_identity_is_required()
     {
         var exception = Assert.Throws<InitialSetupValidationException>(() =>
