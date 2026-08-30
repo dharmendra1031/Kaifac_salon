@@ -48,7 +48,8 @@ export function ImageUploadField({ token, purpose, value, onChange, label = 'Ima
     <div>
       <strong>{label}</strong>
       <small>JPEG, PNG or WebP - maximum 5 MB</small>
-      {error && <small className="field-error">{error}</small>}
+      {/* Upload validation ka error turant announce ho, isliye visual message ko alert semantics dete hain. */}
+      {error && <small className="field-error" role="alert">{error}</small>}
       <div className="image-upload-field__actions">
         <ActionButton disabled={busy} onClick={() => input.current?.click()} type="button">{busy ? 'Uploading...' : value ? 'Change image' : 'Upload image'}</ActionButton>
         {value && <ActionButton disabled={busy} onClick={() => onChange('')} type="button">Remove</ActionButton>}
