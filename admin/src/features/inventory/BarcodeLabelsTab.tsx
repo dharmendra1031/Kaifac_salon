@@ -79,10 +79,10 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
       cards = labels.flatMap((label) => Array.from({ length: label.copies }, () => `
         <article class="label">
           <strong>${escapeHtml(locale === 'ar' ? label.productNameArabic : label.productNameEnglish)}</strong>
-          <small>${escapeHtml(label.productCode)} · ${escapeHtml(label.branchName)}</small>
+          <small>${escapeHtml(label.productCode)} - ${escapeHtml(label.branchName)}</small>
           <div class="barcode">${renderCode128Svg(label.barcode, 62)}</div>
           <small class="barcode-text">${escapeHtml(label.barcode)}</small>
-          <small>${escapeHtml(label.barcodeType)} · ${escapeHtml(label.currencyCode)} ${label.price.toFixed(branch.currencyDecimalDigits)}</small>
+          <small>${escapeHtml(label.barcodeType)} - ${escapeHtml(label.currencyCode)} ${label.price.toFixed(branch.currencyDecimalDigits)}</small>
         </article>`)).join('');
     } catch (renderError) {
       setError(asApiError(renderError, t('Unable to render one or more barcode values.')));
@@ -120,8 +120,8 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
             >
               {filteredProducts.map((product) => (
                 <IndexRow className={selectedIds.includes(product.id) ? 'is-selected' : ''} key={product.id} onClick={() => toggleProduct(product.id)}>
-                  <IndexCell><InputControl aria-label={`${t('Select product')} ${product.code}`} checked={selectedIds.includes(product.id)} onChange={() => toggleProduct(product.id)} onClick={(event) => event.stopPropagation()} type="checkbox" /></IndexCell>
-                  <IndexCell><strong>{locale === 'ar' ? product.nameArabic : product.nameEnglish}</strong><small>{product.code} · {product.primaryBarcode || t('No primary barcode')}</small></IndexCell>
+                  <IndexCell className="is-centered"><InputControl aria-label={`${t('Select product')} ${product.code}`} checked={selectedIds.includes(product.id)} onChange={() => toggleProduct(product.id)} onClick={(event) => event.stopPropagation()} type="checkbox" /></IndexCell>
+                  <IndexCell><strong>{locale === 'ar' ? product.nameArabic : product.nameEnglish}</strong><small>{product.code} - {product.primaryBarcode || t('No primary barcode')}</small></IndexCell>
                   <IndexCell className="is-numeric">{branch.currencyCode} {(product.branchPrice ?? product.retailPrice).toFixed(branch.currencyDecimalDigits)}</IndexCell>
                 </IndexRow>
               ))}
@@ -132,7 +132,7 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
               <label className="inventory-check"><InputControl checked={usePrimary} onChange={(event) => setUsePrimary(event.target.checked)} type="checkbox" />{t('Require primary barcode')}</label>
             </div>
           </FormCard>
-          <SaveBar message={t('Generate a printable preview for the selected products.')} primaryAction={<ActionButton disabled={isLoading || selectedIds.length === 0} type="submit">{t(isLoading ? 'Preparing…' : 'Create label preview')}</ActionButton>} />
+          <SaveBar message={t('Generate a printable preview for the selected products.')} primaryAction={<ActionButton disabled={isLoading || selectedIds.length === 0} type="submit">{t(isLoading ? 'Preparing...' : 'Create label preview')}</ActionButton>} />
         </form>
 
         <FormCard title={t('Barcode labels')} description={t('The preview shows up to six copies per product. Printing includes every requested copy.')}>
@@ -141,10 +141,10 @@ export function BarcodeLabelsTab({ branch, options, token }: Omit<InventoryTabPr
             {labels.flatMap((label) => Array.from({ length: Math.min(label.copies, 6) }, (_, index) => (
               <article key={`${label.productId}-${index}`}>
                 <strong>{locale === 'ar' ? label.productNameArabic : label.productNameEnglish}</strong>
-                <small>{label.productCode} · {label.branchName}</small>
+                <small>{label.productCode} - {label.branchName}</small>
                 <span className="inventory-barcode-svg" dangerouslySetInnerHTML={{ __html: renderCode128Svg(label.barcode) }} />
                 <small className="inventory-barcode-text">{label.barcode}</small>
-                <small>{label.barcodeType} · {label.currencyCode} {label.price.toFixed(branch.currencyDecimalDigits)}</small>
+                <small>{label.barcodeType} - {label.currencyCode} {label.price.toFixed(branch.currencyDecimalDigits)}</small>
               </article>
             )))}
             {labels.length === 0 && <p className="inventory-empty">{t('Select products and create a preview before printing.')}</p>}

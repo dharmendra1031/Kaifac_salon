@@ -206,6 +206,12 @@ export function EmployeesPage() {
   const [actionsOpen, setActionsOpen] = useState(false);
   const [mobileTouched, setMobileTouched] = useState(false);
   const requestSequence = useRef(0);
+  const detailRequestSequence = useRef(0);
+
+  useEffect(() => () => {
+    requestSequence.current += 1;
+    detailRequestSequence.current += 1;
+  }, []);
 
   const loadList = useCallback(async () => {
     if (!token) return;
@@ -258,6 +264,7 @@ export function EmployeesPage() {
   const loadSelected = useCallback(
     async (employeeId: string) => {
       if (!token || !options) return;
+      const requestId = ++detailRequestSequence.current;
       setError(null);
       setIsDetailsLoading(true);
       try {
@@ -273,6 +280,7 @@ export function EmployeesPage() {
             includeInactive: true,
           }),
         ]);
+        if (detailRequestSequence.current !== requestId) return;
         setSelected(details);
         setWorkspaceTab("profile");
         setAvailability(rules);
@@ -281,11 +289,14 @@ export function EmployeesPage() {
         setAvailabilityDraft(emptyAvailability(options.todayLocalDate));
         setShiftDraft(emptyShift(options.todayLocalDate));
       } catch (requestError) {
-        setError(
-          asApiError(requestError, t("Unable to load employee details")),
-        );
+        if (detailRequestSequence.current === requestId) {
+          setError(
+            asApiError(requestError, t("Unable to load employee details")),
+          );
+        }
       } finally {
-        setIsDetailsLoading(false);
+        if (detailRequestSequence.current === requestId)
+          setIsDetailsLoading(false);
       }
     },
     [options, t, token],
@@ -364,6 +375,8 @@ export function EmployeesPage() {
 
   function startNewEmployee() {
     if (!confirmDiscardEmployeeChanges()) return;
+    detailRequestSequence.current += 1;
+    setIsDetailsLoading(false);
     setSelected(null);
     setWorkspaceTab("profile");
     setAvailability([]);

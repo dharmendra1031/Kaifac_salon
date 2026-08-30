@@ -105,6 +105,12 @@ export function ProductsPage() {
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState('');
   const requestSequence = useRef(0);
+  const detailRequestSequence = useRef(0);
+
+  useEffect(() => () => {
+    requestSequence.current += 1;
+    detailRequestSequence.current += 1;
+  }, []);
 
   const loadList = useCallback(async () => {
     if (!token) return;
@@ -137,15 +143,19 @@ export function ProductsPage() {
 
   const loadSelected = useCallback(async (productId: string) => {
     if (!token) return;
+    const requestId = ++detailRequestSequence.current;
     setError(null);
     try {
       const result = await getProduct(token, productId);
+      if (detailRequestSequence.current !== requestId) return;
       setSelected(result);
       setProductDraft(toProductDraft(result));
       setBarcodeDraft(emptyBarcode);
       setBranchDraft(emptyBranchSetting);
     } catch (requestError) {
-      setError(asApiError(requestError, t('Unable to load product details')));
+      if (detailRequestSequence.current === requestId) {
+        setError(asApiError(requestError, t('Unable to load product details')));
+      }
     }
   }, [t, token]);
 
@@ -156,6 +166,7 @@ export function ProductsPage() {
   }
 
   function startNewProduct() {
+    detailRequestSequence.current += 1;
     setSelected(null);
     setProductDraft(emptyProduct);
     setBarcodeDraft(emptyBarcode);

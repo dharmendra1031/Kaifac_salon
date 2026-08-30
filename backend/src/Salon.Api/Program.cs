@@ -266,12 +266,13 @@ if (
     return;
 }
 
-app.UseExceptionHandler();
-app.UseStaticFiles();
 if (!app.Environment.IsDevelopment())
 {
+    app.UseHsts();
     app.UseHttpsRedirection();
 }
+app.UseExceptionHandler();
+app.UseStaticFiles();
 app.UseCors(CorsOptions.AdminFrontendPolicy);
 app.UseRateLimiter();
 app.UseAuthentication();

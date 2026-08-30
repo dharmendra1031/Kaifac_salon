@@ -204,6 +204,21 @@ export function InvoiceManagement({
   const detailRef = useRef<HTMLElement>(null);
   const actionModeRef = useRef<ActionMode>(null);
   const isProcessingRef = useRef(false);
+  const listRequestSequence = useRef(0);
+  const detailRequestSequence = useRef(0);
+
+  useEffect(() => () => {
+    listRequestSequence.current += 1;
+    detailRequestSequence.current += 1;
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) return;
+    listRequestSequence.current += 1;
+    detailRequestSequence.current += 1;
+    setIsLoadingList(false);
+    setIsLoadingDetail(false);
+  }, [isOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -222,6 +237,10 @@ export function InvoiceManagement({
   }, [branchId, session.accessToken, copy.loadFailed]);
 
   useEffect(() => {
+    listRequestSequence.current += 1;
+    detailRequestSequence.current += 1;
+    setIsLoadingList(false);
+    setIsLoadingDetail(false);
     setIsOpen(false);
     setInvoicePage(null);
     setSelectedInvoice(null);
@@ -327,6 +346,9 @@ export function InvoiceManagement({
 
   async function loadInvoices(nextPage: number) {
     if (!fromDate || !toDate) return;
+    const requestId = ++listRequestSequence.current;
+    detailRequestSequence.current += 1;
+    setIsLoadingDetail(false);
     setIsLoadingList(true);
     setError(null);
     try {
@@ -343,20 +365,29 @@ export function InvoiceManagement({
         {},
         session.accessToken,
       );
+      if (listRequestSequence.current !== requestId) return;
+      const lastPage = Math.max(1, result.totalPages);
+      if (nextPage > lastPage) {
+        setPage(lastPage);
+        return;
+      }
       setInvoicePage(result);
       setPage(result.page);
-      if (selectedInvoice && !result.items.some((item) => item.id === selectedInvoice.invoice.id)) {
-        setSelectedInvoice(null);
-      }
+      setSelectedInvoice((current) => current && !result.items.some((item) => item.id === current.invoice.id)
+        ? null
+        : current);
     } catch (caught: unknown) {
-      setInvoicePage(null);
-      setError(errorMessage(caught, copy.loadFailed));
+      if (listRequestSequence.current === requestId) {
+        setInvoicePage(null);
+        setError(errorMessage(caught, copy.loadFailed));
+      }
     } finally {
-      setIsLoadingList(false);
+      if (listRequestSequence.current === requestId) setIsLoadingList(false);
     }
   }
 
   async function loadInvoice(invoiceId: string) {
+    const requestId = ++detailRequestSequence.current;
     setIsLoadingDetail(true);
     setError(null);
     setNotice(null);
@@ -367,6 +398,7 @@ export function InvoiceManagement({
         {},
         session.accessToken,
       );
+      if (detailRequestSequence.current !== requestId) return;
       setSelectedInvoice(result);
       resetActionForm(result);
       if (window.matchMedia('(max-width: 1050px)').matches) {
@@ -377,10 +409,12 @@ export function InvoiceManagement({
         });
       }
     } catch (caught: unknown) {
-      setSelectedInvoice(null);
-      setError(errorMessage(caught, copy.detailFailed));
+      if (detailRequestSequence.current === requestId) {
+        setSelectedInvoice(null);
+        setError(errorMessage(caught, copy.detailFailed));
+      }
     } finally {
-      setIsLoadingDetail(false);
+      if (detailRequestSequence.current === requestId) setIsLoadingDetail(false);
     }
   }
 

@@ -104,6 +104,12 @@ export function MembershipSubscriptionsPage() {
     ])
       .then(([optionResult, listResult]) => {
         if (!isMounted || requestSequence.current !== requestId) return;
+        const lastPage = Math.max(1, listResult.totalPages);
+        if (filters.page > lastPage) {
+          setOptions(optionResult);
+          setFilters((current) => ({ ...current, page: lastPage }));
+          return;
+        }
         setOptions(optionResult);
         setList(listResult);
       })

@@ -1,4 +1,4 @@
-import { InputControl, ActionButton } from "../shared/ui";
+import { InputControl, ActionButton, Icon } from "../shared/ui";
 import {
   Children,
   cloneElement,
@@ -204,7 +204,7 @@ export function FilterPill({
           onClick={onRemove}
           type="button"
         >
-          ×
+          <Icon name="close" size={14} />
         </ActionButton>
       )}
     </span>
@@ -342,7 +342,7 @@ export function IndexRow({
   const headers = useContext(IndexHeadersContext);
   const labelledChildren = Children.map(children, (child, index) => {
     if (!isValidElement<{ mobileLabel?: ReactNode }>(child) || child.type !== IndexCell) return child;
-    return cloneElement(child, { mobileLabel: headers[index] });
+    return cloneElement(child, { mobileLabel: child.props.mobileLabel ?? headers[index] });
   });
 
   return (

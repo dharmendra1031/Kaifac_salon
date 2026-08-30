@@ -230,6 +230,11 @@ export function PosTools({
   const [customerBenefits, setCustomerBenefits] = useState<PosCustomerBenefits | null>(null);
   const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
   const [isLoadingBenefits, setIsLoadingBenefits] = useState(false);
+  const benefitsRequestSequence = useRef(0);
+
+  useEffect(() => () => {
+    benefitsRequestSequence.current += 1;
+  }, []);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -247,6 +252,8 @@ export function PosTools({
   );
 
   useEffect(() => {
+    benefitsRequestSequence.current += 1;
+    setIsLoadingBenefits(false);
     setActiveDraft(readStoredPosDraft(branchId));
     setHeldBills(readHeldBills(heldStorageKey, branchId));
     setSelectedCustomer(null);
@@ -502,6 +509,7 @@ export function PosTools({
 
   async function loadBenefits(customer = selectedCustomer) {
     if (!customer) return;
+    const requestId = ++benefitsRequestSequence.current;
     setIsLoadingBenefits(true);
     setError(null);
     setNotice(null);
@@ -511,16 +519,21 @@ export function PosTools({
         {},
         session.accessToken,
       );
+      if (benefitsRequestSequence.current !== requestId) return;
       setCustomerBenefits(result);
     } catch (caught: unknown) {
-      setCustomerBenefits(null);
-      setError(errorMessage(caught, copy.benefitsLoadFailed));
+      if (benefitsRequestSequence.current === requestId) {
+        setCustomerBenefits(null);
+        setError(errorMessage(caught, copy.benefitsLoadFailed));
+      }
     } finally {
-      setIsLoadingBenefits(false);
+      if (benefitsRequestSequence.current === requestId) setIsLoadingBenefits(false);
     }
   }
 
   function clearBenefitCustomer() {
+    benefitsRequestSequence.current += 1;
+    setIsLoadingBenefits(false);
     setSelectedCustomer(null);
     setCustomerBenefits(null);
     setCustomerSearch('');

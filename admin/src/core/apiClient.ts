@@ -5,9 +5,13 @@ const defaultTimeoutMilliseconds = 30_000;
 
 export const unauthorizedSessionEvent = 'SALON:unauthorized-session';
 
-export const apiBaseUrl = (
-  import.meta.env.VITE_API_BASE_URL?.trim() || fallbackApiBaseUrl
-).replace(/\/+$/, '');
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() ?? '';
+
+if (import.meta.env.PROD && configuredApiBaseUrl.length === 0) {
+  throw new Error('VITE_API_BASE_URL must be configured for production builds.');
+}
+
+export const apiBaseUrl = (configuredApiBaseUrl || fallbackApiBaseUrl).replace(/\/+$/, '');
 
 interface ApiRequestOptions extends RequestInit {
   token?: string;

@@ -97,7 +97,7 @@ const phaseThreeCopy = {
     itemInCart: 'in cart', removeItem: 'Remove item', stockLimitReached: 'Stock limit reached: only {quantity} available.',
     adjustmentPermission: 'This account cannot apply discounts or price overrides.', cashTenderRequired: 'Cash tender must cover this cash payment.',
     activeRegister: 'Register online', attachAppointment: 'Attach appointment', barcode: 'Barcode', cashier: 'Cashier',
-    availableStaff: 'qualified staff', customerCreated: 'Customer created and selected.', days: 'days', holdBill: 'Hold bill', includedServices: 'services included', minutes: 'min', newCustomer: 'New customer', newSale: 'New sale', offline: 'Network unavailable', online: 'Network available', paymentDisabledHint: 'Add an item to enable payment.',
+    availableStaff: 'qualified staff', customerCreated: 'Customer created and selected.', days: 'days', holdBill: 'Hold bill', includedServices: 'services included', minutes: 'min', newCustomer: 'New customer', newSale: 'New sale', offline: 'Network unavailable', online: 'Network available', paymentDisabledHint: 'Add an item to enable payment.', salePermissionRequired: 'This register cannot create sales.',
   },
   ar: {
     add: 'إضافة', all: 'الكل', appointment: 'الموعد', appointmentDetailsFailed: 'تعذر تحميل تفاصيل الموعد.',
@@ -130,7 +130,7 @@ const phaseThreeCopy = {
     adjustmentPermission: 'لا يمكن لهذا الحساب تطبيق خصم أو تعديل السعر.',
     cashTenderRequired: 'يجب أن يغطي النقد المستلم مبلغ الدفعة النقدية.',
     activeRegister: 'نقطة البيع متصلة', attachAppointment: 'ربط موعد', barcode: 'الباركود', cashier: 'أمين الصندوق',
-    availableStaff: 'موظفون مؤهلون', customerCreated: 'تم إنشاء العميل واختياره.', days: 'يوم', holdBill: 'تعليق الفاتورة', includedServices: 'خدمات مشمولة', minutes: 'دقيقة', newCustomer: 'عميل جديد', newSale: 'فاتورة جديدة', offline: 'الشبكة غير متاحة', online: 'الشبكة متاحة', paymentDisabledHint: 'أضف عنصراً لتفعيل الدفع.',
+    availableStaff: 'موظفون مؤهلون', customerCreated: 'تم إنشاء العميل واختياره.', days: 'يوم', holdBill: 'تعليق الفاتورة', includedServices: 'خدمات مشمولة', minutes: 'دقيقة', newCustomer: 'عميل جديد', newSale: 'فاتورة جديدة', offline: 'الشبكة غير متاحة', online: 'الشبكة متاحة', paymentDisabledHint: 'أضف عنصراً لتفعيل الدفع.', salePermissionRequired: 'لا يمكن لهذا الحساب إنشاء المبيعات.',
   },
 } as const;
 
@@ -230,6 +230,7 @@ function ModernPosWorkspace({
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
   const digits = quote?.totals.currencyDecimalDigits ?? workspace?.branch.currencyDecimalDigits ?? 2;
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
+  const canCreateSale = Boolean(workspace?.branch.canCreateSale);
   const canManageCustomers = session.user.permissions.includes('customers.view') && session.user.permissions.includes('customers.manage');
   const defaultWalkIn = !selectedCustomer && (
     draft.guestName.trim() === phaseThreeCopy.en.walkInCustomer ||
@@ -353,6 +354,7 @@ function ModernPosWorkspace({
 
   useEffect(() => {
     quoteRequestSequenceRef.current += 1;
+    setIsQuoting(false);
     setQuote(null);
     setPayments([]);
     setIsPaymentReviewOpen(false);
@@ -744,6 +746,7 @@ function ModernPosWorkspace({
     if (!silent) setValidationAttempted(true);
     const errors = adjustmentErrors();
     if (!workspace || draft.lines.length === 0 || errors.length > 0) {
+      setIsQuoting(false);
       if (!silent && errors.length > 0) setError(errors[0]);
       return;
     }
@@ -974,11 +977,11 @@ function ModernPosWorkspace({
       <aside className="figma-pos-rail" aria-label={locale === 'ar' ? 'تنقل نقطة البيع' : 'POS navigation'}>
         <div className="figma-pos-rail__brand">
           <span aria-hidden="true">K</span>
-          <div><strong>SALON POS</strong><small>REGISTER 01</small></div>
+          <div><strong>SALON POS</strong><small>{workspace.branch.code}</small></div>
         </div>
         <div className="figma-pos-rail__branch">
           <strong>{workspace.branch.name}</strong>
-          <small>{locale === 'ar' ? 'الوردية نشطة' : 'Till 01 · Shift active'}</small>
+          <small>{workspace.branch.todayLocalDate}</small>
         </div>
         <nav>
           <button className="is-active" onClick={() => setMobileView('catalog')} type="button"><PaymentIcon />{locale === 'ar' ? 'الدفع' : 'Checkout'}</button>
@@ -989,11 +992,11 @@ function ModernPosWorkspace({
         </nav>
         <div className="figma-pos-rail__shift">
           <small>{locale === 'ar' ? 'الوردية الحالية' : 'CURRENT SHIFT'}</small>
-          <strong>{formatMoney(1245, workspace.branch.currencyCode, workspace.branch.currencyDecimalDigits)}</strong>
-          <span>{locale === 'ar' ? '42 معاملة' : '42 transactions'}</span>
+          <strong>{workspace.branch.todayLocalDate}</strong>
+          <span>{workspace.branch.code} · {workspace.branch.currencyCode}</span>
           <i><span /></i>
         </div>
-        <div className="figma-pos-rail__user"><span>{cashierInitials || 'K'}</span><div><strong>{session.user.fullName}</strong><small>{copy.cashier} · Online</small></div></div>
+        <div className="figma-pos-rail__user"><span>{cashierInitials || 'K'}</span><div><strong>{session.user.fullName}</strong><small>{copy.cashier} · {isOnline ? copy.online : copy.offline}</small></div></div>
       </aside>
       <header className="modern-pos-header enterprise-pos-header">
         <div className="figma-pos-title"><small>{locale === 'ar' ? 'الدفع' : 'CHECKOUT'}</small><strong>{locale === 'ar' ? 'مساحة الدفع الرئيسية' : 'Main Checkout Workspace'}</strong></div>
@@ -1243,8 +1246,9 @@ function ModernPosWorkspace({
               <div><dt>{copy.tax}</dt><dd>{quote ? formatMoney(quote.totals.taxAmount, currency, digits) : '—'}</dd></div>
               <div><dt>{copy.total}</dt><dd>{quote ? formatMoney(billTotal, currency, digits) : isQuoting ? '…' : '—'}</dd></div>
             </dl>
-            <button disabled={!quote || isQuoting || draft.lines.length === 0} onClick={() => setIsPaymentOpen(true)} type="button"><span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span><strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong><ArrowIcon /></button>
+            <button disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0} onClick={() => setIsPaymentOpen(true)} type="button"><span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span><strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong><ArrowIcon /></button>
             {draft.lines.length === 0 && <small className="enterprise-payment-hint">{copy.paymentDisabledHint}</small>}
+            {draft.lines.length > 0 && !canCreateSale && <small className="enterprise-payment-hint">{copy.salePermissionRequired}</small>}
           </footer>
         </aside>
       </main>
@@ -1311,7 +1315,7 @@ function ModernPosWorkspace({
             {isSplitPaymentOpen && <button className="modern-add-payment" disabled={payments.length >= 10} onClick={addPayment} type="button">+ {copy.splitPayment}</button>}
             <dl className="modern-payment-balance"><div><dt>{copy.paymentTotal}</dt><dd>{formatMoney(paymentTotal, currency, digits)}</dd></div><div><dt>{paymentDifference >= 0 ? copy.remaining : copy.overpaid}</dt><dd>{formatMoney(Math.abs(paymentDifference), currency, digits)}</dd></div></dl>
             {isPaymentReviewOpen ? (
-              <div className="modern-payment-confirm"><p>{t('paymentReview')}</p><div><button onClick={() => setIsPaymentReviewOpen(false)} type="button">{copy.cancel}</button><button disabled={isCompleting} onClick={() => void completeSale()} type="button">{isCompleting ? t('completingSale') : copy.confirmPayment}</button></div></div>
+              <div className="modern-payment-confirm"><p>{t('paymentReview')}</p><div><button onClick={() => setIsPaymentReviewOpen(false)} type="button">{copy.cancel}</button><button disabled={isCompleting || !canCreateSale} onClick={() => void completeSale()} type="button">{isCompleting ? t('completingSale') : copy.confirmPayment}</button></div></div>
             ) : (
               <button className="modern-confirm-payment" disabled={billTotal > 0 && payments.length === 0} onClick={requestPaymentReview} type="button"><span>{copy.confirmPayment}</span><strong>{formatMoney(billTotal, currency, digits)}</strong></button>
             )}

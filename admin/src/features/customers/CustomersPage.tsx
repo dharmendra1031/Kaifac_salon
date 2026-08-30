@@ -376,7 +376,7 @@ export function CustomersPage() {
         </ActionButton>
       </PageTabs>
 
-      <FilterBar summary={`Page ${list?.page ?? filters.page} · ${customerCountLabel}`}>
+      <FilterBar summary={`Page ${list?.page ?? filters.page} - ${customerCountLabel}`}>
         <TextInput
           aria-label="Search customers"
           disabled={isMutating}
@@ -444,7 +444,7 @@ export function CustomersPage() {
         >
           {list?.items.map((customer) => (
             <IndexRow className={selectedIds.has(customer.id) ? 'is-selected' : ''} key={customer.id}>
-              <IndexCell>
+              <IndexCell mobileLabel="Select">
                 <label className="resource-index__checkbox">
                   <InputControl aria-label={`Select ${customer.fullName}`} checked={selectedIds.has(customer.id)} onChange={() => toggleSelection(customer.id)} type="checkbox" />
                 </label>
@@ -455,14 +455,14 @@ export function CustomersPage() {
                   <ActionButton className="resource-index__primary-link" disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">
                     {customer.fullName}
                   </ActionButton>
-                  <small>{customer.code} · {customer.isActive ? 'Active' : 'Inactive'}</small>
+                  <small>{customer.code} - {customer.isActive ? 'Active' : 'Inactive'}</small>
                 </span>
               </IndexCell>
               <IndexCell className="customer-contact-cell">
                 <strong>{phonePrefix ? `${phonePrefix} ` : ''}{customer.mobile}</strong>
                 <span>{customer.email || 'No email'}</span>
               </IndexCell>
-              <IndexCell>{formatDate(customer.dateOfBirth) || '—'}</IndexCell>
+              <IndexCell>{formatDate(customer.dateOfBirth) || '-'}</IndexCell>
               <IndexCell>{customer.lastVisitAtUtc ? formatDateTime(customer.lastVisitAtUtc, options?.timeZoneId) : 'No visits'}</IndexCell>
               <IndexCell className="resource-index__actions">
                 <ActionButton disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">View</ActionButton>

@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useAuth } from '../../app/AuthProvider';
@@ -74,6 +75,7 @@ export function CommissionsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState('');
+  const requestSequence = useRef(0);
 
   const employees = useMemo(
     () => options?.employees.filter((item) => !branchId || item.branchIds.includes(branchId)) ?? [],
@@ -82,29 +84,54 @@ export function CommissionsPage() {
 
   const load = useCallback(async () => {
     if (!token) return;
+    const requestId = ++requestSequence.current;
     setLoading(true);
     setError(null);
     try {
-      if (tab === 'rules') setRules(await getRules(token));
-      else if (from && to) setEarnings(await getEarnings(token, { branchId, employeeId, from, to }));
+      if (tab === 'rules') {
+        const result = await getRules(token);
+        if (requestSequence.current === requestId) setRules(result);
+      } else if (from && to) {
+        const result = await getEarnings(token, { branchId, employeeId, from, to });
+        if (requestSequence.current === requestId) setEarnings(result);
+      } else if (requestSequence.current === requestId) {
+        setEarnings([]);
+      }
     } catch (value) {
-      setError(value as ApiError);
+      if (requestSequence.current === requestId) {
+        setError(value instanceof ApiError ? value : new ApiError(0, 'Request failed', 'Unable to load commission data.'));
+      }
     } finally {
-      setLoading(false);
+      if (requestSequence.current === requestId) setLoading(false);
     }
   }, [token, tab, branchId, employeeId, from, to]);
 
   useEffect(() => {
     if (!token) return;
+    let active = true;
+    setLoading(true);
+    setError(null);
     getCommissionOptions(token)
       .then((result) => {
+        if (!active) return;
         setOptions(result);
-        const now = new Date().toISOString().slice(0, 10);
+        const now = localDateValue();
         setFrom(now);
         setTo(now);
         setDraft(emptyRule(now));
       })
-      .catch((value) => setError(value as ApiError));
+      .catch((value: unknown) => {
+        if (!active) return;
+        setOptions(null);
+        setError(value instanceof ApiError ? value : new ApiError(0, 'Request failed', 'Unable to load commission options.'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      requestSequence.current += 1;
+    };
   }, [token]);
 
   useEffect(() => {
@@ -172,7 +199,7 @@ export function CommissionsPage() {
     setError(null);
     try {
       const result = await generateEarnings(token, branchId, from, to);
-      setNotice(`${result.createdEarnings} earnings generated · ${result.createdAmount.toFixed(2)}`);
+      setNotice(`${result.createdEarnings} earnings generated · ${formatMoney(result.createdAmount, result.currencyCode, result.currencyDecimalDigits)}`);
       await load();
     } catch (value) {
       setError(value as ApiError);
@@ -351,17 +378,30 @@ function RuleTable({ rows, options, canManage, saving, onEdit, onToggle }: any) 
 }
 
 function EarningTable({ rows, canManage, saving, onReverse }: any) {
+  const reversedEarningIds = new Set(
+    rows
+      .filter((earning: CommissionEarning) => earning.status === 'REVERSED' && earning.reversesCommissionId)
+      .map((earning: CommissionEarning) => earning.reversesCommissionId),
+  );
+
   return (
     <IndexTable ariaLabel="Employee earnings" columns="110px minmax(190px, 1fr) 110px 110px 120px 90px 90px" empty="No commission earnings in this period." headers={['Date', 'Employee', 'Basis', 'Contribution', 'Commission', 'Status', 'Actions']}>
       {rows.map((earning: CommissionEarning) => (
         <IndexRow key={earning.id}>
           <IndexCell>{earning.businessDate}</IndexCell>
           <IndexCell><strong>{earning.employeeName}</strong><small>{earning.employeeCode}</small></IndexCell>
-          <IndexCell className="is-numeric">{earning.basisAmount.toFixed(3)}</IndexCell>
+          <IndexCell className="is-numeric">{formatMoney(earning.basisAmount, earning.currencyCode, earning.currencyDecimalDigits)}</IndexCell>
           <IndexCell className="is-numeric">{earning.contributionPercentage.toFixed(2)}%</IndexCell>
-          <IndexCell className="is-numeric"><strong>{earning.commissionAmount.toFixed(3)}</strong></IndexCell>
-          <IndexCell><span className={`status-pill ${earning.status === 'ACTIVE' ? 'status-approved' : 'status-rejected'}`}>{earning.status}</span></IndexCell>
-          <IndexCell className="resource-index__actions">{canManage && earning.status === 'ACTIVE' && <ActionButton disabled={saving} onClick={() => onReverse(earning)} type="button">Reverse</ActionButton>}</IndexCell>
+          <IndexCell className="is-numeric"><strong>{formatMoney(earning.commissionAmount, earning.currencyCode, earning.currencyDecimalDigits)}</strong></IndexCell>
+          <IndexCell>
+            <span className={`status-pill ${earning.status === 'EARNED' ? 'status-approved' : 'status-rejected'}`}>{earning.status}</span>
+            {earning.status === 'EARNED' && reversedEarningIds.has(earning.id) && <small>Reversed</small>}
+          </IndexCell>
+          <IndexCell className="resource-index__actions">
+            {canManage && earning.status === 'EARNED' && !reversedEarningIds.has(earning.id) && (
+              <ActionButton disabled={saving} onClick={() => onReverse(earning)} type="button">Reverse</ActionButton>
+            )}
+          </IndexCell>
         </IndexRow>
       ))}
     </IndexTable>
@@ -378,10 +418,30 @@ function CommissionReversalDialog({ earning, saving, onClose, onSubmit }: {
   return (
     <div className="editor-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <form className="editor-panel commission-dialog" onSubmit={(event) => { event.preventDefault(); if (reason.trim()) onSubmit(reason.trim()); }} role="dialog" aria-modal="true">
-        <header className="editor-panel__header"><div><h2>Reverse commission</h2><p>{earning.employeeName} · {earning.commissionAmount.toFixed(3)}</p></div></header>
+        <header className="editor-panel__header"><div><h2>Reverse commission</h2><p>{earning.employeeName} · {formatMoney(earning.commissionAmount, earning.currencyCode, earning.currencyDecimalDigits)}</p></div></header>
         <div className="commission-dialog__body"><Field label="Reason" htmlFor="commission-reversal-reason"><TextInput id="commission-reversal-reason" required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></Field></div>
         <footer className="editor-panel__actions"><ActionButton disabled={saving} type="button" variant="secondary" onClick={onClose}>Cancel</ActionButton><ActionButton disabled={!reason.trim()} isLoading={saving} type="submit">Create reversal</ActionButton></footer>
       </form>
     </div>
   );
+}
+
+function formatMoney(value: number, currencyCode: string, decimalDigits: number): string {
+  try {
+    return new Intl.NumberFormat('en', {
+      style: 'currency',
+      currency: currencyCode,
+      minimumFractionDigits: decimalDigits,
+      maximumFractionDigits: decimalDigits,
+    }).format(value);
+  } catch {
+    return `${currencyCode} ${value.toFixed(decimalDigits)}`;
+  }
+}
+
+function localDateValue(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }

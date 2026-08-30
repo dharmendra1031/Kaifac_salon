@@ -18,11 +18,13 @@
 }
 
 .services-page .admin-index {
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .services-page .admin-index__header,
 .services-page .admin-index__row {
+  min-width: max(100%, 760px) !important;
   column-gap: 10px !important;
 }
 

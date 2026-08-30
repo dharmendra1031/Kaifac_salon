@@ -64,8 +64,10 @@ export function LoginPage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const normalizedLogin = login.trim();
-    if (submitLock.current || normalizedLogin.length === 0 || password.length === 0) return;
+    const formData = new FormData(event.currentTarget);
+    const normalizedLogin = String(formData.get('login') ?? login).trim();
+    const submittedPassword = String(formData.get('password') ?? password);
+    if (submitLock.current || normalizedLogin.length === 0 || submittedPassword.length === 0) return;
 
     submitLock.current = true;
     setError(null);
@@ -74,7 +76,7 @@ export function LoginPage() {
     try {
       const response = await apiRequest<LoginResponse>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ login: normalizedLogin, password }),
+        body: JSON.stringify({ login: normalizedLogin, password: submittedPassword }),
       });
       signIn(response);
       navigate('/dashboard', { replace: true });
@@ -121,6 +123,7 @@ export function LoginPage() {
           <Field htmlFor="login" label={t('Email or phone')} error={fieldError('Login')}>
             <TextInput
               id="login"
+              name="login"
               icon="user"
               autoComplete="username"
               disabled={isSubmitting}
@@ -137,6 +140,7 @@ export function LoginPage() {
           <Field htmlFor="password" label={t('Password')} error={fieldError('Password')}>
             <TextInput
               id="password"
+              name="password"
               icon="lock"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
@@ -168,7 +172,7 @@ export function LoginPage() {
           </div>
 
           <ActionButton
-            disabled={isSubmitting || login.trim().length === 0 || password.length === 0}
+            disabled={isSubmitting}
             type="submit"
             isLoading={isSubmitting}
             trailingIcon="arrow"

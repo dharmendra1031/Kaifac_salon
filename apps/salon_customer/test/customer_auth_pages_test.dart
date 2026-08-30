@@ -106,7 +106,10 @@ void main() {
     await tester.pumpWidget(app(const CustomerSignInPage()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(TextButton, 'Sign up'));
+    final signUpLink = find.widgetWithText(TextButton, 'Sign up');
+    await tester.ensureVisible(signUpLink);
+    await tester.pumpAndSettle();
+    await tester.tap(signUpLink);
     await tester.pumpAndSettle();
     expect(find.byType(CustomerSignUpPage), findsOneWidget);
 
@@ -163,6 +166,9 @@ class _FakeSessionRepository implements CustomerSessionRepository {
 
   @override
   Future<String?> restoreAccessToken() async => null;
+
+  @override
+  Future<void> validateCurrentSession() async {}
 
   @override
   Future<void> saveAccessToken(String accessToken) async {}

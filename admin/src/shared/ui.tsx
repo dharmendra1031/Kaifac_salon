@@ -17,6 +17,7 @@ export type IconName =
   | "building"
   | "calendar"
   | "check"
+  | "chevronDown"
   | "close"
   | "customers"
   | "dashboard"
@@ -84,6 +85,11 @@ export function Icon({ name, size = 20, className }: IconProps) {
       <>
         <circle cx="12" cy="12" r="9" />
         <path d="m8 12 2.5 2.5L16 9" />
+      </>
+    ),
+    chevronDown: (
+      <>
+        <path d="m6 9 6 6 6-6" />
       </>
     ),
     close: (
@@ -452,9 +458,7 @@ export function SelectInput({
       <select className="select-shell__control" {...props}>
         {children}
       </select>
-      <span aria-hidden="true" className="select-shell__chevron">
-        ⌄
-      </span>
+      <Icon className="select-shell__chevron" name="chevronDown" size={16} />
     </span>
   );
 }
@@ -605,7 +609,7 @@ export function AuthLayout({
             ))}
           </div>
           <p className="brand-panel__footer">
-            Secure • Country-aware • Branch-ready
+            Secure | Country-aware | Branch-ready
           </p>
         </div>
       </section>

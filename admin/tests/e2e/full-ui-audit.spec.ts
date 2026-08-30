@@ -62,7 +62,21 @@ async function mockApi(route: Route) {
   if (p === '/api/attendance/options') return json({ todayLocalDate: today, branches: [branch], employees: [{ id: 'emp-1', code: 'EMP-001', name: 'Neha Verma', branchIds: ['branch-1'] }] });
   if (p === '/api/attendance' || p === '/api/attendance/time-off') return json([]);
   if (p === '/api/commissions/options') return json({ branches: [branch], employees: [{ id: 'emp-1', code: 'EMP-001', name: 'Neha Verma', branchIds: ['branch-1'] }], services: [{ id: 'svc-1', code: 'HAIRCUT', name: 'Classic Haircut' }], products: [] });
-  if (p === '/api/commissions/rules' || p === '/api/commissions/earnings') return json([]);
+  if (p === '/api/commissions/rules') return json([]);
+  if (p === '/api/commissions/earnings') {
+    const earning = {
+      branchId: 'branch-1', employeeId: 'emp-1', employeeCode: 'EMP-001', employeeName: 'Neha Verma',
+      invoiceId: 'invoice-1', invoiceLineId: 'line-1', commissionRuleId: 'rule-1', businessDate: today,
+      calculationMethod: 'PERCENTAGE', basis: 'NET_BEFORE_TAX', basisAmount: 450, ruleValue: 10,
+      contributionPercentage: 100, commissionAmount: 45, currencyCode: 'INR', currencyDecimalDigits: 2,
+      earnedAtUtc: `${today}T10:00:00Z`, reason: null,
+    };
+    return json([
+      { ...earning, id: 'earning-reversed', reversesCommissionId: null, status: 'EARNED' },
+      { ...earning, id: 'reversal-1', reversesCommissionId: 'earning-reversed', status: 'REVERSED', commissionAmount: -45, reason: 'Correction' },
+      { ...earning, id: 'earning-open', invoiceId: 'invoice-2', invoiceLineId: 'line-2', reversesCommissionId: null, status: 'EARNED' },
+    ]);
+  }
   if (p === '/api/payroll/periods') return json([]);
 
   if (p === '/api/products/options') return json({ currencyCode: 'INR', currencySymbol: '₹', currencyDecimalDigits: 2, branches: [branch], canManageMaster: true });
@@ -104,6 +118,7 @@ test('captures every admin route and nested component state', async ({ page }, t
 
   const issues: Array<Record<string, unknown>> = [];
   const controlDefects: Array<Record<string, unknown>> = [];
+  const tableDefects: Array<Record<string, unknown>> = [];
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -146,10 +161,58 @@ test('captures every admin route and nested component state', async ({ page }, t
           surfaceClass: surface.className,
         }];
       });
-      return { bodyOverflow, offenders, controlSurfaceDefects };
+      const tableAlignmentDefects = [...document.querySelectorAll<HTMLElement>('.admin-index')]
+        .flatMap((table, tableIndex) => {
+          const header = table.querySelector<HTMLElement>('.admin-index__header');
+          const rows = [...table.querySelectorAll<HTMLElement>('.admin-index__body > .admin-index__row')];
+          if (!rows.length) return [];
+
+          const firstRowCells = [...rows[0].querySelectorAll<HTMLElement>(':scope > .admin-index__cell')];
+          const rowCountDefects = rows.flatMap((row, rowIndex) => {
+            const cells = [...row.querySelectorAll<HTMLElement>(':scope > .admin-index__cell')];
+            return cells.length === firstRowCells.length
+              ? []
+              : [{ tableIndex, rowIndex, type: 'cell-count', expected: firstRowCells.length, actual: cells.length }];
+          });
+
+          const cellOverflowDefects = rows.flatMap((row, rowIndex) =>
+            [...row.querySelectorAll<HTMLElement>(':scope > .admin-index__cell')]
+              .flatMap((cell, cellIndex) => {
+                const style = getComputedStyle(cell);
+                return cell.scrollWidth > cell.clientWidth + 2 && style.overflowX !== 'auto'
+                  ? [{ tableIndex, rowIndex, cellIndex, type: 'cell-overflow', overflow: cell.scrollWidth - cell.clientWidth }]
+                  : [];
+              }));
+
+          if (innerWidth <= 600) {
+            const missingLabels = firstRowCells.flatMap((cell, cellIndex) =>
+              cell.hasAttribute('data-label') ? [] : [{ tableIndex, cellIndex, type: 'missing-mobile-label' }]);
+            return [...rowCountDefects, ...cellOverflowDefects, ...missingLabels].slice(0, 10);
+          }
+
+          if (!header || getComputedStyle(header).display === 'none') return [...rowCountDefects, ...cellOverflowDefects].slice(0, 10);
+          const headerCells = [...header.querySelectorAll<HTMLElement>('[role="columnheader"]')];
+          const countDefect = headerCells.length === firstRowCells.length
+            ? []
+            : [{ tableIndex, type: 'header-cell-count', headers: headerCells.length, cells: firstRowCells.length }];
+          const geometryDefects = headerCells.flatMap((headerCell, index) => {
+            const cell = firstRowCells[index];
+            if (!cell) return [];
+            const headerBox = headerCell.getBoundingClientRect();
+            const cellBox = cell.getBoundingClientRect();
+            const leftDelta = Math.abs(headerBox.left - cellBox.left);
+            const widthDelta = Math.abs(headerBox.width - cellBox.width);
+            return leftDelta <= 2 && widthDelta <= 2
+              ? []
+              : [{ tableIndex, cellIndex: index, type: 'geometry', leftDelta, widthDelta }];
+          });
+          return [...countDefect, ...rowCountDefects, ...cellOverflowDefects, ...geometryDefects].slice(0, 10);
+        });
+      return { bodyOverflow, offenders, controlSurfaceDefects, tableAlignmentDefects };
     });
     if (metrics.bodyOverflow > 1 || metrics.offenders.length) issues.push({ name, ...metrics });
     if (metrics.controlSurfaceDefects.length) controlDefects.push({ name, defects: metrics.controlSurfaceDefects });
+    if (metrics.tableAlignmentDefects.length) tableDefects.push({ name, defects: metrics.tableAlignmentDefects });
     await page.screenshot({ path: path.join(auditRoot, `${testInfo.project.name}-${name}.png`), fullPage: true });
   }
 
@@ -184,7 +247,13 @@ test('captures every admin route and nested component state', async ({ page }, t
       .or(content.getByRole('link', { name: label, exact: true })).first();
     await control.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined);
     if (!(await control.isVisible().catch(() => false))) control = content.getByText(label, { exact: true }).last();
-    if (await control.isVisible().catch(() => false)) { await control.click(); await capture(name); }
+    if (await control.isVisible().catch(() => false)) {
+      await control.click();
+      await capture(name);
+      if (name === '20-commission-earnings') {
+        await expect(content.getByRole('button', { name: 'Reverse', exact: true })).toHaveCount(1);
+      }
+    }
     else issues.push({ name, missingControl: label });
   }
 
@@ -207,4 +276,53 @@ test('captures every admin route and nested component state', async ({ page }, t
   await writeFile(path.join(auditRoot, `${testInfo.project.name}-issues.json`), JSON.stringify({ issues, pageErrors: errors }, null, 2));
   expect(errors, `Page errors: ${errors.join('\n')}`).toEqual([]);
   expect(controlDefects, `Inconsistent control surfaces: ${JSON.stringify(controlDefects, null, 2)}`).toEqual([]);
+  expect(tableDefects, `Misaligned admin tables: ${JSON.stringify(tableDefects, null, 2)}`).toEqual([]);
+});
+
+test('shows commission options failures instead of a permanent loader', async ({ page }) => {
+  await page.addInitScript((sessionUser) => sessionStorage.setItem('SALON.admin.session', JSON.stringify({
+    accessToken: 'audit-token',
+    tokenType: 'Bearer',
+    expiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
+    user: sessionUser,
+  })), user);
+  await page.route('**/api/**', async (route) => {
+    if (new URL(route.request().url()).pathname === '/api/commissions/options') {
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ title: 'Commission workspace unavailable', detail: 'Commission options unavailable' }),
+      });
+      return;
+    }
+    await mockApi(route);
+  });
+
+  await page.goto('/commissions');
+  await expect(page.getByText('Commission options unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText('Loading commission workspace...', { exact: true })).toHaveCount(0);
+});
+
+test('shows attendance options failures instead of a permanent loader', async ({ page }) => {
+  await page.addInitScript((sessionUser) => sessionStorage.setItem('SALON.admin.session', JSON.stringify({
+    accessToken: 'audit-token',
+    tokenType: 'Bearer',
+    expiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
+    user: sessionUser,
+  })), user);
+  await page.route('**/api/**', async (route) => {
+    if (new URL(route.request().url()).pathname === '/api/attendance/options') {
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ title: 'Attendance workspace unavailable', detail: 'Attendance options unavailable' }),
+      });
+      return;
+    }
+    await mockApi(route);
+  });
+
+  await page.goto('/attendance');
+  await expect(page.getByText('Attendance options unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText('Loading attendance workspace...', { exact: true })).toHaveCount(0);
 });

@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useAuth } from '../../app/AuthProvider';
@@ -86,6 +87,7 @@ export function AttendancePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState('');
+  const rowRequestSequence = useRef(0);
 
   const employees = useMemo(
     () => options?.employees.filter((item) => !branchId || item.branchIds.includes(branchId)) ?? [],
@@ -95,33 +97,54 @@ export function AttendancePage() {
 
   const loadRows = useCallback(async (currentTab = tab) => {
     if (!token || !from || !to) return;
+    const requestId = ++rowRequestSequence.current;
     setLoading(true);
     setError(null);
     try {
       if (currentTab === 'attendance') {
-        setAttendance(await getAttendance(token, { branchId, employeeId, from, to }));
+        const rows = await getAttendance(token, { branchId, employeeId, from, to });
+        if (rowRequestSequence.current === requestId) setAttendance(rows);
       } else {
-        setTimeOff(await getTimeOff(token, { branchId, employeeId, from, to }));
+        const rows = await getTimeOff(token, { branchId, employeeId, from, to });
+        if (rowRequestSequence.current === requestId) setTimeOff(rows);
       }
     } catch (value) {
-      setError(value as ApiError);
+      if (rowRequestSequence.current === requestId) {
+        setError(value instanceof ApiError ? value : new ApiError(0, 'Unable to load attendance records'));
+      }
     } finally {
-      setLoading(false);
+      if (rowRequestSequence.current === requestId) setLoading(false);
     }
   }, [token, tab, branchId, employeeId, from, to]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
     getAttendanceOptions(token)
       .then((value) => {
+        if (!active) return;
         setOptions(value);
         setFrom(value.todayLocalDate);
         setTo(value.todayLocalDate);
         setAttendanceDraft(emptyAttendance(value.todayLocalDate));
         setLeaveDraft(emptyLeave(value.todayLocalDate));
       })
-      .catch((value) => setError(value as ApiError));
+      .catch((value: unknown) => {
+        if (!active) return;
+        setLoading(false);
+        setError(value instanceof ApiError ? value : new ApiError(0, 'Unable to load attendance options'));
+      });
+    return () => {
+      active = false;
+    };
   }, [token]);
+
+  useEffect(() => () => {
+    rowRequestSequence.current += 1;
+  }, []);
 
   useEffect(() => {
     if (options && from && to) void loadRows();

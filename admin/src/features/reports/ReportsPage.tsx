@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../app/AuthProvider";
 import { useLocale } from "../../app/LocaleProvider";
 import { ApiError } from "../../core/apiClient";
@@ -123,7 +123,19 @@ export function ReportsPage() {
   const [tabularReport, setTabularReport] = useState<TabularReport | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
+  const pendingRequests = useRef(0);
   const token = session?.accessToken;
+  const beginLoading = useCallback(() => {
+    pendingRequests.current += 1;
+    setLoading(true);
+    let finished = false;
+    return () => {
+      if (finished) return;
+      finished = true;
+      pendingRequests.current = Math.max(0, pendingRequests.current - 1);
+      if (pendingRequests.current === 0) setLoading(false);
+    };
+  }, []);
   const category = catalog.find((item) => item.key === categoryKey);
   const catalogDefinition = category?.reports.find(
     (item) => item.key === reportKey,
@@ -158,7 +170,7 @@ export function ReportsPage() {
   useEffect(() => {
     if (!token) return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getOperationalReport(token, range.from, range.to)
       .then((result) => {
@@ -173,16 +185,17 @@ export function ReportsPage() {
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, token]);
+  }, [beginLoading, range, token]);
   useEffect(() => {
     if (!token || reportKey !== "branch-performance") return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getBranchPerformance(token, range.from, range.to)
       .then((result) => {
@@ -197,16 +210,17 @@ export function ReportsPage() {
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, reportKey, token]);
+  }, [beginLoading, range, reportKey, token]);
   useEffect(() => {
     if (!token || reportKey !== "tax-summary") return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getTaxSummary(token, range.from, range.to)
       .then((result) => {
@@ -221,16 +235,17 @@ export function ReportsPage() {
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, reportKey, token]);
+  }, [beginLoading, range, reportKey, token]);
   useEffect(() => {
     if (!token || reportKey !== "discount-performance") return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getDiscountPerformance(token, range.from, range.to)
       .then((result) => {
@@ -245,17 +260,18 @@ export function ReportsPage() {
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, reportKey, token]);
+  }, [beginLoading, range, reportKey, token]);
 
   useEffect(() => {
     if (!token || reportKey !== "payment-reconciliation") return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getPaymentReconciliation(token, range.from, range.to)
       .then((result) => {
@@ -270,38 +286,39 @@ export function ReportsPage() {
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, reportKey, token]);
+  }, [beginLoading, range, reportKey, token]);
 
   useEffect(() => {
     if (!token || (reportKey !== "refund-reconciliation" && reportKey !== "sales-performance")) return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     const request = reportKey === "refund-reconciliation"
       ? getRefundReconciliation(token, range.from, range.to).then((result) => { if (mounted) setRefundReport(result); })
       : getSalesPerformance(token, range.from, range.to).then((result) => { if (mounted) setSalesReport(result); });
     request
       .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, "Unable to load report")); })
-      .finally(() => { if (mounted) setLoading(false); });
-    return () => { mounted = false; };
-  }, [range, reportKey, token]);
+      .finally(finishLoading);
+    return () => { mounted = false; finishLoading(); };
+  }, [beginLoading, range, reportKey, token]);
 
   useEffect(() => {
     if (!token) return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getTabularReport(token, reportKey, range.from, range.to, page, pageSize)
       .then((result) => { if (mounted) setTabularReport(result); })
       .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, "Unable to load report")); })
-      .finally(() => { if (mounted) setLoading(false); });
-    return () => { mounted = false; };
-  }, [categoryKey, page, pageSize, range, reportKey, token]);
+      .finally(finishLoading);
+    return () => { mounted = false; finishLoading(); };
+  }, [beginLoading, categoryKey, page, pageSize, range, reportKey, token]);
 
   const money = (value: number) =>
     new Intl.NumberFormat("en", {
