@@ -75,6 +75,27 @@ public static partial class InitializeSalonCommandValidator
                     break;
                 }
             }
+
+            var countryLanguages = command.CountryCode?.Trim().ToUpperInvariant() switch
+            {
+                "KW" => new HashSet<string>(["ar", "en"], StringComparer.OrdinalIgnoreCase),
+                "IN" => new HashSet<string>(["en", "hi"], StringComparer.OrdinalIgnoreCase),
+                _ => null
+            };
+            if (countryLanguages is not null)
+            {
+                var unsupportedLanguage = command.EnabledLanguageCodes
+                    .Where(code => !string.IsNullOrWhiteSpace(code))
+                    .Select(code => code.Trim())
+                    .FirstOrDefault(code => !countryLanguages.Contains(code));
+                if (unsupportedLanguage is not null)
+                {
+                    AddError(
+                        errors,
+                        nameof(command.EnabledLanguageCodes),
+                        $"Language code '{unsupportedLanguage}' is not supported for country '{command.CountryCode.Trim().ToUpperInvariant()}'.");
+                }
+            }
         }
 
         if (errors.Count == 0)
