@@ -119,9 +119,11 @@ public sealed record PosSaleLineResult(
     decimal DiscountAmount,
     decimal TaxAmount,
     decimal TotalAmount,
-    // Invoice detail me already-returned quantity dene se repeated partial refund safe hota hai.
+    // Repeated partial return ke liye quantity aur money dono ka remaining snapshot UI ko dete hain.
     decimal ReturnedQuantity = 0,
-    decimal ReturnableQuantity = 0);
+    decimal ReturnableQuantity = 0,
+    decimal ReturnedAmount = 0,
+    decimal ReturnableAmount = 0);
 
 public sealed record PosSaleTotalsResult(
     decimal GrossAmount,
