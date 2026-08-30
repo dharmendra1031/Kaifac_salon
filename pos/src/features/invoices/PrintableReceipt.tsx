@@ -17,6 +17,28 @@ const labels = {
   },
 } as const;
 
+const arabicStatuses: Record<string, string> = {
+  POSTED: 'مرحلة',
+  VOIDED: 'ملغاة',
+  PAID: 'مدفوعة',
+  PARTIALLY_REFUNDED: 'مستردة جزئياً',
+  REFUNDED: 'مستردة',
+  UNPAID: 'غير مدفوعة',
+};
+
+const arabicPaymentMethods: Record<string, string> = {
+  CASH: 'نقداً',
+  CARD: 'بطاقة',
+  KNET: 'كي نت',
+  WAMD: 'ومض',
+  VISA: 'فيزا',
+  MASTERCARD: 'ماستركارد',
+  APPLE_PAY: 'أبل باي',
+  UPI: 'UPI',
+  WALLET: 'محفظة',
+  NET_BANKING: 'الخدمات المصرفية عبر الإنترنت',
+};
+
 export function PrintableReceipt({
   cashierName,
   invoice,
@@ -42,6 +64,12 @@ export function PrintableReceipt({
   const money = (value: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar' : 'en', {
     style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits,
   }).format(value);
+  const status = (value: string) => locale === 'ar'
+    ? arabicStatuses[value.trim().toUpperCase()] ?? value
+    : value.replaceAll('_', ' ');
+  const paymentName = (code: string, fallback: string) => locale === 'ar'
+    ? arabicPaymentMethods[code.trim().toUpperCase()] ?? fallback
+    : fallback;
 
   return (
     <article className="printable-receipt" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
@@ -82,14 +110,17 @@ export function PrintableReceipt({
         <h3>{copy.payments}</h3>
         {invoice.payments.map((payment) => (
           <div className="printable-receipt__line" key={payment.id}>
-            <span><strong>{payment.methodName}</strong><small>{payment.paymentNumber}</small></span>
+            <span><strong>{paymentName(payment.methodCode, payment.methodName)}</strong><small>{payment.paymentNumber}</small></span>
             <strong>{money(payment.amount)}</strong>
           </div>
         ))}
         {change > 0 && <div className="printable-receipt__line"><strong>{copy.change}</strong><strong>{money(change)}</strong></div>}
       </section>
 
-      <footer><span>{invoice.invoice.status} · {invoice.invoice.settlementStatus}</span><strong>{copy.thankYou}</strong></footer>
+      <footer>
+        <span>{status(invoice.invoice.status)} · {status(invoice.invoice.settlementStatus)}</span>
+        <strong>{copy.thankYou}</strong>
+      </footer>
     </article>
   );
 }
