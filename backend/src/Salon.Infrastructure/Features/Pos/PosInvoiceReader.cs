@@ -97,10 +97,13 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
 
         var lines = invoice.Lines.OrderBy(item => item.DisplayOrder).Select(item =>
         {
-            var returnedQuantity = item.ReturnLines
+            var postedReturns = item.ReturnLines
                 .Where(returnLine => returnLine.SalesReturn.Status == SalesReturnStatuses.Posted)
-                .Sum(returnLine => returnLine.ReturnedQuantity);
+                .ToArray();
+            var returnedQuantity = postedReturns.Sum(returnLine => returnLine.ReturnedQuantity);
+            var returnedAmount = postedReturns.Sum(returnLine => returnLine.ReturnTotalAmount);
             var returnableQuantity = Math.Max(0m, item.Quantity - returnedQuantity);
+            var returnableAmount = Math.Max(0m, item.LineTotalAmount - returnedAmount);
 
             return new PosSaleLineResult(
                 item.Id,
@@ -117,7 +120,9 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
                 item.TaxAmount,
                 item.LineTotalAmount,
                 returnedQuantity,
-                returnableQuantity);
+                returnableQuantity,
+                returnedAmount,
+                returnableAmount);
         }).ToArray();
 
         var payments = invoice.Payments
