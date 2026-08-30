@@ -1,4 +1,4 @@
-import { apiBaseUrl, apiRequest } from '../../core/apiClient';
+import { apiBlobRequest, apiRequest } from '../../core/apiClient';
 import type { BranchPerformanceReport, DiscountPerformanceReport, OperationalReport, PaymentReconciliationReport, RefundReconciliationReport, ReportCategory, SalesPerformanceReport, TabularReport, TaxSummaryReport } from './reportTypes';
 
 export function getReportCatalog(token: string): Promise<ReportCategory[]> {
@@ -38,15 +38,12 @@ export function getOperationalReport(token: string, from: string, to: string): P
   return apiRequest<OperationalReport>(`/api/reports/operational?${query}`, { token });
 }
 
-export async function exportOperationalReport(token: string, from: string, to: string): Promise<Blob> {
+export function exportOperationalReport(token: string, from: string, to: string): Promise<Blob> {
   const query = new URLSearchParams({ from, to });
-  const response = await fetch(`${apiBaseUrl}/api/reports/operational/export?${query}`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!response.ok) throw new Error('Unable to export report');
-  return response.blob();
+  return apiBlobRequest(`/api/reports/operational/export?${query}`, { token });
 }
-export async function exportReport(token: string, reportKey: string, from: string, to: string): Promise<Blob> {
+
+export function exportReport(token: string, reportKey: string, from: string, to: string): Promise<Blob> {
   const query = new URLSearchParams({ from, to });
-  const response = await fetch(`${apiBaseUrl}/api/reports/export/${encodeURIComponent(reportKey)}?${query}`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!response.ok) throw new Error('Unable to export report');
-  return response.blob();
+  return apiBlobRequest(`/api/reports/export/${encodeURIComponent(reportKey)}?${query}`, { token });
 }
