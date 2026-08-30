@@ -92,3 +92,29 @@ test('keeps setup locked when setup status cannot be verified', async ({ page })
   await expect(page.locator('#salonCode')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Retry setup status' })).toBeVisible();
 });
+
+test('redirects to login and never exposes setup fields after setup is completed', async ({ page }) => {
+  await page.unroute('**/api/setup/status');
+  await page.route('**/api/setup/status', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ isSetupCompleted: true }),
+  }));
+  await page.route('**/api/public/branding**', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      salonId: '11111111-1111-1111-1111-111111111111',
+      salonCode: 'KEIFAC',
+      salonName: 'Keifac Salon',
+      logoUrl: null,
+      businessPhone: null,
+      businessEmail: null,
+    }),
+  }));
+
+  await page.goto('/setup');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('#salonCode')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sign in securely' })).toBeVisible();
+});
