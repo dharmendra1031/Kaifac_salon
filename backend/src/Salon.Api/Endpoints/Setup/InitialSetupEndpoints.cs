@@ -18,15 +18,18 @@ public static class InitialSetupEndpoints
 
         group.MapGet("/status", GetStatusAsync)
             .WithName("GetInitialSetupStatus")
+            .RequireRateLimiting("public-catalog")
             .Produces<InitialSetupStatusResult>(StatusCodes.Status200OK);
 
         group.MapPost("/initialize", InitializeAsync)
             .WithName("InitializeSalon")
+            .RequireRateLimiting("authentication")
             .Accepts<InitializeSalonRequest>("application/json")
             .Produces<InitializeSalonResult>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         return endpoints;
