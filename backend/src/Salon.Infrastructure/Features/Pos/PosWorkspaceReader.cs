@@ -182,19 +182,20 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
         return services.Select(item => new PosCatalogItemResult(
                 item.Id, InvoiceLineTypes.Service, item.Code, item.NameEnglish, item.NameArabic,
                 "SERVICE", servicePrices.GetValueOrDefault(item.Id, item.Price), 0, false,
-                item.DurationMinutes, null, null, null))
+                item.DurationMinutes, null, null, null, item.ImageUrl))
             .Concat(productRows.Select(item => new PosCatalogItemResult(
                 item.Product.Id, InvoiceLineTypes.Product, item.Product.Code,
                 item.Product.NameEnglish, item.Product.NameArabic, item.Product.UnitOfMeasure,
-                item.Price, item.Available, item.Product.TrackStock, null, null, null, null)))
+                item.Price, item.Available, item.Product.TrackStock, null, null, null, null,
+                item.Product.PrimaryImageUrl)))
             .Concat(membershipRows.Select(item => new PosCatalogItemResult(
                 item.Plan.Id, InvoiceLineTypes.Membership, item.Plan.Code,
                 item.Plan.NameEnglish, item.Plan.NameArabic, "MEMBERSHIP", item.Price, 0, false,
-                null, item.Plan.ValidityDays, item.Plan.DiscountPercentage, null)))
+                null, item.Plan.ValidityDays, item.Plan.DiscountPercentage, null, item.Plan.ArtworkUrl)))
             .Concat(packageRows.Select(item => new PosCatalogItemResult(
                 item.Package.Id, InvoiceLineTypes.Package, item.Package.Code,
                 item.Package.NameEnglish, item.Package.NameArabic, "PACKAGE", item.Price, 0, false,
-                null, item.Package.ValidityDays, null, item.IncludedServiceCount)))
+                null, item.Package.ValidityDays, null, item.IncludedServiceCount, item.Package.BannerImageUrl)))
             .OrderBy(item => item.Type)
             .ThenBy(item => item.Code)
             .Take(query.Limit)
