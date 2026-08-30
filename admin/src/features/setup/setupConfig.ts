@@ -1,6 +1,23 @@
 import type { CountryCode } from '../../core/types';
 import type { SetupFormState, SetupStep } from './setupTypes';
 
+export const setupCountryRules = {
+  KW: {
+    defaultLanguageCode: 'ar',
+    phoneDigits: 8,
+    phoneCountryCode: '+965',
+  },
+  IN: {
+    defaultLanguageCode: 'en',
+    phoneDigits: 10,
+    phoneCountryCode: '+91',
+  },
+} satisfies Record<CountryCode, {
+  defaultLanguageCode: string;
+  phoneDigits: number;
+  phoneCountryCode: string;
+}>;
+
 export const initialSetupForm: SetupFormState = {
   countryCode: 'KW',
   salonCode: '',
