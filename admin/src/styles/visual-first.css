@@ -22,6 +22,75 @@
   font-size: 0;
 }
 
+/* Setup me purana blank decorative square hata kar real logo aur visual guide cards dikhate hain. */
+.auth-layout:has(.setup-wizard) .brand-panel__headline {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.auth-layout:has(.setup-wizard) .brand-panel__headline::before {
+  display: none;
+}
+
+.auth-layout:has(.setup-wizard) .brand-panel__headline > * {
+  grid-column: 1;
+}
+
+.auth-layout:has(.setup-wizard) .brand-panel__points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.auth-layout:has(.setup-wizard) .brand-point {
+  min-width: 0;
+  padding: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  background: var(--ui-surface-subdued);
+}
+
+.auth-layout:has(.setup-wizard) .brand-point > span {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--ui-surface);
+  color: var(--ui-action);
+}
+
+.auth-layout:has(.setup-wizard) .brand-point > span svg {
+  width: 21px;
+  height: 21px;
+}
+
+.auth-layout:has(.setup-wizard) .brand-point > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.auth-layout:has(.setup-wizard) .brand-point strong,
+.auth-layout:has(.setup-wizard) .brand-point p {
+  margin: 0;
+}
+
+.auth-layout:has(.setup-wizard) .brand-point strong {
+  color: var(--ui-text);
+  font-size: 12px;
+}
+
+.auth-layout:has(.setup-wizard) .brand-point p {
+  color: var(--ui-text-subdued);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 /* Every Admin route opens with a recognisable module pictogram. */
 .page-header__visual {
   width: 52px;
@@ -97,6 +166,12 @@
   min-height: 42px;
 }
 
+@media (max-width: 760px) {
+  .auth-layout:has(.setup-wizard) .brand-panel__points {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 620px) {
   .auth-brand-token {
     width: 54px;
@@ -115,6 +190,10 @@
   .page-header__visual svg {
     width: 25px;
     height: 25px;
+  }
+
+  .auth-layout:has(.setup-wizard) .brand-panel__points {
+    display: none;
   }
 
   .setup-wizard .input-shell--with-icon .input-shell__input,
