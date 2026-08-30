@@ -100,7 +100,12 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
     {
         var search = NormalizeOptional(query.Search);
         var servicesQuery = _dbContext.Services.AsNoTracking().Where(item =>
-            item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
+            item.SalonId == scope.SalonId &&
+            item.IsActive &&
+            item.DeletedAtUtc == null &&
+            // POS me inactive category ki service kabhi sell nahi honi chahiye.
+            item.Category.IsActive &&
+            item.Category.DeletedAtUtc == null);
         var productsQuery = _dbContext.Products.AsNoTracking().Where(item =>
             item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
         var membershipsQuery = _dbContext.MembershipPlans.AsNoTracking().Where(item =>
