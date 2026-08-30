@@ -22,6 +22,26 @@
   font-size: 0;
 }
 
+/* Every Admin route opens with a recognisable module pictogram. */
+.page-header__visual {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface-subdued);
+  color: var(--ui-text);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
+}
+
+.page-header__visual svg {
+  width: 28px;
+  height: 28px;
+}
+
 /* Setup fields already use semantic icons; make those cues easier to recognise. */
 .setup-wizard .input-shell__icon,
 .setup-wizard .select-shell > svg,
@@ -83,6 +103,18 @@
     height: 54px;
     flex-basis: 54px;
     border-radius: 14px;
+  }
+
+  .page-header__visual {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+    border-radius: 12px;
+  }
+
+  .page-header__visual svg {
+    width: 25px;
+    height: 25px;
   }
 
   .setup-wizard .input-shell--with-icon .input-shell__input,
