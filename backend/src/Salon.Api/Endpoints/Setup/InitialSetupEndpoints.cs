@@ -18,11 +18,13 @@ public static class InitialSetupEndpoints
 
         group.MapGet("/status", GetStatusAsync)
             .WithName("GetInitialSetupStatus")
+            .AllowAnonymous()
             .RequireRateLimiting("public-catalog")
             .Produces<InitialSetupStatusResult>(StatusCodes.Status200OK);
 
         group.MapPost("/initialize", InitializeAsync)
             .WithName("InitializeSalon")
+            .AllowAnonymous()
             .RequireRateLimiting("authentication")
             .Accepts<InitializeSalonRequest>("application/json")
             .Produces<InitializeSalonResult>(StatusCodes.Status201Created)
