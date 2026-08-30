@@ -118,7 +118,10 @@ public sealed record PosSaleLineResult(
     decimal GrossAmount,
     decimal DiscountAmount,
     decimal TaxAmount,
-    decimal TotalAmount);
+    decimal TotalAmount,
+    // Invoice detail me already-returned quantity dene se repeated partial refund safe hota hai.
+    decimal ReturnedQuantity = 0,
+    decimal ReturnableQuantity = 0);
 
 public sealed record PosSaleTotalsResult(
     decimal GrossAmount,
@@ -143,7 +146,9 @@ public sealed record PosPaymentResult(
     decimal Amount,
     decimal? CashTenderedAmount,
     decimal? CashChangeReturnedAmount,
-    string Status);
+    string Status,
+    // Historical payment method disable hone ke baad bhi refund ko original method identity chahiye.
+    Guid SalonPaymentMethodId = default);
 
 public sealed record PosInvoiceSummaryResult(
     Guid Id,
