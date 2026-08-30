@@ -12,6 +12,8 @@ public sealed class PayrollManagementService(
     ICurrentUserContext currentUser
 ) : IPayrollManagementService
 {
+    private const decimal MaximumMoney = 999_999_999_999_999.9999m;
+
     public async Task<IReadOnlyCollection<PayrollPeriodResult>> GetPeriodsAsync(
         CancellationToken token = default
     )
@@ -43,6 +45,8 @@ public sealed class PayrollManagementService(
     {
         if (end < start || end.DayNumber - start.DayNumber > 366)
             throw new PayrollValidationException("Invalid payroll period dates.");
+        if (!string.IsNullOrWhiteSpace(notes) && notes.Trim().Length > 2000)
+            throw new PayrollValidationException("Payroll notes cannot exceed 2000 characters.");
 
         var scope = await Scope(PayrollPermissionCodes.Manage, token);
         var executionStrategy = db.Database.CreateExecutionStrategy();
@@ -143,10 +147,10 @@ public sealed class PayrollManagementService(
         CancellationToken token = default
     )
     {
-        if (c.BaseSalaryAmount < 0 || c.AttendanceDeductionAmount < 0)
-            throw new PayrollValidationException(
-                "Salary and attendance deduction cannot be negative."
-            );
+        ValidateEntryMoney(c);
+        if (!string.IsNullOrWhiteSpace(c.Notes) && c.Notes.Trim().Length > 1000)
+            throw new PayrollValidationException("Payroll entry notes cannot exceed 1000 characters.");
+
         var s = await Scope(PayrollPermissionCodes.Manage, token);
         var p = await Period(s.SalonId, periodId, true, token);
         Draft(p);
@@ -300,6 +304,7 @@ public sealed class PayrollManagementService(
                     ?? 0,
                 p
             );
+            EnsureMoneyRange(e.CommissionAmount, "Commission amount");
             e.Status = PayrollStatuses.Draft;
             e.UpdatedByUserId = s.UserId;
             Calculate(e, p);
@@ -386,6 +391,25 @@ public sealed class PayrollManagementService(
             ?? throw new PayrollNotFoundException("Payroll period not found.");
     }
 
+    private static void ValidateEntryMoney(UpdatePayrollEntryCommand c)
+    {
+        if (c.BaseSalaryAmount < 0 || c.AttendanceDeductionAmount < 0)
+            throw new PayrollValidationException(
+                "Salary and attendance deduction cannot be negative."
+            );
+        if (c.BaseSalaryAmount > MaximumMoney || c.AttendanceDeductionAmount > MaximumMoney ||
+            c.AdjustmentAmount < -MaximumMoney || c.AdjustmentAmount > MaximumMoney)
+            throw new PayrollValidationException(
+                "Payroll values exceed the supported database money range."
+            );
+        if (decimal.Round(c.BaseSalaryAmount, 4) != c.BaseSalaryAmount ||
+            decimal.Round(c.AttendanceDeductionAmount, 4) != c.AttendanceDeductionAmount ||
+            decimal.Round(c.AdjustmentAmount, 4) != c.AdjustmentAmount)
+            throw new PayrollValidationException(
+                "Payroll values cannot exceed four decimal places."
+            );
+    }
+
     private static void Calculate(PayrollEntry e, PayrollPeriod p)
     {
         e.GrossAmount = Round(
@@ -401,6 +425,8 @@ public sealed class PayrollManagementService(
         );
         if (e.NetAmount < 0)
             throw new PayrollValidationException("Payroll net amount cannot be negative.");
+        EnsureMoneyRange(e.GrossAmount, "Payroll gross amount");
+        EnsureMoneyRange(e.NetAmount, "Payroll net amount");
     }
 
     private static void Totals(PayrollPeriod p)
@@ -412,6 +438,17 @@ public sealed class PayrollManagementService(
             p
         );
         p.NetAmount = Round(p.Entries.Sum(x => x.NetAmount), p);
+        EnsureMoneyRange(p.GrossAmount, "Payroll period gross amount");
+        EnsureMoneyRange(p.CommissionAmount, "Payroll period commission amount");
+        EnsureMoneyRange(p.DeductionAmount, "Payroll period deduction amount");
+        EnsureMoneyRange(p.NetAmount, "Payroll period net amount");
+    }
+
+    private static void EnsureMoneyRange(decimal value, string field)
+    {
+        // DB decimal(19,4) se pehle friendly validation deni hai, generic SQL overflow nahi.
+        if (value < 0 || value > MaximumMoney)
+            throw new PayrollValidationException($"{field} exceeds the supported database money range.");
     }
 
     private static decimal Round(decimal value, PayrollPeriod p) =>
