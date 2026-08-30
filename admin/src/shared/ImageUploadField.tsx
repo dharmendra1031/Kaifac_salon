@@ -2,6 +2,9 @@ import { InputControl, ActionButton } from '../shared/ui';
 import { useRef, useState } from 'react';
 import { uploadImage, mediaUrl, type ImagePurpose } from './mediaApi';
 
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
 export function ImageUploadField({ token, purpose, value, onChange, label = 'Image' }: {
   token: string;
   purpose: ImagePurpose;
@@ -15,6 +18,19 @@ export function ImageUploadField({ token, purpose, value, onChange, label = 'Ima
 
   async function select(file?: File) {
     if (!file || busy) return;
+
+    // Browser se galat type/oversize file ko upload request se pehle rok dete hain; server validation phir bhi final authority rahegi.
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setError('Only JPEG, PNG or WebP images are allowed.');
+      if (input.current) input.current.value = '';
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError('Image must be 5 MB or smaller.');
+      if (input.current) input.current.value = '';
+      return;
+    }
+
     setBusy(true);
     setError('');
     try {
