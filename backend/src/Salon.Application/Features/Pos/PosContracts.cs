@@ -127,6 +127,7 @@ public sealed record PosSaleTotalsResult(
     decimal GrossAmount,
     decimal DiscountAmount,
     decimal TaxableAmount,
+    decimal TaxAmount,
     decimal RoundingAmount,
     decimal GrandTotalAmount,
     string CurrencyCode,
