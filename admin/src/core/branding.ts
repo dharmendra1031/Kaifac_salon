@@ -79,8 +79,11 @@ function applyBranding(branding: PublicBranding): void {
   });
 
   document.querySelectorAll<HTMLElement>('.auth-brand-token').forEach((token) => {
+    // Setup/login me sirf letter nahi, real salon/fallback logo dikhna chahiye.
+    // Text fallback DOM me rehta hai taaki image unavailable ho to accessible name phir bhi mile.
     setText(token, salonName.charAt(0).toUpperCase() || 'K');
     token.setAttribute('aria-label', salonName);
+    token.style.backgroundImage = `url(${JSON.stringify(logoUrl)})`;
   });
 
   document.querySelectorAll<HTMLElement>('.auth-layout__brand-panel h1').forEach((heading) => {
