@@ -18,7 +18,8 @@ const labels = {
 } as const;
 
 const arabicStatuses: Record<string, string> = {
-  POSTED: 'مرحلة',
+  // POS me POSTED ka matlab invoice successfully record/post ho chuka hai; "مرحلة" galat tha kyunki uska matlab stage hota hai.
+  POSTED: 'مرحّلة',
   VOIDED: 'ملغاة',
   PAID: 'مدفوعة',
   PARTIALLY_REFUNDED: 'مستردة جزئياً',
