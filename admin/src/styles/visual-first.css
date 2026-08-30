@@ -111,6 +111,42 @@
   height: 28px;
 }
 
+/*
+ * Directory rows also need a visual anchor. Real uploaded photos should replace
+ * these fallbacks when the row component exposes the media field.
+ */
+.services-page .admin-split-grid > .admin-index:last-child .admin-index__row .admin-index__cell:first-child,
+.products-page .admin-resource-editor__index .admin-index__row .admin-index__cell:first-child {
+  position: relative;
+  min-height: 52px;
+  padding-inline-start: 56px;
+}
+
+.services-page .admin-split-grid > .admin-index:last-child .admin-index__row .admin-index__cell:first-child::before,
+.products-page .admin-resource-editor__index .admin-index__row .admin-index__cell:first-child::before {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 50%;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  background: var(--ui-surface-subdued);
+  font-size: 21px;
+  line-height: 1;
+}
+
+.services-page .admin-split-grid > .admin-index:last-child .admin-index__row .admin-index__cell:first-child::before {
+  content: '✂';
+}
+
+.products-page .admin-resource-editor__index .admin-index__row .admin-index__cell:first-child::before {
+  content: '📦';
+}
+
 /* Setup fields already use semantic icons; make those cues easier to recognise. */
 .setup-wizard .input-shell__icon,
 .setup-wizard .select-shell > svg,
