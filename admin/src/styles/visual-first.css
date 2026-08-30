@@ -1,0 +1,94 @@
+/*
+ * Visual-first UX layer.
+ * Admin/POS operators may rely on shapes and pictures more than long text,
+ * so important navigation, setup inputs and actions keep a strong visual cue.
+ */
+
+.auth-brand-token {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 16px;
+  background-color: #fff;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 82% 82%;
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.12);
+  color: transparent;
+  font-size: 0;
+}
+
+/* Setup fields already use semantic icons; make those cues easier to recognise. */
+.setup-wizard .input-shell__icon,
+.setup-wizard .select-shell > svg,
+.setup-wizard__security-card > svg {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+}
+
+.setup-wizard .input-shell--with-icon .input-shell__input {
+  min-height: 46px;
+}
+
+.setup-wizard .choice-chip span {
+  min-height: 42px;
+  font-weight: 750;
+}
+
+.setup-wizard__stage-heading > span {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+/* Navigation icons are intentionally larger than secondary text. */
+.sidebar-link > svg,
+.sidebar__workspace-icon > svg {
+  flex: 0 0 auto;
+}
+
+.sidebar-link > svg {
+  width: 21px;
+  height: 21px;
+}
+
+.sidebar-link {
+  min-height: 46px;
+}
+
+/* Keep icon + text together for actions: picture first, word second. */
+.button {
+  min-height: 42px;
+}
+
+.button > svg {
+  flex: 0 0 auto;
+}
+
+.icon-button {
+  min-width: 42px;
+  min-height: 42px;
+}
+
+@media (max-width: 620px) {
+  .auth-brand-token {
+    width: 54px;
+    height: 54px;
+    flex-basis: 54px;
+    border-radius: 14px;
+  }
+
+  .setup-wizard .input-shell--with-icon .input-shell__input,
+  .setup-wizard .choice-chip span,
+  .sidebar-link,
+  .button {
+    min-height: 46px;
+  }
+}
