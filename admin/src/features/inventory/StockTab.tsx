@@ -216,7 +216,12 @@ export function StockTab({ branch, options, permissions, token, onStockChanged }
       >
         {movements.map((item) => (
           <IndexRow key={item.id}>
-            <IndexCell><strong>{item.transactionNumber}</strong><small>{t(item.transactionType.replaceAll('_', ' '))}</small></IndexCell>
+            <IndexCell>
+              <strong>{item.transactionNumber}</strong>
+              <small>{t(item.transactionType.replaceAll('_', ' '))}</small>
+              {/* Ledger reason bhi dikhate hain taaki adjustment ka audit context operator ko visible rahe. */}
+              {item.reason && <small>{item.reason}</small>}
+            </IndexCell>
             <IndexCell><strong>{item.productName}</strong><small>{item.productCode}</small></IndexCell>
             <IndexCell className={`is-numeric ${item.quantityDelta > 0 ? 'is-positive' : 'is-negative'}`}>{item.quantityDelta > 0 ? '+' : ''}{item.quantityDelta}</IndexCell>
             <IndexCell className="is-numeric">{item.quantityBefore} → {item.quantityAfter}</IndexCell>
