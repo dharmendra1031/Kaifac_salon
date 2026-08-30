@@ -48,6 +48,7 @@ import './features/services/services.css';
 import './styles/admin-premium-system.css';
 import './styles/form-controls.css';
 import './styles/auth-login-polish.css';
+import './styles/visual-first.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
