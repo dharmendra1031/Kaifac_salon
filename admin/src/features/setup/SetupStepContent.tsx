@@ -6,7 +6,7 @@ import { Field, Icon, TextInput,
   ActionButton,
   SelectInput
 } from '../../shared/ui';
-import { setupLanguageOptions } from './setupConfig';
+import { setupCountryRules, setupLanguageOptions } from './setupConfig';
 import type { SetupFormState, SetupStep } from './setupTypes';
 
 interface SetupStepContentProps {
@@ -38,6 +38,7 @@ function BusinessStep({
 }: SetupStepContentProps) {
   const { t } = useLocale();
   const languages = setupLanguageOptions[form.countryCode];
+  const defaultLanguageCode = setupCountryRules[form.countryCode].defaultLanguageCode;
 
   return (
     <StepSection
@@ -82,23 +83,27 @@ function BusinessStep({
           />
         </Field>
         <Field htmlFor="businessPhone" label={t('Business phone')} optional error={fieldError('BusinessPhone')}>
-          <TextInput id="businessPhone" icon="phone" inputMode="tel" value={form.businessPhone} onChange={(event) => onFieldChange('businessPhone', event.target.value)} />
+          <TextInput id="businessPhone" icon="phone" inputMode="tel" maxLength={30} value={form.businessPhone} onChange={(event) => onFieldChange('businessPhone', event.target.value)} />
         </Field>
         <Field htmlFor="businessEmail" label={t('Business email')} optional error={fieldError('BusinessEmail')}>
-          <TextInput id="businessEmail" icon="mail" type="email" value={form.businessEmail} onChange={(event) => onFieldChange('businessEmail', event.target.value)} />
+          <TextInput id="businessEmail" icon="mail" maxLength={254} type="email" value={form.businessEmail} onChange={(event) => onFieldChange('businessEmail', event.target.value)} />
         </Field>
         <Field htmlFor="languages" label={t('Enabled languages')} error={fieldError('EnabledLanguageCodes')}>
-          <div className="choice-row" id="languages">
-            {languages.map((language) => (
-              <label className="choice-chip" key={language.code}>
-                <InputControl
-                  type="checkbox"
-                  checked={form.enabledLanguageCodes.includes(language.code)}
-                  onChange={() => onLanguageToggle(language.code)}
-                />
-                <span>{t(language.label)}</span>
-              </label>
-            ))}
+          <div className="choice-row" id="languages" tabIndex={-1}>
+            {languages.map((language) => {
+              const isRequired = language.code === defaultLanguageCode;
+              return (
+                <label className="choice-chip" key={language.code}>
+                  <InputControl
+                    type="checkbox"
+                    checked={form.enabledLanguageCodes.includes(language.code)}
+                    disabled={isRequired}
+                    onChange={() => onLanguageToggle(language.code)}
+                  />
+                  <span>{t(language.label)}{isRequired ? ` · ${t('Default')}` : ''}</span>
+                </label>
+              );
+            })}
           </div>
         </Field>
       </div>
@@ -117,31 +122,31 @@ function BranchStep({ form, fieldError, onFieldChange }: SetupStepContentProps) 
     >
       <div className="form-grid form-grid--three">
         <Field htmlFor="branchCode" label={t('Branch code')} error={fieldError('BranchCode')}>
-          <TextInput id="branchCode" icon="branch" value={form.branchCode} onChange={(event) => onFieldChange('branchCode', event.target.value.toUpperCase())} required />
+          <TextInput id="branchCode" icon="branch" maxLength={50} value={form.branchCode} onChange={(event) => onFieldChange('branchCode', event.target.value.toUpperCase())} required />
         </Field>
         <Field htmlFor="branchName" label={t('Branch name')} error={fieldError('BranchName')}>
-          <TextInput id="branchName" icon="building" value={form.branchName} onChange={(event) => onFieldChange('branchName', event.target.value)} required />
+          <TextInput id="branchName" icon="building" maxLength={160} value={form.branchName} onChange={(event) => onFieldChange('branchName', event.target.value)} required />
         </Field>
         <Field htmlFor="branchPhone" label={t('Branch phone')} optional error={fieldError('BranchPhone')}>
-          <TextInput id="branchPhone" icon="phone" inputMode="tel" value={form.branchPhone} onChange={(event) => onFieldChange('branchPhone', event.target.value)} />
+          <TextInput id="branchPhone" icon="phone" inputMode="tel" maxLength={30} value={form.branchPhone} onChange={(event) => onFieldChange('branchPhone', event.target.value)} />
         </Field>
         <Field htmlFor="branchEmail" label={t('Branch email')} optional error={fieldError('BranchEmail')}>
-          <TextInput id="branchEmail" icon="mail" type="email" value={form.branchEmail} onChange={(event) => onFieldChange('branchEmail', event.target.value)} />
+          <TextInput id="branchEmail" icon="mail" maxLength={254} type="email" value={form.branchEmail} onChange={(event) => onFieldChange('branchEmail', event.target.value)} />
         </Field>
         <Field htmlFor="addressLine1" label={t('Address line 1')} optional error={fieldError('AddressLine1')}>
-          <TextInput id="addressLine1" icon="map" value={form.addressLine1} onChange={(event) => onFieldChange('addressLine1', event.target.value)} />
+          <TextInput id="addressLine1" icon="map" maxLength={250} value={form.addressLine1} onChange={(event) => onFieldChange('addressLine1', event.target.value)} />
         </Field>
         <Field htmlFor="addressLine2" label={t('Address line 2')} optional error={fieldError('AddressLine2')}>
-          <TextInput id="addressLine2" icon="map" value={form.addressLine2} onChange={(event) => onFieldChange('addressLine2', event.target.value)} />
+          <TextInput id="addressLine2" icon="map" maxLength={250} value={form.addressLine2} onChange={(event) => onFieldChange('addressLine2', event.target.value)} />
         </Field>
         <Field htmlFor="locality" label={t('City / locality')} optional error={fieldError('Locality')}>
-          <TextInput id="locality" icon="map" value={form.locality} onChange={(event) => onFieldChange('locality', event.target.value)} />
+          <TextInput id="locality" icon="map" maxLength={120} value={form.locality} onChange={(event) => onFieldChange('locality', event.target.value)} />
         </Field>
         <Field htmlFor="administrativeArea" label={t('State / governorate')} optional error={fieldError('AdministrativeArea')}>
-          <TextInput id="administrativeArea" icon="map" value={form.administrativeArea} onChange={(event) => onFieldChange('administrativeArea', event.target.value)} />
+          <TextInput id="administrativeArea" icon="map" maxLength={120} value={form.administrativeArea} onChange={(event) => onFieldChange('administrativeArea', event.target.value)} />
         </Field>
         <Field htmlFor="postalCode" label={t('Postal code')} optional error={fieldError('PostalCode')}>
-          <TextInput id="postalCode" icon="map" value={form.postalCode} onChange={(event) => onFieldChange('postalCode', event.target.value)} />
+          <TextInput id="postalCode" icon="map" maxLength={20} value={form.postalCode} onChange={(event) => onFieldChange('postalCode', event.target.value)} />
         </Field>
       </div>
     </StepSection>
@@ -165,13 +170,13 @@ function OwnerStep({
     >
       <div className="form-grid form-grid--three">
         <Field htmlFor="ownerName" label={t('Owner name')} error={fieldError('OwnerName')}>
-          <TextInput id="ownerName" icon="user" value={form.ownerName} onChange={(event) => onFieldChange('ownerName', event.target.value)} required />
+          <TextInput id="ownerName" icon="user" maxLength={160} value={form.ownerName} onChange={(event) => onFieldChange('ownerName', event.target.value)} required />
         </Field>
         <Field htmlFor="ownerEmail" label={t('Owner email')} hint={t('Email or phone is required.')} error={fieldError('OwnerEmail')}>
-          <TextInput id="ownerEmail" icon="mail" type="email" value={form.ownerEmail} onChange={(event) => onFieldChange('ownerEmail', event.target.value)} />
+          <TextInput id="ownerEmail" icon="mail" maxLength={254} type="email" value={form.ownerEmail} onChange={(event) => onFieldChange('ownerEmail', event.target.value)} />
         </Field>
         <Field htmlFor="ownerPhone" label={t('Owner phone')} hint={t('Local or international format.')} error={fieldError('OwnerPhone')}>
-          <TextInput id="ownerPhone" icon="phone" inputMode="tel" value={form.ownerPhone} onChange={(event) => onFieldChange('ownerPhone', event.target.value)} />
+          <TextInput id="ownerPhone" icon="phone" inputMode="tel" maxLength={30} value={form.ownerPhone} onChange={(event) => onFieldChange('ownerPhone', event.target.value)} />
         </Field>
         <Field htmlFor="password" label={t('Owner password')} hint={t('10+ chars: upper, lower, number and special.')} error={fieldError('Password')}>
           <TextInput
@@ -179,6 +184,7 @@ function OwnerStep({
             icon="lock"
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
+            maxLength={128}
             value={form.password}
             onChange={(event) => onFieldChange('password', event.target.value)}
             action={
