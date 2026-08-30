@@ -109,7 +109,7 @@ export function DashboardPage() {
 
       <div className="dashboard-primary-grid">
         <DashboardSection action={permissions.has('reports.view') ? <ActionButton onClick={() => navigate('/reports')} variant="ghost">{t('Full report')}</ActionButton> : undefined} isEmpty={!isLoading && (!report || report.dailySales.length === 0)} subtitle={t('Net sales for the last 7 days')} title={t('Sales trend')}>
-          <SalesChart currency={currency} isLoading={isLoading} locale={locale} maxSales={maxSales} report={report} />
+          <SalesChart currency={currency} isLoading={isLoading} locale={locale} maxSales={maxSales} report={report} t={t} />
         </DashboardSection>
 
         <DashboardSection action={permissions.has('appointments.view') ? <ActionButton onClick={() => navigate('/appointments')} variant="ghost">{t('View all')}</ActionButton> : undefined} isEmpty={!isLoading && (!appointments || appointments.length === 0)} subtitle={t('Current branch schedule')} title={t('Attention & appointments')}>
@@ -135,11 +135,12 @@ function AppointmentList({ appointments, isLoading, onOpen, t }: { appointments:
   return <div className="dashboard-appointment-list">{appointments.slice(0, 7).map((item) => <ActionButton className="dashboard-appointment-row" key={item.id} onClick={onOpen} type="button"><time>{item.localStartTime.slice(0, 5)}</time><span className="dashboard-customer"><strong>{item.customerDisplayName || t('Walk-in customer')}</strong><small>{item.employeeNames.join(', ') || t('Unassigned')} · {t('{count} services', { count: item.serviceCount })}</small></span><StatusBadge tone={statusTone(item.status)}>{t(item.status.replaceAll('_', ' '))}</StatusBadge></ActionButton>)}</div>;
 }
 
-function SalesChart({ report, isLoading, currency, locale, maxSales }: { report: OperationalReport | null; isLoading: boolean; currency: (value: number) => string; locale: string; maxSales: number }) {
+function SalesChart({ report, isLoading, currency, locale, maxSales, t }: { report: OperationalReport | null; isLoading: boolean; currency: (value: number) => string; locale: string; maxSales: number; t: (key: string, values?: Record<string, string | number>) => string }) {
   if (isLoading) return <div className="dashboard-chart dashboard-chart--loading" />;
-  if (!report) return <EmptyState icon="lock" text="Reporting access is not available for this role." />;
-  if (report.dailySales.length === 0) return <EmptyState icon="reports" text="No sales recorded in this period." />;
-  return <><div className="dashboard-chart">{report.dailySales.map((item) => <div className="dashboard-chart__day" key={item.date}><span className="dashboard-chart__value">{currency(item.netSales)}</span><div className="dashboard-chart__track"><span style={{ height: `${Math.max(item.netSales > 0 ? 8 : 2, (item.netSales / maxSales) * 100)}%` }} /></div><small>{new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', { weekday: 'short' }).format(new Date(`${item.date}T12:00:00`))}</small></div>)}</div><div className="dashboard-chart-total"><span>Total sales (7 days)</span><strong>{currency(report.netSales)}</strong></div></>;
+  // Dashboard ke fallback aur summary labels bhi locale helper se jayenge, warna Arabic mode me English leak hota hai.
+  if (!report) return <EmptyState icon="lock" text={t('Reporting access is not available for this role.')} />;
+  if (report.dailySales.length === 0) return <EmptyState icon="reports" text={t('No sales recorded in this period.')} />;
+  return <><div className="dashboard-chart">{report.dailySales.map((item) => <div className="dashboard-chart__day" key={item.date}><span className="dashboard-chart__value">{currency(item.netSales)}</span><div className="dashboard-chart__track"><span style={{ height: `${Math.max(item.netSales > 0 ? 8 : 2, (item.netSales / maxSales) * 100)}%` }} /></div><small>{new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', { weekday: 'short' }).format(new Date(`${item.date}T12:00:00`))}</small></div>)}</div><div className="dashboard-chart-total"><span>{t('Total sales (7 days)')}</span><strong>{currency(report.netSales)}</strong></div></>;
 }
 
 function EmptyState({ icon, text }: { icon: IconName; text: string }) {
