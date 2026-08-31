@@ -5,6 +5,7 @@ import process from 'node:process';
 const root = process.cwd();
 const sourceRoots = ['admin/src', 'pos/src'];
 const allowedLocalizationFiles = new Set([
+  'admin/src/app/appointmentTranslations.ts',
   'admin/src/app/arabicAdministrationApiMessages.ts',
   'admin/src/app/arabicPhase2Translations.ts',
   'admin/src/app/arabicPhase3Translations.ts',
