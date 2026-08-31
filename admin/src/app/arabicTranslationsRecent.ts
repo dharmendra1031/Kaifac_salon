@@ -1,0 +1,17 @@
+export const arabicTranslationsRecent = new Map<string, string>([
+  ['Hindi', 'الهندية'],
+  ['English, Arabic and Hindi', 'الإنجليزية والعربية والهندية'],
+  ['Session expired', 'انتهت الجلسة'],
+  ['Your session expired. Sign in again to continue.', 'انتهت جلستك. سجّل الدخول مرة أخرى للمتابعة.'],
+  ['Access changed', 'تغيّر الوصول'],
+  ['Your access or permissions changed. Sign in again to continue securely.', 'تغيّر وصولك أو صلاحياتك. سجّل الدخول مرة أخرى للمتابعة بأمان.'],
+  ['Session ended', 'انتهت الجلسة'],
+  ['Your saved session is no longer valid. Sign in again to continue.', 'الجلسة المحفوظة لم تعد صالحة. سجّل الدخول مرة أخرى للمتابعة.'],
+  ['Exporting…', 'جارٍ التصدير…'],
+  ['rows', 'صفوف'],
+  ['Report catalog unavailable', 'كتالوج التقارير غير متاح'],
+  ['Report availability may be incomplete until the catalog loads successfully.', 'قد تكون إتاحة التقارير غير مكتملة حتى يتم تحميل الكتالوج بنجاح.'],
+  ['Retry report catalog', 'إعادة تحميل كتالوج التقارير'],
+  ['of', 'من'],
+  ['Clear overrides (save to apply)', 'مسح التجاوزات (احفظ للتطبيق)'],
+]);
