@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { adminLocaleTag } from '../../app/localeFormatting';
 import { useLocale } from '../../app/LocaleProvider';
 import { Icon,
   ActionButton
@@ -24,7 +25,8 @@ export function CustomerDetailsPanel({
   onEdit,
   token,
 }: CustomerDetailsPanelProps) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const localeTag = adminLocaleTag(locale);
   const [activation, setActivation] = useState<{ code: string; expiresAtUtc: string } | null>(null);
   const [activationError, setActivationError] = useState<string | null>(null);
   const [isIssuingActivation, setIsIssuingActivation] = useState(false);
@@ -107,8 +109,8 @@ export function CustomerDetailsPanel({
           <section className="customer-detail-section">
             <h3>{t('Profile')}</h3>
             <dl className="customer-detail-grid">
-              <Detail label={t('Gender')} value={formatGender(customer.gender)} emptyLabel={t('Not provided')} />
-              <Detail label={t('Date of birth')} value={formatDate(customer.dateOfBirth)} emptyLabel={t('Not provided')} />
+              <Detail label={t('Gender')} value={formatGender(customer.gender, t)} emptyLabel={t('Not provided')} />
+              <Detail label={t('Date of birth')} value={formatDate(customer.dateOfBirth, localeTag)} emptyLabel={t('Not provided')} />
               <Detail
                 label={t('Preferred language')}
                 value={language ? `${language.name} — ${language.nativeName}` : null}
@@ -116,7 +118,7 @@ export function CustomerDetailsPanel({
               />
               <Detail
                 label={t('Last visit')}
-                value={formatDateTime(customer.lastVisitAtUtc, options.timeZoneId, t('Salon timezone unavailable'))}
+                value={formatDateTime(customer.lastVisitAtUtc, options.timeZoneId, localeTag, t('Salon timezone unavailable'))}
                 emptyLabel={t('Not provided')}
               />
             </dl>
@@ -152,7 +154,7 @@ export function CustomerDetailsPanel({
                 <div className="customer-notes-copy">
                   <strong>{t('Activation code')}</strong>
                   <p><code>{activation.code}</code></p>
-                  <small>{t('Expires {date}', { date: formatDateTime(activation.expiresAtUtc, options.timeZoneId, t('Salon timezone unavailable')) ?? '' })}</small>
+                  <small>{t('Expires {date}', { date: formatDateTime(activation.expiresAtUtc, options.timeZoneId, localeTag, t('Salon timezone unavailable')) ?? '' })}</small>
                 </div>
               )}
               {activationError && <p className="form-error" role="alert">{activationError}</p>}
@@ -208,34 +210,43 @@ function initials(value: string): string {
     .join('');
 }
 
-function formatGender(value: string | null): string | null {
+function formatGender(
+  value: string | null,
+  t: (source: string) => string,
+): string | null {
   if (!value) return null;
-  return value
+  const label = value
     .toLowerCase()
     .split('_')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
+  return t(label);
 }
 
-function formatDate(value: string | null): string | null {
+function formatDate(value: string | null, localeTag: string): string | null {
   if (!value) return null;
   const date = new Date(`${value}T00:00:00`);
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleDateString(undefined, {
+    : date.toLocaleDateString(localeTag, {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
       });
 }
 
-function formatDateTime(value: string | null, timeZoneId: string, invalidTimeZoneLabel: string): string | null {
+function formatDateTime(
+  value: string | null,
+  timeZoneId: string,
+  localeTag: string,
+  invalidTimeZoneLabel: string,
+): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
   try {
-    return date.toLocaleString(undefined, {
+    return date.toLocaleString(localeTag, {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
