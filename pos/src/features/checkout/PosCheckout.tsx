@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
-import { checkoutTranslations } from '../../core/checkoutTranslations';
+import { checkoutTranslations } from '../../core/i18n';
 import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
 import { usePosLocale } from '../../core/locale';
 import type {
