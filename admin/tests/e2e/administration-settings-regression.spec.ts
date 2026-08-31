@@ -51,7 +51,7 @@ const branch = {
   versionNumber: 1,
 };
 
-let serverSettings = {
+const initialSettings = {
   logoUrl: null,
   countryCode: 'KW',
   currencyCode: 'KWD',
@@ -71,10 +71,14 @@ let serverSettings = {
   versionNumber: 1,
 };
 
-let serverLanguages = [
+const initialLanguages = [
   { id: 'lang-en', code: 'en', name: 'English', nativeName: 'English', isRightToLeft: false, isEnabled: true, isDefault: true, isRequired: true },
   { id: 'lang-ar', code: 'ar', name: 'Arabic', nativeName: 'العربية', isRightToLeft: true, isEnabled: true, isDefault: false, isRequired: false },
 ];
+
+let serverSettings = { ...initialSettings };
+let serverLanguages = initialLanguages.map((language) => ({ ...language }));
+let latestOverviewServed = false;
 
 function overview() {
   return {
@@ -89,11 +93,9 @@ function overview() {
 }
 
 test.beforeEach(async ({ page }) => {
-  serverSettings = { ...serverSettings, defaultLanguageCode: 'en', versionNumber: 1 };
-  serverLanguages = serverLanguages.map((language) => ({
-    ...language,
-    isDefault: language.code === 'en',
-  }));
+  serverSettings = { ...initialSettings };
+  serverLanguages = initialLanguages.map((language) => ({ ...language }));
+  latestOverviewServed = false;
 
   await page.addInitScript((sessionUser) => {
     sessionStorage.setItem('SALON.admin.session', JSON.stringify({
@@ -105,7 +107,18 @@ test.beforeEach(async ({ page }) => {
   }, user);
 
   await page.route('**/api/auth/me', (route) => route.fulfill({ json: user }));
-  await page.route('**/api/administration/overview', (route) => route.fulfill({ json: overview() }));
+  await page.route('**/api/administration/overview', (route) => {
+    if (serverSettings.versionNumber === 2) latestOverviewServed = true;
+    return route.fulfill({ json: overview() });
+  });
+  await page.route('**/api/administration/foundation-settings/', (route) => route.fulfill({
+    json: {
+      branchSettings: [],
+      bookingPolicies: [],
+      taxSchemes: [],
+      notificationTemplates: [],
+    },
+  }));
 });
 
 test('preserves salon edits and rebases version after saving languages', async ({ page }) => {
@@ -149,6 +162,7 @@ test('preserves salon edits and rebases version after saving languages', async (
   await page.getByLabel('Make Arabic default').check();
   await page.getByRole('button', { name: 'Save languages' }).click();
   await expect(page.getByText('Salon languages updated.')).toBeVisible();
+  await expect.poll(() => latestOverviewServed).toBe(true);
 
   // Sibling save ke refresh ke baad local edit lose nahi hona chahiye.
   await expect(currencySymbol).toHaveValue('K.D.');
