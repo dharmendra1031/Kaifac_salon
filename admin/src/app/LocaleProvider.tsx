@@ -15,7 +15,7 @@ import {
 import {
   translateAdminText,
   type AdminTranslationValues,
-} from './translations';
+} from './i18n';
 
 export type { AdminLocale } from './LocaleContext';
 
