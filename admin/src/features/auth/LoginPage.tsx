@@ -16,7 +16,7 @@ import {
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { session, signIn } = useAuth();
+  const { session, sessionEndReason, clearSessionEndReason, signIn } = useAuth();
   const { t } = useLocale();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
@@ -62,6 +62,23 @@ export function LoginPage() {
     return message ? t(message) : undefined;
   }
 
+  const sessionNotice = sessionEndReason === 'expired'
+    ? {
+        title: t('Session expired'),
+        message: t('Your session expired. Sign in again to continue.'),
+      }
+    : sessionEndReason === 'unauthorized'
+      ? {
+          title: t('Access changed'),
+          message: t('Your access or permissions changed. Sign in again to continue securely.'),
+        }
+      : sessionEndReason === 'invalid'
+        ? {
+            title: t('Session ended'),
+            message: t('Your saved session is no longer valid. Sign in again to continue.'),
+          }
+        : null;
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -70,6 +87,7 @@ export function LoginPage() {
     if (submitLock.current || normalizedLogin.length === 0 || submittedPassword.length === 0) return;
 
     submitLock.current = true;
+    clearSessionEndReason();
     setError(null);
     setIsSubmitting(true);
 
@@ -117,6 +135,7 @@ export function LoginPage() {
           <p>{t('Sign in with an authorized Admin account.')}</p>
         </div>
 
+        {sessionNotice && <InlineAlert title={sessionNotice.title} message={sessionNotice.message} tone="info" />}
         {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
         <form className="login-form" onSubmit={handleSubmit}>
@@ -130,6 +149,7 @@ export function LoginPage() {
               placeholder={t('owner@example.com or phone number')}
               value={login}
               onChange={(event) => {
+                clearSessionEndReason();
                 setError(null);
                 setLogin(event.target.value);
               }}
@@ -148,6 +168,7 @@ export function LoginPage() {
               placeholder={t('Enter your secure password')}
               value={password}
               onChange={(event) => {
+                clearSessionEndReason();
                 setError(null);
                 setPassword(event.target.value);
               }}
