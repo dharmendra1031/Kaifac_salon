@@ -6,6 +6,7 @@ import { arabicTranslations } from './arabicTranslations';
 import { arabicTranslationsRecent } from './arabicTranslationsRecent';
 import { arabicTranslationsRuntime } from './arabicTranslationsRuntime';
 import { arabicTranslationsSupplement } from './arabicTranslationsSupplement';
+import { dashboardArabicTranslations, dashboardHindiTranslations } from './dashboardTranslations';
 import { hindiTranslations } from './hindiTranslations';
 import { hindiTranslationsRecent } from './hindiTranslationsRecent';
 
@@ -55,6 +56,7 @@ const sharedArabicTranslations = new Map<string, string>([
 ]);
 
 const arabicSources: readonly TranslationSource[] = [
+  dashboardArabicTranslations,
   sharedArabicTranslations,
   arabicTranslationsRecent,
   arabicPhase4Translations,
@@ -66,6 +68,7 @@ const arabicSources: readonly TranslationSource[] = [
 ];
 
 const hindiSources: readonly TranslationSource[] = [
+  dashboardHindiTranslations,
   hindiTranslationsRecent,
   hindiTranslations,
 ];
