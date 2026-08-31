@@ -1,0 +1,133 @@
+/* Last-loaded guardrails: forms and dialogs must remain usable at every viewport. */
+*, *::before, *::after { box-sizing: border-box; }
+
+.admin-page :is(form, fieldset, label, .form-grid, .phase2-grid, .admin-form-card,
+  .admin-form-card__body, .admin-form-layout, .admin-form-layout__main,
+  .admin-form-layout__aside, .resource-editor-form, .administration-form__grid) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-page :is(input, select, textarea, .input-shell, .select-shell,
+  .phone-input-group, .employee-phone-input) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.editor-backdrop,
+.appointment-overlay,
+.dialog-backdrop,
+.modal-backdrop {
+  padding: clamp(8px, 2vw, 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.editor-panel,
+.appointment-modal,
+.dialog-card,
+.modal-card {
+  width: min(760px, 100%);
+  max-width: 100%;
+  max-height: calc(100dvh - clamp(16px, 4vw, 48px));
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-panel__body,
+.appointment-editor__body,
+.appointment-modal > form,
+.dialog-card__body,
+.modal-card__body,
+.resource-editor-form {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Appointment cards contain variable-height forms. Stretching implicit grid rows
+ * to the modal viewport made each card too short and clipped its remaining fields. */
+.appointment-modal .appointment-editor__body {
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+
+.appointment-modal .admin-form-card {
+  height: auto;
+  min-height: max-content;
+}
+
+.editor-panel__actions,
+.appointment-modal__footer,
+.dialog-card__footer,
+.modal-card__footer,
+.admin-save-bar,
+.editor-actions,
+.inventory-form-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .admin-page :is(.form-grid--three, .form-grid--four, .appointment-form-grid,
+    .service-form-grid, .customer-form-grid, .inventory-form-grid,
+    .administration-form__grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .editor-backdrop,
+  .appointment-overlay,
+  .dialog-backdrop,
+  .modal-backdrop { padding: 0; }
+
+  .editor-panel,
+  .appointment-modal,
+  .dialog-card,
+  .modal-card {
+    width: 100% !important;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0 !important;
+  }
+
+  .admin-page :is(.form-grid, .form-grid--two, .form-grid--three, .form-grid--four,
+    .phase2-grid, .phase2-schedule-grid, .appointment-form-grid,
+    .service-form-grid, .customer-form-grid, .inventory-form-grid,
+    .administration-form__grid) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .editor-panel__actions,
+  .appointment-modal__footer,
+  .dialog-card__footer,
+  .modal-card__footer,
+  .admin-save-bar,
+  .editor-actions,
+  .inventory-form-actions {
+    align-items: stretch;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  .editor-panel__actions,
+  .appointment-modal__footer,
+  .dialog-card__footer,
+  .modal-card__footer {
+    height: auto !important;
+    min-height: 60px;
+    max-height: none !important;
+  }
+
+  .editor-panel__actions > *,
+  .appointment-modal__footer > *,
+  .dialog-card__footer > *,
+  .modal-card__footer > *,
+  .admin-save-bar button,
+  .editor-actions button,
+  .inventory-form-actions button { width: 100%; }
+}

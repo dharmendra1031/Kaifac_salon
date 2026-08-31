@@ -2,6 +2,7 @@ const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '')
 const defaultTimeoutMilliseconds = 30_000;
 
 export const unauthorizedSessionEvent = 'SALON:pos-unauthorized-session';
+export const forbiddenSessionEvent = 'SALON:pos-forbidden-session';
 
 export class ApiError extends Error {
   constructor(
@@ -129,6 +130,9 @@ export async function apiRequest<T>(
   if (!response.ok) {
     if (response.status === 401 && accessToken) {
       window.dispatchEvent(new Event(unauthorizedSessionEvent));
+    }
+    if (response.status === 403 && accessToken) {
+      window.dispatchEvent(new Event(forbiddenSessionEvent));
     }
 
     let title = 'Request failed';

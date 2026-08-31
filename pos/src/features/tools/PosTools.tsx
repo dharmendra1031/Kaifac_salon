@@ -23,16 +23,36 @@ import {
   writeStoredPosDraft,
 } from '../sale/PosSaleProvider';
 import { InvoiceManagement } from '../invoices/InvoiceManagement';
+import {
+  captureHeldSaleContext,
+  queueHeldSaleContextRestore,
+  type HeldSaleContext,
+} from '../sale/PosFullStateBridge';
 
-type PhaseFiveTab = 'held' | 'barcode' | 'benefits';
+type PhaseFiveTab = 'held' | 'barcode' | 'benefits' | 'register';
+
+type CashRegisterSession = {
+  id: string;
+  openedAtUtc: string;
+  openingFloatAmount: number;
+  status: string;
+  expectedCashAmount: number | null;
+  declaredCashAmount: number | null;
+  varianceAmount: number | null;
+  approvalStatus: string;
+};
 
 type HeldBill = {
+  schemaVersion: number;
   id: string;
   branchId: string;
   label: string;
   createdAtUtc: string;
   draft: PosSaleDraft;
+  context?: HeldSaleContext;
 };
+
+const HELD_BILL_SCHEMA_VERSION = 2;
 
 type PosCustomerOption = Pick<PosCustomerSummary, 'id' | 'code' | 'fullName' | 'mobile'>;
 
@@ -116,6 +136,9 @@ export function PosTools({
   const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
   const [isLoadingBenefits, setIsLoadingBenefits] = useState(false);
   const benefitsRequestSequence = useRef(0);
+  const [registerSession, setRegisterSession] = useState<CashRegisterSession | null>(null);
+  const [registerAmount, setRegisterAmount] = useState('');
+  const [isRegisterBusy, setIsRegisterBusy] = useState(false);
 
   useEffect(() => () => {
     benefitsRequestSequence.current += 1;
@@ -175,7 +198,7 @@ export function PosTools({
   useEffect(() => {
     const handleOpenTools = (event: Event) => {
       const requestedTab = (event as CustomEvent<PhaseFiveTab>).detail;
-      const nextTab = requestedTab === 'barcode' || requestedTab === 'benefits' ? requestedTab : 'held';
+      const nextTab = requestedTab === 'barcode' || requestedTab === 'benefits' || requestedTab === 'register' ? requestedTab : 'held';
       setActiveTab(nextTab);
       setIsOpen(true);
       setError(null);
@@ -185,6 +208,55 @@ export function PosTools({
     window.addEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
     return () => window.removeEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'register') return;
+    let mounted = true;
+    setIsRegisterBusy(true);
+    apiRequest<CashRegisterSession | null>(
+      `/api/pos/register/current?branchId=${encodeURIComponent(branchId)}`,
+      {},
+      session.accessToken,
+    ).then((result) => {
+      if (mounted) setRegisterSession(result);
+    }).catch((caught: unknown) => {
+      if (mounted) setError(errorMessage(caught, 'Unable to load cash register.'));
+    }).finally(() => {
+      if (mounted) setIsRegisterBusy(false);
+    });
+    return () => { mounted = false; };
+  }, [activeTab, branchId, isOpen, session.accessToken]);
+
+  async function submitRegister(): Promise<void> {
+    const amount = Number(registerAmount);
+    if (!Number.isFinite(amount) || amount < 0) {
+      setError('Enter a valid non-negative cash amount.');
+      return;
+    }
+    setIsRegisterBusy(true);
+    setError(null);
+    try {
+      const path = registerSession ? '/api/pos/register/close' : '/api/pos/register/open';
+      const body = registerSession
+        ? { branchId, declaredCashAmount: amount }
+        : { branchId, openingFloatAmount: amount };
+      const result = await apiRequest<CashRegisterSession>(path, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }, session.accessToken);
+      setRegisterSession(result.status === 'OPEN' ? result : null);
+      setRegisterAmount('');
+      setNotice(result.status === 'OPEN'
+        ? 'Cash register opened.'
+        : result.approvalStatus === 'PENDING'
+          ? `Register closed with variance ${result.varianceAmount ?? 0}; manager approval is required.`
+          : 'Cash register closed and reconciled.');
+    } catch (caught) {
+      setError(errorMessage(caught, 'Unable to update cash register.'));
+    } finally {
+      setIsRegisterBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -290,11 +362,13 @@ export function PosTools({
     }
 
     const nextBill: HeldBill = {
+      schemaVersion: HELD_BILL_SCHEMA_VERSION,
       id: createKey('held'),
       branchId,
       label: holdLabel.trim() || draft.guestName.trim() || `${copy.currentBill} ${heldBills.length + 1}`,
       createdAtUtc: new Date().toISOString(),
       draft,
+      context: captureHeldSaleContext(branchId),
     };
     if (!saveHeldBills([nextBill, ...heldBills])) return;
 
@@ -305,6 +379,10 @@ export function PosTools({
 
   function restoreHeldBill(bill: HeldBill) {
     if (activeHasData && !window.confirm(copy.replaceBill)) return;
+    if (bill.context && !queueHeldSaleContextRestore(session, bill.id, bill.context)) {
+      setError(copy.holdStorageFailed);
+      return;
+    }
     const next = heldBills.filter((item) => item.id !== bill.id);
     if (!saveHeldBills(next)) return;
     writeStoredPosDraft(bill.draft);
@@ -535,12 +613,60 @@ export function PosTools({
               >
                 {copy.benefits}
               </button>
+              <button
+                aria-pressed={activeTab === 'register'}
+                className={activeTab === 'register' ? 'is-active' : ''}
+                onClick={() => setActiveTab('register')}
+                type="button"
+              >
+                Cash register
+              </button>
             </nav>
 
             {error && <div className="global-alert" role="alert">{error}</div>}
             {notice && <div className="phase-five-notice" role="status">{notice}</div>}
 
             <div className="phase-five-content">
+              {activeTab === 'register' && (
+                <section className="phase-five-panel">
+                  <div className="phase-five-section-heading">
+                    <div>
+                      <h3>{registerSession ? 'Open cash register' : 'Start cash register'}</h3>
+                      <small>
+                        {registerSession
+                          ? `Opened ${formatDateTime(registerSession.openedAtUtc, locale)} · Float ${registerSession.openingFloatAmount}`
+                          : 'One open register is allowed per cashier and branch.'}
+                      </small>
+                    </div>
+                  </div>
+                  <form
+                    className="barcode-form"
+                    onSubmit={(event) => { event.preventDefault(); void submitRegister(); }}
+                  >
+                    <label>
+                      <span>{registerSession ? 'Declared cash at close' : 'Opening float'}</span>
+                      <input
+                        inputMode="decimal"
+                        min="0"
+                        onChange={(event) => setRegisterAmount(event.target.value)}
+                        step="0.001"
+                        type="number"
+                        value={registerAmount}
+                      />
+                    </label>
+                    <button className="button-primary" disabled={isRegisterBusy || !registerAmount} type="submit">
+                      {isRegisterBusy ? copy.loading : registerSession ? 'Close register' : 'Open register'}
+                    </button>
+                  </form>
+                  {registerSession && (
+                    <small className="phase-five-help">
+                      Expected cash = opening float + cash received − cash change − cash refunds.
+                      Any variance must be approved by a manager.
+                    </small>
+                  )}
+                </section>
+              )}
+
               {activeTab === 'held' && (
                 <section className="phase-five-panel held-bills-panel">
                   <div className="phase-five-section-heading">
@@ -823,7 +949,11 @@ function readHeldBills(storageKey: string, branchId: string): HeldBill[] {
       ) {
         return [];
       }
-      return [bill as HeldBill];
+      return [{
+        ...bill,
+        schemaVersion: typeof bill.schemaVersion === 'number' ? bill.schemaVersion : 1,
+        context: isHeldSaleContext(bill.context) ? bill.context : undefined,
+      } as HeldBill];
     }).slice(0, 25);
   } catch {
     return [];
@@ -893,4 +1023,14 @@ function focusableElements(container: HTMLElement | null): HTMLElement[] {
   ].join(',');
   return Array.from(container.querySelectorAll<HTMLElement>(selector))
     .filter((element) => element.getClientRects().length > 0);
+}
+
+function isHeldSaleContext(value: unknown): value is HeldSaleContext {
+  if (!value || typeof value !== 'object') return false;
+  const context = value as Partial<HeldSaleContext>;
+  return typeof context.customerCode === 'string'
+    && typeof context.customerName === 'string'
+    && typeof context.appointmentId === 'string'
+    && Array.isArray(context.lines)
+    && Array.isArray(context.payments);
 }

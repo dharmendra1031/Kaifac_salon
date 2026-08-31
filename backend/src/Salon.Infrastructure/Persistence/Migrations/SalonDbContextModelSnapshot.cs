@@ -29,6 +29,10 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
+                    b.Property<int>("AuthVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("auth_version");
+
                     b.Property<string>("AvatarUrl")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)")
@@ -1425,6 +1429,141 @@ namespace Salon.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_branch_stock_reserved", "[quantity_reserved] >= 0");
 
                             t.HasCheckConstraint("ck_branch_stock_reserved_not_exceed_on_hand", "[quantity_reserved] <= [quantity_on_hand]");
+                        });
+                });
+
+            modelBuilder.Entity("Salon.Domain.Entities.CashRegisterSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ApprovalReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("approval_reason");
+
+                    b.Property<string>("ApprovalStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("approval_status");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date")
+                        .HasColumnName("business_date");
+
+                    b.Property<decimal?>("CashChangeAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("cash_change_amount");
+
+                    b.Property<decimal?>("CashReceivedAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("cash_received_amount");
+
+                    b.Property<decimal?>("CashRefundAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("cash_refund_amount");
+
+                    b.Property<Guid>("CashierUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("cashier_user_id");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("closed_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<decimal?>("DeclaredCashAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("declared_cash_amount");
+
+                    b.Property<decimal?>("ExpectedCashAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("expected_cash_amount");
+
+                    b.Property<DateTime>("OpenedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("opened_at_utc");
+
+                    b.Property<decimal>("OpeningFloatAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("opening_float_amount");
+
+                    b.Property<Guid>("SalonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("salon_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<decimal?>("VarianceAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("variance_amount");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SalonId", "BranchId", "OpenedAtUtc");
+
+                    b.HasIndex("SalonId", "BranchId", "CashierUserId", "Status")
+                        .IsUnique()
+                        .HasFilter("[status] = 'OPEN'");
+
+                    b.ToTable("cash_register_sessions", t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_register_sessions_approval", "[approval_status] IN ('NOT_REQUIRED','PENDING','APPROVED')");
+
+                            t.HasCheckConstraint("ck_cash_register_sessions_opening_float", "[opening_float_amount] >= 0");
+
+                            t.HasCheckConstraint("ck_cash_register_sessions_status", "[status] IN ('OPEN','CLOSED')");
                         });
                 });
 
@@ -8406,9 +8545,59 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("balance_due_amount");
 
+                    b.Property<string>("BranchAddressLine1Snapshot")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("branch_address_line1_snapshot");
+
+                    b.Property<string>("BranchAddressLine2Snapshot")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("branch_address_line2_snapshot");
+
+                    b.Property<string>("BranchAdministrativeAreaSnapshot")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("branch_administrative_area_snapshot");
+
+                    b.Property<string>("BranchCodeSnapshot")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("branch_code_snapshot");
+
+                    b.Property<string>("BranchEmailSnapshot")
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)")
+                        .HasColumnName("branch_email_snapshot");
+
                     b.Property<Guid>("BranchId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("branch_id");
+
+                    b.Property<string>("BranchLocalitySnapshot")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("branch_locality_snapshot");
+
+                    b.Property<string>("BranchNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("branch_name_snapshot");
+
+                    b.Property<string>("BranchPhoneSnapshot")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("branch_phone_snapshot");
+
+                    b.Property<string>("BranchPostalCodeSnapshot")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("branch_postal_code_snapshot");
+
+                    b.Property<string>("CashierNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("cashier_name_snapshot");
 
                     b.Property<string>("CompletionIdempotencyKey")
                         .HasMaxLength(160)
@@ -8531,6 +8720,11 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("SalonId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("salon_id");
+
+                    b.Property<string>("SalonNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("salon_name_snapshot");
 
                     b.Property<string>("SettlementStatus")
                         .IsRequired()

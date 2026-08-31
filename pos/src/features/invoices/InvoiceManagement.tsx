@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
 import { usePosLocale, type PosLocale } from '../../core/locale';
-import { posTranslations } from '../../core/translations';
+import { posTranslations } from '../../core/i18n';
 import type {
   PosInvoice,
   PosInvoiceSummary,

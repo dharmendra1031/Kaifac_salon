@@ -56,6 +56,14 @@ public static class PosEndpoints
                 policy.RequireClaim("permission", PosPermissionCodes.View);
                 policy.RequireClaim("permission", PosPermissionCodes.Void);
             });
+        pos.MapGet("/register/current", GetCurrentRegisterAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapPost("/register/open", OpenRegisterAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.CreateSale));
+        pos.MapPost("/register/close", CloseRegisterAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.CreateSale));
+        pos.MapPost("/register/variance/approve", ApproveRegisterVarianceAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.Void));
 
         return endpoints;
     }
@@ -431,36 +439,35 @@ public static class PosEndpoints
             return Results.Ok(new
             {
                 Customer = customer,
-                Loyalty = loyalty ?? new
+                Loyalty = new
                 {
-                    CurrentPoints = 0m,
-                    LastTransactionAtUtc = (DateTime?)null
+                    CurrentPoints = loyalty?.CurrentPoints ?? 0,
+                    LastTransactionAtUtc = loyalty?.LastTransactionAtUtc
                 },
                 Memberships = membershipRows.Select(item => new
                 {
                     item.Id,
                     item.MembershipPlanId,
-                    item.Code,
-                    item.NameEnglish,
-                    item.NameArabic,
+                    Code = item.PlanCodeSnapshot,
+                    NameEnglish = item.PlanNameEnglishSnapshot,
+                    NameArabic = item.PlanNameArabicSnapshot,
                     item.DiscountPercentageSnapshot,
                     item.StartDate,
                     item.ExpiryDate,
-                    item.Status
+                    Status = MembershipStatus(item, runtime.TodayLocalDate)
                 }).ToArray(),
                 Packages = packageRows.Select(item => new
                 {
                     item.Id,
                     item.ServicePackageId,
-                    item.Code,
-                    item.NameEnglish,
-                    item.NameArabic,
+                    Code = item.PackageCodeSnapshot,
+                    NameEnglish = item.PackageNameEnglishSnapshot,
+                    NameArabic = item.PackageNameArabicSnapshot,
                     item.StartDate,
                     item.ExpiryDate,
                     item.Status,
                     Balances = item.Balances
-                        .Where(balance => balance.DeletedAtUtc == null)
-                        .OrderBy(balance => balance.Service.Code)
+                        .OrderBy(balance => balance.Service.NameEnglish)
                         .Select(balance => new
                         {
                             balance.ServiceId,
@@ -468,7 +475,7 @@ public static class PosEndpoints
                             ServiceNameArabic = balance.Service.NameArabic,
                             balance.AllowedQuantitySnapshot,
                             balance.ConsumedQuantity,
-                            RemainingQuantity = balance.AllowedQuantitySnapshot - balance.ConsumedQuantity
+                            balance.RemainingQuantity
                         })
                         .ToArray()
                 }).ToArray()
@@ -476,17 +483,39 @@ public static class PosEndpoints
         });
     }
 
+    private static Task<IResult> GetCurrentRegisterAsync(Guid branchId, IPosCashRegisterService service, CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.GetCurrentAsync(branchId, token)));
+
+    private static Task<IResult> OpenRegisterAsync(OpenCashRegisterCommand command, IPosCashRegisterService service, CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.OpenAsync(command, token)));
+
+    private static Task<IResult> CloseRegisterAsync(CloseCashRegisterCommand command, IPosCashRegisterService service, CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.CloseAsync(command, token)));
+
+    private static Task<IResult> ApproveRegisterVarianceAsync(ApproveCashRegisterVarianceCommand command, IPosCashRegisterService service, CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.ApproveVarianceAsync(command, token)));
+
+    private static string MembershipStatus(
+        MembershipSubscription subscription,
+        DateOnly today)
+    {
+        if (subscription.CancelledAtUtc.HasValue) return "CANCELLED";
+        if (subscription.StartDate > today) return "PENDING";
+        if (subscription.ExpiryDate < today) return "EXPIRED";
+        return "ACTIVE";
+    }
+
     private static Task<IResult> QuoteAsync(
-        PosQuoteRequest request,
+        QuotePosSaleRequest request,
         IPosManagementService service,
         CancellationToken token) =>
-        ExecuteAsync(async () => Results.Ok(await service.QuoteAsync(request, token)));
+        ExecuteAsync(async () => Results.Ok(await service.QuoteAsync(request.ToCommand(), token)));
 
     private static Task<IResult> CompleteAsync(
-        PosCompleteSaleRequest request,
+        CompletePosSaleRequest request,
         IPosManagementService service,
         CancellationToken token) =>
-        ExecuteAsync(async () => Results.Ok(await service.CompleteAsync(request, token)));
+        ExecuteAsync(async () => Results.Ok(await service.CompleteAsync(request.ToCommand(), token)));
 
     private static Task<IResult> GetInvoicesAsync(
         Guid? branchId,
@@ -498,10 +527,13 @@ public static class PosEndpoints
         IPosManagementService service,
         CancellationToken token)
     {
-        if (branchId is null || branchId == Guid.Empty)
-            return ValidationProblemAsync("branchId", "A valid branch ID is required.");
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        if (from is null) errors["from"] = ["A start date is required."];
+        if (to is null) errors["to"] = ["An end date is required."];
+        if (errors.Count > 0)
+            return Task.FromResult<IResult>(Results.ValidationProblem(errors));
         return ExecuteAsync(async () => Results.Ok(await service.GetInvoicesAsync(
-            new PosInvoiceQuery(branchId.Value, from, to, search, page ?? 1, pageSize ?? 30), token)));
+            new PosInvoiceListQuery(branchId, from!.Value, to!.Value, search, page ?? 1, pageSize ?? 50), token)));
     }
 
     private static Task<IResult> GetInvoiceAsync(
@@ -515,17 +547,17 @@ public static class PosEndpoints
     }
 
     private static Task<IResult> ReturnAsync(
-        PosReturnRequest request,
+        CreatePosReturnRequest request,
         IPosManagementService service,
         CancellationToken token) =>
-        ExecuteAsync(async () => Results.Ok(await service.ReturnAsync(request, token)));
+        ExecuteAsync(async () => Results.Ok(await service.ReturnAsync(request.ToCommand(), token)));
 
     private static Task<IResult> VoidAsync(
         Guid id,
-        PosVoidInvoiceRequest request,
+        VoidPosInvoiceRequest request,
         IPosManagementService service,
         CancellationToken token) =>
-        ExecuteAsync(async () => Results.Ok(await service.VoidAsync(id, request, token)));
+        ExecuteAsync(async () => Results.Ok(await service.VoidAsync(request.ToCommand(id), token)));
 
     private static Task<IResult> ValidationProblemAsync(string field, string message) =>
         Task.FromResult<IResult>(Results.ValidationProblem(new Dictionary<string, string[]>
@@ -553,7 +585,8 @@ public static class PosEndpoints
         }
         catch (PosValidationException exception)
         {
-            return Results.ValidationProblem(exception.Errors);
+            return Results.ValidationProblem(exception.Errors.ToDictionary(
+                pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase));
         }
         catch (PosConflictException exception)
         {

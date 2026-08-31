@@ -1,5 +1,5 @@
 import type { PosLocale } from '../../core/locale';
-import { posTranslations, type PosTranslationKey } from '../../core/translations';
+import { posTranslations, type PosTranslationKey } from '../../core/i18n';
 import type { PosInvoice, PosWorkspace } from '../../core/types';
 
 const statusTranslationKeys: Record<string, PosTranslationKey> = {
@@ -39,10 +39,21 @@ export function PrintableReceipt({
   const currency = invoice.totals.currencyCode;
   const digits = invoice.totals.currencyDecimalDigits;
   const branch = workspace.branch;
-  const salonName = branch.salonName
+  const salonName = invoice.invoice.salonName
+    || branch.salonName
     || document.documentElement.dataset.salonName
     || 'Salon';
-  const address = [branch.addressLine1, branch.addressLine2, branch.locality, branch.administrativeArea, branch.postalCode]
+  const branchName = invoice.invoice.branchName || branch.name;
+  const branchCode = invoice.invoice.branchCode || branch.code;
+  const branchPhone = invoice.invoice.branchPhone || branch.phone;
+  const branchEmail = invoice.invoice.branchEmail || branch.email;
+  const address = [
+    invoice.invoice.branchAddressLine1 || branch.addressLine1,
+    invoice.invoice.branchAddressLine2 || branch.addressLine2,
+    invoice.invoice.branchLocality || branch.locality,
+    invoice.invoice.branchAdministrativeArea || branch.administrativeArea,
+    invoice.invoice.branchPostalCode || branch.postalCode,
+  ]
     .filter((value): value is string => Boolean(value?.trim()))
     .join(', ');
   const change = invoice.payments.reduce((total, payment) => total + (payment.cashChangeReturnedAmount ?? 0), 0);
@@ -63,7 +74,7 @@ export function PrintableReceipt({
     if (locale === 'ar' && nameArabic.trim()) return nameArabic;
     return nameEnglish;
   };
-  const originalCashierName = (invoice.invoice as typeof invoice.invoice & { cashierName?: string | null }).cashierName?.trim();
+  const originalCashierName = invoice.invoice.cashierName?.trim();
   // Historical reprint me current logged-in operator ke bajay original invoice creator prefer hota hai.
   const receiptCashierName = originalCashierName || cashierName;
 
@@ -71,9 +82,9 @@ export function PrintableReceipt({
     <article className="printable-receipt" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <header className="printable-receipt__business">
         <strong>{salonName}</strong>
-        <span>{branch.name} · {branch.code}</span>
+        <span>{branchName} · {branchCode}</span>
         {address && <small>{address}</small>}
-        {(branch.phone || branch.email) && <small>{[branch.phone, branch.email].filter(Boolean).join(' · ')}</small>}
+        {(branchPhone || branchEmail) && <small>{[branchPhone, branchEmail].filter(Boolean).join(' · ')}</small>}
       </header>
 
       <section className="printable-receipt__document">

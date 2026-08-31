@@ -76,7 +76,8 @@ public static partial class InitializeSalonCommandValidator
                 }
             }
 
-            var countryLanguages = command.CountryCode?.Trim().ToUpperInvariant() switch
+            var normalizedCountryCode = command.CountryCode?.Trim().ToUpperInvariant();
+            var countryLanguages = normalizedCountryCode switch
             {
                 "KW" => new HashSet<string>(["ar", "en"], StringComparer.OrdinalIgnoreCase),
                 "IN" => new HashSet<string>(["en", "hi"], StringComparer.OrdinalIgnoreCase),
@@ -93,7 +94,7 @@ public static partial class InitializeSalonCommandValidator
                     AddError(
                         errors,
                         nameof(command.EnabledLanguageCodes),
-                        $"Language code '{unsupportedLanguage}' is not supported for country '{command.CountryCode.Trim().ToUpperInvariant()}'.");
+                        $"Language code '{unsupportedLanguage}' is not supported for country '{normalizedCountryCode}'.");
                 }
             }
         }

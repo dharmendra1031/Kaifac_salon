@@ -25,10 +25,14 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
             ?? throw new PosNotFoundException("POS invoice was not found.");
 
         // Reprint par current operator nahi, invoice banane wale user ka naam chahiye.
-        var cashierName = await _dbContext.AppUsers.AsNoTracking()
-            .Where(user => user.Id == invoice.CreatedByUserId && user.SalonId == salonId)
-            .Select(user => user.FullName)
-            .SingleOrDefaultAsync(cancellationToken);
+        var cashierName = invoice.CashierNameSnapshot;
+        if (string.IsNullOrWhiteSpace(cashierName))
+        {
+            cashierName = await _dbContext.AppUsers.AsNoTracking()
+                .Where(user => user.Id == invoice.CreatedByUserId && user.SalonId == salonId)
+                .Select(user => user.FullName)
+                .SingleOrDefaultAsync(cancellationToken);
+        }
 
         return Map(invoice, cashierName);
     }
@@ -76,7 +80,18 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
                 item.GrandTotalAmount,
                 item.RefundedAmount,
                 item.CurrencyCodeSnapshot,
-                item.VersionNumber))
+                item.VersionNumber,
+                item.CashierNameSnapshot,
+                item.SalonNameSnapshot,
+                item.BranchCodeSnapshot,
+                item.BranchNameSnapshot,
+                item.BranchPhoneSnapshot,
+                item.BranchEmailSnapshot,
+                item.BranchAddressLine1Snapshot,
+                item.BranchAddressLine2Snapshot,
+                item.BranchLocalitySnapshot,
+                item.BranchAdministrativeAreaSnapshot,
+                item.BranchPostalCodeSnapshot))
             .ToArrayAsync(cancellationToken);
 
         return new PosInvoicePageResult(
@@ -101,7 +116,17 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
             invoice.RefundedAmount,
             invoice.CurrencyCodeSnapshot,
             invoice.VersionNumber,
-            cashierName);
+            cashierName,
+            invoice.SalonNameSnapshot,
+            invoice.BranchCodeSnapshot,
+            invoice.BranchNameSnapshot,
+            invoice.BranchPhoneSnapshot,
+            invoice.BranchEmailSnapshot,
+            invoice.BranchAddressLine1Snapshot,
+            invoice.BranchAddressLine2Snapshot,
+            invoice.BranchLocalitySnapshot,
+            invoice.BranchAdministrativeAreaSnapshot,
+            invoice.BranchPostalCodeSnapshot);
 
         var lines = invoice.Lines.OrderBy(item => item.DisplayOrder).Select(item =>
         {

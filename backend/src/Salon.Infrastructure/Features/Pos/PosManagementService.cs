@@ -236,6 +236,26 @@ internal sealed class PosManagementService(
         CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
+        var receiptIdentity = await _dbContext.Branches.AsNoTracking()
+            .Where(branch => branch.Id == runtime.BranchId && branch.SalonId == scope.SalonId)
+            .Select(branch => new
+            {
+                SalonName = branch.Salon.Name,
+                BranchCode = branch.Code,
+                BranchName = branch.Name,
+                branch.Phone,
+                branch.Email,
+                branch.AddressLine1,
+                branch.AddressLine2,
+                branch.Locality,
+                branch.AdministrativeArea,
+                branch.PostalCode
+            })
+            .SingleAsync(cancellationToken);
+        var cashierName = await _dbContext.AppUsers.AsNoTracking()
+            .Where(user => user.Id == scope.UserId && user.SalonId == scope.SalonId)
+            .Select(user => user.FullName)
+            .SingleAsync(cancellationToken);
         var invoice = new SalonInvoice
         {
             SalonId = scope.SalonId,
@@ -251,6 +271,17 @@ internal sealed class PosManagementService(
             CurrencyCodeSnapshot = runtime.CurrencyCode,
             CurrencyDecimalDigitsSnapshot = runtime.CurrencyDecimalDigits,
             TimeZoneIdSnapshot = runtime.TimeZoneId,
+            CashierNameSnapshot = cashierName,
+            SalonNameSnapshot = receiptIdentity.SalonName,
+            BranchCodeSnapshot = receiptIdentity.BranchCode,
+            BranchNameSnapshot = receiptIdentity.BranchName,
+            BranchPhoneSnapshot = receiptIdentity.Phone,
+            BranchEmailSnapshot = receiptIdentity.Email,
+            BranchAddressLine1Snapshot = receiptIdentity.AddressLine1,
+            BranchAddressLine2Snapshot = receiptIdentity.AddressLine2,
+            BranchLocalitySnapshot = receiptIdentity.Locality,
+            BranchAdministrativeAreaSnapshot = receiptIdentity.AdministrativeArea,
+            BranchPostalCodeSnapshot = receiptIdentity.PostalCode,
             CustomerCodeSnapshot = sale.Customer?.Code,
             CustomerNameSnapshot = sale.Customer?.Name,
             CustomerMobileSnapshot = sale.Customer?.Mobile,

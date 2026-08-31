@@ -129,6 +129,7 @@ export function ReportsPage() {
   const [isExporting, setIsExporting] = useState(false);
   const pendingRequests = useRef(0);
   const exportLock = useRef(false);
+  const reportSnapshotUtc = useRef(new Date().toISOString());
   const token = session?.accessToken;
   const numberLocale = adminLocaleTag(locale);
   const beginLoading = useCallback(() => {
@@ -175,6 +176,7 @@ export function ReportsPage() {
   }, [catalogRetryKey, t, token]);
 
   useEffect(() => {
+    reportSnapshotUtc.current = new Date().toISOString();
     setPage(1);
   }, [range, reportKey, pageSize]);
   useEffect(() => {
@@ -322,7 +324,7 @@ export function ReportsPage() {
     let mounted = true;
     const finishLoading = beginLoading();
     setError(null);
-    getTabularReport(token, reportKey, range.from, range.to, page, pageSize)
+    getTabularReport(token, reportKey, range.from, range.to, reportSnapshotUtc.current, page, pageSize)
       .then((result) => { if (mounted) setTabularReport(result); })
       .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, t("Unable to load report"))); })
       .finally(finishLoading);
@@ -372,7 +374,7 @@ export function ReportsPage() {
     setIsExporting(true);
     setError(null);
     try {
-      const blob = await exportReport(token, reportKey, range.from, range.to);
+      const blob = await exportReport(token, reportKey, range.from, range.to, reportSnapshotUtc.current);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;

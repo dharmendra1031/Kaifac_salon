@@ -162,3 +162,72 @@
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+/* Form/dialog guardrails. Content scrolls inside the surface and actions stay reachable. */
+.modern-payment-overlay,
+.pos-customer-modal-backdrop,
+.phase-five-overlay,
+.enterprise-drawer-shell {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.modern-payment-modal,
+.pos-customer-modal,
+.phase-five-workspace,
+.enterprise-drawer-panel {
+  max-width: 100%;
+  max-height: calc(100dvh - 24px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.modern-payment-modal :is(form, fieldset, label, input, select, textarea),
+.pos-customer-modal :is(form, fieldset, label, input, select, textarea),
+.phase-five-workspace :is(form, fieldset, label, input, select, textarea),
+.enterprise-drawer-panel :is(form, fieldset, label, input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.modern-payment-modal :is(input, select, textarea),
+.pos-customer-modal :is(input, select, textarea),
+.phase-five-workspace :is(input, select, textarea),
+.enterprise-drawer-panel :is(input, select, textarea) { width: 100%; }
+
+@media (max-width: 620px) {
+  .phase-five-overlay,
+  .modern-payment-overlay,
+  .pos-customer-modal-backdrop { padding: 0 !important; }
+
+  .phase-five-workspace,
+  .modern-payment-modal,
+  .pos-customer-modal {
+    width: 100% !important;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0 !important;
+  }
+
+  .phase-five-header,
+  .modern-payment-modal > header,
+  .pos-customer-modal > header { flex-shrink: 0; }
+
+  .phase-five-panel,
+  .modern-payment-modal,
+  .pos-customer-modal__body { padding: 12px; }
+
+  .phase-five-section-heading,
+  .modern-payment-modal > header,
+  .pos-customer-modal > header,
+  .pos-customer-modal form > footer {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .phase-five-panel .barcode-form,
+  .modern-payment-confirm > div,
+  .pos-customer-modal__body > section > div {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

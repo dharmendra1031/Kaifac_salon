@@ -16,6 +16,17 @@ public sealed class SalonInvoice : AuditableEntity
     public required string CurrencyCodeSnapshot { get; set; }
     public int CurrencyDecimalDigitsSnapshot { get; set; }
     public required string TimeZoneIdSnapshot { get; set; }
+    public string? CashierNameSnapshot { get; set; }
+    public string? SalonNameSnapshot { get; set; }
+    public string? BranchCodeSnapshot { get; set; }
+    public string? BranchNameSnapshot { get; set; }
+    public string? BranchPhoneSnapshot { get; set; }
+    public string? BranchEmailSnapshot { get; set; }
+    public string? BranchAddressLine1Snapshot { get; set; }
+    public string? BranchAddressLine2Snapshot { get; set; }
+    public string? BranchLocalitySnapshot { get; set; }
+    public string? BranchAdministrativeAreaSnapshot { get; set; }
+    public string? BranchPostalCodeSnapshot { get; set; }
     public string? CustomerCodeSnapshot { get; set; }
     public string? CustomerNameSnapshot { get; set; }
     public string? CustomerMobileSnapshot { get; set; }

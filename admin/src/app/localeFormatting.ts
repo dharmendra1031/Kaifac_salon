@@ -7,5 +7,5 @@ const localeTags: Record<AdminLocale, string> = {
 };
 
 export function adminLocaleTag(locale: AdminLocale): string {
-  return localeTags[locale];
+  return localeTags[locale] ?? localeTags.en;
 }

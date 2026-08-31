@@ -14,7 +14,7 @@ export interface RefundReconciliationReport { branchId: string; from: string; to
 export interface SalesPerformanceRow { type: string; code: string; name: string; quantity: number; grossSales: number; discounts: number; netSales: number }
 export interface SalesPerformanceReport { branchId: string; from: string; to: string; currencyCode: string; currencyDecimalDigits: number; netSales: number; rows: SalesPerformanceRow[] }
 export interface TabularReportRow { key: string; label: string; detail: string; count: number; value: number; secondaryValue: number }
-export interface TabularReport { reportKey: string; branchId: string; from: string; to: string; currencyCode: string; currencyDecimalDigits: number; page: number; pageSize: number; totalCount: number; rows: TabularReportRow[] }
+export interface TabularReport { reportKey: string; branchId: string; from: string; to: string; asOfUtc: string; currencyCode: string; currencyDecimalDigits: number; page: number; pageSize: number; totalCount: number; rows: TabularReportRow[] }
 export interface OperationalReport {
   branchId: string; branchCode: string; branchName: string; from: string; to: string;
   currencyCode: string; currencyDecimalDigits: number; grossSales: number; discounts: number;

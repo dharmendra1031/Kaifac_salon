@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { AdminTranslationLocale, AdminTranslationValues } from './translations';
+import type { AdminTranslationLocale, AdminTranslationValues } from './i18n';
 
 export type AdminLocale = AdminTranslationLocale;
 

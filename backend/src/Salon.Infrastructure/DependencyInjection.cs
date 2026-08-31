@@ -136,6 +136,7 @@ public static class DependencyInjection
         services.AddScoped<PosBenefitPostingService>();
         services.AddScoped<PosInvoiceReader>();
         services.AddScoped<PosReturnService>();
+        services.AddScoped<IPosCashRegisterService, PosCashRegisterService>();
         services.AddScoped<IPosManagementService, PosManagementService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IInventoryWorkspaceOptionsService, InventoryWorkspaceOptionsService>();

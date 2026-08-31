@@ -114,6 +114,9 @@ function ModernPosWorkspace({
   const catalogSearchRequestSequenceRef = useRef(0);
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
+  const sessionIdentity = `${session.user.salonId}:${session.user.userId}:${session.user.currentBranchId}:${session.accessToken}`;
+  const sessionIdentityRef = useRef(sessionIdentity);
+  sessionIdentityRef.current = sessionIdentity;
   const {
     draft, addItem, changeQuantity, removeItem, reconcileCatalog,
     setGuestName, setGuestMobile, setNotes, setDiscount, reset,
@@ -208,7 +211,14 @@ function ModernPosWorkspace({
     const controller = new AbortController();
     void loadWorkspace(controller.signal);
     return () => controller.abort();
-  }, [draft.branchId, session.accessToken]);
+  }, [draft.branchId, session.accessToken, session.user.permissions]);
+
+  useEffect(() => {
+    if (session.user.permissions.includes('pos.create_sale')) return;
+    setIsPaymentReviewOpen(false);
+    setIsPaymentOpen(false);
+    setIsSplitPaymentOpen(false);
+  }, [session.user.permissions]);
 
   useEffect(() => {
     const updateOnlineState = () => setIsOnline(navigator.onLine);
@@ -451,7 +461,7 @@ function ModernPosWorkspace({
   }
 
   async function handleBranchChange(branchId: string) {
-    if (!branchId || branchId === session.user.currentBranchId || isSwitchingBranch) return;
+    if (!branchId || branchId === session.user.currentBranchId || isSwitchingBranch || isCompleting) return;
     if (hasDraftData && !window.confirm(t('switchBranchDraftConfirm'))) return;
     setIsSwitchingBranch(true);
     setError(null);
@@ -865,6 +875,7 @@ function ModernPosWorkspace({
     if (!workspace || !quote || !allPaymentsValid || !workspace.branch.canCreateSale || isCompleting) return;
     const idempotencyKey = saleIdempotencyKeyRef.current ?? createKey('pos');
     saleIdempotencyKeyRef.current = idempotencyKey;
+    const operationOwner = sessionIdentity;
     setIsCompleting(true);
     setError(null);
     try {
@@ -885,6 +896,7 @@ function ModernPosWorkspace({
           idempotencyKey,
         }),
       }, session.accessToken);
+      if (sessionIdentityRef.current !== operationOwner) return;
       setCompletedInvoice(result);
       setIsPaymentReviewOpen(false);
       setIsPaymentOpen(false);
@@ -1031,7 +1043,7 @@ function ModernPosWorkspace({
           <button className="figma-pos-hold" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'held' }))} type="button">{copy.holdBill}</button>
           <label className="enterprise-branch-control">
             <span>{t('branch')}</span>
-            <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} title={`${workspace.branch.code} · ${workspace.branch.name}`} value={session.user.currentBranchId}>
+            <select disabled={isSwitchingBranch || isCompleting || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} title={`${workspace.branch.code} · ${workspace.branch.name}`} value={session.user.currentBranchId}>
               {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.name}</option>)}
             </select>
           </label>
@@ -1053,7 +1065,7 @@ function ModernPosWorkspace({
                   </div>
                   <label>
                     <span>{t('branch')}</span>
-                    <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} value={session.user.currentBranchId}>
+                    <select disabled={isSwitchingBranch || isCompleting || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} value={session.user.currentBranchId}>
                       {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.code} · {branch.name}</option>)}
                     </select>
                   </label>

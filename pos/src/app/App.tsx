@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ApiError, apiRequest, unauthorizedSessionEvent } from '../core/apiClient';
+import { ApiError, apiRequest, forbiddenSessionEvent, unauthorizedSessionEvent } from '../core/apiClient';
 import { usePosLocale, type PosLocale } from '../core/locale';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, LoginResponse, PosSession } from '../core/types';
@@ -15,6 +15,7 @@ export function App() {
   const [session, setSession] = useState<PosSession | null>(initialSession);
   const [isRestoring, setIsRestoring] = useState(initialSession !== null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [permissionRefreshSequence, setPermissionRefreshSequence] = useState(0);
 
   useEffect(() => {
     function handleUnauthorizedSession() {
@@ -26,6 +27,12 @@ export function App() {
     window.addEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
     return () => window.removeEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
   }, [t]);
+
+  useEffect(() => {
+    const refreshPermissions = () => setPermissionRefreshSequence((current) => current + 1);
+    window.addEventListener(forbiddenSessionEvent, refreshPermissions);
+    return () => window.removeEventListener(forbiddenSessionEvent, refreshPermissions);
+  }, []);
 
   useEffect(() => {
     if (!session) {
@@ -69,7 +76,7 @@ export function App() {
       });
 
     return () => controller.abort();
-  }, [session?.accessToken, t]);
+  }, [session?.accessToken, permissionRefreshSequence, t]);
 
   useEffect(() => {
     if (!session) return;

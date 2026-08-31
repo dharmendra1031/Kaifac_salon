@@ -81,11 +81,10 @@ export function focusFirstInvalidField(errors: ValidationErrors) {
       ? 'languages'
       : toClientFieldName(firstField);
     const element = document.getElementById(clientFieldId);
-    if (element instanceof HTMLElement) {
-      element.focus();
-      return;
-    }
-    element?.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
+    const focusTarget = element?.matches('input, select, textarea, button, [tabindex]')
+      ? element
+      : element?.querySelector<HTMLElement>('input, select, textarea, button, [tabindex]');
+    focusTarget?.focus();
   }, 0);
 }
 

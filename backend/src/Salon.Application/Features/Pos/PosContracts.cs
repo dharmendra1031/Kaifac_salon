@@ -9,6 +9,25 @@ public static class PosPermissionCodes
     public const string Void = "pos.void";
 }
 
+public sealed record OpenCashRegisterCommand(Guid BranchId, decimal OpeningFloatAmount);
+public sealed record CloseCashRegisterCommand(Guid BranchId, decimal DeclaredCashAmount);
+public sealed record ApproveCashRegisterVarianceCommand(Guid SessionId, string Reason);
+public sealed record CashRegisterSessionResult(
+    Guid Id, Guid BranchId, Guid CashierUserId, DateOnly BusinessDate,
+    DateTime OpenedAtUtc, decimal OpeningFloatAmount, string Status,
+    DateTime? ClosedAtUtc, decimal? CashReceivedAmount, decimal? CashChangeAmount,
+    decimal? CashRefundAmount, decimal? ExpectedCashAmount, decimal? DeclaredCashAmount,
+    decimal? VarianceAmount, string ApprovalStatus, Guid? ApprovedByUserId,
+    DateTime? ApprovedAtUtc, string? ApprovalReason);
+
+public interface IPosCashRegisterService
+{
+    Task<CashRegisterSessionResult?> GetCurrentAsync(Guid branchId, CancellationToken token = default);
+    Task<CashRegisterSessionResult> OpenAsync(OpenCashRegisterCommand command, CancellationToken token = default);
+    Task<CashRegisterSessionResult> CloseAsync(CloseCashRegisterCommand command, CancellationToken token = default);
+    Task<CashRegisterSessionResult> ApproveVarianceAsync(ApproveCashRegisterVarianceCommand command, CancellationToken token = default);
+}
+
 public sealed record PosBranchResult(
     Guid Id,
     string Code,
@@ -170,7 +189,17 @@ public sealed record PosInvoiceSummaryResult(
     string CurrencyCode,
     long VersionNumber,
     // Historical receipt me current operator nahi, original invoice creator dikhana hai.
-    string? CashierName = null);
+    string? CashierName = null,
+    string? SalonName = null,
+    string? BranchCode = null,
+    string? BranchName = null,
+    string? BranchPhone = null,
+    string? BranchEmail = null,
+    string? BranchAddressLine1 = null,
+    string? BranchAddressLine2 = null,
+    string? BranchLocality = null,
+    string? BranchAdministrativeArea = null,
+    string? BranchPostalCode = null);
 
 public sealed record PosInvoiceResult(
     PosInvoiceSummaryResult Invoice,
