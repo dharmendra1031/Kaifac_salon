@@ -1,30 +1,25 @@
 import { SelectInput } from '../shared/ui';
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
 import {
+  LocaleContext,
+  useAdminLocaleContext,
+  type AdminLocale,
+  type LocaleContextValue,
+} from './LocaleContext';
+import {
   translateAdminText,
-  type AdminTranslationLocale,
   type AdminTranslationValues,
 } from './translations';
 
-export type AdminLocale = AdminTranslationLocale;
-
-interface LocaleContextValue {
-  locale: AdminLocale;
-  direction: 'ltr' | 'rtl';
-  setLocale: (locale: AdminLocale) => void;
-  t: (source: string, values?: AdminTranslationValues) => string;
-}
+export type { AdminLocale } from './LocaleContext';
 
 const storageKey = 'SALON.admin.locale';
-const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 function isAdminLocale(value: string | null): value is AdminLocale {
   return value === 'en' || value === 'ar' || value === 'hi';
@@ -72,11 +67,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 
-export function useLocale(): LocaleContextValue {
-  const value = useContext(LocaleContext);
-  if (!value) throw new Error('useLocale must be used inside LocaleProvider.');
-  return value;
-}
+export const useLocale = useAdminLocaleContext;
 
 export function LanguageSelect({ compact = false }: { compact?: boolean }) {
   const { locale, setLocale, t } = useLocale();
