@@ -15,9 +15,23 @@ export class ApiError extends Error {
   }
 }
 
+function isLegacyCustomerSearchPath(path: string): boolean {
+  return path.startsWith('/api/customers/?');
+}
+
 function posScopedPath(path: string): string {
   // Legacy checkout calls ko centrally POS-scoped read endpoints par route karte hain.
-  // Isse cashier ko employees.view / appointments.view Admin permissions ki zarurat nahi padti.
+  // Isse cashier ko customers/employees/appointments ki Admin permissions ki zarurat nahi padti.
+  if (isLegacyCustomerSearchPath(path)) {
+    const query = new URLSearchParams(path.split('?')[1] ?? '');
+    const search = query.get('search');
+    const pageSize = Number(query.get('pageSize'));
+    const limit = Number.isFinite(pageSize) && pageSize > 0 ? Math.min(Math.floor(pageSize), 30) : 10;
+    return search
+      ? `/api/pos/customers?search=${encodeURIComponent(search)}&limit=${limit}`
+      : path;
+  }
+
   if (path.startsWith('/api/employees/?')) {
     const query = new URLSearchParams(path.split('?')[1] ?? '');
     const branchId = query.get('branchId');
@@ -136,5 +150,17 @@ export async function apiRequest<T>(
   }
 
   if (responseText.trim().length === 0) return undefined as T;
+
+  if (isLegacyCustomerSearchPath(path) && Array.isArray(payload)) {
+    // Checkout abhi Admin-style paged contract consume karta hai; POS-safe result ko wahi shape dete hain.
+    return {
+      items: payload,
+      page: 1,
+      pageSize: payload.length,
+      totalCount: payload.length,
+      totalPages: payload.length === 0 ? 0 : 1,
+    } as T;
+  }
+
   return payload as T;
 }
