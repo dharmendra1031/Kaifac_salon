@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Field, Icon, InlineAlert, TextInput,
   InputControl,
@@ -34,6 +35,7 @@ export function MembershipPlanForm({
   onClose,
   onSaved,
 }: MembershipPlanFormProps) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<MembershipPlanDraft>(() =>
     buildInitialDraft(value, options),
   );
@@ -98,7 +100,7 @@ export function MembershipPlanForm({
       setError(
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, 'Unable to save membership plan'),
+          : new ApiError(0, t('Unable to save membership plan')),
       );
     } finally {
       submitLock.current = false;
@@ -120,14 +122,14 @@ export function MembershipPlanForm({
       >
         <header className="editor-panel__header">
           <div>
-            <span className="eyebrow">Customer benefits</span>
+            <span className="eyebrow">{t('Customer benefits')}</span>
             <h2 id="membership-plan-editor-title">
-              {isEditing ? 'Edit membership plan' : 'Create membership plan'}
+              {isEditing ? t('Edit membership plan') : t('Create membership plan')}
             </h2>
-            <p>Configure bilingual membership pricing, validity and branch availability.</p>
+            <p>{t('Configure bilingual membership pricing, validity and branch availability.')}</p>
           </div>
           <ActionButton
-            aria-label="Close membership plan editor"
+            aria-label={t('Close membership plan editor')}
             className="icon-button"
             disabled={isSubmitting}
             onClick={requestClose}
@@ -140,26 +142,25 @@ export function MembershipPlanForm({
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <form className="editor-form membership-plan-form" onSubmit={handleSubmit}>
-          <ImageUploadField label="Membership artwork" onChange={(artworkUrl) => updateField('artworkUrl', artworkUrl)} purpose="membership" token={token} value={draft.artworkUrl} />
+          <ImageUploadField label={t('Membership artwork')} onChange={(artworkUrl) => updateField('artworkUrl', artworkUrl)} purpose="membership" token={token} value={draft.artworkUrl} />
           <section className="membership-form-section">
             <header>
-              <h3>Plan details</h3>
-              <p>English and Arabic names are required for customer-facing screens.</p>
+              <h3>{t('Plan details')}</h3>
+              <p>{t('English and Arabic names are required for customer-facing screens.')}</p>
             </header>
 
             <div className="form-grid form-grid--three">
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'code')}
                 htmlFor="membership-plan-code"
-                label="Plan code"
+                label={t('Plan code')}
               >
                 <TextInput
                   autoFocus
                   disabled={isSubmitting}
                   id="membership-plan-code"
                   maxLength={50}
-                  onChange={(event) =>
-                    updateField('code', event.target.value.toUpperCase())}
+                  onChange={(event) => updateField('code', event.target.value.toUpperCase())}
                   placeholder="GOLD-12M"
                   required
                   value={draft.code}
@@ -169,35 +170,17 @@ export function MembershipPlanForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'price')}
                 htmlFor="membership-plan-price"
-                label={`Plan price (${options.currencyCode})`}
+                label={t('Plan price ({currency})', { currency: options.currencyCode })}
               >
-                <TextInput
-                  disabled={isSubmitting}
-                  id="membership-plan-price"
-                  min="0"
-                  onChange={(event) => updateField('price', event.target.value)}
-                  required
-                  step={10 ** -options.currencyDecimalDigits}
-                  type="number"
-                  value={draft.price}
-                />
+                <TextInput disabled={isSubmitting} id="membership-plan-price" min="0" onChange={(event) => updateField('price', event.target.value)} required step={10 ** -options.currencyDecimalDigits} type="number" value={draft.price} />
               </Field>
 
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'validityDays')}
                 htmlFor="membership-plan-validity"
-                label="Validity days"
+                label={t('Validity days')}
               >
-                <TextInput
-                  disabled={isSubmitting}
-                  id="membership-plan-validity"
-                  max="3650"
-                  min="1"
-                  onChange={(event) => updateField('validityDays', event.target.value)}
-                  required
-                  type="number"
-                  value={draft.validityDays}
-                />
+                <TextInput disabled={isSubmitting} id="membership-plan-validity" max="3650" min="1" onChange={(event) => updateField('validityDays', event.target.value)} required type="number" value={draft.validityDays} />
               </Field>
             </div>
 
@@ -205,176 +188,80 @@ export function MembershipPlanForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'discountPercentage')}
                 htmlFor="membership-plan-discount"
-                label="Service discount (%)"
+                label={t('Service discount (%)')}
               >
-                <TextInput
-                  disabled={isSubmitting}
-                  id="membership-plan-discount"
-                  max="100"
-                  min="0"
-                  onChange={(event) =>
-                    updateField('discountPercentage', event.target.value)}
-                  required
-                  step="0.01"
-                  type="number"
-                  value={draft.discountPercentage}
-                />
+                <TextInput disabled={isSubmitting} id="membership-plan-discount" max="100" min="0" onChange={(event) => updateField('discountPercentage', event.target.value)} required step="0.01" type="number" value={draft.discountPercentage} />
               </Field>
 
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'displayOrder')}
                 htmlFor="membership-plan-order"
-                label="Display order"
+                label={t('Display order')}
               >
-                <TextInput
-                  disabled={isSubmitting}
-                  id="membership-plan-order"
-                  max="9999"
-                  min="0"
-                  onChange={(event) => updateField('displayOrder', event.target.value)}
-                  required
-                  type="number"
-                  value={draft.displayOrder}
-                />
+                <TextInput disabled={isSubmitting} id="membership-plan-order" max="9999" min="0" onChange={(event) => updateField('displayOrder', event.target.value)} required type="number" value={draft.displayOrder} />
               </Field>
             </div>
 
             <div className="form-grid form-grid--two">
-              <Field
-                error={getFieldError(error?.fieldErrors ?? {}, 'nameEnglish')}
-                htmlFor="membership-plan-name-en"
-                label="English name"
-              >
-                <TextInput
-                  disabled={isSubmitting}
-                  id="membership-plan-name-en"
-                  maxLength={160}
-                  onChange={(event) => updateField('nameEnglish', event.target.value)}
-                  required
-                  value={draft.nameEnglish}
-                />
+              <Field error={getFieldError(error?.fieldErrors ?? {}, 'nameEnglish')} htmlFor="membership-plan-name-en" label={t('English name')}>
+                <TextInput disabled={isSubmitting} id="membership-plan-name-en" maxLength={160} onChange={(event) => updateField('nameEnglish', event.target.value)} required value={draft.nameEnglish} />
               </Field>
-
-              <Field
-                error={getFieldError(error?.fieldErrors ?? {}, 'nameArabic')}
-                htmlFor="membership-plan-name-ar"
-                label="Arabic name"
-              >
-                <TextInput
-                  dir="rtl"
-                  disabled={isSubmitting}
-                  id="membership-plan-name-ar"
-                  maxLength={160}
-                  onChange={(event) => updateField('nameArabic', event.target.value)}
-                  required
-                  value={draft.nameArabic}
-                />
+              <Field error={getFieldError(error?.fieldErrors ?? {}, 'nameArabic')} htmlFor="membership-plan-name-ar" label={t('Arabic name')}>
+                <TextInput dir="rtl" disabled={isSubmitting} id="membership-plan-name-ar" maxLength={160} onChange={(event) => updateField('nameArabic', event.target.value)} required value={draft.nameArabic} />
               </Field>
             </div>
 
             <div className="form-grid form-grid--two">
-              <Field
-                error={getFieldError(error?.fieldErrors ?? {}, 'descriptionEnglish')}
-                htmlFor="membership-plan-description-en"
-                label="English benefits description"
-                optional
-              >
-                <TextAreaInput
-                  className="textarea-input"
-                  disabled={isSubmitting}
-                  id="membership-plan-description-en"
-                  maxLength={1000}
-                  onChange={(event) =>
-                    updateField('descriptionEnglish', event.target.value)}
-                  rows={3}
-                  value={draft.descriptionEnglish}
-                />
+              <Field error={getFieldError(error?.fieldErrors ?? {}, 'descriptionEnglish')} htmlFor="membership-plan-description-en" label={t('English benefits description')} optional>
+                <TextAreaInput className="textarea-input" disabled={isSubmitting} id="membership-plan-description-en" maxLength={1000} onChange={(event) => updateField('descriptionEnglish', event.target.value)} rows={3} value={draft.descriptionEnglish} />
               </Field>
-
-              <Field
-                error={getFieldError(error?.fieldErrors ?? {}, 'descriptionArabic')}
-                htmlFor="membership-plan-description-ar"
-                label="Arabic benefits description"
-                optional
-              >
-                <TextAreaInput
-                  className="textarea-input"
-                  dir="rtl"
-                  disabled={isSubmitting}
-                  id="membership-plan-description-ar"
-                  maxLength={1000}
-                  onChange={(event) =>
-                    updateField('descriptionArabic', event.target.value)}
-                  rows={3}
-                  value={draft.descriptionArabic}
-                />
+              <Field error={getFieldError(error?.fieldErrors ?? {}, 'descriptionArabic')} htmlFor="membership-plan-description-ar" label={t('Arabic benefits description')} optional>
+                <TextAreaInput className="textarea-input" dir="rtl" disabled={isSubmitting} id="membership-plan-description-ar" maxLength={1000} onChange={(event) => updateField('descriptionArabic', event.target.value)} rows={3} value={draft.descriptionArabic} />
               </Field>
             </div>
           </section>
 
           <section className="membership-form-section">
             <header>
-              <h3>Branch availability</h3>
-              <p>Select at least one active branch. Override price is optional.</p>
+              <h3>{t('Branch availability')}</h3>
+              <p>{t('Select at least one active branch. Override price is optional.')}</p>
             </header>
 
             {branchError && <p className="membership-field-error">{branchError}</p>}
             {!hasActiveBranch && (
               <InlineAlert
-                message="Select at least one active branch before saving the plan."
-                title="Branch required"
+                message={t('Select at least one active branch before saving the plan.')}
+                title={t('Branch required')}
                 tone="info"
               />
             )}
 
             <div className="membership-branch-list">
               {options.branches.map((branch) => {
-                const rule = draft.branches.find(
-                  (item) => item.branchId === branch.id,
-                );
+                const rule = draft.branches.find((item) => item.branchId === branch.id);
                 if (!rule) return null;
 
                 return (
-                  <article
-                    className={`membership-branch-editor ${rule.isActive ? 'is-selected' : ''}`}
-                    key={branch.id}
-                  >
+                  <article className={`membership-branch-editor ${rule.isActive ? 'is-selected' : ''}`} key={branch.id}>
                     <label className="membership-branch-toggle">
                       <InputControl
                         checked={rule.isActive}
                         disabled={isSubmitting || !branch.isActive || !branch.canManage}
-                        onChange={(event) =>
-                          updateBranch(branch.id, { isActive: event.target.checked })}
+                        onChange={(event) => updateBranch(branch.id, { isActive: event.target.checked })}
                         type="checkbox"
                       />
                       <span>
                         <strong>{branch.name}</strong>
-                        <small>
-                          {branch.code}
-                          {!branch.isActive
-                            ? ' · Branch inactive'
-                            : branch.canManage
-                              ? ''
-                              : ' · Read only'}
-                        </small>
+                        <small>{branch.code}{!branch.isActive ? ` · ${t('Branch inactive')}` : branch.canManage ? '' : ` · ${t('Read only')}`}</small>
                       </span>
                     </label>
 
                     <Field
                       htmlFor={`membership-branch-price-${branch.id}`}
-                      label={`Override price (${options.currencyCode})`}
+                      label={t('Override price ({currency})', { currency: options.currencyCode })}
                       optional
                     >
-                      <TextInput
-                        disabled={isSubmitting || !rule.isActive}
-                        id={`membership-branch-price-${branch.id}`}
-                        min="0"
-                        onChange={(event) =>
-                          updateBranch(branch.id, { overridePrice: event.target.value })}
-                        step={10 ** -options.currencyDecimalDigits}
-                        type="number"
-                        value={rule.overridePrice}
-                      />
+                      <TextInput disabled={isSubmitting || !rule.isActive} id={`membership-branch-price-${branch.id}`} min="0" onChange={(event) => updateBranch(branch.id, { overridePrice: event.target.value })} step={10 ** -options.currencyDecimalDigits} type="number" value={rule.overridePrice} />
                     </Field>
                   </article>
                 );
@@ -383,20 +270,9 @@ export function MembershipPlanForm({
           </section>
 
           <footer className="editor-panel__actions">
-            <ActionButton
-              disabled={isSubmitting}
-              onClick={requestClose}
-              type="button"
-              variant="ghost"
-            >
-              Cancel
-            </ActionButton>
-            <ActionButton
-              disabled={!hasActiveBranch}
-              isLoading={isSubmitting}
-              type="submit"
-            >
-              {isEditing ? 'Save plan' : 'Create plan'}
+            <ActionButton disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">{t('Cancel')}</ActionButton>
+            <ActionButton disabled={!hasActiveBranch} isLoading={isSubmitting} type="submit">
+              {isEditing ? t('Save plan') : t('Create plan')}
             </ActionButton>
           </footer>
         </form>

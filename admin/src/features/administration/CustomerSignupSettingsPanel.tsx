@@ -12,11 +12,42 @@ export function CustomerSignupSettingsPanel({ token }: { token: string }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [loadKey, setLoadKey] = useState(0);
+
   useEffect(() => {
-    void getCustomerSignupSettings(token).then(setSettings).catch((value: unknown) =>
-      setError(value instanceof ApiError ? value.message : t('Unable to load signup settings')));
-  }, [t, token]);
-  if (!settings) return error ? <InlineAlert title={t('Unable to load')} message={error} /> : <p>{t('Loading…')}</p>;
+    let active = true;
+    setSettings(null);
+    setError(null);
+    setSaved(false);
+
+    // Stale auth/retry response ko current screen state overwrite nahi karne dete.
+    void getCustomerSignupSettings(token)
+      .then((result) => {
+        if (active) setSettings(result);
+      })
+      .catch((value: unknown) => {
+        if (active) setError(value instanceof ApiError ? value.message : t('Unable to load signup settings'));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [loadKey, t, token]);
+
+  if (!settings) {
+    if (error) {
+      return (
+        <div className="foundation-settings-panel">
+          <InlineAlert title={t('Unable to load')} message={error} />
+          <ActionButton onClick={() => setLoadKey((value) => value + 1)} type="button" variant="secondary">
+            {t('Try again')}
+          </ActionButton>
+        </div>
+      );
+    }
+    return <p>{t('Loading…')}</p>;
+  }
+
   const valid = settings.mobileOtpEnabled || settings.activationCodeEnabled;
   const bool = (value: string) => value === 'true';
   return <form onSubmit={(event) => {

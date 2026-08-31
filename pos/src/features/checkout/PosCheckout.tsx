@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
+import { checkoutTranslations } from '../../core/i18n';
 import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
 import { usePosLocale } from '../../core/locale';
 import type {
@@ -60,79 +61,10 @@ type PaymentDraft = {
   externalReference: string;
 };
 type MobileView = 'catalog' | 'cart';
-type PhaseThreeCopy = { [K in keyof typeof phaseThreeCopy.en]: string };
+type PhaseThreeCopy = (typeof checkoutTranslations)['en'];
 
 const emptyLineDiscount: LineDiscountDraft = { calculationMethod: 'AMOUNT', valueText: '', reason: '' };
 const emptyLineOverride: LineOverrideDraft = { priceText: '', reason: '' };
-
-const phaseThreeCopy = {
-  en: {
-    add: 'Add', all: 'All', appointment: 'Appointment', appointmentDetailsFailed: 'Unable to load appointment details.',
-    appointmentHelp: 'Only checked-in or in-service appointments can be billed.', appointmentLoadFailed: 'Appointments are unavailable for this account.',
-    appointmentServicesAdded: 'Appointment services were merged. Existing bill items were kept.',
-    appointmentCustomerChangeConfirm: 'Attach this appointment and switch the bill customer to {customer}? Existing bill items will be kept.',
-    appointmentCustomerConflict: 'This bill contains a membership or package for another customer. Remove it or start a new bill before attaching this appointment.',
-    cancel: 'Cancel', cart: 'Cart', catalog: 'Catalog',
-    catalogPrice: 'Catalog price', change: 'Change', chargedPrice: 'Charged price', clear: 'Clear', clearLineOptions: 'Clear line options',
-    close: 'Close', collectPayment: 'Collect payment', confirmPayment: 'Confirm payment', currentBill: 'Current bill', customer: 'Customer',
-    customerDetails: 'Customer details', customerRequiredForBenefits: 'Select a customer before adding a membership or package.',
-    customerSearch: 'Search customer', customerSearchFailed: 'Unable to search customers.', customerSearchHint: 'Enter at least 2 characters.',
-    customerSearchPlaceholder: 'Name, mobile or customer code', discount: 'Discount', employee: 'Employee',
-    employeeLoadFailed: 'Employees are unavailable for this account.', guestDetails: 'Walk-in details', invoiceDiscount: 'Invoice discount',
-    invalidDiscount: 'Enter a valid discount.', invalidPrice: 'Enter a valid non-negative price.', items: 'items', lineDiscount: 'Line discount',
-    lineOptions: 'More', maxPayments: 'Maximum 10 payment rows are allowed.', membership: 'Memberships', moreOptions: 'Bill options',
-    billOptionsIntro: 'Add an invoice-level discount or an internal sale note. Nothing changes until you apply.',
-    applyChanges: 'Apply changes', currentBillTotal: 'Current bill total', discountType: 'Discount type', discountValueLabel: 'Discount value',
-    discountReasonLabel: 'Discount reason', saleNotesHelp: 'Visible to staff handling this sale. Optional.',
-    noAppointment: 'No appointment', noCustomers: 'No matching customers found.', noItems: 'No matching items.',
-    noPaymentMethods: 'No payment methods are available.', package: 'Packages', payNow: 'Pay now', paymentAmount: 'Payment amount',
-    paymentAmountRequired: 'Enter a positive payment amount.', paymentMethod: 'Payment method',
-    paymentReferenceRequired: 'Reference is required for non-cash payment.', paymentRows: 'payment rows', paymentTotal: 'Payment total',
-    paymentTotalMismatch: 'Payment total must exactly match the bill total.', priceOverride: 'Price override', product: 'Products',
-    reasonRequired: 'Reason is required.', refresh: 'Refresh', remaining: 'Remaining', removePayment: 'Remove payment',
-    searchPlaceholder: 'Search services, products, memberships or packages', service: 'Services', simplePayment: 'Simple payment',
-    splitPayment: 'Split payment', subtotal: 'Subtotal', tax: 'Tax', total: 'Total', unassigned: 'Unassigned',
-    useRemaining: 'Use remaining', useWalkIn: 'Use walk-in', walkInCustomer: 'Walk-in customer', overpaid: 'Overpaid',
-    added: 'Added', clearBill: 'Clear current bill', decreaseQuantity: 'Decrease quantity', increaseQuantity: 'Increase quantity',
-    itemInCart: 'in cart', removeItem: 'Remove item', stockLimitReached: 'Stock limit reached: only {quantity} available.',
-    adjustmentPermission: 'This account cannot apply discounts or price overrides.', cashTenderRequired: 'Cash tender must cover this cash payment.',
-    activeRegister: 'Register online', attachAppointment: 'Attach appointment', barcode: 'Barcode', cashier: 'Cashier',
-    availableStaff: 'qualified staff', customerCreated: 'Customer created and selected.', days: 'days', holdBill: 'Hold bill', includedServices: 'services included', minutes: 'min', newCustomer: 'New customer', newSale: 'New sale', offline: 'Network unavailable', online: 'Network available', paymentDisabledHint: 'Add an item to enable payment.',
-  },
-  ar: {
-    add: 'إضافة', all: 'الكل', appointment: 'الموعد', appointmentDetailsFailed: 'تعذر تحميل تفاصيل الموعد.',
-    appointmentHelp: 'يمكن فوترة المواعيد التي تم تسجيل وصولها أو بدأت خدمتها فقط.', appointmentLoadFailed: 'المواعيد غير متاحة لهذا الحساب.',
-    appointmentServicesAdded: 'تم دمج خدمات الموعد مع الاحتفاظ بعناصر الفاتورة الحالية.',
-    appointmentCustomerChangeConfirm: 'هل تريد ربط هذا الموعد وتغيير عميل الفاتورة إلى {customer}؟ سيتم الاحتفاظ بالعناصر الحالية.',
-    appointmentCustomerConflict: 'تحتوي الفاتورة على عضوية أو باقة لعميل آخر. أزلها أو ابدأ فاتورة جديدة قبل ربط الموعد.',
-    cancel: 'إلغاء', cart: 'السلة', catalog: 'الكتالوج',
-    catalogPrice: 'سعر الكتالوج', change: 'تغيير', chargedPrice: 'السعر المحصل', clear: 'مسح', clearLineOptions: 'مسح خيارات السطر',
-    close: 'إغلاق', collectPayment: 'تحصيل الدفع', confirmPayment: 'تأكيد الدفع', currentBill: 'الفاتورة الحالية', customer: 'العميل',
-    customerDetails: 'بيانات العميل', customerRequiredForBenefits: 'اختر عميلاً قبل إضافة عضوية أو باقة.', customerSearch: 'بحث العميل',
-    customerSearchFailed: 'تعذر البحث عن العملاء.', customerSearchHint: 'أدخل حرفين على الأقل.',
-    customerSearchPlaceholder: 'الاسم أو الهاتف أو رمز العميل', discount: 'الخصم', employee: 'الموظف',
-    employeeLoadFailed: 'الموظفون غير متاحين لهذا الحساب.', guestDetails: 'بيانات العميل العابر', invoiceDiscount: 'خصم الفاتورة',
-    invalidDiscount: 'أدخل خصماً صالحاً.', invalidPrice: 'أدخل سعراً صالحاً غير سالب.', items: 'عناصر', lineDiscount: 'خصم السطر',
-    lineOptions: 'المزيد', maxPayments: 'الحد الأقصى 10 دفعات.', membership: 'العضويات', moreOptions: 'خيارات الفاتورة',
-    billOptionsIntro: 'أضف خصماً على مستوى الفاتورة أو ملاحظة داخلية. لن يتغير شيء حتى تضغط تطبيق.',
-    applyChanges: 'تطبيق التغييرات', currentBillTotal: 'إجمالي الفاتورة الحالي', discountType: 'نوع الخصم', discountValueLabel: 'قيمة الخصم',
-    discountReasonLabel: 'سبب الخصم', saleNotesHelp: 'تظهر للموظفين الذين يتعاملون مع هذه الفاتورة. اختياري.',
-    noAppointment: 'بدون موعد', noCustomers: 'لا يوجد عملاء مطابقون.', noItems: 'لا توجد عناصر مطابقة.',
-    noPaymentMethods: 'لا توجد طرق دفع متاحة.', package: 'الباقات', payNow: 'ادفع الآن', paymentAmount: 'مبلغ الدفع',
-    paymentAmountRequired: 'أدخل مبلغ دفع موجباً.', paymentMethod: 'طريقة الدفع', paymentReferenceRequired: 'المرجع مطلوب للدفع غير النقدي.',
-    paymentRows: 'دفعات', paymentTotal: 'إجمالي الدفع', paymentTotalMismatch: 'يجب أن يساوي إجمالي الدفع إجمالي الفاتورة تماماً.',
-    priceOverride: 'تعديل السعر', product: 'المنتجات', reasonRequired: 'السبب مطلوب.', refresh: 'تحديث', remaining: 'المتبقي',
-    removePayment: 'حذف الدفعة', searchPlaceholder: 'ابحث عن خدمة أو منتج أو عضوية أو باقة', service: 'الخدمات',
-    simplePayment: 'دفع بسيط', splitPayment: 'تقسيم الدفع', subtotal: 'المجموع الفرعي', tax: 'الضريبة', total: 'الإجمالي',
-    unassigned: 'غير محدد', useRemaining: 'استخدام المتبقي', useWalkIn: 'استخدام عميل عابر', walkInCustomer: 'عميل عابر',
-    overpaid: 'الزيادة', added: 'تمت الإضافة', clearBill: 'مسح الفاتورة الحالية', decreaseQuantity: 'تقليل الكمية', increaseQuantity: 'زيادة الكمية',
-    itemInCart: 'في السلة', removeItem: 'إزالة العنصر', stockLimitReached: 'تم بلوغ حد المخزون: متاح {quantity} فقط.',
-    adjustmentPermission: 'لا يمكن لهذا الحساب تطبيق خصم أو تعديل السعر.',
-    cashTenderRequired: 'يجب أن يغطي النقد المستلم مبلغ الدفعة النقدية.',
-    activeRegister: 'نقطة البيع متصلة', attachAppointment: 'ربط موعد', barcode: 'الباركود', cashier: 'أمين الصندوق',
-    availableStaff: 'موظفون مؤهلون', customerCreated: 'تم إنشاء العميل واختياره.', days: 'يوم', holdBill: 'تعليق الفاتورة', includedServices: 'خدمات مشمولة', minutes: 'دقيقة', newCustomer: 'عميل جديد', newSale: 'فاتورة جديدة', offline: 'الشبكة غير متاحة', online: 'الشبكة متاحة', paymentDisabledHint: 'أضف عنصراً لتفعيل الدفع.',
-  },
-} as const;
 
 export function PosCheckout({
   languageControl,
@@ -169,15 +101,22 @@ function ModernPosWorkspace({
   onSwitchBranch: (branchId: string) => Promise<void>;
 }) {
   const { locale, t } = usePosLocale();
-  const copy: PhaseThreeCopy = phaseThreeCopy[locale];
+  // Checkout ke UI labels ek hi central key-set se en/ar/hi me resolve hote hain.
+  const copy: PhaseThreeCopy = checkoutTranslations[locale];
   const searchInputRef = useRef<HTMLInputElement>(null);
   const appointmentSelectRef = useRef<HTMLSelectElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const billOptionsLauncherRef = useRef<HTMLButtonElement>(null);
   const billOptionsDialogRef = useRef<HTMLElement>(null);
   const appointmentRequestSequenceRef = useRef(0);
+  const workspaceRequestSequenceRef = useRef(0);
+  const contextOptionsRequestSequenceRef = useRef(0);
+  const catalogSearchRequestSequenceRef = useRef(0);
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
+  const sessionIdentity = `${session.user.salonId}:${session.user.userId}:${session.user.currentBranchId}:${session.accessToken}`;
+  const sessionIdentityRef = useRef(sessionIdentity);
+  sessionIdentityRef.current = sessionIdentity;
   const {
     draft, addItem, changeQuantity, removeItem, reconcileCatalog,
     setGuestName, setGuestMobile, setNotes, setDiscount, reset,
@@ -185,11 +124,13 @@ function ModernPosWorkspace({
 
   const [workspace, setWorkspace] = useState<PosWorkspaceResult | null>(null);
   const [catalog, setCatalog] = useState<PosCatalogItem[]>([]);
+  const [catalogSearchResults, setCatalogSearchResults] = useState<PosCatalogItem[] | null>(null);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | PosItemType>('ALL');
   const [quote, setQuote] = useState<PosSaleQuote | null>(null);
   const [payments, setPayments] = useState<PaymentDraft[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSearchingCatalog, setIsSearchingCatalog] = useState(false);
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
@@ -230,11 +171,10 @@ function ModernPosWorkspace({
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
   const digits = quote?.totals.currencyDecimalDigits ?? workspace?.branch.currencyDecimalDigits ?? 2;
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
+  const canCreateSale = Boolean(workspace?.branch.canCreateSale);
   const canManageCustomers = session.user.permissions.includes('customers.view') && session.user.permissions.includes('customers.manage');
-  const defaultWalkIn = !selectedCustomer && (
-    draft.guestName.trim() === phaseThreeCopy.en.walkInCustomer ||
-    draft.guestName.trim() === phaseThreeCopy.ar.walkInCustomer
-  );
+  const defaultWalkIn = !selectedCustomer && Object.values(checkoutTranslations)
+    .some((translation) => draft.guestName.trim() === translation.walkInCustomer);
   const hasCustomerIdentity = Boolean(selectedCustomer?.id || draft.guestName.trim() || copy.walkInCustomer);
   const hasLineAdjustments = Object.values(lineDiscounts).some((item) => item.valueText.trim()) ||
     Object.values(lineOverrides).some((item) => item.priceText.trim());
@@ -255,21 +195,30 @@ function ModernPosWorkspace({
     [appointments],
   );
 
+  const displayCatalog = catalogSearchResults ?? catalog;
   const filteredCatalog = useMemo(() => {
-    const normalized = search.trim().toLocaleLowerCase(locale);
-    return catalog.filter((item) => {
+    // Server search barcode bhi match kar sakta hai, isliye remote result ko dobara name/code filter nahi karte.
+    const normalized = catalogSearchResults ? '' : search.trim().toLocaleLowerCase(locale);
+    return displayCatalog.filter((item) => {
       if (typeFilter !== 'ALL' && item.type !== typeFilter) return false;
       if (!normalized) return true;
       return [item.code, item.nameEnglish, item.nameArabic]
         .some((value) => value.toLocaleLowerCase(locale).includes(normalized));
     });
-  }, [catalog, locale, search, typeFilter]);
+  }, [catalog, catalogSearchResults, locale, search, typeFilter]);
 
   useEffect(() => {
     const controller = new AbortController();
     void loadWorkspace(controller.signal);
     return () => controller.abort();
-  }, [draft.branchId, session.accessToken]);
+  }, [draft.branchId, session.accessToken, session.user.permissions]);
+
+  useEffect(() => {
+    if (session.user.permissions.includes('pos.create_sale')) return;
+    setIsPaymentReviewOpen(false);
+    setIsPaymentOpen(false);
+    setIsSplitPaymentOpen(false);
+  }, [session.user.permissions]);
 
   useEffect(() => {
     const updateOnlineState = () => setIsOnline(navigator.onLine);
@@ -353,6 +302,7 @@ function ModernPosWorkspace({
 
   useEffect(() => {
     quoteRequestSequenceRef.current += 1;
+    setIsQuoting(false);
     setQuote(null);
     setPayments([]);
     setIsPaymentReviewOpen(false);
@@ -383,6 +333,45 @@ function ModernPosWorkspace({
   }, []);
 
   useEffect(() => {
+    const query = search.trim();
+    const requestSequence = ++catalogSearchRequestSequenceRef.current;
+    setCatalogSearchResults(null);
+    if (query.length < 2) {
+      setIsSearchingCatalog(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setIsSearchingCatalog(true);
+      try {
+        const branchId = encodeURIComponent(draft.branchId);
+        const result = await apiRequest<PosCatalogItem[]>(
+          `/api/pos/catalog?branchId=${branchId}&limit=200&search=${encodeURIComponent(query)}`,
+          { signal: controller.signal },
+          session.accessToken,
+        );
+        if (!controller.signal.aborted && requestSequence === catalogSearchRequestSequenceRef.current) {
+          setCatalogSearchResults(result);
+        }
+      } catch (caught: unknown) {
+        if (controller.signal.aborted || isAbortError(caught) || requestSequence !== catalogSearchRequestSequenceRef.current) return;
+        // Search fail ho to baseline catalog usable rakho; checkout ko hard-fail nahi karna.
+        setCatalogSearchResults(null);
+      } finally {
+        if (!controller.signal.aborted && requestSequence === catalogSearchRequestSequenceRef.current) {
+          setIsSearchingCatalog(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [search, draft.branchId, session.accessToken]);
+
+  useEffect(() => {
     const query = customerSearch.trim();
     if (query.length < 2) {
       setCustomerResults([]);
@@ -399,6 +388,8 @@ function ModernPosWorkspace({
   }, [customerSearch, session.accessToken]);
 
   async function loadWorkspace(signal?: AbortSignal) {
+    const requestSequence = ++workspaceRequestSequenceRef.current;
+    const contextRequestSequence = ++contextOptionsRequestSequenceRef.current;
     setIsLoading(true);
     setError(null);
     try {
@@ -407,21 +398,25 @@ function ModernPosWorkspace({
         apiRequest<PosWorkspaceResult>(`/api/pos/workspace?branchId=${branchId}`, { signal }, session.accessToken),
         apiRequest<PosCatalogItem[]>(`/api/pos/catalog?branchId=${branchId}&limit=200`, { signal }, session.accessToken),
       ]);
+      if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
       setWorkspace(workspaceResult);
-      setCatalog(catalogResult);
-      reconcileCatalog(catalogResult);
-      void loadContextOptions(workspaceResult, signal);
+      setCatalog((current) => mergeCatalogItems(catalogResult, draft.lines.length ? current.filter((item) => draft.lines.some((line) => line.id === item.id && line.type === item.type)) : []));
+      setCatalogSearchResults(null);
+      const refreshedCatalog = mergeCatalogItems(catalogResult, draft.lines);
+      reconcileCatalog(refreshedCatalog);
+      void loadContextOptions(workspaceResult, contextRequestSequence, signal);
     } catch (caught: unknown) {
-      if (signal?.aborted) return;
+      if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
       setWorkspace(null);
       setCatalog([]);
+      setCatalogSearchResults(null);
       setError(errorMessage(caught, t('catalogLoadFailed')));
     } finally {
-      if (!signal?.aborted) setIsLoading(false);
+      if (!signal?.aborted && requestSequence === workspaceRequestSequenceRef.current) setIsLoading(false);
     }
   }
 
-  async function loadContextOptions(result: PosWorkspaceResult, signal?: AbortSignal) {
+  async function loadContextOptions(result: PosWorkspaceResult, requestSequence: number, signal?: AbortSignal) {
     setIsLoadingAppointments(true);
     setIsLoadingEmployees(true);
     setContextNotice(null);
@@ -431,7 +426,7 @@ function ModernPosWorkspace({
       apiRequest<PosAppointmentPage>(`/api/appointments/?branchId=${branchId}&from=${date}&to=${date}&page=1&pageSize=100`, { signal }, session.accessToken),
       apiRequest<PosEmployeeSummary[]>(`/api/employees/?branchId=${branchId}&includeInactive=false`, { signal }, session.accessToken),
     ]);
-    if (signal?.aborted) return;
+    if (signal?.aborted || requestSequence !== contextOptionsRequestSequenceRef.current) return;
     const notices: string[] = [];
     if (appointmentResult.status === 'fulfilled') {
       setAppointments([...appointmentResult.value.items].sort((a, b) => a.localStartTime.localeCompare(b.localStartTime)));
@@ -466,7 +461,7 @@ function ModernPosWorkspace({
   }
 
   async function handleBranchChange(branchId: string) {
-    if (!branchId || branchId === session.user.currentBranchId || isSwitchingBranch) return;
+    if (!branchId || branchId === session.user.currentBranchId || isSwitchingBranch || isCompleting) return;
     if (hasDraftData && !window.confirm(t('switchBranchDraftConfirm'))) return;
     setIsSwitchingBranch(true);
     setError(null);
@@ -481,6 +476,8 @@ function ModernPosWorkspace({
 
   function resetContextState() {
     appointmentRequestSequenceRef.current += 1;
+    contextOptionsRequestSequenceRef.current += 1;
+    catalogSearchRequestSequenceRef.current += 1;
     setSelectedCustomer(null);
     setCustomerSearch('');
     setCustomerResults([]);
@@ -493,6 +490,8 @@ function ModernPosWorkspace({
     setCustomerSearchError(null);
     setContextNotice(null);
     setPendingCustomerRequiredItem(null);
+    setCatalogSearchResults(null);
+    setIsSearchingCatalog(false);
     setIsCustomerPanelOpen(false);
     setActiveLineId(null);
     setIsCartOptionsOpen(false);
@@ -564,9 +563,34 @@ function ModernPosWorkspace({
     try {
       const details = await apiRequest<PosAppointmentDetails>(`/api/appointments/${encodeURIComponent(appointmentId)}`, {}, session.accessToken);
       if (requestSequence !== appointmentRequestSequenceRef.current) return;
+
+      const missingServices = details.services.filter((service) =>
+        !catalog.some((candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId));
+      const missingResults = missingServices.length === 0 ? [] : await Promise.all(
+        missingServices.map((service) => apiRequest<PosCatalogItem[]>(
+          `/api/pos/catalog?branchId=${encodeURIComponent(details.branchId)}&limit=20&search=${encodeURIComponent(service.serviceCode)}`,
+          {},
+          session.accessToken,
+        )),
+      );
+      if (requestSequence !== appointmentRequestSequenceRef.current) return;
+
+      const resolvedMissing = missingResults.flat().filter((item) =>
+        item.type === 'SERVICE' && details.services.some((service) => service.serviceId === item.id));
+      const unresolvedService = missingServices.find((service) =>
+        !resolvedMissing.some((item) => item.id === service.serviceId));
+      if (unresolvedService) throw new Error(`${copy.appointmentDetailsFailed} (${unresolvedService.serviceCode})`);
+
+      const appointmentCatalog = mergeCatalogItems(catalog, resolvedMissing);
+      if (appointmentCatalog.length !== catalog.length) {
+        // Appointment service first 200 ke bahar ho to exact server result se baseline hydrate karte hain.
+        setCatalog(appointmentCatalog);
+        reconcileCatalog(appointmentCatalog);
+      }
+
       applyCustomerIdentity(details.customerId, details.customerCode ?? '', details.customerDisplayName, details.customerMobile);
       details.services.forEach((service) => {
-        const item = catalog.find((candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId);
+        const item = appointmentCatalog.find((candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId);
         if (!item) return;
         const existingLine = draft.lines.find((line) => line.type === 'SERVICE' && line.id === item.id);
         if (!existingLine) addItem(item);
@@ -608,6 +632,8 @@ function ModernPosWorkspace({
       setError(copy.stockLimitReached.replace('{quantity}', String(stockMaximum)));
       return;
     }
+    // Remote search se mila item baseline me rakho, warna later refresh cart reconciliation usse stale samajh sakti hai.
+    setCatalog((current) => mergeCatalogItems(current, [item]));
     setError(null);
     addItem(item);
     const itemKey = `${item.type}-${item.id}`;
@@ -744,6 +770,7 @@ function ModernPosWorkspace({
     if (!silent) setValidationAttempted(true);
     const errors = adjustmentErrors();
     if (!workspace || draft.lines.length === 0 || errors.length > 0) {
+      setIsQuoting(false);
       if (!silent && errors.length > 0) setError(errors[0]);
       return;
     }
@@ -848,6 +875,7 @@ function ModernPosWorkspace({
     if (!workspace || !quote || !allPaymentsValid || !workspace.branch.canCreateSale || isCompleting) return;
     const idempotencyKey = saleIdempotencyKeyRef.current ?? createKey('pos');
     saleIdempotencyKeyRef.current = idempotencyKey;
+    const operationOwner = sessionIdentity;
     setIsCompleting(true);
     setError(null);
     try {
@@ -868,6 +896,7 @@ function ModernPosWorkspace({
           idempotencyKey,
         }),
       }, session.accessToken);
+      if (sessionIdentityRef.current !== operationOwner) return;
       setCompletedInvoice(result);
       setIsPaymentReviewOpen(false);
       setIsPaymentOpen(false);
@@ -971,32 +1000,32 @@ function ModernPosWorkspace({
 
   return (
     <div className={`modern-pos-shell enterprise-pos-shell mobile-view-${mobileView}`}>
-      <aside className="figma-pos-rail" aria-label={locale === 'ar' ? 'تنقل نقطة البيع' : 'POS navigation'}>
+      <aside className="figma-pos-rail" aria-label={copy.posNavigation}>
         <div className="figma-pos-rail__brand">
           <span aria-hidden="true">K</span>
-          <div><strong>SALON POS</strong><small>REGISTER 01</small></div>
+          <div><strong>SALON POS</strong><small>{workspace.branch.code}</small></div>
         </div>
         <div className="figma-pos-rail__branch">
           <strong>{workspace.branch.name}</strong>
-          <small>{locale === 'ar' ? 'الوردية نشطة' : 'Till 01 · Shift active'}</small>
+          <small>{workspace.branch.todayLocalDate}</small>
         </div>
         <nav>
-          <button className="is-active" onClick={() => setMobileView('catalog')} type="button"><PaymentIcon />{locale === 'ar' ? 'الدفع' : 'Checkout'}</button>
-          <button onClick={() => document.querySelector<HTMLButtonElement>('.phase-four-launcher')?.click()} type="button"><SplitIcon />{locale === 'ar' ? 'الفواتير' : 'Invoices'}</button>
+          <button className="is-active" onClick={() => setMobileView('catalog')} type="button"><PaymentIcon />{copy.checkout}</button>
+          <button onClick={() => document.querySelector<HTMLButtonElement>('.phase-four-launcher')?.click()} type="button"><SplitIcon />{copy.invoices}</button>
           <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'held' }))} type="button"><PauseIcon />{copy.holdBill}</button>
           <button onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'barcode' }))} type="button"><BarcodeIcon />{copy.barcode}</button>
-          <button onClick={() => setIsNewCustomerOpen(true)} type="button"><CustomerIcon />{locale === 'ar' ? 'العملاء' : 'Customers'}</button>
+          <button onClick={() => setIsNewCustomerOpen(true)} type="button"><CustomerIcon />{copy.customers}</button>
         </nav>
         <div className="figma-pos-rail__shift">
-          <small>{locale === 'ar' ? 'الوردية الحالية' : 'CURRENT SHIFT'}</small>
-          <strong>{formatMoney(1245, workspace.branch.currencyCode, workspace.branch.currencyDecimalDigits)}</strong>
-          <span>{locale === 'ar' ? '42 معاملة' : '42 transactions'}</span>
+          <small>{copy.currentShift}</small>
+          <strong>{workspace.branch.todayLocalDate}</strong>
+          <span>{workspace.branch.code} · {workspace.branch.currencyCode}</span>
           <i><span /></i>
         </div>
-        <div className="figma-pos-rail__user"><span>{cashierInitials || 'K'}</span><div><strong>{session.user.fullName}</strong><small>{copy.cashier} · Online</small></div></div>
+        <div className="figma-pos-rail__user"><span>{cashierInitials || 'K'}</span><div><strong>{session.user.fullName}</strong><small>{copy.cashier} · {isOnline ? copy.online : copy.offline}</small></div></div>
       </aside>
       <header className="modern-pos-header enterprise-pos-header">
-        <div className="figma-pos-title"><small>{locale === 'ar' ? 'الدفع' : 'CHECKOUT'}</small><strong>{locale === 'ar' ? 'مساحة الدفع الرئيسية' : 'Main Checkout Workspace'}</strong></div>
+        <div className="figma-pos-title"><small>{copy.checkout}</small><strong>{copy.mainCheckoutWorkspace}</strong></div>
         <div className="modern-pos-brand enterprise-brand">
           <span className="enterprise-brand__mark"><img src={logoUrl} alt="SALON" /></span>
           <div><strong>SALON</strong><small>Salon POS · {workspace.branch.code}</small></div>
@@ -1010,11 +1039,11 @@ function ModernPosWorkspace({
         </label>
 
         <div className="modern-pos-session">
-          <span className="figma-pos-sync"><i />{locale === 'ar' ? 'متزامن' : 'Synced'}</span>
+          <span className="figma-pos-sync"><i />{copy.synced}</span>
           <button className="figma-pos-hold" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POS_TOOLS_EVENT, { detail: 'held' }))} type="button">{copy.holdBill}</button>
           <label className="enterprise-branch-control">
             <span>{t('branch')}</span>
-            <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} title={`${workspace.branch.code} · ${workspace.branch.name}`} value={session.user.currentBranchId}>
+            <select disabled={isSwitchingBranch || isCompleting || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} title={`${workspace.branch.code} · ${workspace.branch.name}`} value={session.user.currentBranchId}>
               {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.name}</option>)}
             </select>
           </label>
@@ -1036,7 +1065,7 @@ function ModernPosWorkspace({
                   </div>
                   <label>
                     <span>{t('branch')}</span>
-                    <select disabled={isSwitchingBranch || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} value={session.user.currentBranchId}>
+                    <select disabled={isSwitchingBranch || isCompleting || session.user.branches.length <= 1} onChange={(event) => void handleBranchChange(event.target.value)} value={session.user.currentBranchId}>
                       {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.code} · {branch.name}</option>)}
                     </select>
                   </label>
@@ -1064,10 +1093,10 @@ function ModernPosWorkspace({
             ] as const).map(([value, label]) => (
               <button aria-current={typeFilter === value ? 'page' : undefined} key={value} onClick={() => setTypeFilter(value)} type="button">
                 <span>{label}</span>
-                <small>{value === 'ALL' ? catalog.length : catalog.filter((item) => item.type === value).length}</small>
+                <small>{value === 'ALL' ? displayCatalog.length : displayCatalog.filter((item) => item.type === value).length}</small>
               </button>
             ))}
-            <span className="enterprise-result-count">{filteredCatalog.length} {copy.items}</span>
+            <span className="enterprise-result-count">{isSearchingCatalog ? '…' : filteredCatalog.length} {copy.items}</span>
             <button className="modern-pos-refresh" onClick={() => void loadWorkspace()} type="button">{copy.refresh}</button>
           </nav>
 
@@ -1079,7 +1108,8 @@ function ModernPosWorkspace({
               const unavailable = stockMaximum === 0;
               const cartLine = draft.lines.find((line) => line.id === item.id && line.type === item.type);
               const itemKey = `${item.type}-${item.id}`;
-              const itemName = locale === 'ar' ? item.nameArabic : item.nameEnglish;
+              // Business master data abhi English/Arabic snapshots deta hai; Hindi UI me English safe fallback rahega.
+              const itemName = locale === 'ar' && item.nameArabic.trim() ? item.nameArabic : item.nameEnglish;
               const atStockLimit = Boolean(stockMaximum != null && cartLine && cartLine.quantity >= stockMaximum);
               const addDisabled = unavailable || atStockLimit;
               const availableStaffCount = item.type === 'SERVICE' ? employees.filter((employee) => employee.isActive && employee.isBookable && (employee.skills.length === 0 || employee.skills.some((skill) => skill.isActive && skill.isBookable && skill.serviceId === item.id))).length : 0;
@@ -1109,7 +1139,7 @@ function ModernPosWorkspace({
             })}
           </div>
 
-          <section className="enterprise-quickbar" aria-label="POS quick actions">
+          <section className="enterprise-quickbar" aria-label={copy.quickActions}>
             <div className={`enterprise-register-status ${isOnline ? 'is-online' : 'is-offline'}`}>
               <span />
               <strong>{isOnline ? copy.online : copy.offline}</strong>
@@ -1196,7 +1226,7 @@ function ModernPosWorkspace({
               }) : [];
               const assignedEmployee = employees.find((employee) => employee.id === lineEmployeeIds[line.id]);
               const quotedLine = quote?.lines[lineIndex];
-              const lineName = locale === 'ar' ? line.nameArabic : line.nameEnglish;
+              const lineName = locale === 'ar' && line.nameArabic.trim() ? line.nameArabic : line.nameEnglish;
               const optionsOpen = activeLineId === line.id;
               const stockMaximum = line.type === 'PRODUCT' && line.trackStock ? Math.max(Math.floor(line.availableQuantity), 0) : undefined;
               const atStockLimit = stockMaximum != null && line.quantity >= stockMaximum;
@@ -1206,7 +1236,7 @@ function ModernPosWorkspace({
                     <div>
                       <strong title={lineName}>{lineName}</strong>
                       <small>{formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}{quotedLine ? ` · ${formatMoney(quotedLine.totalAmount, currency, digits)}` : ''}</small>
-                      {line.type === 'SERVICE' && <span className="enterprise-cart-line__employee">{assignedEmployee ? (locale === 'ar' ? assignedEmployee.nameArabic : assignedEmployee.nameEnglish) : copy.unassigned}</span>}
+                      {line.type === 'SERVICE' && <span className="enterprise-cart-line__employee">{assignedEmployee ? (locale === 'ar' && assignedEmployee.nameArabic.trim() ? assignedEmployee.nameArabic : assignedEmployee.nameEnglish) : copy.unassigned}</span>}
                     </div>
                     <div className="modern-quantity"><button aria-label={`${copy.decreaseQuantity}: ${lineName}`} onClick={() => changeLineQuantity(line, line.quantity - 1)} type="button">−</button><input aria-label={`${lineName}: ${copy.itemInCart}`} max={stockMaximum} min="1" onChange={(event) => changeLineQuantity(line, Number(event.target.value))} step="1" type="number" value={line.quantity} /><button aria-label={`${copy.increaseQuantity}: ${lineName}`} disabled={atStockLimit} onClick={() => changeLineQuantity(line, line.quantity + 1)} title={atStockLimit ? copy.stockLimitReached.replace('{quantity}', String(stockMaximum)) : undefined} type="button">+</button></div>
                     <button className="modern-remove" aria-label={`${copy.removeItem}: ${lineName}`} onClick={() => removeCartLine(line.id)} type="button">×</button>
@@ -1218,7 +1248,7 @@ function ModernPosWorkspace({
                     <aside className="enterprise-drawer-panel" role="dialog" aria-modal="true" aria-label={lineName}>
                       <header><div><small>{catalogTypeLabel(line.type, copy)}</small><h3>{lineName}</h3></div><button aria-label={copy.close} onClick={() => setActiveLineId(null)} type="button">×</button></header>
                       <div className="modern-line-options__content">
-                        {line.type === 'SERVICE' && <label className="line-employee-field"><span>{copy.employee}</span><select disabled={isLoadingEmployees} onChange={(event) => setLineEmployee(line.id, event.target.value)} value={lineEmployeeIds[line.id] ?? ''}><option value="">{copy.unassigned}</option>{eligibleEmployees.map((employee) => <option key={employee.id} value={employee.id}>{employee.code} · {locale === 'ar' ? employee.nameArabic : employee.nameEnglish}</option>)}</select></label>}
+                        {line.type === 'SERVICE' && <label className="line-employee-field"><span>{copy.employee}</span><select disabled={isLoadingEmployees} onChange={(event) => setLineEmployee(line.id, event.target.value)} value={lineEmployeeIds[line.id] ?? ''}><option value="">{copy.unassigned}</option>{eligibleEmployees.map((employee) => <option key={employee.id} value={employee.id}>{employee.code} · {locale === 'ar' && employee.nameArabic.trim() ? employee.nameArabic : employee.nameEnglish}</option>)}</select></label>}
                         {!canAdjust ? <small>{copy.adjustmentPermission}</small> : <>
                           <fieldset><legend>{copy.lineDiscount}</legend><select onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT' })} value={lineDiscount.calculationMethod}><option value="AMOUNT">{t('amount')}</option><option value="PERCENTAGE">{t('percentage')}</option></select><input min="0" onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={lineDiscount.valueText} /><input onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, reason: event.target.value })} placeholder={t('discountReason')} value={lineDiscount.reason} /></fieldset>
                           <fieldset><legend>{copy.priceOverride}</legend><small>{copy.catalogPrice}: {formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}</small><input min="0" onChange={(event) => setLineOverride(line.id, { ...lineOverride, priceText: event.target.value })} placeholder={copy.chargedPrice} step={10 ** -digits} type="number" value={lineOverride.priceText} /><input onChange={(event) => setLineOverride(line.id, { ...lineOverride, reason: event.target.value })} placeholder={t('discountReason')} value={lineOverride.reason} /></fieldset>
@@ -1243,8 +1273,9 @@ function ModernPosWorkspace({
               <div><dt>{copy.tax}</dt><dd>{quote ? formatMoney(quote.totals.taxAmount, currency, digits) : '—'}</dd></div>
               <div><dt>{copy.total}</dt><dd>{quote ? formatMoney(billTotal, currency, digits) : isQuoting ? '…' : '—'}</dd></div>
             </dl>
-            <button disabled={!quote || isQuoting || draft.lines.length === 0} onClick={() => setIsPaymentOpen(true)} type="button"><span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span><strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong><ArrowIcon /></button>
+            <button disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0} onClick={() => setIsPaymentOpen(true)} type="button"><span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span><strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong><ArrowIcon /></button>
             {draft.lines.length === 0 && <small className="enterprise-payment-hint">{copy.paymentDisabledHint}</small>}
+            {draft.lines.length > 0 && !canCreateSale && <small className="enterprise-payment-hint">{copy.salePermissionRequired}</small>}
           </footer>
         </aside>
       </main>
@@ -1311,7 +1342,7 @@ function ModernPosWorkspace({
             {isSplitPaymentOpen && <button className="modern-add-payment" disabled={payments.length >= 10} onClick={addPayment} type="button">+ {copy.splitPayment}</button>}
             <dl className="modern-payment-balance"><div><dt>{copy.paymentTotal}</dt><dd>{formatMoney(paymentTotal, currency, digits)}</dd></div><div><dt>{paymentDifference >= 0 ? copy.remaining : copy.overpaid}</dt><dd>{formatMoney(Math.abs(paymentDifference), currency, digits)}</dd></div></dl>
             {isPaymentReviewOpen ? (
-              <div className="modern-payment-confirm"><p>{t('paymentReview')}</p><div><button onClick={() => setIsPaymentReviewOpen(false)} type="button">{copy.cancel}</button><button disabled={isCompleting} onClick={() => void completeSale()} type="button">{isCompleting ? t('completingSale') : copy.confirmPayment}</button></div></div>
+              <div className="modern-payment-confirm"><p>{t('paymentReview')}</p><div><button onClick={() => setIsPaymentReviewOpen(false)} type="button">{copy.cancel}</button><button disabled={isCompleting || !canCreateSale} onClick={() => void completeSale()} type="button">{isCompleting ? t('completingSale') : copy.confirmPayment}</button></div></div>
             ) : (
               <button className="modern-confirm-payment" disabled={billTotal > 0 && payments.length === 0} onClick={requestPaymentReview} type="button"><span>{copy.confirmPayment}</span><strong>{formatMoney(billTotal, currency, digits)}</strong></button>
             )}
@@ -1319,7 +1350,7 @@ function ModernPosWorkspace({
         </div>
       )}
 
-      <nav className="modern-mobile-tabs" aria-label="POS mobile view">
+      <nav className="modern-mobile-tabs" aria-label={copy.mobileView}>
         <button aria-current={mobileView === 'catalog' ? 'page' : undefined} onClick={() => setMobileView('catalog')} type="button"><SearchIcon /><span>{copy.catalog}</span></button>
         <button aria-current={mobileView === 'cart' ? 'page' : undefined} onClick={() => setMobileView('cart')} type="button"><CartIcon /><span>{copy.cart}</span>{draft.lines.length > 0 && <small>{draft.lines.length}</small>}</button>
       </nav>
@@ -1367,6 +1398,13 @@ function createInitialPayments(quote: PosSaleQuote, methods: PosPaymentMethod[])
   const method = methods[0];
   const amount = quote.totals.grandTotalAmount.toFixed(quote.totals.currencyDecimalDigits);
   return [{ key: createKey('payment'), salonPaymentMethodId: method.salonPaymentMethodId, amountText: amount, cashTenderedText: method.isCash ? amount : '', externalReference: '' }];
+}
+
+function mergeCatalogItems(current: PosCatalogItem[], incoming: PosCatalogItem[]): PosCatalogItem[] {
+  if (incoming.length === 0) return current;
+  const merged = new Map(current.map((item) => [`${item.type}:${item.id}`, item] as const));
+  incoming.forEach((item) => merged.set(`${item.type}:${item.id}`, item));
+  return Array.from(merged.values());
 }
 
 function catalogTypeLabel(type: PosItemType, copy: PhaseThreeCopy): string {

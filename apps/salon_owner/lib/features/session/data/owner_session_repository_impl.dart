@@ -113,7 +113,10 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
     }
   }
 
-  static bool _isOwner(OwnerUser user) =>
-      user.userType.toUpperCase() == 'OWNER' ||
-      user.roles.any((role) => role.toUpperCase() == 'OWNER');
+  static bool _isOwner(OwnerUser user) {
+    final userType = user.userType.toUpperCase();
+    return userType == 'OWNER' ||
+        userType == 'SALON_OWNER' ||
+        user.roles.any((role) => role.toUpperCase() == 'OWNER');
+  }
 }

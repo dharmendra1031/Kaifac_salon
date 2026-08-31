@@ -17,8 +17,9 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
     {
         var allowedCodes = runtime.CountryCode switch
         {
-            "IN" => new HashSet<string>(["CASH", "CARD", "UPI"], StringComparer.Ordinal),
-            "KW" => new HashSet<string>(["CASH", "CARD", "WAMD"], StringComparer.Ordinal),
+            // Foundation seed ke country contract se POS allow-list same rehni chahiye; warna enabled method UI se silently gayab ho jata hai.
+            "IN" => new HashSet<string>(["CASH", "CARD", "UPI", "NET_BANKING", "WALLET"], StringComparer.Ordinal),
+            "KW" => new HashSet<string>(["CASH", "CARD", "WAMD", "KNET", "VISA", "MASTERCARD", "APPLE_PAY"], StringComparer.Ordinal),
             _ => throw new PosConflictException($"Country '{runtime.CountryCode}' is not supported by POS.")
         };
 
@@ -100,7 +101,12 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
     {
         var search = NormalizeOptional(query.Search);
         var servicesQuery = _dbContext.Services.AsNoTracking().Where(item =>
-            item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
+            item.SalonId == scope.SalonId &&
+            item.IsActive &&
+            item.DeletedAtUtc == null &&
+            // POS me inactive category ki service kabhi sell nahi honi chahiye.
+            item.Category.IsActive &&
+            item.Category.DeletedAtUtc == null);
         var productsQuery = _dbContext.Products.AsNoTracking().Where(item =>
             item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
         var membershipsQuery = _dbContext.MembershipPlans.AsNoTracking().Where(item =>
@@ -177,19 +183,20 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
         return services.Select(item => new PosCatalogItemResult(
                 item.Id, InvoiceLineTypes.Service, item.Code, item.NameEnglish, item.NameArabic,
                 "SERVICE", servicePrices.GetValueOrDefault(item.Id, item.Price), 0, false,
-                item.DurationMinutes, null, null, null))
+                item.DurationMinutes, null, null, null, item.ImageUrl))
             .Concat(productRows.Select(item => new PosCatalogItemResult(
                 item.Product.Id, InvoiceLineTypes.Product, item.Product.Code,
                 item.Product.NameEnglish, item.Product.NameArabic, item.Product.UnitOfMeasure,
-                item.Price, item.Available, item.Product.TrackStock, null, null, null, null)))
+                item.Price, item.Available, item.Product.TrackStock, null, null, null, null,
+                item.Product.PrimaryImageUrl)))
             .Concat(membershipRows.Select(item => new PosCatalogItemResult(
                 item.Plan.Id, InvoiceLineTypes.Membership, item.Plan.Code,
                 item.Plan.NameEnglish, item.Plan.NameArabic, "MEMBERSHIP", item.Price, 0, false,
-                null, item.Plan.ValidityDays, item.Plan.DiscountPercentage, null)))
+                null, item.Plan.ValidityDays, item.Plan.DiscountPercentage, null, item.Plan.ArtworkUrl)))
             .Concat(packageRows.Select(item => new PosCatalogItemResult(
                 item.Package.Id, InvoiceLineTypes.Package, item.Package.Code,
                 item.Package.NameEnglish, item.Package.NameArabic, "PACKAGE", item.Price, 0, false,
-                null, item.Package.ValidityDays, null, item.IncludedServiceCount)))
+                null, item.Package.ValidityDays, null, item.IncludedServiceCount, item.Package.BannerImageUrl)))
             .OrderBy(item => item.Type)
             .ThenBy(item => item.Code)
             .Take(query.Limit)

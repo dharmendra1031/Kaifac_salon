@@ -1,31 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
+import type { PosLocale } from '../../core/locale';
+import { newCustomerTranslations } from '../../core/i18n';
 
 export type CreatedCustomer = { id: string; code: string; fullName: string; mobile: string };
 type Draft = { fullName: string; mobile: string; whatsApp: string; email: string; gender: string; dateOfBirth: string; notes: string };
 const emptyDraft: Draft = { fullName: '', mobile: '', whatsApp: '', email: '', gender: '', dateOfBirth: '', notes: '' };
 
-const modalCopy = {
-  en: {
-    eyebrow: 'Customer profile', title: 'Create new customer', intro: 'Add a salon customer without leaving the current bill.',
-    identity: 'Basic information', contact: 'Contact details', preferences: 'Salon preferences', name: 'Full name', mobile: 'Mobile number',
-    whatsApp: 'WhatsApp number', email: 'Email address', gender: 'Gender', dob: 'Date of birth', notes: 'Notes',
-    notesHint: 'Preferences, allergies or information useful for the next visit', unspecified: 'Not specified', female: 'Female', male: 'Male', other: 'Other',
-    cancel: 'Cancel', save: 'Create and select customer', saving: 'Creating customer…', close: 'Close customer form', permission: 'Customer creation permission is required.',
-  },
-  ar: {
-    eyebrow: 'ملف العميل', title: 'إنشاء عميل جديد', intro: 'أضف عميلاً جديداً دون مغادرة الفاتورة الحالية.',
-    identity: 'المعلومات الأساسية', contact: 'بيانات الاتصال', preferences: 'تفضيلات الصالون', name: 'الاسم الكامل', mobile: 'رقم الجوال',
-    whatsApp: 'رقم واتساب', email: 'البريد الإلكتروني', gender: 'الجنس', dob: 'تاريخ الميلاد', notes: 'ملاحظات',
-    notesHint: 'التفضيلات أو الحساسية أو معلومات مفيدة للزيارة القادمة', unspecified: 'غير محدد', female: 'أنثى', male: 'ذكر', other: 'آخر',
-    cancel: 'إلغاء', save: 'إنشاء العميل واختياره', saving: 'جارٍ إنشاء العميل…', close: 'إغلاق نموذج العميل', permission: 'صلاحية إنشاء العملاء مطلوبة.',
-  },
-} as const;
-
 export function NewCustomerModal({ accessToken, canManage, locale, maxDate, onClose, onCreated }: {
-  accessToken: string; canManage: boolean; locale: 'en' | 'ar'; maxDate: string; onClose: () => void; onCreated: (customer: CreatedCustomer) => void;
+  accessToken: string; canManage: boolean; locale: PosLocale; maxDate: string; onClose: () => void; onCreated: (customer: CreatedCustomer) => void;
 }) {
-  const labels = modalCopy[locale];
+  // Sare customer-form labels central 3-language localization source se aate hain.
+  const labels = newCustomerTranslations[locale];
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,6 +32,15 @@ export function NewCustomerModal({ accessToken, canManage, locale, maxDate, onCl
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canManage || submitLock.current) return;
+
+    const fullName = draft.fullName.trim();
+    const mobile = draft.mobile.trim();
+    // HTML required spaces ko valid maan leta hai; API hit se pehle trimmed identity ko validate karna zaroori hai.
+    if (!fullName || !mobile) {
+      setError(new ApiError(0, labels.requiredContact, labels.requiredContact));
+      return;
+    }
+
     submitLock.current = true;
     setIsSubmitting(true);
     setError(null);
@@ -54,14 +49,14 @@ export function NewCustomerModal({ accessToken, canManage, locale, maxDate, onCl
       const customer = await apiRequest<CreatedCustomer>('/api/customers', {
         method: 'POST',
         body: JSON.stringify({
-          fullName: draft.fullName.trim(), mobile: draft.mobile.trim(), whatsApp: nullable(draft.whatsApp), email: nullable(draft.email),
+          fullName, mobile, whatsApp: nullable(draft.whatsApp), email: nullable(draft.email),
           gender: nullable(draft.gender), dateOfBirth: nullable(draft.dateOfBirth), preferredLanguageCode: locale,
           addressLine1: null, addressLine2: null, locality: null, administrativeArea: null, postalCode: null, notes: nullable(draft.notes),
         }),
       }, accessToken);
       onCreated(customer);
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError ? caught : new ApiError(0, 'Unable to create customer', 'Please try again.'));
+      setError(caught instanceof ApiError ? caught : new ApiError(0, labels.createFailed, labels.tryAgain));
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);

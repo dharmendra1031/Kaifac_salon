@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Field, Icon, InlineAlert,
   ActionButton,
@@ -20,6 +21,7 @@ export function MembershipSubscriptionCancelDialog({
   onClose,
   onSaved,
 }: MembershipSubscriptionCancelDialogProps) {
+  const { t } = useLocale();
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -60,7 +62,7 @@ export function MembershipSubscriptionCancelDialog({
       setError(
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, 'Unable to cancel membership subscription'),
+          : new ApiError(0, t('Unable to cancel membership subscription')),
       );
     } finally {
       submitLock.current = false;
@@ -80,15 +82,15 @@ export function MembershipSubscriptionCancelDialog({
       >
         <header className="editor-panel__header">
           <div>
-            <span className="eyebrow">Membership lifecycle</span>
-            <h2 id="membership-cancel-title">Cancel subscription</h2>
-            <p>
-              Cancel {value.customerName}&apos;s {value.planNameEnglish} membership.
-              The purchase snapshot and audit history will remain available.
-            </p>
+            <span className="eyebrow">{t('Membership lifecycle')}</span>
+            <h2 id="membership-cancel-title">{t('Cancel subscription')}</h2>
+            <p>{t('Cancel {customer}’s {plan} membership. The purchase snapshot and audit history will remain available.', {
+              customer: value.customerName,
+              plan: value.planNameEnglish,
+            })}</p>
           </div>
           <ActionButton
-            aria-label="Close cancellation dialog"
+            aria-label={t('Close cancellation dialog')}
             className="icon-button"
             disabled={isSubmitting}
             onClick={requestClose}
@@ -104,7 +106,7 @@ export function MembershipSubscriptionCancelDialog({
           <Field
             error={getFieldError(error?.fieldErrors ?? {}, 'reason')}
             htmlFor="membership-cancel-reason"
-            label="Cancellation reason"
+            label={t('Cancellation reason')}
           >
             <TextAreaInput
               autoFocus
@@ -114,7 +116,7 @@ export function MembershipSubscriptionCancelDialog({
               maxLength={500}
               minLength={3}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="Explain why this subscription is being cancelled"
+              placeholder={t('Explain why this subscription is being cancelled')}
               required
               rows={5}
               value={reason}
@@ -122,8 +124,8 @@ export function MembershipSubscriptionCancelDialog({
           </Field>
 
           <InlineAlert
-            message="Expired memberships cannot be cancelled. A cancelled membership cannot be renewed."
-            title="Lifecycle rule"
+            message={t('Expired memberships cannot be cancelled. A cancelled membership cannot be renewed.')}
+            title={t('Lifecycle rule')}
             tone="info"
           />
 
@@ -134,14 +136,14 @@ export function MembershipSubscriptionCancelDialog({
               type="button"
               variant="ghost"
             >
-              Keep subscription
+              {t('Keep subscription')}
             </ActionButton>
             <ActionButton
               disabled={!canSubmit}
               isLoading={isSubmitting}
               type="submit"
             >
-              Cancel subscription
+              {t('Cancel subscription')}
             </ActionButton>
           </footer>
         </form>

@@ -148,6 +148,12 @@ function sanitizeDraft(value: unknown, branchId: string): PosSaleDraft | null {
   };
 }
 
+function optionalFiniteNumber(value: unknown): number | null | undefined {
+  if (value == null) return value as null | undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
   if (!value || typeof value !== 'object') return null;
   const item = value as Partial<PosCatalogItem>;
@@ -169,6 +175,7 @@ function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
     return null;
   }
 
+  // Held bill restore me service/membership/package ki display-benefit metadata drop nahi honi chahiye.
   return {
     id: item.id,
     type: item.type as PosItemType,
@@ -179,6 +186,10 @@ function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
     unitPrice,
     availableQuantity,
     trackStock: Boolean(item.trackStock),
+    durationMinutes: optionalFiniteNumber(item.durationMinutes),
+    validityDays: optionalFiniteNumber(item.validityDays),
+    discountPercentage: optionalFiniteNumber(item.discountPercentage),
+    includedServiceCount: optionalFiniteNumber(item.includedServiceCount),
   };
 }
 

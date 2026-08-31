@@ -39,7 +39,7 @@ export function App() {
   useFormKeyboardNavigation();
   return (
     <BrowserRouter>
-      <Suspense fallback={<PageLoader label="Loading workspace" />}><Routes>
+      <Suspense fallback={<PageLoader />}><Routes>
         <Route path="/" element={<StartupGate />} />
         <Route path="/setup" element={<SetupPage />} />
         <Route path="/login" element={<LoginPage />} />

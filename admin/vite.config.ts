@@ -7,6 +7,10 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
+    // Root /translations ko Admin dev server se import karne ke liye repo parent allow hai.
+    fs: {
+      allow: ['..'],
+    },
   },
   preview: {
     host: '0.0.0.0',

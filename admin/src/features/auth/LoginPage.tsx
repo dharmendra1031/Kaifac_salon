@@ -16,7 +16,7 @@ import {
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { session, signIn } = useAuth();
+  const { session, sessionEndReason, clearSessionEndReason, signIn } = useAuth();
   const { t } = useLocale();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
@@ -62,19 +62,39 @@ export function LoginPage() {
     return message ? t(message) : undefined;
   }
 
+  const sessionNotice = sessionEndReason === 'expired'
+    ? {
+        title: t('Session expired'),
+        message: t('Your session expired. Sign in again to continue.'),
+      }
+    : sessionEndReason === 'unauthorized'
+      ? {
+          title: t('Access changed'),
+          message: t('Your access or permissions changed. Sign in again to continue securely.'),
+        }
+      : sessionEndReason === 'invalid'
+        ? {
+            title: t('Session ended'),
+            message: t('Your saved session is no longer valid. Sign in again to continue.'),
+          }
+        : null;
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const normalizedLogin = login.trim();
-    if (submitLock.current || normalizedLogin.length === 0 || password.length === 0) return;
+    const formData = new FormData(event.currentTarget);
+    const normalizedLogin = String(formData.get('login') ?? login).trim();
+    const submittedPassword = String(formData.get('password') ?? password);
+    if (submitLock.current || normalizedLogin.length === 0 || submittedPassword.length === 0) return;
 
     submitLock.current = true;
+    clearSessionEndReason();
     setError(null);
     setIsSubmitting(true);
 
     try {
       const response = await apiRequest<LoginResponse>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ login: normalizedLogin, password }),
+        body: JSON.stringify({ login: normalizedLogin, password: submittedPassword }),
       });
       signIn(response);
       navigate('/dashboard', { replace: true });
@@ -104,7 +124,7 @@ export function LoginPage() {
       points={[
         { icon: 'branch', title: t('Branch-aware context'), description: t('Your default branch is selected securely at login.') },
         { icon: 'shield', title: t('Role-based permissions'), description: t('Every action follows live backend permissions.') },
-        { icon: 'reports', title: t('English and Arabic'), description: t('Use the workspace in your preferred language.') },
+        { icon: 'reports', title: t('English, Arabic and Hindi'), description: t('Use the workspace in your preferred language.') },
         { icon: 'check', title: t('Verified API session'), description: t('Protected access for salon operations.') },
       ]}
     >
@@ -115,18 +135,21 @@ export function LoginPage() {
           <p>{t('Sign in with an authorized Admin account.')}</p>
         </div>
 
+        {sessionNotice && <InlineAlert title={sessionNotice.title} message={sessionNotice.message} tone="info" />}
         {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
         <form className="login-form" onSubmit={handleSubmit}>
           <Field htmlFor="login" label={t('Email or phone')} error={fieldError('Login')}>
             <TextInput
               id="login"
+              name="login"
               icon="user"
               autoComplete="username"
               disabled={isSubmitting}
               placeholder={t('owner@example.com or phone number')}
               value={login}
               onChange={(event) => {
+                clearSessionEndReason();
                 setError(null);
                 setLogin(event.target.value);
               }}
@@ -137,6 +160,7 @@ export function LoginPage() {
           <Field htmlFor="password" label={t('Password')} error={fieldError('Password')}>
             <TextInput
               id="password"
+              name="password"
               icon="lock"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
@@ -144,6 +168,7 @@ export function LoginPage() {
               placeholder={t('Enter your secure password')}
               value={password}
               onChange={(event) => {
+                clearSessionEndReason();
                 setError(null);
                 setPassword(event.target.value);
               }}
@@ -168,7 +193,7 @@ export function LoginPage() {
           </div>
 
           <ActionButton
-            disabled={isSubmitting || login.trim().length === 0 || password.length === 0}
+            disabled={isSubmitting}
             type="submit"
             isLoading={isSubmitting}
             trailingIcon="arrow"

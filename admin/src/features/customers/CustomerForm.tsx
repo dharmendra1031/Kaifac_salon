@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Field, Icon, InlineAlert, TextInput,
   ActionButton,
@@ -30,6 +31,7 @@ export function CustomerForm({
   onClose,
   onSaved,
 }: CustomerFormProps) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<CustomerDraft>(() =>
     customer ? customerToDraft(customer) : emptyCustomerDraft,
   );
@@ -106,7 +108,7 @@ export function CustomerForm({
       setError(
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, 'Unable to save customer'),
+          : new ApiError(0, t('Unable to save customer')),
       );
     } finally {
       submitLock.current = false;
@@ -114,7 +116,7 @@ export function CustomerForm({
     }
   }
 
-  const phoneHint = phoneRequirement(options);
+  const phoneHint = phoneRequirement(options, t);
 
   return (
     <div className="editor-backdrop" role="presentation" onMouseDown={requestClose}>
@@ -128,14 +130,14 @@ export function CustomerForm({
       >
         <header className="editor-panel__header">
           <div>
-            <span className="eyebrow">Customer profile</span>
+            <span className="eyebrow">{t('Customer profile')}</span>
             <h2 id="customer-editor-title">
-              {isEditing ? 'Edit customer' : 'Add customer'}
+              {isEditing ? t('Edit customer') : t('Add customer')}
             </h2>
-            <p>Store contact, preference and address details in one salon profile.</p>
+            <p>{t('Store contact, preference and address details in one salon profile.')}</p>
           </div>
           <ActionButton
-            aria-label="Close customer form"
+            aria-label={t('Close customer form')}
             className="icon-button"
             disabled={isSubmitting}
             onClick={requestClose}
@@ -148,18 +150,18 @@ export function CustomerForm({
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <form className="editor-form customer-form" onSubmit={handleSubmit}>
-          <ImageUploadField label="Customer photo" onChange={(photoUrl) => updateDraft('photoUrl', photoUrl)} purpose="customer" token={token} value={draft.photoUrl} />
+          <ImageUploadField label={t('Customer photo')} onChange={(photoUrl) => updateDraft('photoUrl', photoUrl)} purpose="customer" token={token} value={draft.photoUrl} />
           <section className="customer-form-section">
             <header>
-              <h3>Basic information</h3>
-              <p>Customer code is generated automatically after save.</p>
+              <h3>{t('Basic information')}</h3>
+              <p>{t('Customer code is generated automatically after save.')}</p>
             </header>
 
             <div className="form-grid form-grid--two">
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'fullName')}
                 htmlFor="customer-full-name"
-                label="Full name"
+                label={t('Full name')}
               >
                 <TextInput
                   autoFocus
@@ -167,7 +169,7 @@ export function CustomerForm({
                   id="customer-full-name"
                   maxLength={160}
                   onChange={(event) => updateDraft('fullName', event.target.value)}
-                  placeholder="Customer full name"
+                  placeholder={t('Customer full name')}
                   required
                   value={draft.fullName}
                 />
@@ -176,7 +178,7 @@ export function CustomerForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'gender')}
                 htmlFor="customer-gender"
-                label="Gender"
+                label={t('Gender')}
                 optional
               >
                 <span className="select-shell">
@@ -186,11 +188,11 @@ export function CustomerForm({
                     onChange={(event) => updateDraft('gender', event.target.value)}
                     value={draft.gender}
                   >
-                    <option value="">Not specified</option>
-                    <option value="FEMALE">Female</option>
-                    <option value="MALE">Male</option>
-                    <option value="OTHER">Other</option>
-                    <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                    <option value="">{t('Not specified')}</option>
+                    <option value="FEMALE">{t('Female')}</option>
+                    <option value="MALE">{t('Male')}</option>
+                    <option value="OTHER">{t('Other')}</option>
+                    <option value="PREFER_NOT_TO_SAY">{t('Prefer not to say')}</option>
                   </SelectInput>
                 </span>
               </Field>
@@ -200,7 +202,7 @@ export function CustomerForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'dateOfBirth')}
                 htmlFor="customer-date-of-birth"
-                label="Date of birth"
+                label={t('Date of birth')}
                 optional
               >
                 <TextInput
@@ -216,7 +218,7 @@ export function CustomerForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'preferredLanguageCode')}
                 htmlFor="customer-language"
-                label="Preferred language"
+                label={t('Preferred language')}
                 optional
               >
                 <span className="select-shell">
@@ -228,7 +230,7 @@ export function CustomerForm({
                     }
                     value={draft.preferredLanguageCode}
                   >
-                    <option value="">No preference</option>
+                    <option value="">{t('No preference')}</option>
                     {options.languages.map((language) => (
                       <option key={language.code} value={language.code}>
                         {language.name} — {language.nativeName}
@@ -242,7 +244,7 @@ export function CustomerForm({
 
           <section className="customer-form-section">
             <header>
-              <h3>Contact</h3>
+              <h3>{t('Contact')}</h3>
               <p>{phoneHint}</p>
             </header>
 
@@ -250,7 +252,7 @@ export function CustomerForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'mobile')}
                 htmlFor="customer-mobile"
-                label="Mobile number"
+                label={t('Mobile number')}
               >
                 <div className="phone-input-group">
                   <span>{options.phoneCountryCode}</span>
@@ -260,7 +262,7 @@ export function CustomerForm({
                     inputMode="tel"
                     maxLength={40}
                     onChange={(event) => updateDraft('mobile', event.target.value)}
-                    placeholder="Mobile number"
+                    placeholder={t('Mobile number')}
                     required
                     value={draft.mobile}
                   />
@@ -270,7 +272,7 @@ export function CustomerForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'whatsApp')}
                 htmlFor="customer-whatsapp"
-                label="WhatsApp number"
+                label={t('WhatsApp number')}
                 optional
               >
                 <div className="phone-input-group">
@@ -281,7 +283,7 @@ export function CustomerForm({
                     inputMode="tel"
                     maxLength={40}
                     onChange={(event) => updateDraft('whatsApp', event.target.value)}
-                    placeholder="Leave blank if not provided"
+                    placeholder={t('Leave blank if not provided')}
                     value={draft.whatsApp}
                   />
                 </div>
@@ -291,7 +293,7 @@ export function CustomerForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'email')}
               htmlFor="customer-email"
-              label="Email"
+              label={t('Email')}
               optional
             >
               <TextInput
@@ -309,15 +311,15 @@ export function CustomerForm({
 
           <section className="customer-form-section">
             <header>
-              <h3>Address</h3>
-              <p>Optional location details for future visits and communication.</p>
+              <h3>{t('Address')}</h3>
+              <p>{t('Optional location details for future visits and communication.')}</p>
             </header>
 
             <div className="form-grid form-grid--two">
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'addressLine1')}
                 htmlFor="customer-address-1"
-                label="Address line 1"
+                label={t('Address line 1')}
                 optional
               >
                 <TextInput
@@ -332,7 +334,7 @@ export function CustomerForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'addressLine2')}
                 htmlFor="customer-address-2"
-                label="Address line 2"
+                label={t('Address line 2')}
                 optional
               >
                 <TextInput
@@ -349,7 +351,7 @@ export function CustomerForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'locality')}
                 htmlFor="customer-locality"
-                label="Area / locality"
+                label={t('Area / locality')}
                 optional
               >
                 <TextInput
@@ -364,7 +366,7 @@ export function CustomerForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'administrativeArea')}
                 htmlFor="customer-area"
-                label="Governorate / state"
+                label={t('Governorate / state')}
                 optional
               >
                 <TextInput
@@ -381,7 +383,7 @@ export function CustomerForm({
               <Field
                 error={getFieldError(error?.fieldErrors ?? {}, 'postalCode')}
                 htmlFor="customer-postal-code"
-                label="Postal code"
+                label={t('Postal code')}
                 optional
               >
                 <TextInput
@@ -399,7 +401,7 @@ export function CustomerForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'notes')}
               htmlFor="customer-notes"
-              label="Internal notes"
+              label={t('Internal notes')}
               optional
             >
               <TextAreaInput
@@ -408,7 +410,7 @@ export function CustomerForm({
                 id="customer-notes"
                 maxLength={2000}
                 onChange={(event) => updateDraft('notes', event.target.value)}
-                placeholder="Preferences, sensitivities or internal service notes"
+                placeholder={t('Preferences, sensitivities or internal service notes')}
                 rows={4}
                 value={draft.notes}
               />
@@ -422,10 +424,10 @@ export function CustomerForm({
               type="button"
               variant="ghost"
             >
-              Cancel
+              {t('Cancel')}
             </ActionButton>
             <ActionButton isLoading={isSubmitting} type="submit">
-              {isEditing ? 'Save customer' : 'Create customer'}
+              {isEditing ? t('Save customer') : t('Create customer')}
             </ActionButton>
           </footer>
         </form>
@@ -434,20 +436,30 @@ export function CustomerForm({
   );
 }
 
-function phoneRequirement(options: CustomerOptions): string {
+function phoneRequirement(
+  options: CustomerOptions,
+  t: (source: string, values?: Record<string, string | number>) => string,
+): string {
   if (
     options.phoneMinLength &&
     options.phoneMaxLength &&
     options.phoneMinLength === options.phoneMaxLength
   ) {
-    return `${options.phoneCountryCode} numbers use ${options.phoneMinLength} local digits.`;
+    return t('{prefix} numbers use {digits} local digits.', {
+      prefix: options.phoneCountryCode,
+      digits: options.phoneMinLength,
+    });
   }
 
   if (options.phoneMinLength && options.phoneMaxLength) {
-    return `${options.phoneCountryCode} numbers use ${options.phoneMinLength}–${options.phoneMaxLength} local digits.`;
+    return t('{prefix} numbers use {min}–{max} local digits.', {
+      prefix: options.phoneCountryCode,
+      min: options.phoneMinLength,
+      max: options.phoneMaxLength,
+    });
   }
 
-  return `Country prefix: ${options.phoneCountryCode}`;
+  return t('Country prefix: {prefix}', { prefix: options.phoneCountryCode });
 }
 
 function localDateInputValue(date: Date): string {

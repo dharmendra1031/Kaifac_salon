@@ -20,6 +20,12 @@ public static class PosEndpoints
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapGet("/customers", SearchCustomersAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapGet("/employees", GetEmployeesAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapGet("/appointments", GetAppointmentsAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapGet("/appointments/{id:guid}", GetAppointmentAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapGet("/customer-benefits", GetCustomerBenefitsAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapPost("/quote", QuoteAsync)
@@ -50,6 +56,14 @@ public static class PosEndpoints
                 policy.RequireClaim("permission", PosPermissionCodes.View);
                 policy.RequireClaim("permission", PosPermissionCodes.Void);
             });
+        pos.MapGet("/register/current", GetCurrentRegisterAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapPost("/register/open", OpenRegisterAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.CreateSale));
+        pos.MapPost("/register/close", CloseRegisterAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.CreateSale));
+        pos.MapPost("/register/variance/approve", ApproveRegisterVarianceAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.Void));
 
         return endpoints;
     }
@@ -86,7 +100,7 @@ public static class PosEndpoints
         PosAccessService accessService,
         CancellationToken token)
     {
-        if (branchId is null || branchId == Guid.Empty)
+        if (branchId == Guid.Empty)
             return ValidationProblemAsync("branchId", "A valid branch ID is required.");
         if (string.IsNullOrWhiteSpace(search) || search.Trim().Length < 2)
             return ValidationProblemAsync("search", "Enter at least two search characters.");
@@ -95,7 +109,9 @@ public static class PosEndpoints
         {
             var scope = accessService.GetScope();
             var access = await accessService.GetAccessAsync(scope, token);
-            PosAccessService.EnsureReadable(access, branchId.Value);
+            // Checkout legacy search branchId nahi bhejta; authenticated current branch ko authoritative fallback rakhte hain.
+            var effectiveBranchId = branchId ?? PosAccessService.RequireCurrentBranch(scope, access);
+            PosAccessService.EnsureReadable(access, effectiveBranchId);
 
             var normalized = search.Trim();
             var take = Math.Clamp(limit ?? 10, 1, 30);
@@ -116,11 +132,229 @@ public static class PosEndpoints
                     item.Id,
                     item.Code,
                     item.FullName,
-                    Mobile = item.MobileNormalized
+                    Mobile = item.MobileNormalized,
+                    Email = item.EmailNormalized,
+                    item.DateOfBirth,
+                    item.LastVisitAtUtc,
+                    item.IsActive,
+                    item.VersionNumber
                 })
                 .ToArrayAsync(token);
 
             return Results.Ok(customers);
+        });
+    }
+
+    private static Task<IResult> GetEmployeesAsync(
+        Guid? branchId,
+        SalonDbContext dbContext,
+        PosAccessService accessService,
+        CancellationToken token)
+    {
+        if (branchId is null || branchId == Guid.Empty)
+            return ValidationProblemAsync("branchId", "A valid branch ID is required.");
+
+        return ExecuteAsync(async () =>
+        {
+            var scope = accessService.GetScope();
+            var access = await accessService.GetAccessAsync(scope, token);
+            PosAccessService.EnsureReadable(access, branchId.Value);
+
+            var rows = await dbContext.Employees
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(item => item.Skills.Where(skill =>
+                    skill.IsActive &&
+                    skill.DeletedAtUtc == null &&
+                    skill.Service.IsActive &&
+                    skill.Service.DeletedAtUtc == null &&
+                    skill.Service.Category.IsActive &&
+                    skill.Service.Category.DeletedAtUtc == null))
+                .Where(item =>
+                    item.SalonId == scope.SalonId &&
+                    item.IsActive &&
+                    item.IsBookable &&
+                    item.DeletedAtUtc == null &&
+                    item.BranchAssignments.Any(assignment =>
+                        assignment.BranchId == branchId.Value &&
+                        assignment.IsActive &&
+                        assignment.DeletedAtUtc == null))
+                .OrderBy(item => item.NameEnglish)
+                .ThenBy(item => item.Code)
+                .ToListAsync(token);
+
+            // POS ko sirf sale attribution ke liye zaroori, branch-scoped staff data dete hain.
+            return Results.Ok(rows.Select(item => new
+            {
+                item.Id,
+                item.Code,
+                item.NameEnglish,
+                item.NameArabic,
+                item.JobTitleEnglish,
+                item.JobTitleArabic,
+                item.IsBookable,
+                item.IsActive,
+                Skills = item.Skills.Select(skill => new
+                {
+                    skill.ServiceId,
+                    skill.IsBookable,
+                    skill.IsActive
+                }).ToArray()
+            }).ToArray());
+        });
+    }
+
+    private static Task<IResult> GetAppointmentsAsync(
+        Guid? branchId,
+        DateOnly? date,
+        SalonDbContext dbContext,
+        PosAccessService accessService,
+        CancellationToken token)
+    {
+        if (branchId is null || branchId == Guid.Empty)
+            return ValidationProblemAsync("branchId", "A valid branch ID is required.");
+        if (date is null)
+            return ValidationProblemAsync("date", "A business date is required.");
+
+        return ExecuteAsync(async () =>
+        {
+            var scope = accessService.GetScope();
+            var access = await accessService.GetAccessAsync(scope, token);
+            PosAccessService.EnsureReadable(access, branchId.Value);
+
+            var rows = await dbContext.Appointments
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(item => item.Branch)
+                .Include(item => item.Customer)
+                .Include(item => item.Services.Where(service =>
+                    service.DeletedAtUtc == null &&
+                    service.Status != AppointmentServiceStatuses.Cancelled))
+                    .ThenInclude(service => service.Employees.Where(employee => employee.DeletedAtUtc == null))
+                        .ThenInclude(employee => employee.Employee)
+                .Where(item =>
+                    item.SalonId == scope.SalonId &&
+                    item.BranchId == branchId.Value &&
+                    item.LocalAppointmentDate == date.Value &&
+                    item.DeletedAtUtc == null &&
+                    (item.Status == AppointmentStatuses.CheckedIn ||
+                     item.Status == AppointmentStatuses.InService))
+                .OrderBy(item => item.LocalStartTimeSnapshot)
+                .ThenBy(item => item.AppointmentNumber)
+                .Take(100)
+                .ToListAsync(token);
+
+            var items = rows.Select(item => new
+            {
+                item.Id,
+                item.AppointmentNumber,
+                item.BranchId,
+                BranchCode = item.Branch.Code,
+                BranchName = item.Branch.Name,
+                item.CustomerId,
+                CustomerDisplayName = item.Customer?.FullName ?? item.GuestName ?? "Walk-in customer",
+                CustomerMobile = item.Customer?.MobileNormalized ?? item.GuestMobileNormalized,
+                item.Source,
+                item.Status,
+                item.LocalAppointmentDate,
+                LocalStartTime = item.LocalStartTimeSnapshot,
+                LocalEndTime = item.LocalEndTimeSnapshot,
+                item.StartAtUtc,
+                item.EndAtUtc,
+                ServiceCount = item.Services.Count,
+                EmployeeNames = item.Services
+                    .SelectMany(service => service.Employees)
+                    .Select(employee => employee.Employee.NameEnglish)
+                    .Distinct()
+                    .OrderBy(name => name)
+                    .ToArray(),
+                item.VersionNumber
+            }).ToArray();
+
+            return Results.Ok(new
+            {
+                Items = items,
+                Page = 1,
+                PageSize = 100,
+                TotalCount = items.Length,
+                TotalPages = items.Length == 0 ? 0 : 1
+            });
+        });
+    }
+
+    private static Task<IResult> GetAppointmentAsync(
+        Guid id,
+        SalonDbContext dbContext,
+        PosAccessService accessService,
+        CancellationToken token)
+    {
+        if (id == Guid.Empty)
+            return ValidationProblemAsync("id", "A valid appointment ID is required.");
+
+        return ExecuteAsync(async () =>
+        {
+            var scope = accessService.GetScope();
+            var access = await accessService.GetAccessAsync(scope, token);
+
+            var item = await dbContext.Appointments
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(appointment => appointment.Customer)
+                .Include(appointment => appointment.Services.Where(service =>
+                    service.DeletedAtUtc == null &&
+                    service.Status != AppointmentServiceStatuses.Cancelled))
+                    .ThenInclude(service => service.Employees.Where(employee => employee.DeletedAtUtc == null))
+                        .ThenInclude(employee => employee.Employee)
+                .SingleOrDefaultAsync(appointment =>
+                    appointment.Id == id &&
+                    appointment.SalonId == scope.SalonId &&
+                    appointment.DeletedAtUtc == null,
+                    token)
+                ?? throw new PosNotFoundException("POS appointment was not found.");
+
+            PosAccessService.EnsureReadable(access, item.BranchId);
+            if (item.Status is not AppointmentStatuses.CheckedIn and not AppointmentStatuses.InService)
+                throw new PosConflictException("Only checked-in or in-service appointments can be billed.");
+
+            return Results.Ok(new
+            {
+                item.Id,
+                item.AppointmentNumber,
+                item.BranchId,
+                item.CustomerId,
+                CustomerCode = item.Customer?.Code,
+                CustomerDisplayName = item.Customer?.FullName ?? item.GuestName ?? "Walk-in customer",
+                CustomerMobile = item.Customer?.MobileNormalized ?? item.GuestMobileNormalized,
+                item.GuestName,
+                item.GuestMobileNormalized,
+                item.Status,
+                item.LocalAppointmentDate,
+                LocalStartTime = item.LocalStartTimeSnapshot,
+                LocalEndTime = item.LocalEndTimeSnapshot,
+                Services = item.Services
+                    .OrderBy(service => service.DisplayOrder)
+                    .Select(service => new
+                    {
+                        service.ServiceId,
+                        ServiceCode = service.ServiceCodeSnapshot,
+                        ServiceNameEnglish = service.ServiceNameEnglishSnapshot,
+                        ServiceNameArabic = service.ServiceNameArabicSnapshot,
+                        service.Quantity,
+                        Employees = service.Employees
+                            .OrderByDescending(employee => employee.IsPrimary)
+                            .ThenBy(employee => employee.Employee.Code)
+                            .Select(employee => new
+                            {
+                                employee.EmployeeId,
+                                EmployeeCode = employee.Employee.Code,
+                                EmployeeNameEnglish = employee.Employee.NameEnglish,
+                                EmployeeNameArabic = employee.Employee.NameArabic,
+                                employee.IsPrimary
+                            })
+                            .ToArray()
+                    })
+                    .ToArray()
+            });
         });
     }
 
@@ -249,6 +483,18 @@ public static class PosEndpoints
         });
     }
 
+    private static Task<IResult> GetCurrentRegisterAsync(Guid branchId, IPosCashRegisterService service, CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.GetCurrentAsync(branchId, token)));
+
+    private static Task<IResult> OpenRegisterAsync(OpenCashRegisterCommand command, IPosCashRegisterService service, CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.OpenAsync(command, token)));
+
+    private static Task<IResult> CloseRegisterAsync(CloseCashRegisterCommand command, IPosCashRegisterService service, CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.CloseAsync(command, token)));
+
+    private static Task<IResult> ApproveRegisterVarianceAsync(ApproveCashRegisterVarianceCommand command, IPosCashRegisterService service, CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.ApproveVarianceAsync(command, token)));
+
     private static string MembershipStatus(
         MembershipSubscription subscription,
         DateOnly today)
@@ -262,28 +508,14 @@ public static class PosEndpoints
     private static Task<IResult> QuoteAsync(
         QuotePosSaleRequest request,
         IPosManagementService service,
-        CancellationToken token)
-    {
-        if (request.Sale is null)
-            return ValidationProblemAsync("sale", "Sale details are required.");
-
-        return ExecuteAsync(async () => Results.Ok(await service.QuoteAsync(request.ToCommand(), token)));
-    }
+        CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.QuoteAsync(request.ToCommand(), token)));
 
     private static Task<IResult> CompleteAsync(
         CompletePosSaleRequest request,
         IPosManagementService service,
-        CancellationToken token)
-    {
-        if (request.Sale is null)
-            return ValidationProblemAsync("sale", "Sale details are required.");
-
-        return ExecuteAsync(async () =>
-        {
-            var result = await service.CompleteAsync(request.ToCommand(), token);
-            return Results.Created($"/api/pos/invoices/{result.Invoice.Id}", result);
-        });
-    }
+        CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.CompleteAsync(request.ToCommand(), token)));
 
     private static Task<IResult> GetInvoicesAsync(
         Guid? branchId,
@@ -300,7 +532,6 @@ public static class PosEndpoints
         if (to is null) errors["to"] = ["An end date is required."];
         if (errors.Count > 0)
             return Task.FromResult<IResult>(Results.ValidationProblem(errors));
-
         return ExecuteAsync(async () => Results.Ok(await service.GetInvoicesAsync(
             new PosInvoiceListQuery(branchId, from!.Value, to!.Value, search, page ?? 1, pageSize ?? 50), token)));
     }
@@ -308,8 +539,12 @@ public static class PosEndpoints
     private static Task<IResult> GetInvoiceAsync(
         Guid id,
         IPosManagementService service,
-        CancellationToken token) =>
-        ExecuteAsync(async () => Results.Ok(await service.GetInvoiceAsync(id, token)));
+        CancellationToken token)
+    {
+        if (id == Guid.Empty)
+            return ValidationProblemAsync("id", "A valid invoice ID is required.");
+        return ExecuteAsync(async () => Results.Ok(await service.GetInvoiceAsync(id, token)));
+    }
 
     private static Task<IResult> ReturnAsync(
         CreatePosReturnRequest request,
@@ -324,58 +559,38 @@ public static class PosEndpoints
         CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(await service.VoidAsync(request.ToCommand(id), token)));
 
-    private static async Task<IResult> ExecuteAsync(Func<Task<IResult>> operation)
+    private static Task<IResult> ValidationProblemAsync(string field, string message) =>
+        Task.FromResult<IResult>(Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            [field] = [message]
+        }));
+
+    private static async Task<IResult> ExecuteAsync(Func<Task<IResult>> action)
     {
         try
         {
-            return await operation();
+            return await action();
+        }
+        catch (PosAuthenticationException)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Authentication required");
+        }
+        catch (PosAuthorizationException)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Permission denied");
+        }
+        catch (PosNotFoundException exception)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found", detail: exception.Message);
         }
         catch (PosValidationException exception)
         {
             return Results.ValidationProblem(exception.Errors.ToDictionary(
                 pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase));
         }
-        catch (PosNotFoundException exception)
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "POS record not found",
-                detail: exception.Message);
-        }
-        catch (PosConcurrencyException exception)
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "POS record changed",
-                detail: exception.Message);
-        }
-        catch (PosAuthorizationException exception)
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status403Forbidden,
-                title: "POS permission required",
-                detail: exception.Message);
-        }
         catch (PosConflictException exception)
         {
-            return Results.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "POS conflict",
-                detail: exception.Message);
-        }
-        catch (PosAuthenticationException exception)
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status401Unauthorized,
-                title: "Authentication required",
-                detail: exception.Message);
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Conflict", detail: exception.Message);
         }
     }
-
-    private static Task<IResult> ValidationProblemAsync(string field, string message) =>
-        Task.FromResult<IResult>(Results.ValidationProblem(
-            new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
-            {
-                [field] = [message]
-            }));
 }

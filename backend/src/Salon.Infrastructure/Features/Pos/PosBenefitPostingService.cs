@@ -43,7 +43,15 @@ internal sealed class PosBenefitPostingService(SalonDbContext dbContext)
     {
         if (membershipLines.Count == 0) return;
         var customer = sale.Customer!;
-        var planIds = membershipLines.Select(item => item.line.ItemId).Distinct().ToArray();
+        var planIds = membershipLines.Select(item => item.line.ItemId).Distinct().Order().ToArray();
+        foreach (var planId in planIds)
+        {
+            await AcquireMembershipRenewalLockAsync(
+                scope.SalonId,
+                customer.Id,
+                planId,
+                cancellationToken);
+        }
         var plans = await _dbContext.MembershipPlans
             .Where(item => item.SalonId == scope.SalonId && planIds.Contains(item.Id) &&
                            item.IsActive && item.DeletedAtUtc == null)
@@ -185,4 +193,29 @@ internal sealed class PosBenefitPostingService(SalonDbContext dbContext)
 
     private static string Hash(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+
+    private async Task AcquireMembershipRenewalLockAsync(
+        Guid salonId,
+        Guid customerId,
+        Guid membershipPlanId,
+        CancellationToken cancellationToken)
+    {
+        // Serializable isolation alone cannot reliably protect an empty key range on every
+        // production index shape. A transaction-owned SQL Server application lock makes
+        // same-customer/same-plan checkouts queue, so the second checkout observes the first
+        // subscription and starts on the following day. Sorted plan IDs prevent lock inversion.
+        if (!_dbContext.Database.IsSqlServer()) return;
+
+        var resource = $"membership-renewal:{salonId:N}:{customerId:N}:{membershipPlanId:N}";
+        await _dbContext.Database.ExecuteSqlInterpolatedAsync($"""
+            DECLARE @lockResult int;
+            EXEC @lockResult = sys.sp_getapplock
+                @Resource = {resource},
+                @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction',
+                @LockTimeout = 30000;
+            IF @lockResult < 0
+                THROW 51000, 'Could not serialize the membership renewal.', 1;
+            """, cancellationToken);
+    }
 }

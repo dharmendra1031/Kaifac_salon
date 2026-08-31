@@ -22,7 +22,10 @@ export function LoginPage({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitLock.current || !login.trim() || !password) return;
+    const formData = new FormData(event.currentTarget);
+    const normalizedLogin = String(formData.get('login') ?? login).trim();
+    const submittedPassword = String(formData.get('password') ?? password);
+    if (submitLock.current || !normalizedLogin || !submittedPassword) return;
 
     submitLock.current = true;
     setIsSubmitting(true);
@@ -30,7 +33,7 @@ export function LoginPage({
     try {
       const response = await apiRequest<LoginResponse>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ login: login.trim(), password }),
+        body: JSON.stringify({ login: normalizedLogin, password: submittedPassword }),
       });
       if (!response.user.defaultBranchId || !response.user.permissions.includes('pos.view')) {
         throw new ApiError(
@@ -82,6 +85,7 @@ export function LoginPage({
             <input
               autoComplete="username"
               disabled={isSubmitting}
+              name="login"
               onChange={(event) => {
                 setError(null);
                 setLogin(event.target.value);
@@ -95,6 +99,7 @@ export function LoginPage({
             <input
               autoComplete="current-password"
               disabled={isSubmitting}
+              name="password"
               onChange={(event) => {
                 setError(null);
                 setPassword(event.target.value);
@@ -104,7 +109,7 @@ export function LoginPage({
               value={password}
             />
           </label>
-          <button disabled={isSubmitting || !login.trim() || !password} type="submit">
+          <button disabled={isSubmitting} type="submit">
             {isSubmitting ? t('signingIn') : t('openPos')}
           </button>
         </form>

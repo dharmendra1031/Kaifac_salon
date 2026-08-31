@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Field, Icon, InlineAlert,
   ActionButton,
@@ -29,6 +30,7 @@ export function LoyaltyReversalDialog({
   onClose,
   onSaved,
 }: LoyaltyReversalDialogProps) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<LoyaltyReversalDraft>(() =>
     createReversalDraft(options),
   );
@@ -86,7 +88,7 @@ export function LoyaltyReversalDialog({
       setError(
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, 'Unable to reverse loyalty transaction'),
+          : new ApiError(0, t('Unable to reverse loyalty transaction')),
       );
     } finally {
       submitLock.current = false;
@@ -106,14 +108,12 @@ export function LoyaltyReversalDialog({
       >
         <header className="editor-panel__header">
           <div>
-            <span className="eyebrow">Correct without rewriting history</span>
-            <h2 id="loyalty-reversal-title">Reverse transaction</h2>
-            <p>
-              A new opposite ledger entry will be created. The original entry remains unchanged.
-            </p>
+            <span className="eyebrow">{t('Correct without rewriting history')}</span>
+            <h2 id="loyalty-reversal-title">{t('Reverse transaction')}</h2>
+            <p>{t('A new opposite ledger entry will be created. The original entry remains unchanged.')}</p>
           </div>
           <ActionButton
-            aria-label="Close reversal dialog"
+            aria-label={t('Close reversal dialog')}
             className="icon-button"
             disabled={isSubmitting}
             onClick={requestClose}
@@ -126,33 +126,17 @@ export function LoyaltyReversalDialog({
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <div className="loyalty-reversal-summary">
-          <span>
-            <small>Original type</small>
-            <strong>{transaction.transactionType}</strong>
-          </span>
-          <span>
-            <small>Original movement</small>
-            <strong className={transaction.pointsDelta >= 0 ? 'is-positive' : 'is-negative'}>
-              {formatSignedPoints(transaction.pointsDelta)}
-            </strong>
-          </span>
-          <span>
-            <small>Reversal movement</small>
-            <strong className={transaction.pointsDelta <= 0 ? 'is-positive' : 'is-negative'}>
-              {formatSignedPoints(-transaction.pointsDelta)}
-            </strong>
-          </span>
-          <span>
-            <small>Customer</small>
-            <strong>{transaction.customerName}</strong>
-          </span>
+          <span><small>{t('Original type')}</small><strong>{transaction.transactionType}</strong></span>
+          <span><small>{t('Original movement')}</small><strong className={transaction.pointsDelta >= 0 ? 'is-positive' : 'is-negative'}>{formatSignedPoints(transaction.pointsDelta, t('pts'))}</strong></span>
+          <span><small>{t('Reversal movement')}</small><strong className={transaction.pointsDelta <= 0 ? 'is-positive' : 'is-negative'}>{formatSignedPoints(-transaction.pointsDelta, t('pts'))}</strong></span>
+          <span><small>{t('Customer')}</small><strong>{transaction.customerName}</strong></span>
         </div>
 
         <form className="editor-form loyalty-dialog__form" onSubmit={handleSubmit}>
           <Field
             error={getFieldError(error?.fieldErrors ?? {}, 'branchId')}
             htmlFor="loyalty-reversal-branch"
-            label="Reversal branch"
+            label={t('Reversal branch')}
           >
             <span className="select-shell">
               <SelectInput
@@ -162,7 +146,7 @@ export function LoyaltyReversalDialog({
                 required
                 value={draft.branchId}
               >
-                <option value="">Select an authorized branch</option>
+                <option value="">{t('Select an authorized branch')}</option>
                 {adjustableBranches.map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.name} · {branch.code}
@@ -175,7 +159,7 @@ export function LoyaltyReversalDialog({
           <Field
             error={getFieldError(error?.fieldErrors ?? {}, 'reason')}
             htmlFor="loyalty-reversal-reason"
-            label="Reversal reason"
+            label={t('Reversal reason')}
           >
             <TextAreaInput
               autoFocus
@@ -185,7 +169,7 @@ export function LoyaltyReversalDialog({
               maxLength={500}
               minLength={3}
               onChange={(event) => updateDraft({ reason: event.target.value })}
-              placeholder="Explain why the original entry must be reversed"
+              placeholder={t('Explain why the original entry must be reversed')}
               required
               rows={5}
               value={draft.reason}
@@ -193,8 +177,8 @@ export function LoyaltyReversalDialog({
           </Field>
 
           <InlineAlert
-            message="A reversal cannot itself be reversed, and each original transaction can have only one reversal."
-            title="Permanent correction record"
+            message={t('A reversal cannot itself be reversed, and each original transaction can have only one reversal.')}
+            title={t('Permanent correction record')}
             tone="info"
           />
 
@@ -205,10 +189,10 @@ export function LoyaltyReversalDialog({
               type="button"
               variant="ghost"
             >
-              Keep original
+              {t('Keep original')}
             </ActionButton>
             <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
-              Create reversal
+              {t('Create reversal')}
             </ActionButton>
           </footer>
         </form>
@@ -217,6 +201,6 @@ export function LoyaltyReversalDialog({
   );
 }
 
-function formatSignedPoints(value: number): string {
-  return `${value > 0 ? '+' : ''}${value.toLocaleString()} pts`;
+function formatSignedPoints(value: number, pointsLabel: string): string {
+  return `${value > 0 ? '+' : ''}${value.toLocaleString()} ${pointsLabel}`;
 }

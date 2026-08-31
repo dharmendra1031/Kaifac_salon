@@ -103,7 +103,9 @@ class CustomerBrandingController extends GetxController {
       },
     });
     final currentLocale = Get.locale;
-    if (currentLocale != null) Get.updateLocale(currentLocale);
+    if (currentLocale != null && Get.context != null) {
+      Get.updateLocale(currentLocale);
+    }
   }
 
   static String? _optional(dynamic value) {

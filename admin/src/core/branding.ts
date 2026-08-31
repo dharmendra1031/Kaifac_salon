@@ -75,12 +75,20 @@ function applyBranding(branding: PublicBranding): void {
     brand.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
       if (image.src !== logoUrl) image.src = logoUrl;
       image.alt = salonName;
+      image.onerror = () => {
+        if (image.src !== fallbackLogoUrl) image.src = fallbackLogoUrl;
+      };
     });
   });
 
   document.querySelectorAll<HTMLElement>('.auth-brand-token').forEach((token) => {
+    // Setup/login me sirf letter nahi, real salon/fallback logo dikhna chahiye.
+    // Do background layers rakhte hain: configured image fail ho to local fallback blank box ko rokta hai.
     setText(token, salonName.charAt(0).toUpperCase() || 'K');
     token.setAttribute('aria-label', salonName);
+    token.style.backgroundImage = logoUrl === fallbackLogoUrl
+      ? `url(${JSON.stringify(fallbackLogoUrl)})`
+      : `url(${JSON.stringify(logoUrl)}), url(${JSON.stringify(fallbackLogoUrl)})`;
   });
 
   document.querySelectorAll<HTMLElement>('.auth-layout__brand-panel h1').forEach((heading) => {

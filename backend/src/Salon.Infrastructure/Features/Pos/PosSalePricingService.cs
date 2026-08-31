@@ -182,7 +182,9 @@ internal sealed class PosSalePricingService(SalonDbContext dbContext)
 
         var services = await _dbContext.Services.AsNoTracking()
             .Where(item => item.SalonId == scope.SalonId && serviceIds.Contains(item.Id) &&
-                           item.IsActive && item.DeletedAtUtc == null)
+                           item.IsActive && item.DeletedAtUtc == null &&
+                           // Catalog bypass karke inactive category ki service bill na ho sake.
+                           item.Category.IsActive && item.Category.DeletedAtUtc == null)
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         var serviceOverrides = await _dbContext.BranchServicePriceOverrides.AsNoTracking()
             .Where(item => item.SalonId == scope.SalonId && item.BranchId == runtime.BranchId &&
@@ -242,13 +244,23 @@ internal sealed class PosSalePricingService(SalonDbContext dbContext)
             .ToArray();
         var employees = await _dbContext.Employees.AsNoTracking()
             .Where(item => item.SalonId == scope.SalonId && requestedEmployeeIds.Contains(item.Id) &&
-                           item.IsActive && item.DeletedAtUtc == null)
+                           item.IsActive && item.IsBookable && item.DeletedAtUtc == null)
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         var assignedEmployeeIds = (await _dbContext.EmployeeBranchAssignments.AsNoTracking()
             .Where(item => item.SalonId == scope.SalonId && item.BranchId == runtime.BranchId &&
                            requestedEmployeeIds.Contains(item.EmployeeId) && item.IsActive && item.DeletedAtUtc == null)
             .Select(item => item.EmployeeId)
             .ToArrayAsync(cancellationToken)).ToHashSet();
+        var bookableSkillRows = await _dbContext.EmployeeSkills.AsNoTracking()
+            .Where(item => item.SalonId == scope.SalonId &&
+                           requestedEmployeeIds.Contains(item.EmployeeId) &&
+                           serviceIds.Contains(item.ServiceId) &&
+                           item.IsActive && item.IsBookable && item.DeletedAtUtc == null)
+            .Select(item => new { item.EmployeeId, item.ServiceId })
+            .ToListAsync(cancellationToken);
+        var bookableSkillKeys = bookableSkillRows
+            .Select(item => (item.EmployeeId, item.ServiceId))
+            .ToHashSet();
 
         var result = new List<PricedPosLine>(normalizedLines.Length);
         foreach (var item in normalizedLines)
@@ -333,7 +345,13 @@ internal sealed class PosSalePricingService(SalonDbContext dbContext)
 
             var pricedEmployees = appointmentService is not null
                 ? MapAppointmentEmployees(appointmentService)
-                : MapRequestedEmployees(input, employees, assignedEmployeeIds, item.Index);
+                : MapRequestedEmployees(
+                    input,
+                    employees,
+                    assignedEmployeeIds,
+                    bookableSkillKeys,
+                    input.ItemId,
+                    item.Index);
 
             result.Add(new PricedPosLine
             {
@@ -556,12 +574,19 @@ internal sealed class PosSalePricingService(SalonDbContext dbContext)
         PosSaleLineInput input,
         IReadOnlyDictionary<Guid, EmployeeProfile> employees,
         IReadOnlySet<Guid> assignedEmployeeIds,
+        IReadOnlySet<(Guid EmployeeId, Guid ServiceId)> bookableSkillKeys,
+        Guid serviceId,
         int lineIndex)
     {
         var requested = input.Employees?.ToArray() ?? [];
         if (requested.Length == 0) return [];
-        if (requested.Any(item => !employees.ContainsKey(item.EmployeeId) || !assignedEmployeeIds.Contains(item.EmployeeId)))
-            throw new PosNotFoundException("A selected POS employee is unavailable at this branch.");
+
+        // UI ko bypass karke unskilled/non-bookable staff invoice me attach na ho.
+        if (requested.Any(item =>
+                !employees.ContainsKey(item.EmployeeId) ||
+                !assignedEmployeeIds.Contains(item.EmployeeId) ||
+                !bookableSkillKeys.Contains((item.EmployeeId, serviceId))))
+            throw new PosNotFoundException("A selected POS employee is unavailable or not bookable for this service.");
 
         var usesPercentages = requested.Any(item => item.ContributionPercentage.HasValue);
         return requested.Select(item =>

@@ -33,6 +33,7 @@ export interface CommissionRule {
   isActive: boolean;
   versionNumber: number;
 }
+export type CommissionEarningStatus = 'EARNED' | 'REVERSED';
 export interface CommissionEarning {
   id: string;
   branchId: string;
@@ -44,13 +45,15 @@ export interface CommissionEarning {
   commissionRuleId?: string | null;
   reversesCommissionId?: string | null;
   businessDate: string;
-  status: string;
+  status: CommissionEarningStatus;
   calculationMethod: string;
   basis: string;
   basisAmount: number;
   ruleValue: number;
   contributionPercentage: number;
   commissionAmount: number;
+  currencyCode: string;
+  currencyDecimalDigits: number;
   earnedAtUtc: string;
   reason?: string | null;
 }

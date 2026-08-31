@@ -7,6 +7,7 @@ import type {
   ReactNode,
 } from "react";
 import { forwardRef, useEffect, useState } from "react";
+import { useAdminLocaleContext } from "../app/LocaleContext";
 
 const logoUrl = "/salon-logo.svg";
 
@@ -17,6 +18,7 @@ export type IconName =
   | "building"
   | "calendar"
   | "check"
+  | "chevronDown"
   | "close"
   | "customers"
   | "dashboard"
@@ -84,6 +86,11 @@ export function Icon({ name, size = 20, className }: IconProps) {
       <>
         <circle cx="12" cy="12" r="9" />
         <path d="m8 12 2.5 2.5L16 9" />
+      </>
+    ),
+    chevronDown: (
+      <>
+        <path d="m6 9 6 6 6-6" />
       </>
     ),
     close: (
@@ -216,12 +223,13 @@ export function Icon({ name, size = 20, className }: IconProps) {
 }
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
+  const { t } = useAdminLocaleContext();
   return (
     <div className={`brand-mark ${compact ? "brand-mark--compact" : ""}`} data-salon-brand>
       <img className="brand-mark__symbol" src={logoUrl} alt="Salon" data-brand-logo />
       <span className="brand-mark__text">
         <strong data-brand-name>Salon</strong>
-        {!compact && <small data-brand-subtitle>Salon Admin</small>}
+        {!compact && <small data-brand-subtitle>{t('Salon Admin')}</small>}
       </span>
     </div>
   );
@@ -279,11 +287,12 @@ export function Field({
   optional,
   children,
 }: FieldProps) {
+  const { t } = useAdminLocaleContext();
   return (
     <div className="field">
       <label className="field__label" htmlFor={htmlFor}>
         <span>{label}</span>
-        {optional && <small>Optional</small>}
+        {optional && <small>{t('Optional')}</small>}
       </label>
       {children}
       {(error || hint) && (
@@ -367,6 +376,7 @@ function dateChangeEvent(
 
 const DateInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function DateInput({ value, defaultValue, onChange, onBlur, min, max, className = "", ...props }, ref) {
+    const { t } = useAdminLocaleContext();
     const externalValue = value ?? defaultValue ?? "";
     const [displayValue, setDisplayValue] = useState(() => isoToDisplayDate(externalValue));
 
@@ -400,7 +410,7 @@ const DateInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElem
           const outsideRange = Boolean(iso && ((min && iso < String(min)) || (max && iso > String(max))));
           event.currentTarget.setCustomValidity(
             displayValue && (!iso || outsideRange)
-              ? "Enter a valid date in DD-MM-YYYY format."
+              ? t('Enter a valid date in DD-MM-YYYY format.')
               : "",
           );
           onBlur?.(event);
@@ -452,9 +462,7 @@ export function SelectInput({
       <select className="select-shell__control" {...props}>
         {children}
       </select>
-      <span aria-hidden="true" className="select-shell__chevron">
-        ⌄
-      </span>
+      <Icon className="select-shell__chevron" name="chevronDown" size={16} />
     </span>
   );
 }
@@ -550,16 +558,14 @@ export function InlineAlert({
   );
 }
 
-export function PageLoader({
-  label = "Preparing your workspace",
-}: {
-  label?: string;
-}) {
+export function PageLoader({ label }: { label?: string }) {
+  const { t } = useAdminLocaleContext();
+  const visibleLabel = label ?? t('Preparing your workspace');
   return (
     <div className="page-loader">
       <BrandMark />
       <span className="loader-ring" />
-      <p>{label}</p>
+      <p>{visibleLabel}</p>
     </div>
   );
 }
@@ -578,6 +584,7 @@ export function AuthLayout({
   points,
   children,
 }: AuthLayoutProps) {
+  const { t } = useAdminLocaleContext();
   return (
     <main className="auth-layout">
       <section className="auth-layout__brand-panel">
@@ -605,7 +612,7 @@ export function AuthLayout({
             ))}
           </div>
           <p className="brand-panel__footer">
-            Secure • Country-aware • Branch-ready
+            {t('Secure | Country-aware | Branch-ready')}
           </p>
         </div>
       </section>

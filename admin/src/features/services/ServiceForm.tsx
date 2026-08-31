@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Field, Icon, InlineAlert, TextInput,
   ActionButton,
@@ -34,6 +35,7 @@ export function ServiceForm({
   onClose,
   onSaved,
 }: ServiceFormProps) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<SalonServiceDraft>(() => {
     if (service) return serviceToDraft(service);
     return {
@@ -86,21 +88,21 @@ export function ServiceForm({
     const fieldErrors: Record<string, string[]> = {};
 
     if (!Number.isInteger(durationMinutes)) {
-      fieldErrors.durationMinutes = ['Duration must be a whole number.'];
+      fieldErrors.durationMinutes = [t('Duration must be a whole number.')];
     }
     if (!Number.isFinite(price)) {
-      fieldErrors.price = ['Enter a valid price.'];
+      fieldErrors.price = [t('Enter a valid price.')];
     }
     if (!Number.isInteger(displayOrder)) {
-      fieldErrors.displayOrder = ['Display order must be a whole number.'];
+      fieldErrors.displayOrder = [t('Display order must be a whole number.')];
     }
 
     if (Object.keys(fieldErrors).length > 0) {
       setError(
         new ApiError(
           400,
-          'Check the service details',
-          'Correct the highlighted fields and try again.',
+          t('Check the service details'),
+          t('Correct the highlighted fields and try again.'),
           fieldErrors,
         ),
       );
@@ -133,7 +135,7 @@ export function ServiceForm({
       setError(
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, 'Unable to save service'),
+          : new ApiError(0, t('Unable to save service')),
       );
     } finally {
       submitLock.current = false;
@@ -161,14 +163,14 @@ export function ServiceForm({
       >
         <header className="editor-panel__header">
           <div>
-            <span className="eyebrow">Service master</span>
+            <span className="eyebrow">{t('Service master')}</span>
             <h2 id="service-editor-title">
-              {isEditing ? 'Edit service' : 'Add service'}
+              {isEditing ? t('Edit service') : t('Add service')}
             </h2>
-            <p>Store bilingual names, duration and pricing in one controlled record.</p>
+            <p>{t('Store bilingual names, duration and pricing in one controlled record.')}</p>
           </div>
           <ActionButton
-            aria-label="Close service form"
+            aria-label={t('Close service form')}
             className="icon-button"
             disabled={isSubmitting}
             onClick={requestClose}
@@ -181,12 +183,12 @@ export function ServiceForm({
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <form className="editor-form" onSubmit={handleSubmit}>
-          <ImageUploadField label="Service image" onChange={(imageUrl) => updateDraft('imageUrl', imageUrl)} purpose="service" token={token} value={draft.imageUrl} />
+          <ImageUploadField label={t('Service image')} onChange={(imageUrl) => updateDraft('imageUrl', imageUrl)} purpose="service" token={token} value={draft.imageUrl} />
           <div className="form-grid form-grid--two">
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'categoryId')}
               htmlFor="service-category"
-              label="Category"
+              label={t('Category')}
             >
               <span className="select-shell">
                 <SelectInput
@@ -196,7 +198,7 @@ export function ServiceForm({
                   required
                   value={draft.categoryId}
                 >
-                  <option value="">Select category</option>
+                  <option value="">{t('Select category')}</option>
                   {categories.map((category) => (
                     <option key={category.id} value={category.id}>
                       {category.nameEnglish} — {category.nameArabic}
@@ -209,7 +211,7 @@ export function ServiceForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'code')}
               htmlFor="service-code"
-              label="Service code"
+              label={t('Service code')}
             >
               <TextInput
                 autoFocus
@@ -228,7 +230,7 @@ export function ServiceForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'nameEnglish')}
               htmlFor="service-name-en"
-              label="English name"
+              label={t('English name')}
             >
               <TextInput
                 disabled={isSubmitting}
@@ -244,7 +246,7 @@ export function ServiceForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'nameArabic')}
               htmlFor="service-name-ar"
-              label="Arabic name"
+              label={t('Arabic name')}
             >
               <TextInput
                 dir="rtl"
@@ -263,7 +265,7 @@ export function ServiceForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'descriptionEnglish')}
               htmlFor="service-description-en"
-              label="English description"
+              label={t('English description')}
               optional
             >
               <TextAreaInput
@@ -272,7 +274,7 @@ export function ServiceForm({
                 id="service-description-en"
                 maxLength={1000}
                 onChange={(event) => updateDraft('descriptionEnglish', event.target.value)}
-                placeholder="Short service description"
+                placeholder={t('Short service description')}
                 rows={3}
                 value={draft.descriptionEnglish}
               />
@@ -281,7 +283,7 @@ export function ServiceForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'descriptionArabic')}
               htmlFor="service-description-ar"
-              label="Arabic description"
+              label={t('Arabic description')}
               optional
             >
               <TextAreaInput
@@ -302,7 +304,7 @@ export function ServiceForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'durationMinutes')}
               htmlFor="service-duration"
-              label="Duration (minutes)"
+              label={t('Duration (minutes)')}
             >
               <TextInput
                 disabled={isSubmitting}
@@ -320,7 +322,7 @@ export function ServiceForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'price')}
               htmlFor="service-price"
-              label={`Price (${currencyCode})`}
+              label={t('Price ({currency})', { currency: currencyCode })}
             >
               <TextInput
                 disabled={isSubmitting}
@@ -338,7 +340,7 @@ export function ServiceForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'displayOrder')}
               htmlFor="service-display-order"
-              label="Display order"
+              label={t('Display order')}
             >
               <TextInput
                 disabled={isSubmitting}
@@ -361,10 +363,10 @@ export function ServiceForm({
               type="button"
               variant="ghost"
             >
-              Cancel
+              {t('Cancel')}
             </ActionButton>
             <ActionButton isLoading={isSubmitting} type="submit">
-              {isEditing ? 'Save service' : 'Create service'}
+              {isEditing ? t('Save service') : t('Create service')}
             </ActionButton>
           </footer>
         </form>

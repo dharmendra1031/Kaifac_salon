@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useAuth } from '../../app/AuthProvider';
@@ -86,6 +87,7 @@ export function AttendancePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState('');
+  const rowRequestSequence = useRef(0);
 
   const employees = useMemo(
     () => options?.employees.filter((item) => !branchId || item.branchIds.includes(branchId)) ?? [],
@@ -95,33 +97,54 @@ export function AttendancePage() {
 
   const loadRows = useCallback(async (currentTab = tab) => {
     if (!token || !from || !to) return;
+    const requestId = ++rowRequestSequence.current;
     setLoading(true);
     setError(null);
     try {
       if (currentTab === 'attendance') {
-        setAttendance(await getAttendance(token, { branchId, employeeId, from, to }));
+        const rows = await getAttendance(token, { branchId, employeeId, from, to });
+        if (rowRequestSequence.current === requestId) setAttendance(rows);
       } else {
-        setTimeOff(await getTimeOff(token, { branchId, employeeId, from, to }));
+        const rows = await getTimeOff(token, { branchId, employeeId, from, to });
+        if (rowRequestSequence.current === requestId) setTimeOff(rows);
       }
     } catch (value) {
-      setError(value as ApiError);
+      if (rowRequestSequence.current === requestId) {
+        setError(value instanceof ApiError ? value : new ApiError(0, t('Unable to load attendance records')));
+      }
     } finally {
-      setLoading(false);
+      if (rowRequestSequence.current === requestId) setLoading(false);
     }
-  }, [token, tab, branchId, employeeId, from, to]);
+  }, [token, tab, branchId, employeeId, from, to, t]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
     getAttendanceOptions(token)
       .then((value) => {
+        if (!active) return;
         setOptions(value);
         setFrom(value.todayLocalDate);
         setTo(value.todayLocalDate);
         setAttendanceDraft(emptyAttendance(value.todayLocalDate));
         setLeaveDraft(emptyLeave(value.todayLocalDate));
       })
-      .catch((value) => setError(value as ApiError));
-  }, [token]);
+      .catch((value: unknown) => {
+        if (!active) return;
+        setLoading(false);
+        setError(value instanceof ApiError ? value : new ApiError(0, t('Unable to load attendance options')));
+      });
+    return () => {
+      active = false;
+    };
+  }, [t, token]);
+
+  useEffect(() => () => {
+    rowRequestSequence.current += 1;
+  }, []);
 
   useEffect(() => {
     if (options && from && to) void loadRows();
@@ -189,7 +212,7 @@ export function AttendancePage() {
     setError(null);
     try {
       await decideTimeOff(token, row.id, status, row.versionNumber);
-      setNotice(t(`Time-off request ${status.toLowerCase()}.`));
+      setNotice(t('Time-off request {status}.', { status: t(status.toLowerCase()) }));
       await loadRows('time-off');
     } catch (value) {
       setError(value as ApiError);
@@ -205,12 +228,12 @@ export function AttendancePage() {
   return (
     <AdminPage
       badge={`${rowCount} ${tab === 'attendance' ? t('records') : t('requests')}`}
-      breadcrumbs={['Employees']}
+      breadcrumbs={[t('Employees')]}
       className="attendance-page"
       subtitle={t('Record attendance, review leave requests and keep branch-scoped employee operations clear.')}
       title={t('Attendance & time off')}
     >
-      {error && <InlineAlert title={t('Request failed')} message={error.message} />}
+      {error && <InlineAlert title={t('Request failed')} message={t(error.message)} />}
       {notice && <InlineAlert title={t('Success')} message={notice} tone="success" />}
 
       <PageTabs label={t('Attendance workspace')}>
@@ -279,7 +302,7 @@ function AttendanceForm({ draft, setDraft, branches, employees, saving, onSubmit
           <Field label={t('Branch')} htmlFor="record-branch"><SelectInput id="record-branch" required value={draft.branchId} onChange={(event) => setDraft({ ...draft, branchId: event.target.value, employeeId: '' })}><option value="">{t('Select branch')}</option>{branches.map((item: any) => <option key={item.id} value={item.id}>{item.name}</option>)}</SelectInput></Field>
           <Field label={t('Employee')} htmlFor="record-employee"><SelectInput id="record-employee" required value={draft.employeeId} onChange={(event) => setDraft({ ...draft, employeeId: event.target.value })}><option value="">{t('Select employee')}</option>{scopedEmployees.map((item: any) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</SelectInput></Field>
           <Field label={t('Date')} htmlFor="record-date"><TextInput id="record-date" required type="date" value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} /></Field>
-          <Field label={t('Status')} htmlFor="record-status"><SelectInput id="record-status" value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}>{['PRESENT', 'ABSENT', 'LEAVE', 'HALF_DAY'].map((value) => <option key={value}>{value.replace('_', ' ')}</option>)}</SelectInput></Field>
+          <Field label={t('Status')} htmlFor="record-status"><SelectInput id="record-status" value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}>{['PRESENT', 'ABSENT', 'LEAVE', 'HALF_DAY'].map((value) => <option key={value} value={value}>{t(value.replace('_', ' '))}</option>)}</SelectInput></Field>
           {([['Scheduled', 'scheduledMinutes'], ['Worked', 'workedMinutes'], ['Break', 'breakMinutes'], ['Late', 'lateMinutes'], ['Overtime', 'overtimeMinutes']] as const).map(([label, key]) => (
             <Field key={key} label={t(`${label} minutes`)} htmlFor={`record-${key}`}><TextInput id={`record-${key}`} type="number" min="0" max="1440" value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: Number(event.target.value) })} /></Field>
           ))}
@@ -304,7 +327,7 @@ function LeaveForm({ draft, setDraft, branches, employees, saving, onSubmit, t }
         <div className="attendance-grid">
           <Field label={t('Branch')} htmlFor="leave-branch" optional><SelectInput id="leave-branch" value={draft.branchId ?? ''} onChange={(event) => setDraft({ ...draft, branchId: event.target.value || null, employeeId: '' })}><option value="">{t('All assigned branches')}</option>{branches.map((branch: any) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</SelectInput></Field>
           <Field label={t('Employee')} htmlFor="leave-employee"><SelectInput id="leave-employee" required value={draft.employeeId} onChange={(event) => setDraft({ ...draft, employeeId: event.target.value })}><option value="">{t('Select employee')}</option>{scopedEmployees.map((employee: any) => <option key={employee.id} value={employee.id}>{employee.code} · {employee.name}</option>)}</SelectInput></Field>
-          <Field label={t('Type')} htmlFor="leave-type"><SelectInput id="leave-type" value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value })}>{['ANNUAL_LEAVE', 'SICK_LEAVE', 'UNPAID_LEAVE', 'OTHER'].map((value) => <option key={value}>{value.replaceAll('_', ' ')}</option>)}</SelectInput></Field>
+          <Field label={t('Type')} htmlFor="leave-type"><SelectInput id="leave-type" value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value })}>{['ANNUAL_LEAVE', 'SICK_LEAVE', 'UNPAID_LEAVE', 'OTHER'].map((value) => <option key={value} value={value}>{t(value.replaceAll('_', ' '))}</option>)}</SelectInput></Field>
           <Field label={t('Start date')} htmlFor="leave-start"><TextInput id="leave-start" required type="date" value={draft.startDate} onChange={(event) => setDraft({ ...draft, startDate: event.target.value })} /></Field>
           <Field label={t('End date')} htmlFor="leave-end"><TextInput id="leave-end" required type="date" min={draft.startDate} value={draft.endDate} onChange={(event) => setDraft({ ...draft, endDate: event.target.value })} /></Field>
           <Field label={t('Start time')} htmlFor="leave-start-time" optional><TextInput id="leave-start-time" type="time" value={draft.startTime ?? ''} onChange={(event) => setDraft({ ...draft, startTime: event.target.value || null })} /></Field>
@@ -327,7 +350,7 @@ function AttendanceTable({ rows, branches, canManage, onEdit, t }: any) {
           <IndexCell>{row.date}</IndexCell>
           <IndexCell><strong>{row.employeeName}</strong><small>{row.employeeCode}</small></IndexCell>
           <IndexCell>{names.get(row.branchId) as string}</IndexCell>
-          <IndexCell><span className={`status-pill status-${row.status.toLowerCase()}`}>{row.status.replace('_', ' ')}</span></IndexCell>
+          <IndexCell><span className={`status-pill status-${row.status.toLowerCase()}`}>{t(row.status.replace('_', ' '))}</span></IndexCell>
           <IndexCell className="is-numeric">{row.workedMinutes}m</IndexCell>
           <IndexCell className="is-numeric">{row.lateMinutes}m</IndexCell>
           <IndexCell className="resource-index__actions">{canManage && manageable.has(row.branchId) && <ActionButton type="button" onClick={() => onEdit(row)}>{t('Edit')}</ActionButton>}</IndexCell>
@@ -343,11 +366,11 @@ function LeaveTable({ rows, branches, canManage, saving, onDecide, t }: any) {
     <IndexTable ariaLabel={t('Time-off requests')} columns="minmax(190px, 1fr) 130px minmax(160px, .8fr) minmax(160px, 1fr) 100px minmax(210px, auto)" empty={t('No time-off requests in this period.')} headers={[t('Employee'), t('Period'), t('Branch'), t('Reason'), t('Status'), t('Actions')]}>
       {rows.map((item: any) => (
         <IndexRow key={item.id}>
-          <IndexCell><strong>{item.employeeName}</strong><small>{item.type.replaceAll('_', ' ')}</small></IndexCell>
+          <IndexCell><strong>{item.employeeName}</strong><small>{t(item.type.replaceAll('_', ' '))}</small></IndexCell>
           <IndexCell>{item.startDate} → {item.endDate}</IndexCell>
           <IndexCell>{(names.get(item.branchId) as string) || t('All assigned branches')}</IndexCell>
           <IndexCell>{item.reason}</IndexCell>
-          <IndexCell><span className={`status-pill status-${item.status.toLowerCase()}`}>{item.status}</span></IndexCell>
+          <IndexCell><span className={`status-pill status-${item.status.toLowerCase()}`}>{t(item.status)}</span></IndexCell>
           <IndexCell className="resource-index__actions">{canManage && item.status === 'PENDING' && <><ActionButton disabled={saving} onClick={() => onDecide(item, 'APPROVED')} type="button">{t('Approve')}</ActionButton><ActionButton disabled={saving} onClick={() => onDecide(item, 'REJECTED')} type="button">{t('Reject')}</ActionButton><ActionButton disabled={saving} onClick={() => onDecide(item, 'CANCELLED')} type="button">{t('Cancel')}</ActionButton></>}</IndexCell>
         </IndexRow>
       ))}

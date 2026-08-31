@@ -53,6 +53,43 @@ const branding = {
   businessEmail: 'hello@demo.test',
 };
 
+test('submits browser-autofilled credentials without requiring an input event', async ({ page }) => {
+  let submitted: { login: string; password: string } | null = null;
+  await page.route('**/api/public/branding**', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(branding),
+  }));
+  await page.route('**/api/auth/login', async (route) => {
+    submitted = route.request().postDataJSON() as { login: string; password: string };
+    await route.fulfill({
+      status: 401,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ title: 'Invalid credentials', detail: 'Use a valid account.' }),
+    });
+  });
+
+  await page.goto('/');
+  await page.evaluate(() => {
+    const setAutofillValue = (selector: string, value: string) => {
+      const input = document.querySelector<HTMLInputElement>(selector);
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      if (!input || !setter) throw new Error(`Unable to autofill ${selector}.`);
+      setter.call(input, value);
+    };
+    setAutofillValue('input[name="login"]', 'autofill@example.com');
+    setAutofillValue('input[name="password"]', 'autofill-password');
+  });
+
+  const submit = page.getByRole('button', { name: 'Open POS' });
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect.poll(() => submitted).toEqual({
+    login: 'autofill@example.com',
+    password: 'autofill-password',
+  });
+});
+
 const workspace = {
   branch: {
     id: branchId,
@@ -160,7 +197,10 @@ const catalog = [
   },
 ];
 
-async function openMockedPos(page: Page): Promise<string[]> {
+async function openMockedPos(
+  page: Page,
+  branchPatch: Partial<typeof workspace.branch> = {},
+): Promise<string[]> {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -178,7 +218,7 @@ async function openMockedPos(page: Page): Promise<string[]> {
     } else if (path === '/api/auth/me') {
       response = user;
     } else if (path === '/api/pos/workspace') {
-      response = workspace;
+      response = { ...workspace, branch: { ...workspace.branch, ...branchPatch } };
     } else if (path === '/api/pos/catalog') {
       const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
       response = search
@@ -361,6 +401,18 @@ test('completes a cash sale and shows the invoice confirmation', async ({ page }
   await page.emulateMedia({ media: 'print' });
   await expect(receipt).toBeVisible();
   await expect(page.locator('.completed-actions')).toBeHidden();
+  expect(pageErrors).toEqual([]);
+});
+
+test('keeps payment blocked when the branch cannot create sales', async ({ page }) => {
+  const pageErrors = await openMockedPos(page, { canCreateSale: false });
+
+  await page.getByRole('button', { name: 'Add' }).first().click();
+  const billHeading = page.getByRole('heading', { name: 'Current bill' });
+  if (!(await billHeading.isVisible())) await page.getByRole('button', { name: /^Cart/ }).click();
+
+  await expect(page.getByRole('button', { name: /Pay now/ })).toBeDisabled();
+  await expect(page.getByText('This register cannot create sales.')).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
 

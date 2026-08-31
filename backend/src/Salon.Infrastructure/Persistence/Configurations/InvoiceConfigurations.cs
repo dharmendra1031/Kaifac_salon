@@ -27,6 +27,17 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
         builder.Property(item => item.CountryCodeSnapshot).HasMaxLength(2).IsRequired();
         builder.Property(item => item.CurrencyCodeSnapshot).HasMaxLength(3).IsRequired();
         builder.Property(item => item.TimeZoneIdSnapshot).HasMaxLength(100).IsRequired();
+        builder.Property(item => item.CashierNameSnapshot).HasMaxLength(200);
+        builder.Property(item => item.SalonNameSnapshot).HasMaxLength(200);
+        builder.Property(item => item.BranchCodeSnapshot).HasMaxLength(50);
+        builder.Property(item => item.BranchNameSnapshot).HasMaxLength(200);
+        builder.Property(item => item.BranchPhoneSnapshot).HasMaxLength(30);
+        builder.Property(item => item.BranchEmailSnapshot).HasMaxLength(320);
+        builder.Property(item => item.BranchAddressLine1Snapshot).HasMaxLength(300);
+        builder.Property(item => item.BranchAddressLine2Snapshot).HasMaxLength(300);
+        builder.Property(item => item.BranchLocalitySnapshot).HasMaxLength(160);
+        builder.Property(item => item.BranchAdministrativeAreaSnapshot).HasMaxLength(160);
+        builder.Property(item => item.BranchPostalCodeSnapshot).HasMaxLength(30);
         builder.Property(item => item.CustomerCodeSnapshot).HasMaxLength(50);
         builder.Property(item => item.CustomerNameSnapshot).HasMaxLength(200);
         builder.Property(item => item.CustomerMobileSnapshot).HasMaxLength(30);

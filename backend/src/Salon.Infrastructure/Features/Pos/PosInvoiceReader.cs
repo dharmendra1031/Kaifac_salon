@@ -17,10 +17,24 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
         var invoice = await _dbContext.SalonInvoices.AsNoTracking()
             .AsSplitQuery()
             .Include(item => item.Lines)
+                .ThenInclude(line => line.ReturnLines)
+                    .ThenInclude(returnLine => returnLine.SalesReturn)
             .Include(item => item.Payments)
+                .ThenInclude(payment => payment.Refunds)
             .SingleOrDefaultAsync(item => item.Id == invoiceId && item.SalonId == salonId, cancellationToken)
             ?? throw new PosNotFoundException("POS invoice was not found.");
-        return Map(invoice);
+
+        // Reprint par current operator nahi, invoice banane wale user ka naam chahiye.
+        var cashierName = invoice.CashierNameSnapshot;
+        if (string.IsNullOrWhiteSpace(cashierName))
+        {
+            cashierName = await _dbContext.AppUsers.AsNoTracking()
+                .Where(user => user.Id == invoice.CreatedByUserId && user.SalonId == salonId)
+                .Select(user => user.FullName)
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
+        return Map(invoice, cashierName);
     }
 
     public async Task<PosInvoicePageResult> GetPageAsync(
@@ -66,7 +80,18 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
                 item.GrandTotalAmount,
                 item.RefundedAmount,
                 item.CurrencyCodeSnapshot,
-                item.VersionNumber))
+                item.VersionNumber,
+                item.CashierNameSnapshot,
+                item.SalonNameSnapshot,
+                item.BranchCodeSnapshot,
+                item.BranchNameSnapshot,
+                item.BranchPhoneSnapshot,
+                item.BranchEmailSnapshot,
+                item.BranchAddressLine1Snapshot,
+                item.BranchAddressLine2Snapshot,
+                item.BranchLocalitySnapshot,
+                item.BranchAdministrativeAreaSnapshot,
+                item.BranchPostalCodeSnapshot))
             .ToArrayAsync(cancellationToken);
 
         return new PosInvoicePageResult(
@@ -77,7 +102,7 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
             total == 0 ? 0 : (int)Math.Ceiling(total / (double)query.PageSize));
     }
 
-    private static PosInvoiceResult Map(SalonInvoice invoice)
+    private static PosInvoiceResult Map(SalonInvoice invoice, string? cashierName)
     {
         var summary = new PosInvoiceSummaryResult(
             invoice.Id,
@@ -90,10 +115,30 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
             invoice.GrandTotalAmount,
             invoice.RefundedAmount,
             invoice.CurrencyCodeSnapshot,
-            invoice.VersionNumber);
+            invoice.VersionNumber,
+            cashierName,
+            invoice.SalonNameSnapshot,
+            invoice.BranchCodeSnapshot,
+            invoice.BranchNameSnapshot,
+            invoice.BranchPhoneSnapshot,
+            invoice.BranchEmailSnapshot,
+            invoice.BranchAddressLine1Snapshot,
+            invoice.BranchAddressLine2Snapshot,
+            invoice.BranchLocalitySnapshot,
+            invoice.BranchAdministrativeAreaSnapshot,
+            invoice.BranchPostalCodeSnapshot);
 
         var lines = invoice.Lines.OrderBy(item => item.DisplayOrder).Select(item =>
-            new PosSaleLineResult(
+        {
+            var postedReturns = item.ReturnLines
+                .Where(returnLine => returnLine.SalesReturn.Status == SalesReturnStatuses.Posted)
+                .ToArray();
+            var returnedQuantity = postedReturns.Sum(returnLine => returnLine.ReturnedQuantity);
+            var returnedAmount = postedReturns.Sum(returnLine => returnLine.ReturnTotalAmount);
+            var returnableQuantity = Math.Max(0m, item.Quantity - returnedQuantity);
+            var returnableAmount = Math.Max(0m, item.LineTotalAmount - returnedAmount);
+
+            return new PosSaleLineResult(
                 item.Id,
                 item.DisplayOrder,
                 item.LineType,
@@ -106,20 +151,37 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
                 item.GrossAmount,
                 item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount,
                 item.TaxAmount,
-                item.LineTotalAmount)).ToArray();
+                item.LineTotalAmount,
+                returnedQuantity,
+                returnableQuantity,
+                returnedAmount,
+                returnableAmount);
+        }).ToArray();
 
         var payments = invoice.Payments
             .Where(item => item.Direction == InvoicePaymentDirections.Payment)
             .OrderBy(item => item.CreatedAtUtc)
-            .Select(item => new PosPaymentResult(
-                item.Id,
-                item.PaymentNumber ?? string.Empty,
-                item.MethodCodeSnapshot,
-                item.MethodNameSnapshot,
-                item.Amount,
-                item.CashTenderedAmount,
-                item.CashChangeReturnedAmount,
-                item.Status)).ToArray();
+            .Select(item =>
+            {
+                var refundedAmount = item.Refunds
+                    .Where(refund => refund.Direction == InvoicePaymentDirections.Refund &&
+                                     refund.Status == InvoicePaymentStatuses.Succeeded)
+                    .Sum(refund => refund.Amount);
+                var refundableAmount = Math.Max(0m, item.Amount - refundedAmount);
+
+                return new PosPaymentResult(
+                    item.Id,
+                    item.PaymentNumber ?? string.Empty,
+                    item.MethodCodeSnapshot,
+                    item.MethodNameSnapshot,
+                    item.Amount,
+                    item.CashTenderedAmount,
+                    item.CashChangeReturnedAmount,
+                    item.Status,
+                    item.SalonPaymentMethodId,
+                    refundedAmount,
+                    refundableAmount);
+            }).ToArray();
 
         var totals = new PosSaleTotalsResult(
             invoice.GrossAmount,

@@ -234,7 +234,7 @@ if (args.Any(argument =>
     var smokeFrom = smokeTo.AddDays(-30);
     var reportKeys = ReportCatalog.All.SelectMany(category => category.Reports).Where(report => report.IsAvailable).Select(report => report.Key).ToArray();
     foreach (var reportKey in reportKeys)
-        await reports.GetTabularReportAsync(reportKey, smokeFrom, smokeTo, 1, 25);
+        await reports.GetTabularReportAsync(reportKey, smokeFrom, smokeTo, DateTime.UtcNow, 1, 25);
     if (reportKeys.Length != 29) throw new InvalidOperationException($"Expected 29 available reports, found {reportKeys.Length}.");
 
     Console.WriteLine($"Multi-branch and {reportKeys.Length}-report smoke verification passed. Branch created: {seed.BranchCreated}.");
@@ -266,12 +266,13 @@ if (
     return;
 }
 
-app.UseExceptionHandler();
-app.UseStaticFiles();
 if (!app.Environment.IsDevelopment())
 {
+    app.UseHsts();
     app.UseHttpsRedirection();
 }
+app.UseExceptionHandler();
+app.UseStaticFiles();
 app.UseCors(CorsOptions.AdminFrontendPolicy);
 app.UseRateLimiter();
 app.UseAuthentication();
