@@ -1,3 +1,4 @@
+import { useAdminLocaleContext } from "../app/LocaleContext";
 import { InputControl, ActionButton, Icon } from "../shared/ui";
 import {
   Children,
@@ -192,6 +193,7 @@ export function FilterPill({
   onRemove?: () => void;
   onClick?: () => void;
 }>) {
+  const { t } = useAdminLocaleContext();
   return (
     <span className={`admin-filter-pill ${active ? "is-active" : ""}`.trim()}>
       <ActionButton onClick={onClick} type="button">
@@ -199,7 +201,7 @@ export function FilterPill({
       </ActionButton>
       {onRemove && (
         <ActionButton
-          aria-label="Remove filter"
+          aria-label={t('Remove filter')}
           className="admin-filter-pill__remove"
           onClick={onRemove}
           type="button"
@@ -430,10 +432,11 @@ export function SaveBar({
   secondaryActions?: ReactNode;
   visible?: boolean;
 }) {
+  const { t } = useAdminLocaleContext();
   if (!visible) return null;
 
   return (
-    <div className="admin-save-bar" role="region" aria-label="Form actions">
+    <div className="admin-save-bar" role="region" aria-label={t('Form actions')}>
       <div className="admin-save-bar__message">{message}</div>
       <div className="admin-save-bar__actions">
         {secondaryActions}
