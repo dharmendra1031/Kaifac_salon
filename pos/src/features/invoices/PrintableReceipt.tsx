@@ -71,6 +71,11 @@ export function PrintableReceipt({
   const paymentName = (code: string, fallback: string) => locale === 'ar'
     ? arabicPaymentMethods[code.trim().toUpperCase()] ?? fallback
     : fallback;
+  const itemName = (nameEnglish: string, nameArabic: string) => {
+    // Arabic master text missing ho to receipt me blank item na aaye; English snapshot safe fallback hai.
+    if (locale === 'ar' && nameArabic.trim()) return nameArabic;
+    return nameEnglish;
+  };
 
   return (
     <article className="printable-receipt" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
@@ -92,7 +97,7 @@ export function PrintableReceipt({
         <h3>{copy.items}</h3>
         {invoice.lines.map((line) => (
           <div className="printable-receipt__line" key={line.id ?? `${line.type}-${line.itemId}`}>
-            <span><strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong><small>{line.quantity} × {money(line.unitPrice)}</small></span>
+            <span><strong>{itemName(line.nameEnglish, line.nameArabic)}</strong><small>{line.quantity} × {money(line.unitPrice)}</small></span>
             <strong>{money(line.totalAmount)}</strong>
           </div>
         ))}
