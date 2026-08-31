@@ -283,7 +283,8 @@ internal sealed class PosManagementService(
             ToStatus = InvoiceStatuses.Posted,
             Reason = "Manual POS sale completed.",
             ChangedAtUtc = now,
-            ChangedByUserId = scope.UserId
+            ChangedByUserId = scope.UserId,
+            BranchIdSnapshot = runtime.BranchId
         });
         invoice.StatusHistory.Add(new InvoiceStatusHistory
         {
@@ -295,7 +296,8 @@ internal sealed class PosManagementService(
             ToStatus = InvoiceSettlementStatuses.Paid,
             Reason = "POS sale fully settled.",
             ChangedAtUtc = now,
-            ChangedByUserId = scope.UserId
+            ChangedByUserId = scope.UserId,
+            BranchIdSnapshot = runtime.BranchId
         });
         return invoice;
     }
@@ -505,9 +507,13 @@ internal sealed class PosManagementService(
             .Where(item => item.BranchId == runtime.BranchId &&
                            rows.Select(row => row.PaymentMethodId).Contains(item.PaymentMethodId))
             .ToDictionaryAsync(item => item.PaymentMethodId, cancellationToken);
-        var allowedCodes = runtime.CountryCode == "IN"
-            ? new HashSet<string>(["CASH", "CARD", "UPI"], StringComparer.Ordinal)
-            : new HashSet<string>(["CASH", "CARD", "WAMD"], StringComparer.Ordinal);
+        // Workspace aur completion dono same country-approved payment contract follow karein.
+        var allowedCodes = runtime.CountryCode switch
+        {
+            "IN" => new HashSet<string>(["CASH", "CARD", "UPI", "NET_BANKING", "WALLET"], StringComparer.Ordinal),
+            "KW" => new HashSet<string>(["CASH", "CARD", "WAMD", "KNET", "VISA", "MASTERCARD", "APPLE_PAY"], StringComparer.Ordinal),
+            _ => throw new PosConflictException($"Country '{runtime.CountryCode}' is not supported by POS.")
+        };
 
         var methods = rows
             .Where(item => allowedCodes.Contains(item.PaymentMethod.Code))
