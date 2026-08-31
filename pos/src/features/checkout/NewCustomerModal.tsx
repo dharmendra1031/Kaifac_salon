@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
 import type { PosLocale } from '../../core/locale';
-import { newCustomerTranslations } from '../../core/featureTranslations';
+import { newCustomerTranslations } from '../../core/i18n';
 
 export type CreatedCustomer = { id: string; code: string; fullName: string; mobile: string };
 type Draft = { fullName: string; mobile: string; whatsApp: string; email: string; gender: string; dateOfBirth: string; notes: string };
