@@ -8,6 +8,7 @@ import { arabicTranslationsRecent } from './arabicTranslationsRecent';
 import { arabicTranslationsRuntime } from './arabicTranslationsRuntime';
 import { arabicTranslationsSupplement } from './arabicTranslationsSupplement';
 import { dashboardArabicTranslations, dashboardHindiTranslations } from './dashboardTranslations';
+import { foundationArabicTranslations, foundationHindiTranslations } from './foundationSettingsTranslations';
 import { hindiTranslations } from './hindiTranslations';
 import { hindiTranslationsRecent } from './hindiTranslationsRecent';
 import { reportArabicTranslations, reportHindiTranslations } from './reportTranslations';
@@ -91,6 +92,7 @@ const sharedHindiTranslations = new Map<string, string>([
 
 const arabicSources: readonly TranslationSource[] = [
   settingsArabicTranslations,
+  foundationArabicTranslations,
   appointmentArabicTranslations,
   dashboardArabicTranslations,
   reportArabicTranslations,
@@ -106,6 +108,7 @@ const arabicSources: readonly TranslationSource[] = [
 
 const hindiSources: readonly TranslationSource[] = [
   settingsHindiTranslations,
+  foundationHindiTranslations,
   appointmentHindiTranslations,
   dashboardHindiTranslations,
   reportHindiTranslations,
