@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Field, Icon, InlineAlert, TextInput,
   ActionButton,
@@ -31,6 +32,7 @@ export function BranchServicePriceForm({
   onClose,
   onSaved,
 }: BranchServicePriceFormProps) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<BranchServicePriceDraft>(() =>
     value ? branchPriceToDraft(value) : emptyBranchPriceDraft(options),
   );
@@ -41,25 +43,18 @@ export function BranchServicePriceForm({
 
   const selectableBranches = useMemo(
     () => options.branches.filter(
-      (branch) =>
-        (branch.isActive && branch.canManage) || branch.id === draft.branchId,
+      (branch) => (branch.isActive && branch.canManage) || branch.id === draft.branchId,
     ),
     [draft.branchId, options.branches],
   );
   const selectableServices = useMemo(
     () => options.services.filter(
-      (service) =>
-        (service.isActive && service.isCategoryActive) ||
-        service.id === draft.serviceId,
+      (service) => (service.isActive && service.isCategoryActive) || service.id === draft.serviceId,
     ),
     [draft.serviceId, options.services],
   );
-  const selectedBranch = options.branches.find(
-    (branch) => branch.id === draft.branchId,
-  );
-  const selectedService = options.services.find(
-    (service) => service.id === draft.serviceId,
-  );
+  const selectedBranch = options.branches.find((branch) => branch.id === draft.branchId);
+  const selectedService = options.services.find((service) => service.id === draft.serviceId);
   const hasBlockedSelection =
     selectedBranch == null ||
     selectedService == null ||
@@ -108,7 +103,7 @@ export function BranchServicePriceForm({
       setError(
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, 'Unable to save branch service price'),
+          : new ApiError(0, t('Unable to save branch service price')),
       );
     } finally {
       submitLock.current = false;
@@ -128,14 +123,12 @@ export function BranchServicePriceForm({
       >
         <header className="editor-panel__header">
           <div>
-            <span className="eyebrow">Branch pricing</span>
-            <h2 id="branch-price-editor-title">
-              {value ? 'Edit service price' : 'Add service price'}
-            </h2>
-            <p>Override the salon service price for one authorized branch and a controlled date range.</p>
+            <span className="eyebrow">{t('Branch pricing')}</span>
+            <h2 id="branch-price-editor-title">{value ? t('Edit service price') : t('Add service price')}</h2>
+            <p>{t('Override the salon service price for one authorized branch and a controlled date range.')}</p>
           </div>
           <ActionButton
-            aria-label="Close branch price editor"
+            aria-label={t('Close branch price editor')}
             className="icon-button"
             disabled={isSubmitting}
             onClick={requestClose}
@@ -148,67 +141,41 @@ export function BranchServicePriceForm({
         {error && <InlineAlert title={error.title} message={error.message} />}
         {isEditing && (
           <InlineAlert
-            message="Branch and service are fixed for an existing price rule. Deactivate this rule and create a new one to price a different branch or service."
-            title="Historical identity protected"
+            message={t('Branch and service are fixed for an existing price rule. Deactivate this rule and create a new one to price a different branch or service.')}
+            title={t('Historical identity protected')}
             tone="info"
           />
         )}
         {hasBlockedSelection && (
           <InlineAlert
-            message="This rule references a missing, inactive, read-only or unavailable branch/service. Close the editor to preserve it, or restore the referenced records and permission before changing its price or dates."
-            title="Price rule cannot be saved"
+            message={t('This rule references a missing, inactive, read-only or unavailable branch/service. Close the editor to preserve it, or restore the referenced records and permission before changing its price or dates.')}
+            title={t('Price rule cannot be saved')}
             tone="info"
           />
         )}
 
         <form className="editor-form branch-price-form" onSubmit={handleSubmit}>
           <div className="form-grid form-grid--two">
-            <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'branchId')}
-              htmlFor="branch-price-branch"
-              label="Branch"
-            >
+            <Field error={getFieldError(error?.fieldErrors ?? {}, 'branchId')} htmlFor="branch-price-branch" label={t('Branch')}>
               <span className="select-shell">
-                <SelectInput
-                  disabled={isSubmitting || isEditing}
-                  id="branch-price-branch"
-                  onChange={(event) => update('branchId', event.target.value)}
-                  required
-                  value={draft.branchId}
-                >
-                  <option value="">Select branch</option>
+                <SelectInput disabled={isSubmitting || isEditing} id="branch-price-branch" onChange={(event) => update('branchId', event.target.value)} required value={draft.branchId}>
+                  <option value="">{t('Select branch')}</option>
                   {selectableBranches.map((branch) => (
                     <option key={branch.id} value={branch.id}>
-                      {branch.name} ({branch.code})
-                      {!branch.isActive
-                        ? ' — Inactive'
-                        : branch.canManage
-                          ? ''
-                          : ' — Read only'}
+                      {branch.name} ({branch.code}){!branch.isActive ? ` — ${t('Inactive')}` : branch.canManage ? '' : ` — ${t('Read only')}`}
                     </option>
                   ))}
                 </SelectInput>
               </span>
             </Field>
 
-            <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'serviceId')}
-              htmlFor="branch-price-service"
-              label="Service"
-            >
+            <Field error={getFieldError(error?.fieldErrors ?? {}, 'serviceId')} htmlFor="branch-price-service" label={t('Service')}>
               <span className="select-shell">
-                <SelectInput
-                  disabled={isSubmitting || isEditing}
-                  id="branch-price-service"
-                  onChange={(event) => update('serviceId', event.target.value)}
-                  required
-                  value={draft.serviceId}
-                >
-                  <option value="">Select service</option>
+                <SelectInput disabled={isSubmitting || isEditing} id="branch-price-service" onChange={(event) => update('serviceId', event.target.value)} required value={draft.serviceId}>
+                  <option value="">{t('Select service')}</option>
                   {selectableServices.map((service) => (
                     <option key={service.id} value={service.id}>
-                      {service.nameEnglish} ({service.code})
-                      {service.isActive && service.isCategoryActive ? '' : ' — Inactive'}
+                      {service.nameEnglish} ({service.code}){service.isActive && service.isCategoryActive ? '' : ` — ${t('Inactive')}`}
                     </option>
                   ))}
                 </SelectInput>
@@ -218,77 +185,37 @@ export function BranchServicePriceForm({
 
           <div className="branch-price-comparison">
             <span>
-              <small>Salon default</small>
-              <strong>
-                {options.currencySymbol}{' '}
-                {(selectedService?.defaultPrice ?? 0).toFixed(options.currencyDecimalDigits)}
-              </strong>
+              <small>{t('Salon default')}</small>
+              <strong>{options.currencySymbol} {(selectedService?.defaultPrice ?? 0).toFixed(options.currencyDecimalDigits)}</strong>
             </span>
             <Icon name="arrow" size={20} />
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'price')}
               htmlFor="branch-price-value"
-              label={`Branch price (${options.currencyCode})`}
+              label={t('Branch price ({currency})', { currency: options.currencyCode })}
             >
-              <TextInput
-                disabled={isSubmitting}
-                id="branch-price-value"
-                min="0"
-                onChange={(event) => update('price', event.target.value)}
-                required
-                step={10 ** -options.currencyDecimalDigits}
-                type="number"
-                value={draft.price}
-              />
+              <TextInput disabled={isSubmitting} id="branch-price-value" min="0" onChange={(event) => update('price', event.target.value)} required step={10 ** -options.currencyDecimalDigits} type="number" value={draft.price} />
             </Field>
           </div>
 
           <div className="form-grid form-grid--two">
-            <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'effectiveFrom')}
-              htmlFor="branch-price-from"
-              label="Effective from"
-            >
-              <TextInput
-                disabled={isSubmitting}
-                id="branch-price-from"
-                onChange={(event) => update('effectiveFrom', event.target.value)}
-                required
-                type="date"
-                value={draft.effectiveFrom}
-              />
+            <Field error={getFieldError(error?.fieldErrors ?? {}, 'effectiveFrom')} htmlFor="branch-price-from" label={t('Effective from')}>
+              <TextInput disabled={isSubmitting} id="branch-price-from" onChange={(event) => update('effectiveFrom', event.target.value)} required type="date" value={draft.effectiveFrom} />
             </Field>
-
-            <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'effectiveTo')}
-              htmlFor="branch-price-to"
-              label="Effective to"
-              optional
-            >
-              <TextInput
-                disabled={isSubmitting}
-                id="branch-price-to"
-                min={draft.effectiveFrom || undefined}
-                onChange={(event) => update('effectiveTo', event.target.value)}
-                type="date"
-                value={draft.effectiveTo}
-              />
+            <Field error={getFieldError(error?.fieldErrors ?? {}, 'effectiveTo')} htmlFor="branch-price-to" label={t('Effective to')} optional>
+              <TextInput disabled={isSubmitting} id="branch-price-to" min={draft.effectiveFrom || undefined} onChange={(event) => update('effectiveTo', event.target.value)} type="date" value={draft.effectiveTo} />
             </Field>
           </div>
 
           <InlineAlert
-            message="Overlapping active price periods for the same branch and service are blocked."
-            title="Date-range protection"
+            message={t('Overlapping active price periods for the same branch and service are blocked.')}
+            title={t('Date-range protection')}
             tone="info"
           />
 
           <footer className="editor-panel__actions">
-            <ActionButton disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">
-              Cancel
-            </ActionButton>
-            <ActionButton disabled={hasBlockedSelection} isLoading={isSubmitting} type="submit">
-              {value ? 'Save price' : 'Create price'}
-            </ActionButton>
+            <ActionButton disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">{t('Cancel')}</ActionButton>
+            <ActionButton disabled={hasBlockedSelection} isLoading={isSubmitting} type="submit">{value ? t('Save price') : t('Create price')}</ActionButton>
           </footer>
         </form>
       </section>
