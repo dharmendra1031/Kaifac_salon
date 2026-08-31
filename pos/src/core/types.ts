@@ -1,35 +1,43 @@
-export interface BranchAccess {
+export interface AuthenticatedBranch {
   branchId: string;
-  branchCode: string;
-  branchName: string;
+  code: string;
+  name: string;
+  timeZoneId: string;
   isDefault: boolean;
 }
 
 export interface AuthenticatedUser {
-  id: string;
+  userId: string;
+  salonId: string;
+  defaultBranchId: string;
+  currentBranchId: string;
   fullName: string;
   userType: string;
-  salonId: string;
-  defaultBranchId: string | null;
-  currentBranchId: string | null;
-  permissions: string[];
+  email: string | null;
+  phone: string | null;
   roles: string[];
-  branches: BranchAccess[];
+  permissions: string[];
+  branches: AuthenticatedBranch[];
 }
 
 export interface LoginResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresAtUtc: string;
+  user: AuthenticatedUser;
+}
+
+export interface PosSession {
   accessToken: string;
   expiresAtUtc: string;
   user: AuthenticatedUser;
 }
 
-export interface PosSession extends LoginResponse {}
-
 export interface PosBranch {
   id: string;
   code: string;
   name: string;
-  salonName: string;
+  salonName?: string;
   phone?: string | null;
   email?: string | null;
   addressLine1?: string | null;
@@ -66,20 +74,49 @@ export interface PosCustomerSummary {
   id: string;
   code: string;
   fullName: string;
-  mobileNormalized: string;
+  mobile: string;
+  email: string | null;
+  dateOfBirth: string | null;
+  lastVisitAtUtc: string | null;
+  isActive: boolean;
+  versionNumber: number;
+}
+
+export interface PosCustomerList {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  items: PosCustomerSummary[];
 }
 
 export interface PosAppointmentSummary {
   id: string;
   appointmentNumber: string;
   branchId: string;
+  branchCode: string;
+  branchName: string;
   customerId: string | null;
-  guestName: string | null;
-  guestMobileNormalized: string | null;
+  customerDisplayName: string;
+  customerMobile: string | null;
+  source: string;
   status: string;
   localAppointmentDate: string;
   localStartTime: string;
   localEndTime: string;
+  startAtUtc: string;
+  endAtUtc: string;
+  serviceCount: number;
+  employeeNames: string[];
+  versionNumber: number;
+}
+
+export interface PosAppointmentPage {
+  items: PosAppointmentSummary[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
 }
 
 export interface PosAppointmentServiceEmployee {
@@ -150,7 +187,6 @@ export interface PosCatalogItem {
   validityDays?: number | null;
   discountPercentage?: number | null;
   includedServiceCount?: number | null;
-  imageUrl?: string | null;
 }
 
 export interface PosCartLine extends PosCatalogItem {
