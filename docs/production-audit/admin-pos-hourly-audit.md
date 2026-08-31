@@ -1,134 +1,138 @@
 # Admin + POS Production Audit Log
 
 > Scope: sirf Admin Panel aur POS. Branch: `development`. New branch create nahi karni.
-> Rule: har batch me exactly 10 naye/adhure features audit karne hain. Static code audit ko runtime test nahi maana jayega; jahan browser/API/DB run proof nahi mila wahan `Runtime/manual verification needed` likha jayega.
+> Deep rule: har run me exactly 10 production scenarios audit honge. Har scenario me isolated flow + cross-feature interaction + stale state/concurrency + failure/retry + permission/branch/session change + DB/business invariant dekha jayega. Static source proof ko runtime proof nahi maana jayega; jahan live browser/API/DB proof nahi hai wahan `Runtime/manual verification needed` rahega.
 
 ## Audit history index
-- **Batch 01–04 detailed history:** commit `3f36bec15d1adecde84127fd2425eea2822f5e01` par available hai.
-- **Batch 05 detailed history:** commit `84a2486a00c5d7bae39e6174b4744d7668ba37ba` par available hai.
-- **Batch 06 detailed history:** commit `6a997901c297455f52255364f797d7e26723f6d7` par available hai.
-- **Batch 07 detailed history:** commit `1c701501300a3e3b024a40ea71a01515e1bbf564` par available hai.
-- **Batch 01–07 cumulative audited features:** 70.
-- Current file latest detailed batch ko rakhta hai; purane batches immutable Git commits se traceable hain.
+- **Batch 01–04 detailed history:** commit `3f36bec15d1adecde84127fd2425eea2822f5e01`.
+- **Batch 05 detailed history:** commit `84a2486a00c5d7bae39e6174b4744d7668ba37ba`.
+- **Batch 06 detailed history:** commit `6a997901c297455f52255364f797d7e26723f6d7`.
+- **Batch 07 detailed history:** commit `1c701501300a3e3b024a40ea71a01515e1bbf564`.
+- **Batch 08 detailed history:** commit `c431e3fe4bc6e4d43ba514b55017c303f2287607`.
+- **Base feature audit cumulative:** 80 distinct Admin/POS features.
+- **Targeted Admin Settings concurrency hotfix:** `09dc77e7a8db6c345482509d102e5ed61d81b662`; regression spec isolation head `2591f938d52df09f7e8778bbd3bbfbc429db7c74`.
+- Current file latest deep-production batch ko rakhta hai; old detailed batches immutable commits se traceable hain.
 
-## Batch 08 — 31 Aug 2026
+## Deep Production Bug Hunt 01 — 31 Aug 2026
 
-### 1) Admin/POS — Customer duplicate-detection / merge safeguard
-- **Kya test/audit hua:** Admin customer create/edit form, mobile normalization contract, customer search, backend create/update conflict path aur audit write review kiya.
-- **UI/button status:** Admin form required mobile leta hai, submit lock rakhta hai aur backend ApiError/field errors surface karta hai. POS existing customer search name/mobile/code se available hai.
-- **Logic/API/backend/DB status:** Backend create aur update dono mobile ko salon phone rules ke hisaab se normalize karte hain aur `MobileExistsAsync` se same normalized mobile detect karke 409 conflict throw karte hain. Customer create audit event bhi write hota hai.
-- **Issue/bug:** Exact normalized-mobile duplicate silently create hone ka deterministic defect confirm nahi hua. Dedicated customer merge workflow / near-duplicate review screen source me present nahi mila, lekin merge ko automatic karna customer history, loyalty, membership, appointment aur invoice ownership ko affect karega.
-- **Root cause:** Core identity safeguard mobile uniqueness par based hai; merge ek separate governed data-operation feature hai.
-- **Fix:** Existing strong duplicate block ko change nahi kiya aur blind auto-merge add nahi kiya.
-- **Files changed:** None.
-- **Verification:** Static create/update duplicate protection passed.
-- **Remaining risk/next step:** Same mobile different formatting, inactive customer same mobile, email/name near-duplicate aur future merge data-ownership rules DB dataset par verify karo. **Runtime/manual verification needed**.
+### 1) POS — Completed sale receipt → history reprint → print/share recovery
+- **Kya test/audit hua:** completed-sale receipt, invoice-history detail/reprint, receipt data snapshots, refund-visible totals aur 80mm print CSS trace kiya.
+- **UI/button status:** Completed sale par Print + New Billing hai. Invoice history se receipt dubara load/reprint hoti hai. Dedicated share/download/PDF recovery action nahi hai.
+- **Logic/API/backend/DB status:** History invoice backend snapshot data se aata hai; original payment rows aur refunded amount separately map hote hain. Print CSS receipt-only visibility aur 80mm page use karta hai.
+- **Issue/bug:** Arabic mode me item ka `nameArabic` blank/missing hua to receipt item-name blank ho sakta tha. Share/download recovery bhi absent hai.
+- **Root cause:** Receipt presentation Arabic field ko unconditional use karti thi; print workflow browser print par dependent hai.
+- **Fix:** Arabic name missing ho to English snapshot fallback add kiya. Financial/invoice data untouched.
+- **Files changed:** `pos/src/features/invoices/PrintableReceipt.tsx`.
+- **Verification status:** Source re-fetch level fix verified; physical thermal printer/browser print/share runtime pending.
+- **Remaining risk/next step:** 80mm printer, Arabic glyphs, reprint after partial refund aur print-dialog failure manually verify karo. Share/PDF product requirement decide karo. **Runtime/manual verification needed**.
 
-### 2) Admin/POS — Appointment overlap / billing conflict
-- **Kya test/audit hua:** scheduling build-plan, employee availability, overlapping reservation query, POS selectable appointment statuses, invoice completion transaction aur appointment completion linkage review kiya.
-- **UI/button status:** POS sirf checked-in / in-service appointments ko billing picker me selectable rakhta hai; different customer appointment attach karne par confirmation/conflict protection present hai.
-- **Logic/API/backend/DB status:** Appointment scheduling service employee reservations ko UTC intervals par check karta hai aur overlapping active appointment milne par conflict throw karta hai. Cancelled/NoShow rows conflict se excluded hain. POS sale Serializable transaction me invoice/payment/stock/benefits ke saath linked appointment completion bhi same save/commit path me karta hai.
-- **Issue/bug:** Deterministic employee double-booking ya obvious appointment double-billing path source review me confirm nahi hua.
+### 2) POS — Tax + rounding + invoice/line discount + price override interaction
+- **Kya test/audit hua:** quote, final sale re-price, percentage/amount discounts, line/invoice adjustment limits, override reason/permission, effective tax rate aur branch rounding flow trace kiya.
+- **UI/button status:** Invalid discount/override aur missing reason UI se block hote hain; quote stale-response guard present hai.
+- **Logic/API/backend/DB status:** Final sale old quote trust nahi karti; Serializable completion ke andar current catalog/tax/discount se re-price hota hai. Percentage >100, adjustment eligible amount se zyada, unauthorized discount/override aur tax-enabled-without-effective-rate backend reject karta hai.
+- **Issue/bug:** Static trace me deterministic money-calculation defect confirm nahi hua.
 - **Root cause:** N/A.
 - **Fix:** No code change.
 - **Files changed:** None.
-- **Verification:** Static overlap + billing-status guards passed.
-- **Remaining risk/next step:** Do simultaneous booking requests same employee/time aur do terminals se same checked-in appointment billing race run karke DB-level outcome prove karo. **Runtime/manual verification needed**.
+- **Verification status:** Source invariants strong.
+- **Remaining risk/next step:** KWD 3-decimal combinations: inclusive/exclusive tax, HALF_UP/HALF_EVEN/DOWN/UP, invoice + line discount, override + tax ke generated/runtime cases run karo. **Runtime/manual verification needed**.
 
-### 3) POS — Cash-drawer open / close controls
-- **Kya test/audit hua:** POS UI, POS endpoint registration, workspace/sale/payment APIs aur backend route map me register/cash-session lifecycle search kiya.
-- **UI/button status:** POS `Register online` connectivity/status presentation dikhata hai, lekin opening cash, cash-in/out, drawer open trigger, counted cash ya close-register controls nahi mile.
-- **Logic/API/backend/DB status:** Current POS API group workspace/catalog/customer/employee/appointment/quote/sales/invoices/returns/void expose karta hai. Dedicated cash-drawer/register-session open/close endpoint current route map me present nahi mila.
-- **Issue/bug:** Cash-heavy salon operation ke liye accountable drawer session lifecycle missing hai. Cash sale payments record hote hain, par drawer opening float aur physical/counting session se tie nahi dikhte.
-- **Root cause:** POS sale settlement implemented hai, register-session accounting layer implement/expose nahi hui.
-- **Fix:** Opening balance, cash movement permissions, hardware pulse aur session ownership policy guess karke financial feature add nahi kiya.
+### 3) POS + Inventory — Two terminals sell last stock concurrently
+- **Kya test/audit hua:** stale catalog availability, quote-to-complete delay, two sale completions, stock ledger negative/reserved guard aur sale idempotency inspect kiya.
+- **UI/button status:** Cart current snapshot se stock cap dikhata hai, lekin final authority backend hai; failed completion draft/payment state preserve karta hai.
+- **Logic/API/backend/DB status:** Sale completion Serializable hai, final transaction me stock dubara post hota hai, `QuantityOnHand` zero se neeche aur reserved quantity se neeche jaana blocked hai. Idempotency same retry ko duplicate sale nahi banne deta.
+- **Issue/bug:** Deterministic negative-stock race source level par confirm nahi hua.
+- **Root cause:** N/A.
+- **Fix:** No code change.
 - **Files changed:** None.
-- **Verification:** Current POS API/UI source me cash-session controls absent confirmed.
-- **Remaining risk/next step:** Kuwait client register policy decide karo: per-terminal/per-cashier drawer, opening float, paid-in/out, no-sale open reason, permission and hardware integration. **Runtime/manual verification needed**.
+- **Verification status:** Static concurrency guard passed.
+- **Remaining risk/next step:** Do terminals par available=1 product ko same moment complete karke prove karo: ek invoice success, doosra conflict; duplicate invoice/payment/stock movement nahi. **Runtime/manual verification needed**.
 
-### 4) POS — End-of-day reconciliation
-- **Kya test/audit hua:** POS payment lifecycle, invoice settlement, Admin payment/refund reconciliation reports aur register/day-close workflow availability review kiya.
-- **UI/button status:** Reports me payment/refund reconciliation available hai, lekin cashier ke liye `Close day/register`, counted cash, expected cash, variance aur supervisor sign-off flow nahi mila.
-- **Logic/API/backend/DB status:** POS invoices fully settled payments record karte hain; reporting aggregate reconciliation deta hai. Dedicated register close transaction/session lock endpoint current POS routes me nahi mila.
-- **Issue/bug:** Reporting aur operational close alag cheezein hain; current system me cashier shift/day ko formally close karke variance freeze/sign-off karne ka workflow absent hai.
-- **Root cause:** Financial reporting layer present hai, operational cash-session/EOD ledger absent hai.
-- **Fix:** Business-date close, late sales, timezone cutoff, reopen permission aur variance policy define kiye bina implementation nahi ki.
+### 4) Appointment → check-in/in-service → POS billing → cancel/no-show interaction
+- **Kya test/audit hua:** appointment service rows, cart attach logic, customer/status matching, POS final completion, appointment lifecycle concurrency aur invoice-line appointment linkage trace kiya.
+- **UI/button status:** POS sirf checked-in/in-service appointment select karta hai; appointment attach services cart me add karta hai.
+- **Logic/API/backend/DB status:** POS completion appointment ko same Serializable transaction me Completed karta hai. Backend har sale service line ko ek unused `AppointmentServiceId` se match karta hai.
+- **Issue/bug:** Same appointment me same service multiple separate rows ho to POS cart `type + itemId` identity se rows collapse/quantity merge kar sakta hai, jabki backend distinct appointment-service rows consume karna chahta hai. Billing conflict/incorrect attribution possible hai.
+- **Root cause:** Cart line identity catalog item based hai; appointment line identity `AppointmentServiceId` based hai. Invoice line model ek appointment-service link rakhta hai.
+- **Fix:** Data-model/cart identity ko guess karke quick patch nahi kiya.
 - **Files changed:** None.
-- **Verification:** Static workflow gap confirmed.
-- **Remaining risk/next step:** Branch-local business day + drawer session design finalize karke expected-vs-counted cash, variance reason, supervisor approval aur immutable close snapshot add karo. **Runtime/manual verification needed**.
+- **Verification status:** Cross-feature source mismatch confirmed.
+- **Remaining risk/next step:** Appointment with same service twice (same/different employee/time) create → check-in → POS attach → complete test karo. Fix me cart line ko appointment-service identity preserve karni hogi. **Runtime/manual verification needed**.
 
-### 5) Admin Inventory — Stock-adjustment auditability
-- **Kya test/audit hua:** adjustment permission/UI, required reason, idempotency, serializable backend post, append-only ledger, AuditLog event, outbox event aur recent movement response/rendering review kiya.
-- **UI/button status:** Adjustment form type/date/reason/lines leta hai; posting busy lock hai. Recent movement table transaction/product/delta/before-after/cost/time dikhati thi.
-- **Logic/API/backend/DB status:** Backend adjustment serializable path use karta hai, idempotency replay protect karta hai, stock ledger post karta hai, `INVENTORY_ADJUSTMENT_POSTED` audit event with reason write karta hai aur movement response me `reason` already available hai.
-- **Issue/bug:** Backend/API reason preserve kar rahe the, lekin Admin recent movement row `item.reason` render nahi karti thi. Operator ko correction ka reason ledger screen par visible nahi tha.
-- **Root cause:** Movement response type me `reason` tha par presentation layer ne field omit kar di.
-- **Fix:** Transaction cell me stored movement reason render kiya aur simple Hinglish developer comment add kiya. Backend/DB behavior unchanged rakha.
-- **Files changed:** `admin/src/features/inventory/StockTab.tsx`.
-- **Verification:** Fix `development` par re-fetch karke source level par verified; runtime row rendering pending.
-- **Remaining risk/next step:** Manual adjustment, damage/wastage, sale/return/receipt/transfer movement reasons browser par compare karo aur long reason wrapping verify karo. **Runtime/manual verification needed**.
+### 5) Customer deactivate/reactivate → active appointment → POS billing
+- **Kya test/audit hua:** Admin status toggle, customer active flag, appointment lifecycle aur POS active-customer lookup cross-check kiya.
+- **UI/button status:** Pehle Admin active appointment wale saved customer ko bhi deactivate kar sakta tha.
+- **Logic/API/backend/DB status:** Appointment lifecycle inactive customer ko automatically cancel nahi karti; POS saved customer resolution `IsActive=true` require karta hai. Isliye service chalne ke baad billing dead-end possible tha.
+- **Issue/bug:** Non-terminal appointment रहते customer deactivate ho sakta tha aur baad me POS us customer ko bill nahi kar pata.
+- **Root cause:** Customer status lifecycle aur appointment/POS lifecycle ke beech integrity guard missing tha.
+- **Fix:** `AppointmentAwareCustomerManagementService` add karke deactivation se pehle same-salon non-terminal appointment check kiya; Completed/Cancelled/NoShow ke baad deactivation allowed. DI me decorator wire kiya. Explicit SQL-translatable terminal comparisons rakhe.
+- **Files changed:** `backend/src/Salon.Infrastructure/Features/Customers/AppointmentAwareCustomerManagementService.cs`, `backend/src/Salon.Infrastructure/DependencyInjection.cs`.
+- **Verification status:** Source + DI wiring re-check needed after final branch fetch; live API/DB test pending.
+- **Remaining risk/next step:** BOOKED/CONFIRMED/CHECKED_IN/IN_SERVICE each status par deactivate 409, terminal statuses par success, reactivate normal—runtime verify karo. **Runtime/manual verification needed**.
 
-### 6) Notifications — Delivery retry / failure visibility
-- **Kya test/audit hua:** Admin notification-template panel, customer notification endpoints, signup OTP outbox processor, retry counter/error/backoff aur provider boundary review kiya.
-- **UI/button status:** Admin templates WhatsApp/SMS/PUSH configure kar sakta hai aur provider credentials/approvals requirement ka info alert present hai. Delivery queue/history/failure/retry screen nahi mila.
-- **Logic/API/backend/DB status:** Signup OTP Twilio processor unprocessed outbox rows poll karta hai. Failure par `RetryCount` increment, `LastError` persist aur exponential retry delay capped at 900 seconds set hota hai; successful send `ProcessedAtUtc` set karta hai. General Admin delivery-status endpoint current source me nahi mila.
-- **Issue/bug:** Retry backend me silently hota hai, lekin operator delivery failures, retry count, next attempt, dead/stuck message ya manual retry nahi dekh sakta. Broader WhatsApp/PUSH dispatcher bhi template configuration se alag provider boundary par hai.
-- **Root cause:** Outbox processing operational telemetry Admin UI/API me expose nahi hui.
-- **Fix:** Provider-specific delivery control, PII redaction aur dead-letter policy define kiye bina generic retry button add nahi kiya.
+### 6) Inventory transfer — approve → ship → receive concurrency/idempotency/business date
+- **Kya test/audit hua:** transfer state machine, source stock-out, destination stock-in, version concurrency, stock idempotency, duplicate lifecycle requests aur dates inspect kiye.
+- **UI/button status:** Lifecycle transitions backend-governed hain; shipped transfer cancel nahi ho sakta.
+- **Logic/API/backend/DB status:** DRAFT→APPROVED→IN_TRANSIT→RECEIVED; ship/receive Serializable + version checked hain. Stock transactions transfer-specific idempotency use karte hain.
+- **Issue/bug:** Destination receive stock transaction `LocalBusinessDate` me original `transfer.LocalTransferDate` use karta hai; actual receive date field/API nahi hai. Next-day receipt previous day inventory ledger me post ho sakta hai.
+- **Root cause:** Transfer schema me separate local shipped/received business date absent hai.
+- **Fix:** Schema/API/report semantics decide kiye bina date invent nahi ki.
 - **Files changed:** None.
-- **Verification:** OTP retry/backoff static path confirmed; Admin visibility absent confirmed.
-- **Remaining risk/next step:** Notification operations view add karo: channel/type/status, attempts, safe error summary, next retry, created/processed time and permission-controlled retry/cancel. **Runtime/manual verification needed**.
+- **Verification status:** Source-level accounting-date gap confirmed.
+- **Remaining risk/next step:** Aug-31 ship / Sep-01 receive runtime case se daily stock reports verify karo; separate receipt business date contract/migration likely chahiye. **Runtime/manual verification needed**.
 
-### 7) Admin — Permission/session refresh after role change
-- **Kya test/audit hua:** JWT validation, role-permission recomputation, token permission equality, Admin ApiClient 401 event, AuthProvider session cleanup aur PermissionRoute session claims review kiya.
-- **UI/button status:** Admin route visibility current session permissions se decide hoti hai. Permission revoke/change ke baad next protected API failure session ko login state me le ja sakta hai.
-- **Logic/API/backend/DB status:** `JwtSessionValidator` har authenticated request par current active roles/permissions DB se recompute karta hai aur token permissions se exact set equality require karta hai. Role/permission change ke baad stale token security-wise valid continue nahi karta; 401 global event Admin session clear karta hai.
-- **Issue/bug:** Security guard strong hai, lekin UX abrupt hai: permission change par transparent claims/session refresh nahi hai aur operator ko `access changed, sign in again` reason consistently nahi milta.
-- **Root cause:** Short-lived bearer token + strict DB permission comparison implemented hai, token refresh/reissue workflow Admin client me absent hai.
-- **Fix:** Refresh-token/session-renewal backend contract ke bina client-side token mutation नहीं ki.
+### 7) Purchase order — partial receipts → additional receipt/void → close consistency
+- **Kya test/audit hua:** PO lifecycle, receipt creation/post, over-receive guard, stock posting/reversal, received quantity recalculation aur close rule trace kiya.
+- **UI/button status:** Partial receipt supported hai; receipt posting/void audited lifecycle hai.
+- **Logic/API/backend/DB status:** Receipt Serializable hai, accepted qty remaining order se exceed nahi kar sakti, void stock + received qty reverse karta hai. Close only RECEIVED state se allowed hai aur all lines fully received check bhi hai.
+- **Issue/bug:** Supplier short-ships/discontinues remainder to PARTIALLY_RECEIVED PO ko short-close/cancel-with-balance path nahi hai; document indefinitely open reh sakta hai despite `CloseReason` field existing.
+- **Root cause:** State machine PARTIALLY_RECEIVED→RECEIVED only rakhta hai; controlled short-close business rule implement nahi hua.
+- **Fix:** Remaining qty cancellation/accounting policy ke bina lifecycle change nahi kiya.
 - **Files changed:** None.
-- **Verification:** Static stale-permission rejection chain passed.
-- **Remaining risk/next step:** User logged-in रहते role permission add/remove test karo; expected product behavior choose karo: forced re-login with clear message ya secure token reissue/refresh. **Runtime/manual verification needed**.
+- **Verification status:** Workflow gap source level par confirmed.
+- **Remaining risk/next step:** Client policy define karo: short-close reason, cancelled remaining quantity snapshot, approval permission, supplier reporting effect. **Runtime/manual verification needed**.
 
-### 8) Admin — List pagination / filter state persistence
-- **Kya test/audit hua:** Customers list ko representative paginated Admin module ke roop me page/pageSize/search/filter state, debounce, stale-request guard aur navigation persistence ke liye review kiya.
-- **UI/button status:** Customer list paging/filter/search responsive hai aur search change page 1 reset karta hai. Request sequence stale responses block karta hai.
-- **Logic/API/backend/DB status:** Filters/search React component local state se initialize hote hain; URL query, sessionStorage/localStorage ya route-state persistence current Customers page me use nahi hoti.
-- **Issue/bug:** User customer page 4/filter/search se details/another module par jaakar wapas aaye ya refresh kare to list context default page 1 par reset hota hai. Data correctness bug nahi, operational productivity/UX gap hai.
-- **Root cause:** Pagination/filter state route-independent transient component state hai.
-- **Fix:** Sirf Customers par one-off persistence add nahi ki; common Admin list contract ideally URL query params ke through consistent hona chahiye.
+### 8) Notification templates — placeholders + scope/language + delivery failure interaction
+- **Kya test/audit hua:** Admin template editor, backend code/channel/body validation, enabled language, branch/salon scope, provider boundary aur retry visibility compare kiya.
+- **UI/button status:** Template body hint stable placeholders use karne ko kehta hai; UI allowed-placeholder catalog/preview/invalid-placeholder error nahi dikhata.
+- **Logic/API/backend/DB status:** Backend code/channel/length/scope/language/version validate karta hai, lekin body placeholder names/syntax validate nahi karta. Delivery provider/retry operations template editor se separated hain.
+- **Issue/bug:** Typo/unknown placeholder template successfully save/activate ho sakta hai aur future dispatcher me unresolved text/failure de sakta hai. Operator delivery-failure visibility bhi incomplete hai.
+- **Root cause:** Placeholder contract/renderer catalog abhi formalized nahi hai.
+- **Fix:** Unknown placeholder list invent karke restrictive validation add nahi ki.
 - **Files changed:** None.
-- **Verification:** Deterministic source-level state reset path confirmed.
-- **Remaining risk/next step:** Customers ke saath Products/Employees/Invoices/Inventory list behavior compare karke shared query-state hook/URL contract banao. **Runtime/manual verification needed**.
+- **Verification status:** Validation gap source level par confirmed.
+- **Remaining risk/next step:** Per event/channel allowed placeholders define karo; backend parser + Admin live preview + activation-time validation + safe delivery error view add karo. **Runtime/manual verification needed**.
 
-### 9) Administration — Audit Trail filtering / export
-- **Kya test/audit hua:** Admin routes/tabs, Administration API routes aur existing backend audit writes compare kiye.
-- **UI/button status:** Admin routes me Dashboard/Services/Customers/Employees/Inventory/Appointments/Reports/Administration etc. hain; Administration tabs Branches/Users/Roles/Settings hain. Dedicated Audit Trail page/tab नहीं mila.
-- **Logic/API/backend/DB status:** Multiple backend mutations `AddAudit` se immutable-ish audit records write karte hain, including customer create aur inventory adjustment. Current `/api/administration` endpoints overview/branches/roles/users/settings expose karte hain; audit list/filter/export endpoint नहीं mila.
-- **Issue/bug:** Audit data internally write hota hai par authorized operator searchable/filterable/exportable Audit Trail se usko inspect nahi kar sakta. Production governance/support investigation ke liye material gap hai.
-- **Root cause:** Audit write infrastructure exists; read/reporting surface implement nahi hui.
-- **Fix:** Audit permission model, PII masking, retention, paging/export limits define kiye bina endpoint/UI expose nahi kiya.
+### 9) Reports — active filters → table → CSV export + Arabic locale
+- **Kya test/audit hua:** active report key, committed date range, tabular paging, export API params, export button state aur number/money formatting inspect kiya.
+- **UI/button status:** CSV current `reportKey` + committed `range.from/to` use karta hai, so page-size/page export mismatch nahi mila. Export button me dedicated `isExporting` lock/progress nahi hai.
+- **Logic/API/backend/DB status:** Detail/export endpoints same report key/date range contract use karte hain. UI money/count formatting hardcoded `Intl.NumberFormat("en")` hai.
+- **Issue/bug:** Rapid double-click multiple CSV downloads/requests kar sakta hai. Arabic Admin me report numbers/money English formatting me reh sakte hain.
+- **Root cause:** Export operation state absent; formatter UI locale se connected nahi.
+- **Fix:** Large Reports screen ko partial patch se regress nahi kiya; next focused UI patch + regression test me handle karna hai.
 - **Files changed:** None.
-- **Verification:** Current Admin route/tab/API surface me Audit Trail absent confirmed.
-- **Remaining risk/next step:** Read-only audit endpoint + filters (date/user/branch/action/entity), detail metadata viewer, CSV export, dedicated permission aur retention/PII rules add karo. **Runtime/manual verification needed**.
+- **Verification status:** Deterministic frontend gaps confirmed.
+- **Remaining risk/next step:** `isExporting` lock + locale-aware formatter add karo; English/Arabic same raw values aur CSV row parity verify karo. **Runtime/manual verification needed**.
 
-### 10) POS — Catalog server-side search for 200+ items
-- **Kya test/audit hua:** main checkout catalog load, local `filteredCatalog`, backend `/api/pos/catalog` search support aur Barcode server-search flow compare kiya.
-- **UI/button status:** Main checkout search field/type tabs present hain; Barcode tool already server-side search call karta hai.
-- **Logic/API/backend/DB status:** Main checkout initial `/api/pos/catalog?branchId=...&limit=200` snapshot load karta hai aur typed search sirf us loaded array par `.filter()` karta hai. Backend endpoint already `search` parameter accept karta hai; Barcode tool same endpoint ko search + small limit ke saath successfully use karne ke liye wired hai.
-- **Issue/bug:** Sellable catalog 200 se bada ho to initial snapshot ke bahar item main checkout search se discover nahi hota. Ye Batch 06 large-catalog risk ka direct unresolved production gap hai.
-- **Root cause:** Server search capability मौजूद hai, main checkout search us capability se connected nahi hai.
-- **Fix:** Large `PosCheckout.tsx` me request sequence/debounce/merge/reconciliation regression proof ke bina quick patch nahi kiya; barcode path workaround hai but normal checkout discoverability complete nahi.
-- **Files changed:** None.
-- **Verification:** Frontend fixed-200 load + client-only filter and backend search support statically confirmed.
-- **Remaining risk/next step:** 201+ mixed catalog seed par item #201 main search test karo; debounced cancellable server search ko initial catalog ke saath ID/type dedupe karke merge karo. **Runtime/manual verification needed**.
+### 10) Admin — dirty form → global branch switch / permission-session change
+- **Kya test/audit hua:** AdminShell branch selector, `switchBranch`, keyed Outlet remount, local form drafts aur stale-permission session invalidation cross-check kiya.
+- **UI/button status:** Global branch selector directly switch karta hai; unsaved-form warning/dirty registry nahi hai.
+- **Logic/API/backend/DB status:** Successful branch switch current branch ID change karta hai aur `<Outlet key={currentBranchId}>` child page remount karta hai. Role permission stale token server reject karta hai, which can clear session.
+- **Issue/bug:** Branch-specific editor me unsaved draft ho aur global branch switch ho to draft silently lose ho sakta hai. Permission revoke/session expiry ke time bhi dirty changes recoverable nahi hain.
+- **Root cause:** App-level dirty-form contract/navigation blocker absent hai; forms local state independently manage karte hain.
+- **Fix:** One page par ad-hoc confirm add nahi kiya; shared dirty-state registry/navigation guard chahiye. Earlier Settings sibling-save stale-version bug targeted hotfix se already fixed hai.
+- **Files changed:** None in this scenario.
+- **Verification status:** Deterministic remount/data-loss path source level par confirmed.
+- **Remaining risk/next step:** Shared `useDirtyForm`/registry se branch switch, navigation, logout ko warn/block karo; successful save/reset par clean state clear ho. **Runtime/manual verification needed**.
 
-## Batch 08 Production-readiness summary
-- **Batch audited features:** 10
-- **Cumulative audited features:** 80
-- **Bugs / material gaps found in this batch:** 8
-- **Bugs fixed safely in this batch:** 1
-- **Safe fix:** Inventory recent stock movements ab stored adjustment/movement `reason` dikhate hain; backend ledger/audit logic unchanged hai.
-- **Confirmed strong guards:** normalized-mobile duplicate-customer rejection, appointment employee-overlap validation, POS checked-in/in-service billing gate, Serializable/idempotent POS sale posting, serializable/idempotent stock adjustments, strict JWT permission-set revalidation after role changes.
-- **Pending high risks:** POS cash drawer/register sessions missing, end-of-day counted-cash reconciliation missing, notification delivery failure visibility missing, permission-change UX forced-login style, Admin list state persistence absent, Audit Trail read/filter/export absent, main POS search fixed 200-item snapshot tak limited.
-- **Next 10 feature area:** POS receipt print/share recovery, POS tax/rounding edge cases, POS discount maximum/permission boundaries, POS concurrent stock depletion at final sale, Customer deactivate/reactivate + app activation lifecycle, Appointment cancellation/no-show financial linkage, Inventory transfer concurrent receive/idempotency, Purchase partial-receipt/close consistency, Notification template placeholder validation, Reports CSV parity with active screen filters/locale.
+## Deep Production Bug Hunt 01 summary
+- **Exactly deep scenarios audited:** 10
+- **Base distinct feature audit:** 80
+- **Deep scenarios cumulative:** 10
+- **Total audit units:** 90 (80 feature audits + 10 cross-feature scenarios; deep scenarios distinct features nahi hain)
+- **Material bugs/gaps found in this deep batch:** 10
+- **Safe bugs fixed in this deep batch:** 2
+- **Safe fixes:** Arabic receipt missing-name fallback; active appointment रहते customer deactivation blocked.
+- **Historical counters incl. previous batches + targeted Settings hotfix + this deep batch:** 63 bugs/material gaps found, 12 safe fixes (historic audit counters; gaps and confirmed bugs combined).
+- **Highest pending risks:** repeated appointment-service billing identity, transfer receipt business-date semantics, partial-PO short-close, notification placeholder contract, Reports Arabic/export lock, global dirty-form branch/session protection, POS receipt share/download recovery.
+- **Next 10 deep scenario area:** POS return-after-partial-refund concurrency; void-vs-refund race; membership/package purchase→benefit consume→refund rollback; loyalty earn/redeem→void/refund; appointment reschedule while POS draft attached; inventory goods-receipt void after downstream stock sale; product deactivate while held/cart draft exists; employee deactivate while appointment/POS draft assigned; branch deactivate with open appointments/inventory/POS state; setup/admin settings changes while active POS sessions are open.
