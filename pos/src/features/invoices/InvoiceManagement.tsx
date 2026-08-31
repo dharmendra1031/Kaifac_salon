@@ -920,9 +920,11 @@ function ReturnLineEditor({
   onDispositionChange: (value: string) => void;
   onQuantityChange: (value: string) => void;
 }) {
+  // Arabic master text blank ho to return editor me English snapshot dikhana safer hai.
+  const displayName = locale === 'ar' && line.nameArabic.trim() ? line.nameArabic : line.nameEnglish;
   return (
     <article className="phase-four-return-line">
-      <div><strong>{locale === 'ar' ? line.nameArabic : line.nameEnglish}</strong><small>{line.code} · {formatMoney(line.totalAmount, currency, locale)}</small></div>
+      <div><strong>{displayName}</strong><small>{line.code} · {formatMoney(line.totalAmount, currency, locale)}</small></div>
       <label><span>{copy.returnQuantity}</span><input min="0" max={line.quantity} step="1" type="number" value={quantity} onChange={(event) => onQuantityChange(event.target.value)} /></label>
       {line.type === 'PRODUCT' ? (
         <label><span>{copy.disposition}</span><select value={disposition} onChange={(event) => onDispositionChange(event.target.value)}><option value="NO_STOCK_EFFECT">{copy.noStockEffect}</option><option value="RESTOCK">{copy.restock}</option><option value="DAMAGED">{copy.damaged}</option></select></label>
