@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
-import { posToolsTranslations } from '../../core/featureTranslations';
+import { posToolsTranslations } from '../../core/i18n';
 import { usePosLocale, type PosLocale } from '../../core/locale';
 import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
 import type {
@@ -447,7 +447,6 @@ export function PosTools({
         onLogout={onLogout}
         onSwitchBranch={onSwitchBranch}
       />
-
       <button
         aria-controls="pos-tools-dialog"
         aria-expanded={isOpen}
