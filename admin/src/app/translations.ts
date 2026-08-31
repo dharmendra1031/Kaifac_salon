@@ -27,6 +27,7 @@ const sharedArabicTranslations = new Map<string, string>([
   ['Default', 'افتراضي'],
   ['Remove filter', 'إزالة عامل التصفية'],
   ['Form actions', 'إجراءات النموذج'],
+  ['Breadcrumb', 'مسار التنقل'],
   ['Image', 'صورة'],
   ['Only JPEG, PNG or WebP images are allowed.', 'يُسمح فقط بصور JPEG أو PNG أو WebP.'],
   ['Image must be 5 MB or smaller.', 'يجب ألا يتجاوز حجم الصورة 5 ميجابايت.'],
@@ -73,6 +74,7 @@ const sharedArabicTranslations = new Map<string, string>([
 const sharedHindiTranslations = new Map<string, string>([
   ['Remove filter', 'फ़िल्टर हटाएँ'],
   ['Form actions', 'फ़ॉर्म कार्रवाइयाँ'],
+  ['Breadcrumb', 'नेविगेशन पथ'],
   ['Image', 'इमेज'],
   ['Only JPEG, PNG or WebP images are allowed.', 'केवल JPEG, PNG या WebP इमेज की अनुमति है।'],
   ['Image must be 5 MB or smaller.', 'इमेज 5 MB या उससे छोटी होनी चाहिए।'],
