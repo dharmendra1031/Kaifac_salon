@@ -168,7 +168,9 @@ public sealed record PosInvoiceSummaryResult(
     decimal GrandTotalAmount,
     decimal RefundedAmount,
     string CurrencyCode,
-    long VersionNumber);
+    long VersionNumber,
+    // Historical receipt me current operator nahi, original invoice creator dikhana hai.
+    string? CashierName = null);
 
 public sealed record PosInvoiceResult(
     PosInvoiceSummaryResult Invoice,
