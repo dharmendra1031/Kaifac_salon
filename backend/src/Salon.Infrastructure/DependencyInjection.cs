@@ -91,7 +91,8 @@ public static class DependencyInjection
         services.AddScoped<IServiceManagementService, ServiceManagementService>();
         services.AddScoped<ScopedServicePackageManagementService>();
         services.AddScoped<IServicePackageManagementService, TransactionalServicePackageManagementService>();
-        services.AddScoped<ICustomerManagementService, CustomerManagementService>();
+        services.AddScoped<CustomerManagementService>();
+        services.AddScoped<ICustomerManagementService, AppointmentAwareCustomerManagementService>();
         services.AddScoped<ICustomerCatalogService, CustomerCatalogService>();
         services.AddScoped<ICustomerActivationService, CustomerActivationService>();
         services.AddScoped<ICustomerSignupService, CustomerSignupService>();
