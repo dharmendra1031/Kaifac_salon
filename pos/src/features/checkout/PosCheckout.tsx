@@ -110,6 +110,7 @@ function ModernPosWorkspace({
   const billOptionsDialogRef = useRef<HTMLElement>(null);
   const appointmentRequestSequenceRef = useRef(0);
   const workspaceRequestSequenceRef = useRef(0);
+  const contextOptionsRequestSequenceRef = useRef(0);
   const catalogSearchRequestSequenceRef = useRef(0);
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
@@ -378,6 +379,7 @@ function ModernPosWorkspace({
 
   async function loadWorkspace(signal?: AbortSignal) {
     const requestSequence = ++workspaceRequestSequenceRef.current;
+    const contextRequestSequence = ++contextOptionsRequestSequenceRef.current;
     setIsLoading(true);
     setError(null);
     try {
@@ -388,10 +390,11 @@ function ModernPosWorkspace({
       ]);
       if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
       setWorkspace(workspaceResult);
-      setCatalog(catalogResult);
+      setCatalog((current) => mergeCatalogItems(catalogResult, draft.lines.length ? current.filter((item) => draft.lines.some((line) => line.id === item.id && line.type === item.type)) : []));
       setCatalogSearchResults(null);
-      reconcileCatalog(catalogResult);
-      void loadContextOptions(workspaceResult, signal);
+      const refreshedCatalog = mergeCatalogItems(catalogResult, draft.lines);
+      reconcileCatalog(refreshedCatalog);
+      void loadContextOptions(workspaceResult, contextRequestSequence, signal);
     } catch (caught: unknown) {
       if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
       setWorkspace(null);
@@ -403,7 +406,7 @@ function ModernPosWorkspace({
     }
   }
 
-  async function loadContextOptions(result: PosWorkspaceResult, signal?: AbortSignal) {
+  async function loadContextOptions(result: PosWorkspaceResult, requestSequence: number, signal?: AbortSignal) {
     setIsLoadingAppointments(true);
     setIsLoadingEmployees(true);
     setContextNotice(null);
@@ -413,7 +416,7 @@ function ModernPosWorkspace({
       apiRequest<PosAppointmentPage>(`/api/appointments/?branchId=${branchId}&from=${date}&to=${date}&page=1&pageSize=100`, { signal }, session.accessToken),
       apiRequest<PosEmployeeSummary[]>(`/api/employees/?branchId=${branchId}&includeInactive=false`, { signal }, session.accessToken),
     ]);
-    if (signal?.aborted) return;
+    if (signal?.aborted || requestSequence !== contextOptionsRequestSequenceRef.current) return;
     const notices: string[] = [];
     if (appointmentResult.status === 'fulfilled') {
       setAppointments([...appointmentResult.value.items].sort((a, b) => a.localStartTime.localeCompare(b.localStartTime)));
@@ -463,6 +466,7 @@ function ModernPosWorkspace({
 
   function resetContextState() {
     appointmentRequestSequenceRef.current += 1;
+    contextOptionsRequestSequenceRef.current += 1;
     catalogSearchRequestSequenceRef.current += 1;
     setSelectedCustomer(null);
     setCustomerSearch('');
@@ -563,6 +567,10 @@ function ModernPosWorkspace({
 
       const resolvedMissing = missingResults.flat().filter((item) =>
         item.type === 'SERVICE' && details.services.some((service) => service.serviceId === item.id));
+      const unresolvedService = missingServices.find((service) =>
+        !resolvedMissing.some((item) => item.id === service.serviceId));
+      if (unresolvedService) throw new Error(`${copy.appointmentDetailsFailed} (${unresolvedService.serviceCode})`);
+
       const appointmentCatalog = mergeCatalogItems(catalog, resolvedMissing);
       if (appointmentCatalog.length !== catalog.length) {
         // Appointment service first 200 ke bahar ho to exact server result se baseline hydrate karte hain.
@@ -614,6 +622,8 @@ function ModernPosWorkspace({
       setError(copy.stockLimitReached.replace('{quantity}', String(stockMaximum)));
       return;
     }
+    // Remote search se mila item baseline me rakho, warna later refresh cart reconciliation usse stale samajh sakti hai.
+    setCatalog((current) => mergeCatalogItems(current, [item]));
     setError(null);
     addItem(item);
     const itemKey = `${item.type}-${item.id}`;
