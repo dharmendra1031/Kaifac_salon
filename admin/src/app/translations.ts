@@ -25,6 +25,8 @@ const sharedArabicTranslations = new Map<string, string>([
   ['Branches, users, access and settings', 'الفروع والمستخدمون والصلاحيات والإعدادات'],
   ['Manage branches, user access and salon-level configuration. Every write is permission checked, branch aware and audited.', 'إدارة الفروع وصلاحيات المستخدمين وإعدادات الصالون. يتم التحقق من كل تعديل وتسجيله حسب الفرع والصلاحيات.'],
   ['Default', 'افتراضي'],
+  ['Remove filter', 'إزالة عامل التصفية'],
+  ['Form actions', 'إجراءات النموذج'],
   ['Salon Code is required.', 'رمز الصالون مطلوب.'],
   ['Salon Code cannot exceed 50 characters.', 'يجب ألا يتجاوز رمز الصالون 50 حرفاً.'],
   ['Branch Code is required.', 'رمز الفرع مطلوب.'],
@@ -57,6 +59,11 @@ const sharedArabicTranslations = new Map<string, string>([
   ['Deployment setup key is required.', 'مفتاح إعداد النشر مطلوب.'],
 ]);
 
+const sharedHindiTranslations = new Map<string, string>([
+  ['Remove filter', 'फ़िल्टर हटाएँ'],
+  ['Form actions', 'फ़ॉर्म कार्रवाइयाँ'],
+]);
+
 const arabicSources: readonly TranslationSource[] = [
   settingsArabicTranslations,
   appointmentArabicTranslations,
@@ -75,6 +82,7 @@ const hindiSources: readonly TranslationSource[] = [
   settingsHindiTranslations,
   appointmentHindiTranslations,
   dashboardHindiTranslations,
+  sharedHindiTranslations,
   hindiTranslationsRecent,
   hindiTranslations,
 ];
