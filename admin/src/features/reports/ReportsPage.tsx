@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../app/AuthProvider";
+import { adminLocaleTag } from "../../app/localeFormatting";
 import { useLocale } from "../../app/LocaleProvider";
 import { ApiError } from "../../core/apiClient";
 import { AdminPage, FilterBar, PageTabs } from "../../shared/AdminSystem";
@@ -129,7 +130,7 @@ export function ReportsPage() {
   const pendingRequests = useRef(0);
   const exportLock = useRef(false);
   const token = session?.accessToken;
-  const numberLocale = locale === 'ar' ? 'ar-KW' : 'en-KW';
+  const numberLocale = adminLocaleTag(locale);
   const beginLoading = useCallback(() => {
     pendingRequests.current += 1;
     setLoading(true);
@@ -166,13 +167,12 @@ export function ReportsPage() {
       })
       .catch((reason: unknown) => {
         if (!mounted) return;
-        // Catalog failure ko silent fallback me hide nahi karna; operator ko setup-status uncertainty dikhni chahiye.
-        setCatalogError(reason instanceof ApiError ? reason : new ApiError(0, 'Unable to load report catalog'));
+        setCatalogError(reason instanceof ApiError ? reason : new ApiError(0, t('Unable to load report catalog')));
       });
     return () => {
       mounted = false;
     };
-  }, [catalogRetryKey, token]);
+  }, [catalogRetryKey, t, token]);
 
   useEffect(() => {
     setPage(1);
@@ -191,7 +191,7 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load reports"),
+              : new ApiError(0, t("Unable to load reports")),
           );
       })
       .finally(() => {
@@ -201,7 +201,7 @@ export function ReportsPage() {
       mounted = false;
       finishLoading();
     };
-  }, [beginLoading, range, token]);
+  }, [beginLoading, range, t, token]);
   useEffect(() => {
     if (!token || reportKey !== "branch-performance") return;
     let mounted = true;
@@ -216,7 +216,7 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load branch performance"),
+              : new ApiError(0, t("Unable to load branch performance")),
           );
       })
       .finally(() => {
@@ -226,7 +226,7 @@ export function ReportsPage() {
       mounted = false;
       finishLoading();
     };
-  }, [beginLoading, range, reportKey, token]);
+  }, [beginLoading, range, reportKey, t, token]);
   useEffect(() => {
     if (!token || reportKey !== "tax-summary") return;
     let mounted = true;
@@ -241,7 +241,7 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load tax summary"),
+              : new ApiError(0, t("Unable to load tax summary")),
           );
       })
       .finally(() => {
@@ -251,7 +251,7 @@ export function ReportsPage() {
       mounted = false;
       finishLoading();
     };
-  }, [beginLoading, range, reportKey, token]);
+  }, [beginLoading, range, reportKey, t, token]);
   useEffect(() => {
     if (!token || reportKey !== "discount-performance") return;
     let mounted = true;
@@ -266,7 +266,7 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load discount performance"),
+              : new ApiError(0, t("Unable to load discount performance")),
           );
       })
       .finally(() => {
@@ -276,8 +276,7 @@ export function ReportsPage() {
       mounted = false;
       finishLoading();
     };
-  }, [beginLoading, range, reportKey, token]);
-
+  }, [beginLoading, range, reportKey, t, token]);
   useEffect(() => {
     if (!token || reportKey !== "payment-reconciliation") return;
     let mounted = true;
@@ -292,7 +291,7 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load payment reconciliation"),
+              : new ApiError(0, t("Unable to load payment reconciliation")),
           );
       })
       .finally(() => {
@@ -302,7 +301,7 @@ export function ReportsPage() {
       mounted = false;
       finishLoading();
     };
-  }, [beginLoading, range, reportKey, token]);
+  }, [beginLoading, range, reportKey, t, token]);
 
   useEffect(() => {
     if (!token || (reportKey !== "refund-reconciliation" && reportKey !== "sales-performance")) return;
@@ -313,10 +312,10 @@ export function ReportsPage() {
       ? getRefundReconciliation(token, range.from, range.to).then((result) => { if (mounted) setRefundReport(result); })
       : getSalesPerformance(token, range.from, range.to).then((result) => { if (mounted) setSalesReport(result); });
     request
-      .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, "Unable to load report")); })
+      .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, t("Unable to load report"))); })
       .finally(finishLoading);
     return () => { mounted = false; finishLoading(); };
-  }, [beginLoading, range, reportKey, token]);
+  }, [beginLoading, range, reportKey, t, token]);
 
   useEffect(() => {
     if (!token) return;
@@ -325,10 +324,10 @@ export function ReportsPage() {
     setError(null);
     getTabularReport(token, reportKey, range.from, range.to, page, pageSize)
       .then((result) => { if (mounted) setTabularReport(result); })
-      .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, "Unable to load report")); })
+      .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, t("Unable to load report"))); })
       .finally(finishLoading);
     return () => { mounted = false; finishLoading(); };
-  }, [beginLoading, categoryKey, page, pageSize, range, reportKey, token]);
+  }, [beginLoading, categoryKey, page, pageSize, range, reportKey, t, token]);
 
   // Current controls ke saath response metadata match na kare to purane rows/total render nahi karne hain.
   const activeTabularReport = tabularReport &&
@@ -381,7 +380,7 @@ export function ReportsPage() {
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch {
-      setError(new ApiError(0, "Unable to export report"));
+      setError(new ApiError(0, t("Unable to export report")));
     } finally {
       exportLock.current = false;
       setIsExporting(false);
@@ -391,7 +390,7 @@ export function ReportsPage() {
   return (
     <AdminPage
       badge={report ? `${report.branchCode} · ${report.branchName}` : undefined}
-      breadcrumbs={["Management", "Reports"]}
+      breadcrumbs={[t("Management"), t("Reports")]}
       className="reports-page"
       title={t(definition.title)}
       subtitle={t(definition.description)}
@@ -404,7 +403,7 @@ export function ReportsPage() {
         ) : undefined
       }
     >
-      <PageTabs label="Report categories">
+      <PageTabs label={t("Report categories")}>
         {(catalog.length
           ? catalog
           : [
@@ -446,7 +445,7 @@ export function ReportsPage() {
               <option key={item.key} value={item.key}>
                 {t(item.title)}
                 {"isAvailable" in item && !item.isAvailable
-                  ? " · Setup required"
+                  ? ` · ${t("Setup required")}`
                   : ""}
               </option>
             ))}
@@ -500,13 +499,11 @@ export function ReportsPage() {
           </ActionButton>
         </div>
       )}
-      {error && <InlineAlert title={error.title} message={error.message} />}
+      {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {!definition.isAvailable && (
         <InlineAlert
-          title="Setup required"
-          message={
-            definition.setupMessage ?? "This report is not available yet."
-          }
+          title={t("Setup required")}
+          message={t(definition.setupMessage ?? "This report is not available yet.")}
           tone="info"
         />
       )}
