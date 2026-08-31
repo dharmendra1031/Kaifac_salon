@@ -283,8 +283,7 @@ internal sealed class PosManagementService(
             ToStatus = InvoiceStatuses.Posted,
             Reason = "Manual POS sale completed.",
             ChangedAtUtc = now,
-            ChangedByUserId = scope.UserId,
-            BranchIdSnapshot = runtime.BranchId
+            ChangedByUserId = scope.UserId
         });
         invoice.StatusHistory.Add(new InvoiceStatusHistory
         {
@@ -296,8 +295,7 @@ internal sealed class PosManagementService(
             ToStatus = InvoiceSettlementStatuses.Paid,
             Reason = "POS sale fully settled.",
             ChangedAtUtc = now,
-            ChangedByUserId = scope.UserId,
-            BranchIdSnapshot = runtime.BranchId
+            ChangedByUserId = scope.UserId
         });
         return invoice;
     }
