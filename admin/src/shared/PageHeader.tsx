@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useAdminLocaleContext } from '../app/LocaleContext';
 import { Icon, type IconName } from './ui';
 
 interface PageHeaderProps {
@@ -18,12 +19,13 @@ export function PageHeader({
   primaryAction,
   secondaryActions,
 }: PageHeaderProps) {
+  const { t } = useAdminLocaleContext();
   const visualIcon = pageIcon(title);
 
   return (
     <header className="page-header">
       {breadcrumbs.length > 0 && (
-        <nav aria-label="Breadcrumb" className="page-header__breadcrumbs">
+        <nav aria-label={t('Breadcrumb')} className="page-header__breadcrumbs">
           {breadcrumbs.map((item, index) => (
             <span key={`${item}-${index}`}>
               {index > 0 && <span aria-hidden="true">/</span>}
