@@ -1,4 +1,4 @@
-export const posTranslations = {
+const rawPosTranslations = {
   en: {
     appName: 'Salon',
     pointOfSale: 'Point of Sale',
@@ -595,5 +595,9 @@ export const posTranslations = {
   },
 } as const;
 
-export type PosTranslationKey = keyof typeof posTranslations.en;
+export type PosTranslationKey = keyof typeof rawPosTranslations.en;
 export type PosTranslationValues = Record<string, string | number>;
+export type PosTranslationDictionary = { [K in PosTranslationKey]: string };
+
+// Ek hi key-shape teenon locales me compile-time enforce hota hai; feature files translation text hardcode nahi karte.
+export const posTranslations: Record<'en' | 'ar' | 'hi', PosTranslationDictionary> = rawPosTranslations;
