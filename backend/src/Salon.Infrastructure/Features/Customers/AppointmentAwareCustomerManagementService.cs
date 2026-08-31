@@ -52,7 +52,9 @@ public sealed class AppointmentAwareCustomerManagementService(
                 item => item.SalonId == salonId &&
                         item.CustomerId == command.Id &&
                         item.DeletedAtUtc == null &&
-                        !AppointmentStatuses.Terminal.Contains(item.Status),
+                        item.Status != AppointmentStatuses.Completed &&
+                        item.Status != AppointmentStatuses.Cancelled &&
+                        item.Status != AppointmentStatuses.NoShow,
                 cancellationToken);
 
             if (hasActiveAppointment)
