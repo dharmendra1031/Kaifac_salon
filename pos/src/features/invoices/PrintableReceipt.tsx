@@ -63,6 +63,9 @@ export function PrintableReceipt({
     if (locale === 'ar' && nameArabic.trim()) return nameArabic;
     return nameEnglish;
   };
+  const originalCashierName = (invoice.invoice as typeof invoice.invoice & { cashierName?: string | null }).cashierName?.trim();
+  // Historical reprint me current logged-in operator ke bajay original invoice creator prefer hota hai.
+  const receiptCashierName = originalCashierName || cashierName;
 
   return (
     <article className="printable-receipt" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
@@ -77,7 +80,7 @@ export function PrintableReceipt({
         <div><small>{copy.receipt}</small><strong>{invoice.invoice.invoiceNumber}</strong></div>
         <div><small>{copy.businessDate}</small><strong>{invoice.invoice.localBusinessDate}</strong></div>
         <div><small>{copy.customer}</small><strong>{invoice.invoice.customerDisplayName}</strong></div>
-        <div><small>{copy.cashier}</small><strong>{cashierName}</strong></div>
+        <div><small>{copy.cashier}</small><strong>{receiptCashierName}</strong></div>
       </section>
 
       <section className="printable-receipt__section">
