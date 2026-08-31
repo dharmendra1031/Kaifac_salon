@@ -10,6 +10,7 @@ import { arabicTranslationsSupplement } from './arabicTranslationsSupplement';
 import { dashboardArabicTranslations, dashboardHindiTranslations } from './dashboardTranslations';
 import { hindiTranslations } from './hindiTranslations';
 import { hindiTranslationsRecent } from './hindiTranslationsRecent';
+import { settingsArabicTranslations, settingsHindiTranslations } from './settingsTranslations';
 
 export type AdminTranslationValues = Record<string, string | number>;
 export type AdminTranslationLocale = 'en' | 'ar' | 'hi';
@@ -57,6 +58,7 @@ const sharedArabicTranslations = new Map<string, string>([
 ]);
 
 const arabicSources: readonly TranslationSource[] = [
+  settingsArabicTranslations,
   appointmentArabicTranslations,
   dashboardArabicTranslations,
   sharedArabicTranslations,
@@ -70,6 +72,7 @@ const arabicSources: readonly TranslationSource[] = [
 ];
 
 const hindiSources: readonly TranslationSource[] = [
+  settingsHindiTranslations,
   appointmentHindiTranslations,
   dashboardHindiTranslations,
   hindiTranslationsRecent,
