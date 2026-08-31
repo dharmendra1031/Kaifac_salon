@@ -5,7 +5,6 @@ import { posTranslations } from '../../core/translations';
 import type {
   PosInvoice,
   PosInvoiceSummary,
-  PosPaymentMethod,
   PosSaleLineResult,
   PosSession,
   PosWorkspace,
@@ -73,6 +72,8 @@ export function InvoiceManagement({
   const isProcessingRef = useRef(false);
   const listRequestSequence = useRef(0);
   const detailRequestSequence = useRef(0);
+  const refundIdempotencyKeyRef = useRef<string | null>(null);
+  const voidIdempotencyKeyRef = useRef<string | null>(null);
 
   useEffect(() => () => {
     listRequestSequence.current += 1;
@@ -116,6 +117,7 @@ export function InvoiceManagement({
     setSearch('');
     setError(null);
     setNotice(null);
+    clearOperationKeys();
   }, [branchId]);
 
   useEffect(() => {
@@ -146,12 +148,7 @@ export function InvoiceManagement({
         event.stopPropagation();
         if (isProcessingRef.current) return;
         if (actionModeRef.current) {
-          setActionMode(null);
-          setReason('');
-          setRefundReference('');
-          setReturnQuantities({});
-          setReturnDispositions({});
-          setError(null);
+          cancelAction();
           window.requestAnimationFrame(() => detailRef.current?.focus());
         } else {
           setIsOpen(false);
@@ -198,12 +195,25 @@ export function InvoiceManagement({
     if (!selectedInvoice) return 0;
     const digits = selectedInvoice.totals.currencyDecimalDigits;
     return roundCurrency(selectedInvoice.lines.reduce((total, line) => {
-      if (!line.id || line.quantity <= 0) return total;
+      if (!line.id || line.quantity <= 0 || line.returnableQuantity <= 0) return total;
       const quantity = safeNumber(returnQuantities[line.id]);
       if (quantity <= 0) return total;
-      return total + (line.totalAmount * quantity / line.quantity);
+      const amount = quantity === line.returnableQuantity
+        ? line.returnableAmount
+        : line.totalAmount * quantity / line.quantity;
+      return total + amount;
     }, 0), digits);
   }, [returnQuantities, selectedInvoice]);
+
+  function clearOperationKeys() {
+    refundIdempotencyKeyRef.current = null;
+    voidIdempotencyKeyRef.current = null;
+  }
+
+  function clearCurrentOperationKey() {
+    if (actionModeRef.current === 'refund') refundIdempotencyKeyRef.current = null;
+    if (actionModeRef.current === 'void') voidIdempotencyKeyRef.current = null;
+  }
 
   function openHistory() {
     setIsOpen(true);
@@ -259,6 +269,7 @@ export function InvoiceManagement({
     setError(null);
     setNotice(null);
     setActionMode(null);
+    clearOperationKeys();
     try {
       const result = await apiRequest<PosInvoice>(
         `/api/pos/invoices/${encodeURIComponent(invoiceId)}`,
@@ -296,23 +307,39 @@ export function InvoiceManagement({
 
   function startAction(mode: Exclude<ActionMode, null>) {
     setActionMode(mode);
+    actionModeRef.current = mode;
     resetActionForm();
+    clearOperationKeys();
     setError(null);
     setNotice(null);
   }
 
+  function cancelAction() {
+    setActionMode(null);
+    actionModeRef.current = null;
+    resetActionForm();
+    clearOperationKeys();
+    setError(null);
+  }
+
+  function mutateFinancialDraft(change: () => void) {
+    clearCurrentOperationKey();
+    change();
+  }
+
   function selectAllReturnLines() {
     if (!selectedInvoice) return;
-    setReturnQuantities(Object.fromEntries(
-      selectedInvoice.lines.filter((line) => line.id).map((line) => [line.id!, String(line.quantity)]),
-    ));
+    mutateFinancialDraft(() => setReturnQuantities(Object.fromEntries(
+      selectedInvoice.lines
+        .filter((line) => line.id && line.returnableQuantity > 0)
+        .map((line) => [line.id!, String(line.returnableQuantity)]),
+    )));
   }
 
   function validateReturn(): string | null {
     if (!selectedInvoice) return copy.refundUnavailable;
     if (!canRefund) return copy.noPermission;
     if (selectedInvoice.invoice.status.toUpperCase() !== 'POSTED') return copy.postedOnly;
-    if (selectedInvoice.invoice.refundedAmount > 0) return copy.priorRefundUnsupported;
     if (!reason.trim()) return copy.reasonRequired;
 
     const selectedLines = selectedInvoice.lines.filter((line) =>
@@ -321,7 +348,7 @@ export function InvoiceManagement({
 
     for (const line of selectedLines) {
       const quantity = safeNumber(returnQuantities[line.id!]);
-      if (quantity <= 0 || quantity > line.quantity) return copy.invalidQuantity;
+      if (quantity <= 0 || quantity > line.returnableQuantity) return copy.invalidQuantity;
       if ((line.type === 'MEMBERSHIP' || line.type === 'PACKAGE') && quantity !== line.quantity) {
         return copy.fullReturnRequired;
       }
@@ -329,7 +356,7 @@ export function InvoiceManagement({
 
     if (selectedRefundTotal <= 0) return copy.invalidQuantity;
     try {
-      allocateRefunds(selectedInvoice, selectedRefundTotal, refundReference);
+      allocateRefunds(selectedInvoice, selectedRefundTotal, refundReference, copy);
     } catch (caught: unknown) {
       return caught instanceof Error ? caught.message : copy.refundFailed;
     }
@@ -337,22 +364,25 @@ export function InvoiceManagement({
   }
 
   async function submitRefund() {
-    if (!selectedInvoice) return;
+    if (!selectedInvoice || isProcessingRef.current) return;
     const validation = validateReturn();
     if (validation) {
       setError(validation);
       return;
     }
 
-    // Refund final financial mutation hai; amount + invoice dikha ke accidental click ko POST se pehle confirm karna hai.
     const refundAmount = formatMoney(selectedRefundTotal, selectedInvoice.totals.currencyCode, locale);
     if (!window.confirm(`${copy.submitRefund}: ${refundAmount} · ${copy.invoice} ${selectedInvoice.invoice.invoiceNumber}?`)) return;
 
+    isProcessingRef.current = true;
     setIsProcessing(true);
     setError(null);
     setNotice(null);
+    // Timeout/retry me same financial intent ko same key se replay karna hai; warna return double-post ho sakta hai.
+    const idempotencyKey = refundIdempotencyKeyRef.current ?? createKey('return');
+    refundIdempotencyKeyRef.current = idempotencyKey;
     try {
-      const refunds = allocateRefunds(selectedInvoice, selectedRefundTotal, refundReference);
+      const refunds = allocateRefunds(selectedInvoice, selectedRefundTotal, refundReference, copy);
       const lines = selectedInvoice.lines.flatMap((line) => {
         if (!line.id) return [];
         const quantity = safeNumber(returnQuantities[line.id]);
@@ -377,19 +407,22 @@ export function InvoiceManagement({
             reason: reason.trim(),
             lines,
             refunds,
-            idempotencyKey: createKey('return'),
+            idempotencyKey,
           }),
         },
         session.accessToken,
       );
+      refundIdempotencyKeyRef.current = null;
       setSelectedInvoice(result);
       setActionMode(null);
+      actionModeRef.current = null;
       resetActionForm(result);
       setNotice(copy.refundSuccess);
       await loadInvoices(page);
     } catch (caught: unknown) {
       setError(errorMessage(caught, copy.refundFailed));
     } finally {
+      isProcessingRef.current = false;
       setIsProcessing(false);
     }
   }
@@ -403,7 +436,7 @@ export function InvoiceManagement({
     }
     if (!reason.trim()) return copy.reasonRequired;
     try {
-      allocateRefunds(selectedInvoice, selectedInvoice.totals.grandTotalAmount, refundReference);
+      allocateRefunds(selectedInvoice, selectedInvoice.totals.grandTotalAmount, refundReference, copy);
     } catch (caught: unknown) {
       return caught instanceof Error ? caught.message : copy.voidFailed;
     }
@@ -411,7 +444,7 @@ export function InvoiceManagement({
   }
 
   async function submitVoid() {
-    if (!selectedInvoice) return;
+    if (!selectedInvoice || isProcessingRef.current) return;
     const validation = validateVoid();
     if (validation) {
       setError(validation);
@@ -419,14 +452,19 @@ export function InvoiceManagement({
     }
     if (!window.confirm(`${copy.voidInvoice}: ${selectedInvoice.invoice.invoiceNumber}?`)) return;
 
+    isProcessingRef.current = true;
     setIsProcessing(true);
     setError(null);
     setNotice(null);
+    // Same void retry ko same key se replay karna hai; timeout ke baad naya financial intent create nahi karna.
+    const idempotencyKey = voidIdempotencyKeyRef.current ?? createKey('void');
+    voidIdempotencyKeyRef.current = idempotencyKey;
     try {
       const refunds = allocateRefunds(
         selectedInvoice,
         selectedInvoice.totals.grandTotalAmount,
         refundReference,
+        copy,
       );
       const result = await apiRequest<PosInvoice>(
         `/api/pos/invoices/${encodeURIComponent(selectedInvoice.invoice.id)}/void`,
@@ -436,48 +474,24 @@ export function InvoiceManagement({
             versionNumber: selectedInvoice.invoice.versionNumber,
             reason: reason.trim(),
             refunds,
-            idempotencyKey: createKey('void'),
+            idempotencyKey,
           }),
         },
         session.accessToken,
       );
+      voidIdempotencyKeyRef.current = null;
       setSelectedInvoice(result);
       setActionMode(null);
+      actionModeRef.current = null;
       resetActionForm(result);
       setNotice(copy.voidSuccess);
       await loadInvoices(page);
     } catch (caught: unknown) {
       setError(errorMessage(caught, copy.voidFailed));
     } finally {
+      isProcessingRef.current = false;
       setIsProcessing(false);
     }
-  }
-
-  function allocateRefunds(invoice: PosInvoice, amount: number, reference: string): RefundRow[] {
-    if (!workspace) throw new Error(copy.paymentMethodUnavailable);
-    const digits = invoice.totals.currencyDecimalDigits;
-    let remaining = roundCurrency(amount, digits);
-    const rows: RefundRow[] = [];
-
-    for (const payment of invoice.payments) {
-      if (remaining <= 0) break;
-      const method = findPaymentMethod(workspace.paymentMethods, payment.methodCode);
-      if (!method) throw new Error(copy.paymentMethodUnavailable);
-      const rowAmount = roundCurrency(Math.min(remaining, payment.amount), digits);
-      if (rowAmount <= 0) continue;
-      if (!method.isCash && !reference.trim()) throw new Error(copy.referenceRequired);
-      rows.push({
-        parentPaymentId: payment.id,
-        salonPaymentMethodId: method.salonPaymentMethodId,
-        amount: rowAmount,
-        externalReference: method.isCash ? null : reference.trim(),
-        maskedDisplayData: null,
-      });
-      remaining = roundCurrency(remaining - rowAmount, digits);
-    }
-
-    if (remaining !== 0) throw new Error(copy.paymentMethodUnavailable);
-    return rows;
   }
 
   return (
@@ -503,7 +517,7 @@ export function InvoiceManagement({
       >
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20">
           <path d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.3V3Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
-          <path d="M9 8h6M9 12h6M9 16h3" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+          <path d="M9 8h6M9 12h6M9 16h3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
         </svg>
         {copy.invoices}
       </button>
@@ -627,14 +641,14 @@ export function InvoiceManagement({
                     returnDispositions={returnDispositions}
                     returnQuantities={returnQuantities}
                     selectedRefundTotal={selectedRefundTotal}
-                    onCancelAction={() => { setActionMode(null); resetActionForm(); setError(null); }}
-                    onClearSelection={() => setReturnQuantities({})}
+                    onCancelAction={cancelAction}
+                    onClearSelection={() => mutateFinancialDraft(() => setReturnQuantities({}))}
                     onPrint={() => window.print()}
-                    onReasonChange={setReason}
+                    onReasonChange={(value) => mutateFinancialDraft(() => setReason(value))}
                     onRefund={() => void submitRefund()}
-                    onRefundReferenceChange={setRefundReference}
-                    onReturnDispositionChange={(lineId, disposition) => setReturnDispositions((current) => ({ ...current, [lineId]: disposition }))}
-                    onReturnQuantityChange={(lineId, quantity) => setReturnQuantities((current) => ({ ...current, [lineId]: quantity }))}
+                    onRefundReferenceChange={(value) => mutateFinancialDraft(() => setRefundReference(value))}
+                    onReturnDispositionChange={(lineId, disposition) => mutateFinancialDraft(() => setReturnDispositions((current) => ({ ...current, [lineId]: disposition })))}
+                    onReturnQuantityChange={(lineId, quantity) => mutateFinancialDraft(() => setReturnQuantities((current) => ({ ...current, [lineId]: quantity })))}
                     onSelectAll={selectAllReturnLines}
                     onStartAction={startAction}
                     onVoid={() => void submitVoid()}
@@ -704,9 +718,10 @@ function InvoiceDetail({
 }) {
   const currency = invoice.totals.currencyCode;
   const posted = invoice.invoice.status.toUpperCase() === 'POSTED';
-  const fresh = invoice.invoice.refundedAmount === 0;
-  const refundEligible = posted && fresh && invoice.totals.grandTotalAmount > 0;
-  const voidEligible = refundEligible;
+  const hasReturnableLine = invoice.lines.some((line) => line.returnableQuantity > 0);
+  const hasRefundablePayment = invoice.payments.some((payment) => payment.refundableAmount > 0);
+  const refundEligible = posted && hasReturnableLine && hasRefundablePayment;
+  const voidEligible = posted && invoice.invoice.refundedAmount === 0 && invoice.totals.grandTotalAmount > 0;
 
   return (
     <div className="phase-four-detail-inner">
@@ -718,8 +733,8 @@ function InvoiceDetail({
         <button className="phase-four-danger" disabled={!canVoid || !voidEligible} onClick={() => onStartAction('void')} type="button">{copy.voidInvoice}</button>
       </div>
 
-      {!actionMode && (!fresh || !posted) && (
-        <p className="phase-four-action-hint no-print">{!posted ? copy.postedOnly : copy.priorRefundUnsupported}</p>
+      {!actionMode && (!posted || !refundEligible) && (
+        <p className="phase-four-action-hint no-print">{!posted ? copy.postedOnly : copy.refundUnavailable}</p>
       )}
 
       {actionMode === 'refund' && (
@@ -791,18 +806,46 @@ function ReturnLineEditor({
   const displayName = locale === 'ar' && line.nameArabic.trim() ? line.nameArabic : line.nameEnglish;
   return (
     <article className="phase-four-return-line">
-      <div><strong>{displayName}</strong><small>{line.code} · {formatMoney(line.totalAmount, currency, locale)}</small></div>
-      <label><span>{copy.returnQuantity}</span><input min="0" max={line.quantity} step="1" type="number" value={quantity} onChange={(event) => onQuantityChange(event.target.value)} /></label>
+      <div><strong>{displayName}</strong><small>{line.code} · {formatMoney(line.returnableAmount, currency, locale)}</small></div>
+      <label><span>{copy.returnQuantity}</span><input disabled={line.returnableQuantity <= 0} min="0" max={line.returnableQuantity} step="1" type="number" value={quantity} onChange={(event) => onQuantityChange(event.target.value)} /></label>
       {line.type === 'PRODUCT' ? (
-        <label><span>{copy.disposition}</span><select value={disposition} onChange={(event) => onDispositionChange(event.target.value)}><option value="NO_STOCK_EFFECT">{copy.noStockEffect}</option><option value="RESTOCK">{copy.restock}</option><option value="DAMAGED">{copy.damaged}</option></select></label>
+        <label><span>{copy.disposition}</span><select disabled={line.returnableQuantity <= 0} value={disposition} onChange={(event) => onDispositionChange(event.target.value)}><option value="NO_STOCK_EFFECT">{copy.noStockEffect}</option><option value="RESTOCK">{copy.restock}</option><option value="DAMAGED">{copy.damaged}</option></select></label>
       ) : <small>{copy.noStockEffect}</small>}
     </article>
   );
 }
 
-function findPaymentMethod(methods: PosPaymentMethod[], code: string): PosPaymentMethod | null {
-  const normalized = code.trim().toUpperCase();
-  return methods.find((method) => method.code.trim().toUpperCase() === normalized) ?? null;
+function allocateRefunds(
+  invoice: PosInvoice,
+  amount: number,
+  reference: string,
+  copy: PhaseFourCopy,
+): RefundRow[] {
+  const digits = invoice.totals.currencyDecimalDigits;
+  let remaining = roundCurrency(amount, digits);
+  const rows: RefundRow[] = [];
+
+  for (const payment of invoice.payments) {
+    if (remaining <= 0) break;
+    const refundable = roundCurrency(payment.refundableAmount, digits);
+    if (refundable <= 0) continue;
+    const rowAmount = roundCurrency(Math.min(remaining, refundable), digits);
+    if (rowAmount <= 0) continue;
+    const isCash = payment.methodCode.trim().toUpperCase() === 'CASH';
+    if (!isCash && !reference.trim()) throw new Error(copy.referenceRequired);
+    rows.push({
+      parentPaymentId: payment.id,
+      // Historical payment identity API se lo; current workspace me method disabled ho sakta hai.
+      salonPaymentMethodId: payment.salonPaymentMethodId,
+      amount: rowAmount,
+      externalReference: isCash ? null : reference.trim(),
+      maskedDisplayData: null,
+    });
+    remaining = roundCurrency(remaining - rowAmount, digits);
+  }
+
+  if (remaining !== 0) throw new Error(copy.paymentMethodUnavailable);
+  return rows;
 }
 
 function safeNumber(value: string | undefined): number {
