@@ -5,8 +5,10 @@ import { arabicPhase4Translations } from './arabicPhase4Translations';
 import { arabicTranslations } from './arabicTranslations';
 import { arabicTranslationsRuntime } from './arabicTranslationsRuntime';
 import { arabicTranslationsSupplement } from './arabicTranslationsSupplement';
+import { hindiTranslations } from './hindiTranslations';
 
 export type AdminTranslationValues = Record<string, string | number>;
+export type AdminTranslationLocale = 'en' | 'ar' | 'hi';
 
 type TranslationSource = ReadonlyMap<string, string>;
 
@@ -61,11 +63,15 @@ const arabicSources: readonly TranslationSource[] = [
 ];
 
 export function translateAdminText(
-  locale: 'en' | 'ar',
+  locale: AdminTranslationLocale,
   source: string,
   values?: AdminTranslationValues,
 ): string {
-  const template = locale === 'ar' ? translateArabic(source) : source;
+  const template = locale === 'ar'
+    ? translateArabic(source)
+    : locale === 'hi'
+      ? hindiTranslations.get(source) ?? source
+      : source;
   return interpolate(template, values);
 }
 
