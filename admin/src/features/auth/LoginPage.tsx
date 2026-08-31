@@ -124,7 +124,7 @@ export function LoginPage() {
       points={[
         { icon: 'branch', title: t('Branch-aware context'), description: t('Your default branch is selected securely at login.') },
         { icon: 'shield', title: t('Role-based permissions'), description: t('Every action follows live backend permissions.') },
-        { icon: 'reports', title: t('English and Arabic'), description: t('Use the workspace in your preferred language.') },
+        { icon: 'reports', title: t('English, Arabic and Hindi'), description: t('Use the workspace in your preferred language.') },
         { icon: 'check', title: t('Verified API session'), description: t('Protected access for salon operations.') },
       ]}
     >
