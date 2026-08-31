@@ -6,8 +6,9 @@ import {
   type ReactNode,
 } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
+import { posToolsTranslations } from '../../core/featureTranslations';
+import { usePosLocale, type PosLocale } from '../../core/locale';
 import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
-import { usePosLocale } from '../../core/locale';
 import type {
   PosCatalogItem,
   PosCustomerSummary,
@@ -72,126 +73,9 @@ type PosCustomerBenefits = {
   }>;
 };
 
-type PhaseFiveCopy = { [K in keyof typeof phaseFiveCopy.en]: string };
+type PhaseFiveCopy = (typeof posToolsTranslations)['en'];
 
 const HELD_BILLS_STORAGE_PREFIX = 'SALON:pos:held-bills:';
-
-const phaseFiveCopy = {
-  en: {
-    tools: 'POS tools',
-    close: 'Close',
-    heldBills: 'Held bills',
-    barcode: 'Barcode',
-    benefits: 'Customer benefits',
-    currentBill: 'Current bill',
-    items: 'items',
-    customer: 'Customer',
-    holdName: 'Bill label',
-    holdNamePlaceholder: 'Example: Chair 2 or customer name',
-    holdBill: 'Hold current bill',
-    noActiveBill: 'Add an item before holding the bill.',
-    heldSuccess: 'Bill held.',
-    noHeldBills: 'No held bills for this branch.',
-    restore: 'Restore',
-    delete: 'Delete',
-    replaceBill: 'Replace the current bill with this held bill?',
-    deleteBill: 'Delete this held bill?',
-    holdLimit: 'A maximum of 25 held bills is supported per branch.',
-    holdStorageFailed: 'Unable to save held bills in this browser.',
-    restoreNote: 'Cart, walk-in details, notes and invoice discount are restored. Recheck saved customer, appointment and line options.',
-    scanTitle: 'Scan or enter barcode',
-    scanPlaceholder: 'Scan barcode or enter product code',
-    scanHint: 'USB barcode scanners work here. Press Enter after the code.',
-    scan: 'Add item',
-    scanning: 'Searching…',
-    scanFailed: 'Unable to search the barcode.',
-    noBarcodeMatch: 'No matching sellable item found.',
-    multipleMatches: 'Select the matching item.',
-    addedToCart: 'Added to the bill.',
-    outOfStock: 'Out of stock',
-    shortcut: 'Ctrl B',
-    customerSearch: 'Search customer',
-    customerSearchPlaceholder: 'Name, mobile or customer code',
-    searchHint: 'Enter at least 2 characters.',
-    noCustomers: 'No matching customers found.',
-    benefitsLoadFailed: 'Unable to load customer benefits.',
-    clearCustomer: 'Change customer',
-    loyaltyPoints: 'Loyalty points',
-    lastActivity: 'Last activity',
-    memberships: 'Memberships',
-    packages: 'Packages',
-    noMemberships: 'No membership subscriptions.',
-    noPackages: 'No purchased packages.',
-    discount: 'discount',
-    valid: 'Valid',
-    remaining: 'remaining',
-    used: 'used',
-    active: 'Active',
-    pending: 'Pending',
-    expired: 'Expired',
-    cancelled: 'Cancelled',
-    consumed: 'Consumed',
-    loading: 'Loading…',
-    refresh: 'Refresh',
-  },
-  ar: {
-    tools: 'أدوات نقطة البيع',
-    close: 'إغلاق',
-    heldBills: 'الفواتير المعلّقة',
-    barcode: 'الباركود',
-    benefits: 'مزايا العميل',
-    currentBill: 'الفاتورة الحالية',
-    items: 'عناصر',
-    customer: 'العميل',
-    holdName: 'اسم الفاتورة',
-    holdNamePlaceholder: 'مثال: الكرسي 2 أو اسم العميل',
-    holdBill: 'تعليق الفاتورة الحالية',
-    noActiveBill: 'أضف عنصراً قبل تعليق الفاتورة.',
-    heldSuccess: 'تم تعليق الفاتورة.',
-    noHeldBills: 'لا توجد فواتير معلّقة لهذا الفرع.',
-    restore: 'استعادة',
-    delete: 'حذف',
-    replaceBill: 'استبدال الفاتورة الحالية بهذه الفاتورة المعلّقة؟',
-    deleteBill: 'حذف هذه الفاتورة المعلّقة؟',
-    holdLimit: 'الحد الأقصى 25 فاتورة معلّقة لكل فرع.',
-    holdStorageFailed: 'تعذّر حفظ الفواتير المعلّقة في هذا المتصفح.',
-    restoreNote: 'تتم استعادة السلة وبيانات العميل العابر والملاحظات وخصم الفاتورة. راجع العميل المحفوظ والموعد وخيارات العناصر.',
-    scanTitle: 'مسح أو إدخال الباركود',
-    scanPlaceholder: 'امسح الباركود أو أدخل رمز المنتج',
-    scanHint: 'يعمل قارئ الباركود USB هنا. اضغط Enter بعد الرمز.',
-    scan: 'إضافة العنصر',
-    scanning: 'جارٍ البحث…',
-    scanFailed: 'تعذّر البحث عن الباركود.',
-    noBarcodeMatch: 'لم يتم العثور على عنصر متاح للبيع.',
-    multipleMatches: 'اختر العنصر المطابق.',
-    addedToCart: 'تمت الإضافة إلى الفاتورة.',
-    outOfStock: 'نفدت الكمية',
-    shortcut: 'Ctrl B',
-    customerSearch: 'بحث العميل',
-    customerSearchPlaceholder: 'الاسم أو الهاتف أو رمز العميل',
-    searchHint: 'أدخل حرفين على الأقل.',
-    noCustomers: 'لا يوجد عملاء مطابقون.',
-    benefitsLoadFailed: 'تعذّر تحميل مزايا العميل.',
-    clearCustomer: 'تغيير العميل',
-    loyaltyPoints: 'نقاط الولاء',
-    lastActivity: 'آخر حركة',
-    memberships: 'العضويات',
-    packages: 'الباقات',
-    noMemberships: 'لا توجد اشتراكات عضوية.',
-    noPackages: 'لا توجد باقات مشتراة.',
-    discount: 'خصم',
-    valid: 'صالحة',
-    remaining: 'متبقي',
-    used: 'مستخدم',
-    active: 'نشطة',
-    pending: 'قادمة',
-    expired: 'منتهية',
-    cancelled: 'ملغاة',
-    consumed: 'مستهلكة',
-    loading: 'جارٍ التحميل…',
-    refresh: 'تحديث',
-  },
-} as const;
 
 export function PosTools({
   languageControl,
@@ -205,7 +89,8 @@ export function PosTools({
   onSwitchBranch: (branchId: string) => Promise<void>;
 }) {
   const { locale } = usePosLocale();
-  const copy: PhaseFiveCopy = phaseFiveCopy[locale];
+  // POS tools ke saare labels ek central 3-language source se resolve hote hain.
+  const copy: PhaseFiveCopy = posToolsTranslations[locale];
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;
   const heldStorageKey = `${HELD_BILLS_STORAGE_PREFIX}${session.user.salonId}:${branchId}`;
 
@@ -841,7 +726,7 @@ export function PosTools({
                         <div className="benefit-groups">
                           <section className="loyalty-card">
                             <small>{copy.loyaltyPoints}</small>
-                            <strong>{customerBenefits.loyalty.currentPoints.toLocaleString(locale === 'ar' ? 'ar' : 'en-GB')}</strong>
+                            <strong>{customerBenefits.loyalty.currentPoints.toLocaleString(numberLocale(locale))}</strong>
                             <span>
                               {copy.lastActivity}: {customerBenefits.loyalty.lastTransactionAtUtc
                                 ? formatDateTime(customerBenefits.loyalty.lastTransactionAtUtc, locale)
@@ -859,7 +744,7 @@ export function PosTools({
                             ) : membershipItems.map((membership) => (
                               <article className="membership-card" key={membership.id}>
                                 <div>
-                                  <strong>{locale === 'ar' ? membership.nameArabic : membership.nameEnglish}</strong>
+                                  <strong>{localizedSnapshotName(membership.nameEnglish, membership.nameArabic, locale)}</strong>
                                   <small>{membership.code}</small>
                                 </div>
                                 <span className={`benefit-status status-${membership.status.toLowerCase()}`}>
@@ -885,7 +770,7 @@ export function PosTools({
                               <article className="package-card" key={item.id}>
                                 <header>
                                   <div>
-                                    <strong>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</strong>
+                                    <strong>{localizedSnapshotName(item.nameEnglish, item.nameArabic, locale)}</strong>
                                     <small>{item.code} · {item.startDate} – {item.expiryDate}</small>
                                   </div>
                                   <span className={`benefit-status status-${item.status.toLowerCase()}`}>
@@ -895,7 +780,7 @@ export function PosTools({
                                 <div className="package-balance-list">
                                   {item.balances.map((balance) => (
                                     <div key={balance.serviceId}>
-                                      <span>{locale === 'ar' ? balance.serviceNameArabic : balance.serviceNameEnglish}</span>
+                                      <span>{localizedSnapshotName(balance.serviceNameEnglish, balance.serviceNameArabic, locale)}</span>
                                       <strong>{balance.remainingQuantity} {copy.remaining}</strong>
                                       <small>{balance.consumedQuantity} {copy.used} / {balance.allowedQuantitySnapshot}</small>
                                     </div>
@@ -946,8 +831,14 @@ function readHeldBills(storageKey: string, branchId: string): HeldBill[] {
   }
 }
 
-function localName(item: PosCatalogItem, locale: 'en' | 'ar'): string {
-  return locale === 'ar' ? item.nameArabic : item.nameEnglish;
+function localName(item: PosCatalogItem, locale: PosLocale): string {
+  return localizedSnapshotName(item.nameEnglish, item.nameArabic, locale);
+}
+
+function localizedSnapshotName(nameEnglish: string, nameArabic: string, locale: PosLocale): string {
+  // Backend snapshot me abhi English/Arabic names hain; Hindi UI me English fallback blank text se safer hai.
+  if (locale === 'ar' && nameArabic.trim()) return nameArabic;
+  return nameEnglish;
 }
 
 function statusLabel(status: string, copy: PhaseFiveCopy): string {
@@ -961,10 +852,16 @@ function statusLabel(status: string, copy: PhaseFiveCopy): string {
   }
 }
 
-function formatDateTime(value: string, locale: 'en' | 'ar'): string {
+function numberLocale(locale: PosLocale): string {
+  if (locale === 'ar') return 'ar';
+  if (locale === 'hi') return 'hi-IN';
+  return 'en-GB';
+}
+
+function formatDateTime(value: string, locale: PosLocale): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en-GB', {
+  return new Intl.DateTimeFormat(numberLocale(locale), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
