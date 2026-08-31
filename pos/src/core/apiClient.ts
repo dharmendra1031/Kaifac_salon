@@ -159,7 +159,7 @@ export async function apiRequest<T>(
       pageSize: payload.length,
       totalCount: payload.length,
       totalPages: payload.length === 0 ? 0 : 1,
-    } as T;
+    } as unknown as T;
   }
 
   return payload as T;
