@@ -109,6 +109,8 @@ function ModernPosWorkspace({
   const billOptionsLauncherRef = useRef<HTMLButtonElement>(null);
   const billOptionsDialogRef = useRef<HTMLElement>(null);
   const appointmentRequestSequenceRef = useRef(0);
+  const workspaceRequestSequenceRef = useRef(0);
+  const catalogSearchRequestSequenceRef = useRef(0);
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
   const {
@@ -118,11 +120,13 @@ function ModernPosWorkspace({
 
   const [workspace, setWorkspace] = useState<PosWorkspaceResult | null>(null);
   const [catalog, setCatalog] = useState<PosCatalogItem[]>([]);
+  const [catalogSearchResults, setCatalogSearchResults] = useState<PosCatalogItem[] | null>(null);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | PosItemType>('ALL');
   const [quote, setQuote] = useState<PosSaleQuote | null>(null);
   const [payments, setPayments] = useState<PaymentDraft[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSearchingCatalog, setIsSearchingCatalog] = useState(false);
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
@@ -187,15 +191,17 @@ function ModernPosWorkspace({
     [appointments],
   );
 
+  const displayCatalog = catalogSearchResults ?? catalog;
   const filteredCatalog = useMemo(() => {
-    const normalized = search.trim().toLocaleLowerCase(locale);
-    return catalog.filter((item) => {
+    // Server search barcode bhi match kar sakta hai, isliye remote result ko dobara name/code filter nahi karte.
+    const normalized = catalogSearchResults ? '' : search.trim().toLocaleLowerCase(locale);
+    return displayCatalog.filter((item) => {
       if (typeFilter !== 'ALL' && item.type !== typeFilter) return false;
       if (!normalized) return true;
       return [item.code, item.nameEnglish, item.nameArabic]
         .some((value) => value.toLocaleLowerCase(locale).includes(normalized));
     });
-  }, [catalog, locale, search, typeFilter]);
+  }, [catalog, catalogSearchResults, locale, search, typeFilter]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -316,6 +322,45 @@ function ModernPosWorkspace({
   }, []);
 
   useEffect(() => {
+    const query = search.trim();
+    const requestSequence = ++catalogSearchRequestSequenceRef.current;
+    setCatalogSearchResults(null);
+    if (query.length < 2) {
+      setIsSearchingCatalog(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setIsSearchingCatalog(true);
+      try {
+        const branchId = encodeURIComponent(draft.branchId);
+        const result = await apiRequest<PosCatalogItem[]>(
+          `/api/pos/catalog?branchId=${branchId}&limit=200&search=${encodeURIComponent(query)}`,
+          { signal: controller.signal },
+          session.accessToken,
+        );
+        if (!controller.signal.aborted && requestSequence === catalogSearchRequestSequenceRef.current) {
+          setCatalogSearchResults(result);
+        }
+      } catch (caught: unknown) {
+        if (controller.signal.aborted || isAbortError(caught) || requestSequence !== catalogSearchRequestSequenceRef.current) return;
+        // Search fail ho to baseline catalog usable rakho; checkout ko hard-fail nahi karna.
+        setCatalogSearchResults(null);
+      } finally {
+        if (!controller.signal.aborted && requestSequence === catalogSearchRequestSequenceRef.current) {
+          setIsSearchingCatalog(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [search, draft.branchId, session.accessToken]);
+
+  useEffect(() => {
     const query = customerSearch.trim();
     if (query.length < 2) {
       setCustomerResults([]);
@@ -332,6 +377,7 @@ function ModernPosWorkspace({
   }, [customerSearch, session.accessToken]);
 
   async function loadWorkspace(signal?: AbortSignal) {
+    const requestSequence = ++workspaceRequestSequenceRef.current;
     setIsLoading(true);
     setError(null);
     try {
@@ -340,17 +386,20 @@ function ModernPosWorkspace({
         apiRequest<PosWorkspaceResult>(`/api/pos/workspace?branchId=${branchId}`, { signal }, session.accessToken),
         apiRequest<PosCatalogItem[]>(`/api/pos/catalog?branchId=${branchId}&limit=200`, { signal }, session.accessToken),
       ]);
+      if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
       setWorkspace(workspaceResult);
       setCatalog(catalogResult);
+      setCatalogSearchResults(null);
       reconcileCatalog(catalogResult);
       void loadContextOptions(workspaceResult, signal);
     } catch (caught: unknown) {
-      if (signal?.aborted) return;
+      if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
       setWorkspace(null);
       setCatalog([]);
+      setCatalogSearchResults(null);
       setError(errorMessage(caught, t('catalogLoadFailed')));
     } finally {
-      if (!signal?.aborted) setIsLoading(false);
+      if (!signal?.aborted && requestSequence === workspaceRequestSequenceRef.current) setIsLoading(false);
     }
   }
 
@@ -414,6 +463,7 @@ function ModernPosWorkspace({
 
   function resetContextState() {
     appointmentRequestSequenceRef.current += 1;
+    catalogSearchRequestSequenceRef.current += 1;
     setSelectedCustomer(null);
     setCustomerSearch('');
     setCustomerResults([]);
@@ -426,6 +476,8 @@ function ModernPosWorkspace({
     setCustomerSearchError(null);
     setContextNotice(null);
     setPendingCustomerRequiredItem(null);
+    setCatalogSearchResults(null);
+    setIsSearchingCatalog(false);
     setIsCustomerPanelOpen(false);
     setActiveLineId(null);
     setIsCartOptionsOpen(false);
@@ -497,9 +549,30 @@ function ModernPosWorkspace({
     try {
       const details = await apiRequest<PosAppointmentDetails>(`/api/appointments/${encodeURIComponent(appointmentId)}`, {}, session.accessToken);
       if (requestSequence !== appointmentRequestSequenceRef.current) return;
+
+      const missingServices = details.services.filter((service) =>
+        !catalog.some((candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId));
+      const missingResults = missingServices.length === 0 ? [] : await Promise.all(
+        missingServices.map((service) => apiRequest<PosCatalogItem[]>(
+          `/api/pos/catalog?branchId=${encodeURIComponent(details.branchId)}&limit=20&search=${encodeURIComponent(service.serviceCode)}`,
+          {},
+          session.accessToken,
+        )),
+      );
+      if (requestSequence !== appointmentRequestSequenceRef.current) return;
+
+      const resolvedMissing = missingResults.flat().filter((item) =>
+        item.type === 'SERVICE' && details.services.some((service) => service.serviceId === item.id));
+      const appointmentCatalog = mergeCatalogItems(catalog, resolvedMissing);
+      if (appointmentCatalog.length !== catalog.length) {
+        // Appointment service first 200 ke bahar ho to exact server result se baseline hydrate karte hain.
+        setCatalog(appointmentCatalog);
+        reconcileCatalog(appointmentCatalog);
+      }
+
       applyCustomerIdentity(details.customerId, details.customerCode ?? '', details.customerDisplayName, details.customerMobile);
       details.services.forEach((service) => {
-        const item = catalog.find((candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId);
+        const item = appointmentCatalog.find((candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId);
         if (!item) return;
         const existingLine = draft.lines.find((line) => line.type === 'SERVICE' && line.id === item.id);
         if (!existingLine) addItem(item);
@@ -998,10 +1071,10 @@ function ModernPosWorkspace({
             ] as const).map(([value, label]) => (
               <button aria-current={typeFilter === value ? 'page' : undefined} key={value} onClick={() => setTypeFilter(value)} type="button">
                 <span>{label}</span>
-                <small>{value === 'ALL' ? catalog.length : catalog.filter((item) => item.type === value).length}</small>
+                <small>{value === 'ALL' ? displayCatalog.length : displayCatalog.filter((item) => item.type === value).length}</small>
               </button>
             ))}
-            <span className="enterprise-result-count">{filteredCatalog.length} {copy.items}</span>
+            <span className="enterprise-result-count">{isSearchingCatalog ? '…' : filteredCatalog.length} {copy.items}</span>
             <button className="modern-pos-refresh" onClick={() => void loadWorkspace()} type="button">{copy.refresh}</button>
           </nav>
 
@@ -1303,6 +1376,13 @@ function createInitialPayments(quote: PosSaleQuote, methods: PosPaymentMethod[])
   const method = methods[0];
   const amount = quote.totals.grandTotalAmount.toFixed(quote.totals.currencyDecimalDigits);
   return [{ key: createKey('payment'), salonPaymentMethodId: method.salonPaymentMethodId, amountText: amount, cashTenderedText: method.isCash ? amount : '', externalReference: '' }];
+}
+
+function mergeCatalogItems(current: PosCatalogItem[], incoming: PosCatalogItem[]): PosCatalogItem[] {
+  if (incoming.length === 0) return current;
+  const merged = new Map(current.map((item) => [`${item.type}:${item.id}`, item] as const));
+  incoming.forEach((item) => merged.set(`${item.type}:${item.id}`, item));
+  return Array.from(merged.values());
 }
 
 function catalogTypeLabel(type: PosItemType, copy: PhaseThreeCopy): string {
