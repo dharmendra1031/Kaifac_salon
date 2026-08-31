@@ -9,11 +9,12 @@ import {
 } from 'react';
 import {
   posTranslations,
+  type PosLocale,
   type PosTranslationKey,
   type PosTranslationValues,
-} from './translations';
+} from './i18n';
 
-export type PosLocale = keyof typeof posTranslations;
+export type { PosLocale } from './i18n';
 
 interface LocaleContextValue {
   locale: PosLocale;
