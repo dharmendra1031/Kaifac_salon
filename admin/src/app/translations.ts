@@ -1,4 +1,5 @@
 import { translateArabicAdministrationApiMessage } from './arabicAdministrationApiMessages';
+import { appointmentArabicTranslations, appointmentHindiTranslations } from './appointmentTranslations';
 import { arabicPhase2Translations } from './arabicPhase2Translations';
 import { arabicPhase3Translations } from './arabicPhase3Translations';
 import { arabicPhase4Translations } from './arabicPhase4Translations';
@@ -56,6 +57,7 @@ const sharedArabicTranslations = new Map<string, string>([
 ]);
 
 const arabicSources: readonly TranslationSource[] = [
+  appointmentArabicTranslations,
   dashboardArabicTranslations,
   sharedArabicTranslations,
   arabicTranslationsRecent,
@@ -68,6 +70,7 @@ const arabicSources: readonly TranslationSource[] = [
 ];
 
 const hindiSources: readonly TranslationSource[] = [
+  appointmentHindiTranslations,
   dashboardHindiTranslations,
   hindiTranslationsRecent,
   hindiTranslations,
