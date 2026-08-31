@@ -1,0 +1,57 @@
+type SettingsTranslation = { en: string; ar: string; hi: string };
+
+const settingsTranslations = {
+  'Unable to update salon settings': { en: 'Unable to update salon settings', ar: 'تعذّر تحديث إعدادات الصالون', hi: 'सैलून सेटिंग्स अपडेट नहीं हो सकीं' },
+  'Currency, timezone, invoice and tax settings updated.': { en: 'Currency, timezone, invoice and tax settings updated.', ar: 'تم تحديث إعدادات العملة والمنطقة الزمنية والفاتورة والضريبة.', hi: 'करेंसी, टाइमज़ोन, इनवॉइस और टैक्स सेटिंग्स अपडेट हो गईं।' },
+  'Default language required': { en: 'Default language required', ar: 'اللغة الافتراضية مطلوبة', hi: 'डिफ़ॉल्ट भाषा आवश्यक है' },
+  'Select one enabled default language.': { en: 'Select one enabled default language.', ar: 'اختر لغة افتراضية واحدة مفعّلة.', hi: 'एक सक्रिय डिफ़ॉल्ट भाषा चुनें।' },
+  'Salon languages updated.': { en: 'Salon languages updated.', ar: 'تم تحديث لغات الصالون.', hi: 'सैलून भाषाएँ अपडेट हो गईं।' },
+  'Payment method display and provider settings updated.': { en: 'Payment method display and provider settings updated.', ar: 'تم تحديث إعدادات عرض طرق الدفع ومزوّد الخدمة.', hi: 'भुगतान विधि डिस्प्ले और प्रोवाइडर सेटिंग्स अपडेट हो गईं।' },
+  'Saved': { en: 'Saved', ar: 'تم الحفظ', hi: 'सेव हो गया' },
+  'Currency, timezone and tax': { en: 'Currency, timezone and tax', ar: 'العملة والمنطقة الزمنية والضريبة', hi: 'करेंसी, टाइमज़ोन और टैक्स' },
+  'These values are trusted backend settings and are never calculated independently by client applications.': { en: 'These values are trusted backend settings and are never calculated independently by client applications.', ar: 'هذه القيم إعدادات موثوقة من الخادم ولا يتم حسابها بشكل مستقل في تطبيقات العميل.', hi: 'ये भरोसेमंद बैकएंड सेटिंग्स हैं और क्लाइंट ऐप इन्हें स्वतंत्र रूप से कैलकुलेट नहीं करते।' },
+  'Salon logo': { en: 'Salon logo', ar: 'شعار الصالون', hi: 'सैलून लोगो' },
+  'Currency code': { en: 'Currency code', ar: 'رمز العملة', hi: 'करेंसी कोड' },
+  'Currency symbol': { en: 'Currency symbol', ar: 'رمز العملة', hi: 'करेंसी चिन्ह' },
+  'Currency decimal digits': { en: 'Currency decimal digits', ar: 'المنازل العشرية للعملة', hi: 'करेंसी दशमलव अंक' },
+  'Salon timezone': { en: 'Salon timezone', ar: 'المنطقة الزمنية للصالون', hi: 'सैलून टाइमज़ोन' },
+  'Date format': { en: 'Date format', ar: 'تنسيق التاريخ', hi: 'तारीख फ़ॉर्मेट' },
+  'Time format': { en: 'Time format', ar: 'تنسيق الوقت', hi: 'समय फ़ॉर्मेट' },
+  'Week start day': { en: 'Week start day', ar: 'بداية الأسبوع', hi: 'सप्ताह शुरू होने का दिन' },
+  'Fiscal start month': { en: 'Fiscal start month', ar: 'شهر بداية السنة المالية', hi: 'वित्तीय वर्ष शुरू होने का महीना' },
+  'Fiscal start day': { en: 'Fiscal start day', ar: 'يوم بداية السنة المالية', hi: 'वित्तीय वर्ष शुरू होने का दिन' },
+  'Invoice rounding mode': { en: 'Invoice rounding mode', ar: 'طريقة تقريب الفاتورة', hi: 'इनवॉइस राउंडिंग मोड' },
+  'Half up': { en: 'Half up', ar: 'تقريب نصف لأعلى', hi: 'हाफ अप' },
+  'Half even': { en: 'Half even', ar: 'تقريب نصف زوجي', hi: 'हाफ ईवन' },
+  'Down': { en: 'Down', ar: 'لأسفل', hi: 'नीचे' },
+  'Up': { en: 'Up', ar: 'لأعلى', hi: 'ऊपर' },
+  'Rounding decimal digits': { en: 'Rounding decimal digits', ar: 'منازل التقريب العشرية', hi: 'राउंडिंग दशमलव अंक' },
+  'Tax enabled': { en: 'Tax enabled', ar: 'الضريبة مفعّلة', hi: 'टैक्स सक्षम' },
+  'Tax rates remain effective-dated backend records.': { en: 'Tax rates remain effective-dated backend records.', ar: 'تبقى معدلات الضريبة سجلات مؤرخة الفعالية في الخادم.', hi: 'टैक्स दरें बैकएंड में प्रभावी-तारीख वाले रिकॉर्ड रहती हैं।' },
+  'Prices include tax': { en: 'Prices include tax', ar: 'الأسعار تشمل الضريبة', hi: 'कीमतों में टैक्स शामिल है' },
+  'Controls how invoice totals are interpreted later in POS.': { en: 'Controls how invoice totals are interpreted later in POS.', ar: 'يحدد كيفية تفسير إجماليات الفاتورة لاحقاً في نقطة البيع.', hi: 'यह तय करता है कि POS में इनवॉइस कुल को कैसे समझा जाएगा।' },
+  'Save currency, timezone, invoice and tax settings.': { en: 'Save currency, timezone, invoice and tax settings.', ar: 'احفظ إعدادات العملة والمنطقة الزمنية والفاتورة والضريبة.', hi: 'करेंसी, टाइमज़ोन, इनवॉइस और टैक्स सेटिंग्स सेव करें।' },
+  'Save salon settings': { en: 'Save salon settings', ar: 'حفظ إعدادات الصالون', hi: 'सैलून सेटिंग्स सेव करें' },
+  'Enabled salon languages': { en: 'Enabled salon languages', ar: 'لغات الصالون المفعّلة', hi: 'सक्रिय सैलून भाषाएँ' },
+  'Required languages cannot be disabled. One enabled language must remain the default.': { en: 'Required languages cannot be disabled. One enabled language must remain the default.', ar: 'لا يمكن تعطيل اللغات المطلوبة. يجب أن تبقى لغة مفعّلة واحدة هي الافتراضية.', hi: 'आवश्यक भाषाएँ बंद नहीं की जा सकतीं। एक सक्रिय भाषा डिफ़ॉल्ट रहनी चाहिए।' },
+  'Required': { en: 'Required', ar: 'مطلوب', hi: 'आवश्यक' },
+  'Make {name} default': { en: 'Make {name} default', ar: 'اجعل {name} اللغة الافتراضية', hi: '{name} को डिफ़ॉल्ट बनाएँ' },
+  'Save enabled and default salon languages.': { en: 'Save enabled and default salon languages.', ar: 'احفظ لغات الصالون المفعّلة واللغة الافتراضية.', hi: 'सक्रिय और डिफ़ॉल्ट सैलून भाषाएँ सेव करें।' },
+  'Save languages': { en: 'Save languages', ar: 'حفظ اللغات', hi: 'भाषाएँ सेव करें' },
+  'Payment methods': { en: 'Payment methods', ar: 'طرق الدفع', hi: 'भुगतान विधियाँ' },
+  'Provider secrets are referenced by name only. Live KNET/card integrations still require approved provider credentials.': { en: 'Provider secrets are referenced by name only. Live KNET/card integrations still require approved provider credentials.', ar: 'تتم الإشارة إلى أسرار مزود الخدمة بالاسم فقط. ما زالت تكاملات KNET/البطاقات الحية تتطلب بيانات اعتماد مزود معتمدة.', hi: 'प्रोवाइडर सीक्रेट केवल नाम से रेफर होते हैं। लाइव KNET/कार्ड इंटीग्रेशन के लिए स्वीकृत प्रोवाइडर क्रेडेंशियल अभी भी आवश्यक हैं।' },
+  'Display name': { en: 'Display name', ar: 'اسم العرض', hi: 'डिस्प्ले नाम' },
+  'Display order': { en: 'Display order', ar: 'ترتيب العرض', hi: 'डिस्प्ले क्रम' },
+  'Provider code': { en: 'Provider code', ar: 'رمز المزوّد', hi: 'प्रोवाइडर कोड' },
+  'Secret reference': { en: 'Secret reference', ar: 'مرجع السر', hi: 'सीक्रेट रेफरेंस' },
+  'Save payment display and provider settings.': { en: 'Save payment display and provider settings.', ar: 'احفظ إعدادات عرض الدفع ومزوّد الخدمة.', hi: 'भुगतान डिस्प्ले और प्रोवाइडर सेटिंग्स सेव करें।' },
+  'Save payment methods': { en: 'Save payment methods', ar: 'حفظ طرق الدفع', hi: 'भुगतान विधियाँ सेव करें' },
+} as const satisfies Record<string, SettingsTranslation>;
+
+export const settingsArabicTranslations = new Map<string, string>(
+  Object.entries(settingsTranslations).map(([key, value]) => [key, value.ar]),
+);
+
+export const settingsHindiTranslations = new Map<string, string>(
+  Object.entries(settingsTranslations).map(([key, value]) => [key, value.hi]),
+);
