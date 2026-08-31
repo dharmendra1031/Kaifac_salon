@@ -17,6 +17,7 @@ const allowedLocalizationFiles = new Set([
   'admin/src/app/dashboardTranslations.ts',
   'admin/src/app/hindiTranslations.ts',
   'admin/src/app/hindiTranslationsRecent.ts',
+  'admin/src/app/settingsTranslations.ts',
   'admin/src/app/translations.ts',
   'pos/src/core/translations.ts',
   'pos/src/core/featureTranslations.ts',
