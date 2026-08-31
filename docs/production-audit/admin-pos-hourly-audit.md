@@ -16,140 +16,140 @@
 - **Deep Production Bug Hunt 05:** `4335896023b6b1a82951c15f7a718d7e8437b35a`.
 - **Deep Production Bug Hunt 06:** `a2008f6d7e703c26f248e5bc3124c54865e3776f`.
 - **Deep Production Bug Hunt 07:** `2360812aeffdbeba3aead645170282c68a21a986`.
+- **Deep Production Bug Hunt 08:** `aa4e4c1816079aa9fa3958b44770bcd9187e8232`.
 - **Base distinct Admin/POS features audited:** 80.
 - Current file latest deep batch rakhta hai; old detailed batches immutable commits se traceable hain.
 
-## Deep Production Bug Hunt 08 — 31 Aug 2026
+## Deep Production Bug Hunt 09 — 31 Aug 2026
 
-### 1) Split payment → 2/3-decimal currency rounding → Complete → receipt/refund
-- **Scenario/feature chain:** Cart → Quote → CASH/CARD/UPI/KNET split → Use remaining → payment review → Complete → invoice payments → receipt → later refund.
-- **Kya test hua:** amount input step, frontend currency rounding, exact payment-total equality, backend decimal validation, payment-method availability, retry/idempotency, 400/409/500/timeout aur 2/3-decimal money invariants trace kiye.
-- **UI/button status:** `Use remaining` selected currency digits par round karta hai; payment review tabhi open hota hai jab rounded split total bill total ke equal ho aur har row valid ho.
-- **Logic/API/backend/DB status:** Backend har payment amount ko branch currency precision se validate karta hai aur `PosMoney.Currency(sum) == grandTotal` exact enforce karta hai. Invoice/payment posting same serializable sale transaction me hai.
-- **Issue/bug:** **No deterministic split under/over-payment bypass found.** Browser me manual over-precision aaye bhi to backend reject karta hai.
-- **Root cause:** N/A; frontend convenience aur backend financial authority aligned hain.
-- **Fix:** None required; financial semantics unchanged.
+### 1) Held bill v2 context/version migration → legacy restore → quote/payment
+- **Scenario/feature chain:** Customer/appointment → service/product/membership/package → employee + line discount/override → Hold → app reload/version upgrade → Restore → Quote → Complete.
+- **Kya test hua:** held localStorage key, payload shape, branch isolation, legacy parse, active draft sanitize, customer/appointment/employee/line adjustment ownership, stale catalog, retry and restore-after-upgrade flow trace ki.
+- **UI/button status:** Hold/Restore list branch-scoped hai aur replace confirmation hai, lekin held record me schema version/migration indicator nahi hai.
+- **Logic/API/backend/DB status:** `HeldBill` sirf `draft: PosSaleDraft` persist karta hai. Saved customer ID, appointment ID, employee map, line discounts/overrides checkout-local state hain; DB ko restore tak koi authoritative context nahi milta.
+- **Issue/bug:** **Confirmed material gap:** existing held payload versionless aur incomplete hai; future v2 fields add karne par deterministic migration contract bhi nahi hai.
+- **Root cause:** Hold feature cart draft ko business transaction context samajh raha hai.
+- **Fix:** Blind partial persistence nahi ki. Versioned `HeldSaleContext` + legacy migration + stale-entity validation contract required.
 - **Files changed:** audit log only.
-- **Verification status:** Static money contract passed; INR 2-digit + KWD 3-digit split permutations, 400/409/500/timeout retry **Runtime/manual verification needed**.
-- **Remaining risk/next step:** 3-way split with repeating fractions aur refund allocation exact DB totals se assert karo.
+- **Verification status:** Static payload mismatch confirmed; legacy v1 fixture → v2 restore → complete **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Customer identity, appointment, employees, line discounts/overrides ko versioned atomic held context me define karo.
 
-### 2) Cash tender/change → quote ke baad Admin price change → Complete rollback
-- **Scenario/feature chain:** Product/service quote → cash amount/tender enter → Admin price/availability change → payment review remains open → Complete → fresh pricing → payment validation → invoice/stock.
-- **Kya test hua:** stale quote/payment state, cash tender >= cash amount, change formula, complete-time repricing, payment-total mismatch, transaction rollback, retry/idempotency aur two-terminal price/stock interaction trace ki.
-- **UI/button status:** Local draft edit quote/payments reset karta hai; remote Admin price change push-based modal close nahi karti. Cash change UI current payment draft se calculate hota hai.
-- **Logic/API/backend/DB status:** Complete fresh `PriceAsync` chalata hai, phir new grand total ke against payments validate karta hai. Mismatch par invoice/payment/stock writes se pehle conflict hota hai. Stored cash change `tender - amount` hai aur backend precision validate karta hai.
-- **Issue/bug:** **No stale-price financial commit bypass found.** Stale payment-review UX fail/requote demand kar sakta hai.
-- **Root cause:** Remote master-data change cached quote ko proactively invalidate nahi karta; backend final authority hai.
-- **Fix:** No blind auto-refresh/payment mutation; runtime UX proof ke bina financial behavior change nahi kiya.
+### 2) Complete sale → branch/session switch → late success/timeout response ownership
+- **Scenario/feature chain:** Branch A quote/payment review → Complete starts → branch/session changes → Branch B workspace → A response success/409/timeout → receipt/retry.
+- **Kya test hua:** `isCompleting`, branch selector disable rules, `handleBranchChange`, request payload branch binding, idempotency key lifetime, completed invoice state, token change and stale response ownership trace ki.
+- **UI/button status:** Confirm button `isCompleting` me locked hai, par branch selectors only `isSwitchingBranch` par disabled hain; complete ke dauran branch change explicitly blocked nahi hai.
+- **Logic/API/backend/DB status:** Backend sale Branch A payload aur idempotency key se commit hoti hai. Client late success ko branch/session ownership token ke bina `completedInvoice` me set karta hai.
+- **Issue/bug:** **Confirmed async lifecycle risk:** committed Branch A invoice Branch B workspace/receipt context ke saath surface ho sakti hai.
+- **Root cause:** Search/workspace requests latest-request guarded hain, sale completion response nahi.
+- **Fix:** Minimal branch-disable alone recovery semantics solve nahi karta; committed-sale recovery + response ownership contract ke bina partial patch nahi ki.
 - **Files changed:** audit log only.
-- **Verification status:** Static rollback path passed; price change while modal open, last-unit stock race, 409/500/timeout **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Failure ke baad user ko refreshed total/tender re-entry clearly milti hai ya nahi browser me verify karo.
+- **Verification status:** Static race confirmed; success-before-switch, switch-before-success, timeout-then-retry barriers **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Completion operation ko branch/session identity se bind karo aur switch ko pending financial completion ke dauran controlled block/recovery do.
 
-### 3) Sale permission revoke → request starts → SaveChanges boundary
-- **Scenario/feature chain:** Payment review → cashier has `pos.create_sale` → Admin revokes role/branch permission → submit/in-flight transaction → invoice/payment/stock/audit.
-- **Kya test hua:** frontend cached button permission, request-start access snapshot, backend `EnsureSaleCreatable`, serializable transaction, permission change timing, 401/403/409, idempotency and dirty payment state trace ki.
-- **UI/button status:** Remote permission change push se payment modal/button instantly update nahi hota. New request backend permission authority par depend karta hai.
-- **Logic/API/backend/DB status:** `CompleteAsync` transaction se pehle current access resolve/check karta hai, lekin transaction start hone ke baad SaveChanges boundary par permission re-read nahi karta.
-- **Issue/bug:** **Confirmed auth timing risk:** request-start check ke baad revoke hone ka micro-window source me open hai.
-- **Root cause:** Authorization request-scoped snapshot hai, transaction-scoped lock/re-read nahi.
-- **Fix:** Auth semantics blindly change nahi ki; mid-transaction revoke cancel karna ya request-start authorization honor karna product/security contract hai.
+### 3) Payment modal open → Admin role/permission change → refresh/retry/403
+- **Scenario/feature chain:** Cashier opens payment → Admin removes `pos.create_sale`/discount permission → stale modal → Confirm → backend authorization → UI recovery/session refresh.
+- **Kya test hua:** cached session permissions, workspace `canCreateSale`, `/auth/me` refresh lifecycle, 401/403 event, dirty payment state, retry, branch role change and sibling discount controls trace ki.
+- **UI/button status:** POS session `/auth/me` startup/token change par refresh hoti hai; remote role change ke liye live push/poll refresh nahi hai, isliye modal/button temporary stale ho sakte hain.
+- **Logic/API/backend/DB status:** New sale request backend current access `EnsureSaleCreatable` se guard hoti hai; stale UI financial authority nahi hai. 401 global session discard path hai; 403 normal API error ke roop me surface hota hai.
+- **Issue/bug:** **No authorization bypass found.** UX/state gap: 403 ke baad stale payment modal automatically permission-refresh/close nahi karti.
+- **Root cause:** UI permissions session snapshot hain, backend permissions request-time authoritative hain.
+- **Fix:** Permission polling/push semantics blindly add nahi ki; auth/product contract required.
 - **Files changed:** audit log only.
-- **Verification status:** Normal revoke-before-submit safe; exact before-request / after-access-check / before-SaveChanges barrier **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Security policy approve karke barrier test se expected winner define karo.
+- **Verification status:** Source authorization path safe; revoke while modal open + 401/403 + restore flow **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Decide karo 403 par `/auth/me` refresh karke modal close/retain payment draft ka expected UX kya hoga.
 
-### 4) Appointment service cancel/edit → POS Complete boundary → appointment/invoice consistency
-- **Scenario/feature chain:** Checked-in/in-service appointment → POS attached services → payment review → Admin service cancel/edit → Complete → invoice lines → appointment completion/history.
-- **Kya test hua:** fresh appointment reload, allowed status/date/customer/service matching, cancelled-service exclusion, employee mapping, serializable transaction, concurrent Admin edit and 409/concurrency path trace ki.
-- **UI/button status:** Payment modal stale service list temporarily dikha sakti hai; remote Admin edit push nahi hai.
-- **Logic/API/backend/DB status:** `PriceAsync` fresh appointment graph reload karta hai and POS lines authoritative non-cancelled appointment services se match honi chahiye. Same sale transaction appointment ko completed karta hai.
-- **Issue/bug:** **No static stale-service completion bypass found.** Exact cancel-after-read race database locking/concurrency behavior par depend karti hai.
-- **Root cause:** Two writers same appointment/service lifecycle ko overlap kar sakte hain.
-- **Fix:** Appointment business policy blindly change nahi ki.
+### 4) Same completion idempotency key → two terminals/tabs → identical payload
+- **Scenario/feature chain:** Same cart/payment intent → terminal A/B same idempotency key + identical request → concurrent Complete → invoice/payment/stock/benefits/appointment.
+- **Kya test hua:** pre-transaction lookup, serializable transaction retry lookup, unique DB index `(SalonId, CompletionIdempotencyKey)`, request hash equality, DbUpdate catch/re-read, stock/payment child keys and duplicate side effects trace ki.
+- **UI/button status:** Normal UI har quote intent ke liye key generate karti hai; timeout retry same key retain karti hai. Cross-terminal manually duplicated key client concern nahi, backend guard karta hai.
+- **Logic/API/backend/DB status:** Invoice completion key salon-scoped unique hai. Same key + same hash existing invoice return karta hai; same key + different hash conflict karta hai. Child stock/payment posting invoice transaction ke andar hai.
+- **Issue/bug:** **No deterministic duplicate-invoice bypass found.** Exact simultaneous unique-index loser/re-read path live DB par prove nahi hua.
+- **Root cause:** Correctness unique index + transaction + retry handling par depend karti hai.
+- **Fix:** None required from static proof; financial idempotency semantics unchanged.
 - **Files changed:** audit log only.
-- **Verification status:** Source guards passed; cancel/edit at three barrier points, zero partial invoice/payment/appointment writes **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Admin cancel-first aur POS-complete-first order dono live run karo.
+- **Verification status:** Static idempotency contract strong; two-connection same-millisecond barrier + 500/timeout **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Assert exactly one invoice, one stock transaction, one benefit posting set, same API invoice result both callers ko.
 
-### 5) Same customer → simultaneous membership/package purchase → benefit lifecycle
-- **Scenario/feature chain:** Customer → terminal A/B same membership/package → Quote → Complete concurrently → subscription/package rows → invoice → customer benefits.
-- **Kya test hua:** saved-customer requirement, fresh plan/package checks, membership previous-expiry chaining, package balance opening transactions, idempotency, serializable transaction and two-terminal concurrency trace ki.
-- **UI/button status:** Dono terminals valid stale customer/benefit view se purchase initiate kar sakte hain; cross-terminal authority backend transaction hai.
-- **Logic/API/backend/DB status:** Membership posting latest active subscription read karke renewal start calculate karta hai; package purchase separate package/balance rows banata hai. Complete serializable hai and all benefit writes invoice transaction ke saath commit hote hain.
-- **Issue/bug:** **No deterministic partial benefit write found**, lekin same-plan simultaneous renewal me range-lock/deadlock/winner behavior live prove nahi hua; multiple package purchase allowed/forbidden policy bhi explicit nahi hai.
-- **Root cause:** Concurrency outcome DB isolation + product benefit policy par depend karta hai.
-- **Fix:** Unique constraint/duplicate blocking blindly add nahi kiya.
+### 5) Same-plan membership renewal → two terminals → subscription chain barrier
+- **Scenario/feature chain:** Existing active membership → A/B same plan purchase → latest expiry read → renewed-from chain → invoice commit → benefits screen.
+- **Kya test hua:** latest subscription query, expiry+1 start rule, serializable sale transaction, same customer/plan concurrent reads, deadlock/conflict retry, invoice idempotency and package sibling flow trace ki.
+- **UI/button status:** Benefits UI stale active plan dono terminals par dikha sakti hai; purchase initiation front-end se mutually exclusive nahi hai.
+- **Logic/API/backend/DB status:** Posting latest non-cancelled subscription read karke new start/expiry calculate karta hai. Duplicate same-plan purchase ko business-level unique constraint block karta hua static source me prove nahi hua.
+- **Issue/bug:** **Concurrency/policy risk remains:** serializable isolation protection intent hai, lekin exact range-lock/deadlock winner aur whether two valid renewals should both chain sequentially runtime/product proof maangta hai.
+- **Root cause:** Renewal rule exists, simultaneous same-plan business contract explicit nahi hai.
+- **Fix:** Unique constraint ya duplicate block blindly add nahi kiya.
 - **Files changed:** audit log only.
-- **Verification status:** Transaction boundary source pass; same-plan membership + same-package two-terminal barrier **Runtime/manual/product verification needed**.
-- **Remaining risk/next step:** Decide karo duplicate same-day package purchase valid hai ya confirmation/block chahiye.
+- **Verification status:** Source transaction trace passed; two-terminal same customer/plan barrier **Runtime/manual/product verification needed**.
+- **Remaining risk/next step:** Expected outcome define karo: both sequential renewals valid, ya second confirmation/conflict.
 
-### 6) Inventory adjustment/transfer → same product return restock → stock ledger consistency
-- **Scenario/feature chain:** Posted product sale → refund with RESTOCK → same time Admin inventory adjustment/transfer/receipt → stock balance → movement ledger → reports/audit.
-- **Kya test hua:** refund transaction, restock quantity/disposition, stock posting idempotency, immutable stock history, concurrent inventory writer and rollback/conflict expectations trace ki.
-- **UI/button status:** Refund form restock disposition/quantity capture karta hai; second Admin inventory action independent screen/request se aa sakta hai.
-- **Logic/API/backend/DB status:** Return financial/stock work transaction me hota hai and stock movements immutable hain. Inventory subsystem bhi ledger-based hai; exact same-balance concurrent update winner/lock behavior runtime DB proof maangta hai.
-- **Issue/bug:** **No static lost-ledger mutation path found; real same-product write contention unproven.**
-- **Root cause:** Separate transactional workflows shared stock balance par converge karte hain.
-- **Fix:** Financial/stock locking strategy runtime proof bina alter nahi ki.
+### 6) Return RESTOCK → transfer shipment/receipt same product → stock balance barrier
+- **Scenario/feature chain:** Product sale → return RESTOCK → Admin transfer ship/receive same SKU → stock transaction/movement → balance/report.
+- **Kya test hua:** shared `StockLedgerService`, balance read-before-write, negative/reserved guards, immutable movements, stock idempotency, transaction caller boundaries, concurrent product ordering and failure rollback trace ki.
+- **UI/button status:** Refund and inventory transfer separate requests/screens hain; UI cross-operation lock nahi hai.
+- **Logic/API/backend/DB status:** Ledger computes `before/after` from tracked `BranchStockBalance` and appends immutable movement. Correct concurrent result depends on surrounding transaction isolation/concurrency handling; service itself explicit row lock nahi dikhata.
+- **Issue/bug:** **No static ledger mutation bypass found**, but lost-update/deadlock behavior same SKU concurrent workflows ke liye runtime proof pending hai.
+- **Root cause:** Multiple transactional features same balance entity par converge karte hain.
+- **Fix:** Lock hints/concurrency token blindly change nahi kiya.
 - **Files changed:** audit log only.
-- **Verification status:** Ledger immutability/source transaction passed; adjustment-vs-restock and transfer-vs-restock barriers **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Exactly one final balance = opening + all posted movements assert karo; deadlock retry outcome bhi verify karo.
+- **Verification status:** Stock invariants source pass; return-vs-ship, return-vs-receive, timeout/deadlock **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Final quantity = opening + every committed movement aur movement before/after chain contiguous assert karo.
 
-### 7) Held bill → off-page item + saved customer/appointment/employee/adjustment → restore
-- **Scenario/feature chain:** Customer/appointment → off-page service/product/membership/package → employee/discount/override → Hold bill → reload/another action → Restore → Quote → payment.
-- **Kya test hua:** localStorage held payload, active draft schema, off-page catalog metadata, restore overwrite confirmation, customer/appointment/employee/line-adjustment state, branch isolation and stale master-data reconciliation trace ki.
-- **UI/button status:** Hold/Restore branch-scoped list and replace confirmation work karte hain; off-page cart line itself sanitized draft me survive karti hai.
-- **Logic/API/backend/DB status:** Held payload only `PosSaleDraft` persist karta hai: branch, guest fields, notes, lines, invoice discount. Saved customer ID, appointment ID, line employee, line discounts/price overrides checkout-local state hain aur restore me persist nahi hote.
-- **Issue/bug:** **Confirmed material held-bill context-loss bug:** membership/package saved-customer bill restore ke baad customer identity lose kar sakta hai; appointment/employee/line adjustment context bhi drop hota hai.
-- **Root cause:** Hold contract cart draft ko persist karta hai, full checkout business context ko nahi.
-- **Fix:** Partial hack nahi ki; versioned held-sale context + backward migration/validation contract define karna zaroori hai.
+### 7) Cashier rename/deactivate → historical invoice reprint
+- **Scenario/feature chain:** Cashier A sale → Admin rename/deactivate cashier A → cashier B invoice history → reprint/refund/void → audit.
+- **Kya test hua:** invoice `CreatedByUserId`, detail reader user lookup, active/deleted filtering, receipt fallback, current operator change and historical display trace ki.
+- **UI/button status:** Receipt original creator name prefer karti hai; creator missing ho to current operator fallback hota hai.
+- **Logic/API/backend/DB status:** `PosInvoiceReader` reprint time par `AppUsers.FullName` live query karta hai; `IsActive` filter nahi hai, so deactivate-only name ko retain karta hai, lekin rename historical output mutate karta hai.
+- **Issue/bug:** **Confirmed historical integrity bug:** cashier rename ke baad old receipt par new name aa jayega; hard-missing user par current operator fallback aur bhi misleading ho sakta hai.
+- **Root cause:** Creator ID snapshot hai, creator display-name snapshot invoice par nahi hai.
+- **Fix:** Data-model historical snapshot required; migration/retention policy bina live name copy field add nahi ki.
 - **Files changed:** audit log only.
-- **Verification status:** Source mismatch confirmed; real legacy held records and restore-to-complete **Runtime/manual/product verification needed**.
-- **Remaining risk/next step:** `HeldSaleContext v2` fields/validation define karke customer, appointment, employees, line discounts/overrides atomically persist/restore karo.
+- **Verification status:** Static rename behavior confirmed; rename/deactivate/delete-retention fixtures **Runtime/manual verification needed**.
+- **Remaining risk/next step:** `CashierNameSnapshot` immutable contract + backfill policy approve karo.
 
-### 8) Refund/Void → historical receipt reprint → localized status + original cashier
-- **Scenario/feature chain:** Sale by cashier A → refund/void → invoice detail refresh → cashier B opens history → Reprint → localized status/payment/refund → audit.
-- **Kya test hua:** refund/void success response, detail status/refunded amount, status localization EN/AR/HI, payment snapshots, historical cashier source, current session change and branch identity dependency trace ki.
-- **UI/button status:** Receipt localized POSTED/VOIDED/PAID/PARTIALLY_REFUNDED/REFUNDED statuses and refunded amount render karti hai. Reprint current invoice detail use karta hai.
-- **Logic/API/backend/DB status:** Invoice already `CreatedByUserId` store karta hai and `AppUsers.FullName` available hai. Detail API ab original creator name return karta hai; receipt current operator ke bajay original cashier prefer karti hai.
-- **Issue/bug:** **Fixed:** historical reprint cashier B ka naam dikha sakta tha jab original sale cashier A tha. Separate known gap: salon/branch/address/legal-tax identity abhi current workspace se aati hai.
-- **Root cause:** Receipt ko current session `cashierName` prop mil raha tha; invoice detail creator name expose nahi karta tha.
-- **Fix:** `PosInvoiceSummaryResult.CashierName`, `PosInvoiceReader` creator lookup, receipt original-cashier fallback added. DB schema change nahi hua.
-- **Files changed:** `backend/src/Salon.Application/Features/Pos/PosContracts.cs`, `backend/src/Salon.Infrastructure/Features/Pos/PosInvoiceReader.cs`, `pos/src/features/invoices/PrintableReceipt.tsx`, audit log.
-- **Verification status:** Static API→DB→UI trace passed; cashier rename/deactivate, old invoice fallback, EN/AR/HI print and refund/void reprint **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Legal business identity snapshot remains separate approved data-model task.
-
-### 9) Report/export read → refund transaction commits concurrently → no partial financial view
-- **Scenario/feature chain:** D1 sale → Admin/POS report/export read → D2 refund transaction starts → payment/return/stock/audit commit → report read completes/reloads.
-- **Kya test hua:** refund transaction atomicity, invoice refunded/status updates, payment refund, stock reversal, report concurrent read, retry/idempotency, 500/timeout and accounting date semantics trace ki.
-- **UI/button status:** Reports/exports read persisted DB state; no client partial refund object should be authoritative before API success.
-- **Logic/API/backend/DB status:** Refund related writes same DB transaction me commit hote hain, so source intent pre-commit or post-commit visibility hai, not half-written return/payment/stock. Exact report isolation snapshot behavior runtime DB setting par depend karta hai.
-- **Issue/bug:** **No static partial-commit report path found.** Known policy gap remains: late refund original sale date restate kare ya refund activity date adjustment dikhaye.
-- **Root cause:** Atomic transaction solves write consistency, accounting presentation policy alag concern hai.
-- **Fix:** Report/tax semantics finance approval bina change nahi ki.
+### 8) Receipt legal identity → branch/salon rename/address/tax config change → reprint
+- **Scenario/feature chain:** Invoice issued → Admin branch/salon name/address/phone/tax settings change → old invoice reprint → refund/void → legal audit.
+- **Kya test hua:** invoice currency/country/timezone snapshots, receipt business header source, current workspace branch, payment/item snapshots, status/refund and legal identity retention trace ki.
+- **UI/button status:** Receipt line/payment/currency historical fields invoice se aate hain, par salon name, branch name/code, address, phone/email current `workspace.branch` se render hote hain.
+- **Logic/API/backend/DB status:** Invoice entity kuch fiscal/runtime snapshots rakhti hai, lekin receipt-required full business/legal identity snapshot current API result me nahi hai.
+- **Issue/bug:** **Confirmed historical/legal identity gap:** master-data edit old receipt header ko mutate kar sakta hai.
+- **Root cause:** Receipt historical document aur live workspace master data mix karta hai.
+- **Fix:** Legal/tax snapshot fields jurisdiction/accounting contract bina blindly add nahi kiye.
 - **Files changed:** audit log only.
-- **Verification status:** Transaction source pass; long-running export during commit, deadlock/timeout and closed-period expected figures **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Finance-approved gross-sale, refund-activity, net-sale, tax-adjustment metrics lock karo.
+- **Verification status:** Static source mismatch confirmed; Kuwait/India legal invoice requirements + historical reprint **Runtime/manual/legal verification needed**.
+- **Remaining risk/next step:** Required immutable invoice header/tax-registration snapshot fields legal/finance se lock karo.
 
-### 10) Branch switch → catalog search + dirty payment + in-flight Complete response
-- **Scenario/feature chain:** Branch A dirty cart/payment → server catalog search in-flight → Confirm sale request starts → user branch switch → Branch B workspace → late A search/sale response.
-- **Kya test hua:** branch confirmation, search AbortController/sequence, draft reset, quote/payment reset, complete submit lock, branch selector state, response ownership, session change and DB commit semantics trace ki.
-- **UI/button status:** Search request branch/token changes par abort/latest-sequence protected hai. Dirty draft branch switch confirmation exists. Branch selector `isSwitchingBranch` se disable hota hai, lekin source me `isCompleting` ke dauran branch switch explicitly blocked nahi hai.
-- **Logic/API/backend/DB status:** Sale request payload Branch A bind karta hai and backend A authority/transaction follow karega. Branch B switch old sale request ko server par cancel nahi karta; late success client state me `completedInvoice` set kar sakta hai.
-- **Issue/bug:** **Confirmed material async lifecycle risk:** in-flight successful Branch A sale ke baad UI Branch B workspace context ke saath completed receipt/state dikha sakta hai if switch overlaps completion.
-- **Root cause:** Catalog requests have latest-request ownership, but sale-completion response branch/session ownership token se guarded nahi hai and branch switch is not gated by `isCompleting`.
-- **Fix:** Large checkout lifecycle ko partial blind patch nahi kiya; safe contract should block branch switch while completion pending and/or ignore late response only after reconciling committed invoice.
+### 9) Paginated Admin report → page/export during refund/sale writes → snapshot consistency
+- **Scenario/feature chain:** Reports page range/filter → page 1 → concurrent sale/refund → page 2 / CSV export → totals/reconciliation.
+- **Kya test hua:** page/report metadata guard, pending request loading, stale response suppression by metadata, export lock, independent API calls, range/page reset, permission, concurrent financial writes and read consistency trace ki.
+- **UI/button status:** Tabular rows tab/report/range/page/pageSize metadata match na kare to stale response render nahi hota. Export button duplicate-click locked hai.
+- **Logic/API/backend/DB status:** Pagination and export independent read requests hain; source me cross-page snapshot/version token nahi dikhta. Concurrent committed write page boundaries/totals ko between requests shift kar sakti hai depending DB read isolation.
+- **Issue/bug:** **Material reporting consistency risk:** multi-page user journey ek immutable report snapshot guarantee nahi karti; CSV single request may still be internally consistent depending backend query transaction.
+- **Root cause:** UI request ownership solve karta hai, temporal dataset snapshot contract nahi.
+- **Fix:** Snapshot/version/as-of policy finance/runtime proof bina add nahi ki.
 - **Files changed:** audit log only.
-- **Verification status:** Static race confirmed; commit-before-switch/commit-after-switch/timeout then retry **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Response ownership + committed-sale recovery design implement karo, then two-branch browser test run karo.
+- **Verification status:** Frontend stale-response guard passed; insert/refund between page1/page2/export and exact totals **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Decide/report `asOfUtc` snapshot semantics ya clearly refresh-on-write behavior.
 
-## Deep Production Bug Hunt 08 summary
+### 10) Register close → opening float + cash sales − cash refunds → expected cash → variance/ownership
+- **Scenario/feature chain:** Cashier/register open → opening float → cash/split sales → cash refunds/voids → handover/close → expected drawer cash → variance approval → report/audit.
+- **Kya test hua:** POS “current shift” UI, payment cash/change snapshots, refund direction, user/branch ownership, two-terminal close, retry/idempotency, branch/session change and close-time money invariant source search ki.
+- **UI/button status:** POS rail/quick status shift-like current date/branch info dikhata hai, but authoritative open/close register workflow/button/data source audit me nahi mila.
+- **Logic/API/backend/DB status:** Repository source search me register/shift opening float, expected cash, declared cash, variance approval, close lock ya cashier-register ownership model/service nahi mila.
+- **Issue/bug:** **Confirmed production-readiness material gap:** displayed “current shift” authoritative cash-register lifecycle nahi hai.
+- **Root cause:** Payment ledger implemented hai, cash drawer operational control layer missing/incomplete hai.
+- **Fix:** Financial policy/model blindly create nahi kiya; opening/closing ownership and variance rules business contract hain.
+- **Files changed:** audit log only.
+- **Verification status:** Missing source capability confirmed by scoped search; end-to-end register day close **Runtime/manual/product/finance verification needed**.
+- **Remaining risk/next step:** Register entity/session ownership, opening float, expected-cash formula, declared cash, variance approval, one-open-register and two-terminal close rules define karo.
+
+## Deep Production Bug Hunt 09 summary
 - **Exactly deep scenarios audited this run:** 10
 - **Base distinct audited features:** 80
-- **Deep scenarios cumulative:** 80
-- **Total audit units cumulative:** 160
-- **Bugs/material gaps found/revalidated:** original cashier reprint bug; held-bill full-context loss; in-flight Branch A complete vs Branch B switch race; in-flight permission-revoke micro-window; live membership/stock concurrency still unproven.
-- **Safe bugs fixed in code this batch:** 1 — historical receipt now original invoice creator/cashier prefer karti hai without DB migration.
-- **Code commits this run:** `78157759a0b8d55737f6b53bb279aa00f9bae8c3`, `a196d57784ccd9879338b22d10c8905b57380a98`, `5468c2ba91aadf5b5ab89922d6611903b472e0ea`.
-- **Focused regression tests added:** 0 — repository me Application unit test project hai, lekin DB-backed `PosInvoiceReader` Infrastructure integration harness source me nahi mila; fake DB test infrastructure introduce nahi ki.
-- **Verification:** API/DB/UI source trace and scoped diffs statically verified. Build/lint/Playwright, live DB barriers and fault injection **Runtime/manual verification needed**.
-- **Pending highest risks:** held-bill full business-context persistence/versioning; branch switch during in-flight complete; permission revoke transaction boundary; immutable branch/salon/legal-tax receipt identity; register/cash-close lifecycle; late-refund tax/report policy; provider refund reconciliation; live multi-terminal stock/benefit contention.
-- **Next 10 deep scenario areas:** held-bill v2 context/version migration; complete-sale branch/session response ownership; payment modal permission refresh after role change; same idempotency key from two terminals with identical payload; same-plan membership renewal DB barrier; return restock vs transfer shipment/receipt barrier; cashier rename/deactivate historical receipt behavior; immutable receipt legal-identity snapshot contract; paginated report/export snapshot consistency during writes; register-close expected-cash formula and ownership contract.
+- **Deep scenarios cumulative:** 90
+- **Total audit units cumulative:** 170
+- **Bugs/material gaps found/revalidated:** held-bill version/context gap; complete-vs-branch response race; stale permission UX; cashier rename historical mutation; live legal receipt identity; report temporal snapshot gap; missing authoritative register-close lifecycle; membership/stock concurrency runtime gaps.
+- **Safe bugs fixed in code this batch:** 0 — confirmed issues either require recovery semantics, data-model migration, legal/finance/business policy, or live DB concurrency proof; no blind financial/auth/data-model patch kiya.
+- **Focused regression tests added:** 0 — no scoped deterministic code fix hua; fake concurrency/legal tests add nahi kiye.
+- **Verification:** Source-level UI→API→service→DB traces complete. Live browser/build/lint, SQL barrier concurrency, 400/401/403/409/500/timeout injection and legal/finance acceptance **Runtime/manual verification needed**.
+- **Pending highest risks:** authoritative register/cash-close; immutable cashier/business/legal receipt snapshots; held-bill full-context/version migration; complete-sale branch/session ownership; permission revoke boundary; report/refund accounting snapshot semantics; provider refund reconciliation; live stock/membership contention.
+- **Next 10 deep scenario areas:** cash drawer split-cash change formula across refunds; provider non-cash refund retry/reconciliation; invoice void after cashier/branch deactivation; customer merge/deactivate while POS draft/appointment dirty; appointment completion vs no-show/cancel two-user race; product barcode reassignment during held/off-page restore; tax-rate change between quote and refund/void; report permissions revoked during export; document-sequence contention across two terminals; logout/session-expiry while Complete/Refund request is in-flight.
