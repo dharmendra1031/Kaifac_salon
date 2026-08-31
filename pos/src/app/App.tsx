@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ApiError, apiRequest, unauthorizedSessionEvent } from '../core/apiClient';
-import { usePosLocale } from '../core/locale';
+import { usePosLocale, type PosLocale } from '../core/locale';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, LoginResponse, PosSession } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -134,10 +134,11 @@ export function App() {
       <select
         aria-label={t('language')}
         value={locale}
-        onChange={(event) => setLocale(event.target.value === 'ar' ? 'ar' : 'en')}
+        onChange={(event) => setLocale(event.target.value as PosLocale)}
       >
         <option value="en">{t('english')}</option>
         <option value="ar">{t('arabic')}</option>
+        <option value="hi">{t('hindi')}</option>
       </select>
     </label>
   );
