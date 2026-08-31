@@ -15,158 +15,141 @@
 - **Deep Production Bug Hunt 04:** `44d683dd7d8200b5c0f5ce88e33112e292c490de`.
 - **Deep Production Bug Hunt 05:** `4335896023b6b1a82951c15f7a718d7e8437b35a`.
 - **Deep Production Bug Hunt 06:** `a2008f6d7e703c26f248e5bc3124c54865e3776f`.
+- **Deep Production Bug Hunt 07:** `2360812aeffdbeba3aead645170282c68a21a986`.
 - **Base distinct Admin/POS features audited:** 80.
 - Current file latest deep batch rakhta hai; old detailed batches immutable commits se traceable hain.
 
-## Deep Production Bug Hunt 07 — 31 Aug 2026
+## Deep Production Bug Hunt 08 — 31 Aug 2026
 
-### 1) Catalog item #201+ → text search → add → quote → payment → invoice
-- **Scenario/feature chain:** Admin large catalog → POS baseline first 200 → text search for item outside baseline → server catalog search → cart → quote → complete → invoice/stock.
-- **Kya test hua:** UI search input, debounce, remote result state, backend `query.Search`, branch filters, add-to-cart, fresh complete-time pricing/availability, payment and stock authority trace ki.
-- **UI/button status:** 2+ chars par server search hoti hai; result count remote result set follow karta hai; Add existing card/component hi reuse karta hai. Search clear par baseline wapas aata hai.
-- **Logic/API/backend/DB status:** `/api/pos/catalog?...&search=` current branch access + active/available records use karta hai. Complete direct item ID ko fresh DB se re-resolve karta hai; client search financial authority nahi hai.
-- **Issue/bug:** **Fixed:** first 200 ke bahar valid item normal search se discover nahi hota tha.
-- **Root cause:** Client-only filter hard `limit=200` baseline par chal raha tha despite backend search support.
-- **Fix:** Debounced server search wire ki, `AbortController` + request sequence add ki, remote result display state separate rakhi.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static contract/fix verified; 201+ fixture, 400/401/403/500/timeout, actual sale + DB stock/invoice **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Very broad search >200 matching results ke liye pagination/product UX separately decide/test karo.
+### 1) Split payment → 2/3-decimal currency rounding → Complete → receipt/refund
+- **Scenario/feature chain:** Cart → Quote → CASH/CARD/UPI/KNET split → Use remaining → payment review → Complete → invoice payments → receipt → later refund.
+- **Kya test hua:** amount input step, frontend currency rounding, exact payment-total equality, backend decimal validation, payment-method availability, retry/idempotency, 400/409/500/timeout aur 2/3-decimal money invariants trace kiye.
+- **UI/button status:** `Use remaining` selected currency digits par round karta hai; payment review tabhi open hota hai jab rounded split total bill total ke equal ho aur har row valid ho.
+- **Logic/API/backend/DB status:** Backend har payment amount ko branch currency precision se validate karta hai aur `PosMoney.Currency(sum) == grandTotal` exact enforce karta hai. Invoice/payment posting same serializable sale transaction me hai.
+- **Issue/bug:** **No deterministic split under/over-payment bypass found.** Browser me manual over-precision aaye bhi to backend reject karta hai.
+- **Root cause:** N/A; frontend convenience aur backend financial authority aligned hain.
+- **Fix:** None required; financial semantics unchanged.
+- **Files changed:** audit log only.
+- **Verification status:** Static money contract passed; INR 2-digit + KWD 3-digit split permutations, 400/409/500/timeout retry **Runtime/manual verification needed**.
+- **Remaining risk/next step:** 3-way split with repeating fractions aur refund allocation exact DB totals se assert karo.
 
-### 2) Barcode-only product outside first 200 → search result → stock-safe sale
-- **Scenario/feature chain:** Product barcode → item outside baseline → server search barcode match → POS card → cart → quote → stock posting → receipt.
-- **Kya test hua:** Backend barcode search, frontend remote result filtering, type filter sibling interaction, product stock display, add button stock limit, complete-time stock race guard trace ki.
-- **UI/button status:** Remote result ko local name/code filter dobara apply nahi hota, isliye barcode-only match visible rehta hai. Product stock button existing disabled/limit behavior follow karta hai.
-- **Logic/API/backend/DB status:** Backend product query active barcode + branch availability filter karta hai. Quote/complete latest branch product/stock state use karte hain; stock ledger remains final transaction authority.
-- **Issue/bug:** **Fixed:** server barcode match local name/code re-filter se hide ho sakta tha / baseline ke bahar unreachable tha.
-- **Root cause:** Search response ko baseline-local filtering semantics se treat karna.
-- **Fix:** Server-result mode me only selected type filter apply hota hai; name/code local filter bypass kiya.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static path verified; exact barcode scan, last-unit two-terminal conflict and timeout **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Barcode tool ke independent async path ke saath duplicate add/race bhi live verify karo.
+### 2) Cash tender/change → quote ke baad Admin price change → Complete rollback
+- **Scenario/feature chain:** Product/service quote → cash amount/tender enter → Admin price/availability change → payment review remains open → Complete → fresh pricing → payment validation → invoice/stock.
+- **Kya test hua:** stale quote/payment state, cash tender >= cash amount, change formula, complete-time repricing, payment-total mismatch, transaction rollback, retry/idempotency aur two-terminal price/stock interaction trace ki.
+- **UI/button status:** Local draft edit quote/payments reset karta hai; remote Admin price change push-based modal close nahi karti. Cash change UI current payment draft se calculate hota hai.
+- **Logic/API/backend/DB status:** Complete fresh `PriceAsync` chalata hai, phir new grand total ke against payments validate karta hai. Mismatch par invoice/payment/stock writes se pehle conflict hota hai. Stored cash change `tender - amount` hai aur backend precision validate karta hai.
+- **Issue/bug:** **No stale-price financial commit bypass found.** Stale payment-review UX fail/requote demand kar sakta hai.
+- **Root cause:** Remote master-data change cached quote ko proactively invalidate nahi karta; backend final authority hai.
+- **Fix:** No blind auto-refresh/payment mutation; runtime UX proof ke bina financial behavior change nahi kiya.
+- **Files changed:** audit log only.
+- **Verification status:** Static rollback path passed; price change while modal open, last-unit stock race, 409/500/timeout **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Failure ke baad user ko refreshed total/tender re-entry clearly milti hai ya nahi browser me verify karo.
 
-### 3) Rapid search A→AB→ABC → out-of-order response → branch/session change
-- **Scenario/feature chain:** Search typing → multiple delayed requests → old/new responses → branch switch/session token refresh → visible catalog → add.
-- **Kya test hua:** debounce cleanup, abort, sequence counter, branch dependency, reset lifecycle, stale result state, retry and error fallback trace ki.
-- **UI/button status:** New query old result ko replace karta hai; branch reset par remote result/searching state clear hoti hai. No new UI component introduced.
-- **Logic/API/backend/DB status:** Request captures branch/token; cleanup aborts previous request and sequence mismatch old response ko state write se rokta hai. Backend access still branch-authoritative hai.
-- **Issue/bug:** **Fixed material race:** slow old search response newer query/branch catalog ko overwrite kar sakta tha if server search naively wired hoti; implementation now guarded hai.
-- **Root cause:** Async search needs explicit latest-request ownership.
-- **Fix:** `catalogSearchRequestSequenceRef` + per-effect `AbortController` + branch/token dependencies.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static stale-response guard passed; network throttling + 401/403 + branch switch while request in-flight **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Browser devtools slow/fast response inversion se visible result exact newest query assert karo.
+### 3) Sale permission revoke → request starts → SaveChanges boundary
+- **Scenario/feature chain:** Payment review → cashier has `pos.create_sale` → Admin revokes role/branch permission → submit/in-flight transaction → invoice/payment/stock/audit.
+- **Kya test hua:** frontend cached button permission, request-start access snapshot, backend `EnsureSaleCreatable`, serializable transaction, permission change timing, 401/403/409, idempotency and dirty payment state trace ki.
+- **UI/button status:** Remote permission change push se payment modal/button instantly update nahi hota. New request backend permission authority par depend karta hai.
+- **Logic/API/backend/DB status:** `CompleteAsync` transaction se pehle current access resolve/check karta hai, lekin transaction start hone ke baad SaveChanges boundary par permission re-read nahi karta.
+- **Issue/bug:** **Confirmed auth timing risk:** request-start check ke baad revoke hone ka micro-window source me open hai.
+- **Root cause:** Authorization request-scoped snapshot hai, transaction-scoped lock/re-read nahi.
+- **Fix:** Auth semantics blindly change nahi ki; mid-transaction revoke cancel karna ya request-start authorization honor karna product/security contract hai.
+- **Files changed:** audit log only.
+- **Verification status:** Normal revoke-before-submit safe; exact before-request / after-access-check / before-SaveChanges barrier **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Security policy approve karke barrier test se expected winner define karo.
 
-### 4) Catalog search 400/401/403/500/timeout → baseline fallback → retry
-- **Scenario/feature chain:** Baseline catalog loaded → search request fails → existing catalog remains usable → query edit/retry → quote/complete.
-- **Kya test hua:** loading state, empty/error behavior, abort handling, request error isolation, session/permission failures, sibling refresh button and checkout continuity trace ki.
-- **UI/button status:** Search failure full workspace ko unavailable nahi banata; baseline remains available. Searching indicator latest request ke saath settle hota hai.
-- **Logic/API/backend/DB status:** Search is read-only discovery; failure does not mutate cart/payment/DB. Complete remains backend-authoritative with current access checks.
-- **Issue/bug:** **Fixed resilience gap:** optional catalog search error checkout ko hard-fail ya stale result me leave kar sakta tha.
-- **Root cause:** Search and workspace availability ko same failure domain banana unsafe hota.
-- **Fix:** Search catch baseline state retain karta hai; abort/stale responses silently ignored.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static error isolation verified; all HTTP fault injections **Runtime/manual verification needed**.
-- **Remaining risk/next step:** 401 global session expiry UX apiClient level par expected logout behavior se reconcile karo.
+### 4) Appointment service cancel/edit → POS Complete boundary → appointment/invoice consistency
+- **Scenario/feature chain:** Checked-in/in-service appointment → POS attached services → payment review → Admin service cancel/edit → Complete → invoice lines → appointment completion/history.
+- **Kya test hua:** fresh appointment reload, allowed status/date/customer/service matching, cancelled-service exclusion, employee mapping, serializable transaction, concurrent Admin edit and 409/concurrency path trace ki.
+- **UI/button status:** Payment modal stale service list temporarily dikha sakti hai; remote Admin edit push nahi hai.
+- **Logic/API/backend/DB status:** `PriceAsync` fresh appointment graph reload karta hai and POS lines authoritative non-cancelled appointment services se match honi chahiye. Same sale transaction appointment ko completed karta hai.
+- **Issue/bug:** **No static stale-service completion bypass found.** Exact cancel-after-read race database locking/concurrency behavior par depend karti hai.
+- **Root cause:** Two writers same appointment/service lifecycle ko overlap kar sakte hain.
+- **Fix:** Appointment business policy blindly change nahi ki.
+- **Files changed:** audit log only.
+- **Verification status:** Source guards passed; cancel/edit at three barrier points, zero partial invoice/payment/appointment writes **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Admin cancel-first aur POS-complete-first order dono live run karo.
 
-### 5) Search-added #201 item → clear search → manual Refresh → cart reconciliation → Complete
-- **Scenario/feature chain:** Remote item search → Add → clear query → Refresh → baseline cap 200 → dirty cart → quote/payment → complete.
-- **Kya test hua:** remote item baseline merge, draft preservation, `reconcileCatalog`, refresh interaction, stale product metadata, final DB availability/price/stock checks trace ki.
-- **UI/button status:** Search-added item cart me rehta hai after query clear/refresh; cart buttons same behavior maintain karte hain.
-- **Logic/API/backend/DB status:** Added remote item local baseline me merge hota hai. Refresh baseline with current draft lines merge karke reconciliation ko capped list se false-drop karne se bachata hai. Complete fresh DB pricing/availability authority rakhta hai.
-- **Issue/bug:** **Fixed:** first-200 ke bahar search-added cart line later baseline refresh/reconcile me stale/missing treat ho sakti thi.
-- **Root cause:** Discovery list cap aur cart identity lifecycle coupled the.
-- **Fix:** `mergeCatalogItems` helper + add-time baseline preservation + refresh-time draft merge.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static state invariant verified; remote product deactivate/price/stock change after add **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Refresh cannot refresh metadata of an off-page item unless searched; final backend blocks stale sale, but pre-payment UX should be live-tested.
+### 5) Same customer → simultaneous membership/package purchase → benefit lifecycle
+- **Scenario/feature chain:** Customer → terminal A/B same membership/package → Quote → Complete concurrently → subscription/package rows → invoice → customer benefits.
+- **Kya test hua:** saved-customer requirement, fresh plan/package checks, membership previous-expiry chaining, package balance opening transactions, idempotency, serializable transaction and two-terminal concurrency trace ki.
+- **UI/button status:** Dono terminals valid stale customer/benefit view se purchase initiate kar sakte hain; cross-terminal authority backend transaction hai.
+- **Logic/API/backend/DB status:** Membership posting latest active subscription read karke renewal start calculate karta hai; package purchase separate package/balance rows banata hai. Complete serializable hai and all benefit writes invoice transaction ke saath commit hote hain.
+- **Issue/bug:** **No deterministic partial benefit write found**, lekin same-plan simultaneous renewal me range-lock/deadlock/winner behavior live prove nahi hua; multiple package purchase allowed/forbidden policy bhi explicit nahi hai.
+- **Root cause:** Concurrency outcome DB isolation + product benefit policy par depend karta hai.
+- **Fix:** Unique constraint/duplicate blocking blindly add nahi kiya.
+- **Files changed:** audit log only.
+- **Verification status:** Transaction boundary source pass; same-plan membership + same-package two-terminal barrier **Runtime/manual/product verification needed**.
+- **Remaining risk/next step:** Decide karo duplicate same-day package purchase valid hai ya confirmation/block chahiye.
 
-### 6) Appointment service outside first 200 → attach → hydrate → employee → quote
-- **Scenario/feature chain:** Checked-in appointment → service outside baseline → Attach appointment → exact service server lookup → customer identity → cart → employee attribution → quote/complete.
-- **Kya test hua:** appointment details API, service code search, exact ID match, catalog merge, line quantity, employee map, stale appointment selection, complete-time appointment/service matching trace ki.
-- **UI/button status:** Existing appointment picker remains; successful attach now can include off-page service instead of silently omitting it.
-- **Logic/API/backend/DB status:** Missing service is fetched from same branch catalog endpoint and exact appointment service ID matched. Backend complete still reloads appointment and requires POS service lines to match authoritative appointment list.
-- **Issue/bug:** **Fixed:** appointment service first 200 ke bahar ho to frontend silently skip kar raha tha.
-- **Root cause:** `selectAppointment` only local capped catalog me `find` karta tha.
-- **Fix:** Missing appointment services server se hydrate + merge kiye before cart mutation.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static cross-feature path verified; real appointment with >200 service catalog, 404/409, employee reassignment race **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Multiple missing services with same/similar codes and slow responses live fixture se verify karo.
+### 6) Inventory adjustment/transfer → same product return restock → stock ledger consistency
+- **Scenario/feature chain:** Posted product sale → refund with RESTOCK → same time Admin inventory adjustment/transfer/receipt → stock balance → movement ledger → reports/audit.
+- **Kya test hua:** refund transaction, restock quantity/disposition, stock posting idempotency, immutable stock history, concurrent inventory writer and rollback/conflict expectations trace ki.
+- **UI/button status:** Refund form restock disposition/quantity capture karta hai; second Admin inventory action independent screen/request se aa sakta hai.
+- **Logic/API/backend/DB status:** Return financial/stock work transaction me hota hai and stock movements immutable hain. Inventory subsystem bhi ledger-based hai; exact same-balance concurrent update winner/lock behavior runtime DB proof maangta hai.
+- **Issue/bug:** **No static lost-ledger mutation path found; real same-product write contention unproven.**
+- **Root cause:** Separate transactional workflows shared stock balance par converge karte hain.
+- **Fix:** Financial/stock locking strategy runtime proof bina alter nahi ki.
+- **Files changed:** audit log only.
+- **Verification status:** Ledger immutability/source transaction passed; adjustment-vs-restock and transfer-vs-restock barriers **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Exactly one final balance = opening + all posted movements assert karo; deadlock retry outcome bhi verify karo.
 
-### 7) Appointment service deactivate/missing during hydration → no false success/partial attach
-- **Scenario/feature chain:** Appointment detail references service → Admin deactivates/unavailable → attach → lookup cannot resolve → error → previous appointment/cart state.
-- **Kya test hua:** lookup failure, exact ID resolution, selected appointment rollback, customer/cart mutation ordering, context notice, async sequence and branch/session changes trace ki.
-- **UI/button status:** Missing service par success notice nahi dikhta; prior selected appointment ID restore hota hai and error notice shown.
-- **Logic/API/backend/DB status:** Hydration happens before customer identity/cart service mutations. Unresolved required service throws and skips attach mutations; backend would also reject stale appointment/service at complete.
-- **Issue/bug:** **Fixed:** prior behavior silently skipped missing service yet could show appointment-services-added success.
-- **Root cause:** `if (!item) return` inside service loop without aggregate failure.
-- **Fix:** All missing services resolve first; any unresolved service aborts attach before mutation.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static ordering verified; server timeout mid-multi-service hydration and no partial mutation **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Two missing service requests where one succeeds and one fails live verify karo.
+### 7) Held bill → off-page item + saved customer/appointment/employee/adjustment → restore
+- **Scenario/feature chain:** Customer/appointment → off-page service/product/membership/package → employee/discount/override → Hold bill → reload/another action → Restore → Quote → payment.
+- **Kya test hua:** localStorage held payload, active draft schema, off-page catalog metadata, restore overwrite confirmation, customer/appointment/employee/line-adjustment state, branch isolation and stale master-data reconciliation trace ki.
+- **UI/button status:** Hold/Restore branch-scoped list and replace confirmation work karte hain; off-page cart line itself sanitized draft me survive karti hai.
+- **Logic/API/backend/DB status:** Held payload only `PosSaleDraft` persist karta hai: branch, guest fields, notes, lines, invoice discount. Saved customer ID, appointment ID, line employee, line discounts/price overrides checkout-local state hain aur restore me persist nahi hote.
+- **Issue/bug:** **Confirmed material held-bill context-loss bug:** membership/package saved-customer bill restore ke baad customer identity lose kar sakta hai; appointment/employee/line adjustment context bhi drop hota hai.
+- **Root cause:** Hold contract cart draft ko persist karta hai, full checkout business context ko nahi.
+- **Fix:** Partial hack nahi ki; versioned held-sale context + backward migration/validation contract define karna zaroori hai.
+- **Files changed:** audit log only.
+- **Verification status:** Source mismatch confirmed; real legacy held records and restore-to-complete **Runtime/manual/product verification needed**.
+- **Remaining risk/next step:** `HeldSaleContext v2` fields/validation define karke customer, appointment, employees, line discounts/overrides atomically persist/restore karo.
 
-### 8) Repeated manual Refresh → out-of-order workspace/catalog response → newest wins
-- **Scenario/feature chain:** POS loaded → Refresh click A → Refresh click B → B finishes → A finishes late → workspace/payment methods/catalog → dirty cart.
-- **Kya test hua:** refresh button, loading state, request ownership, workspace/payment methods/catalog writes, error/finally race, branch/session interaction and cart reconciliation trace ki.
-- **UI/button status:** Existing Refresh button reused. Latest request alone workspace/error/loading state settle kar sakti hai.
-- **Logic/API/backend/DB status:** `workspaceRequestSequenceRef` stale earlier success/error/finally ko state mutation se block karta hai. API/DB read behavior unchanged.
-- **Issue/bug:** **Fixed deterministic async race:** manual refresh calls had independent controllers but older response could overwrite newer workspace state.
-- **Root cause:** Effect abort only unmount/dependency change handle karta tha; repeated button calls latest-request guard ke bina the.
-- **Fix:** Workspace request sequence added across success/catch/finally.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static latest-wins proof passed; response inversion + 500 old request/new success **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Refresh during payment modal intentionally quote/payment reset nahi karta; stale payment-method UX separately runtime verify karo.
+### 8) Refund/Void → historical receipt reprint → localized status + original cashier
+- **Scenario/feature chain:** Sale by cashier A → refund/void → invoice detail refresh → cashier B opens history → Reprint → localized status/payment/refund → audit.
+- **Kya test hua:** refund/void success response, detail status/refunded amount, status localization EN/AR/HI, payment snapshots, historical cashier source, current session change and branch identity dependency trace ki.
+- **UI/button status:** Receipt localized POSTED/VOIDED/PAID/PARTIALLY_REFUNDED/REFUNDED statuses and refunded amount render karti hai. Reprint current invoice detail use karta hai.
+- **Logic/API/backend/DB status:** Invoice already `CreatedByUserId` store karta hai and `AppUsers.FullName` available hai. Detail API ab original creator name return karta hai; receipt current operator ke bajay original cashier prefer karti hai.
+- **Issue/bug:** **Fixed:** historical reprint cashier B ka naam dikha sakta tha jab original sale cashier A tha. Separate known gap: salon/branch/address/legal-tax identity abhi current workspace se aati hai.
+- **Root cause:** Receipt ko current session `cashierName` prop mil raha tha; invoice detail creator name expose nahi karta tha.
+- **Fix:** `PosInvoiceSummaryResult.CashierName`, `PosInvoiceReader` creator lookup, receipt original-cashier fallback added. DB schema change nahi hua.
+- **Files changed:** `backend/src/Salon.Application/Features/Pos/PosContracts.cs`, `backend/src/Salon.Infrastructure/Features/Pos/PosInvoiceReader.cs`, `pos/src/features/invoices/PrintableReceipt.tsx`, audit log.
+- **Verification status:** Static API→DB→UI trace passed; cashier rename/deactivate, old invoice fallback, EN/AR/HI print and refund/void reprint **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Legal business identity snapshot remains separate approved data-model task.
 
-### 9) Repeated Refresh → stale appointment/employee context response → newest context wins
-- **Scenario/feature chain:** Refresh A loads workspace then appointments/employees slowly → Refresh B loads newer context → A context finishes late → appointment picker/employee selector.
-- **Kya test hua:** sibling async calls, loading flags, notices, branch/date scope, appointment/employee state, stale response and reset lifecycle trace ki.
-- **UI/button status:** Appointment and employee selectors should reflect newest refresh only; stale context cannot overwrite newer list/notices.
-- **Logic/API/backend/DB status:** Dedicated `contextOptionsRequestSequenceRef` ties appointment/employee result to latest workspace refresh; reset invalidates in-flight context.
-- **Issue/bug:** **Fixed:** workspace latest-wins alone enough nahi tha; nested context async call late finish karke newer data overwrite kar sakti thi.
-- **Root cause:** Secondary `Promise.allSettled` lifecycle had no request ownership token.
-- **Fix:** Context sequence passed into `loadContextOptions` and checked before state writes.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static guard verified; A/B inverted appointment+employee responses, branch/session change **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Loading flags under aborted old/new requests visually verify karo.
+### 9) Report/export read → refund transaction commits concurrently → no partial financial view
+- **Scenario/feature chain:** D1 sale → Admin/POS report/export read → D2 refund transaction starts → payment/return/stock/audit commit → report read completes/reloads.
+- **Kya test hua:** refund transaction atomicity, invoice refunded/status updates, payment refund, stock reversal, report concurrent read, retry/idempotency, 500/timeout and accounting date semantics trace ki.
+- **UI/button status:** Reports/exports read persisted DB state; no client partial refund object should be authoritative before API success.
+- **Logic/API/backend/DB status:** Refund related writes same DB transaction me commit hote hain, so source intent pre-commit or post-commit visibility hai, not half-written return/payment/stock. Exact report isolation snapshot behavior runtime DB setting par depend karta hai.
+- **Issue/bug:** **No static partial-commit report path found.** Known policy gap remains: late refund original sale date restate kare ya refund activity date adjustment dikhaye.
+- **Root cause:** Atomic transaction solves write consistency, accounting presentation policy alag concern hai.
+- **Fix:** Report/tax semantics finance approval bina change nahi ki.
+- **Files changed:** audit log only.
+- **Verification status:** Transaction source pass; long-running export during commit, deadlock/timeout and closed-period expected figures **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Finance-approved gross-sale, refund-activity, net-sale, tax-adjustment metrics lock karo.
 
-### 10) Search-added product → Admin price/stock/deactivate → Refresh/Complete → money/stock authority
-- **Scenario/feature chain:** Search off-page product → add → Admin changes price/availability/stock or terminal B sells last unit → local refresh → payment review → complete → invoice/stock/audit.
-- **Kya test hua:** preserved local cart metadata vs fresh backend quote/complete, product branch setting, last-unit concurrency, payment total mismatch, transaction rollback, retry/idempotency trace ki.
-- **UI/button status:** Off-page line can retain old display metadata until re-search/requote; Pay depends on server quote. Complete failure surfaces sale error and no client-side fake success.
-- **Logic/API/backend/DB status:** Backend complete fresh product/branch price/availability resolves and stock posting remains transaction authority. Client preservation only prevents false cart loss; it does not authorize stale price/stock.
-- **Issue/bug:** **No financial bypass found after fix.** Remaining UX risk: off-page item metadata may look stale before server re-quote/complete.
-- **Root cause:** Initial catalog intentionally capped; preservation cannot itself refresh an item not returned in baseline.
-- **Fix:** Financial semantics unchanged; safe cart preservation only. No blind stock/price policy change.
-- **Files changed:** `pos/src/features/checkout/PosCheckout.tsx`, audit log.
-- **Verification status:** Static backend authority passed; last-unit two-terminal, 409/500/timeout and exact money/stock rollback **Runtime/manual verification needed**.
-- **Remaining risk/next step:** Consider targeted revalidation of dirty off-page cart IDs before payment modal only after runtime UX proof.
+### 10) Branch switch → catalog search + dirty payment + in-flight Complete response
+- **Scenario/feature chain:** Branch A dirty cart/payment → server catalog search in-flight → Confirm sale request starts → user branch switch → Branch B workspace → late A search/sale response.
+- **Kya test hua:** branch confirmation, search AbortController/sequence, draft reset, quote/payment reset, complete submit lock, branch selector state, response ownership, session change and DB commit semantics trace ki.
+- **UI/button status:** Search request branch/token changes par abort/latest-sequence protected hai. Dirty draft branch switch confirmation exists. Branch selector `isSwitchingBranch` se disable hota hai, lekin source me `isCompleting` ke dauran branch switch explicitly blocked nahi hai.
+- **Logic/API/backend/DB status:** Sale request payload Branch A bind karta hai and backend A authority/transaction follow karega. Branch B switch old sale request ko server par cancel nahi karta; late success client state me `completedInvoice` set kar sakta hai.
+- **Issue/bug:** **Confirmed material async lifecycle risk:** in-flight successful Branch A sale ke baad UI Branch B workspace context ke saath completed receipt/state dikha sakta hai if switch overlaps completion.
+- **Root cause:** Catalog requests have latest-request ownership, but sale-completion response branch/session ownership token se guarded nahi hai and branch switch is not gated by `isCompleting`.
+- **Fix:** Large checkout lifecycle ko partial blind patch nahi kiya; safe contract should block branch switch while completion pending and/or ignore late response only after reconciling committed invoice.
+- **Files changed:** audit log only.
+- **Verification status:** Static race confirmed; commit-before-switch/commit-after-switch/timeout then retry **Runtime/manual verification needed**.
+- **Remaining risk/next step:** Response ownership + committed-sale recovery design implement karo, then two-branch browser test run karo.
 
-## Bug / material-gap status after Hunt 07
-
-### Fixed safely in this run
-- >200 catalog normal search discoverability.
-- Barcode-only server search result hidden/unreachable outside baseline.
-- Appointment service outside first 200 silently skipped.
-- Missing appointment service could produce partial/false-success attach behavior.
-- Repeated workspace refresh stale-response overwrite.
-- Nested appointment/employee context stale-response overwrite.
-- Search-added off-page cart item baseline refresh/reconciliation loss risk.
-
-### Still pending — policy/runtime proof required, not blindly changed
-- Immutable historical receipt branch/salon/legal-tax identity snapshot contract.
-- Authoritative register/shift open-close, opening float, expected cash, variance approval and two-terminal close lock.
-- Late refund/void accounting activity-date vs original-sale-date + tax/closed-period report policy.
-- Non-cash external provider refund success/reconciliation contract.
-- In-flight permission revoke micro-window and multi-terminal DB barrier outcomes.
-
-## Deep Production Bug Hunt 07 summary
+## Deep Production Bug Hunt 08 summary
 - **Exactly deep scenarios audited this run:** 10
 - **Base distinct audited features:** 80
-- **Deep scenarios cumulative:** 70
-- **Total audit units cumulative:** 150
-- **Confirmed bugs/material gaps found/revalidated this batch:** 7 safe frontend/state/API defects around capped catalog + async refresh/appointment interactions; 5 policy/runtime high-risk areas remain pending.
-- **Safe bugs fixed in code this batch:** 7 interaction defects fixed in `PosCheckout.tsx` without changing financial/data-model policy.
-- **Code commits this run:** `79b96befdcd9eefb6437c86bfb8b6cd72d0dc3a5`, `5d118a8859eaf4647f1ecef04acdc2c41eaba788`.
-- **Focused regression tests added:** 0 — POS has Playwright E2E script but no focused unit runner; connected environment me browser/backend runtime available nahi tha, fake test nahi add ki.
-- **Verification:** Source diff and backend authority paths statically verified. Build/lint/E2E and live DB/concurrency/fault injection **Runtime/manual verification needed**.
-- **Pending highest risks:** immutable receipt legal identity; missing register/cash-close lifecycle; late-refund tax/report policy; provider refund reconciliation; real multi-terminal/in-flight auth concurrency.
-- **Next 10 deep scenario areas:** split-payment rounding 2/3 decimals; cash tender/change after quote price change; sale permission revoke at SaveChanges boundary; appointment service cancel at complete boundary; simultaneous membership/package purchase same customer; inventory adjustment vs return restock; held-bill restore with off-page item; receipt reprint after refund/void localized status; report export during refund commit; branch switch while catalog search + dirty payment both in-flight.
+- **Deep scenarios cumulative:** 80
+- **Total audit units cumulative:** 160
+- **Bugs/material gaps found/revalidated:** original cashier reprint bug; held-bill full-context loss; in-flight Branch A complete vs Branch B switch race; in-flight permission-revoke micro-window; live membership/stock concurrency still unproven.
+- **Safe bugs fixed in code this batch:** 1 — historical receipt now original invoice creator/cashier prefer karti hai without DB migration.
+- **Code commits this run:** `78157759a0b8d55737f6b53bb279aa00f9bae8c3`, `a196d57784ccd9879338b22d10c8905b57380a98`, `5468c2ba91aadf5b5ab89922d6611903b472e0ea`.
+- **Focused regression tests added:** 0 — repository me Application unit test project hai, lekin DB-backed `PosInvoiceReader` Infrastructure integration harness source me nahi mila; fake DB test infrastructure introduce nahi ki.
+- **Verification:** API/DB/UI source trace and scoped diffs statically verified. Build/lint/Playwright, live DB barriers and fault injection **Runtime/manual verification needed**.
+- **Pending highest risks:** held-bill full business-context persistence/versioning; branch switch during in-flight complete; permission revoke transaction boundary; immutable branch/salon/legal-tax receipt identity; register/cash-close lifecycle; late-refund tax/report policy; provider refund reconciliation; live multi-terminal stock/benefit contention.
+- **Next 10 deep scenario areas:** held-bill v2 context/version migration; complete-sale branch/session response ownership; payment modal permission refresh after role change; same idempotency key from two terminals with identical payload; same-plan membership renewal DB barrier; return restock vs transfer shipment/receipt barrier; cashier rename/deactivate historical receipt behavior; immutable receipt legal-identity snapshot contract; paginated report/export snapshot consistency during writes; register-close expected-cash formula and ownership contract.
