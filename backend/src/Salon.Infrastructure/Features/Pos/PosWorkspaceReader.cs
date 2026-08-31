@@ -17,8 +17,9 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
     {
         var allowedCodes = runtime.CountryCode switch
         {
-            "IN" => new HashSet<string>(["CASH", "CARD", "UPI"], StringComparer.Ordinal),
-            "KW" => new HashSet<string>(["CASH", "CARD", "WAMD"], StringComparer.Ordinal),
+            // Foundation seed ke country contract se POS allow-list same rehni chahiye; warna enabled method UI se silently gayab ho jata hai.
+            "IN" => new HashSet<string>(["CASH", "CARD", "UPI", "NET_BANKING", "WALLET"], StringComparer.Ordinal),
+            "KW" => new HashSet<string>(["CASH", "CARD", "WAMD", "KNET", "VISA", "MASTERCARD", "APPLE_PAY"], StringComparer.Ordinal),
             _ => throw new PosConflictException($"Country '{runtime.CountryCode}' is not supported by POS.")
         };
 
