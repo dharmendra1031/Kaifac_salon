@@ -10,10 +10,11 @@ import {
 } from 'react';
 import {
   translateAdminText,
+  type AdminTranslationLocale,
   type AdminTranslationValues,
 } from './translations';
 
-export type AdminLocale = 'en' | 'ar';
+export type AdminLocale = AdminTranslationLocale;
 
 interface LocaleContextValue {
   locale: AdminLocale;
@@ -25,14 +26,22 @@ interface LocaleContextValue {
 const storageKey = 'SALON.admin.locale';
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
+function isAdminLocale(value: string | null): value is AdminLocale {
+  return value === 'en' || value === 'ar' || value === 'hi';
+}
+
 function initialLocale(): AdminLocale {
   try {
     const stored = localStorage.getItem(storageKey);
-    if (stored === 'en' || stored === 'ar') return stored;
+    if (isAdminLocale(stored)) return stored;
   } catch {
     // Browser storage may be unavailable in restricted contexts.
   }
-  return navigator.language.toLowerCase().startsWith('ar') ? 'ar' : 'en';
+
+  const browserLanguage = navigator.language.toLowerCase();
+  if (browserLanguage.startsWith('ar')) return 'ar';
+  if (browserLanguage.startsWith('hi')) return 'hi';
+  return 'en';
 }
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
@@ -77,10 +86,11 @@ export function LanguageSelect({ compact = false }: { compact?: boolean }) {
       <SelectInput
         aria-label={t('Language')}
         value={locale}
-        onChange={(event) => setLocale(event.target.value === 'ar' ? 'ar' : 'en')}
+        onChange={(event) => setLocale(event.target.value as AdminLocale)}
       >
         <option value="en">{t('English')}</option>
         <option value="ar">{t('Arabic')}</option>
+        <option value="hi">{t('Hindi')}</option>
       </SelectInput>
     </label>
   );
