@@ -144,6 +144,20 @@
   gap: 16px;
 }
 
+.inventory-label-layout .admin-index__header,
+.inventory-label-layout .admin-index__row {
+  min-width: 0 !important;
+}
+
+.inventory-label-layout .admin-index__cell:first-child {
+  display: grid;
+  place-items: center;
+}
+
+.inventory-label-layout .admin-index__cell:first-child input[type='checkbox'] {
+  margin: 0;
+}
+
 .inventory-label-preview {
   min-width: 0;
   display: grid;

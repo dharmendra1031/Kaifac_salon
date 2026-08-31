@@ -48,3 +48,35 @@ test('renders database branding and usable login fields without icon overlap', a
   expect((passwordIconBox?.x ?? 0) + (passwordIconBox?.width ?? 0)).toBeLessThanOrEqual(passwordBox?.x ?? 0);
   expect(pageErrors).toEqual([]);
 });
+
+test('submits browser-autofilled credentials without requiring an input event', async ({ page }) => {
+  let submitted: { login: string; password: string } | null = null;
+  await page.route('**/api/auth/login', async (route) => {
+    submitted = route.request().postDataJSON() as { login: string; password: string };
+    await route.fulfill({
+      status: 401,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ title: 'Invalid credentials', detail: 'Use a valid account.' }),
+    });
+  });
+
+  await page.goto('/login');
+  await page.evaluate(() => {
+    const setAutofillValue = (selector: string, value: string) => {
+      const input = document.querySelector<HTMLInputElement>(selector);
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      if (!input || !setter) throw new Error(`Unable to autofill ${selector}.`);
+      setter.call(input, value);
+    };
+    setAutofillValue('input[name="login"]', 'autofill@example.com');
+    setAutofillValue('input[name="password"]', 'autofill-password');
+  });
+
+  const submit = page.getByRole('button', { name: 'Sign in securely' });
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect.poll(() => submitted).toEqual({
+    login: 'autofill@example.com',
+    password: 'autofill-password',
+  });
+});

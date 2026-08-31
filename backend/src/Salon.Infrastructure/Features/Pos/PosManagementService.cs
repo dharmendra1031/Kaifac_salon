@@ -236,6 +236,26 @@ internal sealed class PosManagementService(
         CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
+        var receiptIdentity = await _dbContext.Branches.AsNoTracking()
+            .Where(branch => branch.Id == runtime.BranchId && branch.SalonId == scope.SalonId)
+            .Select(branch => new
+            {
+                SalonName = branch.Salon.Name,
+                BranchCode = branch.Code,
+                BranchName = branch.Name,
+                branch.Phone,
+                branch.Email,
+                branch.AddressLine1,
+                branch.AddressLine2,
+                branch.Locality,
+                branch.AdministrativeArea,
+                branch.PostalCode
+            })
+            .SingleAsync(cancellationToken);
+        var cashierName = await _dbContext.AppUsers.AsNoTracking()
+            .Where(user => user.Id == scope.UserId && user.SalonId == scope.SalonId)
+            .Select(user => user.FullName)
+            .SingleAsync(cancellationToken);
         var invoice = new SalonInvoice
         {
             SalonId = scope.SalonId,
@@ -251,6 +271,17 @@ internal sealed class PosManagementService(
             CurrencyCodeSnapshot = runtime.CurrencyCode,
             CurrencyDecimalDigitsSnapshot = runtime.CurrencyDecimalDigits,
             TimeZoneIdSnapshot = runtime.TimeZoneId,
+            CashierNameSnapshot = cashierName,
+            SalonNameSnapshot = receiptIdentity.SalonName,
+            BranchCodeSnapshot = receiptIdentity.BranchCode,
+            BranchNameSnapshot = receiptIdentity.BranchName,
+            BranchPhoneSnapshot = receiptIdentity.Phone,
+            BranchEmailSnapshot = receiptIdentity.Email,
+            BranchAddressLine1Snapshot = receiptIdentity.AddressLine1,
+            BranchAddressLine2Snapshot = receiptIdentity.AddressLine2,
+            BranchLocalitySnapshot = receiptIdentity.Locality,
+            BranchAdministrativeAreaSnapshot = receiptIdentity.AdministrativeArea,
+            BranchPostalCodeSnapshot = receiptIdentity.PostalCode,
             CustomerCodeSnapshot = sale.Customer?.Code,
             CustomerNameSnapshot = sale.Customer?.Name,
             CustomerMobileSnapshot = sale.Customer?.Mobile,
@@ -505,9 +536,13 @@ internal sealed class PosManagementService(
             .Where(item => item.BranchId == runtime.BranchId &&
                            rows.Select(row => row.PaymentMethodId).Contains(item.PaymentMethodId))
             .ToDictionaryAsync(item => item.PaymentMethodId, cancellationToken);
-        var allowedCodes = runtime.CountryCode == "IN"
-            ? new HashSet<string>(["CASH", "CARD", "UPI"], StringComparer.Ordinal)
-            : new HashSet<string>(["CASH", "CARD", "WAMD"], StringComparer.Ordinal);
+        // Workspace aur completion dono same country-approved payment contract follow karein.
+        var allowedCodes = runtime.CountryCode switch
+        {
+            "IN" => new HashSet<string>(["CASH", "CARD", "UPI", "NET_BANKING", "WALLET"], StringComparer.Ordinal),
+            "KW" => new HashSet<string>(["CASH", "CARD", "WAMD", "KNET", "VISA", "MASTERCARD", "APPLE_PAY"], StringComparer.Ordinal),
+            _ => throw new PosConflictException($"Country '{runtime.CountryCode}' is not supported by POS.")
+        };
 
         var methods = rows
             .Where(item => allowedCodes.Contains(item.PaymentMethod.Code))

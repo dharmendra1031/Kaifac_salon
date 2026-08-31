@@ -13,15 +13,15 @@ type LineUiSnapshot = {
   overrideReason: string;
 };
 type PaymentUiSnapshot = { methodId: string; amount: string; tenderOrReference: string };
-type PosUiSnapshot = {
+export type HeldSaleContext = {
   customerCode: string;
   customerName: string;
   appointmentId: string;
   lines: LineUiSnapshot[];
   payments: PaymentUiSnapshot[];
 };
-type PendingHold = { capturedAtUtc: string; snapshot: PosUiSnapshot };
-type PendingRestore = { billId: string; snapshot: PosUiSnapshot };
+type PendingHold = { capturedAtUtc: string; snapshot: HeldSaleContext };
+type PendingRestore = { billId: string; snapshot: HeldSaleContext };
 
 const heldBillsPrefix = 'SALON:pos:held-bills:';
 const heldUiPrefix = 'SALON:pos:held-ui:';
@@ -53,7 +53,7 @@ export function PosFullStateBridge({ session }: { session: PosSession }) {
       if (button.matches('.hold-current-card .button-primary')) {
         writeJson<PendingHold>(pendingHoldKey, {
           capturedAtUtc: new Date().toISOString(),
-          snapshot: captureSnapshot(branchId),
+          snapshot: captureHeldSaleContext(branchId),
         });
         return;
       }
@@ -88,7 +88,7 @@ export function PosFullStateBridge({ session }: { session: PosSession }) {
   return null;
 }
 
-function captureSnapshot(branchId: string): PosUiSnapshot {
+export function captureHeldSaleContext(branchId: string): HeldSaleContext {
   const customerCard = queryOne<HTMLElement>('.modern-selected-customer', '.selected-customer-card');
   const customerMeta = customerCard?.querySelector<HTMLElement>('small, span')?.textContent ?? '';
   const customerCode = customerMeta.split('·')[0]?.trim() ?? '';
@@ -125,6 +125,16 @@ function captureSnapshot(branchId: string): PosUiSnapshot {
   return { customerCode, customerName, appointmentId, lines, payments };
 }
 
+export function queueHeldSaleContextRestore(
+  session: PosSession,
+  billId: string,
+  snapshot: HeldSaleContext,
+): boolean {
+  const branchId = session.user.currentBranchId || session.user.defaultBranchId;
+  const scopeKey = `${session.user.salonId}:${branchId}`;
+  return writeJson<PendingRestore>(`${pendingRestorePrefix}${scopeKey}`, { billId, snapshot });
+}
+
 function reconcilePendingHold(heldBillsKey: string, heldUiKey: string, pendingHoldKey: string) {
   const pending = readJson<PendingHold>(pendingHoldKey);
   if (!pending?.snapshot) return;
@@ -141,7 +151,7 @@ function reconcilePendingHold(heldBillsKey: string, heldUiKey: string, pendingHo
   removeStorage(pendingHoldKey);
 }
 
-async function restoreSnapshot(snapshot: PosUiSnapshot, branchId: string) {
+async function restoreSnapshot(snapshot: HeldSaleContext, branchId: string) {
   try {
     await waitFor(() => queryOne('.modern-pos-shell', '.phase-three-pos'));
 
@@ -396,9 +406,9 @@ function readHeldBills(storageKey: string): HeldBillRecord[] {
   });
 }
 
-function readSnapshotMap(storageKey: string): Record<string, PosUiSnapshot> {
+function readSnapshotMap(storageKey: string): Record<string, HeldSaleContext> {
   const value = readJson<unknown>(storageKey);
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, PosUiSnapshot> : {};
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, HeldSaleContext> : {};
 }
 
 function removeSnapshot(storageKey: string, billId: string) {
@@ -416,11 +426,13 @@ function readJson<T>(storageKey: string): T | null {
   }
 }
 
-function writeJson<T>(storageKey: string, value: T) {
+function writeJson<T>(storageKey: string, value: T): boolean {
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(value));
+    return true;
   } catch {
     // Main POS flow already handles local storage failure visibly.
+    return false;
   }
 }
 

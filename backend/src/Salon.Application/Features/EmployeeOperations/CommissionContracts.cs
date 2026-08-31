@@ -69,6 +69,8 @@ public sealed record CommissionEarningResult(
     decimal RuleValue,
     decimal ContributionPercentage,
     decimal CommissionAmount,
+    string CurrencyCode,
+    int CurrencyDecimalDigits,
     DateTime EarnedAtUtc,
     string? Reason
 );
@@ -76,7 +78,9 @@ public sealed record CommissionEarningResult(
 public sealed record CommissionGenerationResult(
     int EligibleAssignments,
     int CreatedEarnings,
-    decimal CreatedAmount
+    decimal CreatedAmount,
+    string CurrencyCode,
+    int CurrencyDecimalDigits
 );
 
 public interface ICommissionManagementService

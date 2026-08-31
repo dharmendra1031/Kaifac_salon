@@ -76,9 +76,13 @@ void main() {
       find.byType(TextFormField).at(1),
       'Password1',
     );
-    await tester.tap(
-      find.widgetWithText(FilledButton, 'Create account & sign in'),
+    final createAccountButton = find.widgetWithText(
+      FilledButton,
+      'Create account & sign in',
     );
+    await tester.ensureVisible(createAccountButton);
+    await tester.pumpAndSettle();
+    await tester.tap(createAccountButton);
     await tester.pumpAndSettle();
 
     expect(repository.completedDraft, isNotNull);
@@ -139,6 +143,9 @@ class _FakeSignupRepository implements CustomerSessionRepository {
 
   @override
   Future<String?> restoreAccessToken() async => null;
+
+  @override
+  Future<void> validateCurrentSession() async {}
 
   @override
   Future<void> saveAccessToken(String accessToken) async {}

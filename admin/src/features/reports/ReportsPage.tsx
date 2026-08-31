@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../app/AuthProvider";
+import { adminLocaleTag } from "../../app/localeFormatting";
 import { useLocale } from "../../app/LocaleProvider";
 import { ApiError } from "../../core/apiClient";
 import { AdminPage, FilterBar, PageTabs } from "../../shared/AdminSystem";
@@ -99,13 +100,15 @@ function monthStart(): string {
 
 export function ReportsPage() {
   const { session } = useAuth();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [from, setFrom] = useState(monthStart);
   const [to, setTo] = useState(today);
   const [range, setRange] = useState({ from, to });
   const [reportKey, setReportKey] = useState<SalesReportKey>("sales-summary");
   const [categoryKey, setCategoryKey] = useState("sales");
   const [catalog, setCatalog] = useState<ReportCategory[]>([]);
+  const [catalogError, setCatalogError] = useState<ApiError | null>(null);
+  const [catalogRetryKey, setCatalogRetryKey] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [report, setReport] = useState<OperationalReport | null>(null);
@@ -123,7 +126,23 @@ export function ReportsPage() {
   const [tabularReport, setTabularReport] = useState<TabularReport | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
+  const pendingRequests = useRef(0);
+  const exportLock = useRef(false);
+  const reportSnapshotUtc = useRef(new Date().toISOString());
   const token = session?.accessToken;
+  const numberLocale = adminLocaleTag(locale);
+  const beginLoading = useCallback(() => {
+    pendingRequests.current += 1;
+    setLoading(true);
+    let finished = false;
+    return () => {
+      if (finished) return;
+      finished = true;
+      pendingRequests.current = Math.max(0, pendingRequests.current - 1);
+      if (pendingRequests.current === 0) setLoading(false);
+    };
+  }, []);
   const category = catalog.find((item) => item.key === categoryKey);
   const catalogDefinition = category?.reports.find(
     (item) => item.key === reportKey,
@@ -140,25 +159,30 @@ export function ReportsPage() {
   useEffect(() => {
     if (!token) return;
     let mounted = true;
+    setCatalogError(null);
     getReportCatalog(token)
       .then((result) => {
-        if (mounted) setCatalog(result);
+        if (!mounted) return;
+        setCatalog(result);
+        setCatalogError(null);
       })
-      .catch(() => {
-        if (mounted) setCatalog([]);
+      .catch((reason: unknown) => {
+        if (!mounted) return;
+        setCatalogError(reason instanceof ApiError ? reason : new ApiError(0, t('Unable to load report catalog')));
       });
     return () => {
       mounted = false;
     };
-  }, [token]);
+  }, [catalogRetryKey, t, token]);
 
   useEffect(() => {
+    reportSnapshotUtc.current = new Date().toISOString();
     setPage(1);
   }, [range, reportKey, pageSize]);
   useEffect(() => {
     if (!token) return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getOperationalReport(token, range.from, range.to)
       .then((result) => {
@@ -169,20 +193,21 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load reports"),
+              : new ApiError(0, t("Unable to load reports")),
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, token]);
+  }, [beginLoading, range, t, token]);
   useEffect(() => {
     if (!token || reportKey !== "branch-performance") return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getBranchPerformance(token, range.from, range.to)
       .then((result) => {
@@ -193,20 +218,21 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load branch performance"),
+              : new ApiError(0, t("Unable to load branch performance")),
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, reportKey, token]);
+  }, [beginLoading, range, reportKey, t, token]);
   useEffect(() => {
     if (!token || reportKey !== "tax-summary") return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getTaxSummary(token, range.from, range.to)
       .then((result) => {
@@ -217,20 +243,21 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load tax summary"),
+              : new ApiError(0, t("Unable to load tax summary")),
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, reportKey, token]);
+  }, [beginLoading, range, reportKey, t, token]);
   useEffect(() => {
     if (!token || reportKey !== "discount-performance") return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getDiscountPerformance(token, range.from, range.to)
       .then((result) => {
@@ -241,21 +268,21 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load discount performance"),
+              : new ApiError(0, t("Unable to load discount performance")),
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, reportKey, token]);
-
+  }, [beginLoading, range, reportKey, t, token]);
   useEffect(() => {
     if (!token || reportKey !== "payment-reconciliation") return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     getPaymentReconciliation(token, range.from, range.to)
       .then((result) => {
@@ -266,93 +293,119 @@ export function ReportsPage() {
           setError(
             reason instanceof ApiError
               ? reason
-              : new ApiError(0, "Unable to load payment reconciliation"),
+              : new ApiError(0, t("Unable to load payment reconciliation")),
           );
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        finishLoading();
       });
     return () => {
       mounted = false;
+      finishLoading();
     };
-  }, [range, reportKey, token]);
+  }, [beginLoading, range, reportKey, t, token]);
 
   useEffect(() => {
     if (!token || (reportKey !== "refund-reconciliation" && reportKey !== "sales-performance")) return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
     const request = reportKey === "refund-reconciliation"
       ? getRefundReconciliation(token, range.from, range.to).then((result) => { if (mounted) setRefundReport(result); })
       : getSalesPerformance(token, range.from, range.to).then((result) => { if (mounted) setSalesReport(result); });
     request
-      .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, "Unable to load report")); })
-      .finally(() => { if (mounted) setLoading(false); });
-    return () => { mounted = false; };
-  }, [range, reportKey, token]);
+      .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, t("Unable to load report"))); })
+      .finally(finishLoading);
+    return () => { mounted = false; finishLoading(); };
+  }, [beginLoading, range, reportKey, t, token]);
 
   useEffect(() => {
     if (!token) return;
     let mounted = true;
-    setLoading(true);
+    const finishLoading = beginLoading();
     setError(null);
-    getTabularReport(token, reportKey, range.from, range.to, page, pageSize)
+    getTabularReport(token, reportKey, range.from, range.to, reportSnapshotUtc.current, page, pageSize)
       .then((result) => { if (mounted) setTabularReport(result); })
-      .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, "Unable to load report")); })
-      .finally(() => { if (mounted) setLoading(false); });
-    return () => { mounted = false; };
-  }, [categoryKey, page, pageSize, range, reportKey, token]);
+      .catch((reason) => { if (mounted) setError(reason instanceof ApiError ? reason : new ApiError(0, t("Unable to load report"))); })
+      .finally(finishLoading);
+    return () => { mounted = false; finishLoading(); };
+  }, [beginLoading, categoryKey, page, pageSize, range, reportKey, t, token]);
 
+  // Current controls ke saath response metadata match na kare to purane rows/total render nahi karne hain.
+  const activeTabularReport = tabularReport &&
+    tabularReport.reportKey === reportKey &&
+    tabularReport.from === range.from &&
+    tabularReport.to === range.to &&
+    tabularReport.page === page &&
+    tabularReport.pageSize === pageSize
+    ? tabularReport
+    : null;
   const money = (value: number) =>
-    new Intl.NumberFormat("en", {
+    new Intl.NumberFormat(numberLocale, {
       style: "currency",
       currency: report?.currencyCode ?? "KWD",
       minimumFractionDigits: report?.currencyDecimalDigits ?? 3,
+      maximumFractionDigits: report?.currencyDecimalDigits ?? 3,
     }).format(value);
-  const totalRows = tabularReport?.reportKey === reportKey ? tabularReport.totalCount : 0;
+  const totalRows = activeTabularReport?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
   const formatTabularValue = (item: TabularReport["rows"][number]): string => {
     if (reportKey === "branch-performance") {
       const branchRow = branchReport?.rows.find((row) => row.branchId === item.key);
-      if (branchRow) return new Intl.NumberFormat("en", { style: "currency", currency: branchRow.currencyCode, minimumFractionDigits: branchRow.currencyDecimalDigits }).format(item.value);
+      if (branchRow) return new Intl.NumberFormat(numberLocale, {
+        style: "currency",
+        currency: branchRow.currencyCode,
+        minimumFractionDigits: branchRow.currencyDecimalDigits,
+        maximumFractionDigits: branchRow.currencyDecimalDigits,
+      }).format(item.value);
     }
     const monetaryReports = new Set([
       "sales-summary", "tax-summary", "discount-performance", "payment-reconciliation", "refund-reconciliation", "sales-performance",
       "service-performance", "service-category-performance", "package-performance", "new-customers", "returning-customers", "customer-spending",
       "membership-performance", "employee-sales", "commission-performance", "payroll-summary", "product-performance", "stock-valuation", "purchase-performance",
     ]);
-    return monetaryReports.has(reportKey) ? money(item.value) : new Intl.NumberFormat("en").format(item.value || item.count);
+    return monetaryReports.has(reportKey)
+      ? money(item.value)
+      : new Intl.NumberFormat(numberLocale).format(item.value || item.count);
   };
   async function exportCsv() {
-    if (!token) return;
+    if (!token || exportLock.current) return;
+    exportLock.current = true;
+    setIsExporting(true);
+    setError(null);
     try {
-      const blob = await exportReport(token, reportKey, range.from, range.to);
+      const blob = await exportReport(token, reportKey, range.from, range.to, reportSnapshotUtc.current);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.download = `${reportKey}-${range.from}-${range.to}.csv`;
       link.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch {
-      setError(new ApiError(0, "Unable to export report"));
+      setError(new ApiError(0, t("Unable to export report")));
+    } finally {
+      exportLock.current = false;
+      setIsExporting(false);
     }
   }
 
   return (
     <AdminPage
       badge={report ? `${report.branchCode} · ${report.branchName}` : undefined}
-      breadcrumbs={["Management", "Reports"]}
+      breadcrumbs={[t("Management"), t("Reports")]}
       className="reports-page"
       title={t(definition.title)}
       subtitle={t(definition.description)}
       primaryAction={
         definition.isAvailable &&
         session?.user.permissions.includes("reports.export") ? (
-          <ActionButton onClick={() => void exportCsv()}>{t("Export CSV")}</ActionButton>
+          <ActionButton disabled={isExporting} isLoading={isExporting} onClick={() => void exportCsv()}>
+            {t(isExporting ? "Exporting…" : "Export CSV")}
+          </ActionButton>
         ) : undefined
       }
     >
-      <PageTabs label="Report categories">
+      <PageTabs label={t("Report categories")}>
         {(catalog.length
           ? catalog
           : [
@@ -394,14 +447,14 @@ export function ReportsPage() {
               <option key={item.key} value={item.key}>
                 {t(item.title)}
                 {"isAvailable" in item && !item.isAvailable
-                  ? " · Setup required"
+                  ? ` · ${t("Setup required")}`
                   : ""}
               </option>
             ))}
           </SelectInput>
         </label>
       </section>
-      <FilterBar summary={loading ? "Loading…" : `${totalRows} rows`}>
+      <FilterBar summary={loading ? t("Loading…") : `${totalRows} ${t("rows")}`}>
         <label>
           {t("From")}{" "}
           <InputControl
@@ -436,13 +489,23 @@ export function ReportsPage() {
           {t("Apply filters")}
         </ActionButton>
       </FilterBar>
-      {error && <InlineAlert title={error.title} message={error.message} />}
+      {catalogError && (
+        <div className="customer-error-actions">
+          <InlineAlert
+            title={t('Report catalog unavailable')}
+            message={t('Report availability may be incomplete until the catalog loads successfully.')}
+            tone="info"
+          />
+          <ActionButton disabled={loading} onClick={() => setCatalogRetryKey((value) => value + 1)} variant="secondary">
+            {t('Retry report catalog')}
+          </ActionButton>
+        </div>
+      )}
+      {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {!definition.isAvailable && (
         <InlineAlert
-          title="Setup required"
-          message={
-            definition.setupMessage ?? "This report is not available yet."
-          }
+          title={t("Setup required")}
+          message={t(definition.setupMessage ?? "This report is not available yet.")}
           tone="info"
         />
       )}
@@ -450,7 +513,7 @@ export function ReportsPage() {
         <>
           <section className="shopify-summary-grid">
             {(categoryKey !== "sales"
-              ? [["Total rows", String(tabularReport?.totalCount ?? 0)], ["Page", String(tabularReport?.page ?? page)]]
+              ? [["Total rows", String(activeTabularReport?.totalCount ?? 0)], ["Page", String(activeTabularReport?.page ?? page)]]
               : reportKey === "discount-performance"
               ? [
                   ["Gross sales", money(discountReport?.grossSales ?? 0)],
@@ -505,12 +568,12 @@ export function ReportsPage() {
                 <h2>{t(definition.title)}</h2>
                 <p>{t("Results for the active filters")}</p>
               </div>
-              <span>{totalRows} rows</span>
+              <span>{totalRows} {t("rows")}</span>
             </header>
-            {(tabularReport?.rows ?? []).map((item) => (
-                <ReportRow key={item.key} label={item.label} detail={`${item.detail} · ${item.count}`} value={formatTabularValue(item)} />
-              ))}
-            {totalRows === 0 && (
+            {(activeTabularReport?.rows ?? []).map((item) => (
+              <ReportRow key={item.key} label={item.label} detail={`${item.detail} · ${item.count}`} value={formatTabularValue(item)} />
+            ))}
+            {totalRows === 0 && !loading && (
               <div className="report-empty-state">
                 <span className="report-empty-state__icon"><Icon name="reports" size={22} /></span>
                 <strong>{t("No report data found for the selected filters.")}</strong>
@@ -519,17 +582,17 @@ export function ReportsPage() {
           </section>
           <div className="admin-pagination">
             <ActionButton
-              disabled={page <= 1}
+              disabled={loading || page <= 1}
               onClick={() => setPage((value) => value - 1)}
               variant="secondary"
             >
               {t("Previous")}
             </ActionButton>
             <span>
-              Page {page} of {totalPages}
+              {t("Page")} {page} {t("of")} {totalPages}
             </span>
             <ActionButton
-              disabled={page >= totalPages}
+              disabled={loading || page >= totalPages}
               onClick={() => setPage((value) => value + 1)}
               variant="secondary"
             >

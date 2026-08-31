@@ -9,6 +9,12 @@ abstract final class AppEnvironment {
     final configured = _configuredApiBaseUrl.trim();
     if (configured.isNotEmpty) return configured;
 
+    if (kReleaseMode || kProfileMode) {
+      throw StateError(
+        'API_BASE_URL must be configured for profile and release builds.',
+      );
+    }
+
     if (kIsWeb) return 'http://localhost:5001';
     return defaultTargetPlatform == TargetPlatform.android
         ? 'http://10.0.2.2:5001'

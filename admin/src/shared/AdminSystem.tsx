@@ -1,4 +1,5 @@
-import { InputControl, ActionButton } from "../shared/ui";
+import { useAdminLocaleContext } from "../app/LocaleContext";
+import { InputControl, ActionButton, Icon } from "../shared/ui";
 import {
   Children,
   cloneElement,
@@ -192,6 +193,7 @@ export function FilterPill({
   onRemove?: () => void;
   onClick?: () => void;
 }>) {
+  const { t } = useAdminLocaleContext();
   return (
     <span className={`admin-filter-pill ${active ? "is-active" : ""}`.trim()}>
       <ActionButton onClick={onClick} type="button">
@@ -199,12 +201,12 @@ export function FilterPill({
       </ActionButton>
       {onRemove && (
         <ActionButton
-          aria-label="Remove filter"
+          aria-label={t('Remove filter')}
           className="admin-filter-pill__remove"
           onClick={onRemove}
           type="button"
         >
-          ×
+          <Icon name="close" size={14} />
         </ActionButton>
       )}
     </span>
@@ -342,7 +344,7 @@ export function IndexRow({
   const headers = useContext(IndexHeadersContext);
   const labelledChildren = Children.map(children, (child, index) => {
     if (!isValidElement<{ mobileLabel?: ReactNode }>(child) || child.type !== IndexCell) return child;
-    return cloneElement(child, { mobileLabel: headers[index] });
+    return cloneElement(child, { mobileLabel: child.props.mobileLabel ?? headers[index] });
   });
 
   return (
@@ -430,10 +432,11 @@ export function SaveBar({
   secondaryActions?: ReactNode;
   visible?: boolean;
 }) {
+  const { t } = useAdminLocaleContext();
   if (!visible) return null;
 
   return (
-    <div className="admin-save-bar" role="region" aria-label="Form actions">
+    <div className="admin-save-bar" role="region" aria-label={t('Form actions')}>
       <div className="admin-save-bar__message">{message}</div>
       <div className="admin-save-bar__actions">
         {secondaryActions}

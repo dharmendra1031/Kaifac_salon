@@ -28,7 +28,20 @@ interface SettingsAdministrationPanelProps {
   onChanged: () => void;
 }
 
+type SalonSettingsField = keyof AdministrationSalonSettings;
+
 const roundingModes = new Set(['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP']);
+
+function rebaseSettingsDraft(
+  latest: AdministrationSalonSettings,
+  current: AdministrationSalonSettings,
+  dirtyFields: ReadonlySet<SalonSettingsField>,
+): AdministrationSalonSettings {
+  const localChanges = Object.fromEntries(
+    Array.from(dirtyFields, (field) => [field, current[field]]),
+  ) as Partial<AdministrationSalonSettings>;
+  return { ...latest, ...localChanges };
+}
 
 export function SettingsAdministrationPanel({
   token,
@@ -46,11 +59,29 @@ export function SettingsAdministrationPanel({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
   const settingsDirty = useRef(false);
+  const settingsDirtyFields = useRef<Set<SalonSettingsField>>(new Set());
+  const settingsBase = useRef(settings);
   const languagesDirty = useRef(false);
   const paymentsDirty = useRef(false);
 
   useEffect(() => {
-    if (!settingsDirty.current) setSettingsDraft(settings);
+    if (!settingsDirty.current || settingsDirtyFields.current.size === 0) {
+      settingsBase.current = settings;
+      settingsDirtyFields.current.clear();
+      setSettingsDraft(settings);
+      return;
+    }
+
+    const base = settingsBase.current;
+    const editedFieldChangedOnServer = Array.from(settingsDirtyFields.current)
+      .some((field) => settings[field] !== base[field]);
+
+    // Sibling form save par latest version/server fields lo, par user ke edited fields bachao.
+    // Agar wahi edited field server par bhi badla hai to stale version rakho taaki 409 protection overwrite roke.
+    if (editedFieldChangedOnServer) return;
+
+    setSettingsDraft((current) => rebaseSettingsDraft(settings, current, settingsDirtyFields.current));
+    settingsBase.current = settings;
   }, [settings]);
   useEffect(() => {
     if (!languagesDirty.current) setLanguageDraft(languages);
@@ -85,6 +116,7 @@ export function SettingsAdministrationPanel({
 
   function updateSettings(change: Partial<AdministrationSalonSettings>) {
     settingsDirty.current = true;
+    Object.keys(change).forEach((field) => settingsDirtyFields.current.add(field as SalonSettingsField));
     setSettingsDraft((current) => ({ ...current, ...change }));
   }
 
@@ -128,6 +160,8 @@ export function SettingsAdministrationPanel({
       t('Currency, timezone, invoice and tax settings updated.'),
       (result) => {
         settingsDirty.current = false;
+        settingsDirtyFields.current.clear();
+        settingsBase.current = result;
         setSettingsDraft(result);
       },
     );

@@ -5,9 +5,13 @@ const defaultTimeoutMilliseconds = 30_000;
 
 export const unauthorizedSessionEvent = 'SALON:unauthorized-session';
 
-export const apiBaseUrl = (
-  import.meta.env.VITE_API_BASE_URL?.trim() || fallbackApiBaseUrl
-).replace(/\/+$/, '');
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() ?? '';
+
+if (import.meta.env.PROD && configuredApiBaseUrl.length === 0) {
+  throw new Error('VITE_API_BASE_URL must be configured for production builds.');
+}
+
+export const apiBaseUrl = (configuredApiBaseUrl || fallbackApiBaseUrl).replace(/\/+$/, '');
 
 interface ApiRequestOptions extends RequestInit {
   token?: string;
@@ -41,10 +45,11 @@ function getFirstFieldError(fieldErrors: Record<string, string[]>): string | und
   return undefined;
 }
 
-export async function apiRequest<T>(
+async function sendRequest(
   path: string,
-  options: ApiRequestOptions = {},
-): Promise<T> {
+  options: ApiRequestOptions,
+  accept: string,
+): Promise<{ response: Response; token?: string }> {
   const {
     token,
     headers: suppliedHeaders,
@@ -54,7 +59,7 @@ export async function apiRequest<T>(
   } = options;
   const headers = new Headers(suppliedHeaders);
 
-  headers.set('Accept', 'application/json, application/problem+json');
+  headers.set('Accept', accept);
   if (typeof requestInit.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -73,14 +78,14 @@ export async function apiRequest<T>(
     Math.max(1, timeoutMilliseconds),
   );
 
-  let response: Response;
   try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
+    const response = await fetch(`${apiBaseUrl}${path}`, {
       ...requestInit,
       headers,
       cache: 'no-store',
       signal: controller.signal,
     });
+    return { response, token };
   } catch {
     if (suppliedSignal?.aborted) {
       throw new ApiError(0, 'Request cancelled', 'The request was cancelled.');
@@ -97,40 +102,78 @@ export async function apiRequest<T>(
     window.clearTimeout(timeoutId);
     suppliedSignal?.removeEventListener('abort', abortFromCaller);
   }
+}
+
+function parsePayload(responseText: string, contentType: string): unknown {
+  if (!contentType.includes('json') || responseText.trim().length === 0) return responseText;
+  try {
+    return JSON.parse(responseText) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function throwResponseError(
+  response: Response,
+  token: string | undefined,
+  payload: unknown,
+): never {
+  if (response.status === 401 && token) {
+    window.dispatchEvent(new Event(unauthorizedSessionEvent));
+  }
+
+  const problem = (payload && typeof payload === 'object'
+    ? payload
+    : {}) as ProblemDetails;
+  const fieldErrors = problem.errors || {};
+
+  throw new ApiError(
+    response.status,
+    problem.title || `Request failed (${response.status})`,
+    problem.detail || getFirstFieldError(fieldErrors),
+    fieldErrors,
+  );
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const { response, token } = await sendRequest(
+    path,
+    options,
+    'application/json, application/problem+json',
+  );
 
   if (response.status === 204) return undefined as T;
 
   const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
   const responseText = await response.text().catch(() => '');
-  let payload: unknown = responseText;
-  if (contentType.includes('json') && responseText.trim().length > 0) {
-    try {
-      payload = JSON.parse(responseText) as unknown;
-    } catch {
-      payload = null;
-    }
-  }
+  const payload = parsePayload(responseText, contentType);
 
-  if (!response.ok) {
-    if (response.status === 401 && token) {
-      window.dispatchEvent(new Event(unauthorizedSessionEvent));
-    }
-
-    const problem = (payload && typeof payload === 'object'
-      ? payload
-      : {}) as ProblemDetails;
-    const fieldErrors = problem.errors || {};
-
-    throw new ApiError(
-      response.status,
-      problem.title || `Request failed (${response.status})`,
-      problem.detail || getFirstFieldError(fieldErrors),
-      fieldErrors,
-    );
-  }
-
+  if (!response.ok) throwResponseError(response, token, payload);
   if (responseText.trim().length === 0) return undefined as T;
   return payload as T;
+}
+
+export async function apiBlobRequest(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<Blob> {
+  const { response, token } = await sendRequest(
+    path,
+    options,
+    'text/csv, application/octet-stream, application/problem+json, application/json',
+  );
+
+  if (!response.ok) {
+    const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
+    const responseText = await response.text().catch(() => '');
+    throwResponseError(response, token, parsePayload(responseText, contentType));
+  }
+
+  // Export bhi same timeout, 401 handling aur auth header use karega.
+  return response.blob();
 }
 
 export function getFieldError(

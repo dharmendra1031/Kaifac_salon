@@ -51,6 +51,8 @@ export const generateEarnings = (
     eligibleAssignments: number;
     createdEarnings: number;
     createdAmount: number;
+    currencyCode: string;
+    currencyDecimalDigits: number;
   }>("/api/commissions/generate", {
     token,
     method: "POST",

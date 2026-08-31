@@ -58,7 +58,12 @@ public sealed class CommissionManagementService(
             .ToListAsync(token);
         var services = await db
             .Services.AsNoTracking()
-            .Where(x => x.SalonId == scope.SalonId && x.IsActive && x.DeletedAtUtc == null)
+            .Where(x =>
+                x.SalonId == scope.SalonId
+                && x.IsActive
+                && x.DeletedAtUtc == null
+                && x.Category.IsActive
+                && x.Category.DeletedAtUtc == null)
             .OrderBy(x => x.NameEnglish)
             .Select(x => new CommissionItemOption(x.Id, x.Code, x.NameEnglish))
             .ToListAsync(token);
@@ -235,6 +240,8 @@ public sealed class CommissionManagementService(
                 x.RuleValue,
                 x.ContributionPercentage,
                 x.CommissionAmount,
+                x.Invoice.CurrencyCodeSnapshot,
+                x.Invoice.CurrencyDecimalDigitsSnapshot,
                 x.EarnedAtUtc,
                 x.Reason
             ))
@@ -252,6 +259,16 @@ public sealed class CommissionManagementService(
         var scope = accessService.GetScope();
         var access = await accessService.GetAccessAsync(scope, token);
         AttendanceAccessService.EnsureManageable(access, branchId);
+        var currency = await db
+            .Branches.AsNoTracking()
+            .Where(x => x.Id == branchId && x.SalonId == scope.SalonId && x.DeletedAtUtc == null)
+            .Select(x => new
+            {
+                Code = x.Settings.CurrencyCode ?? x.Salon.Settings.CurrencyCode,
+                Digits = x.Settings.CurrencyDecimalDigits ?? x.Salon.Settings.CurrencyDecimalDigits,
+            })
+            .SingleOrDefaultAsync(token)
+            ?? throw new CommissionNotFoundException("Commission branch not found.");
         var assignments = await db
             .InvoiceLineEmployees.Include(x => x.InvoiceLine)
                 .ThenInclude(x => x.Invoice)
@@ -342,8 +359,26 @@ public sealed class CommissionManagementService(
             );
         }
         db.EmployeeCommissions.AddRange(created);
-        await db.SaveChangesAsync(token);
-        return new(assignments.Count, created.Count, created.Sum(x => x.CommissionAmount));
+        try
+        {
+            await db.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            // Do managers same range generate karein to DB uniqueness winner decide karega;
+            // loser ko generic 500 ke bajay clean conflict milna chahiye.
+            db.ChangeTracker.Clear();
+            throw new CommissionConflictException(
+                "Commission earnings were generated concurrently. Refresh and retry."
+            );
+        }
+        return new(
+            assignments.Count,
+            created.Count,
+            created.Sum(x => x.CommissionAmount),
+            currency.Code,
+            currency.Digits
+        );
     }
 
     public async Task<CommissionEarningResult> ReverseAsync(
@@ -361,6 +396,7 @@ public sealed class CommissionManagementService(
         var source =
             await db
                 .EmployeeCommissions.Include(x => x.Employee)
+                .Include(x => x.Invoice)
                 .SingleOrDefaultAsync(
                     x =>
                         x.Id == id
@@ -401,7 +437,15 @@ public sealed class CommissionManagementService(
             Employee = source.Employee,
         };
         db.EmployeeCommissions.Add(reversal);
-        await db.SaveChangesAsync(token);
+        try
+        {
+            await db.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException)
+        {
+            db.ChangeTracker.Clear();
+            throw new CommissionConflictException("Commission earning is already reversed.");
+        }
         return new(
             reversal.Id,
             reversal.BranchId,
@@ -420,6 +464,8 @@ public sealed class CommissionManagementService(
             reversal.RuleValue,
             reversal.ContributionPercentage,
             reversal.CommissionAmount,
+            source.Invoice.CurrencyCodeSnapshot,
+            source.Invoice.CurrencyDecimalDigitsSnapshot,
             reversal.EarnedAtUtc,
             reversal.Reason
         );
@@ -456,7 +502,9 @@ public sealed class CommissionManagementService(
                     x.Id == c.ServiceId
                     && x.SalonId == salonId
                     && x.IsActive
-                    && x.DeletedAtUtc == null,
+                    && x.DeletedAtUtc == null
+                    && x.Category.IsActive
+                    && x.Category.DeletedAtUtc == null,
                 token
             )
         )

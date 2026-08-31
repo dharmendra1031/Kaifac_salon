@@ -243,6 +243,11 @@ export function AppointmentsPage() {
     try {
       const result = await getAppointments(token, filters);
       if (listSequence.current !== requestId) return;
+      const lastPage = Math.max(1, result.totalPages);
+      if (filters.page > lastPage) {
+        setFilters((current) => ({ ...current, page: lastPage }));
+        return;
+      }
       setAppointments(result.items);
       setTotalCount(result.totalCount);
       setTotalPages(result.totalPages);

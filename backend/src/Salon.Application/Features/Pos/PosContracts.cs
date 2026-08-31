@@ -9,6 +9,25 @@ public static class PosPermissionCodes
     public const string Void = "pos.void";
 }
 
+public sealed record OpenCashRegisterCommand(Guid BranchId, decimal OpeningFloatAmount);
+public sealed record CloseCashRegisterCommand(Guid BranchId, decimal DeclaredCashAmount);
+public sealed record ApproveCashRegisterVarianceCommand(Guid SessionId, string Reason);
+public sealed record CashRegisterSessionResult(
+    Guid Id, Guid BranchId, Guid CashierUserId, DateOnly BusinessDate,
+    DateTime OpenedAtUtc, decimal OpeningFloatAmount, string Status,
+    DateTime? ClosedAtUtc, decimal? CashReceivedAmount, decimal? CashChangeAmount,
+    decimal? CashRefundAmount, decimal? ExpectedCashAmount, decimal? DeclaredCashAmount,
+    decimal? VarianceAmount, string ApprovalStatus, Guid? ApprovedByUserId,
+    DateTime? ApprovedAtUtc, string? ApprovalReason);
+
+public interface IPosCashRegisterService
+{
+    Task<CashRegisterSessionResult?> GetCurrentAsync(Guid branchId, CancellationToken token = default);
+    Task<CashRegisterSessionResult> OpenAsync(OpenCashRegisterCommand command, CancellationToken token = default);
+    Task<CashRegisterSessionResult> CloseAsync(CloseCashRegisterCommand command, CancellationToken token = default);
+    Task<CashRegisterSessionResult> ApproveVarianceAsync(ApproveCashRegisterVarianceCommand command, CancellationToken token = default);
+}
+
 public sealed record PosBranchResult(
     Guid Id,
     string Code,
@@ -58,7 +77,9 @@ public sealed record PosCatalogItemResult(
     int? DurationMinutes,
     int? ValidityDays,
     decimal? DiscountPercentage,
-    int? IncludedServiceCount);
+    int? IncludedServiceCount,
+    // Visual-first POS: actual uploaded artwork can be rendered, with type icon as fallback.
+    string? ImageUrl = null);
 
 public sealed record PosEmployeeInput(
     Guid EmployeeId,
@@ -118,7 +139,12 @@ public sealed record PosSaleLineResult(
     decimal GrossAmount,
     decimal DiscountAmount,
     decimal TaxAmount,
-    decimal TotalAmount);
+    decimal TotalAmount,
+    // Repeated partial return ke liye quantity aur money dono ka remaining snapshot UI ko dete hain.
+    decimal ReturnedQuantity = 0,
+    decimal ReturnableQuantity = 0,
+    decimal ReturnedAmount = 0,
+    decimal ReturnableAmount = 0);
 
 public sealed record PosSaleTotalsResult(
     decimal GrossAmount,
@@ -143,7 +169,12 @@ public sealed record PosPaymentResult(
     decimal Amount,
     decimal? CashTenderedAmount,
     decimal? CashChangeReturnedAmount,
-    string Status);
+    string Status,
+    // Historical payment method disable hone ke baad bhi refund ko original method identity chahiye.
+    Guid SalonPaymentMethodId = default,
+    // Split/partial refund me har parent payment ka real remaining amount UI ko dena zaroori hai.
+    decimal RefundedAmount = 0,
+    decimal RefundableAmount = 0);
 
 public sealed record PosInvoiceSummaryResult(
     Guid Id,
@@ -156,7 +187,19 @@ public sealed record PosInvoiceSummaryResult(
     decimal GrandTotalAmount,
     decimal RefundedAmount,
     string CurrencyCode,
-    long VersionNumber);
+    long VersionNumber,
+    // Historical receipt me current operator nahi, original invoice creator dikhana hai.
+    string? CashierName = null,
+    string? SalonName = null,
+    string? BranchCode = null,
+    string? BranchName = null,
+    string? BranchPhone = null,
+    string? BranchEmail = null,
+    string? BranchAddressLine1 = null,
+    string? BranchAddressLine2 = null,
+    string? BranchLocality = null,
+    string? BranchAdministrativeArea = null,
+    string? BranchPostalCode = null);
 
 public sealed record PosInvoiceResult(
     PosInvoiceSummaryResult Invoice,

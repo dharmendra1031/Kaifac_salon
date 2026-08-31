@@ -14,6 +14,9 @@ export default defineConfig({
     command: 'npm run dev -- --host 127.0.0.1 --port 4174',
     url: 'http://127.0.0.1:4174',
     reuseExistingServer: true,
+    env: {
+      VITE_API_BASE_URL: 'http://127.0.0.1:4174',
+    },
   },
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 900 } } },

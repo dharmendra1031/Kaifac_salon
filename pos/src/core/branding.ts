@@ -80,6 +80,10 @@ function applyBranding(branding: PublicBranding): void {
   ).forEach((image) => {
     if (image.src !== logoUrl) image.src = logoUrl;
     image.alt = salonName;
+    image.onerror = () => {
+      // Cashier ko broken/blank brand image nahi dikhni chahiye.
+      if (image.src !== fallbackLogoUrl) image.src = fallbackLogoUrl;
+    };
   });
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import {
   AdminPage,
@@ -49,6 +50,7 @@ const statusOptions: Array<{ value: '' | MembershipSubscriptionStatus; label: st
 
 export function MembershipSubscriptionsPage() {
   const { session } = useAuth();
+  const { t } = useLocale();
   const [options, setOptions] = useState<MembershipSubscriptionOptions | null>(null);
   const [list, setList] = useState<MembershipSubscriptionListResponse | null>(null);
   const [filters, setFilters] = useState(initialFilters);
@@ -104,6 +106,12 @@ export function MembershipSubscriptionsPage() {
     ])
       .then(([optionResult, listResult]) => {
         if (!isMounted || requestSequence.current !== requestId) return;
+        const lastPage = Math.max(1, listResult.totalPages);
+        if (filters.page > lastPage) {
+          setOptions(optionResult);
+          setFilters((current) => ({ ...current, page: lastPage }));
+          return;
+        }
         setOptions(optionResult);
         setList(listResult);
       })
@@ -111,7 +119,7 @@ export function MembershipSubscriptionsPage() {
         if (!isMounted || requestSequence.current !== requestId) return;
         setOptions(null);
         setList(null);
-        setError(requestError instanceof ApiError ? requestError : new ApiError(0, 'Unable to load membership subscriptions'));
+        setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to load membership subscriptions')));
       })
       .finally(() => {
         if (isMounted && requestSequence.current === requestId) setIsLoading(false);
@@ -120,14 +128,14 @@ export function MembershipSubscriptionsPage() {
     return () => {
       isMounted = false;
     };
-  }, [canView, filters, refreshKey, token]);
+  }, [canView, filters, refreshKey, t, token]);
 
   if (!session) return null;
 
   if (!canView) {
     return (
-      <AdminPage title="Membership Subscriptions" subtitle="Membership subscription access is not available.">
-        <section className="panel permission-panel"><Icon name="shield" size={30} /><h2>Membership subscription access is not available</h2><p>Your role does not include the membership.view permission.</p></section>
+      <AdminPage title={t('Membership Subscriptions')} subtitle={t('Membership subscription access is not available.')}>
+        <section className="panel permission-panel"><Icon name="shield" size={30} /><h2>{t('Membership subscription access is not available')}</h2><p>{t('Your role does not include the membership.view permission.')}</p></section>
       </AdminPage>
     );
   }
@@ -160,7 +168,7 @@ export function MembershipSubscriptionsPage() {
       return detailSequence.current === requestId ? detail : null;
     } catch (requestError) {
       if (detailSequence.current !== requestId) return null;
-      setError(requestError instanceof ApiError ? requestError : new ApiError(0, 'Unable to load subscription details'));
+      setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to load subscription details')));
       return null;
     } finally {
       if (detailSequence.current === requestId) setIsDetailLoading(false);
@@ -184,35 +192,35 @@ export function MembershipSubscriptionsPage() {
 
   return (
     <AdminPage
-      badge={`${totalCount} subscriptions`}
-      breadcrumbs={['Customer benefits']}
+      badge={t('{count} subscriptions', { count: totalCount })}
+      breadcrumbs={[t('Customer benefits')]}
       className="membership-subscriptions-page"
-      primaryAction={canCreate && options ? <ActionButton disabled={isBusy} onClick={() => setEditor(null)}>New subscription</ActionButton> : undefined}
-      subtitle="Sell memberships, preserve purchase snapshots, renew history and control cancellation by branch permission."
-      title="Membership Subscriptions"
+      primaryAction={canCreate && options ? <ActionButton disabled={isBusy} onClick={() => setEditor(null)}>{t('New subscription')}</ActionButton> : undefined}
+      subtitle={t('Sell memberships, preserve purchase snapshots, renew history and control cancellation by branch permission.')}
+      title={t('Membership Subscriptions')}
     >
-      <PageTabs label="Membership sections">
-        <NavLink to="/membership-plans">Membership Plans</NavLink>
-        <NavLink className="is-active" to="/membership-subscriptions">Subscriptions</NavLink>
+      <PageTabs label={t('Membership sections')}>
+        <NavLink to="/membership-plans">{t('Membership Plans')}</NavLink>
+        <NavLink className="is-active" to="/membership-subscriptions">{t('Subscriptions')}</NavLink>
       </PageTabs>
 
       {error && <InlineAlert title={error.title} message={error.message} />}
       {hasManagePermission && options && manageableBranches.length === 0 && (
-        <InlineAlert message="Your membership role does not include manage access to an active branch. You can still review authorized subscriptions." title="Read-only membership access" tone="info" />
+        <InlineAlert message={t('Your membership role does not include manage access to an active branch. You can still review authorized subscriptions.')} title={t('Read-only membership access')} tone="info" />
       )}
 
-      <FilterBar summary={isLoading ? 'Loading…' : `${totalCount} subscriptions`}>
-        <TextInput aria-label="Search membership subscriptions" disabled={isDetailLoading} maxLength={100} onChange={(event) => { requestSequence.current += 1; setIsLoading(true); setSearchInput(event.target.value); }} placeholder="Customer, mobile, plan name or code" value={searchInput} />
-        <SelectInput aria-label="Filter subscriptions by branch" disabled={isDetailLoading} onChange={(event) => updateFilters({ branchId: event.target.value })} value={filters.branchId}><option value="">All authorized branches</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ' (Inactive)'}</option>)}</SelectInput>
-        <SelectInput aria-label="Filter subscriptions by plan" disabled={isDetailLoading} onChange={(event) => updateFilters({ membershipPlanId: event.target.value })} value={filters.membershipPlanId}><option value="">All plans</option>{options?.plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.nameEnglish} · {plan.code}</option>)}</SelectInput>
-        <SelectInput aria-label="Filter subscriptions by status" disabled={isDetailLoading} onChange={(event) => updateFilters({ status: event.target.value as MembershipSubscriptionFilters['status'] })} value={filters.status}>{statusOptions.map((status) => <option key={status.value || 'all'} value={status.value}>{status.label}</option>)}</SelectInput>
+      <FilterBar summary={isLoading ? t('Loading…') : t('{count} subscriptions', { count: totalCount })}>
+        <TextInput aria-label={t('Search membership subscriptions')} disabled={isDetailLoading} maxLength={100} onChange={(event) => { requestSequence.current += 1; setIsLoading(true); setSearchInput(event.target.value); }} placeholder={t('Customer, mobile, plan name or code')} value={searchInput} />
+        <SelectInput aria-label={t('Filter subscriptions by branch')} disabled={isDetailLoading} onChange={(event) => updateFilters({ branchId: event.target.value })} value={filters.branchId}><option value="">{t('All authorized branches')}</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ` (${t('Inactive')})`}</option>)}</SelectInput>
+        <SelectInput aria-label={t('Filter subscriptions by plan')} disabled={isDetailLoading} onChange={(event) => updateFilters({ membershipPlanId: event.target.value })} value={filters.membershipPlanId}><option value="">{t('All plans')}</option>{options?.plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.nameEnglish} · {plan.code}</option>)}</SelectInput>
+        <SelectInput aria-label={t('Filter subscriptions by status')} disabled={isDetailLoading} onChange={(event) => updateFilters({ status: event.target.value as MembershipSubscriptionFilters['status'] })} value={filters.status}>{statusOptions.map((status) => <option key={status.value || 'all'} value={status.value}>{t(status.label)}</option>)}</SelectInput>
       </FilterBar>
 
       <IndexTable
-        ariaLabel="Membership subscriptions"
+        ariaLabel={t('Membership subscriptions')}
         columns="minmax(170px, 1fr) minmax(170px, 1fr) minmax(120px, .75fr) 150px 115px 86px minmax(110px, auto)"
-        empty={isLoading ? 'Loading membership subscriptions' : 'No membership subscriptions found.'}
-        headers={['Customer', 'Membership', 'Branch', 'Period', 'Value', 'Status', 'Actions']}
+        empty={isLoading ? t('Loading membership subscriptions') : t('No membership subscriptions found.')}
+        headers={[t('Customer'), t('Membership'), t('Branch'), t('Period'), t('Value'), t('Status'), t('Actions')]}
       >
         {list?.items.map((value) => {
           const canManageSource = canManageBranch(value.purchaseBranchId);
@@ -225,20 +233,20 @@ export function MembershipSubscriptionsPage() {
               <IndexCell><strong>{value.customerName}</strong><small>{value.customerCode} · {value.customerMobile}</small></IndexCell>
               <IndexCell><strong>{value.planNameEnglish}</strong><small>{value.planCode}</small><small dir="rtl">{value.planNameArabic}</small></IndexCell>
               <IndexCell><strong>{value.purchaseBranchName}</strong><small>{value.purchaseBranchCode}</small></IndexCell>
-              <IndexCell><strong>{value.startDate} → {value.expiryDate}</strong><small>{value.validityDays} days</small></IndexCell>
-              <IndexCell className="is-numeric"><strong>{currencySymbol} {value.purchasedPrice.toFixed(decimalDigits)}</strong><small>{currencyCode} · {value.discountPercentage.toFixed(2)}% off</small></IndexCell>
-              <IndexCell><StatusBadge tone={subscriptionTone(value.status)}>{statusLabel(value.status)}</StatusBadge>{value.renewedFromSubscriptionId && <small>Renewal</small>}{value.renewalSubscriptionId && <small>Renewed</small>}{value.cancellationReason && <small>{value.cancellationReason}</small>}</IndexCell>
-              <IndexCell className="resource-index__actions">{canRenew && <ActionButton disabled={isBusy} onClick={() => void openRenewal(value)} type="button">Renew</ActionButton>}{canCancel && <ActionButton disabled={isBusy} onClick={() => void openCancellation(value)} type="button">Cancel</ActionButton>}{!canRenew && !canCancel && <small className="read-only-label">History only</small>}</IndexCell>
+              <IndexCell><strong>{value.startDate} → {value.expiryDate}</strong><small>{value.validityDays} {t('days')}</small></IndexCell>
+              <IndexCell className="is-numeric"><strong>{currencySymbol} {value.purchasedPrice.toFixed(decimalDigits)}</strong><small>{currencyCode} · {value.discountPercentage.toFixed(2)}% {t('off')}</small></IndexCell>
+              <IndexCell><StatusBadge tone={subscriptionTone(value.status)}>{t(statusLabel(value.status))}</StatusBadge>{value.renewedFromSubscriptionId && <small>{t('Renewal')}</small>}{value.renewalSubscriptionId && <small>{t('Renewed')}</small>}{value.cancellationReason && <small>{value.cancellationReason}</small>}</IndexCell>
+              <IndexCell className="resource-index__actions">{canRenew && <ActionButton disabled={isBusy} onClick={() => void openRenewal(value)} type="button">{t('Renew')}</ActionButton>}{canCancel && <ActionButton disabled={isBusy} onClick={() => void openCancellation(value)} type="button">{t('Cancel')}</ActionButton>}{!canRenew && !canCancel && <small className="read-only-label">{t('History only')}</small>}</IndexCell>
             </IndexRow>
           );
         })}
       </IndexTable>
 
       {list && list.totalPages > 1 && (
-        <nav className="resource-index__pagination" aria-label="Subscription pages">
-          <ActionButton disabled={isLoading || list.page <= 1} onClick={() => updateFilters({ page: list.page - 1 })} variant="secondary">Previous</ActionButton>
-          <span>Page {list.page} of {list.totalPages}</span>
-          <ActionButton disabled={isLoading || list.page >= list.totalPages} onClick={() => updateFilters({ page: list.page + 1 })} variant="secondary">Next</ActionButton>
+        <nav className="resource-index__pagination" aria-label={t('Subscription pages')}>
+          <ActionButton disabled={isLoading || list.page <= 1} onClick={() => updateFilters({ page: list.page - 1 })} variant="secondary">{t('Previous')}</ActionButton>
+          <span>{t('Page {page} of {total}', { page: list.page, total: list.totalPages })}</span>
+          <ActionButton disabled={isLoading || list.page >= list.totalPages} onClick={() => updateFilters({ page: list.page + 1 })} variant="secondary">{t('Next')}</ActionButton>
         </nav>
       )}
 

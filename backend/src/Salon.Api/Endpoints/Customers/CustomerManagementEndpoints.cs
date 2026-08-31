@@ -1,5 +1,6 @@
 using Salon.Application.Features.Customers;
 using Salon.Application.Features.CustomerApp;
+using Salon.Application.Features.Pos;
 
 namespace Salon.Api.Endpoints.Customers;
 
@@ -20,8 +21,9 @@ public static class CustomerManagementEndpoints
 
         customers.MapGet("/", GetCustomersAsync)
             .WithName("GetCustomers")
-            .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", CustomerPermissionCodes.View));
+            .RequireAuthorization(policy => policy.RequireAssertion(context =>
+                context.User.HasClaim("permission", CustomerPermissionCodes.View) ||
+                context.User.HasClaim("permission", PosPermissionCodes.View)));
 
         customers.MapGet("/{id:guid}", GetCustomerAsync)
             .WithName("GetCustomer")
@@ -93,15 +95,21 @@ public static class CustomerManagementEndpoints
         bool? includeInactive,
         int? birthdayMonth,
         string? search,
+        HttpContext httpContext,
         ICustomerManagementService customerManagementService,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
         {
+            var hasCustomerDirectoryPermission = httpContext.User.HasClaim(
+                "permission",
+                CustomerPermissionCodes.View);
+
+            // POS-only cashier ko customer search milta hai, lekin Admin directory ke inactive/filter controls nahi.
             var result = await customerManagementService.GetCustomersAsync(
                 page ?? 1,
-                pageSize ?? 20,
-                includeInactive ?? false,
-                birthdayMonth,
+                hasCustomerDirectoryPermission ? pageSize ?? 20 : Math.Min(pageSize ?? 10, 30),
+                hasCustomerDirectoryPermission && (includeInactive ?? false),
+                hasCustomerDirectoryPermission ? birthdayMonth : null,
                 search,
                 cancellationToken);
 

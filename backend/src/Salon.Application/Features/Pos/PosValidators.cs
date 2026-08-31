@@ -202,8 +202,11 @@ public static class PosValidators
         if (employees.Any(item => item.EmployeeId == Guid.Empty) ||
             employees.GroupBy(item => item.EmployeeId).Any(group => group.Count() > 1))
             errors[key] = ["Service employees must be unique and valid."];
-        if (employees.Count(item => item.IsPrimary) > 1)
-            errors[key] = ["Only one primary employee is allowed per service line."];
+
+        // Staff list bheji gayi hai to exactly ek primary employee hona zaroori hai.
+        if (employees.Count(item => item.IsPrimary) != 1)
+            errors[key] = ["Exactly one primary employee is required per service line."];
+
         if (employees.Any(item => item.ContributionPercentage is <= 0 or > 100))
             errors[key] = ["Employee contribution percentages must be greater than 0 and at most 100."];
         var percentages = employees.Where(item => item.ContributionPercentage.HasValue).ToArray();

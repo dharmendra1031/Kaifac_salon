@@ -96,6 +96,7 @@ export function BranchOverrideSettingsPanel({ token, settings, onChanged }: Bran
     if (isSubmitting) return;
     setError(null);
     setNotice(null);
+    // Ye action sirf local draft clear karta hai; actual branch settings tab badlenge jab operator Save karega.
     setDraft((current) => current ? {
       ...current,
       currencyCode: null,
@@ -119,7 +120,7 @@ export function BranchOverrideSettingsPanel({ token, settings, onChanged }: Bran
             {settings.map((item) => <option key={item.branchId} value={item.branchId}>{item.branchName} · {item.branchCode}{item.branchIsActive ? '' : ` · ${t('Inactive')}`}</option>)}
           </SelectInput>
         </Field>
-        <ActionButton disabled={isSubmitting} onClick={clearOverrides} type="button" variant="secondary">{t('Reset to salon defaults')}</ActionButton>
+        <ActionButton disabled={isSubmitting} onClick={clearOverrides} type="button" variant="secondary">{t('Clear overrides (save to apply)')}</ActionButton>
       </FilterBar>
 
       <InlineAlert title={t('Inheritance')} message={t('Current salon defaults: {currency} {symbol}, {timezone}, tax {taxState}. Leave an override empty to inherit this value.', { currency: draft.salonCurrencyCode, symbol: draft.salonCurrencySymbol, timezone: draft.salonTimeZoneId, taxState: t(draft.salonIsTaxEnabled ? 'Enabled' : 'Disabled') })} tone="info" />

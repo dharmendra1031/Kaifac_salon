@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Field, Icon, InlineAlert, TextInput,
   ActionButton,
@@ -25,38 +26,6 @@ interface LoyaltyMovementDialogProps {
   onSaved: (transaction: LoyaltyTransaction) => void;
 }
 
-const labels: Record<LoyaltyMovementType, {
-  title: string;
-  action: string;
-  description: string;
-  pointsLabel: string;
-}> = {
-  EARN: {
-    title: 'Earn loyalty points',
-    action: 'Add points',
-    description: 'Create a manual positive points entry for this customer.',
-    pointsLabel: 'Points to add',
-  },
-  REDEEM: {
-    title: 'Redeem loyalty points',
-    action: 'Redeem points',
-    description: 'Deduct points while preserving the immutable ledger history.',
-    pointsLabel: 'Points to redeem',
-  },
-  EXPIRE: {
-    title: 'Expire loyalty points',
-    action: 'Expire points',
-    description: 'Record an approved manual expiry. Automatic expiry jobs are not active yet.',
-    pointsLabel: 'Points to expire',
-  },
-  ADJUSTMENT: {
-    title: 'Adjust loyalty points',
-    action: 'Save adjustment',
-    description: 'Use a positive or negative signed value for an audited correction.',
-    pointsLabel: 'Signed points adjustment',
-  },
-};
-
 export function LoyaltyMovementDialog({
   token,
   account,
@@ -65,7 +34,9 @@ export function LoyaltyMovementDialog({
   onClose,
   onSaved,
 }: LoyaltyMovementDialogProps) {
-  const copy = labels[type];
+  const { t } = useLocale();
+  // Dialog copy local object me duplicate nahi hoti; sab labels central localization source se resolve hote hain.
+  const copy = movementCopy(type, t);
   const [draft, setDraft] = useState<LoyaltyMovementDraft>(() =>
     createMovementDraft(options),
   );
@@ -134,7 +105,7 @@ export function LoyaltyMovementDialog({
       setError(
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, `Unable to record ${type.toLowerCase()} transaction`),
+          : new ApiError(0, t('Unable to record {type} transaction', { type: type.toLowerCase() })),
       );
     } finally {
       submitLock.current = false;
@@ -156,12 +127,12 @@ export function LoyaltyMovementDialog({
       >
         <header className="editor-panel__header">
           <div>
-            <span className="eyebrow">Immutable points ledger</span>
+            <span className="eyebrow">{t('Immutable points ledger')}</span>
             <h2 id="loyalty-movement-title">{copy.title}</h2>
             <p>{copy.description}</p>
           </div>
           <ActionButton
-            aria-label="Close loyalty transaction dialog"
+            aria-label={t('Close loyalty transaction dialog')}
             className="icon-button"
             disabled={isSubmitting}
             onClick={requestClose}
@@ -180,8 +151,8 @@ export function LoyaltyMovementDialog({
             <small>{account.customerCode} · {account.customerMobile}</small>
           </span>
           <span>
-            <small>Current balance</small>
-            <strong>{account.currentPoints.toLocaleString()} pts</strong>
+            <small>{t('Current balance')}</small>
+            <strong>{account.currentPoints.toLocaleString()} {t('pts')}</strong>
           </span>
         </div>
 
@@ -189,7 +160,7 @@ export function LoyaltyMovementDialog({
           <Field
             error={getFieldError(error?.fieldErrors ?? {}, 'branchId')}
             htmlFor="loyalty-branch"
-            label="Branch"
+            label={t('Branch')}
           >
             <span className="select-shell">
               <SelectInput
@@ -199,7 +170,7 @@ export function LoyaltyMovementDialog({
                 required
                 value={draft.branchId}
               >
-                <option value="">Select an authorized branch</option>
+                <option value="">{t('Select an authorized branch')}</option>
                 {adjustableBranches.map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.name} · {branch.code}
@@ -211,7 +182,7 @@ export function LoyaltyMovementDialog({
 
           <Field
             error={getFieldError(error?.fieldErrors ?? {}, pointsFieldName)}
-            hint={type === 'ADJUSTMENT' ? 'Use a minus sign to deduct points.' : undefined}
+            hint={type === 'ADJUSTMENT' ? t('Use a minus sign to deduct points.') : undefined}
             htmlFor="loyalty-points"
             label={copy.pointsLabel}
           >
@@ -222,7 +193,7 @@ export function LoyaltyMovementDialog({
               max="1000000000"
               min={type === 'ADJUSTMENT' ? '-1000000000' : '1'}
               onChange={(event) => updateDraft({ points: event.target.value })}
-              placeholder={type === 'ADJUSTMENT' ? 'Example: -25 or 50' : 'Example: 100'}
+              placeholder={type === 'ADJUSTMENT' ? t('Example: -25 or 50') : t('Example: 100')}
               required
               step="1"
               type="number"
@@ -233,7 +204,7 @@ export function LoyaltyMovementDialog({
           <Field
             error={getFieldError(error?.fieldErrors ?? {}, 'reason')}
             htmlFor="loyalty-reason"
-            label="Reason"
+            label={t('Reason')}
           >
             <TextAreaInput
               className="textarea-input"
@@ -242,7 +213,7 @@ export function LoyaltyMovementDialog({
               maxLength={500}
               minLength={3}
               onChange={(event) => updateDraft({ reason: event.target.value })}
-              placeholder="Explain why this points transaction is being recorded"
+              placeholder={t('Explain why this points transaction is being recorded')}
               required
               rows={4}
               value={draft.reason}
@@ -253,7 +224,7 @@ export function LoyaltyMovementDialog({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'referenceType')}
               htmlFor="loyalty-reference-type"
-              label="Reference type"
+              label={t('Reference type')}
               optional
             >
               <TextInput
@@ -268,7 +239,7 @@ export function LoyaltyMovementDialog({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'referenceId')}
               htmlFor="loyalty-reference-id"
-              label="Reference ID"
+              label={t('Reference ID')}
               optional
             >
               <TextInput
@@ -283,8 +254,8 @@ export function LoyaltyMovementDialog({
           </div>
 
           <InlineAlert
-            message="Saving creates a new immutable ledger row. Existing transactions and balances are never edited directly."
-            title="Ledger protection"
+            message={t('Saving creates a new immutable ledger row. Existing transactions and balances are never edited directly.')}
+            title={t('Ledger protection')}
             tone="info"
           />
 
@@ -295,7 +266,7 @@ export function LoyaltyMovementDialog({
               type="button"
               variant="ghost"
             >
-              Cancel
+              {t('Cancel')}
             </ActionButton>
             <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
               {copy.action}
@@ -305,4 +276,40 @@ export function LoyaltyMovementDialog({
       </section>
     </div>
   );
+}
+
+function movementCopy(
+  type: LoyaltyMovementType,
+  t: (source: string, values?: Record<string, string | number>) => string,
+) {
+  switch (type) {
+    case 'EARN':
+      return {
+        title: t('Earn loyalty points'),
+        action: t('Add points'),
+        description: t('Create a manual positive points entry for this customer.'),
+        pointsLabel: t('Points to add'),
+      };
+    case 'REDEEM':
+      return {
+        title: t('Redeem loyalty points'),
+        action: t('Redeem points'),
+        description: t('Deduct points while preserving the immutable ledger history.'),
+        pointsLabel: t('Points to redeem'),
+      };
+    case 'EXPIRE':
+      return {
+        title: t('Expire loyalty points'),
+        action: t('Expire points'),
+        description: t('Record an approved manual expiry. Automatic expiry jobs are not active yet.'),
+        pointsLabel: t('Points to expire'),
+      };
+    default:
+      return {
+        title: t('Adjust loyalty points'),
+        action: t('Save adjustment'),
+        description: t('Use a positive or negative signed value for an audited correction.'),
+        pointsLabel: t('Signed points adjustment'),
+      };
+  }
 }

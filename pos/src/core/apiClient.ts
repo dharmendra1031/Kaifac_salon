@@ -2,6 +2,7 @@ const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '')
 const defaultTimeoutMilliseconds = 30_000;
 
 export const unauthorizedSessionEvent = 'SALON:pos-unauthorized-session';
+export const forbiddenSessionEvent = 'SALON:pos-forbidden-session';
 
 export class ApiError extends Error {
   constructor(
@@ -13,6 +14,48 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+function isLegacyCustomerSearchPath(path: string): boolean {
+  return path.startsWith('/api/customers/?');
+}
+
+function posScopedPath(path: string): string {
+  // Legacy checkout calls ko centrally POS-scoped read endpoints par route karte hain.
+  // Isse cashier ko customers/employees/appointments ki Admin permissions ki zarurat nahi padti.
+  if (isLegacyCustomerSearchPath(path)) {
+    const query = new URLSearchParams(path.split('?')[1] ?? '');
+    const search = query.get('search');
+    const pageSize = Number(query.get('pageSize'));
+    const limit = Number.isFinite(pageSize) && pageSize > 0 ? Math.min(Math.floor(pageSize), 30) : 10;
+    return search
+      ? `/api/pos/customers?search=${encodeURIComponent(search)}&limit=${limit}`
+      : path;
+  }
+
+  if (path.startsWith('/api/employees/?')) {
+    const query = new URLSearchParams(path.split('?')[1] ?? '');
+    const branchId = query.get('branchId');
+    return branchId
+      ? `/api/pos/employees?branchId=${encodeURIComponent(branchId)}`
+      : path;
+  }
+
+  if (path.startsWith('/api/appointments/?')) {
+    const query = new URLSearchParams(path.split('?')[1] ?? '');
+    const branchId = query.get('branchId');
+    const date = query.get('from');
+    return branchId && date
+      ? `/api/pos/appointments?branchId=${encodeURIComponent(branchId)}&date=${encodeURIComponent(date)}`
+      : path;
+  }
+
+  const appointmentDetail = path.match(/^\/api\/appointments\/([0-9a-f-]+)$/i);
+  if (appointmentDetail) {
+    return `/api/pos/appointments/${appointmentDetail[1]}`;
+  }
+
+  return path;
 }
 
 export async function apiRequest<T>(
@@ -48,7 +91,7 @@ export async function apiRequest<T>(
 
   let response: Response;
   try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
+    response = await fetch(`${apiBaseUrl}${posScopedPath(path)}`, {
       ...init,
       signal: controller.signal,
       headers,
@@ -88,6 +131,9 @@ export async function apiRequest<T>(
     if (response.status === 401 && accessToken) {
       window.dispatchEvent(new Event(unauthorizedSessionEvent));
     }
+    if (response.status === 403 && accessToken) {
+      window.dispatchEvent(new Event(forbiddenSessionEvent));
+    }
 
     let title = 'Request failed';
     let detail = `The server returned ${response.status}.`;
@@ -108,5 +154,17 @@ export async function apiRequest<T>(
   }
 
   if (responseText.trim().length === 0) return undefined as T;
+
+  if (isLegacyCustomerSearchPath(path) && Array.isArray(payload)) {
+    // Checkout abhi Admin-style paged contract consume karta hai; POS-safe result ko wahi shape dete hain.
+    return {
+      items: payload,
+      page: 1,
+      pageSize: payload.length,
+      totalCount: payload.length,
+      totalPages: payload.length === 0 ? 0 : 1,
+    } as unknown as T;
+  }
+
   return payload as T;
 }

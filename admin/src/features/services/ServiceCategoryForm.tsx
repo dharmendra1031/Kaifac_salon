@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { Field, Icon, InlineAlert, TextInput,
   ActionButton
@@ -27,6 +28,7 @@ export function ServiceCategoryForm({
   onClose,
   onSaved,
 }: ServiceCategoryFormProps) {
+  const { t } = useLocale();
   const [draft, setDraft] = useState<ServiceCategoryDraft>(() =>
     category ? categoryToDraft(category) : emptyCategoryDraft,
   );
@@ -70,12 +72,13 @@ export function ServiceCategoryForm({
 
     const displayOrder = Number(draft.displayOrder);
     if (!Number.isInteger(displayOrder)) {
+      const displayOrderError = t('Display order must be a whole number.');
       setError(
         new ApiError(
           400,
-          'Check the category details',
-          'Display order must be a whole number.',
-          { displayOrder: ['Display order must be a whole number.'] },
+          t('Check the category details'),
+          displayOrderError,
+          { displayOrder: [displayOrderError] },
         ),
       );
       return;
@@ -101,7 +104,7 @@ export function ServiceCategoryForm({
       setError(
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, 'Unable to save category'),
+          : new ApiError(0, t('Unable to save category')),
       );
     } finally {
       submitLock.current = false;
@@ -125,14 +128,14 @@ export function ServiceCategoryForm({
       >
         <header className="editor-panel__header">
           <div>
-            <span className="eyebrow">Service category</span>
+            <span className="eyebrow">{t('Service category')}</span>
             <h2 id="category-editor-title">
-              {isEditing ? 'Edit category' : 'Add category'}
+              {isEditing ? t('Edit category') : t('Add category')}
             </h2>
-            <p>Keep English and Arabic names together in one master record.</p>
+            <p>{t('Keep English and Arabic names together in one master record.')}</p>
           </div>
           <ActionButton
-            aria-label="Close category form"
+            aria-label={t('Close category form')}
             className="icon-button"
             disabled={isSubmitting}
             onClick={requestClose}
@@ -148,7 +151,7 @@ export function ServiceCategoryForm({
           <Field
             error={getFieldError(error?.fieldErrors ?? {}, 'code')}
             htmlFor="category-code"
-            label="Category code"
+            label={t('Category code')}
           >
             <TextInput
               autoFocus
@@ -166,7 +169,7 @@ export function ServiceCategoryForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'nameEnglish')}
               htmlFor="category-name-en"
-              label="English name"
+              label={t('English name')}
             >
               <TextInput
                 disabled={isSubmitting}
@@ -182,7 +185,7 @@ export function ServiceCategoryForm({
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'nameArabic')}
               htmlFor="category-name-ar"
-              label="Arabic name"
+              label={t('Arabic name')}
             >
               <TextInput
                 dir="rtl"
@@ -200,8 +203,8 @@ export function ServiceCategoryForm({
           <Field
             error={getFieldError(error?.fieldErrors ?? {}, 'displayOrder')}
             htmlFor="category-display-order"
-            label="Display order"
-            hint="Lower numbers appear first."
+            label={t('Display order')}
+            hint={t('Lower numbers appear first.')}
           >
             <TextInput
               disabled={isSubmitting}
@@ -223,10 +226,10 @@ export function ServiceCategoryForm({
               type="button"
               variant="ghost"
             >
-              Cancel
+              {t('Cancel')}
             </ActionButton>
             <ActionButton isLoading={isSubmitting} type="submit">
-              {isEditing ? 'Save category' : 'Create category'}
+              {isEditing ? t('Save category') : t('Create category')}
             </ActionButton>
           </footer>
         </form>

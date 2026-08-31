@@ -102,7 +102,7 @@ export function InventoryPurchasePage() {
   return (
     <AdminPage
       badge={t(selectedTabLabel)}
-      breadcrumbs={['Operations']}
+      breadcrumbs={[t('Operations')]}
       className="inventory-page"
       secondaryActions={(
         <label className="inventory-branch-picker">

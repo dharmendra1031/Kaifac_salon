@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
+import { adminLocaleTag } from '../../app/localeFormatting';
 import { useLocale } from '../../app/LocaleProvider';
 import { AdminPage, StatusBadge, type StatusTone } from '../../shared/AdminSystem';
+import { addBusinessDays, businessDateValue } from '../../shared/businessDate';
 import { Icon, InlineAlert, type IconName,
   ActionButton
 } from '../../shared/ui';
@@ -11,13 +13,6 @@ import type { OperationalReport } from '../reports/reportTypes';
 import { getDashboardSnapshot, type DashboardSnapshot } from './dashboardApi';
 
 const emptySnapshot: DashboardSnapshot = { report: null, appointments: null, lowStock: null, errors: [] };
-
-function isoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 function statusTone(status: AppointmentStatus): StatusTone {
   if (status === 'COMPLETED') return 'success';
@@ -36,12 +31,16 @@ export function DashboardPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const user = session?.user;
   const permissions = useMemo(() => new Set(user?.permissions ?? []), [user?.permissions]);
-  const today = useMemo(() => isoDate(new Date()), []);
-  const from = useMemo(() => {
-    const date = new Date();
-    date.setDate(date.getDate() - 6);
-    return isoDate(date);
-  }, []);
+  const currentBranch = useMemo(
+    () => user?.branches.find((branch) => branch.branchId === user.currentBranchId),
+    [user],
+  );
+  const branchTimeZoneId = currentBranch?.timeZoneId ?? 'UTC';
+  const localeTag = adminLocaleTag(locale);
+
+  // Dashboard range hamesha selected branch ke business day par based rahega.
+  const today = useMemo(() => businessDateValue(branchTimeZoneId), [branchTimeZoneId]);
+  const from = useMemo(() => addBusinessDays(today, -6), [today]);
 
   useEffect(() => {
     if (!session || !user) return;
@@ -61,25 +60,25 @@ export function DashboardPage() {
     return () => { active = false; };
   }, [from, permissions, refreshKey, session, today, user]);
 
+  // UI language ke saath number/date format bhi same locale follow karega.
   const currency = useCallback((value: number) => new Intl.NumberFormat(
-    locale === 'ar' ? 'ar-KW' : 'en',
+    localeTag,
     {
       style: 'currency',
       currency: snapshot.report?.currencyCode || 'INR',
       maximumFractionDigits: snapshot.report?.currencyDecimalDigits ?? 2,
     },
-  ).format(value), [locale, snapshot.report]);
-  const number = useCallback((value: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar-KW' : 'en').format(value), [locale]);
-  const todayLabel = useMemo(() => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', {
-    weekday: 'long', day: 'numeric', month: 'long',
-  }).format(new Date()), [locale]);
+  ).format(value), [localeTag, snapshot.report]);
+  const number = useCallback((value: number) => new Intl.NumberFormat(localeTag).format(value), [localeTag]);
+  const todayLabel = useMemo(() => new Intl.DateTimeFormat(localeTag, {
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: branchTimeZoneId,
+  }).format(new Date()), [branchTimeZoneId, localeTag]);
 
   if (!session || !user) return null;
 
   const report = snapshot.report;
   const appointments = snapshot.appointments;
   const todaySales = report?.dailySales.find((item) => item.date === today);
-  const currentBranch = user.branches.find((branch) => branch.branchId === user.currentBranchId);
   const maxSales = Math.max(1, ...(report?.dailySales.map((item) => item.netSales) ?? [1]));
   return (
     <AdminPage
@@ -90,7 +89,7 @@ export function DashboardPage() {
       ) : undefined}
       secondaryActions={(
         <ActionButton leadingIcon="arrow" onClick={() => setRefreshKey((value) => value + 1)} variant="secondary">
-          {isLoading ? t('Refreshing...') : t('Export')}
+          {isLoading ? t('Refreshing...') : t('Refresh')}
         </ActionButton>
       )}
       subtitle={`${currentBranch?.name || t('Current branch')} · ${todayLabel}`}
@@ -106,14 +105,14 @@ export function DashboardPage() {
 
       <section aria-label={t('Today at a glance')} className="dashboard-kpis">
         <DashboardKpi icon="reports" label={t('Today net sales')} loading={isLoading} value={report ? currency(todaySales?.netSales ?? 0) : '—'} />
-        <DashboardKpi detail={t('{count} invoices', { count: number(todaySales?.invoiceCount ?? 0) })} icon="customers" label={t('Today appointments')} loading={isLoading} value={appointments ? number(appointments.length) : '—'} />
+        <DashboardKpi detail={t('Current branch schedule')} icon="customers" label={t('Today appointments')} loading={isLoading} value={appointments ? number(appointments.length) : '—'} />
         <DashboardKpi detail={t('Needs attention now')} icon="services" label={t('In service')} loading={isLoading} value={appointments ? number(appointments.filter((item) => item.status === 'IN_SERVICE').length) : '—'} tone="info" />
         <DashboardKpi detail={t('At or below reorder level')} icon="alert" label={t('Low stock')} loading={isLoading} value={snapshot.lowStock ? number(snapshot.lowStock.length) : report ? number(report.lowStockProductCount) : '—'} tone={(snapshot.lowStock?.length ?? report?.lowStockProductCount ?? 0) > 0 ? 'warning' : 'success'} />
       </section>
 
       <div className="dashboard-primary-grid">
         <DashboardSection action={permissions.has('reports.view') ? <ActionButton onClick={() => navigate('/reports')} variant="ghost">{t('Full report')}</ActionButton> : undefined} isEmpty={!isLoading && (!report || report.dailySales.length === 0)} subtitle={t('Net sales for the last 7 days')} title={t('Sales trend')}>
-          <SalesChart currency={currency} isLoading={isLoading} locale={locale} maxSales={maxSales} report={report} />
+          <SalesChart currency={currency} isLoading={isLoading} localeTag={localeTag} maxSales={maxSales} report={report} t={t} />
         </DashboardSection>
 
         <DashboardSection action={permissions.has('appointments.view') ? <ActionButton onClick={() => navigate('/appointments')} variant="ghost">{t('View all')}</ActionButton> : undefined} isEmpty={!isLoading && (!appointments || appointments.length === 0)} subtitle={t('Current branch schedule')} title={t('Attention & appointments')}>
@@ -139,11 +138,12 @@ function AppointmentList({ appointments, isLoading, onOpen, t }: { appointments:
   return <div className="dashboard-appointment-list">{appointments.slice(0, 7).map((item) => <ActionButton className="dashboard-appointment-row" key={item.id} onClick={onOpen} type="button"><time>{item.localStartTime.slice(0, 5)}</time><span className="dashboard-customer"><strong>{item.customerDisplayName || t('Walk-in customer')}</strong><small>{item.employeeNames.join(', ') || t('Unassigned')} · {t('{count} services', { count: item.serviceCount })}</small></span><StatusBadge tone={statusTone(item.status)}>{t(item.status.replaceAll('_', ' '))}</StatusBadge></ActionButton>)}</div>;
 }
 
-function SalesChart({ report, isLoading, currency, locale, maxSales }: { report: OperationalReport | null; isLoading: boolean; currency: (value: number) => string; locale: string; maxSales: number }) {
+function SalesChart({ report, isLoading, currency, localeTag, maxSales, t }: { report: OperationalReport | null; isLoading: boolean; currency: (value: number) => string; localeTag: string; maxSales: number; t: (key: string, values?: Record<string, string | number>) => string }) {
   if (isLoading) return <div className="dashboard-chart dashboard-chart--loading" />;
-  if (!report) return <EmptyState icon="lock" text="Reporting access is not available for this role." />;
-  if (report.dailySales.length === 0) return <EmptyState icon="reports" text="No sales recorded in this period." />;
-  return <><div className="dashboard-chart">{report.dailySales.map((item) => <div className="dashboard-chart__day" key={item.date}><span className="dashboard-chart__value">{currency(item.netSales)}</span><div className="dashboard-chart__track"><span style={{ height: `${Math.max(item.netSales > 0 ? 8 : 2, (item.netSales / maxSales) * 100)}%` }} /></div><small>{new Intl.DateTimeFormat(locale === 'ar' ? 'ar-KW' : 'en', { weekday: 'short' }).format(new Date(`${item.date}T12:00:00`))}</small></div>)}</div><div className="dashboard-chart-total"><span>Total sales (7 days)</span><strong>{currency(report.netSales)}</strong></div></>;
+  // Dashboard ke fallback aur summary labels bhi locale helper se jayenge, warna Arabic/Hindi mode me English leak hota hai.
+  if (!report) return <EmptyState icon="lock" text={t('Reporting access is not available for this role.')} />;
+  if (report.dailySales.length === 0) return <EmptyState icon="reports" text={t('No sales recorded in this period.')} />;
+  return <><div className="dashboard-chart">{report.dailySales.map((item) => <div className="dashboard-chart__day" key={item.date}><span className="dashboard-chart__value">{currency(item.netSales)}</span><div className="dashboard-chart__track"><span style={{ height: `${Math.max(item.netSales > 0 ? 8 : 2, (item.netSales / maxSales) * 100)}%` }} /></div><small>{new Intl.DateTimeFormat(localeTag, { weekday: 'short' }).format(new Date(`${item.date}T12:00:00`))}</small></div>)}</div><div className="dashboard-chart-total"><span>{t('Total sales (7 days)')}</span><strong>{currency(report.netSales)}</strong></div></>;
 }
 
 function EmptyState({ icon, text }: { icon: IconName; text: string }) {

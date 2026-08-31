@@ -255,6 +255,10 @@ export interface PosSaleLineResult {
   discountAmount: number;
   taxAmount: number;
   totalAmount: number;
+  returnedQuantity: number;
+  returnableQuantity: number;
+  returnedAmount: number;
+  returnableAmount: number;
 }
 
 export interface PosSaleTotals {
@@ -286,6 +290,17 @@ export interface PosInvoiceSummary {
   refundedAmount: number;
   currencyCode: string;
   versionNumber: number;
+  cashierName?: string | null;
+  salonName?: string | null;
+  branchCode?: string | null;
+  branchName?: string | null;
+  branchPhone?: string | null;
+  branchEmail?: string | null;
+  branchAddressLine1?: string | null;
+  branchAddressLine2?: string | null;
+  branchLocality?: string | null;
+  branchAdministrativeArea?: string | null;
+  branchPostalCode?: string | null;
 }
 
 export interface PosPaymentResult {
@@ -297,6 +312,9 @@ export interface PosPaymentResult {
   cashTenderedAmount: number | null;
   cashChangeReturnedAmount: number | null;
   status: string;
+  salonPaymentMethodId: string;
+  refundedAmount: number;
+  refundableAmount: number;
 }
 
 export interface PosInvoice {

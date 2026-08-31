@@ -6,8 +6,9 @@ import {
   type ReactNode,
 } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
+import { posToolsTranslations } from '../../core/i18n';
+import { usePosLocale, type PosLocale } from '../../core/locale';
 import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
-import { usePosLocale } from '../../core/locale';
 import type {
   PosCatalogItem,
   PosCustomerSummary,
@@ -22,16 +23,36 @@ import {
   writeStoredPosDraft,
 } from '../sale/PosSaleProvider';
 import { InvoiceManagement } from '../invoices/InvoiceManagement';
+import {
+  captureHeldSaleContext,
+  queueHeldSaleContextRestore,
+  type HeldSaleContext,
+} from '../sale/PosFullStateBridge';
 
-type PhaseFiveTab = 'held' | 'barcode' | 'benefits';
+type PhaseFiveTab = 'held' | 'barcode' | 'benefits' | 'register';
+
+type CashRegisterSession = {
+  id: string;
+  openedAtUtc: string;
+  openingFloatAmount: number;
+  status: string;
+  expectedCashAmount: number | null;
+  declaredCashAmount: number | null;
+  varianceAmount: number | null;
+  approvalStatus: string;
+};
 
 type HeldBill = {
+  schemaVersion: number;
   id: string;
   branchId: string;
   label: string;
   createdAtUtc: string;
   draft: PosSaleDraft;
+  context?: HeldSaleContext;
 };
+
+const HELD_BILL_SCHEMA_VERSION = 2;
 
 type PosCustomerOption = Pick<PosCustomerSummary, 'id' | 'code' | 'fullName' | 'mobile'>;
 
@@ -72,126 +93,9 @@ type PosCustomerBenefits = {
   }>;
 };
 
-type PhaseFiveCopy = { [K in keyof typeof phaseFiveCopy.en]: string };
+type PhaseFiveCopy = (typeof posToolsTranslations)['en'];
 
 const HELD_BILLS_STORAGE_PREFIX = 'SALON:pos:held-bills:';
-
-const phaseFiveCopy = {
-  en: {
-    tools: 'POS tools',
-    close: 'Close',
-    heldBills: 'Held bills',
-    barcode: 'Barcode',
-    benefits: 'Customer benefits',
-    currentBill: 'Current bill',
-    items: 'items',
-    customer: 'Customer',
-    holdName: 'Bill label',
-    holdNamePlaceholder: 'Example: Chair 2 or customer name',
-    holdBill: 'Hold current bill',
-    noActiveBill: 'Add an item before holding the bill.',
-    heldSuccess: 'Bill held.',
-    noHeldBills: 'No held bills for this branch.',
-    restore: 'Restore',
-    delete: 'Delete',
-    replaceBill: 'Replace the current bill with this held bill?',
-    deleteBill: 'Delete this held bill?',
-    holdLimit: 'A maximum of 25 held bills is supported per branch.',
-    holdStorageFailed: 'Unable to save held bills in this browser.',
-    restoreNote: 'Cart, walk-in details, notes and invoice discount are restored. Recheck saved customer, appointment and line options.',
-    scanTitle: 'Scan or enter barcode',
-    scanPlaceholder: 'Scan barcode or enter product code',
-    scanHint: 'USB barcode scanners work here. Press Enter after the code.',
-    scan: 'Add item',
-    scanning: 'Searching…',
-    scanFailed: 'Unable to search the barcode.',
-    noBarcodeMatch: 'No matching sellable item found.',
-    multipleMatches: 'Select the matching item.',
-    addedToCart: 'Added to the bill.',
-    outOfStock: 'Out of stock',
-    shortcut: 'Ctrl B',
-    customerSearch: 'Search customer',
-    customerSearchPlaceholder: 'Name, mobile or customer code',
-    searchHint: 'Enter at least 2 characters.',
-    noCustomers: 'No matching customers found.',
-    benefitsLoadFailed: 'Unable to load customer benefits.',
-    clearCustomer: 'Change customer',
-    loyaltyPoints: 'Loyalty points',
-    lastActivity: 'Last activity',
-    memberships: 'Memberships',
-    packages: 'Packages',
-    noMemberships: 'No membership subscriptions.',
-    noPackages: 'No purchased packages.',
-    discount: 'discount',
-    valid: 'Valid',
-    remaining: 'remaining',
-    used: 'used',
-    active: 'Active',
-    pending: 'Pending',
-    expired: 'Expired',
-    cancelled: 'Cancelled',
-    consumed: 'Consumed',
-    loading: 'Loading…',
-    refresh: 'Refresh',
-  },
-  ar: {
-    tools: 'أدوات نقطة البيع',
-    close: 'إغلاق',
-    heldBills: 'الفواتير المعلّقة',
-    barcode: 'الباركود',
-    benefits: 'مزايا العميل',
-    currentBill: 'الفاتورة الحالية',
-    items: 'عناصر',
-    customer: 'العميل',
-    holdName: 'اسم الفاتورة',
-    holdNamePlaceholder: 'مثال: الكرسي 2 أو اسم العميل',
-    holdBill: 'تعليق الفاتورة الحالية',
-    noActiveBill: 'أضف عنصراً قبل تعليق الفاتورة.',
-    heldSuccess: 'تم تعليق الفاتورة.',
-    noHeldBills: 'لا توجد فواتير معلّقة لهذا الفرع.',
-    restore: 'استعادة',
-    delete: 'حذف',
-    replaceBill: 'استبدال الفاتورة الحالية بهذه الفاتورة المعلّقة؟',
-    deleteBill: 'حذف هذه الفاتورة المعلّقة؟',
-    holdLimit: 'الحد الأقصى 25 فاتورة معلّقة لكل فرع.',
-    holdStorageFailed: 'تعذّر حفظ الفواتير المعلّقة في هذا المتصفح.',
-    restoreNote: 'تتم استعادة السلة وبيانات العميل العابر والملاحظات وخصم الفاتورة. راجع العميل المحفوظ والموعد وخيارات العناصر.',
-    scanTitle: 'مسح أو إدخال الباركود',
-    scanPlaceholder: 'امسح الباركود أو أدخل رمز المنتج',
-    scanHint: 'يعمل قارئ الباركود USB هنا. اضغط Enter بعد الرمز.',
-    scan: 'إضافة العنصر',
-    scanning: 'جارٍ البحث…',
-    scanFailed: 'تعذّر البحث عن الباركود.',
-    noBarcodeMatch: 'لم يتم العثور على عنصر متاح للبيع.',
-    multipleMatches: 'اختر العنصر المطابق.',
-    addedToCart: 'تمت الإضافة إلى الفاتورة.',
-    outOfStock: 'نفدت الكمية',
-    shortcut: 'Ctrl B',
-    customerSearch: 'بحث العميل',
-    customerSearchPlaceholder: 'الاسم أو الهاتف أو رمز العميل',
-    searchHint: 'أدخل حرفين على الأقل.',
-    noCustomers: 'لا يوجد عملاء مطابقون.',
-    benefitsLoadFailed: 'تعذّر تحميل مزايا العميل.',
-    clearCustomer: 'تغيير العميل',
-    loyaltyPoints: 'نقاط الولاء',
-    lastActivity: 'آخر حركة',
-    memberships: 'العضويات',
-    packages: 'الباقات',
-    noMemberships: 'لا توجد اشتراكات عضوية.',
-    noPackages: 'لا توجد باقات مشتراة.',
-    discount: 'خصم',
-    valid: 'صالحة',
-    remaining: 'متبقي',
-    used: 'مستخدم',
-    active: 'نشطة',
-    pending: 'قادمة',
-    expired: 'منتهية',
-    cancelled: 'ملغاة',
-    consumed: 'مستهلكة',
-    loading: 'جارٍ التحميل…',
-    refresh: 'تحديث',
-  },
-} as const;
 
 export function PosTools({
   languageControl,
@@ -205,7 +109,8 @@ export function PosTools({
   onSwitchBranch: (branchId: string) => Promise<void>;
 }) {
   const { locale } = usePosLocale();
-  const copy: PhaseFiveCopy = phaseFiveCopy[locale];
+  // POS tools ke saare labels ek central 3-language source se resolve hote hain.
+  const copy: PhaseFiveCopy = posToolsTranslations[locale];
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;
   const heldStorageKey = `${HELD_BILLS_STORAGE_PREFIX}${session.user.salonId}:${branchId}`;
 
@@ -230,6 +135,14 @@ export function PosTools({
   const [customerBenefits, setCustomerBenefits] = useState<PosCustomerBenefits | null>(null);
   const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
   const [isLoadingBenefits, setIsLoadingBenefits] = useState(false);
+  const benefitsRequestSequence = useRef(0);
+  const [registerSession, setRegisterSession] = useState<CashRegisterSession | null>(null);
+  const [registerAmount, setRegisterAmount] = useState('');
+  const [isRegisterBusy, setIsRegisterBusy] = useState(false);
+
+  useEffect(() => () => {
+    benefitsRequestSequence.current += 1;
+  }, []);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -247,6 +160,8 @@ export function PosTools({
   );
 
   useEffect(() => {
+    benefitsRequestSequence.current += 1;
+    setIsLoadingBenefits(false);
     setActiveDraft(readStoredPosDraft(branchId));
     setHeldBills(readHeldBills(heldStorageKey, branchId));
     setSelectedCustomer(null);
@@ -283,7 +198,7 @@ export function PosTools({
   useEffect(() => {
     const handleOpenTools = (event: Event) => {
       const requestedTab = (event as CustomEvent<PhaseFiveTab>).detail;
-      const nextTab = requestedTab === 'barcode' || requestedTab === 'benefits' ? requestedTab : 'held';
+      const nextTab = requestedTab === 'barcode' || requestedTab === 'benefits' || requestedTab === 'register' ? requestedTab : 'held';
       setActiveTab(nextTab);
       setIsOpen(true);
       setError(null);
@@ -293,6 +208,55 @@ export function PosTools({
     window.addEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
     return () => window.removeEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'register') return;
+    let mounted = true;
+    setIsRegisterBusy(true);
+    apiRequest<CashRegisterSession | null>(
+      `/api/pos/register/current?branchId=${encodeURIComponent(branchId)}`,
+      {},
+      session.accessToken,
+    ).then((result) => {
+      if (mounted) setRegisterSession(result);
+    }).catch((caught: unknown) => {
+      if (mounted) setError(errorMessage(caught, 'Unable to load cash register.'));
+    }).finally(() => {
+      if (mounted) setIsRegisterBusy(false);
+    });
+    return () => { mounted = false; };
+  }, [activeTab, branchId, isOpen, session.accessToken]);
+
+  async function submitRegister(): Promise<void> {
+    const amount = Number(registerAmount);
+    if (!Number.isFinite(amount) || amount < 0) {
+      setError('Enter a valid non-negative cash amount.');
+      return;
+    }
+    setIsRegisterBusy(true);
+    setError(null);
+    try {
+      const path = registerSession ? '/api/pos/register/close' : '/api/pos/register/open';
+      const body = registerSession
+        ? { branchId, declaredCashAmount: amount }
+        : { branchId, openingFloatAmount: amount };
+      const result = await apiRequest<CashRegisterSession>(path, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }, session.accessToken);
+      setRegisterSession(result.status === 'OPEN' ? result : null);
+      setRegisterAmount('');
+      setNotice(result.status === 'OPEN'
+        ? 'Cash register opened.'
+        : result.approvalStatus === 'PENDING'
+          ? `Register closed with variance ${result.varianceAmount ?? 0}; manager approval is required.`
+          : 'Cash register closed and reconciled.');
+    } catch (caught) {
+      setError(errorMessage(caught, 'Unable to update cash register.'));
+    } finally {
+      setIsRegisterBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -398,11 +362,13 @@ export function PosTools({
     }
 
     const nextBill: HeldBill = {
+      schemaVersion: HELD_BILL_SCHEMA_VERSION,
       id: createKey('held'),
       branchId,
       label: holdLabel.trim() || draft.guestName.trim() || `${copy.currentBill} ${heldBills.length + 1}`,
       createdAtUtc: new Date().toISOString(),
       draft,
+      context: captureHeldSaleContext(branchId),
     };
     if (!saveHeldBills([nextBill, ...heldBills])) return;
 
@@ -413,6 +379,10 @@ export function PosTools({
 
   function restoreHeldBill(bill: HeldBill) {
     if (activeHasData && !window.confirm(copy.replaceBill)) return;
+    if (bill.context && !queueHeldSaleContextRestore(session, bill.id, bill.context)) {
+      setError(copy.holdStorageFailed);
+      return;
+    }
     const next = heldBills.filter((item) => item.id !== bill.id);
     if (!saveHeldBills(next)) return;
     writeStoredPosDraft(bill.draft);
@@ -502,6 +472,7 @@ export function PosTools({
 
   async function loadBenefits(customer = selectedCustomer) {
     if (!customer) return;
+    const requestId = ++benefitsRequestSequence.current;
     setIsLoadingBenefits(true);
     setError(null);
     setNotice(null);
@@ -511,16 +482,21 @@ export function PosTools({
         {},
         session.accessToken,
       );
+      if (benefitsRequestSequence.current !== requestId) return;
       setCustomerBenefits(result);
     } catch (caught: unknown) {
-      setCustomerBenefits(null);
-      setError(errorMessage(caught, copy.benefitsLoadFailed));
+      if (benefitsRequestSequence.current === requestId) {
+        setCustomerBenefits(null);
+        setError(errorMessage(caught, copy.benefitsLoadFailed));
+      }
     } finally {
-      setIsLoadingBenefits(false);
+      if (benefitsRequestSequence.current === requestId) setIsLoadingBenefits(false);
     }
   }
 
   function clearBenefitCustomer() {
+    benefitsRequestSequence.current += 1;
+    setIsLoadingBenefits(false);
     setSelectedCustomer(null);
     setCustomerBenefits(null);
     setCustomerSearch('');
@@ -549,7 +525,6 @@ export function PosTools({
         onLogout={onLogout}
         onSwitchBranch={onSwitchBranch}
       />
-
       <button
         aria-controls="pos-tools-dialog"
         aria-expanded={isOpen}
@@ -638,12 +613,60 @@ export function PosTools({
               >
                 {copy.benefits}
               </button>
+              <button
+                aria-pressed={activeTab === 'register'}
+                className={activeTab === 'register' ? 'is-active' : ''}
+                onClick={() => setActiveTab('register')}
+                type="button"
+              >
+                Cash register
+              </button>
             </nav>
 
             {error && <div className="global-alert" role="alert">{error}</div>}
             {notice && <div className="phase-five-notice" role="status">{notice}</div>}
 
             <div className="phase-five-content">
+              {activeTab === 'register' && (
+                <section className="phase-five-panel">
+                  <div className="phase-five-section-heading">
+                    <div>
+                      <h3>{registerSession ? 'Open cash register' : 'Start cash register'}</h3>
+                      <small>
+                        {registerSession
+                          ? `Opened ${formatDateTime(registerSession.openedAtUtc, locale)} · Float ${registerSession.openingFloatAmount}`
+                          : 'One open register is allowed per cashier and branch.'}
+                      </small>
+                    </div>
+                  </div>
+                  <form
+                    className="barcode-form"
+                    onSubmit={(event) => { event.preventDefault(); void submitRegister(); }}
+                  >
+                    <label>
+                      <span>{registerSession ? 'Declared cash at close' : 'Opening float'}</span>
+                      <input
+                        inputMode="decimal"
+                        min="0"
+                        onChange={(event) => setRegisterAmount(event.target.value)}
+                        step="0.001"
+                        type="number"
+                        value={registerAmount}
+                      />
+                    </label>
+                    <button className="button-primary" disabled={isRegisterBusy || !registerAmount} type="submit">
+                      {isRegisterBusy ? copy.loading : registerSession ? 'Close register' : 'Open register'}
+                    </button>
+                  </form>
+                  {registerSession && (
+                    <small className="phase-five-help">
+                      Expected cash = opening float + cash received − cash change − cash refunds.
+                      Any variance must be approved by a manager.
+                    </small>
+                  )}
+                </section>
+              )}
+
               {activeTab === 'held' && (
                 <section className="phase-five-panel held-bills-panel">
                   <div className="phase-five-section-heading">
@@ -828,7 +851,7 @@ export function PosTools({
                         <div className="benefit-groups">
                           <section className="loyalty-card">
                             <small>{copy.loyaltyPoints}</small>
-                            <strong>{customerBenefits.loyalty.currentPoints.toLocaleString(locale === 'ar' ? 'ar' : 'en-GB')}</strong>
+                            <strong>{customerBenefits.loyalty.currentPoints.toLocaleString(numberLocale(locale))}</strong>
                             <span>
                               {copy.lastActivity}: {customerBenefits.loyalty.lastTransactionAtUtc
                                 ? formatDateTime(customerBenefits.loyalty.lastTransactionAtUtc, locale)
@@ -846,7 +869,7 @@ export function PosTools({
                             ) : membershipItems.map((membership) => (
                               <article className="membership-card" key={membership.id}>
                                 <div>
-                                  <strong>{locale === 'ar' ? membership.nameArabic : membership.nameEnglish}</strong>
+                                  <strong>{localizedSnapshotName(membership.nameEnglish, membership.nameArabic, locale)}</strong>
                                   <small>{membership.code}</small>
                                 </div>
                                 <span className={`benefit-status status-${membership.status.toLowerCase()}`}>
@@ -872,7 +895,7 @@ export function PosTools({
                               <article className="package-card" key={item.id}>
                                 <header>
                                   <div>
-                                    <strong>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</strong>
+                                    <strong>{localizedSnapshotName(item.nameEnglish, item.nameArabic, locale)}</strong>
                                     <small>{item.code} · {item.startDate} – {item.expiryDate}</small>
                                   </div>
                                   <span className={`benefit-status status-${item.status.toLowerCase()}`}>
@@ -882,7 +905,7 @@ export function PosTools({
                                 <div className="package-balance-list">
                                   {item.balances.map((balance) => (
                                     <div key={balance.serviceId}>
-                                      <span>{locale === 'ar' ? balance.serviceNameArabic : balance.serviceNameEnglish}</span>
+                                      <span>{localizedSnapshotName(balance.serviceNameEnglish, balance.serviceNameArabic, locale)}</span>
                                       <strong>{balance.remainingQuantity} {copy.remaining}</strong>
                                       <small>{balance.consumedQuantity} {copy.used} / {balance.allowedQuantitySnapshot}</small>
                                     </div>
@@ -926,15 +949,25 @@ function readHeldBills(storageKey: string, branchId: string): HeldBill[] {
       ) {
         return [];
       }
-      return [bill as HeldBill];
+      return [{
+        ...bill,
+        schemaVersion: typeof bill.schemaVersion === 'number' ? bill.schemaVersion : 1,
+        context: isHeldSaleContext(bill.context) ? bill.context : undefined,
+      } as HeldBill];
     }).slice(0, 25);
   } catch {
     return [];
   }
 }
 
-function localName(item: PosCatalogItem, locale: 'en' | 'ar'): string {
-  return locale === 'ar' ? item.nameArabic : item.nameEnglish;
+function localName(item: PosCatalogItem, locale: PosLocale): string {
+  return localizedSnapshotName(item.nameEnglish, item.nameArabic, locale);
+}
+
+function localizedSnapshotName(nameEnglish: string, nameArabic: string, locale: PosLocale): string {
+  // Backend snapshot me abhi English/Arabic names hain; Hindi UI me English fallback blank text se safer hai.
+  if (locale === 'ar' && nameArabic.trim()) return nameArabic;
+  return nameEnglish;
 }
 
 function statusLabel(status: string, copy: PhaseFiveCopy): string {
@@ -948,10 +981,16 @@ function statusLabel(status: string, copy: PhaseFiveCopy): string {
   }
 }
 
-function formatDateTime(value: string, locale: 'en' | 'ar'): string {
+function numberLocale(locale: PosLocale): string {
+  if (locale === 'ar') return 'ar';
+  if (locale === 'hi') return 'hi-IN';
+  return 'en-GB';
+}
+
+function formatDateTime(value: string, locale: PosLocale): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en-GB', {
+  return new Intl.DateTimeFormat(numberLocale(locale), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
@@ -984,4 +1023,14 @@ function focusableElements(container: HTMLElement | null): HTMLElement[] {
   ].join(',');
   return Array.from(container.querySelectorAll<HTMLElement>(selector))
     .filter((element) => element.getClientRects().length > 0);
+}
+
+function isHeldSaleContext(value: unknown): value is HeldSaleContext {
+  if (!value || typeof value !== 'object') return false;
+  const context = value as Partial<HeldSaleContext>;
+  return typeof context.customerCode === 'string'
+    && typeof context.customerName === 'string'
+    && typeof context.appointmentId === 'string'
+    && Array.isArray(context.lines)
+    && Array.isArray(context.payments);
 }

@@ -6,13 +6,17 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { apiRequest, unauthorizedSessionEvent } from '../core/apiClient';
+import { ApiError, apiRequest, unauthorizedSessionEvent } from '../core/apiClient';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, LoginResponse } from '../core/types';
+
+export type SessionEndReason = 'expired' | 'unauthorized' | 'invalid';
 
 interface AuthContextValue {
   session: LoginResponse | null;
   isBootstrapping: boolean;
+  sessionEndReason: SessionEndReason | null;
+  clearSessionEndReason: () => void;
   signIn: (session: LoginResponse) => void;
   signOut: () => void;
   switchBranch: (branchId: string) => Promise<void>;
@@ -24,6 +28,7 @@ const maxTimerDelayMilliseconds = 2_147_000_000;
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<LoginResponse | null>(() => loadSession());
   const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [sessionEndReason, setSessionEndReason] = useState<SessionEndReason | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -43,9 +48,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
         const refreshedSession = { ...session, user };
         saveSession(refreshedSession);
         setSession(refreshedSession);
-      } catch {
+      } catch (requestError) {
+        if (!isMounted) return;
+
+        // Temporary API/network failure par valid local session ko wipe nahi karna; sirf auth rejection session ko invalidate karega.
+        if (requestError instanceof ApiError && requestError.status !== 401 && requestError.status !== 403) {
+          return;
+        }
+
         clearSession();
-        if (isMounted) setSession(null);
+        setSession(null);
+        setSessionEndReason('invalid');
       } finally {
         if (isMounted) setIsBootstrapping(false);
       }
@@ -64,6 +77,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     function handleUnauthorizedSession() {
       clearSession();
       setSession(null);
+      setSessionEndReason('unauthorized');
     }
 
     window.addEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
@@ -78,6 +92,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
       clearSession();
       setSession(null);
+      setSessionEndReason('expired');
       return;
     }
 
@@ -87,6 +102,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (remainingMilliseconds <= 0) {
         clearSession();
         setSession(null);
+        setSessionEndReason('expired');
         return;
       }
 
@@ -106,12 +122,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     () => ({
       session,
       isBootstrapping,
+      sessionEndReason,
+      clearSessionEndReason: () => setSessionEndReason(null),
       signIn: (nextSession) => {
         saveSession(nextSession);
+        setSessionEndReason(null);
         setSession(nextSession);
       },
       signOut: () => {
         clearSession();
+        setSessionEndReason(null);
         setSession(null);
       },
       switchBranch: async (branchId) => {
@@ -127,7 +147,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setSession(nextSession);
       },
     }),
-    [isBootstrapping, session],
+    [isBootstrapping, session, sessionEndReason],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

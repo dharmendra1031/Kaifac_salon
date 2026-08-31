@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { useAdminLocaleContext } from '../app/LocaleContext';
+import { Icon, type IconName } from './ui';
 
 interface PageHeaderProps {
   title: string;
@@ -17,10 +19,13 @@ export function PageHeader({
   primaryAction,
   secondaryActions,
 }: PageHeaderProps) {
+  const { t } = useAdminLocaleContext();
+  const visualIcon = pageIcon(title);
+
   return (
     <header className="page-header">
       {breadcrumbs.length > 0 && (
-        <nav aria-label="Breadcrumb" className="page-header__breadcrumbs">
+        <nav aria-label={t('Breadcrumb')} className="page-header__breadcrumbs">
           {breadcrumbs.map((item, index) => (
             <span key={`${item}-${index}`}>
               {index > 0 && <span aria-hidden="true">/</span>}
@@ -31,6 +36,9 @@ export function PageHeader({
       )}
 
       <div className="page-header__row">
+        <span className="page-header__visual" aria-hidden="true">
+          <Icon name={visualIcon} size={28} />
+        </span>
         <div className="page-header__copy">
           <div className="page-header__title-row">
             <h1>{title}</h1>
@@ -50,4 +58,19 @@ export function PageHeader({
       </div>
     </header>
   );
+}
+
+function pageIcon(title: string): IconName {
+  const normalized = title.trim().toLocaleLowerCase();
+  if (normalized.includes('dashboard')) return 'dashboard';
+  if (normalized.includes('appointment') || normalized.includes('attendance')) return 'calendar';
+  if (normalized.includes('customer') || normalized.includes('membership') || normalized.includes('subscription')) return 'customers';
+  if (normalized.includes('loyalty')) return 'sparkles';
+  if (normalized.includes('employee')) return 'user';
+  if (normalized.includes('service')) return 'services';
+  if (normalized.includes('product')) return 'services';
+  if (normalized.includes('inventory') || normalized.includes('package')) return 'branch';
+  if (normalized.includes('report') || normalized.includes('commission') || normalized.includes('payroll')) return 'reports';
+  if (normalized.includes('administration') || normalized.includes('setting')) return 'settings';
+  return 'building';
 }

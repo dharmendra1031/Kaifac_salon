@@ -58,7 +58,7 @@ public sealed record RefundReconciliationResult(Guid BranchId, DateOnly From, Da
 public sealed record SalesPerformanceRowResult(string Type, string Code, string Name, decimal Quantity, decimal GrossSales, decimal Discounts, decimal NetSales);
 public sealed record SalesPerformanceResult(Guid BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal NetSales, IReadOnlyCollection<SalesPerformanceRowResult> Rows);
 public sealed record TabularReportRowResult(string Key, string Label, string Detail, int Count, decimal Value, decimal SecondaryValue);
-public sealed record TabularReportResult(string ReportKey, Guid BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows);
+public sealed record TabularReportResult(string ReportKey, Guid BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows);
 
 public sealed record OperationalReportResult(
     Guid BranchId,
@@ -92,5 +92,5 @@ public interface IReportService
     Task<PaymentReconciliationResult> GetPaymentReconciliationAsync(DateOnly from, DateOnly to, CancellationToken token = default);
     Task<RefundReconciliationResult> GetRefundReconciliationAsync(DateOnly from, DateOnly to, CancellationToken token = default);
     Task<SalesPerformanceResult> GetSalesPerformanceAsync(DateOnly from, DateOnly to, CancellationToken token = default);
-    Task<TabularReportResult> GetTabularReportAsync(string reportKey, DateOnly from, DateOnly to, int page, int pageSize, CancellationToken token = default);
+    Task<TabularReportResult> GetTabularReportAsync(string reportKey, DateOnly from, DateOnly to, DateTime asOfUtc, int page, int pageSize, CancellationToken token = default);
 }
