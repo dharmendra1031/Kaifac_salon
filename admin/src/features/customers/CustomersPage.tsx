@@ -69,6 +69,7 @@ export function CustomersPage() {
   const [optionsError, setOptionsError] = useState<ApiError | null>(null);
   const [listError, setListError] = useState<ApiError | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [optionsRetryKey, setOptionsRetryKey] = useState(0);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -208,15 +209,21 @@ export function CustomersPage() {
     );
   }
 
-  function refresh() {
-    setActionError(null);
+  function reloadList() {
     beginListReload();
     setRefreshKey((current) => current + 1);
+  }
+
+  function refresh() {
+    setActionError(null);
+    setActionNotice(null);
+    reloadList();
   }
 
   function retryOptions() {
     setOptionsError(null);
     setActionError(null);
+    setActionNotice(null);
     setIsOptionsLoading(true);
     setOptionsRetryKey((current) => current + 1);
   }
@@ -224,12 +231,14 @@ export function CustomersPage() {
   function changeFilters(change: Partial<CustomerFilters>) {
     beginListReload();
     setActionError(null);
+    setActionNotice(null);
     setFilters((current) => ({ ...current, ...change, page: change.page ?? 1 }));
   }
 
   function handleSearchChange(value: string) {
     beginListReload();
     setActionError(null);
+    setActionNotice(null);
     setSearchInput(value);
   }
 
@@ -257,6 +266,7 @@ export function CustomersPage() {
     const requestId = ++detailRequestSequence.current;
     setIsDetailLoading(true);
     setActionError(null);
+    setActionNotice(null);
 
     try {
       const detail = await getCustomer(token, customer.id);
@@ -282,10 +292,11 @@ export function CustomersPage() {
 
     setIsMutating(true);
     setActionError(null);
+    setActionNotice(null);
     try {
       const updated = await changeCustomerStatus(token, customer);
       if (selectedCustomer?.id === updated.id) setSelectedCustomer(updated);
-      refresh();
+      reloadList();
     } catch (requestError) {
       setActionError(
         requestError instanceof ApiError
@@ -310,15 +321,27 @@ export function CustomersPage() {
 
     setIsMutating(true);
     setActionError(null);
+    setActionNotice(null);
     try {
-      await Promise.all(rowsToChange.map((customer) => changeCustomerStatus(token, customer)));
-      refresh();
-    } catch (requestError) {
-      setActionError(
-        requestError instanceof ApiError
-          ? requestError
-          : new ApiError(0, `Unable to ${action} selected customers`),
+      // Bulk endpoint atomic nahi hai, isliye har row ka result collect karke partial success operator ko clearly dikhana zaroori hai.
+      const results = await Promise.allSettled(
+        rowsToChange.map((customer) => changeCustomerStatus(token, customer)),
       );
+      const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+      const successCount = results.length - failures.length;
+      reloadList();
+
+      if (failures.length > 0) {
+        const firstFailure = failures[0]?.reason;
+        const detail = firstFailure instanceof Error ? firstFailure.message : `Unable to ${action} selected customers`;
+        setActionError(new ApiError(
+          firstFailure instanceof ApiError ? firstFailure.status : 0,
+          `${successCount} updated, ${failures.length} failed`,
+          detail,
+        ));
+      } else {
+        setActionNotice(`${successCount} selected customer(s) ${makeActive ? 'activated' : 'deactivated'}.`);
+      }
     } finally {
       setIsMutating(false);
     }
@@ -354,6 +377,7 @@ export function CustomersPage() {
           )}
         </>
       )}
+      {actionNotice && <InlineAlert title="Updated" message={actionNotice} tone="success" />}
 
       <PageTabs label="Customer views">
         <ActionButton
@@ -511,7 +535,8 @@ export function CustomersPage() {
             setCustomerEditor(undefined);
             setSelectedCustomer(savedCustomer);
             setActionError(null);
-            refresh();
+            setActionNotice(null);
+            reloadList();
           }}
           options={options}
           token={token}
