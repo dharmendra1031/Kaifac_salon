@@ -1,43 +1,27 @@
+import type { PosLocale } from '../../core/locale';
+import { posTranslations, type PosTranslationKey } from '../../core/translations';
 import type { PosInvoice, PosWorkspace } from '../../core/types';
 
-type ReceiptLocale = 'en' | 'ar';
-
-const labels = {
-  en: {
-    receipt: 'Receipt', customer: 'Customer', cashier: 'Cashier', date: 'Business date',
-    items: 'Items', payments: 'Payments', subtotal: 'Subtotal', discount: 'Discount',
-    tax: 'Tax', rounding: 'Rounding', total: 'Total', change: 'Change returned',
-    refunded: 'Refunded', thankYou: 'Thank you for visiting.',
-  },
-  ar: {
-    receipt: 'الإيصال', customer: 'العميل', cashier: 'أمين الصندوق', date: 'تاريخ العمل',
-    items: 'العناصر', payments: 'المدفوعات', subtotal: 'المجموع الفرعي', discount: 'الخصم',
-    tax: 'الضريبة', rounding: 'التقريب', total: 'الإجمالي', change: 'الباقي المعاد',
-    refunded: 'المبلغ المسترد', thankYou: 'شكراً لزيارتكم.',
-  },
-} as const;
-
-const arabicStatuses: Record<string, string> = {
-  // POS me POSTED ka matlab invoice successfully record/post ho chuka hai; "مرحلة" galat tha kyunki uska matlab stage hota hai.
-  POSTED: 'مرحّلة',
-  VOIDED: 'ملغاة',
-  PAID: 'مدفوعة',
-  PARTIALLY_REFUNDED: 'مستردة جزئياً',
-  REFUNDED: 'مستردة',
-  UNPAID: 'غير مدفوعة',
+const statusTranslationKeys: Record<string, PosTranslationKey> = {
+  POSTED: 'statusPosted',
+  VOIDED: 'statusVoided',
+  PAID: 'statusPaid',
+  PARTIALLY_REFUNDED: 'statusPartiallyRefunded',
+  REFUNDED: 'statusRefunded',
+  UNPAID: 'statusUnpaid',
 };
 
-const arabicPaymentMethods: Record<string, string> = {
-  CASH: 'نقداً',
-  CARD: 'بطاقة',
-  KNET: 'كي نت',
-  WAMD: 'ومض',
-  VISA: 'فيزا',
-  MASTERCARD: 'ماستركارد',
-  APPLE_PAY: 'أبل باي',
-  UPI: 'UPI',
-  WALLET: 'محفظة',
-  NET_BANKING: 'الخدمات المصرفية عبر الإنترنت',
+const paymentMethodTranslationKeys: Record<string, PosTranslationKey> = {
+  CASH: 'paymentMethodCash',
+  CARD: 'paymentMethodCard',
+  KNET: 'paymentMethodKnet',
+  WAMD: 'paymentMethodWamd',
+  VISA: 'paymentMethodVisa',
+  MASTERCARD: 'paymentMethodMastercard',
+  APPLE_PAY: 'paymentMethodApplePay',
+  UPI: 'paymentMethodUpi',
+  WALLET: 'paymentMethodWallet',
+  NET_BANKING: 'paymentMethodNetBanking',
 };
 
 export function PrintableReceipt({
@@ -48,10 +32,10 @@ export function PrintableReceipt({
 }: {
   cashierName: string;
   invoice: PosInvoice;
-  locale: ReceiptLocale;
+  locale: PosLocale;
   workspace: PosWorkspace;
 }) {
-  const copy = labels[locale];
+  const copy = posTranslations[locale];
   const currency = invoice.totals.currencyCode;
   const digits = invoice.totals.currencyDecimalDigits;
   const branch = workspace.branch;
@@ -62,17 +46,20 @@ export function PrintableReceipt({
     .filter((value): value is string => Boolean(value?.trim()))
     .join(', ');
   const change = invoice.payments.reduce((total, payment) => total + (payment.cashChangeReturnedAmount ?? 0), 0);
-  const money = (value: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar' : 'en', {
+  const numberLocale = locale === 'ar' ? 'ar-KW' : locale === 'hi' ? 'hi-IN' : 'en-KW';
+  const money = (value: number) => new Intl.NumberFormat(numberLocale, {
     style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits,
   }).format(value);
-  const status = (value: string) => locale === 'ar'
-    ? arabicStatuses[value.trim().toUpperCase()] ?? value
-    : value.replaceAll('_', ' ');
-  const paymentName = (code: string, fallback: string) => locale === 'ar'
-    ? arabicPaymentMethods[code.trim().toUpperCase()] ?? fallback
-    : fallback;
+  const status = (value: string) => {
+    const key = statusTranslationKeys[value.trim().toUpperCase()];
+    return key ? copy[key] : value.replaceAll('_', ' ');
+  };
+  const paymentName = (code: string, fallback: string) => {
+    const key = paymentMethodTranslationKeys[code.trim().toUpperCase()];
+    return key ? copy[key] : fallback;
+  };
   const itemName = (nameEnglish: string, nameArabic: string) => {
-    // Arabic master text missing ho to receipt me blank item na aaye; English snapshot safe fallback hai.
+    // Catalog snapshot abhi English/Arabic fields deta hai; Arabic missing ho to blank ke bajay English fallback safe hai.
     if (locale === 'ar' && nameArabic.trim()) return nameArabic;
     return nameEnglish;
   };
@@ -88,7 +75,7 @@ export function PrintableReceipt({
 
       <section className="printable-receipt__document">
         <div><small>{copy.receipt}</small><strong>{invoice.invoice.invoiceNumber}</strong></div>
-        <div><small>{copy.date}</small><strong>{invoice.invoice.localBusinessDate}</strong></div>
+        <div><small>{copy.businessDate}</small><strong>{invoice.invoice.localBusinessDate}</strong></div>
         <div><small>{copy.customer}</small><strong>{invoice.invoice.customerDisplayName}</strong></div>
         <div><small>{copy.cashier}</small><strong>{cashierName}</strong></div>
       </section>
@@ -120,7 +107,7 @@ export function PrintableReceipt({
             <strong>{money(payment.amount)}</strong>
           </div>
         ))}
-        {change > 0 && <div className="printable-receipt__line"><strong>{copy.change}</strong><strong>{money(change)}</strong></div>}
+        {change > 0 && <div className="printable-receipt__line"><strong>{copy.changeReturned}</strong><strong>{money(change)}</strong></div>}
       </section>
 
       <footer>
