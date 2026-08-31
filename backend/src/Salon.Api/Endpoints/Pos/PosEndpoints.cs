@@ -92,7 +92,7 @@ public static class PosEndpoints
         PosAccessService accessService,
         CancellationToken token)
     {
-        if (branchId is null || branchId == Guid.Empty)
+        if (branchId == Guid.Empty)
             return ValidationProblemAsync("branchId", "A valid branch ID is required.");
         if (string.IsNullOrWhiteSpace(search) || search.Trim().Length < 2)
             return ValidationProblemAsync("search", "Enter at least two search characters.");
@@ -101,7 +101,9 @@ public static class PosEndpoints
         {
             var scope = accessService.GetScope();
             var access = await accessService.GetAccessAsync(scope, token);
-            PosAccessService.EnsureReadable(access, branchId.Value);
+            // Checkout legacy search branchId nahi bhejta; authenticated current branch ko authoritative fallback rakhte hain.
+            var effectiveBranchId = branchId ?? PosAccessService.RequireCurrentBranch(scope, access);
+            PosAccessService.EnsureReadable(access, effectiveBranchId);
 
             var normalized = search.Trim();
             var take = Math.Clamp(limit ?? 10, 1, 30);
@@ -429,35 +431,36 @@ public static class PosEndpoints
             return Results.Ok(new
             {
                 Customer = customer,
-                Loyalty = new
+                Loyalty = loyalty ?? new
                 {
-                    CurrentPoints = loyalty?.CurrentPoints ?? 0,
-                    LastTransactionAtUtc = loyalty?.LastTransactionAtUtc
+                    CurrentPoints = 0m,
+                    LastTransactionAtUtc = (DateTime?)null
                 },
                 Memberships = membershipRows.Select(item => new
                 {
                     item.Id,
                     item.MembershipPlanId,
-                    Code = item.PlanCodeSnapshot,
-                    NameEnglish = item.PlanNameEnglishSnapshot,
-                    NameArabic = item.PlanNameArabicSnapshot,
+                    item.Code,
+                    item.NameEnglish,
+                    item.NameArabic,
                     item.DiscountPercentageSnapshot,
                     item.StartDate,
                     item.ExpiryDate,
-                    Status = MembershipStatus(item, runtime.TodayLocalDate)
+                    item.Status
                 }).ToArray(),
                 Packages = packageRows.Select(item => new
                 {
                     item.Id,
                     item.ServicePackageId,
-                    Code = item.PackageCodeSnapshot,
-                    NameEnglish = item.PackageNameEnglishSnapshot,
-                    NameArabic = item.PackageNameArabicSnapshot,
+                    item.Code,
+                    item.NameEnglish,
+                    item.NameArabic,
                     item.StartDate,
                     item.ExpiryDate,
                     item.Status,
                     Balances = item.Balances
-                        .OrderBy(balance => balance.Service.NameEnglish)
+                        .Where(balance => balance.DeletedAtUtc == null)
+                        .OrderBy(balance => balance.Service.Code)
                         .Select(balance => new
                         {
                             balance.ServiceId,
@@ -465,7 +468,7 @@ public static class PosEndpoints
                             ServiceNameArabic = balance.Service.NameArabic,
                             balance.AllowedQuantitySnapshot,
                             balance.ConsumedQuantity,
-                            balance.RemainingQuantity
+                            RemainingQuantity = balance.AllowedQuantitySnapshot - balance.ConsumedQuantity
                         })
                         .ToArray()
                 }).ToArray()
@@ -473,41 +476,17 @@ public static class PosEndpoints
         });
     }
 
-    private static string MembershipStatus(
-        MembershipSubscription subscription,
-        DateOnly today)
-    {
-        if (subscription.CancelledAtUtc.HasValue) return "CANCELLED";
-        if (subscription.StartDate > today) return "PENDING";
-        if (subscription.ExpiryDate < today) return "EXPIRED";
-        return "ACTIVE";
-    }
-
     private static Task<IResult> QuoteAsync(
-        QuotePosSaleRequest request,
+        PosQuoteRequest request,
         IPosManagementService service,
-        CancellationToken token)
-    {
-        if (request.Sale is null)
-            return ValidationProblemAsync("sale", "Sale details are required.");
-
-        return ExecuteAsync(async () => Results.Ok(await service.QuoteAsync(request.ToCommand(), token)));
-    }
+        CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.QuoteAsync(request, token)));
 
     private static Task<IResult> CompleteAsync(
-        CompletePosSaleRequest request,
+        PosCompleteSaleRequest request,
         IPosManagementService service,
-        CancellationToken token)
-    {
-        if (request.Sale is null)
-            return ValidationProblemAsync("sale", "Sale details are required.");
-
-        return ExecuteAsync(async () =>
-        {
-            var result = await service.CompleteAsync(request.ToCommand(), token);
-            return Results.Created($"/api/pos/invoices/{result.Invoice.Id}", result);
-        });
-    }
+        CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.CompleteAsync(request, token)));
 
     private static Task<IResult> GetInvoicesAsync(
         Guid? branchId,
@@ -519,87 +498,66 @@ public static class PosEndpoints
         IPosManagementService service,
         CancellationToken token)
     {
-        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (from is null) errors["from"] = ["A start date is required."];
-        if (to is null) errors["to"] = ["An end date is required."];
-        if (errors.Count > 0)
-            return Task.FromResult<IResult>(Results.ValidationProblem(errors));
-
+        if (branchId is null || branchId == Guid.Empty)
+            return ValidationProblemAsync("branchId", "A valid branch ID is required.");
         return ExecuteAsync(async () => Results.Ok(await service.GetInvoicesAsync(
-            new PosInvoiceListQuery(branchId, from!.Value, to!.Value, search, page ?? 1, pageSize ?? 50), token)));
+            new PosInvoiceQuery(branchId.Value, from, to, search, page ?? 1, pageSize ?? 30), token)));
     }
 
     private static Task<IResult> GetInvoiceAsync(
         Guid id,
         IPosManagementService service,
-        CancellationToken token) =>
-        ExecuteAsync(async () => Results.Ok(await service.GetInvoiceAsync(id, token)));
+        CancellationToken token)
+    {
+        if (id == Guid.Empty)
+            return ValidationProblemAsync("id", "A valid invoice ID is required.");
+        return ExecuteAsync(async () => Results.Ok(await service.GetInvoiceAsync(id, token)));
+    }
 
     private static Task<IResult> ReturnAsync(
-        CreatePosReturnRequest request,
+        PosReturnRequest request,
         IPosManagementService service,
         CancellationToken token) =>
-        ExecuteAsync(async () => Results.Ok(await service.ReturnAsync(request.ToCommand(), token)));
+        ExecuteAsync(async () => Results.Ok(await service.ReturnAsync(request, token)));
 
     private static Task<IResult> VoidAsync(
         Guid id,
-        VoidPosInvoiceRequest request,
+        PosVoidInvoiceRequest request,
         IPosManagementService service,
         CancellationToken token) =>
-        ExecuteAsync(async () => Results.Ok(await service.VoidAsync(request.ToCommand(id), token)));
+        ExecuteAsync(async () => Results.Ok(await service.VoidAsync(id, request, token)));
 
-    private static async Task<IResult> ExecuteAsync(Func<Task<IResult>> operation)
+    private static Task<IResult> ValidationProblemAsync(string field, string message) =>
+        Task.FromResult<IResult>(Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            [field] = [message]
+        }));
+
+    private static async Task<IResult> ExecuteAsync(Func<Task<IResult>> action)
     {
         try
         {
-            return await operation();
+            return await action();
         }
-        catch (PosValidationException exception)
+        catch (PosAuthenticationException)
         {
-            return Results.ValidationProblem(exception.Errors.ToDictionary(
-                pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase));
+            return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Authentication required");
+        }
+        catch (PosAuthorizationException)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Permission denied");
         }
         catch (PosNotFoundException exception)
         {
-            return Results.Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "POS record not found",
-                detail: exception.Message);
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found", detail: exception.Message);
         }
-        catch (PosConcurrencyException exception)
+        catch (PosValidationException exception)
         {
-            return Results.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "POS record changed",
-                detail: exception.Message);
-        }
-        catch (PosAuthorizationException exception)
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status403Forbidden,
-                title: "POS permission required",
-                detail: exception.Message);
+            return Results.ValidationProblem(exception.Errors);
         }
         catch (PosConflictException exception)
         {
-            return Results.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "POS conflict",
-                detail: exception.Message);
-        }
-        catch (PosAuthenticationException exception)
-        {
-            return Results.Problem(
-                statusCode: StatusCodes.Status401Unauthorized,
-                title: "Authentication required",
-                detail: exception.Message);
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Conflict", detail: exception.Message);
         }
     }
-
-    private static Task<IResult> ValidationProblemAsync(string field, string message) =>
-        Task.FromResult<IResult>(Results.ValidationProblem(
-            new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
-            {
-                [field] = [message]
-            }));
 }
