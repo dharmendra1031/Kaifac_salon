@@ -477,6 +477,10 @@ export function InvoiceManagement({
       return;
     }
 
+    // Refund final financial mutation hai; amount + invoice dikha ke accidental click ko POST se pehle confirm karna hai.
+    const refundAmount = formatMoney(selectedRefundTotal, selectedInvoice.totals.currencyCode, locale);
+    if (!window.confirm(`${copy.submitRefund}: ${refundAmount} · ${copy.invoice} ${selectedInvoice.invoice.invoiceNumber}?`)) return;
+
     setIsProcessing(true);
     setError(null);
     setNotice(null);
