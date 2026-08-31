@@ -25,14 +25,22 @@ interface LocaleContextValue {
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 const storageKey = 'SALON.pos.locale';
 
+function isPosLocale(value: string | null): value is PosLocale {
+  return value === 'en' || value === 'ar' || value === 'hi';
+}
+
 function readInitialLocale(): PosLocale {
   try {
     const saved = localStorage.getItem(storageKey);
-    if (saved === 'ar' || saved === 'en') return saved;
+    if (isPosLocale(saved)) return saved;
   } catch {
     // Restricted browser storage does not block language selection.
   }
-  return navigator.language.toLowerCase().startsWith('ar') ? 'ar' : 'en';
+
+  const browserLanguage = navigator.language.toLowerCase();
+  if (browserLanguage.startsWith('ar')) return 'ar';
+  if (browserLanguage.startsWith('hi')) return 'hi';
+  return 'en';
 }
 
 function interpolate(template: string, values?: PosTranslationValues): string {
