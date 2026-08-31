@@ -10,6 +10,7 @@ import { arabicTranslationsSupplement } from './arabicTranslationsSupplement';
 import { dashboardArabicTranslations, dashboardHindiTranslations } from './dashboardTranslations';
 import { hindiTranslations } from './hindiTranslations';
 import { hindiTranslationsRecent } from './hindiTranslationsRecent';
+import { reportArabicTranslations, reportHindiTranslations } from './reportTranslations';
 import { settingsArabicTranslations, settingsHindiTranslations } from './settingsTranslations';
 
 export type AdminTranslationValues = Record<string, string | number>;
@@ -92,6 +93,7 @@ const arabicSources: readonly TranslationSource[] = [
   settingsArabicTranslations,
   appointmentArabicTranslations,
   dashboardArabicTranslations,
+  reportArabicTranslations,
   sharedArabicTranslations,
   arabicTranslationsRecent,
   arabicPhase4Translations,
@@ -106,6 +108,7 @@ const hindiSources: readonly TranslationSource[] = [
   settingsHindiTranslations,
   appointmentHindiTranslations,
   dashboardHindiTranslations,
+  reportHindiTranslations,
   sharedHindiTranslations,
   hindiTranslationsRecent,
   hindiTranslations,
