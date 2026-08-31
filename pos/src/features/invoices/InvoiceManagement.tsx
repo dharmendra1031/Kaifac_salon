@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../core/apiClient';
-import { usePosLocale } from '../../core/locale';
+import { usePosLocale, type PosLocale } from '../../core/locale';
+import { posTranslations } from '../../core/translations';
 import type {
   PosInvoice,
   PosInvoiceSummary,
@@ -29,141 +30,7 @@ type RefundRow = {
 };
 
 type ActionMode = 'refund' | 'void' | null;
-
-type PhaseFourCopy = { [K in keyof typeof phaseFourCopy.en]: string };
-
-const phaseFourCopy = {
-  en: {
-    invoices: 'Invoices',
-    invoiceHistory: 'Invoice history',
-    close: 'Close',
-    search: 'Search invoice or customer',
-    from: 'From',
-    to: 'To',
-    refresh: 'Refresh',
-    loading: 'Loading invoices…',
-    noInvoices: 'No invoices found.',
-    invoice: 'Invoice',
-    customer: 'Customer',
-    date: 'Date',
-    status: 'Status',
-    settlement: 'Settlement',
-    total: 'Total',
-    refunded: 'Refunded',
-    previous: 'Previous',
-    next: 'Next',
-    page: 'Page',
-    selectInvoice: 'Select an invoice to view details.',
-    receipt: 'Receipt',
-    reprint: 'Reprint receipt',
-    payments: 'Payments',
-    items: 'Items',
-    subtotal: 'Subtotal',
-    discount: 'Discount',
-    tax: 'Tax',
-    refund: 'Return / refund',
-    voidInvoice: 'Void invoice',
-    reason: 'Reason',
-    refundReference: 'Refund reference',
-    refundReferenceHint: 'Required when any original payment was non-cash.',
-    returnQuantity: 'Return quantity',
-    disposition: 'Stock action',
-    noStockEffect: 'No stock effect',
-    restock: 'Restock',
-    damaged: 'Damaged',
-    selectAll: 'Return all items',
-    clearSelection: 'Clear selection',
-    calculatedRefund: 'Calculated refund',
-    submitRefund: 'Complete refund',
-    confirmVoid: 'Confirm void',
-    cancel: 'Cancel',
-    processing: 'Processing…',
-    reasonRequired: 'Reason is required.',
-    lineRequired: 'Select at least one item to return.',
-    invalidQuantity: 'Return quantity is invalid.',
-    fullReturnRequired: 'Memberships and packages must be returned in full.',
-    referenceRequired: 'Refund reference is required for non-cash refunds.',
-    paymentMethodUnavailable: 'A historical payment method is not available for refund.',
-    priorRefundUnsupported: 'Further partial returns are not available on this screen after an earlier refund.',
-    refundUnavailable: 'This invoice cannot be refunded.',
-    voidUnavailable: 'This invoice cannot be voided.',
-    refundSuccess: 'Refund completed.',
-    voidSuccess: 'Invoice voided.',
-    loadFailed: 'Unable to load invoices.',
-    detailFailed: 'Unable to load invoice details.',
-    refundFailed: 'Unable to complete the refund.',
-    voidFailed: 'Unable to void the invoice.',
-    postedOnly: 'Only posted invoices are eligible.',
-    noPermission: 'This account does not have permission for this action.',
-    originalPayment: 'Original payment',
-    changeReturned: 'Change returned',
-  },
-  ar: {
-    invoices: 'الفواتير',
-    invoiceHistory: 'سجل الفواتير',
-    close: 'إغلاق',
-    search: 'ابحث عن فاتورة أو عميل',
-    from: 'من',
-    to: 'إلى',
-    refresh: 'تحديث',
-    loading: 'جارٍ تحميل الفواتير…',
-    noInvoices: 'لا توجد فواتير.',
-    invoice: 'الفاتورة',
-    customer: 'العميل',
-    date: 'التاريخ',
-    status: 'الحالة',
-    settlement: 'التسوية',
-    total: 'الإجمالي',
-    refunded: 'المبلغ المسترد',
-    previous: 'السابق',
-    next: 'التالي',
-    page: 'الصفحة',
-    selectInvoice: 'اختر فاتورة لعرض التفاصيل.',
-    receipt: 'الإيصال',
-    reprint: 'إعادة طباعة الإيصال',
-    payments: 'المدفوعات',
-    items: 'العناصر',
-    subtotal: 'المجموع الفرعي',
-    discount: 'الخصم',
-    tax: 'الضريبة',
-    refund: 'إرجاع / استرداد',
-    voidInvoice: 'إلغاء الفاتورة',
-    reason: 'السبب',
-    refundReference: 'مرجع الاسترداد',
-    refundReferenceHint: 'مطلوب إذا كانت أي دفعة أصلية غير نقدية.',
-    returnQuantity: 'كمية الإرجاع',
-    disposition: 'إجراء المخزون',
-    noStockEffect: 'بدون تأثير على المخزون',
-    restock: 'إعادة للمخزون',
-    damaged: 'تالف',
-    selectAll: 'إرجاع جميع العناصر',
-    clearSelection: 'مسح التحديد',
-    calculatedRefund: 'الاسترداد المحسوب',
-    submitRefund: 'إتمام الاسترداد',
-    confirmVoid: 'تأكيد الإلغاء',
-    cancel: 'إلغاء',
-    processing: 'جارٍ التنفيذ…',
-    reasonRequired: 'السبب مطلوب.',
-    lineRequired: 'اختر عنصراً واحداً على الأقل للإرجاع.',
-    invalidQuantity: 'كمية الإرجاع غير صالحة.',
-    fullReturnRequired: 'يجب إرجاع العضويات والباقات بالكامل.',
-    referenceRequired: 'مرجع الاسترداد مطلوب للمدفوعات غير النقدية.',
-    paymentMethodUnavailable: 'طريقة الدفع التاريخية غير متاحة للاسترداد.',
-    priorRefundUnsupported: 'الإرجاعات الجزئية الإضافية غير متاحة على هذه الشاشة بعد استرداد سابق.',
-    refundUnavailable: 'لا يمكن استرداد هذه الفاتورة.',
-    voidUnavailable: 'لا يمكن إلغاء هذه الفاتورة.',
-    refundSuccess: 'تم الاسترداد.',
-    voidSuccess: 'تم إلغاء الفاتورة.',
-    loadFailed: 'تعذّر تحميل الفواتير.',
-    detailFailed: 'تعذّر تحميل تفاصيل الفاتورة.',
-    refundFailed: 'تعذّر إتمام الاسترداد.',
-    voidFailed: 'تعذّر إلغاء الفاتورة.',
-    postedOnly: 'الفواتير المرحلة فقط مؤهلة.',
-    noPermission: 'لا يملك هذا الحساب صلاحية هذا الإجراء.',
-    originalPayment: 'الدفعة الأصلية',
-    changeReturned: 'الباقي المعاد',
-  },
-} as const;
+type PhaseFourCopy = (typeof posTranslations)['en'];
 
 export function InvoiceManagement({
   languageControl,
@@ -177,7 +44,7 @@ export function InvoiceManagement({
   onSwitchBranch: (branchId: string) => Promise<void>;
 }) {
   const { locale } = usePosLocale();
-  const copy: PhaseFourCopy = phaseFourCopy[locale];
+  const copy: PhaseFourCopy = posTranslations[locale];
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;
 
   const [workspace, setWorkspace] = useState<PosWorkspace | null>(null);
@@ -816,7 +683,7 @@ function InvoiceDetail({
   cashierName: string;
   invoice: PosInvoice;
   isProcessing: boolean;
-  locale: 'en' | 'ar';
+  locale: PosLocale;
   workspace: PosWorkspace;
   reason: string;
   refundReference: string;
@@ -915,12 +782,12 @@ function ReturnLineEditor({
   currency: string;
   disposition: string;
   line: PosSaleLineResult;
-  locale: 'en' | 'ar';
+  locale: PosLocale;
   quantity: string;
   onDispositionChange: (value: string) => void;
   onQuantityChange: (value: string) => void;
 }) {
-  // Arabic master text blank ho to return editor me English snapshot dikhana safer hai.
+  // Catalog snapshot abhi English/Arabic fields deta hai; Arabic missing ho to blank ke bajay English fallback safe hai.
   const displayName = locale === 'ar' && line.nameArabic.trim() ? line.nameArabic : line.nameEnglish;
   return (
     <article className="phase-four-return-line">
@@ -961,9 +828,10 @@ function createKey(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function formatMoney(value: number, currency: string, locale: 'en' | 'ar'): string {
+function formatMoney(value: number, currency: string, locale: PosLocale): string {
   try {
-    return new Intl.NumberFormat(locale === 'ar' ? 'ar' : 'en-NZ', {
+    const numberLocale = locale === 'ar' ? 'ar-KW' : locale === 'hi' ? 'hi-IN' : 'en-KW';
+    return new Intl.NumberFormat(numberLocale, {
       style: 'currency',
       currency,
     }).format(value);
