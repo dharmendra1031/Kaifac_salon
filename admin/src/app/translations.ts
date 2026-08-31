@@ -7,6 +7,7 @@ import { arabicTranslationsRecent } from './arabicTranslationsRecent';
 import { arabicTranslationsRuntime } from './arabicTranslationsRuntime';
 import { arabicTranslationsSupplement } from './arabicTranslationsSupplement';
 import { hindiTranslations } from './hindiTranslations';
+import { hindiTranslationsRecent } from './hindiTranslationsRecent';
 
 export type AdminTranslationValues = Record<string, string | number>;
 export type AdminTranslationLocale = 'en' | 'ar' | 'hi';
@@ -64,6 +65,11 @@ const arabicSources: readonly TranslationSource[] = [
   arabicTranslations,
 ];
 
+const hindiSources: readonly TranslationSource[] = [
+  hindiTranslationsRecent,
+  hindiTranslations,
+];
+
 export function translateAdminText(
   locale: AdminTranslationLocale,
   source: string,
@@ -72,7 +78,7 @@ export function translateAdminText(
   const template = locale === 'ar'
     ? translateArabic(source)
     : locale === 'hi'
-      ? hindiTranslations.get(source) ?? source
+      ? translateHindi(source)
       : source;
   return interpolate(template, values);
 }
@@ -84,6 +90,14 @@ function translateArabic(source: string): string {
   }
 
   return translateArabicAdministrationApiMessage(source) ?? source;
+}
+
+function translateHindi(source: string): string {
+  for (const translations of hindiSources) {
+    const translated = translations.get(source);
+    if (translated !== undefined) return translated;
+  }
+  return source;
 }
 
 function interpolate(source: string, values?: AdminTranslationValues): string {
