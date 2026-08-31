@@ -13,6 +13,7 @@ const allowedLocalizationFiles = new Set([
   'admin/src/app/arabicTranslationsRecent.ts',
   'admin/src/app/arabicTranslationsRuntime.ts',
   'admin/src/app/arabicTranslationsSupplement.ts',
+  'admin/src/app/dashboardTranslations.ts',
   'admin/src/app/hindiTranslations.ts',
   'admin/src/app/hindiTranslationsRecent.ts',
   'admin/src/app/translations.ts',
