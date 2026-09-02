@@ -1,0 +1,72 @@
+name: Numeric ID Migration
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'scripts/migrate_numeric_ids.py'
+      - '.github/workflows/numeric-id-migration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development
+        uses: actions/checkout@v4
+        with:
+          ref: development
+          fetch-depth: 0
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore dotnet tools
+        run: dotnet tool restore
+
+      - name: Convert entity IDs from GUID to BIGINT/long
+        run: python3 scripts/migrate_numeric_ids.py
+
+      - name: Restore backend
+        working-directory: backend
+        run: dotnet restore src/Salon.Api/Salon.Api.csproj
+
+      - name: Build backend
+        working-directory: backend
+        run: dotnet build src/Salon.Api/Salon.Api.csproj --no-restore --configuration Release
+
+      - name: Create fresh numeric initial migration
+        working-directory: backend
+        run: dotnet ef migrations add InitialNumericIds --project src/Salon.Infrastructure/Salon.Infrastructure.csproj --startup-project src/Salon.Api/Salon.Api.csproj --configuration Release
+
+      - name: Verify generated migration uses bigint identities
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path('backend/src/Salon.Infrastructure/Persistence/Migrations').glob('*.cs'))
+          if not files:
+              raise SystemExit('No migration files generated')
+          text = '\n'.join(p.read_text(encoding='utf-8') for p in files)
+          if 'uniqueidentifier' in text.lower():
+              raise SystemExit('GUID/uniqueidentifier still exists in generated EF migration')
+          if 'SqlServer:Identity' not in text:
+              raise SystemExit('No SQL Server identity annotations found in migration')
+          print('Fresh migration verified: numeric SQL Server identities, no uniqueidentifier.')
+          PY
+
+      - name: Commit numeric ID migration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No migration changes to commit."
+            exit 0
+          fi
+          git commit -m "refactor: migrate backend entity IDs to numeric BIGINT"
+          git push origin HEAD:development
