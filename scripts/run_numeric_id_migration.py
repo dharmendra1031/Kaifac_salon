@@ -6,6 +6,12 @@ import migrate_numeric_ids_v3 as migration
 
 
 def migrate_customer_management(text: str) -> str:
+    # migrate_numeric_ids_v3 matches by suffix, so wrappers such as
+    # AppointmentAwareCustomerManagementService.cs also reach this function.
+    # Only the concrete service owns the customer identity-generation block.
+    if 'CreateCustomerAsync' not in text or 'GenerateCustomerCode' not in text:
+        return text
+
     # Avoid depending on whitespace/newline style from the source file.
     text, count = re.subn(
         r'^\s*var customerId\s*=\s*(?:long|Guid)\.NewGuid\(\);\s*\r?\n',
@@ -46,8 +52,7 @@ def migrate_customer_management(text: str) -> str:
     semi = text.find(';', start)
     if semi < 0:
         raise RuntimeError('customer code generator terminator not found')
-    declaration_indent = '    '
-    text = text[:start] + f'{declaration_indent}private static string GenerateCustomerCode(long customerId) => $"CUS-{{customerId:D8}}"' + text[semi:]
+    text = text[:start] + 'private static string GenerateCustomerCode(long customerId) => $"CUS-{customerId:D8}"' + text[semi:]
     return text
 
 
