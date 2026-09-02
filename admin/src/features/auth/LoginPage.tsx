@@ -206,6 +206,7 @@ export function LoginPage() {
           <Icon name="alert" size={18} />
           <p><strong>{t('Cannot sign in?')}</strong> {t('Confirm that the API is running and use the owner account created during setup.')}</p>
         </div>
+
       </div>
     </AuthLayout>
   );

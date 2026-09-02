@@ -63,6 +63,10 @@ createRoot(rootElement).render(
     <LocaleProvider>
       <AuthProvider>
         <App />
+        <div className="keifac-attribution" aria-label="Powered by Keifac">
+          <span>Powered By</span>
+          <img src="/keifac-logo.png" alt="Keifac" />
+        </div>
       </AuthProvider>
     </LocaleProvider>
   </StrictMode>,

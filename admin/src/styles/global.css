@@ -2,6 +2,51 @@
   box-sizing: border-box;
 }
 
+.keifac-attribution {
+  position: fixed;
+  z-index: 1000;
+  right: 14px;
+  bottom: 12px;
+  min-height: 34px;
+  padding: 4px 9px 4px 11px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgb(15 67 69 / 0.16);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 5px 18px rgb(16 24 40 / 0.12);
+  color: #667085;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(8px);
+}
+
+.keifac-attribution img {
+  width: 66px;
+  height: 25px;
+  object-fit: contain;
+}
+
+[dir='rtl'] .keifac-attribution {
+  right: auto;
+  left: 14px;
+}
+
+@media (max-width: 620px) {
+  .keifac-attribution {
+    right: 50%;
+    bottom: 6px;
+    transform: translateX(50%);
+  }
+
+  [dir='rtl'] .keifac-attribution {
+    right: 50%;
+    left: auto;
+  }
+}
+
 html {
   min-width: 320px;
   min-height: 100%;

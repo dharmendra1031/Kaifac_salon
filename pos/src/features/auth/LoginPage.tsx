@@ -113,6 +113,7 @@ export function LoginPage({
             {isSubmitting ? t('signingIn') : t('openPos')}
           </button>
         </form>
+
       </section>
     </main>
   );
