@@ -12,13 +12,9 @@ def migrate_customer_management(text: str) -> str:
     if 'CreateCustomerAsync' not in text or 'GenerateCustomerCode' not in text:
         return text
 
-    # Avoid depending on whitespace/newline style from the source file.
     text, count = re.subn(
         r'^\s*var customerId\s*=\s*(?:long|Guid)\.NewGuid\(\);\s*\r?\n',
-        '',
-        text,
-        count=1,
-        flags=re.MULTILINE,
+        '', text, count=1, flags=re.MULTILINE,
     )
     if count != 1:
         candidates = [line for line in text.splitlines() if 'customerId' in line or 'NewGuid' in line]
@@ -31,8 +27,7 @@ def migrate_customer_management(text: str) -> str:
     text, count = re.subn(
         r'Code\s*=\s*GenerateCustomerCode\(customerId\),',
         'Code = $"CUS-PENDING-{scope.UserId}-{DateTime.UtcNow.Ticks}",',
-        text,
-        count=1,
+        text, count=1,
     )
     if count != 1:
         raise RuntimeError('customer code assignment not found')
@@ -56,14 +51,30 @@ def migrate_customer_management(text: str) -> str:
     return text
 
 
-# Keep the original per-file conversion and add route-constraint migration.
-# Parameter types becoming long is not enough: ASP.NET route constraints must
-# also accept numeric IDs instead of GUIDs.
+def migrate_foundation_seeder(text: str) -> str:
+    # Foundation records used deterministic GUID PKs. With BIGINT IDENTITY the DB
+    # must create these IDs, while the existing upsert still identifies rows by code/key.
+    text = re.sub(r'^\s*Id\s*=\s*StableGuid\([^\n]+\),\s*\r?\n', '', text, flags=re.MULTILINE)
+    text, count = re.subn(
+        r'\n\s*private static long StableGuid\(string scope, string key\)\s*\{.*?\n\s*\}\s*\n',
+        '\n',
+        text,
+        count=1,
+        flags=re.DOTALL,
+    )
+    if count != 1:
+        raise RuntimeError('FoundationDataSeeder StableGuid helper was not removed')
+    return text
+
+
 _original_migrate_file = migration.migrate_file
 
 def migrate_file(path, text: str) -> str:
     updated = _original_migrate_file(path, text)
-    return updated.replace(':guid}', ':long}')
+    updated = updated.replace(':guid}', ':long}')
+    if path.name == 'FoundationDataSeeder.cs':
+        updated = migrate_foundation_seeder(updated)
+    return updated
 
 
 migration.migrate_customer_management = migrate_customer_management
