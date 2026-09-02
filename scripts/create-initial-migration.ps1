@@ -1,5 +1,5 @@
 param(
-    [string]$MigrationName = "InitialFoundation",
+    [string]$MigrationName = "InitialNumericIds",
     [switch]$ApplyDatabase
 )
 

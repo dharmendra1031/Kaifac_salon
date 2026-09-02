@@ -14,7 +14,7 @@ $infrastructureProject = Join-Path $repoRoot "backend/src/Salon.Infrastructure/S
 $migrationsDirectory = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Persistence/Migrations"
 $modelSnapshot = Join-Path $migrationsDirectory "SalonDbContextModelSnapshot.cs"
 $environmentFile = Join-Path $repoRoot ".env"
-$phase5MigrationSuffix = "Phase5PosPaymentFoundation"
+$phase5MigrationSuffix = "InitialNumericIds"
 
 function Assert-Command {
     param([Parameter(Mandatory = $true)][string]$Name)
@@ -155,7 +155,7 @@ function Assert-Phase5MigrationArtifacts {
     $migrationBaseName = [System.IO.Path]::GetFileNameWithoutExtension($migration.Name)
     $designer = Join-Path $migrationsDirectory ($migrationBaseName + ".Designer.cs")
     if (-not (Test-Path $designer)) {
-        throw "The Phase 5 migration designer is missing: $designer"
+        throw "The numeric baseline migration designer is missing: $designer"
     }
 
     $expectedTables = @(
@@ -203,7 +203,7 @@ function Assert-Phase5MigrationArtifacts {
         throw "The EF model snapshot is missing Phase 5 entities: $($missingSnapshotEntities -join ', ')."
     }
 
-    Write-Host "PASS: Found migration $($migration.Name), its designer, the model snapshot, and all 15 Phase 5 tables." -ForegroundColor Green
+    Write-Host "PASS: Found numeric baseline migration $($migration.Name), its designer, the model snapshot, and all 15 Phase 5 tables." -ForegroundColor Green
 }
 
 Assert-Command -Name "dotnet"

@@ -1,6 +1,8 @@
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $apiProject = "backend/src/Salon.Api/Salon.Api.csproj"
+$databaseSchemaScript = Join-Path $PSScriptRoot "database-schema.ps1"
+. $databaseSchemaScript
 
 function Invoke-DotNet {
     param(
@@ -19,6 +21,18 @@ Push-Location $repoRoot
 try {
     if (-not (Test-Path ".env")) {
         throw "Missing .env file. Copy .env.example to .env and configure SQL Server and JWT settings before seeding."
+    }
+
+    $connectionString = Get-ConnectionStringFromEnvironmentFile -Path (Join-Path $repoRoot ".env")
+    $schemaState = Get-SalonDatabaseSchemaState -ConnectionString $connectionString
+    if ($schemaState.State -eq "LegacyGuid") {
+        throw "Database '$($schemaState.DatabaseName)' uses legacy GUID IDs. Run setup-project.ps1 with the explicit local recreation switches after taking any required backup."
+    }
+    if ($schemaState.State -eq "Unsupported") {
+        throw "Database '$($schemaState.DatabaseName)' has unsupported salons.id type '$($schemaState.IdDataType)'. Expected bigint."
+    }
+    if ($schemaState.State -eq "Numeric") {
+        Write-Host "Verified numeric BIGINT database schema: $($schemaState.DatabaseName)"
     }
 
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {

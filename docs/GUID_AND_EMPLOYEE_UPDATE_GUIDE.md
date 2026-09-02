@@ -1,178 +1,101 @@
-# GUID IDs and Employee Update Guide
+# Numeric IDs and Employee Update Guide
 
-## 1. GUID ID generation
+## 1. Entity ID generation
 
-The common ID generation rule is defined in:
-
-`backend/src/Salon.Domain/Entities/FoundationEntities.cs`
+Database entity primary and foreign keys use numeric IDs. The common base type is:
 
 ```csharp
 public abstract class Entity
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public long Id { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAtUtc { get; set; }
     public long VersionNumber { get; set; } = 1;
 }
 ```
 
-`Guid.NewGuid()` creates a random 128-bit UUID, for example:
+SQL Server stores these IDs as `BIGINT IDENTITY`. The committed baseline migration is:
 
 ```text
-7f6c247e-9349-4e48-a620-902db359391a
+backend/src/Salon.Infrastructure/Persistence/Migrations/20260902101735_InitialNumericIds.cs
 ```
 
-`AuditableEntity` inherits `Entity`, and `MasterEntity` inherits
-`AuditableEntity`. Therefore, every concrete class derived from any of these
-types receives an automatically generated `Id` when its C# object is created.
+The database generates an ID when each entity is inserted. Services save parent records before using their generated IDs in dependent records when required.
 
-```text
-Entity
-└── AuditableEntity
-    └── MasterEntity
+### GUIDs that are not entity primary keys
+
+`Guid.NewGuid()` remains valid for independent technical values such as:
+
+- JWT `jti` token identifiers
+- collision-resistant media filenames
+- public verification/reset challenges
+- request idempotency keys
+
+These values are not database entity primary or foreign keys.
+
+## 2. Legacy developer databases
+
+Databases created before the numeric-ID baseline may have `uniqueidentifier` in `dbo.salons.id`. They cannot be upgraded by replaying the replacement initial migration.
+
+`setup-project.ps1`, `seed-foundation-data.ps1`, and `validate-installation.ps1` detect this condition. They never delete a database by default.
+
+For a disposable local development database only:
+
+1. Back up any data that must be retained.
+2. Confirm that `.env` points to the expected local SQL Server and database.
+3. Run:
+
+```powershell
+.\scripts\setup-project.ps1 `
+  -RecreateLegacyGuidDatabase `
+  -ConfirmDatabaseRecreation
 ```
 
-Important records using this rule include:
+Recreation is rejected for non-local SQL Server connections and SQL Server system databases. Shared or production databases require a separately reviewed data-migration and backup plan.
 
-- `Salon.Id`, `SalonSettings.Id`
-- `Branch.Id`, `BranchSettings.Id`
-- `AppUser.Id`, `Role.Id`, `Permission.Id`, `UserRoleAssignment.Id`
-- `EmployeeProfile.Id`, employee assignment, skill, availability and shift IDs
-- `Customer.Id` and customer engagement record IDs
-- `Product.Id`, `ProductBarcode.Id` and branch product record IDs
-- service, category, package and price override IDs
-- appointment and appointment history IDs
-- invoice, invoice line, payment and return IDs
-- membership and loyalty IDs
-- supplier, purchase order, goods receipt, stock and transfer IDs
-- audit, outbox and idempotency record IDs
+To inspect the schema manually:
 
-The complete entity definitions are under:
-
-`backend/src/Salon.Domain/Entities`
-
-### Explicit IDs during initial salon setup
-
-Initial setup generates related IDs before saving so the same values can be
-placed in foreign-key fields:
-
-`backend/src/Salon.Infrastructure/Features/InitialSetup/InitialSetupService.cs`
-
-```csharp
-var salonId = Guid.NewGuid();
-var branchId = Guid.NewGuid();
-var ownerUserId = Guid.NewGuid();
-var ownerRoleId = Guid.NewGuid();
+```sql
+SELECT DATA_TYPE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = 'dbo'
+  AND TABLE_NAME = 'salons'
+  AND COLUMN_NAME = 'id';
 ```
 
-These become `Salon.Id`, `Branch.Id`, `AppUser.Id`, and `Role.Id`. Related
-properties such as `Branch.SalonId` and `AppUser.SalonId` reuse the existing
-`Salon.Id`; they do not generate another ID.
+Expected result: `bigint`.
 
-```text
-Salon.Id       = newly generated GUID
-Branch.Id      = newly generated GUID
-Branch.SalonId = existing Salon.Id
-AppUser.Id     = newly generated GUID
-AppUser.SalonId = existing Salon.Id
-```
+## 3. Employee create and update flow
 
-Customer creation also explicitly generates a customer ID when that ID must be
-shared with related records before `SaveChanges`:
-
-- `CustomerManagementService.cs`
-- `CustomerSignupService.cs`
-
-### GUIDs that are not database primary keys
-
-Other uses of `Guid.NewGuid()` include:
-
-- JWT `jti`: unique token identifier
-- media filename: prevents uploaded filename collisions
-- public customer challenge ID: identifies a verification/reset challenge
-- inventory idempotency key: prevents duplicate request processing
-
-These values serve their individual workflows and should not be confused with
-entity primary keys.
-
-## 2. Employee create and update flow
-
-### Create
-
-The admin frontend sends:
+Create:
 
 ```http
 POST /api/employees
 ```
 
-`EmployeeManagementService.CreateEmployeeAsync` creates an `EmployeeProfile`.
-Its `Id` is automatically generated by the base `Entity.Id` initializer.
-
-### Update
-
-The admin frontend sends:
+Update:
 
 ```http
-PUT /api/employees/{employee-guid}
+PUT /api/employees/{employee-id}
 ```
 
-The request must contain the current `versionNumber` along with the employee
-profile, branch assignments, and skills. The backend loads the employee by both
-the authenticated `SalonId` and route ID, verifies branch-management access,
-checks `versionNumber`, applies changes, and calls `SaveChangesAsync`.
+`employee-id` is a positive numeric ID. Updates must include the current `versionNumber`, employee profile, branch assignments, and skills. The backend checks salon scope, branch-management access, optimistic concurrency, and permissions before saving.
 
-On every successful modification, `SalonDbContext` increments
-`VersionNumber`. This optimistic-concurrency check prevents one browser/session
-from silently overwriting changes made by another.
-
-## 3. Why an employee update may not happen
-
-Based on the supplied server log, the failing request was cancelled inside
-`JwtSessionValidator.IsValidAsync`. Authentication runs before the employee
-endpoint. Consequently, when the session-validation database query is cancelled,
-`UpdateEmployeeAsync` is never reached.
-
-The reported sequence was:
-
-```text
-HTTP request
-  -> JWT token validation
-  -> JwtSessionValidator database query
-  -> TaskCanceledException
-  -> request stops before PUT /api/employees/{id}
-```
-
-The related fixes are:
-
-1. Set `MultipleActiveResultSets=False` in `.env` so EF Core transactions can
-   use savepoints safely.
-2. Handle request-abort cancellation in the JWT validation callback without
-   treating a disconnected client as a failed authentication attempt.
-3. Restart `Salon.Api`; a running process does not reload the connection string
-   or compiled code automatically.
-
-After restarting, check the browser Network tab for the PUT request status:
-
-- `200`: update succeeded.
-- `400`: a required field, mobile number, branch or skill is invalid.
-- `401`: token/session validation failed; sign in again.
-- `403`: token lacks `employees.manage`.
-- `404`: employee belongs to another salon, is deleted, or the user cannot
-  manage all of its active branches.
-- `409 Record changed`: the submitted `versionNumber` is stale; reload the
-  employee and submit again.
-- `409 Employee management conflict`: duplicate code/mobile/email or another
-  employee business rule failed.
-- request timeout/status `0`: the browser cancelled after 30 seconds; inspect
-  SQL Server blocking and the API log.
-
-The update requires both JWT permission claims:
+Required permissions:
 
 ```text
 employees.view
 employees.manage
 ```
 
-It also requires management access to every branch currently assigned to the
-employee and every branch included in the submitted update.
+Common responses:
 
+- `200`: update succeeded.
+- `400`: input, mobile number, branch, or skill is invalid.
+- `401`: token/session validation failed; sign in again.
+- `403`: permission or branch-management access is missing.
+- `404`: employee is unavailable in the authenticated salon scope.
+- `409 Record changed`: reload the employee and retry with the latest `versionNumber`.
+- `409 Employee management conflict`: duplicate code/mobile/email or another business rule failed.
+
+Keep `MultipleActiveResultSets=False` in the SQL Server connection string so EF Core transactions can use savepoints safely.
