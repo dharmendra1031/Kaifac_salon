@@ -17,6 +17,10 @@ permissions:
 jobs:
   migrate:
     runs-on: ubuntu-latest
+    env:
+      # EF design-time scaffolding only needs a syntactically valid provider string;
+      # this workflow does not connect to or mutate a database.
+      ConnectionStrings__DefaultConnection: Server=127.0.0.1,1433;Database=SalonNumericMigration;User Id=sa;Password=MigrationOnly_Strong123!;TrustServerCertificate=True;Encrypt=False
     steps:
       - name: Checkout development
         uses: actions/checkout@v4
