@@ -26,8 +26,8 @@
   border: 0;
   border-radius: 24px 0 0 24px;
   background:
-    linear-gradient(145deg, rgb(8 34 62 / 0.98), rgb(13 58 91 / 0.96)),
-    #0b2e4a;
+    linear-gradient(145deg, rgb(17 72 104 / 0.97), rgb(35 109 137 / 0.95)),
+    #185f7d;
   color: #fff;
   box-shadow: 0 26px 70px rgb(8 34 62 / 0.18);
 }
@@ -77,16 +77,16 @@
 }
 
 .auth-layout:has(.form-container--compact) .auth-brand-token {
-  width: 72px;
-  height: 72px;
+  width: 104px;
+  height: 109px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.32);
-  border-radius: 20px;
-  background: #fff url('/salon-logo.png') center / 88% no-repeat;
-  box-shadow: 0 14px 34px rgb(0 0 0 / 0.18);
+  border: 1px solid rgb(255 255 255 / 0.38);
+  border-radius: 24px;
+  background: #08a3dc url('/salon-logo.png') center / contain no-repeat;
+  box-shadow: 0 16px 38px rgb(0 0 0 / 0.22);
   color: transparent;
   font-size: 0;
 }
@@ -191,19 +191,28 @@
 }
 
 .auth-layout .brand-panel__powered-by {
+  width: fit-content;
+  min-height: 40px;
+  margin-inline: auto;
+  padding: 5px 11px 5px 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: rgb(255 255 255 / 0.62);
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: 0 8px 22px rgb(5 32 50 / 0.16);
+  color: rgb(255 255 255 / 0.82);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.08em;
+  backdrop-filter: blur(8px);
 }
 
 .auth-layout .brand-panel__powered-by img {
-  width: 76px;
-  height: 29px;
+  width: 72px;
+  height: 27px;
   object-fit: contain;
 }
 
@@ -282,9 +291,9 @@ body:has(.auth-layout) > #root > .keifac-attribution {
   }
 
   .auth-layout:has(.form-container--compact) .auth-brand-token {
-    width: 58px;
-    height: 58px;
-    border-radius: 16px;
+    width: 82px;
+    height: 86px;
+    border-radius: 20px;
   }
 
   .auth-layout:has(.form-container--compact) .brand-panel__headline h1 {

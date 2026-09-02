@@ -114,6 +114,11 @@ export function LoginPage({
           </button>
         </form>
 
+        <div className="pos-login-powered-by" aria-label="Powered by Keifac">
+          <span>POWERED BY</span>
+          <img src="/keifac-logo.png" alt="Keifac" />
+        </div>
+
       </section>
     </main>
   );
