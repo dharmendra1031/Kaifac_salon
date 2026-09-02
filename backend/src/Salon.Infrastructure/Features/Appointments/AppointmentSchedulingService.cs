@@ -14,7 +14,7 @@ public sealed class AppointmentSchedulingService(
     private readonly AppointmentRuntimeResolver _runtimeResolver = runtimeResolver;
 
     public async Task<IReadOnlyCollection<AppointmentServiceOptionResult>> GetServiceOptionsAsync(
-        Guid salonId,
+        long salonId,
         AppointmentBranchRuntime runtime,
         CancellationToken cancellationToken
     )
@@ -66,8 +66,8 @@ public sealed class AppointmentSchedulingService(
     }
 
     public async Task<IReadOnlyCollection<AppointmentEmployeeOptionResult>> GetEmployeeOptionsAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         CancellationToken cancellationToken
     )
     {
@@ -110,14 +110,14 @@ public sealed class AppointmentSchedulingService(
     public async Task<AppointmentBuildPlan> BuildPlanAsync(
         AppointmentScope scope,
         AppointmentBranchRuntime runtime,
-        Guid? customerId,
+        long? customerId,
         string source,
         string? guestName,
         string? guestMobile,
         DateOnly localDate,
         TimeOnly localStartTime,
         IReadOnlyCollection<AppointmentServiceInput> requestedServices,
-        Guid? excludedAppointmentId,
+        long? excludedAppointmentId,
         CancellationToken cancellationToken
     )
     {
@@ -140,7 +140,7 @@ public sealed class AppointmentSchedulingService(
             );
         }
 
-        var customer = customerId is Guid requestedCustomerId
+        var customer = customerId is long requestedCustomerId
             ? await _dbContext
                 .Customers.AsNoTracking()
                 .SingleOrDefaultAsync(
@@ -376,7 +376,7 @@ public sealed class AppointmentSchedulingService(
 
     private static void EnsureWorkingWindow(
         EmployeeProfile employee,
-        Guid branchId,
+        long branchId,
         TimeOnly startTime,
         TimeOnly endTime,
         IReadOnlyCollection<EmployeeShift> shifts,
@@ -417,9 +417,9 @@ public sealed class AppointmentSchedulingService(
     }
 
     private async Task EnsureNoEmployeeConflictsAsync(
-        Guid salonId,
+        long salonId,
         IReadOnlyCollection<AppointmentPlannedService> lines,
-        Guid? excludedAppointmentId,
+        long? excludedAppointmentId,
         CancellationToken cancellationToken
     )
     {
@@ -486,7 +486,7 @@ public sealed class AppointmentSchedulingService(
         );
 
     private sealed record ServiceProjection(
-        Guid Id,
+        long Id,
         string Code,
         string NameEnglish,
         string NameArabic,
@@ -496,7 +496,7 @@ public sealed class AppointmentSchedulingService(
     );
 
     private sealed record ExistingReservation(
-        Guid EmployeeId,
+        long EmployeeId,
         DateTime StartAtUtc,
         DateTime EndAtUtc,
         string AppointmentNumber

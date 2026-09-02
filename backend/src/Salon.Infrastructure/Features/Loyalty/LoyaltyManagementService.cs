@@ -81,7 +81,7 @@ public sealed class LoyaltyManagementService(
     }
 
     public async Task<LoyaltyAccountDetailResult> GetAccountAsync(
-        Guid customerId,
+        long customerId,
         int page,
         int pageSize,
         CancellationToken cancellationToken = default)
@@ -171,8 +171,8 @@ public sealed class LoyaltyManagementService(
     public async Task<LoyaltyTransactionListResult> GetTransactionsAsync(
         int page,
         int pageSize,
-        Guid? customerId,
-        Guid? branchId,
+        long? customerId,
+        long? branchId,
         string? transactionType,
         string? search,
         CancellationToken cancellationToken = default)
@@ -199,12 +199,12 @@ public sealed class LoyaltyManagementService(
                 item.SalonId == scope.SalonId &&
                 access.ReadableBranchIds.Contains(item.BranchId));
 
-        if (customerId is Guid selectedCustomerId)
+        if (customerId is long selectedCustomerId)
         {
             query = query.Where(item => item.CustomerId == selectedCustomerId);
         }
 
-        if (branchId is Guid selectedBranchId)
+        if (branchId is long selectedBranchId)
         {
             query = query.Where(item => item.BranchId == selectedBranchId);
         }
@@ -471,15 +471,15 @@ public sealed class LoyaltyManagementService(
     }
 
     private async Task<LoyaltyTransactionResult> ExecuteMovementAsync(
-        Guid customerId,
-        Guid branchId,
+        long customerId,
+        long branchId,
         string transactionType,
         long pointsDelta,
         string reason,
         string idempotencyKey,
         string? referenceType,
         string? referenceId,
-        Guid? reversesTransactionId,
+        long? reversesTransactionId,
         CancellationToken cancellationToken)
     {
         var strategy = _dbContext.Database.CreateExecutionStrategy();
@@ -627,7 +627,7 @@ public sealed class LoyaltyManagementService(
     }
 
     private async Task<LoyaltyTransaction?> GetByIdempotencyKeyAsync(
-        Guid salonId,
+        long salonId,
         string idempotencyKey,
         CancellationToken cancellationToken) =>
         await LoyaltyTransactionQuery(asTracking: false)
@@ -638,8 +638,8 @@ public sealed class LoyaltyManagementService(
                 cancellationToken);
 
     private async Task<Customer> GetCustomerAsync(
-        Guid salonId,
-        Guid customerId,
+        long salonId,
+        long customerId,
         bool requireActive,
         CancellationToken cancellationToken) =>
         await _dbContext.Customers
@@ -656,8 +656,8 @@ public sealed class LoyaltyManagementService(
                 : "Customer was not found.");
 
     private async Task<Branch> GetActiveBranchAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         CancellationToken cancellationToken) =>
         await _dbContext.Branches
             .SingleOrDefaultAsync(
@@ -761,8 +761,8 @@ public sealed class LoyaltyManagementService(
     private LoyaltyScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new LoyaltyAuthenticationException();
         }
@@ -771,7 +771,7 @@ public sealed class LoyaltyManagementService(
     }
 
     private async Task<string?> NormalizePhoneSearchAsync(
-        Guid salonId,
+        long salonId,
         string search,
         CancellationToken cancellationToken)
     {
@@ -828,13 +828,13 @@ public sealed class LoyaltyManagementService(
             item.Reason,
             item.IdempotencyKey,
             item.ReversesTransactionId,
-            item.ReversalTransactions.Select(reversal => (Guid?)reversal.Id).SingleOrDefault(),
+            item.ReversalTransactions.Select(reversal => (long?)reversal.Id).SingleOrDefault(),
             item.OccurredAtUtc,
             item.VersionNumber);
 
     private void AddAudit(
         LoyaltyScope scope,
-        Guid branchId,
+        long branchId,
         LoyaltyTransaction transaction)
     {
         _dbContext.AuditLogs.Add(new AuditLog
@@ -883,8 +883,8 @@ public sealed class LoyaltyManagementService(
 
     private static string ComputeRequestHash(
         string transactionType,
-        Guid subjectId,
-        Guid branchId,
+        long subjectId,
+        long branchId,
         long pointsDelta,
         string reason,
         string idempotencyKey,
@@ -894,9 +894,9 @@ public sealed class LoyaltyManagementService(
         var canonical = string.Join(
             '|',
             transactionType.Trim().ToUpperInvariant(),
-            subjectId.ToString("N"),
-            branchId.ToString("N"),
-            pointsDelta.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            subjectId.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
+            branchId.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
+            pointsDelta.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
             reason.Trim(),
             idempotencyKey.Trim(),
             NormalizeOptional(referenceType)?.ToUpperInvariant() ?? string.Empty,
@@ -915,16 +915,16 @@ public sealed class LoyaltyManagementService(
         }
     }
 
-    private static void ValidateReadableBranch(LoyaltyAccess access, Guid? branchId)
+    private static void ValidateReadableBranch(LoyaltyAccess access, long? branchId)
     {
-        if (branchId is Guid selectedBranchId &&
+        if (branchId is long selectedBranchId &&
             !access.ReadableBranchIds.Contains(selectedBranchId))
         {
             throw new LoyaltyNotFoundException("Branch was not found.");
         }
     }
 
-    private static void ValidateAdjustableBranch(LoyaltyAccess access, Guid branchId)
+    private static void ValidateAdjustableBranch(LoyaltyAccess access, long branchId)
     {
         if (!access.AdjustableBranchIds.Contains(branchId))
         {
@@ -957,15 +957,15 @@ public sealed class LoyaltyManagementService(
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private sealed record LoyaltyScope(Guid UserId, Guid SalonId);
+    private sealed record LoyaltyScope(long UserId, long SalonId);
 
     private sealed record LoyaltyAccess(
-        IReadOnlySet<Guid> ReadableBranchIds,
-        IReadOnlySet<Guid> AdjustableBranchIds);
+        IReadOnlySet<long> ReadableBranchIds,
+        IReadOnlySet<long> AdjustableBranchIds);
 
     private sealed record ScopedLoyaltyPermission(
         string ScopeType,
-        Guid ScopeId,
+        long ScopeId,
         string PermissionCode);
 
     private sealed record PhoneSearchRules(

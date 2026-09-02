@@ -107,6 +107,8 @@ async function sendRequest(
 function parsePayload(responseText: string, contentType: string): unknown {
   if (!contentType.includes('json') || responseText.trim().length === 0) return responseText;
   try {
+    // Persisted entity IDs are numeric end-to-end. Do not guess keys ending in
+    // "Id": technical values such as installationId are intentionally strings.
     return JSON.parse(responseText) as unknown;
   } catch {
     return null;

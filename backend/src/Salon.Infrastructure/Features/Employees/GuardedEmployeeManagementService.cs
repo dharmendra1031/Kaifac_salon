@@ -26,14 +26,14 @@ public sealed class GuardedEmployeeManagementService(
         _inner.GetOptionsAsync(cancellationToken);
 
     public Task<IReadOnlyCollection<EmployeeSummaryResult>> GetEmployeesAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default) =>
         _inner.GetEmployeesAsync(branchId, includeInactive, search, cancellationToken);
 
     public Task<EmployeeDetailsResult> GetEmployeeAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default) =>
         _inner.GetEmployeeAsync(id, cancellationToken);
 
@@ -53,7 +53,7 @@ public sealed class GuardedEmployeeManagementService(
         _inner.ChangeEmployeeStatusAsync(command, cancellationToken);
 
     public Task<IReadOnlyCollection<EmployeeAvailabilityRuleResult>> GetAvailabilityRulesAsync(
-        Guid employeeId,
+        long employeeId,
         bool includeInactive,
         CancellationToken cancellationToken = default) =>
         _inner.GetAvailabilityRulesAsync(employeeId, includeInactive, cancellationToken);
@@ -67,7 +67,7 @@ public sealed class GuardedEmployeeManagementService(
             cancellationToken);
         EnsureActiveEmployee(employee);
 
-        if (command.BranchId is Guid branchId)
+        if (command.BranchId is long branchId)
         {
             EnsureActiveBranchAssignment(employee, branchId);
         }
@@ -86,7 +86,7 @@ public sealed class GuardedEmployeeManagementService(
                 item.Id == command.Id &&
                 item.SalonId == salonId &&
                 item.DeletedAtUtc == null)
-            .Select(item => (Guid?)item.EmployeeId)
+            .Select(item => (long?)item.EmployeeId)
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new EmployeeManagementNotFoundException(
                 "Employee availability rule was not found.");
@@ -96,7 +96,7 @@ public sealed class GuardedEmployeeManagementService(
             cancellationToken);
         EnsureActiveEmployee(employee);
 
-        if (command.BranchId is Guid branchId)
+        if (command.BranchId is long branchId)
         {
             EnsureActiveBranchAssignment(employee, branchId);
         }
@@ -133,7 +133,7 @@ public sealed class GuardedEmployeeManagementService(
         {
             EnsureActiveEmployee(employee);
 
-            if (rule.BranchId is Guid branchId)
+            if (rule.BranchId is long branchId)
             {
                 EnsureActiveBranchAssignment(employee, branchId);
             }
@@ -145,8 +145,8 @@ public sealed class GuardedEmployeeManagementService(
     }
 
     public Task<IReadOnlyCollection<EmployeeShiftResult>> GetShiftsAsync(
-        Guid? employeeId,
-        Guid? branchId,
+        long? employeeId,
+        long? branchId,
         DateOnly from,
         DateOnly to,
         bool includeInactive,
@@ -175,7 +175,7 @@ public sealed class GuardedEmployeeManagementService(
                 item.Id == command.Id &&
                 item.SalonId == salonId &&
                 item.DeletedAtUtc == null)
-            .Select(item => (Guid?)item.EmployeeId)
+            .Select(item => (long?)item.EmployeeId)
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new EmployeeManagementNotFoundException(
                 "Employee shift was not found.");
@@ -220,7 +220,7 @@ public sealed class GuardedEmployeeManagementService(
     }
 
     private async Task<EmployeeProfile> LoadEmployeeWithAssignmentsAsync(
-        Guid employeeId,
+        long employeeId,
         CancellationToken cancellationToken)
     {
         var salonId = GetSalonId();
@@ -247,7 +247,7 @@ public sealed class GuardedEmployeeManagementService(
 
     private static void EnsureActiveBranchAssignment(
         EmployeeProfile employee,
-        Guid branchId)
+        long branchId)
     {
         EnsureActiveEmployee(employee);
 
@@ -261,10 +261,10 @@ public sealed class GuardedEmployeeManagementService(
         }
     }
 
-    private Guid GetSalonId()
+    private long GetSalonId()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new EmployeeManagementAuthenticationException();
         }
@@ -273,10 +273,10 @@ public sealed class GuardedEmployeeManagementService(
     }
 
     private sealed record AvailabilityIdentity(
-        Guid EmployeeId,
-        Guid? BranchId);
+        long EmployeeId,
+        long? BranchId);
 
     private sealed record ShiftIdentity(
-        Guid EmployeeId,
-        Guid BranchId);
+        long EmployeeId,
+        long BranchId);
 }

@@ -2,13 +2,13 @@ namespace Salon.Domain.Entities;
 
 public sealed class MembershipSubscription : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid CustomerId { get; set; }
-    public Guid MembershipPlanId { get; set; }
-    public Guid PurchaseBranchId { get; set; }
-    public Guid? RenewedFromSubscriptionId { get; set; }
-    public Guid? PurchaseInvoiceId { get; set; }
-    public Guid? PurchaseInvoiceLineId { get; set; }
+    public long SalonId { get; set; }
+    public long CustomerId { get; set; }
+    public long MembershipPlanId { get; set; }
+    public long PurchaseBranchId { get; set; }
+    public long? RenewedFromSubscriptionId { get; set; }
+    public long? PurchaseInvoiceId { get; set; }
+    public long? PurchaseInvoiceLineId { get; set; }
     public string? PurchaseInvoiceLineType { get; set; }
 
     public required string PlanCodeSnapshot { get; set; }

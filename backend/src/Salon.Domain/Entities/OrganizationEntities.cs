@@ -32,7 +32,7 @@ public sealed class Language : MasterEntity
 
 public sealed class Salon : MasterEntity
 {
-    public Guid CountryProfileId { get; set; }
+    public long CountryProfileId { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
     public string? LogoUrl { get; set; }
@@ -46,7 +46,7 @@ public sealed class Salon : MasterEntity
 
 public sealed class SalonSettings : AuditableEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string CountryCode { get; set; }
     public required string CurrencyCode { get; set; }
     public required string CurrencySymbol { get; set; }
@@ -67,7 +67,7 @@ public sealed class SalonSettings : AuditableEntity
 
 public sealed class Branch : MasterEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
     public string? CoverImageUrl { get; set; }
@@ -87,7 +87,7 @@ public sealed class Branch : MasterEntity
 
 public sealed class BranchSettings : AuditableEntity
 {
-    public Guid BranchId { get; set; }
+    public long BranchId { get; set; }
     public string? CurrencyCode { get; set; }
     public string? CurrencySymbol { get; set; }
     public int? CurrencyDecimalDigits { get; set; }
@@ -103,8 +103,8 @@ public sealed class BranchSettings : AuditableEntity
 
 public sealed class SalonLanguage
 {
-    public Guid SalonId { get; set; }
-    public Guid LanguageId { get; set; }
+    public long SalonId { get; set; }
+    public long LanguageId { get; set; }
     public bool IsDefault { get; set; }
     public bool IsRequired { get; set; }
     public bool IsEnabled { get; set; } = true;

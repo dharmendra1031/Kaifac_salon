@@ -39,7 +39,7 @@ public static class AppointmentManagementValidators
             command.CustomerNotes,
             command.Services);
 
-        if (command.Id == Guid.Empty)
+        if (command.Id == 0)
         {
             errors.Add("id", "Appointment id is required.");
         }
@@ -97,7 +97,7 @@ public static class AppointmentManagementValidators
     public static void ValidateAndThrow(AppointmentLifecycleCommand command)
     {
         var errors = new ValidationBag();
-        if (command.Id == Guid.Empty)
+        if (command.Id == 0)
         {
             errors.Add("id", "Appointment id is required.");
         }
@@ -110,8 +110,8 @@ public static class AppointmentManagementValidators
     }
 
     private static ValidationBag ValidateCommon(
-        Guid branchId,
-        Guid? customerId,
+        long branchId,
+        long? customerId,
         string? guestName,
         string? guestMobile,
         string source,
@@ -121,11 +121,11 @@ public static class AppointmentManagementValidators
         IReadOnlyCollection<AppointmentServiceInput>? services)
     {
         var errors = new ValidationBag();
-        if (branchId == Guid.Empty)
+        if (branchId == 0)
         {
             errors.Add("branchId", "Branch is required.");
         }
-        if (customerId == Guid.Empty)
+        if (customerId == 0)
         {
             errors.Add("customerId", "Customer id is invalid.");
         }
@@ -167,7 +167,7 @@ public static class AppointmentManagementValidators
         }
 
         var duplicateServiceIds = services
-            .Where(item => item.ServiceId != Guid.Empty)
+            .Where(item => item.ServiceId != 0)
             .GroupBy(item => item.ServiceId)
             .Where(group => group.Count() > 1)
             .Select(group => group.Key)
@@ -181,7 +181,7 @@ public static class AppointmentManagementValidators
         foreach (var service in services)
         {
             var prefix = $"services[{serviceIndex}]";
-            if (service.ServiceId == Guid.Empty)
+            if (service.ServiceId == 0)
             {
                 errors.Add($"{prefix}.serviceId", "Service is required.");
             }
@@ -213,11 +213,11 @@ public static class AppointmentManagementValidators
         {
             errors.Add($"{servicePrefix}.employees", "Exactly one primary employee is required for every appointment service.");
         }
-        if (employees.Any(item => item.EmployeeId == Guid.Empty))
+        if (employees.Any(item => item.EmployeeId == 0))
         {
             errors.Add($"{servicePrefix}.employees", "Every employee assignment requires an employee id.");
         }
-        if (employees.GroupBy(item => item.EmployeeId).Any(group => group.Key != Guid.Empty && group.Count() > 1))
+        if (employees.GroupBy(item => item.EmployeeId).Any(group => group.Key != 0 && group.Count() > 1))
         {
             errors.Add($"{servicePrefix}.employees", "The same employee cannot be assigned twice to one service.");
         }

@@ -15,17 +15,45 @@ function normalizeTimeOnly(value: string): string {
   return /^\d{2}:\d{2}$/.test(trimmed) ? `${trimmed}:00` : trimmed;
 }
 
-function normalizeAvailabilityPayload(payload: SaveAvailabilityPayload): SaveAvailabilityPayload {
+function toEntityId(value: string | number, fieldName: string): number {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error(`${fieldName} must be a valid numeric ID.`);
+  }
+  return id;
+}
+
+function normalizeEmployeePayload(payload: SaveEmployeePayload) {
   return {
     ...payload,
+    branches: payload.branches.map((branch) => ({
+      ...branch,
+      branchId: toEntityId(branch.branchId, 'branchId'),
+    })),
+    skills: payload.skills.map((skill) => ({
+      ...skill,
+      // Object.entries() always returns string keys. Convert the service key
+      // back to the BIGINT/long API contract before sending it to the backend.
+      serviceId: toEntityId(skill.serviceId, 'serviceId'),
+    })),
+  };
+}
+
+function normalizeAvailabilityPayload(payload: SaveAvailabilityPayload) {
+  return {
+    ...payload,
+    employeeId: toEntityId(payload.employeeId, 'employeeId'),
+    branchId: payload.branchId ? toEntityId(payload.branchId, 'branchId') : null,
     startTime: normalizeTimeOnly(payload.startTime),
     endTime: normalizeTimeOnly(payload.endTime),
   };
 }
 
-function normalizeShiftPayload(payload: SaveShiftPayload): SaveShiftPayload {
+function normalizeShiftPayload(payload: SaveShiftPayload) {
   return {
     ...payload,
+    employeeId: toEntityId(payload.employeeId, 'employeeId'),
+    branchId: toEntityId(payload.branchId, 'branchId'),
     startTime: normalizeTimeOnly(payload.startTime),
     endTime: normalizeTimeOnly(payload.endTime),
   };
@@ -54,7 +82,7 @@ export function createEmployee(token: string, payload: SaveEmployeePayload): Pro
   return apiRequest<EmployeeDetails>('/api/employees', {
     token,
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizeEmployeePayload(payload)),
   });
 }
 
@@ -66,7 +94,7 @@ export function updateEmployee(
   return apiRequest<EmployeeDetails>(`/api/employees/${id}`, {
     token,
     method: 'PUT',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizeEmployeePayload(payload)),
   });
 }
 

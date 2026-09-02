@@ -4,10 +4,10 @@ namespace Salon.Domain.Entities;
 
 public sealed class SalonInvoice : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid? AppointmentId { get; set; }
-    public Guid? CustomerId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long? AppointmentId { get; set; }
+    public long? CustomerId { get; set; }
     public string? InvoiceNumber { get; set; }
     public required string Source { get; set; }
     public string? CompletionIdempotencyKey { get; set; }
@@ -73,16 +73,16 @@ public sealed class SalonInvoice : AuditableEntity
 
 public sealed class InvoiceLine : AuditableEntity
 {
-    private Guid _itemReferenceId;
+    private long _itemReferenceId;
 
-    public Guid SalonId { get; set; }
-    public Guid InvoiceId { get; set; }
+    public long SalonId { get; set; }
+    public long InvoiceId { get; set; }
     public required string LineType { get; set; }
-    public Guid? ServiceId { get; set; }
-    public Guid? ProductId { get; set; }
-    public Guid? MembershipPlanId { get; set; }
-    public Guid? ServicePackageId { get; set; }
-    public Guid? AppointmentServiceId { get; set; }
+    public long? ServiceId { get; set; }
+    public long? ProductId { get; set; }
+    public long? MembershipPlanId { get; set; }
+    public long? ServicePackageId { get; set; }
+    public long? AppointmentServiceId { get; set; }
     public required string ItemCodeSnapshot { get; set; }
     public required string ItemNameEnglishSnapshot { get; set; }
     public required string ItemNameArabicSnapshot { get; set; }
@@ -116,14 +116,14 @@ public sealed class InvoiceLine : AuditableEntity
     public ICollection<SalesReturnLine> ReturnLines { get; set; } = new List<SalesReturnLine>();
 
     [NotMapped]
-    public Guid ItemReferenceId
+    public long ItemReferenceId
     {
         get => ServiceId ?? ProductId ?? MembershipPlanId ?? ServicePackageId ?? _itemReferenceId;
         set => _itemReferenceId = value;
     }
 
     [NotMapped]
-    public Guid? AppointmentId { get; set; }
+    public long? AppointmentId { get; set; }
 
     [NotMapped]
     public string? Notes { get; set; }
@@ -134,9 +134,9 @@ public sealed class InvoiceLine : AuditableEntity
 
 public sealed class InvoiceAdjustment : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid InvoiceId { get; set; }
-    public Guid? InvoiceLineId { get; set; }
+    public long SalonId { get; set; }
+    public long InvoiceId { get; set; }
+    public long? InvoiceLineId { get; set; }
     public required string Scope { get; set; }
     public required string AdjustmentType { get; set; }
     public required string CalculationMethod { get; set; }
@@ -145,13 +145,13 @@ public sealed class InvoiceAdjustment : AuditableEntity
     public string? Reason { get; set; }
 
     [Column("source_membership_subscription_id")]
-    public Guid? MembershipSubscriptionId { get; set; }
+    public long? MembershipSubscriptionId { get; set; }
 
     [Column("source_loyalty_transaction_id")]
-    public Guid? LoyaltyTransactionId { get; set; }
+    public long? LoyaltyTransactionId { get; set; }
 
     [Column("source_customer_package_id")]
-    public Guid? CustomerPackageId { get; set; }
+    public long? CustomerPackageId { get; set; }
 
     public long? LoyaltyPointsSnapshot { get; set; }
     public decimal? LoyaltyConversionRateSnapshot { get; set; }
@@ -166,21 +166,21 @@ public sealed class InvoiceAdjustment : AuditableEntity
     public ICollection<InvoiceAdjustmentAllocation> Allocations { get; set; } = new List<InvoiceAdjustmentAllocation>();
 
     [NotMapped]
-    public Guid? SourceMembershipSubscriptionId
+    public long? SourceMembershipSubscriptionId
     {
         get => MembershipSubscriptionId;
         set => MembershipSubscriptionId = value;
     }
 
     [NotMapped]
-    public Guid? SourceLoyaltyTransactionId
+    public long? SourceLoyaltyTransactionId
     {
         get => LoyaltyTransactionId;
         set => LoyaltyTransactionId = value;
     }
 
     [NotMapped]
-    public Guid? SourceCustomerPackageId
+    public long? SourceCustomerPackageId
     {
         get => CustomerPackageId;
         set => CustomerPackageId = value;
@@ -210,10 +210,10 @@ public sealed class InvoiceAdjustment : AuditableEntity
 
 public sealed class InvoiceAdjustmentAllocation : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid InvoiceId { get; set; }
-    public Guid InvoiceAdjustmentId { get; set; }
-    public Guid InvoiceLineId { get; set; }
+    public long SalonId { get; set; }
+    public long InvoiceId { get; set; }
+    public long InvoiceAdjustmentId { get; set; }
+    public long InvoiceLineId { get; set; }
     public decimal AllocatedAmount { get; set; }
     public int DisplayOrder { get; set; }
 
@@ -233,10 +233,10 @@ public sealed class InvoiceAdjustmentAllocation : AuditableEntity
 
 public sealed class InvoiceLineEmployee : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid InvoiceId { get; set; }
-    public Guid InvoiceLineId { get; set; }
-    public Guid EmployeeId { get; set; }
+    public long SalonId { get; set; }
+    public long InvoiceId { get; set; }
+    public long InvoiceLineId { get; set; }
+    public long EmployeeId { get; set; }
     public required string EmployeeCodeSnapshot { get; set; }
     public string EmployeeNameEnglishSnapshot { get; set; } = string.Empty;
     public string EmployeeNameArabicSnapshot { get; set; } = string.Empty;
@@ -264,11 +264,11 @@ public sealed class InvoiceLineEmployee : AuditableEntity
 
 public sealed class InvoiceLineTaxComponent : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid InvoiceId { get; set; }
-    public Guid InvoiceLineId { get; set; }
-    public Guid? SourceTaxSchemeId { get; set; }
-    public Guid? SourceTaxComponentId { get; set; }
+    public long SalonId { get; set; }
+    public long InvoiceId { get; set; }
+    public long InvoiceLineId { get; set; }
+    public long? SourceTaxSchemeId { get; set; }
+    public long? SourceTaxComponentId { get; set; }
     public required string ComponentCodeSnapshot { get; set; }
     public required string ComponentNameEnglishSnapshot { get; set; }
     public required string ComponentNameArabicSnapshot { get; set; }
@@ -284,14 +284,14 @@ public sealed class InvoiceLineTaxComponent : AuditableEntity
     public TaxComponent? SourceTaxComponent { get; set; }
 
     [NotMapped]
-    public Guid? TaxSchemeId
+    public long? TaxSchemeId
     {
         get => SourceTaxSchemeId;
         set => SourceTaxSchemeId = value;
     }
 
     [NotMapped]
-    public Guid? TaxComponentId
+    public long? TaxComponentId
     {
         get => SourceTaxComponentId;
         set => SourceTaxComponentId = value;
@@ -323,14 +323,14 @@ public sealed class InvoicePayment : AuditableEntity
 {
     private string _currencyCodeSnapshot = string.Empty;
 
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid InvoiceId { get; set; }
-    public Guid? SalesReturnId { get; set; }
-    public Guid? ParentPaymentId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long InvoiceId { get; set; }
+    public long? SalesReturnId { get; set; }
+    public long? ParentPaymentId { get; set; }
     public required string PaymentNumber { get; set; }
-    public Guid SalonPaymentMethodId { get; set; }
-    public Guid PaymentMethodId { get; set; }
+    public long SalonPaymentMethodId { get; set; }
+    public long PaymentMethodId { get; set; }
     public required string MethodCodeSnapshot { get; set; }
     public required string MethodNameSnapshot { get; set; }
     public string? ProviderCodeSnapshot { get; set; }
@@ -402,15 +402,15 @@ public sealed class InvoicePayment : AuditableEntity
 
 public sealed class InvoicePaymentStatusHistory : Entity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid InvoiceId { get; set; }
-    public Guid InvoicePaymentId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long InvoiceId { get; set; }
+    public long InvoicePaymentId { get; set; }
     public string? FromStatus { get; set; }
     public required string ToStatus { get; set; }
     public string? Reason { get; set; }
     public DateTime ChangedAtUtc { get; set; } = DateTime.UtcNow;
-    public Guid? ChangedByUserId { get; set; }
+    public long? ChangedByUserId { get; set; }
     public string? MetadataJson { get; set; }
 
     public InvoicePayment InvoicePayment { get; set; } = null!;
@@ -418,9 +418,9 @@ public sealed class InvoicePaymentStatusHistory : Entity
 
 public sealed class InvoiceStatusHistory : Entity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid InvoiceId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long InvoiceId { get; set; }
     public required string EventType { get; set; }
     public string? FromCommercialStatus { get; set; }
     public string? ToCommercialStatus { get; set; }
@@ -428,7 +428,7 @@ public sealed class InvoiceStatusHistory : Entity
     public string? ToSettlementStatus { get; set; }
     public string? Reason { get; set; }
     public DateTime ChangedAtUtc { get; set; } = DateTime.UtcNow;
-    public Guid? ChangedByUserId { get; set; }
+    public long? ChangedByUserId { get; set; }
     public string? MetadataJson { get; set; }
 
     public SalonInvoice Invoice { get; set; } = null!;
@@ -478,9 +478,9 @@ public sealed class InvoiceStatusHistory : Entity
 
 public sealed class SalesReturn : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid InvoiceId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long InvoiceId { get; set; }
     public required string ReturnNumber { get; set; }
     public DateOnly LocalBusinessDate { get; set; }
     public required string CountryCodeSnapshot { get; set; }
@@ -512,11 +512,11 @@ public sealed class SalesReturnLine : AuditableEntity
 {
     private string _reason = string.Empty;
 
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid SalesReturnId { get; set; }
-    public Guid InvoiceId { get; set; }
-    public Guid InvoiceLineId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long SalesReturnId { get; set; }
+    public long InvoiceId { get; set; }
+    public long InvoiceLineId { get; set; }
     public decimal ReturnedQuantity { get; set; }
     public decimal GrossAmount { get; set; }
     public decimal AdjustmentAmount { get; set; }
@@ -540,14 +540,14 @@ public sealed class SalesReturnLine : AuditableEntity
 
 public sealed class SalesReturnStatusHistory : Entity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid SalesReturnId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long SalesReturnId { get; set; }
     public string? FromStatus { get; set; }
     public required string ToStatus { get; set; }
     public string? Reason { get; set; }
     public DateTime ChangedAtUtc { get; set; } = DateTime.UtcNow;
-    public Guid? ChangedByUserId { get; set; }
+    public long? ChangedByUserId { get; set; }
     public string? MetadataJson { get; set; }
 
     public SalesReturn SalesReturn { get; set; } = null!;
@@ -558,12 +558,12 @@ public sealed class CustomerPackage : AuditableEntity
     private DateOnly _startDate;
     private DateOnly _expiryDate;
 
-    public Guid SalonId { get; set; }
-    public Guid CustomerId { get; set; }
-    public Guid ServicePackageId { get; set; }
-    public Guid PurchaseBranchId { get; set; }
-    public Guid PurchaseInvoiceId { get; set; }
-    public Guid PurchaseInvoiceLineId { get; set; }
+    public long SalonId { get; set; }
+    public long CustomerId { get; set; }
+    public long ServicePackageId { get; set; }
+    public long PurchaseBranchId { get; set; }
+    public long PurchaseInvoiceId { get; set; }
+    public long PurchaseInvoiceLineId { get; set; }
     public required string PackageCodeSnapshot { get; set; }
     public required string PackageNameEnglishSnapshot { get; set; }
     public required string PackageNameArabicSnapshot { get; set; }
@@ -616,10 +616,10 @@ public sealed class CustomerPackage : AuditableEntity
 
 public sealed class CustomerPackageBalance : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid CustomerPackageId { get; set; }
-    public Guid ServicePackageItemId { get; set; }
-    public Guid ServiceId { get; set; }
+    public long SalonId { get; set; }
+    public long CustomerPackageId { get; set; }
+    public long ServicePackageItemId { get; set; }
+    public long ServiceId { get; set; }
     public decimal AllowedQuantitySnapshot { get; set; }
     public decimal ConsumedQuantity { get; set; }
     public decimal ExpiredQuantity { get; set; }
@@ -633,21 +633,21 @@ public sealed class CustomerPackageBalance : AuditableEntity
     public ICollection<CustomerPackageUsageTransaction> UsageTransactions { get; set; } = new List<CustomerPackageUsageTransaction>();
 
     [NotMapped]
-    public Guid ServicePackageId { get; set; }
+    public long ServicePackageId { get; set; }
 }
 
 public sealed class CustomerPackageUsageTransaction : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid CustomerPackageId { get; set; }
-    public Guid CustomerPackageBalanceId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid CustomerId { get; set; }
-    public Guid ServiceId { get; set; }
-    public Guid? InvoiceId { get; set; }
-    public Guid? InvoiceLineId { get; set; }
-    public Guid? SalesReturnId { get; set; }
-    public Guid? ReversesTransactionId { get; set; }
+    public long SalonId { get; set; }
+    public long CustomerPackageId { get; set; }
+    public long CustomerPackageBalanceId { get; set; }
+    public long BranchId { get; set; }
+    public long CustomerId { get; set; }
+    public long ServiceId { get; set; }
+    public long? InvoiceId { get; set; }
+    public long? InvoiceLineId { get; set; }
+    public long? SalesReturnId { get; set; }
+    public long? ReversesTransactionId { get; set; }
     public required string TransactionType { get; set; }
     public decimal QuantityDelta { get; set; }
     public decimal BalanceBefore { get; set; }
@@ -672,7 +672,7 @@ public sealed class CustomerPackageUsageTransaction : AuditableEntity
     public string? InvoiceLineType { get; set; }
 
     [NotMapped]
-    public Guid? InvoiceLineItemReferenceId { get; set; }
+    public long? InvoiceLineItemReferenceId { get; set; }
 }
 
 public static class InvoiceSources

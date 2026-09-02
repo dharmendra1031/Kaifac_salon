@@ -10,7 +10,7 @@ public static class CustomerOfferEndpoints
             .WithTags("Customer App")
             .RequireAuthorization(policy => policy.RequireClaim("user_type", "CUSTOMER"));
         group.MapGet("/offers", async (
-            Guid branchId, ICustomerOfferService service, CancellationToken token) =>
+            long branchId, ICustomerOfferService service, CancellationToken token) =>
             await ExecuteAsync(async () => Results.Ok(new
             {
                 Items = await service.GetOffersAsync(branchId, token)

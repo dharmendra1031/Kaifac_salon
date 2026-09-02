@@ -1,7 +1,7 @@
 namespace Salon.Application.Features.CustomerApp;
 
 public sealed record CustomerMembershipResult(
-    Guid Id,
+    long Id,
     string PlanCode,
     string PlanNameEnglish,
     string PlanNameArabic,
@@ -12,7 +12,7 @@ public sealed record CustomerMembershipResult(
     string Status);
 
 public sealed record CustomerPackageBalanceResult(
-    Guid ServiceId,
+    long ServiceId,
     string ServiceNameEnglish,
     string ServiceNameArabic,
     decimal AllowedQuantity,
@@ -20,7 +20,7 @@ public sealed record CustomerPackageBalanceResult(
     decimal RemainingQuantity);
 
 public sealed record CustomerPackageResult(
-    Guid Id,
+    long Id,
     string PackageCode,
     string PackageNameEnglish,
     string PackageNameArabic,

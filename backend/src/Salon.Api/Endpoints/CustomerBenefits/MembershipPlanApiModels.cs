@@ -3,7 +3,7 @@ using Salon.Application.Features.CustomerBenefits;
 namespace Salon.Api.Endpoints.CustomerBenefits;
 
 public sealed record MembershipPlanBranchRequest(
-    Guid BranchId,
+    long BranchId,
     decimal? OverridePrice,
     bool IsActive)
 {
@@ -53,7 +53,7 @@ public sealed record UpdateMembershipPlanRequest(
     long VersionNumber,
     IReadOnlyCollection<MembershipPlanBranchRequest> Branches)
 {
-    public UpdateMembershipPlanCommand ToCommand(Guid id) =>
+    public UpdateMembershipPlanCommand ToCommand(long id) =>
         new(
             id,
             Code,
@@ -75,7 +75,7 @@ public sealed record ChangeMembershipPlanStatusRequest(
     long VersionNumber);
 
 public sealed record MembershipPlanBranchOptionResponse(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     bool IsActive,
@@ -104,8 +104,8 @@ public sealed record MembershipPlanOptionsResponse(
 }
 
 public sealed record MembershipPlanBranchResponse(
-    Guid Id,
-    Guid BranchId,
+    long Id,
+    long BranchId,
     string BranchCode,
     string BranchName,
     decimal? OverridePrice,
@@ -127,7 +127,7 @@ public sealed record MembershipPlanBranchResponse(
 }
 
 public sealed record MembershipPlanResponse(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,

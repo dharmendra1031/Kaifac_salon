@@ -148,8 +148,8 @@ internal static class CustomerSignupOtpOutboxProcessor
     }
 
     private sealed record SignupOtpPayload(
-        Guid SalonId,
-        Guid Id,
+        long SalonId,
+        long Id,
         string Destination,
         string Code,
         DateTime ExpiresAtUtc);

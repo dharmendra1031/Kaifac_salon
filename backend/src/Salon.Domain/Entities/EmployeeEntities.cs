@@ -2,7 +2,7 @@ namespace Salon.Domain.Entities;
 
 public sealed class EmployeeProfile : MasterEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
@@ -24,9 +24,9 @@ public sealed class EmployeeProfile : MasterEntity
 
 public sealed class EmployeeBranchAssignment : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid EmployeeId { get; set; }
-    public Guid BranchId { get; set; }
+    public long SalonId { get; set; }
+    public long EmployeeId { get; set; }
+    public long BranchId { get; set; }
     public bool IsPrimary { get; set; }
 
     public EmployeeProfile Employee { get; set; } = null!;
@@ -35,9 +35,9 @@ public sealed class EmployeeBranchAssignment : MasterEntity
 
 public sealed class EmployeeSkill : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid EmployeeId { get; set; }
-    public Guid ServiceId { get; set; }
+    public long SalonId { get; set; }
+    public long EmployeeId { get; set; }
+    public long ServiceId { get; set; }
     public int ProficiencyLevel { get; set; }
     public int? CustomDurationMinutes { get; set; }
     public bool IsBookable { get; set; } = true;
@@ -48,9 +48,9 @@ public sealed class EmployeeSkill : MasterEntity
 
 public sealed class EmployeeAvailabilityRule : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
+    public long SalonId { get; set; }
+    public long EmployeeId { get; set; }
+    public long? BranchId { get; set; }
     public int DayOfWeek { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
@@ -64,9 +64,9 @@ public sealed class EmployeeAvailabilityRule : MasterEntity
 
 public sealed class EmployeeShift : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid EmployeeId { get; set; }
-    public Guid BranchId { get; set; }
+    public long SalonId { get; set; }
+    public long EmployeeId { get; set; }
+    public long BranchId { get; set; }
     public DateOnly ShiftDate { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }

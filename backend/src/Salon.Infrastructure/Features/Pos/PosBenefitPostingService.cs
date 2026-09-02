@@ -195,9 +195,9 @@ internal sealed class PosBenefitPostingService(SalonDbContext dbContext)
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
     private async Task AcquireMembershipRenewalLockAsync(
-        Guid salonId,
-        Guid customerId,
-        Guid membershipPlanId,
+        long salonId,
+        long customerId,
+        long membershipPlanId,
         CancellationToken cancellationToken)
     {
         // Serializable isolation alone cannot reliably protect an empty key range on every
@@ -206,7 +206,7 @@ internal sealed class PosBenefitPostingService(SalonDbContext dbContext)
         // subscription and starts on the following day. Sorted plan IDs prevent lock inversion.
         if (!_dbContext.Database.IsSqlServer()) return;
 
-        var resource = $"membership-renewal:{salonId:N}:{customerId:N}:{membershipPlanId:N}";
+        var resource = $"membership-renewal:{salonId}:{customerId}:{membershipPlanId}";
         await _dbContext.Database.ExecuteSqlInterpolatedAsync($"""
             DECLARE @lockResult int;
             EXEC @lockResult = sys.sp_getapplock

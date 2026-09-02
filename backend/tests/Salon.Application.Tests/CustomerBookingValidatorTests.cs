@@ -5,9 +5,9 @@ namespace Salon.Application.Tests;
 
 public sealed class CustomerBookingValidatorTests
 {
-    private static readonly Guid BranchId = Guid.NewGuid();
-    private static readonly Guid ServiceId = Guid.NewGuid();
-    private static readonly Guid EmployeeId = Guid.NewGuid();
+    private static readonly long BranchId = Random.Shared.NextInt64(1, long.MaxValue);
+    private static readonly long ServiceId = Random.Shared.NextInt64(1, long.MaxValue);
+    private static readonly long EmployeeId = Random.Shared.NextInt64(1, long.MaxValue);
 
     [Fact]
     public void Valid_create_booking_passes_validation()
@@ -71,7 +71,7 @@ public sealed class CustomerBookingValidatorTests
     {
         var exception = Assert.Throws<CustomerBookingValidationException>(() =>
             CustomerBookingValidators.ValidateAndThrow(
-                new CancelCustomerBookingCommand(Guid.NewGuid(), 0, " ")));
+                new CancelCustomerBookingCommand(Random.Shared.NextInt64(1, long.MaxValue), 0, " ")));
 
         Assert.Contains("versionNumber", exception.Errors.Keys, StringComparer.OrdinalIgnoreCase);
         Assert.Contains("reason", exception.Errors.Keys, StringComparer.OrdinalIgnoreCase);

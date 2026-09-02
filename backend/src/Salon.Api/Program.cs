@@ -223,7 +223,7 @@ if (args.Any(argument =>
 
     try
     {
-        await authentication.SwitchBranchAsync(seed.OwnerUserId, Guid.NewGuid());
+        await authentication.SwitchBranchAsync(seed.OwnerUserId, long.MaxValue);
         throw new InvalidOperationException("Unassigned branch switch unexpectedly succeeded.");
     }
     catch (AuthenticationAccountUnavailableException)

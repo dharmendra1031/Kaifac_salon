@@ -2,7 +2,7 @@ namespace Salon.Domain.Entities;
 
 public sealed class Customer : MasterEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string FullName { get; set; }
     public string? PhotoUrl { get; set; }

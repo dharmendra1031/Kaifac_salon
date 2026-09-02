@@ -11,7 +11,7 @@ public static class ProductManagementEndpoints
             .RequireAuthorization(policy => policy.RequireClaim("permission", ProductPermissionCodes.View));
         products.MapGet("/", GetProductsAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", ProductPermissionCodes.View));
-        products.MapGet("/{id:guid}", GetProductAsync)
+        products.MapGet("/{id:long}", GetProductAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", ProductPermissionCodes.View));
         products.MapPost("/", CreateProductAsync)
             .RequireAuthorization(policy =>
@@ -19,37 +19,37 @@ public static class ProductManagementEndpoints
                 policy.RequireClaim("permission", ProductPermissionCodes.View);
                 policy.RequireClaim("permission", ProductPermissionCodes.Manage);
             });
-        products.MapPut("/{id:guid}", UpdateProductAsync)
+        products.MapPut("/{id:long}", UpdateProductAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", ProductPermissionCodes.View);
                 policy.RequireClaim("permission", ProductPermissionCodes.Manage);
             });
-        products.MapPatch("/{id:guid}/status", ChangeProductStatusAsync)
+        products.MapPatch("/{id:long}/status", ChangeProductStatusAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", ProductPermissionCodes.View);
                 policy.RequireClaim("permission", ProductPermissionCodes.Manage);
             });
-        products.MapPost("/{productId:guid}/barcodes", CreateBarcodeAsync)
+        products.MapPost("/{productId:long}/barcodes", CreateBarcodeAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", ProductPermissionCodes.View);
                 policy.RequireClaim("permission", ProductPermissionCodes.Manage);
             });
-        products.MapPut("/{productId:guid}/barcodes/{id:guid}", UpdateBarcodeAsync)
+        products.MapPut("/{productId:long}/barcodes/{id:long}", UpdateBarcodeAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", ProductPermissionCodes.View);
                 policy.RequireClaim("permission", ProductPermissionCodes.Manage);
             });
-        products.MapPatch("/{productId:guid}/barcodes/{id:guid}/status", ChangeBarcodeStatusAsync)
+        products.MapPatch("/{productId:long}/barcodes/{id:long}/status", ChangeBarcodeStatusAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", ProductPermissionCodes.View);
                 policy.RequireClaim("permission", ProductPermissionCodes.Manage);
             });
-        products.MapPut("/{productId:guid}/branches/{branchId:guid}", SaveBranchSettingAsync)
+        products.MapPut("/{productId:long}/branches/{branchId:long}", SaveBranchSettingAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", ProductPermissionCodes.View);
@@ -62,7 +62,7 @@ public static class ProductManagementEndpoints
         ExecuteAsync(async () => Results.Ok(ProductApiResponses.Options(await service.GetOptionsAsync(token))));
 
     private static Task<IResult> GetProductsAsync(
-        Guid? branchId,
+        long? branchId,
         bool? includeInactive,
         string? search,
         IProductManagementService service,
@@ -70,30 +70,30 @@ public static class ProductManagementEndpoints
         ExecuteAsync(async () => Results.Ok((await service.GetProductsAsync(branchId, includeInactive ?? false, search, token))
             .Select(ProductApiResponses.Summary)));
 
-    private static Task<IResult> GetProductAsync(Guid id, IProductManagementService service, CancellationToken token) =>
+    private static Task<IResult> GetProductAsync(long id, IProductManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(ProductApiResponses.Details(await service.GetProductAsync(id, token))));
 
     private static Task<IResult> CreateProductAsync(CreateProductRequest request, IProductManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Json(ProductApiResponses.Details(await service.CreateProductAsync(request.ToCommand(), token)),
             statusCode: StatusCodes.Status201Created));
 
-    private static Task<IResult> UpdateProductAsync(Guid id, UpdateProductRequest request, IProductManagementService service, CancellationToken token) =>
+    private static Task<IResult> UpdateProductAsync(long id, UpdateProductRequest request, IProductManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(ProductApiResponses.Details(await service.UpdateProductAsync(request.ToCommand(id), token))));
 
-    private static Task<IResult> ChangeProductStatusAsync(Guid id, ChangeProductStatusRequest request, IProductManagementService service, CancellationToken token) =>
+    private static Task<IResult> ChangeProductStatusAsync(long id, ChangeProductStatusRequest request, IProductManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(ProductApiResponses.Details(await service.ChangeProductStatusAsync(
             new ChangeProductStatusCommand(id, request.IsActive, request.VersionNumber), token))));
 
-    private static Task<IResult> CreateBarcodeAsync(Guid productId, SaveProductBarcodeRequest request, IProductManagementService service, CancellationToken token) =>
+    private static Task<IResult> CreateBarcodeAsync(long productId, SaveProductBarcodeRequest request, IProductManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Json(ProductApiResponses.Barcode(await service.CreateBarcodeAsync(request.ToCreateCommand(productId), token)),
             statusCode: StatusCodes.Status201Created));
 
-    private static Task<IResult> UpdateBarcodeAsync(Guid productId, Guid id, SaveProductBarcodeRequest request, IProductManagementService service, CancellationToken token) =>
+    private static Task<IResult> UpdateBarcodeAsync(long productId, long id, SaveProductBarcodeRequest request, IProductManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(ProductApiResponses.Barcode(await service.UpdateBarcodeAsync(request.ToUpdateCommand(productId, id), token))));
 
     private static Task<IResult> ChangeBarcodeStatusAsync(
-        Guid productId,
-        Guid id,
+        long productId,
+        long id,
         ChangeProductBarcodeStatusRequest request,
         IProductManagementService service,
         CancellationToken token) =>
@@ -101,8 +101,8 @@ public static class ProductManagementEndpoints
             new ChangeProductBarcodeStatusCommand(id, productId, request.IsActive, request.VersionNumber), token))));
 
     private static Task<IResult> SaveBranchSettingAsync(
-        Guid productId,
-        Guid branchId,
+        long productId,
+        long branchId,
         SaveBranchProductSettingRequest request,
         IProductManagementService service,
         CancellationToken token) =>

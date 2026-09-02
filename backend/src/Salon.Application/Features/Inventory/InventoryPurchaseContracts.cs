@@ -13,7 +13,7 @@ public static class InventoryPurchasePermissionCodes
 }
 
 public sealed record InventoryBranchOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string CurrencyCode,
@@ -27,7 +27,7 @@ public sealed record InventoryBranchOptionResult(
     bool CanReceivePurchases);
 
 public sealed record InventoryProductOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -44,7 +44,7 @@ public sealed record InventoryProductOptionResult(
     bool TrackStock);
 
 public sealed record SupplierOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -64,7 +64,7 @@ public sealed record SupplierListQuery(
     int PageSize);
 
 public sealed record SupplierSummaryResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -76,7 +76,7 @@ public sealed record SupplierSummaryResult(
     long VersionNumber);
 
 public sealed record SupplierDetailsResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -112,7 +112,7 @@ public sealed record CreateSupplierCommand(
     string? Notes);
 
 public sealed record UpdateSupplierCommand(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -127,12 +127,12 @@ public sealed record UpdateSupplierCommand(
     long VersionNumber);
 
 public sealed record SetSupplierStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
 public sealed record PurchaseOrderLineInput(
-    Guid ProductId,
+    long ProductId,
     decimal OrderedQuantity,
     decimal UnitCost,
     decimal DiscountAmount,
@@ -140,8 +140,8 @@ public sealed record PurchaseOrderLineInput(
     string? Notes);
 
 public sealed record CreatePurchaseOrderCommand(
-    Guid BranchId,
-    Guid SupplierId,
+    long BranchId,
+    long SupplierId,
     DateOnly LocalOrderDate,
     DateOnly? ExpectedDeliveryDate,
     decimal DiscountAmount,
@@ -151,9 +151,9 @@ public sealed record CreatePurchaseOrderCommand(
     string? IdempotencyKey);
 
 public sealed record UpdatePurchaseOrderCommand(
-    Guid Id,
-    Guid BranchId,
-    Guid SupplierId,
+    long Id,
+    long BranchId,
+    long SupplierId,
     DateOnly LocalOrderDate,
     DateOnly? ExpectedDeliveryDate,
     decimal DiscountAmount,
@@ -163,13 +163,13 @@ public sealed record UpdatePurchaseOrderCommand(
     long VersionNumber);
 
 public sealed record PurchaseOrderLifecycleCommand(
-    Guid Id,
+    long Id,
     long VersionNumber,
     string? Reason);
 
 public sealed record PurchaseOrderListQuery(
-    Guid? BranchId,
-    Guid? SupplierId,
+    long? BranchId,
+    long? SupplierId,
     DateOnly From,
     DateOnly To,
     string? Status,
@@ -178,8 +178,8 @@ public sealed record PurchaseOrderListQuery(
     int PageSize);
 
 public sealed record PurchaseOrderLineResult(
-    Guid Id,
-    Guid ProductId,
+    long Id,
+    long ProductId,
     string ProductCode,
     string ProductNameEnglish,
     string ProductNameArabic,
@@ -196,22 +196,22 @@ public sealed record PurchaseOrderLineResult(
     long VersionNumber);
 
 public sealed record PurchaseOrderStatusHistoryResult(
-    Guid Id,
+    long Id,
     string? FromStatus,
     string ToStatus,
     string? Reason,
     DateTime ChangedAtUtc,
-    Guid? ChangedByUserId,
-    Guid BranchIdSnapshot,
+    long? ChangedByUserId,
+    long BranchIdSnapshot,
     string? MetadataJson);
 
 public sealed record PurchaseOrderSummaryResult(
-    Guid Id,
+    long Id,
     string? PurchaseOrderNumber,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
-    Guid SupplierId,
+    long SupplierId,
     string SupplierCode,
     string SupplierName,
     string Status,
@@ -223,12 +223,12 @@ public sealed record PurchaseOrderSummaryResult(
     long VersionNumber);
 
 public sealed record PurchaseOrderDetailsResult(
-    Guid Id,
+    long Id,
     string? PurchaseOrderNumber,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
-    Guid SupplierId,
+    long SupplierId,
     string SupplierCode,
     string SupplierNameEnglish,
     string SupplierNameArabic,
@@ -265,7 +265,7 @@ public sealed record PurchaseOrderPageResult(
     int TotalPages);
 
 public sealed record GoodsReceiptLineInput(
-    Guid PurchaseOrderLineId,
+    long PurchaseOrderLineId,
     decimal AcceptedQuantity,
     decimal RejectedQuantity,
     decimal UnitCost,
@@ -274,7 +274,7 @@ public sealed record GoodsReceiptLineInput(
     string? Notes);
 
 public sealed record CreateGoodsReceiptCommand(
-    Guid PurchaseOrderId,
+    long PurchaseOrderId,
     DateOnly LocalReceiptDate,
     string? SupplierInvoiceNumber,
     DateOnly? SupplierInvoiceDate,
@@ -283,7 +283,7 @@ public sealed record CreateGoodsReceiptCommand(
     string? IdempotencyKey);
 
 public sealed record UpdateGoodsReceiptCommand(
-    Guid Id,
+    long Id,
     DateOnly LocalReceiptDate,
     string? SupplierInvoiceNumber,
     DateOnly? SupplierInvoiceDate,
@@ -292,20 +292,20 @@ public sealed record UpdateGoodsReceiptCommand(
     long VersionNumber);
 
 public sealed record PostGoodsReceiptCommand(
-    Guid Id,
+    long Id,
     long VersionNumber,
     string? IdempotencyKey);
 
 public sealed record VoidGoodsReceiptCommand(
-    Guid Id,
+    long Id,
     long VersionNumber,
     string Reason,
     string? IdempotencyKey);
 
 public sealed record GoodsReceiptListQuery(
-    Guid? BranchId,
-    Guid? PurchaseOrderId,
-    Guid? SupplierId,
+    long? BranchId,
+    long? PurchaseOrderId,
+    long? SupplierId,
     DateOnly From,
     DateOnly To,
     string? Status,
@@ -314,9 +314,9 @@ public sealed record GoodsReceiptListQuery(
     int PageSize);
 
 public sealed record GoodsReceiptLineResult(
-    Guid Id,
-    Guid PurchaseOrderLineId,
-    Guid ProductId,
+    long Id,
+    long PurchaseOrderLineId,
+    long ProductId,
     string ProductCode,
     string ProductNameEnglish,
     string ProductNameArabic,
@@ -332,14 +332,14 @@ public sealed record GoodsReceiptLineResult(
     long VersionNumber);
 
 public sealed record GoodsReceiptSummaryResult(
-    Guid Id,
+    long Id,
     string? ReceiptNumber,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
-    Guid PurchaseOrderId,
+    long PurchaseOrderId,
     string? PurchaseOrderNumber,
-    Guid SupplierId,
+    long SupplierId,
     string SupplierName,
     string Status,
     DateOnly LocalReceiptDate,
@@ -348,14 +348,14 @@ public sealed record GoodsReceiptSummaryResult(
     long VersionNumber);
 
 public sealed record GoodsReceiptDetailsResult(
-    Guid Id,
+    long Id,
     string? ReceiptNumber,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
-    Guid PurchaseOrderId,
+    long PurchaseOrderId,
     string? PurchaseOrderNumber,
-    Guid SupplierId,
+    long SupplierId,
     string SupplierName,
     string Status,
     DateOnly LocalReceiptDate,
@@ -371,8 +371,8 @@ public sealed record GoodsReceiptDetailsResult(
     string? VoidReason,
     DateTime? PostedAtUtc,
     DateTime? VoidedAtUtc,
-    Guid? PostedStockTransactionId,
-    Guid? ReversalStockTransactionId,
+    long? PostedStockTransactionId,
+    long? ReversalStockTransactionId,
     IReadOnlyCollection<GoodsReceiptLineResult> Lines,
     long VersionNumber);
 
@@ -384,7 +384,7 @@ public sealed record GoodsReceiptPageResult(
     int TotalPages);
 
 public sealed record InventoryBalanceQuery(
-    Guid BranchId,
+    long BranchId,
     string? Search,
     bool LowStockOnly,
     bool ActiveOnly,
@@ -392,8 +392,8 @@ public sealed record InventoryBalanceQuery(
     int PageSize);
 
 public sealed record InventoryBalanceResult(
-    Guid BranchId,
-    Guid ProductId,
+    long BranchId,
+    long ProductId,
     string ProductCode,
     string ProductNameEnglish,
     string ProductNameArabic,
@@ -417,8 +417,8 @@ public sealed record InventoryBalancePageResult(
     int TotalPages);
 
 public sealed record StockMovementQuery(
-    Guid? BranchId,
-    Guid? ProductId,
+    long? BranchId,
+    long? ProductId,
     DateOnly From,
     DateOnly To,
     string? TransactionType,
@@ -427,13 +427,13 @@ public sealed record StockMovementQuery(
     int PageSize);
 
 public sealed record StockMovementResult(
-    Guid Id,
-    Guid StockTransactionId,
+    long Id,
+    long StockTransactionId,
     string TransactionNumber,
     string TransactionType,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
-    Guid ProductId,
+    long ProductId,
     string ProductCode,
     string ProductName,
     decimal QuantityDelta,
@@ -443,7 +443,7 @@ public sealed record StockMovementResult(
     decimal AverageCostBefore,
     decimal AverageCostAfter,
     string SourceReferenceType,
-    Guid? SourceReferenceId,
+    long? SourceReferenceId,
     string? SourceReferenceNumber,
     string? Reason,
     DateTime OccurredAtUtc);
@@ -456,13 +456,13 @@ public sealed record StockMovementPageResult(
     int TotalPages);
 
 public sealed record InventoryAdjustmentLineInput(
-    Guid ProductId,
+    long ProductId,
     decimal QuantityDelta,
     decimal? UnitCost,
     string? Notes);
 
 public sealed record PostInventoryAdjustmentCommand(
-    Guid BranchId,
+    long BranchId,
     DateOnly LocalBusinessDate,
     string TransactionType,
     string Reason,
@@ -470,35 +470,35 @@ public sealed record PostInventoryAdjustmentCommand(
     string? IdempotencyKey);
 
 public sealed record InventoryTransferLineInput(
-    Guid ProductId,
+    long ProductId,
     decimal Quantity,
     string? Notes);
 
 public sealed record CreateInventoryTransferCommand(
-    Guid SourceBranchId,
-    Guid DestinationBranchId,
+    long SourceBranchId,
+    long DestinationBranchId,
     DateOnly LocalTransferDate,
     string? Notes,
     IReadOnlyCollection<InventoryTransferLineInput> Lines,
     string? IdempotencyKey);
 
 public sealed record UpdateInventoryTransferCommand(
-    Guid Id,
-    Guid SourceBranchId,
-    Guid DestinationBranchId,
+    long Id,
+    long SourceBranchId,
+    long DestinationBranchId,
     DateOnly LocalTransferDate,
     string? Notes,
     IReadOnlyCollection<InventoryTransferLineInput> Lines,
     long VersionNumber);
 
 public sealed record InventoryTransferLifecycleCommand(
-    Guid Id,
+    long Id,
     long VersionNumber,
     string? Reason,
     string? IdempotencyKey);
 
 public sealed record InventoryTransferListQuery(
-    Guid? BranchId,
+    long? BranchId,
     DateOnly From,
     DateOnly To,
     string? Status,
@@ -507,8 +507,8 @@ public sealed record InventoryTransferListQuery(
     int PageSize);
 
 public sealed record InventoryTransferLineResult(
-    Guid Id,
-    Guid ProductId,
+    long Id,
+    long ProductId,
     string ProductCode,
     string ProductNameEnglish,
     string ProductNameArabic,
@@ -522,11 +522,11 @@ public sealed record InventoryTransferLineResult(
     long VersionNumber);
 
 public sealed record InventoryTransferSummaryResult(
-    Guid Id,
+    long Id,
     string? TransferNumber,
-    Guid SourceBranchId,
+    long SourceBranchId,
     string SourceBranchName,
-    Guid DestinationBranchId,
+    long DestinationBranchId,
     string DestinationBranchName,
     string Status,
     DateOnly LocalTransferDate,
@@ -534,12 +534,12 @@ public sealed record InventoryTransferSummaryResult(
     long VersionNumber);
 
 public sealed record InventoryTransferDetailsResult(
-    Guid Id,
+    long Id,
     string? TransferNumber,
-    Guid SourceBranchId,
+    long SourceBranchId,
     string SourceBranchCode,
     string SourceBranchName,
-    Guid DestinationBranchId,
+    long DestinationBranchId,
     string DestinationBranchCode,
     string DestinationBranchName,
     string Status,
@@ -551,8 +551,8 @@ public sealed record InventoryTransferDetailsResult(
     DateTime? ShippedAtUtc,
     DateTime? ReceivedAtUtc,
     DateTime? CancelledAtUtc,
-    Guid? OutboundStockTransactionId,
-    Guid? InboundStockTransactionId,
+    long? OutboundStockTransactionId,
+    long? InboundStockTransactionId,
     IReadOnlyCollection<InventoryTransferLineResult> Lines,
     long VersionNumber);
 
@@ -564,13 +564,13 @@ public sealed record InventoryTransferPageResult(
     int TotalPages);
 
 public sealed record BarcodeLabelQuery(
-    Guid BranchId,
-    IReadOnlyCollection<Guid> ProductIds,
+    long BranchId,
+    IReadOnlyCollection<long> ProductIds,
     int CopiesPerProduct,
     bool UsePrimaryBarcode);
 
 public sealed record BarcodeLabelResult(
-    Guid ProductId,
+    long ProductId,
     string ProductCode,
     string ProductNameEnglish,
     string ProductNameArabic,
@@ -584,7 +584,7 @@ public sealed record BarcodeLabelResult(
 public interface IPurchaseManagementService
 {
     Task<InventoryPurchaseOptionsResult> GetOptionsAsync(
-        Guid branchId,
+        long branchId,
         CancellationToken cancellationToken = default);
 
     Task<SupplierPageResult> GetSuppliersAsync(
@@ -592,7 +592,7 @@ public interface IPurchaseManagementService
         CancellationToken cancellationToken = default);
 
     Task<SupplierDetailsResult> GetSupplierAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<SupplierDetailsResult> CreateSupplierAsync(
@@ -612,7 +612,7 @@ public interface IPurchaseManagementService
         CancellationToken cancellationToken = default);
 
     Task<PurchaseOrderDetailsResult> GetPurchaseOrderAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<PurchaseOrderDetailsResult> CreatePurchaseOrderAsync(
@@ -648,7 +648,7 @@ public interface IPurchaseManagementService
         CancellationToken cancellationToken = default);
 
     Task<GoodsReceiptDetailsResult> GetGoodsReceiptAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<GoodsReceiptDetailsResult> CreateGoodsReceiptAsync(
@@ -687,7 +687,7 @@ public interface IInventoryManagementService
         CancellationToken cancellationToken = default);
 
     Task<InventoryTransferDetailsResult> GetTransferAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<InventoryTransferDetailsResult> CreateTransferAsync(

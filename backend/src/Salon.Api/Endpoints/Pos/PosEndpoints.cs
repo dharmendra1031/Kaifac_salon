@@ -24,7 +24,7 @@ public static class PosEndpoints
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapGet("/appointments", GetAppointmentsAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
-        pos.MapGet("/appointments/{id:guid}", GetAppointmentAsync)
+        pos.MapGet("/appointments/{id:long}", GetAppointmentAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapGet("/customer-benefits", GetCustomerBenefitsAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
@@ -42,7 +42,7 @@ public static class PosEndpoints
             });
         pos.MapGet("/invoices", GetInvoicesAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
-        pos.MapGet("/invoices/{id:guid}", GetInvoiceAsync)
+        pos.MapGet("/invoices/{id:long}", GetInvoiceAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapPost("/returns", ReturnAsync)
             .RequireAuthorization(policy =>
@@ -50,7 +50,7 @@ public static class PosEndpoints
                 policy.RequireClaim("permission", PosPermissionCodes.View);
                 policy.RequireClaim("permission", PosPermissionCodes.Refund);
             });
-        pos.MapPost("/invoices/{id:guid}/void", VoidAsync)
+        pos.MapPost("/invoices/{id:long}/void", VoidAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", PosPermissionCodes.View);
@@ -69,38 +69,38 @@ public static class PosEndpoints
     }
 
     private static Task<IResult> GetWorkspaceAsync(
-        Guid? branchId,
+        long? branchId,
         IPosManagementService service,
         CancellationToken token)
     {
-        if (branchId is null || branchId == Guid.Empty)
+        if (branchId is null || branchId == 0)
             return ValidationProblemAsync("branchId", "A valid branch ID is required.");
         return ExecuteAsync(async () =>
             Results.Ok(await service.GetWorkspaceAsync(branchId.Value, token)));
     }
 
     private static Task<IResult> GetCatalogAsync(
-        Guid? branchId,
+        long? branchId,
         string? search,
         int? limit,
         IPosManagementService service,
         CancellationToken token)
     {
-        if (branchId is null || branchId == Guid.Empty)
+        if (branchId is null || branchId == 0)
             return ValidationProblemAsync("branchId", "A valid branch ID is required.");
         return ExecuteAsync(async () => Results.Ok(await service.GetCatalogAsync(
             new PosCatalogQuery(branchId.Value, search, limit ?? 100), token)));
     }
 
     private static Task<IResult> SearchCustomersAsync(
-        Guid? branchId,
+        long? branchId,
         string? search,
         int? limit,
         SalonDbContext dbContext,
         PosAccessService accessService,
         CancellationToken token)
     {
-        if (branchId == Guid.Empty)
+        if (branchId == 0)
             return ValidationProblemAsync("branchId", "A valid branch ID is required.");
         if (string.IsNullOrWhiteSpace(search) || search.Trim().Length < 2)
             return ValidationProblemAsync("search", "Enter at least two search characters.");
@@ -146,12 +146,12 @@ public static class PosEndpoints
     }
 
     private static Task<IResult> GetEmployeesAsync(
-        Guid? branchId,
+        long? branchId,
         SalonDbContext dbContext,
         PosAccessService accessService,
         CancellationToken token)
     {
-        if (branchId is null || branchId == Guid.Empty)
+        if (branchId is null || branchId == 0)
             return ValidationProblemAsync("branchId", "A valid branch ID is required.");
 
         return ExecuteAsync(async () =>
@@ -205,13 +205,13 @@ public static class PosEndpoints
     }
 
     private static Task<IResult> GetAppointmentsAsync(
-        Guid? branchId,
+        long? branchId,
         DateOnly? date,
         SalonDbContext dbContext,
         PosAccessService accessService,
         CancellationToken token)
     {
-        if (branchId is null || branchId == Guid.Empty)
+        if (branchId is null || branchId == 0)
             return ValidationProblemAsync("branchId", "A valid branch ID is required.");
         if (date is null)
             return ValidationProblemAsync("date", "A business date is required.");
@@ -283,12 +283,12 @@ public static class PosEndpoints
     }
 
     private static Task<IResult> GetAppointmentAsync(
-        Guid id,
+        long id,
         SalonDbContext dbContext,
         PosAccessService accessService,
         CancellationToken token)
     {
-        if (id == Guid.Empty)
+        if (id == 0)
             return ValidationProblemAsync("id", "A valid appointment ID is required.");
 
         return ExecuteAsync(async () =>
@@ -359,17 +359,17 @@ public static class PosEndpoints
     }
 
     private static Task<IResult> GetCustomerBenefitsAsync(
-        Guid? branchId,
-        Guid? customerId,
+        long? branchId,
+        long? customerId,
         SalonDbContext dbContext,
         PosAccessService accessService,
         PosBranchRuntimeResolver runtimeResolver,
         CancellationToken token)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (branchId is null || branchId == Guid.Empty)
+        if (branchId is null || branchId == 0)
             errors["branchId"] = ["A valid branch ID is required."];
-        if (customerId is null || customerId == Guid.Empty)
+        if (customerId is null || customerId == 0)
             errors["customerId"] = ["A valid customer ID is required."];
         if (errors.Count > 0)
             return Task.FromResult<IResult>(Results.ValidationProblem(errors));
@@ -483,7 +483,7 @@ public static class PosEndpoints
         });
     }
 
-    private static Task<IResult> GetCurrentRegisterAsync(Guid branchId, IPosCashRegisterService service, CancellationToken token) =>
+    private static Task<IResult> GetCurrentRegisterAsync(long branchId, IPosCashRegisterService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(await service.GetCurrentAsync(branchId, token)));
 
     private static Task<IResult> OpenRegisterAsync(OpenCashRegisterCommand command, IPosCashRegisterService service, CancellationToken token) =>
@@ -518,7 +518,7 @@ public static class PosEndpoints
         ExecuteAsync(async () => Results.Ok(await service.CompleteAsync(request.ToCommand(), token)));
 
     private static Task<IResult> GetInvoicesAsync(
-        Guid? branchId,
+        long? branchId,
         DateOnly? from,
         DateOnly? to,
         string? search,
@@ -537,11 +537,11 @@ public static class PosEndpoints
     }
 
     private static Task<IResult> GetInvoiceAsync(
-        Guid id,
+        long id,
         IPosManagementService service,
         CancellationToken token)
     {
-        if (id == Guid.Empty)
+        if (id == 0)
             return ValidationProblemAsync("id", "A valid invoice ID is required.");
         return ExecuteAsync(async () => Results.Ok(await service.GetInvoiceAsync(id, token)));
     }
@@ -553,7 +553,7 @@ public static class PosEndpoints
         ExecuteAsync(async () => Results.Ok(await service.ReturnAsync(request.ToCommand(), token)));
 
     private static Task<IResult> VoidAsync(
-        Guid id,
+        long id,
         VoidPosInvoiceRequest request,
         IPosManagementService service,
         CancellationToken token) =>

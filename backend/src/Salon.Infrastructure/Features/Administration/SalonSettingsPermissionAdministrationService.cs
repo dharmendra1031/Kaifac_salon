@@ -125,8 +125,8 @@ public sealed class SalonSettingsPermissionAdministrationService(
     private AdministrationScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new AdministrationAuthenticationException();
         }
@@ -134,5 +134,5 @@ public sealed class SalonSettingsPermissionAdministrationService(
         return new AdministrationScope(userId, salonId);
     }
 
-    private sealed record AdministrationScope(Guid UserId, Guid SalonId);
+    private sealed record AdministrationScope(long UserId, long SalonId);
 }

@@ -15,7 +15,7 @@ public sealed class InventoryWorkspaceOptionsService(
     private readonly InventoryRuntimeResolver _runtimeResolver = runtimeResolver;
 
     public async Task<InventoryWorkspaceOptionsResult> GetOptionsAsync(
-        Guid? branchId,
+        long? branchId,
         CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
@@ -60,11 +60,11 @@ public sealed class InventoryWorkspaceOptionsService(
                 "No active branch is available for the inventory workspace.");
         }
 
-        var resolvedBranchId = branchId is Guid requestedBranchId &&
-                               requestedBranchId != Guid.Empty &&
+        var resolvedBranchId = branchId is long requestedBranchId &&
+                               requestedBranchId != 0 &&
                                workspaceBranches.Contains(requestedBranchId)
             ? requestedBranchId
-            : scope.CurrentBranchId is Guid currentBranchId &&
+            : scope.CurrentBranchId is long currentBranchId &&
               workspaceBranches.Contains(currentBranchId)
                 ? currentBranchId
                 : branches[0].Id;
@@ -107,8 +107,8 @@ public sealed class InventoryWorkspaceOptionsService(
     }
 
     private async Task<IReadOnlyCollection<InventoryProductOptionResult>> LoadProductsAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         CancellationToken cancellationToken)
     {
         var products = await _dbContext.Products

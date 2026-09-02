@@ -1,21 +1,21 @@
 namespace Salon.Application.Features.Appointments;
 
 public sealed record AppointmentSlotServiceInput(
-    Guid ServiceId,
-    Guid? PreferredEmployeeId);
+    long ServiceId,
+    long? PreferredEmployeeId);
 
 public sealed record AppointmentSlotSearchCommand(
-    Guid BranchId,
+    long BranchId,
     DateOnly From,
     DateOnly To,
     IReadOnlyCollection<AppointmentSlotServiceInput> Services);
 
 public sealed record AppointmentSlotAssignmentResult(
-    Guid ServiceId,
+    long ServiceId,
     string ServiceCode,
     string ServiceNameEnglish,
     string ServiceNameArabic,
-    Guid EmployeeId,
+    long EmployeeId,
     string EmployeeCode,
     string EmployeeNameEnglish,
     string EmployeeNameArabic,
@@ -37,7 +37,7 @@ public sealed record AppointmentAvailableSlotResult(
     IReadOnlyCollection<AppointmentSlotCombinationResult> Combinations);
 
 public sealed record AppointmentSlotSearchResult(
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     string TimeZoneId,
@@ -73,7 +73,7 @@ public static class AppointmentAvailabilityValidators
             messages.Add(message);
         }
 
-        if (command.BranchId == Guid.Empty)
+        if (command.BranchId == 0)
         {
             Add("branchId", "Branch is required.");
         }
@@ -105,18 +105,18 @@ public static class AppointmentAvailabilityValidators
             {
                 Add("services", $"Slot search cannot contain more than {MaximumServices} services.");
             }
-            if (command.Services.Any(item => item.ServiceId == Guid.Empty))
+            if (command.Services.Any(item => item.ServiceId == 0))
             {
                 Add("services", "Every slot-search service requires a service id.");
             }
             if (command.Services
-                .Where(item => item.ServiceId != Guid.Empty)
+                .Where(item => item.ServiceId != 0)
                 .GroupBy(item => item.ServiceId)
                 .Any(group => group.Count() > 1))
             {
                 Add("services", "The same service cannot be requested more than once.");
             }
-            if (command.Services.Any(item => item.PreferredEmployeeId == Guid.Empty))
+            if (command.Services.Any(item => item.PreferredEmployeeId == 0))
             {
                 Add("services", "Preferred employee id is invalid.");
             }

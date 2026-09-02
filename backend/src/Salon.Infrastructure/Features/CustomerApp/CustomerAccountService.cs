@@ -19,7 +19,7 @@ public sealed class CustomerAccountService(
         RequestCustomerPasswordResetCommand command,
         CancellationToken cancellationToken = default)
     {
-        var publicChallengeId = Guid.NewGuid();
+        var publicChallengeId = -Random.Shared.NextInt64(1, long.MaxValue);
         var login = command.Login.Trim();
         if (login.Length is < 3 or > 255) return new(publicChallengeId);
         var normalized = login.Contains('@') ? login.ToLowerInvariant() : login;
@@ -37,7 +37,6 @@ public sealed class CustomerAccountService(
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         var challenge = new CustomerPasswordResetChallenge
         {
-            Id = publicChallengeId,
             SalonId = user.SalonId,
             UserId = user.Id,
             LoginNormalized = normalized,
@@ -60,7 +59,7 @@ public sealed class CustomerAccountService(
             AvailableAtUtc = DateTime.UtcNow
         });
         await dbContext.SaveChangesAsync(cancellationToken);
-        return new(publicChallengeId);
+        return new(challenge.Id);
     }
 
     public async Task<VerifyCustomerPasswordResetResult> VerifyPasswordResetAsync(

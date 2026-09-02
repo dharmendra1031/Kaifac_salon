@@ -48,8 +48,8 @@ public static partial class ProductManagementValidators
     public static void ValidateAndThrow(SaveBranchProductSettingCommand command)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (command.ProductId == Guid.Empty) errors[nameof(command.ProductId)] = ["Product is required."];
-        if (command.BranchId == Guid.Empty) errors[nameof(command.BranchId)] = ["Branch is required."];
+        if (command.ProductId == 0) errors[nameof(command.ProductId)] = ["Product is required."];
+        if (command.BranchId == 0) errors[nameof(command.BranchId)] = ["Branch is required."];
         ValidateMoney(command.OverridePrice, nameof(command.OverridePrice), "Override price", errors, optional: true);
         ValidateQuantity(command.ReorderLevel, nameof(command.ReorderLevel), "Reorder level", errors);
         if (command.VersionNumber is long version) ValidateVersion(version, errors);
@@ -84,10 +84,10 @@ public static partial class ProductManagementValidators
         return errors;
     }
 
-    private static Dictionary<string, string[]> ValidateBarcode(Guid productId, string barcode, string barcodeType, long? versionNumber)
+    private static Dictionary<string, string[]> ValidateBarcode(long productId, string barcode, string barcodeType, long? versionNumber)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (productId == Guid.Empty) errors[nameof(productId)] = ["Product is required."];
+        if (productId == 0) errors[nameof(productId)] = ["Product is required."];
         var normalizedBarcode = barcode?.Trim() ?? string.Empty;
         if (normalizedBarcode.Length is < 4 or > 80 || !BarcodePattern().IsMatch(normalizedBarcode))
         {

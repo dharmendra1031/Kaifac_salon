@@ -15,13 +15,13 @@ public sealed class StockTrackedPurchaseManagementService(
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly InventoryAccessService _accessService = accessService;
 
-    public Task<InventoryPurchaseOptionsResult> GetOptionsAsync(Guid branchId, CancellationToken cancellationToken = default) =>
+    public Task<InventoryPurchaseOptionsResult> GetOptionsAsync(long branchId, CancellationToken cancellationToken = default) =>
         _inner.GetOptionsAsync(branchId, cancellationToken);
 
     public Task<SupplierPageResult> GetSuppliersAsync(SupplierListQuery query, CancellationToken cancellationToken = default) =>
         _inner.GetSuppliersAsync(query, cancellationToken);
 
-    public Task<SupplierDetailsResult> GetSupplierAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public Task<SupplierDetailsResult> GetSupplierAsync(long id, CancellationToken cancellationToken = default) =>
         _inner.GetSupplierAsync(id, cancellationToken);
 
     public Task<SupplierDetailsResult> CreateSupplierAsync(CreateSupplierCommand command, CancellationToken cancellationToken = default) =>
@@ -36,7 +36,7 @@ public sealed class StockTrackedPurchaseManagementService(
     public Task<PurchaseOrderPageResult> GetPurchaseOrdersAsync(PurchaseOrderListQuery query, CancellationToken cancellationToken = default) =>
         _inner.GetPurchaseOrdersAsync(query, cancellationToken);
 
-    public Task<PurchaseOrderDetailsResult> GetPurchaseOrderAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public Task<PurchaseOrderDetailsResult> GetPurchaseOrderAsync(long id, CancellationToken cancellationToken = default) =>
         _inner.GetPurchaseOrderAsync(id, cancellationToken);
 
     public async Task<PurchaseOrderDetailsResult> CreatePurchaseOrderAsync(
@@ -80,7 +80,7 @@ public sealed class StockTrackedPurchaseManagementService(
     public Task<GoodsReceiptPageResult> GetGoodsReceiptsAsync(GoodsReceiptListQuery query, CancellationToken cancellationToken = default) =>
         _inner.GetGoodsReceiptsAsync(query, cancellationToken);
 
-    public Task<GoodsReceiptDetailsResult> GetGoodsReceiptAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public Task<GoodsReceiptDetailsResult> GetGoodsReceiptAsync(long id, CancellationToken cancellationToken = default) =>
         _inner.GetGoodsReceiptAsync(id, cancellationToken);
 
     public Task<GoodsReceiptDetailsResult> CreateGoodsReceiptAsync(CreateGoodsReceiptCommand command, CancellationToken cancellationToken = default) =>
@@ -101,7 +101,7 @@ public sealed class StockTrackedPurchaseManagementService(
     {
         if (string.IsNullOrWhiteSpace(idempotencyKey)) return false;
         var scope = _accessService.GetScope();
-        var requestScope = $"{PurchaseOrderCreateScope}:{scope.SalonId:N}";
+        var requestScope = $"{PurchaseOrderCreateScope}:{scope.SalonId}";
         var key = idempotencyKey.Trim();
         return await _dbContext.IdempotencyRecords
             .AsNoTracking()
@@ -112,7 +112,7 @@ public sealed class StockTrackedPurchaseManagementService(
     }
 
     private async Task EnsureStockTrackedProductsAsync(
-        IEnumerable<Guid> productIds,
+        IEnumerable<long> productIds,
         CancellationToken cancellationToken)
     {
         var scope = _accessService.GetScope();

@@ -19,7 +19,7 @@ internal sealed record PricedPosSale(
     decimal GrandTotalAmount);
 
 internal sealed record PosCustomerSnapshot(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string Mobile);
@@ -27,7 +27,7 @@ internal sealed record PosCustomerSnapshot(
 internal sealed class PricedPosLine
 {
     public required string Type { get; init; }
-    public required Guid ItemId { get; init; }
+    public required long ItemId { get; init; }
     public required string Code { get; init; }
     public required string NameEnglish { get; init; }
     public required string NameArabic { get; init; }
@@ -38,7 +38,7 @@ internal sealed class PricedPosLine
     public string? PriceOverrideReason { get; init; }
     public decimal? ProductUnitCost { get; init; }
     public bool TrackStock { get; init; }
-    public Guid? AppointmentServiceId { get; init; }
+    public long? AppointmentServiceId { get; init; }
     public required int DisplayOrder { get; init; }
     public string? Notes { get; init; }
     public required List<PricedPosEmployee> Employees { get; init; }
@@ -52,7 +52,7 @@ internal sealed class PricedPosLine
 }
 
 internal sealed record PricedPosEmployee(
-    Guid EmployeeId,
+    long EmployeeId,
     string Code,
     string Name,
     bool IsPrimary,
@@ -60,8 +60,8 @@ internal sealed record PricedPosEmployee(
     decimal? ContributionValue);
 
 internal sealed record PricedTaxComponent(
-    Guid TaxSchemeId,
-    Guid TaxComponentId,
+    long TaxSchemeId,
+    long TaxComponentId,
     string Code,
     string Name,
     bool PricesIncludeTax,
@@ -86,8 +86,8 @@ internal sealed record PricedPosAllocation(
     int DisplayOrder);
 
 internal sealed record EffectiveTaxComponent(
-    Guid TaxSchemeId,
-    Guid TaxComponentId,
+    long TaxSchemeId,
+    long TaxComponentId,
     string Code,
     string Name,
     bool PricesIncludeTax,

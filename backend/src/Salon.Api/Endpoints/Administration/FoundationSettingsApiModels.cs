@@ -25,7 +25,7 @@ public sealed record UpdateBookingPolicySettingsRequest(
     bool CouponsEnabled,
     bool LoyaltyEnabled)
 {
-    public UpdateBookingPolicySettingsCommand ToCommand(Guid branchId) => new(
+    public UpdateBookingPolicySettingsCommand ToCommand(long branchId) => new(
         branchId,
         OnlineBookingEnabled,
         StaffSelectionMode,
@@ -55,7 +55,7 @@ public sealed record UpdateBranchSettingsOverrideRequest(
     bool? PricesIncludeTax,
     long VersionNumber)
 {
-    public UpdateBranchSettingsOverrideCommand ToCommand(Guid branchId) => new(
+    public UpdateBranchSettingsOverrideCommand ToCommand(long branchId) => new(
         branchId,
         CurrencyCode,
         CurrencySymbol,
@@ -86,7 +86,7 @@ public sealed record UpdateTaxSchemeRequest(
     bool PricesIncludeTax,
     long VersionNumber)
 {
-    public UpdateTaxSchemeCommand ToCommand(Guid id) => new(
+    public UpdateTaxSchemeCommand ToCommand(long id) => new(
         id,
         Name ?? string.Empty,
         PricesIncludeTax,
@@ -94,7 +94,7 @@ public sealed record UpdateTaxSchemeRequest(
 }
 
 public sealed record CreateTaxComponentRequest(
-    Guid TaxSchemeId,
+    long TaxSchemeId,
     string? Code,
     string? Name,
     int CalculationOrder)
@@ -111,7 +111,7 @@ public sealed record UpdateTaxComponentRequest(
     int CalculationOrder,
     long VersionNumber)
 {
-    public UpdateTaxComponentCommand ToCommand(Guid id) => new(
+    public UpdateTaxComponentCommand ToCommand(long id) => new(
         id,
         Name ?? string.Empty,
         CalculationOrder,
@@ -119,9 +119,9 @@ public sealed record UpdateTaxComponentRequest(
 }
 
 public sealed record CreateTaxRateRequest(
-    Guid TaxComponentId,
+    long TaxComponentId,
     string? ScopeType,
-    Guid? BranchId,
+    long? BranchId,
     decimal Percentage,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo)
@@ -137,14 +137,14 @@ public sealed record CreateTaxRateRequest(
 
 public sealed record UpdateTaxRateRequest(
     string? ScopeType,
-    Guid? BranchId,
+    long? BranchId,
     decimal Percentage,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo,
     bool IsEnabled,
     long VersionNumber)
 {
-    public UpdateTaxRateCommand ToCommand(Guid id) => new(
+    public UpdateTaxRateCommand ToCommand(long id) => new(
         id,
         ScopeType ?? string.Empty,
         BranchId,
@@ -157,8 +157,8 @@ public sealed record UpdateTaxRateRequest(
 
 public sealed record CreateNotificationTemplateRequest(
     string? ScopeType,
-    Guid? BranchId,
-    Guid LanguageId,
+    long? BranchId,
+    long LanguageId,
     string? Code,
     string? Channel,
     string? Subject,
@@ -178,8 +178,8 @@ public sealed record CreateNotificationTemplateRequest(
 
 public sealed record UpdateNotificationTemplateRequest(
     string? ScopeType,
-    Guid? BranchId,
-    Guid LanguageId,
+    long? BranchId,
+    long LanguageId,
     string? Code,
     string? Channel,
     string? Subject,
@@ -187,7 +187,7 @@ public sealed record UpdateNotificationTemplateRequest(
     string? Body,
     long VersionNumber)
 {
-    public UpdateNotificationTemplateCommand ToCommand(Guid id) => new(
+    public UpdateNotificationTemplateCommand ToCommand(long id) => new(
         id,
         ScopeType ?? string.Empty,
         BranchId,

@@ -72,8 +72,8 @@ public sealed class AttendanceManagementService(
     }
 
     public async Task<IReadOnlyCollection<AttendanceResult>> GetAttendanceAsync(
-        Guid? branchId,
-        Guid? employeeId,
+        long? branchId,
+        long? employeeId,
         DateOnly from,
         DateOnly to,
         CancellationToken token = default
@@ -82,7 +82,7 @@ public sealed class AttendanceManagementService(
         ValidateRange(from, to);
         var scope = accessService.GetScope();
         var access = await accessService.GetAccessAsync(scope, token);
-        if (branchId is Guid branch)
+        if (branchId is long branch)
             AttendanceAccessService.EnsureReadable(access, branch);
         var query = db
             .AttendanceRecords.AsNoTracking()
@@ -180,8 +180,8 @@ public sealed class AttendanceManagementService(
     }
 
     public async Task<IReadOnlyCollection<TimeOffResult>> GetTimeOffAsync(
-        Guid? branchId,
-        Guid? employeeId,
+        long? branchId,
+        long? employeeId,
         DateOnly from,
         DateOnly to,
         CancellationToken token = default
@@ -190,7 +190,7 @@ public sealed class AttendanceManagementService(
         ValidateRange(from, to);
         var scope = accessService.GetScope();
         var access = await accessService.GetAccessAsync(scope, token);
-        if (branchId is Guid branch)
+        if (branchId is long branch)
             AttendanceAccessService.EnsureReadable(access, branch);
         var query = db
             .EmployeeTimeOff.AsNoTracking()
@@ -247,7 +247,7 @@ public sealed class AttendanceManagementService(
         ValidateTimeOff(c);
         var scope = accessService.GetScope();
         var access = await accessService.GetAccessAsync(scope, token);
-        if (c.BranchId is Guid branch)
+        if (c.BranchId is long branch)
             AttendanceAccessService.EnsureManageable(access, branch);
         var allowedAssignments = ActiveAssignment(scope.SalonId, c.EmployeeId, c.BranchId)
             .Where(x => access.ManageableBranchIds.Contains(x.BranchId));
@@ -294,7 +294,7 @@ public sealed class AttendanceManagementService(
     }
 
     public async Task<TimeOffResult> DecideTimeOffAsync(
-        Guid id,
+        long id,
         DecideTimeOffCommand c,
         CancellationToken token = default
     )
@@ -322,7 +322,7 @@ public sealed class AttendanceManagementService(
                     token
                 )
             ?? throw new AttendanceNotFoundException("Time-off request not found.");
-        var manageable = entity.BranchId is Guid branch
+        var manageable = entity.BranchId is long branch
             ? access.ManageableBranchIds.Contains(branch)
             : entity.Employee.BranchAssignments.Any(x =>
                 x.IsActive
@@ -349,9 +349,9 @@ public sealed class AttendanceManagementService(
     }
 
     private IQueryable<EmployeeBranchAssignment> ActiveAssignment(
-        Guid salonId,
-        Guid employeeId,
-        Guid? branchId
+        long salonId,
+        long employeeId,
+        long? branchId
     ) =>
         db.EmployeeBranchAssignments.Where(x =>
             x.SalonId == salonId

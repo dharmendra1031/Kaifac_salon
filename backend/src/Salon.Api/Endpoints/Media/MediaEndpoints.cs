@@ -61,7 +61,7 @@ public static class MediaEndpoints
         };
 
     private static readonly ConcurrentDictionary<string, Queue<DateTime>> UploadWindows = new();
-    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> SalonUploadLocks = new();
+    private static readonly ConcurrentDictionary<long, SemaphoreSlim> SalonUploadLocks = new();
 
     public static IEndpointRouteBuilder MapMediaEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -80,7 +80,7 @@ public static class MediaEndpoints
         CancellationToken token)
     {
         var salonText = context.User.FindFirstValue("salon_id");
-        if (!Guid.TryParse(salonText, out var salonId)) return Results.Unauthorized();
+        if (!long.TryParse(salonText, out var salonId)) return Results.Unauthorized();
 
         var normalizedPurpose = purpose.Trim().ToLowerInvariant();
         if (!PurposePermissions.TryGetValue(normalizedPurpose, out var requiredPermissions))
@@ -101,7 +101,7 @@ public static class MediaEndpoints
         var userKey = context.User.FindFirstValue("sub")
             ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? "unknown";
-        var rateKey = $"{salonId:N}:{userKey}";
+        var rateKey = $"{salonId}:{userKey}";
         if (!TryConsumeUploadPermit(rateKey, DateTime.UtcNow, out var retryAfterSeconds))
         {
             context.Response.Headers["Retry-After"] =
@@ -140,7 +140,7 @@ public static class MediaEndpoints
         }
 
         var webRoot = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
-        var salonDirectory = Path.Combine(webRoot, "uploads", salonId.ToString("N"));
+        var salonDirectory = Path.Combine(webRoot, "uploads", salonId.ToString(global::System.Globalization.CultureInfo.InvariantCulture));
         var destinationDirectory = Path.Combine(salonDirectory, normalizedPurpose);
         var uploadLock = SalonUploadLocks.GetOrAdd(salonId, _ => new SemaphoreSlim(1, 1));
 
@@ -168,7 +168,7 @@ public static class MediaEndpoints
                     detail: "This image category has reached its storage quota.");
             }
 
-            var fileName = $"{Guid.NewGuid():N}{extension}";
+            var fileName = $"{Guid.NewGuid()}{extension}";
             var destination = Path.Combine(destinationDirectory, fileName);
             await using (var output = new FileStream(
                              destination,
@@ -183,7 +183,7 @@ public static class MediaEndpoints
 
             var relativeDirectory = Path.Combine(
                 "uploads",
-                salonId.ToString("N"),
+                salonId.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
                 normalizedPurpose);
             var path = $"/{relativeDirectory.Replace(Path.DirectorySeparatorChar, '/')}/{fileName}";
             var url = $"{context.Request.Scheme}://{context.Request.Host}{path}";

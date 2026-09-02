@@ -74,8 +74,8 @@ public sealed class AuthenticationService(
     }
 
     public async Task<AuthenticatedUserResult> GetCurrentUserAsync(
-        Guid userId,
-        Guid? branchId,
+        long userId,
+        long? branchId,
         CancellationToken cancellationToken = default)
     {
         var user = await _dbContext.AppUsers
@@ -90,11 +90,11 @@ public sealed class AuthenticationService(
     }
 
     public async Task<LoginResult> SwitchBranchAsync(
-        Guid userId,
-        Guid branchId,
+        long userId,
+        long branchId,
         CancellationToken cancellationToken = default)
     {
-        if (branchId == Guid.Empty)
+        if (branchId == 0)
         {
             throw new AuthenticationValidationException(
                 new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -230,7 +230,7 @@ public sealed class AuthenticationService(
 
     private async Task<AuthenticatedUserResult> BuildSessionAsync(
         AppUser user,
-        Guid? preferredBranchId,
+        long? preferredBranchId,
         CancellationToken cancellationToken)
     {
         var branches = await _dbContext.UserBranchAccess
@@ -295,7 +295,7 @@ public sealed class AuthenticationService(
         }
 
         // Keep this as a List so Contains binds to List<T>.Contains. With newer
-        // compilers, Guid[].Contains can bind to a ReadOnlySpan<Guid> overload,
+        // compilers, long[].Contains can bind to a ReadOnlySpan<long> overload,
         // which EF Core 8 cannot evaluate while extracting query parameters.
         var roleIds = roleGrants.Select(item => item.RoleId).ToList();
         var permissions = await _dbContext.RolePermissions
@@ -342,7 +342,7 @@ public sealed class AuthenticationService(
 
         if (string.Equals(user.UserType, "CUSTOMER", StringComparison.OrdinalIgnoreCase))
         {
-            if (user.CustomerId is not Guid customerId ||
+            if (user.CustomerId is not long customerId ||
                 !await _dbContext.Customers.AsNoTracking().AnyAsync(item =>
                     item.Id == customerId &&
                     item.SalonId == user.SalonId &&
@@ -359,6 +359,6 @@ public sealed class AuthenticationService(
         int? PhoneMaxLength);
 
     private sealed record RoleGrant(
-        Guid RoleId,
+        long RoleId,
         string Code);
 }

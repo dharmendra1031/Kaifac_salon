@@ -6,8 +6,8 @@ public static class EmployeePermissionCodes
     public const string Manage = "employees.manage";
 }
 
-public sealed record EmployeeBranchOptionResult(Guid Id, string Code, string Name, bool CanManage);
-public sealed record EmployeeServiceOptionResult(Guid Id, string Code, string NameEnglish, string NameArabic, int DurationMinutes);
+public sealed record EmployeeBranchOptionResult(long Id, string Code, string Name, bool CanManage);
+public sealed record EmployeeServiceOptionResult(long Id, string Code, string NameEnglish, string NameArabic, int DurationMinutes);
 public sealed record EmployeeOptionsResult(
     DateOnly TodayLocalDate,
     IReadOnlyCollection<EmployeeBranchOptionResult> Branches,
@@ -17,12 +17,12 @@ public sealed record EmployeeOptionsResult(
     int? PhoneMinLength,
     int? PhoneMaxLength);
 
-public sealed record EmployeeBranchAssignmentInput(Guid BranchId, bool IsPrimary);
-public sealed record EmployeeSkillInput(Guid ServiceId, int ProficiencyLevel, int? CustomDurationMinutes, bool IsBookable);
+public sealed record EmployeeBranchAssignmentInput(long BranchId, bool IsPrimary);
+public sealed record EmployeeSkillInput(long ServiceId, int ProficiencyLevel, int? CustomDurationMinutes, bool IsBookable);
 
 public sealed record EmployeeBranchAssignmentResult(
-    Guid Id,
-    Guid BranchId,
+    long Id,
+    long BranchId,
     string BranchCode,
     string BranchName,
     bool IsPrimary,
@@ -30,8 +30,8 @@ public sealed record EmployeeBranchAssignmentResult(
     long VersionNumber);
 
 public sealed record EmployeeSkillResult(
-    Guid Id,
-    Guid ServiceId,
+    long Id,
+    long ServiceId,
     string ServiceCode,
     string ServiceNameEnglish,
     string ServiceNameArabic,
@@ -42,7 +42,7 @@ public sealed record EmployeeSkillResult(
     long VersionNumber);
 
 public sealed record EmployeeSummaryResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -59,7 +59,7 @@ public sealed record EmployeeSummaryResult(
     long VersionNumber);
 
 public sealed record EmployeeDetailsResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -92,7 +92,7 @@ public sealed record CreateEmployeeCommand(
     IReadOnlyCollection<EmployeeSkillInput> Skills);
 
 public sealed record UpdateEmployeeCommand(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -108,12 +108,12 @@ public sealed record UpdateEmployeeCommand(
     IReadOnlyCollection<EmployeeSkillInput> Skills,
     long VersionNumber);
 
-public sealed record ChangeEmployeeStatusCommand(Guid Id, bool IsActive, long VersionNumber);
+public sealed record ChangeEmployeeStatusCommand(long Id, bool IsActive, long VersionNumber);
 
 public sealed record EmployeeAvailabilityRuleResult(
-    Guid Id,
-    Guid EmployeeId,
-    Guid? BranchId,
+    long Id,
+    long EmployeeId,
+    long? BranchId,
     string? BranchCode,
     string? BranchName,
     int DayOfWeek,
@@ -126,8 +126,8 @@ public sealed record EmployeeAvailabilityRuleResult(
     long VersionNumber);
 
 public sealed record CreateEmployeeAvailabilityRuleCommand(
-    Guid EmployeeId,
-    Guid? BranchId,
+    long EmployeeId,
+    long? BranchId,
     int DayOfWeek,
     TimeOnly StartTime,
     TimeOnly EndTime,
@@ -136,9 +136,9 @@ public sealed record CreateEmployeeAvailabilityRuleCommand(
     bool IsAvailable);
 
 public sealed record UpdateEmployeeAvailabilityRuleCommand(
-    Guid Id,
-    Guid EmployeeId,
-    Guid? BranchId,
+    long Id,
+    long EmployeeId,
+    long? BranchId,
     int DayOfWeek,
     TimeOnly StartTime,
     TimeOnly EndTime,
@@ -147,12 +147,12 @@ public sealed record UpdateEmployeeAvailabilityRuleCommand(
     bool IsAvailable,
     long VersionNumber);
 
-public sealed record ChangeEmployeeAvailabilityStatusCommand(Guid Id, bool IsActive, long VersionNumber);
+public sealed record ChangeEmployeeAvailabilityStatusCommand(long Id, bool IsActive, long VersionNumber);
 
 public sealed record EmployeeShiftResult(
-    Guid Id,
-    Guid EmployeeId,
-    Guid BranchId,
+    long Id,
+    long EmployeeId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     DateOnly ShiftDate,
@@ -163,40 +163,40 @@ public sealed record EmployeeShiftResult(
     long VersionNumber);
 
 public sealed record CreateEmployeeShiftCommand(
-    Guid EmployeeId,
-    Guid BranchId,
+    long EmployeeId,
+    long BranchId,
     DateOnly ShiftDate,
     TimeOnly StartTime,
     TimeOnly EndTime,
     int BreakMinutes);
 
 public sealed record UpdateEmployeeShiftCommand(
-    Guid Id,
-    Guid EmployeeId,
-    Guid BranchId,
+    long Id,
+    long EmployeeId,
+    long BranchId,
     DateOnly ShiftDate,
     TimeOnly StartTime,
     TimeOnly EndTime,
     int BreakMinutes,
     long VersionNumber);
 
-public sealed record ChangeEmployeeShiftStatusCommand(Guid Id, bool IsActive, long VersionNumber);
+public sealed record ChangeEmployeeShiftStatusCommand(long Id, bool IsActive, long VersionNumber);
 
 public interface IEmployeeManagementService
 {
     Task<EmployeeOptionsResult> GetOptionsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<EmployeeSummaryResult>> GetEmployeesAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default);
-    Task<EmployeeDetailsResult> GetEmployeeAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<EmployeeDetailsResult> GetEmployeeAsync(long id, CancellationToken cancellationToken = default);
     Task<EmployeeDetailsResult> CreateEmployeeAsync(CreateEmployeeCommand command, CancellationToken cancellationToken = default);
     Task<EmployeeDetailsResult> UpdateEmployeeAsync(UpdateEmployeeCommand command, CancellationToken cancellationToken = default);
     Task<EmployeeDetailsResult> ChangeEmployeeStatusAsync(ChangeEmployeeStatusCommand command, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyCollection<EmployeeAvailabilityRuleResult>> GetAvailabilityRulesAsync(
-        Guid employeeId,
+        long employeeId,
         bool includeInactive,
         CancellationToken cancellationToken = default);
     Task<EmployeeAvailabilityRuleResult> CreateAvailabilityRuleAsync(
@@ -210,8 +210,8 @@ public interface IEmployeeManagementService
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyCollection<EmployeeShiftResult>> GetShiftsAsync(
-        Guid? employeeId,
-        Guid? branchId,
+        long? employeeId,
+        long? branchId,
         DateOnly from,
         DateOnly to,
         bool includeInactive,

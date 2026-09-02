@@ -3,7 +3,7 @@ import { ApiError, apiRequest } from '../../core/apiClient';
 import type { PosLocale } from '../../core/locale';
 import { newCustomerTranslations } from '../../core/i18n';
 
-export type CreatedCustomer = { id: string; code: string; fullName: string; mobile: string };
+export type CreatedCustomer = { id: number; code: string; fullName: string; mobile: string };
 type Draft = { fullName: string; mobile: string; whatsApp: string; email: string; gender: string; dateOfBirth: string; notes: string };
 const emptyDraft: Draft = { fullName: '', mobile: '', whatsApp: '', email: '', gender: '', dateOfBirth: '', notes: '' };
 

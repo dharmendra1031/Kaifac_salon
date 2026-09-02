@@ -10,9 +10,9 @@ public sealed class CustomerOfferService(
     ICustomerIdentityResolver identityResolver) : ICustomerOfferService
 {
     public async Task<IReadOnlyCollection<CustomerOfferResult>> GetOffersAsync(
-        Guid branchId, CancellationToken cancellationToken = default)
+        long branchId, CancellationToken cancellationToken = default)
     {
-        if (branchId == Guid.Empty)
+        if (branchId == 0)
             throw new CustomerBookingValidationException(
                 new Dictionary<string, string[]> { ["branchId"] = ["Branch is required."] });
         var identity = await identityResolver.ResolveAsync(cancellationToken);
@@ -91,7 +91,7 @@ public sealed class CustomerOfferService(
             true, offer.Code, null, subtotal, discount, subtotal - discount);
     }
 
-    private IQueryable<CustomerOffer> OfferQuery(Guid salonId, Guid branchId, DateTime now) =>
+    private IQueryable<CustomerOffer> OfferQuery(long salonId, long branchId, DateTime now) =>
         dbContext.CustomerOffers.AsNoTracking()
             .Include(item => item.Branches)
             .Include(item => item.Services)
@@ -99,7 +99,7 @@ public sealed class CustomerOfferService(
                            item.StartsAtUtc <= now && item.EndsAtUtc >= now &&
                            (!item.Branches.Any() || item.Branches.Any(value => value.BranchId == branchId)));
 
-    private async Task EnsureBranchAsync(Guid salonId, Guid branchId, CancellationToken token)
+    private async Task EnsureBranchAsync(long salonId, long branchId, CancellationToken token)
     {
         if (!await dbContext.Branches.AsNoTracking().AnyAsync(item =>
                 item.Id == branchId && item.SalonId == salonId &&

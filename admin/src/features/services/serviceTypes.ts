@@ -1,5 +1,5 @@
 export interface ServiceCategory {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -9,8 +9,8 @@ export interface ServiceCategory {
 }
 
 export interface SalonService {
-  id: string;
-  categoryId: string;
+  id: number;
+  categoryId: number;
   categoryNameEnglish: string;
   categoryNameArabic: string;
   code: string;
@@ -33,6 +33,8 @@ export interface ServiceListResponse {
   items: SalonService[];
 }
 
+// Form/select values remain strings at the DOM boundary. Convert them explicitly
+// when building API payloads; persisted entity IDs stay numeric everywhere else.
 export interface ServiceCategoryDraft {
   code: string;
   nameEnglish: string;
@@ -90,7 +92,7 @@ export function categoryToDraft(category: ServiceCategory): ServiceCategoryDraft
 
 export function serviceToDraft(service: SalonService): SalonServiceDraft {
   return {
-    categoryId: service.categoryId,
+    categoryId: String(service.categoryId),
     code: service.code,
     nameEnglish: service.nameEnglish,
     nameArabic: service.nameArabic,

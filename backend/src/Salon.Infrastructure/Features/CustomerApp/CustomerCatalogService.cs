@@ -14,7 +14,7 @@ public sealed class CustomerCatalogService(
     private readonly AppointmentRuntimeResolver _runtimeResolver = runtimeResolver;
 
     public async Task<CustomerCatalogResult> GetAsync(
-        Guid? branchId,
+        long? branchId,
         CancellationToken cancellationToken = default)
     {
         var selectedBranch = await _dbContext.Branches
@@ -79,7 +79,7 @@ public sealed class CustomerCatalogService(
             .ToListAsync(cancellationToken);
 
         var serviceIds = services.Select(item => item.Id).ToArray();
-        var ratings = new Dictionary<Guid, ServiceRating>();
+        var ratings = new Dictionary<long, ServiceRating>();
         var reviewsTableExists = await _dbContext.Database
             .SqlQueryRaw<int>(
                 "SELECT COUNT(*) AS [Value] FROM sys.tables " +
@@ -183,8 +183,8 @@ public sealed class CustomerCatalogService(
     }
 
     private sealed record SelectedBranchProjection(
-        Guid Id,
-        Guid SalonId,
+        long Id,
+        long SalonId,
         string SalonName,
         string? LogoUrl,
         string CurrencyCode,
@@ -198,7 +198,7 @@ public sealed class CustomerCatalogService(
         bool PricesIncludeTax);
 
     private sealed record ServiceRating(
-        Guid ServiceId,
+        long ServiceId,
         decimal AverageRating,
         int ReviewCount);
 }

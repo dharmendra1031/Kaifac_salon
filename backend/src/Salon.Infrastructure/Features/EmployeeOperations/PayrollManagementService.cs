@@ -28,7 +28,7 @@ public sealed class PayrollManagementService(
     }
 
     public async Task<PayrollPeriodResult> GetPeriodAsync(
-        Guid id,
+        long id,
         CancellationToken token = default
     )
     {
@@ -130,7 +130,7 @@ public sealed class PayrollManagementService(
     }
 
     public async Task<PayrollPeriodResult> RecalculateAsync(
-        Guid id,
+        long id,
         CancellationToken token = default
     )
     {
@@ -141,8 +141,8 @@ public sealed class PayrollManagementService(
     }
 
     public async Task<PayrollEntryResult> UpdateEntryAsync(
-        Guid periodId,
-        Guid entryId,
+        long periodId,
+        long entryId,
         UpdatePayrollEntryCommand c,
         CancellationToken token = default
     )
@@ -171,7 +171,7 @@ public sealed class PayrollManagementService(
     }
 
     public async Task<PayrollPeriodResult> ApproveAsync(
-        Guid id,
+        long id,
         long version,
         CancellationToken token = default
     )
@@ -197,7 +197,7 @@ public sealed class PayrollManagementService(
     }
 
     public async Task<PayrollPeriodResult> PayAsync(
-        Guid id,
+        long id,
         string reference,
         long version,
         CancellationToken token = default
@@ -227,7 +227,7 @@ public sealed class PayrollManagementService(
     }
 
     public async Task<PayrollPeriodResult> CancelAsync(
-        Guid id,
+        long id,
         long version,
         CancellationToken token = default
     )
@@ -334,8 +334,8 @@ public sealed class PayrollManagementService(
     {
         if (
             !currentUser.IsAuthenticated
-            || currentUser.UserId is not Guid user
-            || currentUser.SalonId is not Guid salon
+            || currentUser.UserId is not long user
+            || currentUser.SalonId is not long salon
         )
             throw new PayrollNotFoundException("Payroll workspace not found.");
         var allowed = await (
@@ -379,8 +379,8 @@ public sealed class PayrollManagementService(
     }
 
     private async Task<PayrollPeriod> Period(
-        Guid salon,
-        Guid id,
+        long salon,
+        long id,
         bool tracking,
         CancellationToken token
     )
@@ -515,5 +515,5 @@ public sealed class PayrollManagementService(
             e.VersionNumber
         );
 
-    private sealed record PayrollScope(Guid UserId, Guid SalonId);
+    private sealed record PayrollScope(long UserId, long SalonId);
 }

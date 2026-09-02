@@ -2,10 +2,10 @@ namespace Salon.Domain.Entities;
 
 public sealed class SalonAppointment : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
     public required string AppointmentNumber { get; set; }
-    public Guid? CustomerId { get; set; }
+    public long? CustomerId { get; set; }
     public string? GuestName { get; set; }
     public string? GuestMobileNormalized { get; set; }
     public required string Source { get; set; }
@@ -35,9 +35,9 @@ public sealed class SalonAppointment : AuditableEntity
 
 public sealed class AppointmentService : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid AppointmentId { get; set; }
-    public Guid ServiceId { get; set; }
+    public long SalonId { get; set; }
+    public long AppointmentId { get; set; }
+    public long ServiceId { get; set; }
     public required string ServiceCodeSnapshot { get; set; }
     public required string ServiceNameEnglishSnapshot { get; set; }
     public required string ServiceNameArabicSnapshot { get; set; }
@@ -59,9 +59,9 @@ public sealed class AppointmentService : AuditableEntity
 
 public sealed class AppointmentServiceEmployee : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid AppointmentServiceId { get; set; }
-    public Guid EmployeeId { get; set; }
+    public long SalonId { get; set; }
+    public long AppointmentServiceId { get; set; }
+    public long EmployeeId { get; set; }
     public bool IsPrimary { get; set; }
     public string? RoleCode { get; set; }
     public required string ContributionMethod { get; set; }
@@ -76,14 +76,14 @@ public sealed class AppointmentServiceEmployee : AuditableEntity
 
 public sealed class AppointmentStatusHistory : Entity
 {
-    public Guid SalonId { get; set; }
-    public Guid AppointmentId { get; set; }
+    public long SalonId { get; set; }
+    public long AppointmentId { get; set; }
     public string? FromStatus { get; set; }
     public required string ToStatus { get; set; }
     public string? Reason { get; set; }
     public DateTime ChangedAtUtc { get; set; } = DateTime.UtcNow;
-    public Guid? ChangedByUserId { get; set; }
-    public Guid BranchIdSnapshot { get; set; }
+    public long? ChangedByUserId { get; set; }
+    public long BranchIdSnapshot { get; set; }
     public string? MetadataJson { get; set; }
 
     public SalonAppointment Appointment { get; set; } = null!;

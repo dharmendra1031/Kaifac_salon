@@ -185,7 +185,7 @@ public sealed class ServiceManagementService(
     }
 
     public async Task<ServiceListResult> GetServicesAsync(
-        Guid? categoryId,
+        long? categoryId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default)
@@ -203,7 +203,7 @@ public sealed class ServiceManagementService(
                 item.Category.DeletedAtUtc == null &&
                 (includeInactive || (item.IsActive && item.Category.IsActive)));
 
-        if (categoryId is Guid requestedCategoryId)
+        if (categoryId is long requestedCategoryId)
         {
             query = query.Where(item => item.ServiceCategoryId == requestedCategoryId);
         }
@@ -236,7 +236,7 @@ public sealed class ServiceManagementService(
     }
 
     public async Task<SalonServiceResult> GetServiceAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
@@ -422,8 +422,8 @@ public sealed class ServiceManagementService(
     private CurrentScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new ServiceManagementAuthenticationException();
         }
@@ -432,8 +432,8 @@ public sealed class ServiceManagementService(
     }
 
     private async Task<ServiceCategory> GetCategoryEntityAsync(
-        Guid salonId,
-        Guid categoryId,
+        long salonId,
+        long categoryId,
         CancellationToken cancellationToken) =>
         await _dbContext.ServiceCategories
             .SingleOrDefaultAsync(item =>
@@ -444,8 +444,8 @@ public sealed class ServiceManagementService(
         ?? throw new ServiceManagementNotFoundException("Service category was not found.");
 
     private async Task<ServiceCategory> GetActiveCategoryAsync(
-        Guid salonId,
-        Guid categoryId,
+        long salonId,
+        long categoryId,
         CancellationToken cancellationToken) =>
         await _dbContext.ServiceCategories
             .SingleOrDefaultAsync(item =>
@@ -458,8 +458,8 @@ public sealed class ServiceManagementService(
             "Select an active service category.");
 
     private async Task<SalonService> GetServiceEntityAsync(
-        Guid salonId,
-        Guid serviceId,
+        long salonId,
+        long serviceId,
         CancellationToken cancellationToken) =>
         await _dbContext.Services
             .Include(item => item.Category)
@@ -472,9 +472,9 @@ public sealed class ServiceManagementService(
         ?? throw new ServiceManagementNotFoundException("Service was not found.");
 
     private Task<bool> CategoryCodeExistsAsync(
-        Guid salonId,
+        long salonId,
         string code,
-        Guid? excludedId,
+        long? excludedId,
         CancellationToken cancellationToken) =>
         _dbContext.ServiceCategories.AsNoTracking().AnyAsync(item =>
             item.SalonId == salonId &&
@@ -484,9 +484,9 @@ public sealed class ServiceManagementService(
             cancellationToken);
 
     private Task<bool> ServiceCodeExistsAsync(
-        Guid salonId,
+        long salonId,
         string code,
-        Guid? excludedId,
+        long? excludedId,
         CancellationToken cancellationToken) =>
         _dbContext.Services.AsNoTracking().AnyAsync(item =>
             item.SalonId == salonId &&
@@ -496,7 +496,7 @@ public sealed class ServiceManagementService(
             cancellationToken);
 
     private async Task<CurrencySettings> GetCurrencySettingsAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken)
     {
         var settings = await _dbContext.SalonSettings
@@ -520,7 +520,7 @@ public sealed class ServiceManagementService(
     }
 
     private async Task ValidatePricePrecisionAsync(
-        Guid salonId,
+        long salonId,
         decimal price,
         CancellationToken cancellationToken)
     {
@@ -605,7 +605,7 @@ public sealed class ServiceManagementService(
         CurrentScope scope,
         string action,
         string entityName,
-        Guid entityId,
+        long entityId,
         object metadata)
     {
         _dbContext.AuditLogs.Add(new AuditLog
@@ -656,7 +656,7 @@ public sealed class ServiceManagementService(
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private sealed record CurrentScope(Guid UserId, Guid SalonId, Guid? BranchId);
+    private sealed record CurrentScope(long UserId, long SalonId, long? BranchId);
 
     private sealed record CurrencySettings(
         string CurrencyCode,

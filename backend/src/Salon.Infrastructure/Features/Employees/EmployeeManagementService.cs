@@ -78,7 +78,7 @@ public sealed class EmployeeManagementService(
     }
 
     public async Task<IReadOnlyCollection<EmployeeSummaryResult>> GetEmployeesAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default)
@@ -99,7 +99,7 @@ public sealed class EmployeeManagementService(
                     assignment.IsActive &&
                     access.ReadableBranchIds.Contains(assignment.BranchId)));
 
-        if (branchId is Guid requestedBranchId)
+        if (branchId is long requestedBranchId)
         {
             query = query.Where(item => item.BranchAssignments.Any(assignment =>
                 assignment.BranchId == requestedBranchId &&
@@ -130,7 +130,7 @@ public sealed class EmployeeManagementService(
     }
 
     public async Task<EmployeeDetailsResult> GetEmployeeAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
@@ -318,7 +318,7 @@ public sealed class EmployeeManagementService(
         }, cancellationToken);
 
     public async Task<IReadOnlyCollection<EmployeeAvailabilityRuleResult>> GetAvailabilityRulesAsync(
-        Guid employeeId,
+        long employeeId,
         bool includeInactive,
         CancellationToken cancellationToken = default)
     {
@@ -540,8 +540,8 @@ public sealed class EmployeeManagementService(
         }, cancellationToken);
 
     public async Task<IReadOnlyCollection<EmployeeShiftResult>> GetShiftsAsync(
-        Guid? employeeId,
-        Guid? branchId,
+        long? employeeId,
+        long? branchId,
         DateOnly from,
         DateOnly to,
         bool includeInactive,
@@ -766,8 +766,8 @@ public sealed class EmployeeManagementService(
     }
 
     private async Task<EmployeeProfile> GetEmployeeEntityAsync(
-        Guid salonId,
-        Guid id,
+        long salonId,
+        long id,
         bool asTracking,
         CancellationToken cancellationToken)
     {
@@ -783,9 +783,9 @@ public sealed class EmployeeManagementService(
     }
 
     private async Task<EmployeeDetailsResult> ReloadDetailsAsync(
-        Guid salonId,
-        Guid employeeId,
-        IReadOnlySet<Guid> readableBranchIds,
+        long salonId,
+        long employeeId,
+        IReadOnlySet<long> readableBranchIds,
         CancellationToken cancellationToken)
     {
         _dbContext.ChangeTracker.Clear();
@@ -798,7 +798,7 @@ public sealed class EmployeeManagementService(
     }
 
     private async Task ValidateBranchesAndServicesAsync(
-        Guid salonId,
+        long salonId,
         IReadOnlyCollection<EmployeeBranchAssignmentInput> branches,
         IReadOnlyCollection<EmployeeSkillInput> skills,
         CancellationToken cancellationToken)
@@ -847,7 +847,7 @@ public sealed class EmployeeManagementService(
     private static void SynchronizeBranches(
         EmployeeProfile employee,
         IReadOnlyCollection<EmployeeBranchAssignmentInput> desired,
-        Guid userId)
+        long userId)
     {
         var desiredByBranch = desired.ToDictionary(item => item.BranchId);
         foreach (var existing in employee.BranchAssignments
@@ -883,7 +883,7 @@ public sealed class EmployeeManagementService(
     private static void SynchronizeSkills(
         EmployeeProfile employee,
         IReadOnlyCollection<EmployeeSkillInput> desired,
-        Guid userId)
+        long userId)
     {
         var desiredByService = desired.ToDictionary(item => item.ServiceId);
         foreach (var existing in employee.Skills
@@ -921,11 +921,11 @@ public sealed class EmployeeManagementService(
     }
 
     private async Task EnsureUniqueIdentityAsync(
-        Guid salonId,
+        long salonId,
         string code,
         string? mobile,
         string? email,
-        Guid? excludedId,
+        long? excludedId,
         CancellationToken cancellationToken)
     {
         var exists = await _dbContext.Employees
@@ -947,15 +947,15 @@ public sealed class EmployeeManagementService(
     }
 
     private async Task EnsureNoAvailabilityOverlapAsync(
-        Guid salonId,
-        Guid employeeId,
-        Guid? branchId,
+        long salonId,
+        long employeeId,
+        long? branchId,
         int dayOfWeek,
         TimeOnly startTime,
         TimeOnly endTime,
         DateOnly effectiveFrom,
         DateOnly? effectiveTo,
-        Guid? excludedId,
+        long? excludedId,
         CancellationToken cancellationToken)
     {
         var endDate = effectiveTo ?? DateOnly.MaxValue;
@@ -984,12 +984,12 @@ public sealed class EmployeeManagementService(
     }
 
     private async Task EnsureNoShiftOverlapAsync(
-        Guid salonId,
-        Guid employeeId,
+        long salonId,
+        long employeeId,
         DateOnly shiftDate,
         TimeOnly startTime,
         TimeOnly endTime,
-        Guid? excludedId,
+        long? excludedId,
         CancellationToken cancellationToken)
     {
         var overlap = await _dbContext.EmployeeShifts
@@ -1013,8 +1013,8 @@ public sealed class EmployeeManagementService(
     }
 
     private async Task<Branch> GetBranchAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         CancellationToken cancellationToken) =>
         await _dbContext.Branches.SingleOrDefaultAsync(
             item =>
@@ -1027,7 +1027,7 @@ public sealed class EmployeeManagementService(
 
     private static void EnsureEmployeeAssignedToBranch(
         EmployeeProfile employee,
-        Guid branchId)
+        long branchId)
     {
         if (!employee.IsActive ||
             !employee.BranchAssignments.Any(item =>
@@ -1131,7 +1131,7 @@ public sealed class EmployeeManagementService(
 
     private static void ValidateReadableBranch(
         BranchAccess access,
-        Guid? branchId)
+        long? branchId)
     {
         if (branchId.HasValue &&
             !access.ReadableBranchIds.Contains(branchId.Value))
@@ -1142,7 +1142,7 @@ public sealed class EmployeeManagementService(
 
     private static void ValidateManageableBranch(
         BranchAccess access,
-        Guid branchId)
+        long branchId)
     {
         if (!access.ManageableBranchIds.Contains(branchId))
         {
@@ -1153,7 +1153,7 @@ public sealed class EmployeeManagementService(
 
     private static void ValidateManageableOptionalBranch(
         BranchAccess access,
-        Guid? branchId)
+        long? branchId)
     {
         if (branchId.HasValue)
         {
@@ -1168,7 +1168,7 @@ public sealed class EmployeeManagementService(
 
     private static void ValidateManageableBranches(
         BranchAccess access,
-        IEnumerable<Guid> branchIds)
+        IEnumerable<long> branchIds)
     {
         if (branchIds.Any(id => !access.ManageableBranchIds.Contains(id)))
         {
@@ -1207,7 +1207,7 @@ public sealed class EmployeeManagementService(
     }
 
     private async Task<DateOnly> GetTodayLocalDateAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken)
     {
         var timeZoneId = await _dbContext.SalonSettings
@@ -1233,8 +1233,8 @@ public sealed class EmployeeManagementService(
     private CurrentScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new EmployeeManagementAuthenticationException();
         }
@@ -1324,10 +1324,10 @@ public sealed class EmployeeManagementService(
 
     private void AddAudit(
         CurrentScope scope,
-        Guid? branchId,
+        long? branchId,
         string action,
         string entityName,
-        Guid entityId,
+        long entityId,
         object metadata) =>
         _dbContext.AuditLogs.Add(new AuditLog
         {
@@ -1342,7 +1342,7 @@ public sealed class EmployeeManagementService(
 
     private static EmployeeSummaryResult MapSummary(
         EmployeeProfile employee,
-        IReadOnlySet<Guid> readableBranchIds) =>
+        IReadOnlySet<long> readableBranchIds) =>
         new(
             employee.Id,
             employee.Code,
@@ -1373,7 +1373,7 @@ public sealed class EmployeeManagementService(
 
     private static EmployeeDetailsResult MapDetails(
         EmployeeProfile employee,
-        IReadOnlySet<Guid> readableBranchIds) =>
+        IReadOnlySet<long> readableBranchIds) =>
         new(
             employee.Id,
             employee.Code,
@@ -1471,7 +1471,7 @@ public sealed class EmployeeManagementService(
             ? null
             : value.Trim().ToLowerInvariant();
 
-    private async Task<string?> NormalizePhoneAsync(Guid salonId, string? value, CancellationToken cancellationToken)
+    private async Task<string?> NormalizePhoneAsync(long salonId, string? value, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         if (!CustomerPhoneText.IsPhoneLikeSearch(value))
@@ -1520,17 +1520,17 @@ public sealed class EmployeeManagementService(
         });
 
     private sealed record CurrentScope(
-        Guid UserId,
-        Guid SalonId,
-        Guid? BranchId);
+        long UserId,
+        long SalonId,
+        long? BranchId);
 
     private sealed record ScopedPermission(
         string ScopeType,
-        Guid ScopeId,
+        long ScopeId,
         string PermissionCode);
 
     private sealed record BranchAccess(
-        IReadOnlySet<Guid> ReadableBranchIds,
-        IReadOnlySet<Guid> ManageableBranchIds,
+        IReadOnlySet<long> ReadableBranchIds,
+        IReadOnlySet<long> ManageableBranchIds,
         bool CanManageMaster);
 }

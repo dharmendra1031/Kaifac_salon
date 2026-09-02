@@ -295,8 +295,8 @@ public sealed partial class AdministrationIntegrityService(
     private AdministrationScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new AdministrationAuthenticationException();
         }
@@ -315,5 +315,5 @@ public sealed partial class AdministrationIntegrityService(
     [GeneratedRegex("^[A-Za-z]{3}$", RegexOptions.CultureInvariant)]
     private static partial Regex CurrencyCodePattern();
 
-    private sealed record AdministrationScope(Guid UserId, Guid SalonId);
+    private sealed record AdministrationScope(long UserId, long SalonId);
 }

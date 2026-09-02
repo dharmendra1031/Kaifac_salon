@@ -45,23 +45,23 @@ public static class ReportCatalog
 
 public sealed record ReportValueResult(string Code, decimal Value, int Count);
 public sealed record ReportPeriodResult(DateOnly Date, int InvoiceCount, decimal GrossSales, decimal Discounts, decimal Tax, decimal Refunds, decimal NetSales);
-public sealed record BranchPerformanceRowResult(Guid BranchId, string BranchCode, string BranchName, string CurrencyCode, int CurrencyDecimalDigits, int InvoiceCount, decimal GrossSales, decimal Discounts, decimal Tax, decimal Refunds, decimal NetSales);
+public sealed record BranchPerformanceRowResult(long BranchId, string BranchCode, string BranchName, string CurrencyCode, int CurrencyDecimalDigits, int InvoiceCount, decimal GrossSales, decimal Discounts, decimal Tax, decimal Refunds, decimal NetSales);
 public sealed record BranchPerformanceResult(DateOnly From, DateOnly To, IReadOnlyCollection<BranchPerformanceRowResult> Rows);
 public sealed record TaxSummaryRowResult(string ComponentCode, string ComponentNameEnglish, string ComponentNameArabic, decimal RatePercentage, decimal TaxableAmount, decimal TaxAmount, int LineCount);
-public sealed record TaxSummaryResult(Guid BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal TaxableAmount, decimal TaxAmount, IReadOnlyCollection<TaxSummaryRowResult> Rows);
+public sealed record TaxSummaryResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal TaxableAmount, decimal TaxAmount, IReadOnlyCollection<TaxSummaryRowResult> Rows);
 public sealed record DiscountPerformanceRowResult(string AdjustmentType, int InvoiceCount, int AdjustmentCount, decimal DiscountAmount);
-public sealed record DiscountPerformanceResult(Guid BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal GrossSales, decimal DiscountAmount, decimal NetBeforeTax, IReadOnlyCollection<DiscountPerformanceRowResult> Rows);
+public sealed record DiscountPerformanceResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal GrossSales, decimal DiscountAmount, decimal NetBeforeTax, IReadOnlyCollection<DiscountPerformanceRowResult> Rows);
 public sealed record PaymentReconciliationRowResult(string MethodCode, string MethodName, int CollectionCount, decimal CollectedAmount, int RefundCount, decimal RefundedAmount, decimal NetCollected);
-public sealed record PaymentReconciliationResult(Guid BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal CollectedAmount, decimal RefundedAmount, decimal NetCollected, IReadOnlyCollection<PaymentReconciliationRowResult> Rows);
+public sealed record PaymentReconciliationResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal CollectedAmount, decimal RefundedAmount, decimal NetCollected, IReadOnlyCollection<PaymentReconciliationRowResult> Rows);
 public sealed record RefundReconciliationRowResult(DateOnly Date, int RefundCount, decimal RefundedAmount, int InvoiceCount);
-public sealed record RefundReconciliationResult(Guid BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal RefundedAmount, int RefundCount, IReadOnlyCollection<RefundReconciliationRowResult> Rows);
+public sealed record RefundReconciliationResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal RefundedAmount, int RefundCount, IReadOnlyCollection<RefundReconciliationRowResult> Rows);
 public sealed record SalesPerformanceRowResult(string Type, string Code, string Name, decimal Quantity, decimal GrossSales, decimal Discounts, decimal NetSales);
-public sealed record SalesPerformanceResult(Guid BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal NetSales, IReadOnlyCollection<SalesPerformanceRowResult> Rows);
+public sealed record SalesPerformanceResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal NetSales, IReadOnlyCollection<SalesPerformanceRowResult> Rows);
 public sealed record TabularReportRowResult(string Key, string Label, string Detail, int Count, decimal Value, decimal SecondaryValue);
-public sealed record TabularReportResult(string ReportKey, Guid BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows);
+public sealed record TabularReportResult(string ReportKey, long BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows);
 
 public sealed record OperationalReportResult(
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     DateOnly From,

@@ -19,7 +19,8 @@ interface AuthContextValue {
   clearSessionEndReason: () => void;
   signIn: (session: LoginResponse) => void;
   signOut: () => void;
-  switchBranch: (branchId: string) => Promise<void>;
+  // HTML select values arrive as strings; normalize at this single UI boundary.
+  switchBranch: (branchId: number | string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -135,12 +136,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setSession(null);
       },
       switchBranch: async (branchId) => {
-        if (!session || branchId === session.user.currentBranchId) return;
+        const numericBranchId = Number(branchId);
+        if (!Number.isSafeInteger(numericBranchId) || numericBranchId <= 0) {
+          throw new ApiError(400, 'Invalid branch', 'Select a valid branch.');
+        }
+        if (!session || numericBranchId === session.user.currentBranchId) return;
 
         const nextSession = await apiRequest<LoginResponse>('/api/auth/switch-branch', {
           method: 'POST',
           token: session.accessToken,
-          body: JSON.stringify({ branchId }),
+          body: JSON.stringify({ branchId: numericBranchId }),
         });
 
         saveSession(nextSession);

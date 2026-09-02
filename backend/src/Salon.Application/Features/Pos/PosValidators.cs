@@ -81,7 +81,7 @@ public static class PosValidators
             errors["lines"] = ["At least one return line is required."];
         }
         else if (command.Lines.Count > 200 ||
-                 command.Lines.Any(line => line.InvoiceLineId == Guid.Empty) ||
+                 command.Lines.Any(line => line.InvoiceLineId == 0) ||
                  command.Lines.GroupBy(line => line.InvoiceLineId).Any(group => group.Count() > 1))
         {
             errors["lines"] = ["Return lines must contain 1 to 200 unique valid invoice lines."];
@@ -199,7 +199,7 @@ public static class PosValidators
             errors[key] = ["Only service lines can have employees."];
             return;
         }
-        if (employees.Any(item => item.EmployeeId == Guid.Empty) ||
+        if (employees.Any(item => item.EmployeeId == 0) ||
             employees.GroupBy(item => item.EmployeeId).Any(group => group.Count() > 1))
             errors[key] = ["Service employees must be unique and valid."];
 
@@ -244,9 +244,9 @@ public static class PosValidators
     private static Dictionary<string, string[]> NewErrors() =>
         new(StringComparer.OrdinalIgnoreCase);
 
-    private static void RequiredId(Guid value, string key, IDictionary<string, string[]> errors)
+    private static void RequiredId(long value, string key, IDictionary<string, string[]> errors)
     {
-        if (value == Guid.Empty) errors[key] = ["A valid identifier is required."];
+        if (value == 0) errors[key] = ["A valid identifier is required."];
     }
 
     private static void PositiveMoney(decimal value, string key, IDictionary<string, string[]> errors)

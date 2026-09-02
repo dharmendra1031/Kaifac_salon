@@ -68,7 +68,7 @@ public sealed class CustomerBenefitService(
     }
 
     private IQueryable<Salon.Domain.Entities.MembershipSubscription> MembershipQuery(
-        Guid salonId, Guid customerId) => dbContext.MembershipSubscriptions.AsNoTracking()
+        long salonId, long customerId) => dbContext.MembershipSubscriptions.AsNoTracking()
             .Where(item => item.SalonId == salonId &&
                            item.CustomerId == customerId);
 

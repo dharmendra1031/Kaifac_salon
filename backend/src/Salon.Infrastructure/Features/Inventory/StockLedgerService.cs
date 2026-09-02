@@ -10,7 +10,7 @@ public sealed class StockLedgerService(SalonDbContext dbContext)
     private readonly SalonDbContext _dbContext = dbContext;
 
     public async Task<StockTransaction?> FindIdempotentAsync(
-        Guid salonId,
+        long salonId,
         string? idempotencyKey,
         CancellationToken cancellationToken)
     {
@@ -31,11 +31,11 @@ public sealed class StockLedgerService(SalonDbContext dbContext)
         string transactionType,
         DateOnly localBusinessDate,
         string sourceReferenceType,
-        Guid? sourceReferenceId,
+        long? sourceReferenceId,
         string? sourceReferenceNumber,
         string? reason,
         string? idempotencyKey,
-        Guid? reversesTransactionId,
+        long? reversesTransactionId,
         IReadOnlyCollection<StockPostingLine> lines,
         CancellationToken cancellationToken)
     {
@@ -46,7 +46,7 @@ public sealed class StockLedgerService(SalonDbContext dbContext)
         if (lines.Count == 0)
             throw new InventoryPurchaseConflictException("A stock transaction requires at least one movement.");
         if (lines.Any(item => item.QuantityDelta == 0) ||
-            lines.Any(item => item.ProductId == Guid.Empty) ||
+            lines.Any(item => item.ProductId == 0) ||
             lines.GroupBy(item => item.ProductId).Any(group => group.Count() > 1))
             throw new InventoryPurchaseConflictException("Stock transaction product movements must be unique and non-zero.");
 
@@ -284,7 +284,7 @@ public sealed class StockLedgerService(SalonDbContext dbContext)
 }
 
 public sealed record StockPostingLine(
-    Guid ProductId,
+    long ProductId,
     decimal QuantityDelta,
     decimal? UnitCost,
-    Guid? SourceLineId);
+    long? SourceLineId);

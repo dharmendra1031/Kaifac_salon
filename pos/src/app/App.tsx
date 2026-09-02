@@ -117,8 +117,8 @@ export function App() {
     setRestoreError(null);
   }
 
-  async function switchBranch(branchId: string): Promise<void> {
-    if (!session || !branchId || branchId === session.user.currentBranchId) return;
+  async function switchBranch(branchId: number): Promise<void> {
+    if (!session || branchId <= 0 || branchId === session.user.currentBranchId) return;
     const response = await apiRequest<LoginResponse>('/api/auth/switch-branch', {
       method: 'POST',
       body: JSON.stringify({ branchId }),

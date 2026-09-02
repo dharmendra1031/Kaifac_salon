@@ -50,7 +50,7 @@ function posScopedPath(path: string): string {
       : path;
   }
 
-  const appointmentDetail = path.match(/^\/api\/appointments\/([0-9a-f-]+)$/i);
+  const appointmentDetail = path.match(/^\/api\/appointments\/(\d+)$/);
   if (appointmentDetail) {
     return `/api/pos/appointments/${appointmentDetail[1]}`;
   }
@@ -107,7 +107,7 @@ export async function apiRequest<T>(
     throw new ApiError(
       0,
       'Cannot connect to the server',
-      'Confirm that the backend API is running and the HTTPS certificate is trusted.',
+      'Confirm that the backend API is running and the HTTPS development certificate is trusted.',
     );
   } finally {
     window.clearTimeout(timeoutId);
@@ -121,6 +121,8 @@ export async function apiRequest<T>(
   let payload: unknown = responseText;
   if (contentType.includes('json') && responseText.trim().length > 0) {
     try {
+      // Database entity IDs remain numbers in the POS. Technical identifiers
+      // such as installationId/provider references are intentionally untouched.
       payload = JSON.parse(responseText) as unknown;
     } catch {
       payload = null;

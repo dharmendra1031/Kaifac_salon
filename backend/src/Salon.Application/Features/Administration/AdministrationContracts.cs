@@ -21,14 +21,14 @@ public static class AdministrationScopeTypes
 }
 
 public sealed record AdministrationPermissionResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string? ModuleCode,
     string? Description);
 
 public sealed record AdministrationBranchResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string? CoverImageUrl,
@@ -46,35 +46,35 @@ public sealed record AdministrationBranchResult(
     long VersionNumber);
 
 public sealed record AdministrationRoleResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string? Description,
-    IReadOnlyCollection<Guid> PermissionIds,
+    IReadOnlyCollection<long> PermissionIds,
     bool IsSystemOwnerRole,
     bool IsActive,
     long VersionNumber);
 
 public sealed record AdministrationUserBranchResult(
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     bool IsDefault,
     bool IsActive);
 
 public sealed record AdministrationUserRoleResult(
-    Guid AssignmentId,
-    Guid RoleId,
+    long AssignmentId,
+    long RoleId,
     string RoleCode,
     string RoleName,
     string ScopeType,
-    Guid ScopeId,
-    Guid? BranchId,
+    long ScopeId,
+    long? BranchId,
     string? BranchName,
     bool IsActive);
 
 public sealed record AdministrationUserResult(
-    Guid Id,
+    long Id,
     string FullName,
     string? AvatarUrl,
     string? Email,
@@ -87,7 +87,7 @@ public sealed record AdministrationUserResult(
     IReadOnlyCollection<AdministrationUserRoleResult> Roles);
 
 public sealed record AdministrationLanguageResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string NativeName,
@@ -97,7 +97,7 @@ public sealed record AdministrationLanguageResult(
     bool IsRequired);
 
 public sealed record AdministrationPaymentMethodResult(
-    Guid Id,
+    long Id,
     string Code,
     string CatalogName,
     string DisplayName,
@@ -150,7 +150,7 @@ public sealed record CreateAdministrationBranchCommand(
     string? TimeZoneId);
 
 public sealed record UpdateAdministrationBranchCommand(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string? CoverImageUrl,
@@ -166,7 +166,7 @@ public sealed record UpdateAdministrationBranchCommand(
     long VersionNumber);
 
 public sealed record ChangeAdministrationBranchStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
@@ -174,28 +174,28 @@ public sealed record CreateAdministrationRoleCommand(
     string Code,
     string Name,
     string? Description,
-    IReadOnlyCollection<Guid> PermissionIds);
+    IReadOnlyCollection<long> PermissionIds);
 
 public sealed record UpdateAdministrationRoleCommand(
-    Guid Id,
+    long Id,
     string Name,
     string? Description,
-    IReadOnlyCollection<Guid> PermissionIds,
+    IReadOnlyCollection<long> PermissionIds,
     long VersionNumber);
 
 public sealed record ChangeAdministrationRoleStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
 public sealed record AdministrationUserBranchInput(
-    Guid BranchId,
+    long BranchId,
     bool IsDefault);
 
 public sealed record AdministrationUserRoleInput(
-    Guid RoleId,
+    long RoleId,
     string ScopeType,
-    Guid? BranchId);
+    long? BranchId);
 
 public sealed record CreateAdministrationUserCommand(
     string FullName,
@@ -208,7 +208,7 @@ public sealed record CreateAdministrationUserCommand(
     IReadOnlyCollection<AdministrationUserRoleInput> Roles);
 
 public sealed record UpdateAdministrationUserCommand(
-    Guid Id,
+    long Id,
     string FullName,
     string? AvatarUrl,
     string? Email,
@@ -220,7 +220,7 @@ public sealed record UpdateAdministrationUserCommand(
     long VersionNumber);
 
 public sealed record ChangeAdministrationUserStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
@@ -247,7 +247,7 @@ public sealed record UpdateAdministrationLanguagesCommand(
     IReadOnlyCollection<string> EnabledLanguageCodes);
 
 public sealed record AdministrationPaymentMethodInput(
-    Guid PaymentMethodId,
+    long PaymentMethodId,
     string DisplayName,
     int DisplayOrder,
     bool IsEnabled,

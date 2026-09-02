@@ -7,7 +7,7 @@ public static class ServicePermissionCodes
 }
 
 public sealed record ServiceCategoryResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -16,8 +16,8 @@ public sealed record ServiceCategoryResult(
     long VersionNumber);
 
 public sealed record SalonServiceResult(
-    Guid Id,
-    Guid CategoryId,
+    long Id,
+    long CategoryId,
     string CategoryNameEnglish,
     string CategoryNameArabic,
     string Code,
@@ -45,7 +45,7 @@ public sealed record CreateServiceCategoryCommand(
     int DisplayOrder);
 
 public sealed record UpdateServiceCategoryCommand(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -53,12 +53,12 @@ public sealed record UpdateServiceCategoryCommand(
     long VersionNumber);
 
 public sealed record ChangeServiceCategoryStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
 public sealed record CreateSalonServiceCommand(
-    Guid CategoryId,
+    long CategoryId,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -70,8 +70,8 @@ public sealed record CreateSalonServiceCommand(
     int DisplayOrder);
 
 public sealed record UpdateSalonServiceCommand(
-    Guid Id,
-    Guid CategoryId,
+    long Id,
+    long CategoryId,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -84,7 +84,7 @@ public sealed record UpdateSalonServiceCommand(
     long VersionNumber);
 
 public sealed record ChangeSalonServiceStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
@@ -107,13 +107,13 @@ public interface IServiceManagementService
         CancellationToken cancellationToken = default);
 
     Task<ServiceListResult> GetServicesAsync(
-        Guid? categoryId,
+        long? categoryId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default);
 
     Task<SalonServiceResult> GetServiceAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<SalonServiceResult> CreateServiceAsync(

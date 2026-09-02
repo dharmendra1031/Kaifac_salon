@@ -2,7 +2,7 @@ namespace Salon.Domain.Entities;
 
 public sealed class MembershipPlan : MasterEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
@@ -20,9 +20,9 @@ public sealed class MembershipPlan : MasterEntity
 
 public sealed class BranchMembershipPlan : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid MembershipPlanId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long MembershipPlanId { get; set; }
     public decimal? OverridePrice { get; set; }
     public Branch Branch { get; set; } = null!;
     public MembershipPlan MembershipPlan { get; set; } = null!;

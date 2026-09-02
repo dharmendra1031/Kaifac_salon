@@ -48,7 +48,7 @@ public sealed partial class PurchaseManagementService
     }
 
     public async Task<GoodsReceiptDetailsResult> GetGoodsReceiptAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
@@ -184,7 +184,7 @@ public sealed partial class PurchaseManagementService
                         $"Receipt quantity for product '{orderLine.ProductCodeSnapshot}' exceeds the remaining ordered quantity.");
             }
 
-            var stockKey = NormalizeOptional(command.IdempotencyKey) ?? $"goods-receipt-post:{receipt.Id:N}";
+            var stockKey = NormalizeOptional(command.IdempotencyKey) ?? $"goods-receipt-post:{receipt.Id}";
             var transaction = await _stockLedger.PostAsync(
                 scope, runtime, StockTransactionTypes.PurchaseReceipt,
                 receipt.LocalReceiptDate, StockReferenceTypes.GoodsReceipt,
@@ -246,7 +246,7 @@ public sealed partial class PurchaseManagementService
                 .SingleOrDefaultAsync(item =>
                     item.Id == receipt.PostedStockTransactionId.Value && item.SalonId == scope.SalonId, token)
                 ?? throw new InventoryPurchaseConflictException("Posted stock transaction was not found.");
-            var reversalKey = NormalizeOptional(command.IdempotencyKey) ?? $"goods-receipt-void:{receipt.Id:N}";
+            var reversalKey = NormalizeOptional(command.IdempotencyKey) ?? $"goods-receipt-void:{receipt.Id}";
             var reversal = await _stockLedger.ReverseAsync(
                 scope, runtime, original, StockTransactionTypes.PurchaseReceiptReversal,
                 command.Reason.Trim(), reversalKey, token);
@@ -348,11 +348,11 @@ public sealed partial class PurchaseManagementService
         return tracking ? query : query.AsNoTracking();
     }
 
-    private async Task<GoodsReceipt> GetGoodsReceiptEntityAsync(Guid salonId, Guid id, bool tracking, CancellationToken token) =>
+    private async Task<GoodsReceipt> GetGoodsReceiptEntityAsync(long salonId, long id, bool tracking, CancellationToken token) =>
         await GoodsReceiptQuery(tracking).SingleOrDefaultAsync(item => item.Id == id && item.SalonId == salonId, token)
         ?? throw new InventoryPurchaseNotFoundException("Goods receipt was not found.");
 
-    private async Task<GoodsReceiptDetailsResult> ReloadGoodsReceiptAsync(Guid salonId, Guid id, CancellationToken token) =>
+    private async Task<GoodsReceiptDetailsResult> ReloadGoodsReceiptAsync(long salonId, long id, CancellationToken token) =>
         MapGoodsReceiptDetails(await GetGoodsReceiptEntityAsync(salonId, id, false, token));
 
     private static string ResolvePurchaseReceiptStatus(PurchaseOrder order)
@@ -386,7 +386,7 @@ public sealed partial class PurchaseManagementService
         item.VersionNumber);
 
     private static GoodsReceiptStatusHistory NewReceiptHistory(
-        GoodsReceipt receipt, string? from, string to, string? reason, Guid userId) => new()
+        GoodsReceipt receipt, string? from, string to, string? reason, long userId) => new()
     {
         SalonId = receipt.SalonId,
         GoodsReceiptId = receipt.Id,

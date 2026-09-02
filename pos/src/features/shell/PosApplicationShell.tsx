@@ -20,7 +20,7 @@ export function PosApplicationShell({
   languageControl: ReactNode;
   session: PosSession;
   onLogout: () => void;
-  onSwitchBranch: (branchId: string) => Promise<void>;
+  onSwitchBranch: (branchId: number) => Promise<void>;
 }) {
   return (
     <>
@@ -28,7 +28,7 @@ export function PosApplicationShell({
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}
-        onSwitchBranch={onSwitchBranch}
+        onSwitchBranch={(branchId) => onSwitchBranch(Number(branchId))}
       />
       <PosFullStateBridge session={session} />
     </>

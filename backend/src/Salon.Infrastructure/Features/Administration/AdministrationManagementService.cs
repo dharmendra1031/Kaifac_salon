@@ -520,12 +520,12 @@ public sealed class AdministrationManagementService(
     }
 
     private async Task<PreparedUserAssignments> PrepareUserAssignmentsAsync(
-        Guid salonId,
+        long salonId,
         string? email,
         string? phone,
         IReadOnlyCollection<AdministrationUserBranchInput> branchInputs,
         IReadOnlyCollection<AdministrationUserRoleInput> roleInputs,
-        Guid? excludedUserId,
+        long? excludedUserId,
         CancellationToken cancellationToken)
     {
         var branchIds = branchInputs.Select(item => item.BranchId).ToHashSet();
@@ -608,7 +608,7 @@ public sealed class AdministrationManagementService(
         }
     }
 
-    private static UserRoleAssignment CreateRoleAssignment(Guid userId, AdministrationScope scope, PreparedRoleInput input) =>
+    private static UserRoleAssignment CreateRoleAssignment(long userId, AdministrationScope scope, PreparedRoleInput input) =>
         new()
         {
             UserId = userId,
@@ -622,10 +622,10 @@ public sealed class AdministrationManagementService(
         };
 
     private static string RoleKey(PreparedRoleInput item) =>
-        $"{item.RoleId:N}|{item.ScopeType}|{item.BranchId?.ToString("N") ?? string.Empty}";
+        $"{item.RoleId}|{item.ScopeType}|{item.BranchId?.ToString(global::System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty}";
 
     private async Task EnsureUserIdentityAvailableAsync(
-        Guid salonId, string? email, string? phone, Guid? excludedUserId, CancellationToken cancellationToken)
+        long salonId, string? email, string? phone, long? excludedUserId, CancellationToken cancellationToken)
     {
         var exists = await _dbContext.AppUsers.AsNoTracking().AnyAsync(item =>
             item.SalonId == salonId && item.DeletedAtUtc == null &&
@@ -636,7 +636,7 @@ public sealed class AdministrationManagementService(
             throw new AdministrationConflictException("A user with this email address or phone number already exists.");
     }
 
-    private async Task<string?> NormalizePhoneAsync(Guid salonId, string? phone, CancellationToken cancellationToken)
+    private async Task<string?> NormalizePhoneAsync(long salonId, string? phone, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(phone)) return null;
         var rules = await _dbContext.Salons.AsNoTracking()
@@ -661,8 +661,8 @@ public sealed class AdministrationManagementService(
         return digits;
     }
 
-    private async Task<HashSet<Guid>> ValidatePermissionIdsAsync(
-        IReadOnlyCollection<Guid> permissionIds,
+    private async Task<HashSet<long>> ValidatePermissionIdsAsync(
+        IReadOnlyCollection<long> permissionIds,
         CancellationToken cancellationToken)
     {
         var desired = permissionIds.ToHashSet();
@@ -684,7 +684,7 @@ public sealed class AdministrationManagementService(
     }
 
     private async Task<AdministrationUserResult> GetUserResultAsync(
-        AdministrationScope scope, Guid userId, CancellationToken cancellationToken)
+        AdministrationScope scope, long userId, CancellationToken cancellationToken)
     {
         var user = await UserQuery(asTracking: false).SingleAsync(
             item => item.Id == userId && item.SalonId == scope.SalonId, cancellationToken);
@@ -692,7 +692,7 @@ public sealed class AdministrationManagementService(
     }
 
     private async Task<AdministrationRoleResult> GetRoleResultAsync(
-        Guid salonId, Guid roleId, CancellationToken cancellationToken)
+        long salonId, long roleId, CancellationToken cancellationToken)
     {
         var role = await _dbContext.Roles.AsNoTracking().Include(item => item.Permissions).SingleAsync(
             item => item.Id == roleId && item.SalonId == salonId, cancellationToken);
@@ -700,7 +700,7 @@ public sealed class AdministrationManagementService(
     }
 
     private async Task<Branch> GetBranchAsync(
-        Guid salonId, Guid branchId, bool asTracking, CancellationToken cancellationToken)
+        long salonId, long branchId, bool asTracking, CancellationToken cancellationToken)
     {
         IQueryable<Branch> query = _dbContext.Branches;
         if (!asTracking) query = query.AsNoTracking();
@@ -710,7 +710,7 @@ public sealed class AdministrationManagementService(
     }
 
     private async Task<IReadOnlyCollection<AdministrationLanguageResult>> GetLanguagesAsync(
-        Guid salonId, CancellationToken cancellationToken) =>
+        long salonId, CancellationToken cancellationToken) =>
         await _dbContext.Languages.AsNoTracking()
             .Where(item => item.IsActive && item.DeletedAtUtc == null)
             .GroupJoin(_dbContext.SalonLanguages.AsNoTracking().Where(item => item.SalonId == salonId),
@@ -725,7 +725,7 @@ public sealed class AdministrationManagementService(
             .ToListAsync(cancellationToken);
 
     private async Task<IReadOnlyCollection<AdministrationPaymentMethodResult>> GetPaymentMethodsAsync(
-        Guid salonId, CancellationToken cancellationToken) =>
+        long salonId, CancellationToken cancellationToken) =>
         await _dbContext.SalonPaymentMethods.AsNoTracking()
             .Where(item => item.SalonId == salonId)
             .OrderBy(item => item.DisplayOrder)
@@ -770,14 +770,14 @@ public sealed class AdministrationManagementService(
 
     private AdministrationScope GetScope()
     {
-        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
             throw new AdministrationAuthenticationException();
         return new AdministrationScope(userId, salonId, _currentUserContext.BranchId);
     }
 
-    private void AddAudit(AdministrationScope scope, Guid? branchId, string action,
-        string entityName, Guid entityId, object metadata) =>
+    private void AddAudit(AdministrationScope scope, long? branchId, string action,
+        string entityName, long entityId, object metadata) =>
         _dbContext.AuditLogs.Add(new AuditLog
         {
             SalonId = scope.SalonId,
@@ -835,7 +835,7 @@ public sealed class AdministrationManagementService(
         string.Equals(item.Code, "OWNER", StringComparison.OrdinalIgnoreCase),
         item.IsActive, item.VersionNumber);
 
-    private static AdministrationUserResult MapUser(AppUser item, Guid currentUserId) => new(
+    private static AdministrationUserResult MapUser(AppUser item, long currentUserId) => new(
         item.Id, item.FullName, item.AvatarUrl, item.EmailNormalized, item.PhoneNormalized, item.UserType,
         item.Id == currentUserId, item.IsActive, item.VersionNumber,
         item.BranchAccess.OrderByDescending(value => value.IsDefault).ThenBy(value => value.Branch.Name)
@@ -851,13 +851,13 @@ public sealed class AdministrationManagementService(
         item.FiscalYearStartMonth, item.FiscalYearStartDay, item.InvoiceRoundingMode,
         item.InvoiceRoundingDecimalDigits, item.IsTaxEnabled, item.PricesIncludeTax, item.VersionNumber);
 
-    private sealed record AdministrationScope(Guid UserId, Guid SalonId, Guid? BranchId);
+    private sealed record AdministrationScope(long UserId, long SalonId, long? BranchId);
     private sealed record PhoneRules(string CountryCode, int? MinimumLength, int? MaximumLength);
-    private sealed record PreparedRoleInput(Guid RoleId, string ScopeType, Guid? BranchId);
+    private sealed record PreparedRoleInput(long RoleId, string ScopeType, long? BranchId);
     private sealed record PreparedUserAssignments(
         string? Email,
         string? Phone,
         IReadOnlyCollection<AdministrationUserBranchInput> Branches,
         IReadOnlyCollection<PreparedRoleInput> Roles,
-        Guid DefaultBranchId);
+        long DefaultBranchId);
 }

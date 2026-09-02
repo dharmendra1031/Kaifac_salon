@@ -22,7 +22,7 @@ public static class MembershipPlanEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", MembershipPermissionCodes.View));
 
-        plans.MapGet("/{id:guid}", GetPlanAsync)
+        plans.MapGet("/{id:long}", GetPlanAsync)
             .WithName("GetMembershipPlan")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", MembershipPermissionCodes.View));
@@ -35,7 +35,7 @@ public static class MembershipPlanEndpoints
                 policy.RequireClaim("permission", MembershipPermissionCodes.Manage);
             });
 
-        plans.MapPut("/{id:guid}", UpdatePlanAsync)
+        plans.MapPut("/{id:long}", UpdatePlanAsync)
             .WithName("UpdateMembershipPlan")
             .RequireAuthorization(policy =>
             {
@@ -43,7 +43,7 @@ public static class MembershipPlanEndpoints
                 policy.RequireClaim("permission", MembershipPermissionCodes.Manage);
             });
 
-        plans.MapPatch("/{id:guid}/status", ChangePlanStatusAsync)
+        plans.MapPatch("/{id:long}/status", ChangePlanStatusAsync)
             .WithName("ChangeMembershipPlanStatus")
             .RequireAuthorization(policy =>
             {
@@ -64,7 +64,7 @@ public static class MembershipPlanEndpoints
         });
 
     private static Task<IResult> GetPlansAsync(
-        Guid? branchId,
+        long? branchId,
         bool? includeInactive,
         string? search,
         IMembershipPlanManagementService service,
@@ -80,7 +80,7 @@ public static class MembershipPlanEndpoints
         });
 
     private static Task<IResult> GetPlanAsync(
-        Guid id,
+        long id,
         IMembershipPlanManagementService service,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
@@ -104,7 +104,7 @@ public static class MembershipPlanEndpoints
         });
 
     private static Task<IResult> UpdatePlanAsync(
-        Guid id,
+        long id,
         UpdateMembershipPlanRequest request,
         IMembershipPlanManagementService service,
         CancellationToken cancellationToken) =>
@@ -117,7 +117,7 @@ public static class MembershipPlanEndpoints
         });
 
     private static Task<IResult> ChangePlanStatusAsync(
-        Guid id,
+        long id,
         ChangeMembershipPlanStatusRequest request,
         IMembershipPlanManagementService service,
         CancellationToken cancellationToken) =>

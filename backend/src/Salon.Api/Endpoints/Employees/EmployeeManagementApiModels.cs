@@ -2,12 +2,12 @@ using Salon.Application.Features.Employees;
 
 namespace Salon.Api.Endpoints.Employees;
 
-public sealed record EmployeeBranchAssignmentRequest(Guid BranchId, bool IsPrimary)
+public sealed record EmployeeBranchAssignmentRequest(long BranchId, bool IsPrimary)
 {
     public EmployeeBranchAssignmentInput ToInput() => new(BranchId, IsPrimary);
 }
 
-public sealed record EmployeeSkillRequest(Guid ServiceId, int ProficiencyLevel, int? CustomDurationMinutes, bool IsBookable)
+public sealed record EmployeeSkillRequest(long ServiceId, int ProficiencyLevel, int? CustomDurationMinutes, bool IsBookable)
 {
     public EmployeeSkillInput ToInput() => new(ServiceId, ProficiencyLevel, CustomDurationMinutes, IsBookable);
 }
@@ -59,7 +59,7 @@ public sealed record UpdateEmployeeRequest(
     IReadOnlyCollection<EmployeeSkillRequest>? Skills,
     long VersionNumber)
 {
-    public UpdateEmployeeCommand ToCommand(Guid id) => new(
+    public UpdateEmployeeCommand ToCommand(long id) => new(
         id,
         Code,
         NameEnglish,
@@ -80,8 +80,8 @@ public sealed record UpdateEmployeeRequest(
 public sealed record ChangeEmployeeStatusRequest(bool IsActive, long VersionNumber);
 
 public sealed record SaveEmployeeAvailabilityRequest(
-    Guid EmployeeId,
-    Guid? BranchId,
+    long EmployeeId,
+    long? BranchId,
     int DayOfWeek,
     TimeOnly StartTime,
     TimeOnly EndTime,
@@ -93,14 +93,14 @@ public sealed record SaveEmployeeAvailabilityRequest(
     public CreateEmployeeAvailabilityRuleCommand ToCreateCommand() =>
         new(EmployeeId, BranchId, DayOfWeek, StartTime, EndTime, EffectiveFrom, EffectiveTo, IsAvailable);
 
-    public UpdateEmployeeAvailabilityRuleCommand ToUpdateCommand(Guid id) =>
+    public UpdateEmployeeAvailabilityRuleCommand ToUpdateCommand(long id) =>
         new(id, EmployeeId, BranchId, DayOfWeek, StartTime, EndTime, EffectiveFrom, EffectiveTo, IsAvailable,
             VersionNumber ?? 0);
 }
 
 public sealed record SaveEmployeeShiftRequest(
-    Guid EmployeeId,
-    Guid BranchId,
+    long EmployeeId,
+    long BranchId,
     DateOnly ShiftDate,
     TimeOnly StartTime,
     TimeOnly EndTime,
@@ -110,7 +110,7 @@ public sealed record SaveEmployeeShiftRequest(
     public CreateEmployeeShiftCommand ToCreateCommand() =>
         new(EmployeeId, BranchId, ShiftDate, StartTime, EndTime, BreakMinutes);
 
-    public UpdateEmployeeShiftCommand ToUpdateCommand(Guid id) =>
+    public UpdateEmployeeShiftCommand ToUpdateCommand(long id) =>
         new(id, EmployeeId, BranchId, ShiftDate, StartTime, EndTime, BreakMinutes, VersionNumber ?? 0);
 }
 

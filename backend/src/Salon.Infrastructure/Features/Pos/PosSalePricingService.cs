@@ -95,7 +95,7 @@ internal sealed class PosSalePricingService(SalonDbContext dbContext)
 
     private async Task<PosCustomerSnapshot?> ResolveCustomerAsync(
         PosScope scope,
-        Guid? customerId,
+        long? customerId,
         CancellationToken cancellationToken)
     {
         if (customerId is null) return null;
@@ -235,7 +235,7 @@ internal sealed class PosSalePricingService(SalonDbContext dbContext)
             .Where(item => item.Status != AppointmentServiceStatuses.Cancelled)
             .OrderBy(item => item.DisplayOrder)
             .ToList() ?? [];
-        var usedAppointmentServices = new HashSet<Guid>();
+        var usedAppointmentServices = new HashSet<long>();
 
         var requestedEmployeeIds = normalizedLines
             .SelectMany(item => item.Input.Employees ?? [])
@@ -572,10 +572,10 @@ internal sealed class PosSalePricingService(SalonDbContext dbContext)
 
     private static List<PricedPosEmployee> MapRequestedEmployees(
         PosSaleLineInput input,
-        IReadOnlyDictionary<Guid, EmployeeProfile> employees,
-        IReadOnlySet<Guid> assignedEmployeeIds,
-        IReadOnlySet<(Guid EmployeeId, Guid ServiceId)> bookableSkillKeys,
-        Guid serviceId,
+        IReadOnlyDictionary<long, EmployeeProfile> employees,
+        IReadOnlySet<long> assignedEmployeeIds,
+        IReadOnlySet<(long EmployeeId, long ServiceId)> bookableSkillKeys,
+        long serviceId,
         int lineIndex)
     {
         var requested = input.Employees?.ToArray() ?? [];

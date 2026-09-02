@@ -6,7 +6,7 @@ public static class ProductPermissionCodes
     public const string Manage = "products.manage";
 }
 
-public sealed record ProductBranchOptionResult(Guid Id, string Code, string Name, bool CanManage);
+public sealed record ProductBranchOptionResult(long Id, string Code, string Name, bool CanManage);
 public sealed record ProductOptionsResult(
     string CurrencyCode,
     string CurrencySymbol,
@@ -15,7 +15,7 @@ public sealed record ProductOptionsResult(
     bool CanManageMaster);
 
 public sealed record ProductBarcodeResult(
-    Guid Id,
+    long Id,
     string Barcode,
     string BarcodeType,
     bool IsPrimary,
@@ -23,8 +23,8 @@ public sealed record ProductBarcodeResult(
     long VersionNumber);
 
 public sealed record BranchProductSettingResult(
-    Guid Id,
-    Guid BranchId,
+    long Id,
+    long BranchId,
     string BranchCode,
     string BranchName,
     decimal? OverridePrice,
@@ -35,8 +35,8 @@ public sealed record BranchProductSettingResult(
     long VersionNumber);
 
 public sealed record BranchStockBalanceResult(
-    Guid Id,
-    Guid BranchId,
+    long Id,
+    long BranchId,
     string BranchCode,
     string BranchName,
     decimal QuantityOnHand,
@@ -45,7 +45,7 @@ public sealed record BranchStockBalanceResult(
     long VersionNumber);
 
 public sealed record ProductSummaryResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -63,7 +63,7 @@ public sealed record ProductSummaryResult(
     long VersionNumber);
 
 public sealed record ProductDetailsResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -99,7 +99,7 @@ public sealed record CreateProductCommand(
     bool TrackStock);
 
 public sealed record UpdateProductCommand(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -115,21 +115,21 @@ public sealed record UpdateProductCommand(
     bool TrackStock,
     long VersionNumber);
 
-public sealed record ChangeProductStatusCommand(Guid Id, bool IsActive, long VersionNumber);
+public sealed record ChangeProductStatusCommand(long Id, bool IsActive, long VersionNumber);
 
-public sealed record CreateProductBarcodeCommand(Guid ProductId, string Barcode, string BarcodeType, bool IsPrimary);
+public sealed record CreateProductBarcodeCommand(long ProductId, string Barcode, string BarcodeType, bool IsPrimary);
 public sealed record UpdateProductBarcodeCommand(
-    Guid Id,
-    Guid ProductId,
+    long Id,
+    long ProductId,
     string Barcode,
     string BarcodeType,
     bool IsPrimary,
     long VersionNumber);
-public sealed record ChangeProductBarcodeStatusCommand(Guid Id, Guid ProductId, bool IsActive, long VersionNumber);
+public sealed record ChangeProductBarcodeStatusCommand(long Id, long ProductId, bool IsActive, long VersionNumber);
 
 public sealed record SaveBranchProductSettingCommand(
-    Guid ProductId,
-    Guid BranchId,
+    long ProductId,
+    long BranchId,
     decimal? OverridePrice,
     decimal ReorderLevel,
     bool IsAvailableForSale,
@@ -140,11 +140,11 @@ public interface IProductManagementService
 {
     Task<ProductOptionsResult> GetOptionsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<ProductSummaryResult>> GetProductsAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default);
-    Task<ProductDetailsResult> GetProductAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ProductDetailsResult> GetProductAsync(long id, CancellationToken cancellationToken = default);
     Task<ProductDetailsResult> CreateProductAsync(CreateProductCommand command, CancellationToken cancellationToken = default);
     Task<ProductDetailsResult> UpdateProductAsync(UpdateProductCommand command, CancellationToken cancellationToken = default);
     Task<ProductDetailsResult> ChangeProductStatusAsync(ChangeProductStatusCommand command, CancellationToken cancellationToken = default);

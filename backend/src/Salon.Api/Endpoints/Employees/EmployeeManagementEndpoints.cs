@@ -11,7 +11,7 @@ public static class EmployeeManagementEndpoints
             .RequireAuthorization(policy => policy.RequireClaim("permission", EmployeePermissionCodes.View));
         employees.MapGet("/", GetEmployeesAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", EmployeePermissionCodes.View));
-        employees.MapGet("/{id:guid}", GetEmployeeAsync)
+        employees.MapGet("/{id:long}", GetEmployeeAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", EmployeePermissionCodes.View));
         employees.MapPost("/", CreateEmployeeAsync)
             .RequireAuthorization(policy =>
@@ -19,19 +19,19 @@ public static class EmployeeManagementEndpoints
                 policy.RequireClaim("permission", EmployeePermissionCodes.View);
                 policy.RequireClaim("permission", EmployeePermissionCodes.Manage);
             });
-        employees.MapPut("/{id:guid}", UpdateEmployeeAsync)
+        employees.MapPut("/{id:long}", UpdateEmployeeAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", EmployeePermissionCodes.View);
                 policy.RequireClaim("permission", EmployeePermissionCodes.Manage);
             });
-        employees.MapPatch("/{id:guid}/status", ChangeEmployeeStatusAsync)
+        employees.MapPatch("/{id:long}/status", ChangeEmployeeStatusAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", EmployeePermissionCodes.View);
                 policy.RequireClaim("permission", EmployeePermissionCodes.Manage);
             });
-        employees.MapGet("/{employeeId:guid}/availability", GetAvailabilityAsync)
+        employees.MapGet("/{employeeId:long}/availability", GetAvailabilityAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", EmployeePermissionCodes.View));
 
         var availability = endpoints.MapGroup("/api/employee-availability").WithTags("Employee Availability").RequireAuthorization();
@@ -41,13 +41,13 @@ public static class EmployeeManagementEndpoints
                 policy.RequireClaim("permission", EmployeePermissionCodes.View);
                 policy.RequireClaim("permission", EmployeePermissionCodes.Manage);
             });
-        availability.MapPut("/{id:guid}", UpdateAvailabilityAsync)
+        availability.MapPut("/{id:long}", UpdateAvailabilityAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", EmployeePermissionCodes.View);
                 policy.RequireClaim("permission", EmployeePermissionCodes.Manage);
             });
-        availability.MapPatch("/{id:guid}/status", ChangeAvailabilityStatusAsync)
+        availability.MapPatch("/{id:long}/status", ChangeAvailabilityStatusAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", EmployeePermissionCodes.View);
@@ -63,13 +63,13 @@ public static class EmployeeManagementEndpoints
                 policy.RequireClaim("permission", EmployeePermissionCodes.View);
                 policy.RequireClaim("permission", EmployeePermissionCodes.Manage);
             });
-        shifts.MapPut("/{id:guid}", UpdateShiftAsync)
+        shifts.MapPut("/{id:long}", UpdateShiftAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", EmployeePermissionCodes.View);
                 policy.RequireClaim("permission", EmployeePermissionCodes.Manage);
             });
-        shifts.MapPatch("/{id:guid}/status", ChangeShiftStatusAsync)
+        shifts.MapPatch("/{id:long}/status", ChangeShiftStatusAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", EmployeePermissionCodes.View);
@@ -82,7 +82,7 @@ public static class EmployeeManagementEndpoints
         ExecuteAsync(async () => Results.Ok(EmployeeApiResponses.Options(await service.GetOptionsAsync(token))));
 
     private static Task<IResult> GetEmployeesAsync(
-        Guid? branchId,
+        long? branchId,
         bool? includeInactive,
         string? search,
         IEmployeeManagementService service,
@@ -90,7 +90,7 @@ public static class EmployeeManagementEndpoints
         ExecuteAsync(async () => Results.Ok((await service.GetEmployeesAsync(branchId, includeInactive ?? false, search, token))
             .Select(EmployeeApiResponses.Summary)));
 
-    private static Task<IResult> GetEmployeeAsync(Guid id, IEmployeeManagementService service, CancellationToken token) =>
+    private static Task<IResult> GetEmployeeAsync(long id, IEmployeeManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(EmployeeApiResponses.Details(await service.GetEmployeeAsync(id, token))));
 
     private static Task<IResult> CreateEmployeeAsync(CreateEmployeeRequest request, IEmployeeManagementService service, CancellationToken token) =>
@@ -98,14 +98,14 @@ public static class EmployeeManagementEndpoints
             EmployeeApiResponses.Details(await service.CreateEmployeeAsync(request.ToCommand(), token)),
             statusCode: StatusCodes.Status201Created));
 
-    private static Task<IResult> UpdateEmployeeAsync(Guid id, UpdateEmployeeRequest request, IEmployeeManagementService service, CancellationToken token) =>
+    private static Task<IResult> UpdateEmployeeAsync(long id, UpdateEmployeeRequest request, IEmployeeManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(EmployeeApiResponses.Details(await service.UpdateEmployeeAsync(request.ToCommand(id), token))));
 
-    private static Task<IResult> ChangeEmployeeStatusAsync(Guid id, ChangeEmployeeStatusRequest request, IEmployeeManagementService service, CancellationToken token) =>
+    private static Task<IResult> ChangeEmployeeStatusAsync(long id, ChangeEmployeeStatusRequest request, IEmployeeManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(EmployeeApiResponses.Details(await service.ChangeEmployeeStatusAsync(
             new ChangeEmployeeStatusCommand(id, request.IsActive, request.VersionNumber), token))));
 
-    private static Task<IResult> GetAvailabilityAsync(Guid employeeId, bool? includeInactive, IEmployeeManagementService service, CancellationToken token) =>
+    private static Task<IResult> GetAvailabilityAsync(long employeeId, bool? includeInactive, IEmployeeManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok((await service.GetAvailabilityRulesAsync(employeeId, includeInactive ?? false, token))
             .Select(EmployeeApiResponses.Availability)));
 
@@ -114,18 +114,18 @@ public static class EmployeeManagementEndpoints
             EmployeeApiResponses.Availability(await service.CreateAvailabilityRuleAsync(request.ToCreateCommand(), token)),
             statusCode: StatusCodes.Status201Created));
 
-    private static Task<IResult> UpdateAvailabilityAsync(Guid id, SaveEmployeeAvailabilityRequest request, IEmployeeManagementService service, CancellationToken token) =>
+    private static Task<IResult> UpdateAvailabilityAsync(long id, SaveEmployeeAvailabilityRequest request, IEmployeeManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(EmployeeApiResponses.Availability(
             await service.UpdateAvailabilityRuleAsync(request.ToUpdateCommand(id), token))));
 
-    private static Task<IResult> ChangeAvailabilityStatusAsync(Guid id, ChangeEmployeeScheduleStatusRequest request, IEmployeeManagementService service, CancellationToken token) =>
+    private static Task<IResult> ChangeAvailabilityStatusAsync(long id, ChangeEmployeeScheduleStatusRequest request, IEmployeeManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(EmployeeApiResponses.Availability(
             await service.ChangeAvailabilityRuleStatusAsync(
                 new ChangeEmployeeAvailabilityStatusCommand(id, request.IsActive, request.VersionNumber), token))));
 
     private static Task<IResult> GetShiftsAsync(
-        Guid? employeeId,
-        Guid? branchId,
+        long? employeeId,
+        long? branchId,
         DateOnly? from,
         DateOnly? to,
         bool? includeInactive,
@@ -144,10 +144,10 @@ public static class EmployeeManagementEndpoints
             EmployeeApiResponses.Shift(await service.CreateShiftAsync(request.ToCreateCommand(), token)),
             statusCode: StatusCodes.Status201Created));
 
-    private static Task<IResult> UpdateShiftAsync(Guid id, SaveEmployeeShiftRequest request, IEmployeeManagementService service, CancellationToken token) =>
+    private static Task<IResult> UpdateShiftAsync(long id, SaveEmployeeShiftRequest request, IEmployeeManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(EmployeeApiResponses.Shift(await service.UpdateShiftAsync(request.ToUpdateCommand(id), token))));
 
-    private static Task<IResult> ChangeShiftStatusAsync(Guid id, ChangeEmployeeScheduleStatusRequest request, IEmployeeManagementService service, CancellationToken token) =>
+    private static Task<IResult> ChangeShiftStatusAsync(long id, ChangeEmployeeScheduleStatusRequest request, IEmployeeManagementService service, CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(EmployeeApiResponses.Shift(await service.ChangeShiftStatusAsync(
             new ChangeEmployeeShiftStatusCommand(id, request.IsActive, request.VersionNumber), token))));
 

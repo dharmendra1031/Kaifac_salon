@@ -22,7 +22,7 @@ public static class LoyaltyEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", LoyaltyPermissionCodes.View));
 
-        loyalty.MapGet("/accounts/{customerId:guid}", GetAccountAsync)
+        loyalty.MapGet("/accounts/{customerId:long}", GetAccountAsync)
             .WithName("GetLoyaltyAccount")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", LoyaltyPermissionCodes.View));
@@ -48,7 +48,7 @@ public static class LoyaltyEndpoints
             .WithName("AdjustLoyaltyPoints")
             .RequireAuthorization(RequireAdjustmentPermission);
 
-        loyalty.MapPost("/transactions/{transactionId:guid}/reverse", ReverseAsync)
+        loyalty.MapPost("/transactions/{transactionId:long}/reverse", ReverseAsync)
             .WithName("ReverseLoyaltyTransaction")
             .RequireAuthorization(RequireAdjustmentPermission);
 
@@ -86,7 +86,7 @@ public static class LoyaltyEndpoints
         });
 
     private static Task<IResult> GetAccountAsync(
-        Guid customerId,
+        long customerId,
         int? page,
         int? pageSize,
         ILoyaltyManagementService service,
@@ -104,8 +104,8 @@ public static class LoyaltyEndpoints
     private static Task<IResult> GetTransactionsAsync(
         int? page,
         int? pageSize,
-        Guid? customerId,
-        Guid? branchId,
+        long? customerId,
+        long? branchId,
         string? transactionType,
         string? search,
         ILoyaltyManagementService service,
@@ -164,7 +164,7 @@ public static class LoyaltyEndpoints
         });
 
     private static Task<IResult> ReverseAsync(
-        Guid transactionId,
+        long transactionId,
         ReverseLoyaltyTransactionRequest request,
         ILoyaltyManagementService service,
         CancellationToken cancellationToken) =>

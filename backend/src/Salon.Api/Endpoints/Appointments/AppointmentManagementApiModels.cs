@@ -3,7 +3,7 @@ using Salon.Application.Features.Appointments;
 namespace Salon.Api.Endpoints.Appointments;
 
 public sealed record AppointmentServiceEmployeeRequest(
-    Guid EmployeeId,
+    long EmployeeId,
     bool IsPrimary,
     string? RoleCode,
     string ContributionMethod,
@@ -18,7 +18,7 @@ public sealed record AppointmentServiceEmployeeRequest(
 }
 
 public sealed record AppointmentServiceRequest(
-    Guid ServiceId,
+    long ServiceId,
     string? Notes,
     IReadOnlyCollection<AppointmentServiceEmployeeRequest>? Employees)
 {
@@ -32,8 +32,8 @@ public sealed record AppointmentServiceRequest(
 }
 
 public sealed record SaveAppointmentRequest(
-    Guid BranchId,
-    Guid? CustomerId,
+    long BranchId,
+    long? CustomerId,
     string? GuestName,
     string? GuestMobile,
     string Source,
@@ -61,7 +61,7 @@ public sealed record SaveAppointmentRequest(
             .ToArray() ?? [],
         IdempotencyKey);
 
-    public UpdateAppointmentCommand ToUpdateCommand(Guid id) => new(
+    public UpdateAppointmentCommand ToUpdateCommand(long id) => new(
         id,
         BranchId,
         CustomerId,
@@ -83,20 +83,20 @@ public sealed record AppointmentLifecycleRequest(
     long VersionNumber,
     string? Reason)
 {
-    public AppointmentLifecycleCommand ToCommand(Guid id) =>
+    public AppointmentLifecycleCommand ToCommand(long id) =>
         new(id, VersionNumber, Reason);
 }
 
 public sealed record AppointmentSlotServiceRequest(
-    Guid ServiceId,
-    Guid? PreferredEmployeeId)
+    long ServiceId,
+    long? PreferredEmployeeId)
 {
     public AppointmentSlotServiceInput ToInput() =>
         new(ServiceId, PreferredEmployeeId);
 }
 
 public sealed record AppointmentSlotSearchRequest(
-    Guid BranchId,
+    long BranchId,
     DateOnly From,
     DateOnly To,
     IReadOnlyCollection<AppointmentSlotServiceRequest>? Services)

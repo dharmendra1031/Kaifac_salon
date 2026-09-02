@@ -29,7 +29,7 @@ public static class LoyaltySourceTypeCodes
 }
 
 public sealed record LoyaltyBranchOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     bool IsActive,
@@ -39,15 +39,15 @@ public sealed record LoyaltyOptionsResult(
     IReadOnlyCollection<LoyaltyBranchOptionResult> Branches);
 
 public sealed record LoyaltyCustomerOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string FullName,
     string Mobile,
     long CurrentPoints);
 
 public sealed record LoyaltyAccountSummaryResult(
-    Guid? AccountId,
-    Guid CustomerId,
+    long? AccountId,
+    long CustomerId,
     string CustomerCode,
     string CustomerName,
     string CustomerMobile,
@@ -61,12 +61,12 @@ public sealed record LoyaltyAccountSummaryResult(
     long VersionNumber);
 
 public sealed record LoyaltyTransactionResult(
-    Guid Id,
-    Guid LoyaltyAccountId,
-    Guid CustomerId,
+    long Id,
+    long LoyaltyAccountId,
+    long CustomerId,
     string CustomerCode,
     string CustomerName,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     string TransactionType,
@@ -78,8 +78,8 @@ public sealed record LoyaltyTransactionResult(
     string? ReferenceId,
     string Reason,
     string IdempotencyKey,
-    Guid? ReversesTransactionId,
-    Guid? ReversalTransactionId,
+    long? ReversesTransactionId,
+    long? ReversalTransactionId,
     DateTime OccurredAtUtc,
     long VersionNumber);
 
@@ -99,8 +99,8 @@ public sealed record LoyaltyTransactionListResult(
     IReadOnlyCollection<LoyaltyTransactionResult> Items);
 
 public sealed record EarnLoyaltyPointsCommand(
-    Guid CustomerId,
-    Guid BranchId,
+    long CustomerId,
+    long BranchId,
     long Points,
     string Reason,
     string IdempotencyKey,
@@ -108,8 +108,8 @@ public sealed record EarnLoyaltyPointsCommand(
     string? ReferenceId);
 
 public sealed record RedeemLoyaltyPointsCommand(
-    Guid CustomerId,
-    Guid BranchId,
+    long CustomerId,
+    long BranchId,
     long Points,
     string Reason,
     string IdempotencyKey,
@@ -117,8 +117,8 @@ public sealed record RedeemLoyaltyPointsCommand(
     string? ReferenceId);
 
 public sealed record ExpireLoyaltyPointsCommand(
-    Guid CustomerId,
-    Guid BranchId,
+    long CustomerId,
+    long BranchId,
     long Points,
     string Reason,
     string IdempotencyKey,
@@ -126,8 +126,8 @@ public sealed record ExpireLoyaltyPointsCommand(
     string? ReferenceId);
 
 public sealed record AdjustLoyaltyPointsCommand(
-    Guid CustomerId,
-    Guid BranchId,
+    long CustomerId,
+    long BranchId,
     long PointsDelta,
     string Reason,
     string IdempotencyKey,
@@ -135,8 +135,8 @@ public sealed record AdjustLoyaltyPointsCommand(
     string? ReferenceId);
 
 public sealed record ReverseLoyaltyTransactionCommand(
-    Guid TransactionId,
-    Guid BranchId,
+    long TransactionId,
+    long BranchId,
     string Reason,
     string IdempotencyKey);
 
@@ -151,7 +151,7 @@ public interface ILoyaltyManagementService
         CancellationToken cancellationToken = default);
 
     Task<LoyaltyAccountDetailResult> GetAccountAsync(
-        Guid customerId,
+        long customerId,
         int page,
         int pageSize,
         CancellationToken cancellationToken = default);
@@ -159,8 +159,8 @@ public interface ILoyaltyManagementService
     Task<LoyaltyTransactionListResult> GetTransactionsAsync(
         int page,
         int pageSize,
-        Guid? customerId,
-        Guid? branchId,
+        long? customerId,
+        long? branchId,
         string? transactionType,
         string? search,
         CancellationToken cancellationToken = default);

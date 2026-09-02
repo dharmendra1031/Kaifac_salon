@@ -36,10 +36,10 @@ internal sealed class PosManagementService(
     private readonly StockLedgerService _stockLedgerService = stockLedgerService;
 
     public async Task<PosWorkspaceResult> GetWorkspaceAsync(
-        Guid branchId,
+        long branchId,
         CancellationToken cancellationToken = default)
     {
-        if (branchId == Guid.Empty) throw Validation("branchId", "Branch is required.");
+        if (branchId == 0) throw Validation("branchId", "Branch is required.");
         var (scope, access) = await GetAccessAsync(cancellationToken);
         PosAccessService.EnsureReadable(access, branchId);
         var runtime = await _runtimeResolver.ResolveAsync(scope.SalonId, branchId, cancellationToken);
@@ -168,7 +168,7 @@ internal sealed class PosManagementService(
     {
         PosValidators.ValidateAndThrow(query);
         var (scope, access) = await GetAccessAsync(cancellationToken);
-        if (query.BranchId is Guid branchId) PosAccessService.EnsureReadable(access, branchId);
+        if (query.BranchId is long branchId) PosAccessService.EnsureReadable(access, branchId);
         if (access.ReadableBranchIds.Count == 0)
             throw new PosNotFoundException("No readable POS branch is available.");
         return await _invoiceReader.GetPageAsync(
@@ -176,14 +176,14 @@ internal sealed class PosManagementService(
     }
 
     public async Task<PosInvoiceResult> GetInvoiceAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
-        if (id == Guid.Empty) throw new PosNotFoundException("POS invoice was not found.");
+        if (id == 0) throw new PosNotFoundException("POS invoice was not found.");
         var (scope, access) = await GetAccessAsync(cancellationToken);
         var branchId = await _dbContext.SalonInvoices.AsNoTracking()
             .Where(item => item.Id == id && item.SalonId == scope.SalonId)
-            .Select(item => (Guid?)item.BranchId)
+            .Select(item => (long?)item.BranchId)
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new PosNotFoundException("POS invoice was not found.");
         PosAccessService.EnsureReadable(access, branchId);
@@ -209,7 +209,7 @@ internal sealed class PosManagementService(
     }
 
     private async Task<SalonInvoice?> FindIdempotentInvoiceAsync(
-        Guid salonId,
+        long salonId,
         string key,
         CancellationToken cancellationToken) =>
         await _dbContext.SalonInvoices.AsNoTracking().SingleOrDefaultAsync(item =>
@@ -461,7 +461,7 @@ internal sealed class PosManagementService(
         PosScope scope,
         PosBranchRuntime runtime,
         IReadOnlyCollection<PosPaymentInput> inputs,
-        IReadOnlyDictionary<Guid, EffectivePaymentMethod> methods,
+        IReadOnlyDictionary<long, EffectivePaymentMethod> methods,
         CancellationToken cancellationToken)
     {
         var index = 0;
@@ -512,7 +512,7 @@ internal sealed class PosManagementService(
         }
     }
 
-    private async Task<IReadOnlyDictionary<Guid, EffectivePaymentMethod>> ValidatePaymentsAsync(
+    private async Task<IReadOnlyDictionary<long, EffectivePaymentMethod>> ValidatePaymentsAsync(
         PosScope scope,
         PosBranchRuntime runtime,
         decimal grandTotal,
@@ -709,8 +709,8 @@ internal sealed class PosManagementService(
         new(new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) { [field] = [message] });
 
     private sealed record EffectivePaymentMethod(
-        Guid SalonPaymentMethodId,
-        Guid PaymentMethodId,
+        long SalonPaymentMethodId,
+        long PaymentMethodId,
         string Code,
         string Name,
         string? ProviderCode);

@@ -40,7 +40,7 @@ export function ServiceForm({
     if (service) return serviceToDraft(service);
     return {
       ...emptyServiceDraft,
-      categoryId: categories[0]?.id ?? '',
+      categoryId: categories[0] ? String(categories[0].id) : '',
       price: (0).toFixed(currencyDecimalDigits),
     };
   });
@@ -82,11 +82,15 @@ export function ServiceForm({
 
     setError(null);
 
+    const categoryId = Number(draft.categoryId);
     const durationMinutes = Number(draft.durationMinutes);
     const price = Number(draft.price);
     const displayOrder = Number(draft.displayOrder);
     const fieldErrors: Record<string, string[]> = {};
 
+    if (!Number.isSafeInteger(categoryId) || categoryId <= 0) {
+      fieldErrors.categoryId = [t('Select category')];
+    }
     if (!Number.isInteger(durationMinutes)) {
       fieldErrors.durationMinutes = [t('Duration must be a whole number.')];
     }
@@ -113,7 +117,7 @@ export function ServiceForm({
     setIsSubmitting(true);
     try {
       const payload = {
-        categoryId: draft.categoryId,
+        categoryId,
         code: draft.code.trim(),
         nameEnglish: draft.nameEnglish.trim(),
         nameArabic: draft.nameArabic.trim(),

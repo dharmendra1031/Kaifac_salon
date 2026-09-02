@@ -8,7 +8,7 @@ public sealed class CustomerPreferenceValidatorTests
     [Fact]
     public void ValidateReview_AcceptsValidReview() =>
         CustomerPreferenceValidators.ValidateReview(
-            new UpsertCustomerReviewCommand(Guid.NewGuid(), 5, "Great visit"));
+            new UpsertCustomerReviewCommand(Random.Shared.NextInt64(1, long.MaxValue), 5, "Great visit"));
 
     [Theory]
     [InlineData(0)]
@@ -16,7 +16,7 @@ public sealed class CustomerPreferenceValidatorTests
     public void ValidateReview_RejectsInvalidRating(int rating) =>
         Assert.Throws<CustomerBookingValidationException>(() =>
             CustomerPreferenceValidators.ValidateReview(
-                new UpsertCustomerReviewCommand(Guid.NewGuid(), rating, null)));
+                new UpsertCustomerReviewCommand(Random.Shared.NextInt64(1, long.MaxValue), rating, null)));
 
     [Theory]
     [InlineData("service", CustomerFavouriteTargetTypes.Service)]

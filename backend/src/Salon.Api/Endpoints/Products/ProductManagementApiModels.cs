@@ -38,7 +38,7 @@ public sealed record UpdateProductRequest(
     bool TrackStock,
     long VersionNumber)
 {
-    public UpdateProductCommand ToCommand(Guid id) => new(
+    public UpdateProductCommand ToCommand(long id) => new(
         id, Code, NameEnglish, NameArabic, PrimaryImageUrl, GalleryImageUrlsJson, DescriptionEnglish, DescriptionArabic, Brand, UnitOfMeasure,
         CostPrice, RetailPrice, DisplayOrder, TrackStock, VersionNumber);
 }
@@ -51,10 +51,10 @@ public sealed record SaveProductBarcodeRequest(
     bool IsPrimary,
     long? VersionNumber)
 {
-    public CreateProductBarcodeCommand ToCreateCommand(Guid productId) =>
+    public CreateProductBarcodeCommand ToCreateCommand(long productId) =>
         new(productId, Barcode, BarcodeType, IsPrimary);
 
-    public UpdateProductBarcodeCommand ToUpdateCommand(Guid productId, Guid id) =>
+    public UpdateProductBarcodeCommand ToUpdateCommand(long productId, long id) =>
         new(id, productId, Barcode, BarcodeType, IsPrimary, VersionNumber ?? 0);
 }
 
@@ -67,7 +67,7 @@ public sealed record SaveBranchProductSettingRequest(
     bool IsActive,
     long? VersionNumber)
 {
-    public SaveBranchProductSettingCommand ToCommand(Guid productId, Guid branchId) =>
+    public SaveBranchProductSettingCommand ToCommand(long productId, long branchId) =>
         new(productId, branchId, OverridePrice, ReorderLevel, IsAvailableForSale, IsActive, VersionNumber);
 }
 

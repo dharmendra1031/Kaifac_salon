@@ -3,7 +3,7 @@ using Salon.Application.Features.Pos;
 namespace Salon.Api.Endpoints.Pos;
 
 public sealed record PosEmployeeRequest(
-    Guid EmployeeId,
+    long EmployeeId,
     bool IsPrimary,
     decimal? ContributionPercentage)
 {
@@ -13,7 +13,7 @@ public sealed record PosEmployeeRequest(
 
 public sealed record PosSaleLineRequest(
     string Type,
-    Guid ItemId,
+    long ItemId,
     decimal Quantity,
     decimal? ChargedUnitPrice,
     string? PriceOverrideReason,
@@ -41,7 +41,7 @@ public sealed record PosDiscountRequest(
 }
 
 public sealed record PosPaymentRequest(
-    Guid SalonPaymentMethodId,
+    long SalonPaymentMethodId,
     decimal Amount,
     decimal? CashTenderedAmount,
     string? ExternalReference,
@@ -56,11 +56,11 @@ public sealed record PosPaymentRequest(
 }
 
 public sealed record PosSaleRequest(
-    Guid BranchId,
-    Guid? CustomerId,
+    long BranchId,
+    long? CustomerId,
     string? GuestName,
     string? GuestMobile,
-    Guid? AppointmentId,
+    long? AppointmentId,
     DateOnly? LocalBusinessDate,
     string? Notes,
     IReadOnlyCollection<PosSaleLineRequest>? Lines,
@@ -95,7 +95,7 @@ public sealed record CompletePosSaleRequest(
 }
 
 public sealed record PosReturnLineRequest(
-    Guid InvoiceLineId,
+    long InvoiceLineId,
     decimal Quantity,
     decimal RestockQuantity,
     string Disposition,
@@ -106,8 +106,8 @@ public sealed record PosReturnLineRequest(
 }
 
 public sealed record PosRefundRequest(
-    Guid ParentPaymentId,
-    Guid SalonPaymentMethodId,
+    long ParentPaymentId,
+    long SalonPaymentMethodId,
     decimal Amount,
     string? ExternalReference,
     string? MaskedDisplayData)
@@ -121,7 +121,7 @@ public sealed record PosRefundRequest(
 }
 
 public sealed record CreatePosReturnRequest(
-    Guid InvoiceId,
+    long InvoiceId,
     string Reason,
     IReadOnlyCollection<PosReturnLineRequest>? Lines,
     IReadOnlyCollection<PosRefundRequest>? Refunds,
@@ -141,7 +141,7 @@ public sealed record VoidPosInvoiceRequest(
     IReadOnlyCollection<PosRefundRequest>? Refunds,
     string IdempotencyKey)
 {
-    public VoidPosInvoiceCommand ToCommand(Guid invoiceId) => new(
+    public VoidPosInvoiceCommand ToCommand(long invoiceId) => new(
         invoiceId,
         VersionNumber,
         Reason,

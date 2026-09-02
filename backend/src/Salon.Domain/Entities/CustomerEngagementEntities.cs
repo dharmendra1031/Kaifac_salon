@@ -2,8 +2,8 @@ namespace Salon.Domain.Entities;
 
 public sealed class CustomerNotification : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid CustomerId { get; set; }
+    public long SalonId { get; set; }
+    public long CustomerId { get; set; }
     public required string Type { get; set; }
     public required string Title { get; set; }
     public required string Message { get; set; }
@@ -16,8 +16,8 @@ public sealed class CustomerNotification : AuditableEntity
 
 public sealed class CustomerDeviceRegistration : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid CustomerId { get; set; }
+    public long SalonId { get; set; }
+    public long CustomerId { get; set; }
     public required string InstallationId { get; set; }
     public required string Platform { get; set; }
     public required string PushToken { get; set; }
@@ -28,8 +28,8 @@ public sealed class CustomerDeviceRegistration : MasterEntity
 
 public sealed class CustomerPasswordResetChallenge : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid UserId { get; set; }
+    public long SalonId { get; set; }
+    public long UserId { get; set; }
     public required string LoginNormalized { get; set; }
     public required string CodeHash { get; set; }
     public int FailedAttemptCount { get; set; }
@@ -43,8 +43,8 @@ public sealed class CustomerPasswordResetChallenge : AuditableEntity
 
 public sealed class CustomerSignupChallenge : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid DefaultBranchId { get; set; }
+    public long SalonId { get; set; }
+    public long DefaultBranchId { get; set; }
     public required string MobileNormalized { get; set; }
     public required string CodeHash { get; set; }
     public int FailedAttemptCount { get; set; }
@@ -59,9 +59,9 @@ public sealed class CustomerSignupChallenge : AuditableEntity
 
 public sealed class CustomerAppointmentReview : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid CustomerId { get; set; }
-    public Guid AppointmentId { get; set; }
+    public long SalonId { get; set; }
+    public long CustomerId { get; set; }
+    public long AppointmentId { get; set; }
     public int Rating { get; set; }
     public string? Comment { get; set; }
     public SalonAppointment Appointment { get; set; } = null!;
@@ -70,16 +70,16 @@ public sealed class CustomerAppointmentReview : AuditableEntity
 
 public sealed class CustomerFavourite : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid CustomerId { get; set; }
+    public long SalonId { get; set; }
+    public long CustomerId { get; set; }
     public required string TargetType { get; set; }
-    public Guid TargetId { get; set; }
+    public long TargetId { get; set; }
     public Customer Customer { get; set; } = null!;
 }
 
 public sealed class CustomerOffer : MasterEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
@@ -99,30 +99,30 @@ public sealed class CustomerOffer : MasterEntity
 
 public sealed class CustomerOfferBranch : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid OfferId { get; set; }
-    public Guid BranchId { get; set; }
+    public long SalonId { get; set; }
+    public long OfferId { get; set; }
+    public long BranchId { get; set; }
     public CustomerOffer Offer { get; set; } = null!;
     public Branch Branch { get; set; } = null!;
 }
 
 public sealed class CustomerOfferService : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid OfferId { get; set; }
-    public Guid ServiceId { get; set; }
+    public long SalonId { get; set; }
+    public long OfferId { get; set; }
+    public long ServiceId { get; set; }
     public CustomerOffer Offer { get; set; } = null!;
     public SalonService Service { get; set; } = null!;
 }
 
 public sealed class CustomerOfferRedemption : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid OfferId { get; set; }
-    public Guid CustomerId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid? AppointmentId { get; set; }
-    public Guid? InvoiceId { get; set; }
+    public long SalonId { get; set; }
+    public long OfferId { get; set; }
+    public long CustomerId { get; set; }
+    public long BranchId { get; set; }
+    public long? AppointmentId { get; set; }
+    public long? InvoiceId { get; set; }
     public decimal EligibleSubtotalSnapshot { get; set; }
     public decimal DiscountAmountSnapshot { get; set; }
     public DateTime RedeemedAtUtc { get; set; }

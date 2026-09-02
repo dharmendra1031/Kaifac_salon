@@ -137,7 +137,7 @@ public static class MembershipPlanValidators
             return;
         }
 
-        if (branches.Any(item => item.BranchId == Guid.Empty))
+        if (branches.Any(item => item.BranchId == 0))
         {
             errors["branches"] = ["Every branch rule must reference a branch."];
         }

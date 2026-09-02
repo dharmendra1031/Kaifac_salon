@@ -9,7 +9,7 @@ public sealed class PosValidatorsTests
     public void Sale_requires_at_least_one_line()
     {
         var command = new CompletePosSaleCommand(
-            new PosSaleInput(Guid.NewGuid(), null, "Walk-in", null, null, null, null, [], null),
+            new PosSaleInput(Random.Shared.NextInt64(1, long.MaxValue), null, "Walk-in", null, null, null, null, [], null),
             [],
             "sale-key");
 
@@ -31,7 +31,7 @@ public sealed class PosValidatorsTests
     [Fact]
     public void Return_rejects_duplicate_invoice_lines()
     {
-        var lineId = Guid.NewGuid();
+        var lineId = Random.Shared.NextInt64(1, long.MaxValue);
         var lines = new[]
         {
             new PosReturnLineInput(lineId, 1, 1, "RESTOCK", null),
@@ -39,9 +39,9 @@ public sealed class PosValidatorsTests
         };
         var refunds = new[]
         {
-            new PosRefundInput(Guid.NewGuid(), Guid.NewGuid(), 10, null, null),
+            new PosRefundInput(Random.Shared.NextInt64(1, long.MaxValue), Random.Shared.NextInt64(1, long.MaxValue), 10, null, null),
         };
-        var command = new CreatePosReturnCommand(Guid.NewGuid(), "Duplicate scan", lines, refunds, "return-key");
+        var command = new CreatePosReturnCommand(Random.Shared.NextInt64(1, long.MaxValue), "Duplicate scan", lines, refunds, "return-key");
 
         var exception = Assert.Throws<PosValidationException>(() => PosValidators.ValidateAndThrow(command));
 

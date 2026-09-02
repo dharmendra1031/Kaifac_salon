@@ -23,7 +23,7 @@ public static class ServicePackageEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", ServicePermissionCodes.View));
 
-        packages.MapGet("/{id:guid}", GetPackageAsync)
+        packages.MapGet("/{id:long}", GetPackageAsync)
             .WithName("GetServicePackage")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", ServicePermissionCodes.View));
@@ -36,7 +36,7 @@ public static class ServicePackageEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
-        packages.MapPut("/{id:guid}", UpdatePackageAsync)
+        packages.MapPut("/{id:long}", UpdatePackageAsync)
             .WithName("UpdateServicePackage")
             .RequireAuthorization(policy =>
             {
@@ -44,7 +44,7 @@ public static class ServicePackageEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
-        packages.MapPatch("/{id:guid}/status", ChangePackageStatusAsync)
+        packages.MapPatch("/{id:long}/status", ChangePackageStatusAsync)
             .WithName("ChangeServicePackageStatus")
             .RequireAuthorization(policy =>
             {
@@ -70,7 +70,7 @@ public static class ServicePackageEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
-        branchPrices.MapPut("/{id:guid}", UpdateBranchPriceAsync)
+        branchPrices.MapPut("/{id:long}", UpdateBranchPriceAsync)
             .WithName("UpdateBranchServicePrice")
             .RequireAuthorization(policy =>
             {
@@ -78,7 +78,7 @@ public static class ServicePackageEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
-        branchPrices.MapPatch("/{id:guid}/status", ChangeBranchPriceStatusAsync)
+        branchPrices.MapPatch("/{id:long}/status", ChangeBranchPriceStatusAsync)
             .WithName("ChangeBranchServicePriceStatus")
             .RequireAuthorization(policy =>
             {
@@ -99,7 +99,7 @@ public static class ServicePackageEndpoints
         });
 
     private static Task<IResult> GetPackagesAsync(
-        Guid? branchId,
+        long? branchId,
         bool? includeInactive,
         string? search,
         IServicePackageManagementService service,
@@ -115,7 +115,7 @@ public static class ServicePackageEndpoints
         });
 
     private static Task<IResult> GetPackageAsync(
-        Guid id,
+        long id,
         IServicePackageManagementService service,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
@@ -139,7 +139,7 @@ public static class ServicePackageEndpoints
         });
 
     private static Task<IResult> UpdatePackageAsync(
-        Guid id,
+        long id,
         UpdateServicePackageRequest request,
         IServicePackageManagementService service,
         CancellationToken cancellationToken) =>
@@ -152,7 +152,7 @@ public static class ServicePackageEndpoints
         });
 
     private static Task<IResult> ChangePackageStatusAsync(
-        Guid id,
+        long id,
         ChangeServicePackageStatusRequest request,
         IServicePackageManagementService service,
         CancellationToken cancellationToken) =>
@@ -168,8 +168,8 @@ public static class ServicePackageEndpoints
         });
 
     private static Task<IResult> GetBranchPricesAsync(
-        Guid? branchId,
-        Guid? serviceId,
+        long? branchId,
+        long? serviceId,
         bool? includeInactive,
         IServicePackageManagementService service,
         CancellationToken cancellationToken) =>
@@ -198,7 +198,7 @@ public static class ServicePackageEndpoints
         });
 
     private static Task<IResult> UpdateBranchPriceAsync(
-        Guid id,
+        long id,
         UpdateBranchServicePriceRequest request,
         IServicePackageManagementService service,
         CancellationToken cancellationToken) =>
@@ -211,7 +211,7 @@ public static class ServicePackageEndpoints
         });
 
     private static Task<IResult> ChangeBranchPriceStatusAsync(
-        Guid id,
+        long id,
         ChangeBranchServicePriceStatusRequest request,
         IServicePackageManagementService service,
         CancellationToken cancellationToken) =>

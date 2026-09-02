@@ -19,7 +19,7 @@ public sealed record UpdateServiceCategoryRequest(
     int DisplayOrder,
     long VersionNumber)
 {
-    public UpdateServiceCategoryCommand ToCommand(Guid id) =>
+    public UpdateServiceCategoryCommand ToCommand(long id) =>
         new(id, Code, NameEnglish, NameArabic, DisplayOrder, VersionNumber);
 }
 
@@ -28,7 +28,7 @@ public sealed record ChangeServiceStatusRequest(
     long VersionNumber);
 
 public sealed record CreateSalonServiceRequest(
-    Guid CategoryId,
+    long CategoryId,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -54,7 +54,7 @@ public sealed record CreateSalonServiceRequest(
 }
 
 public sealed record UpdateSalonServiceRequest(
-    Guid CategoryId,
+    long CategoryId,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -66,7 +66,7 @@ public sealed record UpdateSalonServiceRequest(
     int DisplayOrder,
     long VersionNumber)
 {
-    public UpdateSalonServiceCommand ToCommand(Guid id) =>
+    public UpdateSalonServiceCommand ToCommand(long id) =>
         new(
             id,
             CategoryId,
@@ -83,7 +83,7 @@ public sealed record UpdateSalonServiceRequest(
 }
 
 public sealed record ServiceCategoryResponse(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -103,8 +103,8 @@ public sealed record ServiceCategoryResponse(
 }
 
 public sealed record SalonServiceResponse(
-    Guid Id,
-    Guid CategoryId,
+    long Id,
+    long CategoryId,
     string CategoryNameEnglish,
     string CategoryNameArabic,
     string Code,

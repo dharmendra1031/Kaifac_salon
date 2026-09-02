@@ -6,9 +6,9 @@ public interface IAccessTokenGenerator
 }
 
 public sealed record AccessTokenSubject(
-    Guid UserId,
-    Guid SalonId,
-    Guid BranchId,
+    long UserId,
+    long SalonId,
+    long BranchId,
     string FullName,
     string UserType,
     IReadOnlyCollection<string> Roles,

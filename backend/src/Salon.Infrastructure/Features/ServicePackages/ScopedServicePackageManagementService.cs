@@ -36,7 +36,7 @@ public sealed class ScopedServicePackageManagementService(
     }
 
     public async Task<ServicePackageListResult> GetPackagesAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default)
@@ -66,7 +66,7 @@ public sealed class ScopedServicePackageManagementService(
     }
 
     public async Task<ServicePackageResult> GetPackageAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
@@ -130,8 +130,8 @@ public sealed class ScopedServicePackageManagementService(
     }
 
     public async Task<BranchServicePriceOverrideListResult> GetBranchPriceOverridesAsync(
-        Guid? branchId,
-        Guid? serviceId,
+        long? branchId,
+        long? serviceId,
         bool includeInactive,
         CancellationToken cancellationToken = default)
     {
@@ -218,7 +218,7 @@ public sealed class ScopedServicePackageManagementService(
 
     private ServicePackageManagementService CreateInner(
         CurrentScope scope,
-        Guid? branchId) =>
+        long? branchId) =>
         new(
             _dbContext,
             new ScopedCurrentUserContext(scope.UserId, scope.SalonId, branchId));
@@ -259,8 +259,8 @@ public sealed class ScopedServicePackageManagementService(
     }
 
     private async Task<PriceIdentity> GetPriceIdentityAsync(
-        Guid salonId,
-        Guid id,
+        long salonId,
+        long id,
         CancellationToken cancellationToken) =>
         await _dbContext.BranchServicePriceOverrides
             .AsNoTracking()
@@ -376,8 +376,8 @@ public sealed class ScopedServicePackageManagementService(
     private CurrentScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new ServicePackageAuthenticationException();
         }
@@ -387,9 +387,9 @@ public sealed class ScopedServicePackageManagementService(
 
     private static void ValidateReadableBranch(
         BranchAccess access,
-        Guid? branchId)
+        long? branchId)
     {
-        if (branchId is Guid requestedBranchId &&
+        if (branchId is long requestedBranchId &&
             !access.ReadableBranchIds.Contains(requestedBranchId))
         {
             throw new ServicePackageNotFoundException("Branch was not found.");
@@ -398,7 +398,7 @@ public sealed class ScopedServicePackageManagementService(
 
     private static void ValidateManageableBranch(
         BranchAccess access,
-        Guid branchId)
+        long branchId)
     {
         if (!access.ManageableBranchIds.Contains(branchId))
         {
@@ -408,8 +408,8 @@ public sealed class ScopedServicePackageManagementService(
     }
 
     private static void ValidateAllCommandBranches(
-        IReadOnlySet<Guid> readableBranchIds,
-        IEnumerable<Guid> branchIds)
+        IReadOnlySet<long> readableBranchIds,
+        IEnumerable<long> branchIds)
     {
         if (branchIds.Any(id => !readableBranchIds.Contains(id)))
         {
@@ -428,7 +428,7 @@ public sealed class ScopedServicePackageManagementService(
 
     private static ServicePackageResult FilterPackage(
         ServicePackageResult value,
-        IReadOnlySet<Guid> readableBranchIds,
+        IReadOnlySet<long> readableBranchIds,
         DateOnly today)
     {
         var branches = value.Branches
@@ -476,29 +476,29 @@ public sealed class ScopedServicePackageManagementService(
             : "Package is not currently available in an authorized active branch.";
     }
 
-    private sealed record CurrentScope(Guid UserId, Guid SalonId);
+    private sealed record CurrentScope(long UserId, long SalonId);
 
-    private sealed record PriceIdentity(Guid BranchId, Guid ServiceId);
+    private sealed record PriceIdentity(long BranchId, long ServiceId);
 
     private sealed record ScopedPermission(
         string ScopeType,
-        Guid ScopeId,
+        long ScopeId,
         string PermissionCode);
 
     private sealed record BranchAccess(
-        IReadOnlySet<Guid> ReadableBranchIds,
-        IReadOnlySet<Guid> ManageableBranchIds,
+        IReadOnlySet<long> ReadableBranchIds,
+        IReadOnlySet<long> ManageableBranchIds,
         bool CanManagePackageMaster);
 
     private sealed class ScopedCurrentUserContext(
-        Guid userId,
-        Guid salonId,
-        Guid? branchId)
+        long userId,
+        long salonId,
+        long? branchId)
         : ICurrentUserContext
     {
-        public Guid? UserId { get; } = userId;
-        public Guid? SalonId { get; } = salonId;
-        public Guid? BranchId { get; } = branchId;
+        public long? UserId { get; } = userId;
+        public long? SalonId { get; } = salonId;
+        public long? BranchId { get; } = branchId;
         public bool IsAuthenticated => true;
     }
 }

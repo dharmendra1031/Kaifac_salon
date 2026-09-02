@@ -26,9 +26,9 @@ public sealed class TransactionalMembershipSubscriptionService(
     public Task<MembershipSubscriptionListResult> GetSubscriptionsAsync(
         int page,
         int pageSize,
-        Guid? branchId,
-        Guid? customerId,
-        Guid? membershipPlanId,
+        long? branchId,
+        long? customerId,
+        long? membershipPlanId,
         string? status,
         string? search,
         CancellationToken cancellationToken = default) =>
@@ -43,7 +43,7 @@ public sealed class TransactionalMembershipSubscriptionService(
             cancellationToken);
 
     public Task<MembershipSubscriptionResult> GetSubscriptionAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default) =>
         _innerService.GetSubscriptionAsync(id, cancellationToken);
 
