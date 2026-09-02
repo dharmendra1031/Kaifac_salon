@@ -89,7 +89,7 @@ export function ServicesPage() {
 
   useEffect(() => {
     if (filters.includeInactive || !filters.categoryId || categories.length === 0) return;
-    const selectedCategory = categoriesById.get(filters.categoryId);
+    const selectedCategory = categoriesById.get(Number(filters.categoryId));
     if (selectedCategory && !selectedCategory.isActive) {
       beginReload();
       setFilters((current) => ({ ...current, categoryId: '' }));

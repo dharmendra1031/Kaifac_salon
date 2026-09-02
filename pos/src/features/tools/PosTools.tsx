@@ -45,7 +45,7 @@ type CashRegisterSession = {
 type HeldBill = {
   schemaVersion: number;
   id: string;
-  branchId: string;
+  branchId: number;
   label: string;
   createdAtUtc: string;
   draft: PosSaleDraft;
@@ -928,7 +928,7 @@ export function PosTools({
   );
 }
 
-function readHeldBills(storageKey: string, branchId: string): HeldBill[] {
+function readHeldBills(storageKey: string, branchId: number): HeldBill[] {
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (!raw) return [];

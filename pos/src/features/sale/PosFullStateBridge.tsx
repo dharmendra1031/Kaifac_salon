@@ -88,7 +88,7 @@ export function PosFullStateBridge({ session }: { session: PosSession }) {
   return null;
 }
 
-export function captureHeldSaleContext(branchId: string): HeldSaleContext {
+export function captureHeldSaleContext(branchId: number): HeldSaleContext {
   const customerCard = queryOne<HTMLElement>('.modern-selected-customer', '.selected-customer-card');
   const customerMeta = customerCard?.querySelector<HTMLElement>('small, span')?.textContent ?? '';
   const customerCode = customerMeta.split('·')[0]?.trim() ?? '';
@@ -151,7 +151,7 @@ function reconcilePendingHold(heldBillsKey: string, heldUiKey: string, pendingHo
   removeStorage(pendingHoldKey);
 }
 
-async function restoreSnapshot(snapshot: HeldSaleContext, branchId: string) {
+async function restoreSnapshot(snapshot: HeldSaleContext, branchId: number) {
   try {
     await waitFor(() => queryOne('.modern-pos-shell', '.phase-three-pos'));
 
@@ -205,7 +205,7 @@ async function restoreCustomer(searchValue: string) {
   await waitFor(() => queryOne('.modern-selected-customer', '.selected-customer-card'));
 }
 
-async function restoreLines(lines: LineUiSnapshot[], branchId: string) {
+async function restoreLines(lines: LineUiSnapshot[], branchId: number) {
   if (lines.length === 0) return;
   await waitFor(() => lineRows().length > 0 ? lineRows() : null);
 
@@ -308,7 +308,7 @@ function employeeSelect(row: HTMLElement): HTMLSelectElement | null {
   return queryWithin<HTMLSelectElement>(row, '.modern-line-options__content > label select', '.line-employee-field select');
 }
 
-function itemSignature(type: string, id: string): string {
+function itemSignature(type: string, id: string | number): string {
   return normalizeSignature(`${type}:${id}`);
 }
 

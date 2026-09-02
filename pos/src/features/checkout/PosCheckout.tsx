@@ -25,21 +25,21 @@ import { NewCustomerModal, type CreatedCustomer } from './NewCustomerModal';
 import { PrintableReceipt } from '../invoices/PrintableReceipt';
 
 type PhaseThreeSaleRequest = {
-  branchId: string;
-  customerId: string | null;
+  branchId: number;
+  customerId: number | null;
   guestName: string | null;
   guestMobile: string | null;
-  appointmentId: string | null;
+  appointmentId: number | null;
   localBusinessDate: string | null;
   notes: string | null;
   lines: Array<{
     type: PosItemType;
-    itemId: string;
+    itemId: number;
     quantity: number;
     chargedUnitPrice: number | null;
     priceOverrideReason: string | null;
     notes: null;
-    employees: Array<{ employeeId: string; isPrimary: boolean; contributionPercentage: number | null }>;
+    employees: Array<{ employeeId: number; isPrimary: boolean; contributionPercentage: number | null }>;
   }>;
   discounts: Array<{
     lineIndex: number | null;
@@ -55,7 +55,7 @@ type LineOverrideDraft = { priceText: string; reason: string };
 type BillOptionsDraft = { discount: LineDiscountDraft; notes: string };
 type PaymentDraft = {
   key: string;
-  salonPaymentMethodId: string;
+  salonPaymentMethodId: number;
   amountText: string;
   cashTenderedText: string;
   externalReference: string;
@@ -137,7 +137,7 @@ function ModernPosWorkspace({
   const [validationAttempted, setValidationAttempted] = useState(false);
   const [isPaymentReviewOpen, setIsPaymentReviewOpen] = useState(false);
   const [isCustomerPanelOpen, setIsCustomerPanelOpen] = useState(false);
-  const [activeLineId, setActiveLineId] = useState<string | null>(null);
+  const [activeLineId, setActiveLineId] = useState<number | null>(null);
   const [isCartOptionsOpen, setIsCartOptionsOpen] = useState(false);
   const [billOptionsDraft, setBillOptionsDraft] = useState<BillOptionsDraft>(() => ({ discount: { ...draft.discount }, notes: draft.notes }));
   const [billOptionsError, setBillOptionsError] = useState<string | null>(null);
@@ -151,9 +151,9 @@ function ModernPosWorkspace({
   const [customerResults, setCustomerResults] = useState<PosCustomerSummary[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<SelectedCustomer | null>(null);
   const [appointments, setAppointments] = useState<PosAppointmentSummary[]>([]);
-  const [selectedAppointmentId, setSelectedAppointmentId] = useState('');
+  const [selectedAppointmentId, setSelectedAppointmentId] = useState<number | null>(null);
   const [employees, setEmployees] = useState<PosEmployeeSummary[]>([]);
-  const [lineEmployeeIds, setLineEmployeeIds] = useState<Record<string, string>>({});
+  const [lineEmployeeIds, setLineEmployeeIds] = useState<Record<string, number>>({});
   const [lineDiscounts, setLineDiscounts] = useState<Record<string, LineDiscountDraft>>({});
   const [lineOverrides, setLineOverrides] = useState<Record<string, LineOverrideDraft>>({});
   const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
@@ -461,7 +461,7 @@ function ModernPosWorkspace({
   }
 
   async function handleBranchChange(branchId: string) {
-    if (!branchId || branchId === session.user.currentBranchId || isSwitchingBranch || isCompleting) return;
+    if (!branchId || Number(branchId) === session.user.currentBranchId || isSwitchingBranch || isCompleting) return;
     if (hasDraftData && !window.confirm(t('switchBranchDraftConfirm'))) return;
     setIsSwitchingBranch(true);
     setError(null);
@@ -481,7 +481,7 @@ function ModernPosWorkspace({
     setSelectedCustomer(null);
     setCustomerSearch('');
     setCustomerResults([]);
-    setSelectedAppointmentId('');
+    setSelectedAppointmentId(null);
     setAppointments([]);
     setEmployees([]);
     setLineEmployeeIds({});
@@ -501,7 +501,7 @@ function ModernPosWorkspace({
     appointmentRequestSequenceRef.current += 1;
     setIsLoadingAppointmentDetails(false);
     setSelectedCustomer({ id: customer.id, code: customer.code, fullName: customer.fullName, mobile: customer.mobile });
-    setSelectedAppointmentId('');
+    setSelectedAppointmentId(null);
     setCustomerSearch('');
     setCustomerResults([]);
     setGuestName(customer.fullName);
@@ -523,7 +523,7 @@ function ModernPosWorkspace({
     appointmentRequestSequenceRef.current += 1;
     setIsLoadingAppointmentDetails(false);
     setSelectedCustomer(null);
-    setSelectedAppointmentId('');
+    setSelectedAppointmentId(null);
     setCustomerSearch('');
     setCustomerResults([]);
     setGuestName(copy.walkInCustomer);
@@ -534,12 +534,13 @@ function ModernPosWorkspace({
     const requestSequence = ++appointmentRequestSequenceRef.current;
     setContextNotice(null);
     if (!appointmentId) {
-      setSelectedAppointmentId('');
+      setSelectedAppointmentId(null);
       return;
     }
 
     const previousAppointmentId = selectedAppointmentId;
-    const summary = appointments.find((item) => item.id === appointmentId);
+    const numericAppointmentId = Number(appointmentId);
+    const summary = appointments.find((item) => item.id === numericAppointmentId);
     const normalizedGuestMobile = draft.guestMobile.trim();
     const isDifferentCustomer = summary && (selectedCustomer
       ? selectedCustomer.id !== summary.customerId
@@ -558,7 +559,7 @@ function ModernPosWorkspace({
       if (!window.confirm(confirmation)) return;
     }
 
-    setSelectedAppointmentId(appointmentId);
+    setSelectedAppointmentId(numericAppointmentId);
     setIsLoadingAppointmentDetails(true);
     try {
       const details = await apiRequest<PosAppointmentDetails>(`/api/appointments/${encodeURIComponent(appointmentId)}`, {}, session.accessToken);
@@ -617,7 +618,7 @@ function ModernPosWorkspace({
     }
   }
 
-  function applyCustomerIdentity(customerId: string | null, code: string, name: string, mobile: string | null) {
+  function applyCustomerIdentity(customerId: number | null, code: string, name: string, mobile: string | null) {
     setSelectedCustomer(customerId ? { id: customerId, code, fullName: name, mobile: mobile ?? '' } : null);
     setGuestName(name || copy.walkInCustomer);
     setGuestMobile(mobile ?? '');
@@ -676,24 +677,24 @@ function ModernPosWorkspace({
     window.setTimeout(() => appointmentSelectRef.current?.focus(), 0);
   }
 
-  function setLineEmployee(lineId: string, employeeId: string) {
+  function setLineEmployee(lineId: number, employeeId: number | null) {
     setLineEmployeeIds((current) => updateRecord(current, lineId, employeeId));
   }
 
-  function setLineDiscount(lineId: string, value: LineDiscountDraft) {
+  function setLineDiscount(lineId: number, value: LineDiscountDraft) {
     setLineDiscounts((current) => ({ ...current, [lineId]: value }));
   }
 
-  function setLineOverride(lineId: string, value: LineOverrideDraft) {
+  function setLineOverride(lineId: number, value: LineOverrideDraft) {
     setLineOverrides((current) => ({ ...current, [lineId]: value }));
   }
 
-  function clearLineOptions(lineId: string) {
+  function clearLineOptions(lineId: number) {
     setLineDiscounts((current) => omitKey(current, lineId));
     setLineOverrides((current) => omitKey(current, lineId));
   }
 
-  function removeCartLine(lineId: string) {
+  function removeCartLine(lineId: number) {
     removeItem(lineId);
     setLineEmployeeIds((current) => omitKey(current, lineId));
     clearLineOptions(lineId);
@@ -839,7 +840,7 @@ function ModernPosWorkspace({
     updatePaymentAmount(key, Math.max(roundCurrency(billTotal - otherTotal, digits), 0).toFixed(digits));
   }
 
-  function paymentMethod(id: string): PosPaymentMethod | null {
+  function paymentMethod(id: number): PosPaymentMethod | null {
     return workspace?.paymentMethods.find((method) => method.salonPaymentMethodId === id) ?? null;
   }
 
@@ -1188,7 +1189,7 @@ function ModernPosWorkspace({
 
               <label>
                 <span>{copy.appointment}</span>
-                <select aria-label={copy.appointment} disabled={isLoadingAppointments || isLoadingAppointmentDetails} onChange={(event) => void selectAppointment(event.target.value)} ref={appointmentSelectRef} value={selectedAppointmentId}>
+                <select aria-label={copy.appointment} disabled={isLoadingAppointments || isLoadingAppointmentDetails} onChange={(event) => void selectAppointment(event.target.value)} ref={appointmentSelectRef} value={selectedAppointmentId ?? ''}>
                   <option value="">{copy.noAppointment}</option>
                   {selectableAppointments.map((appointment) => <option key={appointment.id} value={appointment.id}>{appointment.localStartTime.slice(0, 5)} · {appointment.customerDisplayName} · {appointment.appointmentNumber}</option>)}
                 </select>
@@ -1248,7 +1249,7 @@ function ModernPosWorkspace({
                     <aside className="enterprise-drawer-panel" role="dialog" aria-modal="true" aria-label={lineName}>
                       <header><div><small>{catalogTypeLabel(line.type, copy)}</small><h3>{lineName}</h3></div><button aria-label={copy.close} onClick={() => setActiveLineId(null)} type="button">×</button></header>
                       <div className="modern-line-options__content">
-                        {line.type === 'SERVICE' && <label className="line-employee-field"><span>{copy.employee}</span><select disabled={isLoadingEmployees} onChange={(event) => setLineEmployee(line.id, event.target.value)} value={lineEmployeeIds[line.id] ?? ''}><option value="">{copy.unassigned}</option>{eligibleEmployees.map((employee) => <option key={employee.id} value={employee.id}>{employee.code} · {locale === 'ar' && employee.nameArabic.trim() ? employee.nameArabic : employee.nameEnglish}</option>)}</select></label>}
+                        {line.type === 'SERVICE' && <label className="line-employee-field"><span>{copy.employee}</span><select disabled={isLoadingEmployees} onChange={(event) => setLineEmployee(line.id, event.target.value ? Number(event.target.value) : null)} value={lineEmployeeIds[line.id] ?? ''}><option value="">{copy.unassigned}</option>{eligibleEmployees.map((employee) => <option key={employee.id} value={employee.id}>{employee.code} · {locale === 'ar' && employee.nameArabic.trim() ? employee.nameArabic : employee.nameEnglish}</option>)}</select></label>}
                         {!canAdjust ? <small>{copy.adjustmentPermission}</small> : <>
                           <fieldset><legend>{copy.lineDiscount}</legend><select onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT' })} value={lineDiscount.calculationMethod}><option value="AMOUNT">{t('amount')}</option><option value="PERCENTAGE">{t('percentage')}</option></select><input min="0" onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={lineDiscount.valueText} /><input onChange={(event) => setLineDiscount(line.id, { ...lineDiscount, reason: event.target.value })} placeholder={t('discountReason')} value={lineDiscount.reason} /></fieldset>
                           <fieldset><legend>{copy.priceOverride}</legend><small>{copy.catalogPrice}: {formatMoney(line.unitPrice, workspace.branch.currencyCode, digits)}</small><input min="0" onChange={(event) => setLineOverride(line.id, { ...lineOverride, priceText: event.target.value })} placeholder={copy.chargedPrice} step={10 ** -digits} type="number" value={lineOverride.priceText} /><input onChange={(event) => setLineOverride(line.id, { ...lineOverride, reason: event.target.value })} placeholder={t('discountReason')} value={lineOverride.reason} /></fieldset>
@@ -1331,7 +1332,7 @@ function ModernPosWorkspace({
                 return (
                   <article className={`split-payment-row ${rowError ? 'field-invalid' : ''}`} key={payment.key}>
                     <div className="modern-payment-row-heading"><strong>#{index + 1}</strong>{isSplitPaymentOpen && <button disabled={payments.length <= 1} onClick={() => removePayment(payment.key)} type="button">×</button>}</div>
-                    <label><span>{copy.paymentMethod}</span><select onChange={(event) => updatePayment(payment.key, { salonPaymentMethodId: event.target.value })} value={payment.salonPaymentMethodId}>{workspace.paymentMethods.map((item) => <option key={item.salonPaymentMethodId} value={item.salonPaymentMethodId}>{item.name}</option>)}</select></label>
+                    <label><span>{copy.paymentMethod}</span><select onChange={(event) => updatePayment(payment.key, { salonPaymentMethodId: Number(event.target.value) })} value={payment.salonPaymentMethodId}>{workspace.paymentMethods.map((item) => <option key={item.salonPaymentMethodId} value={item.salonPaymentMethodId}>{item.name}</option>)}</select></label>
                     <label><span>{copy.paymentAmount}</span><div className="modern-payment-amount"><input min="0" onChange={(event) => updatePaymentAmount(payment.key, event.target.value)} step={10 ** -digits} type="number" value={payment.amountText} />{isSplitPaymentOpen && <button onClick={() => useRemaining(payment.key)} type="button">{copy.useRemaining}</button>}</div></label>
                     {method?.isCash ? <label><span>{t('cashTendered')}</span><input min={amount} onChange={(event) => updatePayment(payment.key, { cashTenderedText: event.target.value })} step={10 ** -digits} type="number" value={payment.cashTenderedText} /><small>{t('cashChange')}: {formatMoney(Math.max(tender - amount, 0), currency, digits)}</small></label> : <label><span>{t('externalReference')}</span><input onChange={(event) => updatePayment(payment.key, { externalReference: event.target.value })} value={payment.externalReference} /></label>}
                     {rowError && <small className="field-error">{rowError}</small>}
@@ -1456,21 +1457,21 @@ function isAbortError(error: unknown): boolean {
   return error instanceof ApiError && (error.title === 'Request cancelled' || error.status === 0 && error.message.includes('cancelled'));
 }
 
-function updateRecord<T extends Record<string, string>>(record: T, key: string, value: string): T {
+function updateRecord<T extends Record<string, number>>(record: T, key: number, value: number | null): T {
   if (value) return { ...record, [key]: value };
   return omitKey(record, key);
 }
 
-function omitKey<T extends Record<string, unknown>>(record: T, key: string): T {
+function omitKey<T extends Record<string, unknown>>(record: T, key: string | number): T {
   const next = { ...record };
   delete next[key];
   return next;
 }
 
-function pruneRecord<T extends Record<string, unknown>>(record: T, allowed: Set<string>): T {
+function pruneRecord<T extends Record<string, unknown>>(record: T, allowed: Set<number>): T {
   const next = {} as T;
   Object.entries(record).forEach(([key, value]) => {
-    if (allowed.has(key)) (next as Record<string, unknown>)[key] = value;
+    if (allowed.has(Number(key))) (next as Record<string, unknown>)[key] = value;
   });
   return next;
 }

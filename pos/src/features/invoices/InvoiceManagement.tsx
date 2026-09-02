@@ -21,8 +21,8 @@ type PosInvoicePage = {
 };
 
 type RefundRow = {
-  parentPaymentId: string;
-  salonPaymentMethodId: string;
+  parentPaymentId: number;
+  salonPaymentMethodId: number;
   amount: number;
   externalReference: string | null;
   maskedDisplayData: null;
@@ -230,7 +230,7 @@ export function InvoiceManagement({
     setError(null);
     try {
       const query = new URLSearchParams({
-        branchId,
+        branchId: String(branchId),
         from: fromDate,
         to: toDate,
         page: String(nextPage),
@@ -263,7 +263,7 @@ export function InvoiceManagement({
     }
   }
 
-  async function loadInvoice(invoiceId: string) {
+  async function loadInvoice(invoiceId: number) {
     const requestId = ++detailRequestSequence.current;
     setIsLoadingDetail(true);
     setError(null);
@@ -710,8 +710,8 @@ function InvoiceDetail({
   onReasonChange: (value: string) => void;
   onRefund: () => void;
   onRefundReferenceChange: (value: string) => void;
-  onReturnDispositionChange: (lineId: string, value: string) => void;
-  onReturnQuantityChange: (lineId: string, value: string) => void;
+  onReturnDispositionChange: (lineId: number, value: string) => void;
+  onReturnQuantityChange: (lineId: number, value: string) => void;
   onSelectAll: () => void;
   onStartAction: (mode: Exclude<ActionMode, null>) => void;
   onVoid: () => void;

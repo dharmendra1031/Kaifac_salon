@@ -140,7 +140,7 @@ export function AppointmentsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [view, setView] = useState<ViewMode>('calendar');
   const [filters, setFilters] = useState<AppointmentFilters>({
-    branchId: session?.user.currentBranchId ?? session?.user.defaultBranchId ?? '',
+    branchId: String(session?.user.currentBranchId ?? session?.user.defaultBranchId ?? ''),
     from: '',
     to: '',
     status: '',

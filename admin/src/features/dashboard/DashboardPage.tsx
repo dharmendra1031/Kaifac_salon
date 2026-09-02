@@ -48,7 +48,7 @@ export function DashboardPage() {
     setIsLoading(true);
     void getDashboardSnapshot({
       token: session.accessToken,
-      branchId: user.currentBranchId,
+      branchId: String(user.currentBranchId),
       today,
       from,
       permissions,

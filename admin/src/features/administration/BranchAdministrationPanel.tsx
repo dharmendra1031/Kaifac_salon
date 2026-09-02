@@ -159,7 +159,7 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
     setNotice(null);
     try {
       await changeAdministrationBranchStatus(token, branch);
-      const deactivatedCurrentBranch = branch.isActive && branch.id === (session?.user.currentBranchId ?? session?.user.defaultBranchId);
+      const deactivatedCurrentBranch = branch.isActive && branch.id === String(session?.user.currentBranchId ?? session?.user.defaultBranchId ?? '');
       if (deactivatedCurrentBranch) {
         signOut();
         navigate('/login', { replace: true });
