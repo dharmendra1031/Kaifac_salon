@@ -1,0 +1,5 @@
+$kind: http-request
+description: Returns board members ordered newest first.
+url: "{{baseUrl}}/api/BoardMembers"
+method: GET
+order: 2000

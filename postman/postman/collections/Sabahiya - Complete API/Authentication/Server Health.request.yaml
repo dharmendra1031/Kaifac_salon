@@ -1,0 +1,7 @@
+$kind: http-request
+description: Checks whether the API server is running.
+url: "{{baseUrl}}/api"
+method: GET
+auth:
+  type: noauth
+order: 1000

@@ -1,0 +1,5 @@
+$kind: http-request
+description: Returns news and events ordered newest first.
+url: "{{baseUrl}}/api/NewEvents"
+method: GET
+order: 4000

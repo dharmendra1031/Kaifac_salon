@@ -1,0 +1,5 @@
+$kind: http-request
+description: Returns all synchronized shareholder-master fields exposed by the mobile API.
+url: "{{baseUrl}}/api/MobileApiShareholderMaster"
+method: GET
+order: 8000
