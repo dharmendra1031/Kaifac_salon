@@ -3,11 +3,11 @@ using Salon.Application.Features.Appointments;
 namespace Salon.Application.Features.CustomerApp;
 
 public sealed record CustomerBookingServiceSelection(
-    Guid ServiceId,
-    Guid? PreferredEmployeeId);
+    long ServiceId,
+    long? PreferredEmployeeId);
 
 public sealed record CustomerBookingOptionsResult(
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     DateOnly TodayLocalDate,
@@ -44,13 +44,13 @@ public static class CustomerBookingContributionResolver
 }
 
 public sealed record CustomerBookingSlotSearchCommand(
-    Guid BranchId,
+    long BranchId,
     DateOnly From,
     DateOnly To,
     IReadOnlyCollection<CustomerBookingServiceSelection> Services);
 
 public sealed record CreateCustomerBookingCommand(
-    Guid BranchId,
+    long BranchId,
     DateOnly LocalAppointmentDate,
     TimeOnly LocalStartTime,
     IReadOnlyCollection<CustomerBookingServiceSelection> Services,
@@ -58,7 +58,7 @@ public sealed record CreateCustomerBookingCommand(
     string IdempotencyKey);
 
 public sealed record RescheduleCustomerBookingCommand(
-    Guid AppointmentId,
+    long AppointmentId,
     DateOnly LocalAppointmentDate,
     TimeOnly LocalStartTime,
     IReadOnlyCollection<CustomerBookingServiceSelection> Services,
@@ -66,7 +66,7 @@ public sealed record RescheduleCustomerBookingCommand(
     long VersionNumber);
 
 public sealed record CancelCustomerBookingCommand(
-    Guid AppointmentId,
+    long AppointmentId,
     long VersionNumber,
     string Reason);
 
@@ -76,20 +76,20 @@ public sealed record CustomerBookingListQuery(
     int PageSize);
 
 public sealed record CustomerBookingServiceResult(
-    Guid ServiceId,
+    long ServiceId,
     string ServiceCode,
     string ServiceNameEnglish,
     string ServiceNameArabic,
     int DurationMinutes,
     decimal UnitPrice,
-    Guid EmployeeId,
+    long EmployeeId,
     string EmployeeNameEnglish,
     string EmployeeNameArabic);
 
 public sealed record CustomerBookingSummaryResult(
-    Guid Id,
+    long Id,
     string AppointmentNumber,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     string Status,
@@ -104,9 +104,9 @@ public sealed record CustomerBookingSummaryResult(
     bool HasReview = false);
 
 public sealed record CustomerBookingDetailsResult(
-    Guid Id,
+    long Id,
     string AppointmentNumber,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     string Status,
@@ -129,7 +129,7 @@ public sealed record CustomerBookingPageResult(
 public interface ICustomerBookingService
 {
     Task<CustomerBookingOptionsResult> GetOptionsAsync(
-        Guid branchId,
+        long branchId,
         CancellationToken cancellationToken = default);
 
     Task<AppointmentSlotSearchResult> SearchAvailableSlotsAsync(
@@ -141,7 +141,7 @@ public interface ICustomerBookingService
         CancellationToken cancellationToken = default);
 
     Task<CustomerBookingDetailsResult> GetBookingAsync(
-        Guid appointmentId,
+        long appointmentId,
         CancellationToken cancellationToken = default);
 
     Task<CustomerBookingDetailsResult> CreateBookingAsync(

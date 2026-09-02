@@ -8,14 +8,14 @@ public sealed class HttpCurrentUserContext(IHttpContextAccessor httpContextAcces
 {
     private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
 
-    public Guid? UserId => ParseGuidClaim("sub") ?? ParseGuidClaim(ClaimTypes.NameIdentifier);
-    public Guid? SalonId => ParseGuidClaim("salon_id");
-    public Guid? BranchId => ParseGuidClaim("branch_id");
+    public long? UserId => ParseLongClaim("sub") ?? ParseLongClaim(ClaimTypes.NameIdentifier);
+    public long? SalonId => ParseLongClaim("salon_id");
+    public long? BranchId => ParseLongClaim("branch_id");
     public bool IsAuthenticated => User?.Identity?.IsAuthenticated == true;
 
-    private Guid? ParseGuidClaim(string claimType)
+    private long? ParseLongClaim(string claimType)
     {
         var value = User?.FindFirstValue(claimType);
-        return Guid.TryParse(value, out var id) ? id : null;
+        return long.TryParse(value, out var id) ? id : null;
     }
 }

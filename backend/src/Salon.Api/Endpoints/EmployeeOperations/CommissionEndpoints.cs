@@ -45,9 +45,9 @@ public static class CommissionEndpoints
             .RequireAuthorization(Manage);
         group
             .MapPut(
-                "/rules/{id:guid}",
+                "/rules/{id:long}",
                 (
-                    Guid id,
+                    long id,
                     SaveCommissionRuleRequest r,
                     ICommissionManagementService s,
                     CancellationToken t
@@ -56,9 +56,9 @@ public static class CommissionEndpoints
             .RequireAuthorization(Manage);
         group
             .MapPatch(
-                "/rules/{id:guid}/status",
+                "/rules/{id:long}/status",
                 (
-                    Guid id,
+                    long id,
                     ChangeCommissionRuleStatusRequest r,
                     ICommissionManagementService s,
                     CancellationToken t
@@ -74,8 +74,8 @@ public static class CommissionEndpoints
             .MapGet(
                 "/earnings",
                 (
-                    Guid? branchId,
-                    Guid? employeeId,
+                    long? branchId,
+                    long? employeeId,
                     DateOnly from,
                     DateOnly to,
                     ICommissionManagementService s,
@@ -103,9 +103,9 @@ public static class CommissionEndpoints
             .RequireAuthorization(Manage);
         group
             .MapPost(
-                "/earnings/{id:guid}/reverse",
+                "/earnings/{id:long}/reverse",
                 (
-                    Guid id,
+                    long id,
                     ReverseCommissionRequest r,
                     ICommissionManagementService s,
                     CancellationToken t
@@ -171,10 +171,10 @@ public static class CommissionEndpoints
 }
 
 public sealed record SaveCommissionRuleRequest(
-    Guid? BranchId,
-    Guid? EmployeeId,
-    Guid? ServiceId,
-    Guid? ProductId,
+    long? BranchId,
+    long? EmployeeId,
+    long? ServiceId,
+    long? ProductId,
     string Code,
     string Name,
     string AppliesTo,
@@ -208,6 +208,6 @@ public sealed record SaveCommissionRuleRequest(
 
 public sealed record ChangeCommissionRuleStatusRequest(bool IsActive, long VersionNumber);
 
-public sealed record GenerateCommissionRequest(Guid BranchId, DateOnly From, DateOnly To);
+public sealed record GenerateCommissionRequest(long BranchId, DateOnly From, DateOnly To);
 
 public sealed record ReverseCommissionRequest(string Reason);

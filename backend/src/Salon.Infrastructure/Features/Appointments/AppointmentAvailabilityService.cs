@@ -159,8 +159,8 @@ public sealed class AppointmentAvailabilityService(
     }
 
     private async Task<IReadOnlyCollection<SlotServiceCandidateSet>> LoadCandidateSetsAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         IReadOnlyCollection<AppointmentSlotServiceInput> requests,
         CancellationToken cancellationToken)
     {
@@ -249,8 +249,8 @@ public sealed class AppointmentAvailabilityService(
     }
 
     private async Task<IReadOnlyCollection<EmployeeShift>> LoadShiftsAsync(
-        Guid salonId,
-        IReadOnlyCollection<Guid> employeeIds,
+        long salonId,
+        IReadOnlyCollection<long> employeeIds,
         DateOnly from,
         DateOnly to,
         CancellationToken cancellationToken) =>
@@ -266,9 +266,9 @@ public sealed class AppointmentAvailabilityService(
             .ToListAsync(cancellationToken);
 
     private async Task<IReadOnlyCollection<EmployeeAvailabilityRule>> LoadAvailabilityRulesAsync(
-        Guid salonId,
-        Guid branchId,
-        IReadOnlyCollection<Guid> employeeIds,
+        long salonId,
+        long branchId,
+        IReadOnlyCollection<long> employeeIds,
         DateOnly from,
         DateOnly to,
         CancellationToken cancellationToken) =>
@@ -285,8 +285,8 @@ public sealed class AppointmentAvailabilityService(
             .ToListAsync(cancellationToken);
 
     private async Task<IReadOnlyCollection<ExistingReservation>> LoadReservationsAsync(
-        Guid salonId,
-        IReadOnlyCollection<Guid> employeeIds,
+        long salonId,
+        IReadOnlyCollection<long> employeeIds,
         AppointmentBranchRuntime runtime,
         DateOnly from,
         DateOnly to,
@@ -415,8 +415,8 @@ public sealed class AppointmentAvailabilityService(
     }
 
     private static bool IsWithinWorkingWindow(
-        Guid employeeId,
-        Guid branchId,
+        long employeeId,
+        long branchId,
         DateOnly date,
         TimeOnly start,
         TimeOnly end,
@@ -508,7 +508,7 @@ public sealed class AppointmentAvailabilityService(
         IReadOnlyCollection<SlotEmployeeCandidate> Employees);
 
     private sealed record ExistingReservation(
-        Guid EmployeeId,
+        long EmployeeId,
         DateTime StartAtUtc,
         DateTime EndAtUtc);
 }

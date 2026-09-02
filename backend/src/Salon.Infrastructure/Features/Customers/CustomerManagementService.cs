@@ -137,7 +137,7 @@ public sealed class CustomerManagementService(
     }
 
     public async Task<CustomerResult> GetCustomerAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
@@ -176,13 +176,10 @@ public sealed class CustomerManagementService(
             throw new CustomerManagementConflictException(
                 "A customer with this mobile number already exists.");
         }
-
-        var customerId = Guid.NewGuid();
         var customer = new Customer
         {
-            Id = customerId,
             SalonId = scope.SalonId,
-            Code = GenerateCustomerCode(customerId),
+            Code = $"CUS-PENDING-{scope.UserId}-{DateTime.UtcNow.Ticks}",
             FullName = NormalizeRequired(command.FullName),
             PhotoUrl = NormalizeOptional(command.PhotoUrl),
             MobileNormalized = mobile,
@@ -201,6 +198,8 @@ public sealed class CustomerManagementService(
         };
 
         _dbContext.Customers.Add(customer);
+        await SaveWithWriteHandlingAsync(cancellationToken);
+        customer.Code = GenerateCustomerCode(customer.Id);
         AddAudit(
             scope,
             "CUSTOMER_CREATED",
@@ -364,8 +363,8 @@ public sealed class CustomerManagementService(
     private CurrentScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new CustomerManagementAuthenticationException();
         }
@@ -374,8 +373,8 @@ public sealed class CustomerManagementService(
     }
 
     private async Task<Customer> GetCustomerEntityAsync(
-        Guid salonId,
-        Guid customerId,
+        long salonId,
+        long customerId,
         bool asTracking,
         CancellationToken cancellationToken)
     {
@@ -394,9 +393,9 @@ public sealed class CustomerManagementService(
     }
 
     private Task<bool> MobileExistsAsync(
-        Guid salonId,
+        long salonId,
         string mobile,
-        Guid? excludedCustomerId,
+        long? excludedCustomerId,
         CancellationToken cancellationToken) =>
         _dbContext.Customers.AsNoTracking().AnyAsync(item =>
             item.SalonId == salonId &&
@@ -406,7 +405,7 @@ public sealed class CustomerManagementService(
             cancellationToken);
 
     private async Task<PhoneRules> GetPhoneRulesAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken)
     {
         var rules = await _dbContext.Salons
@@ -444,7 +443,7 @@ public sealed class CustomerManagementService(
     }
 
     private async Task<string?> ValidateLanguageAsync(
-        Guid salonId,
+        long salonId,
         string? preferredLanguageCode,
         CancellationToken cancellationToken)
     {
@@ -655,7 +654,7 @@ public sealed class CustomerManagementService(
     private void AddAudit(
         CurrentScope scope,
         string action,
-        Guid customerId,
+        long customerId,
         object metadata)
     {
         _dbContext.AuditLogs.Add(new AuditLog
@@ -692,8 +691,7 @@ public sealed class CustomerManagementService(
             customer.IsActive,
             customer.VersionNumber);
 
-    private static string GenerateCustomerCode(Guid customerId) =>
-        $"CUS-{customerId:N}"[..24].ToUpperInvariant();
+    private static string GenerateCustomerCode(long customerId) => $"CUS-{customerId:D8}";
 
     private static string NormalizeRequired(string value) => value.Trim();
 
@@ -746,7 +744,7 @@ public sealed class CustomerManagementService(
         }
     }
 
-    private sealed record CurrentScope(Guid UserId, Guid SalonId, Guid? BranchId);
+    private sealed record CurrentScope(long UserId, long SalonId, long? BranchId);
 
     private sealed record PhoneRules(
         string CountryCode,

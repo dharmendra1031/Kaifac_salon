@@ -15,7 +15,7 @@ public sealed class PosCashRegisterService(
     private readonly PosAccessService _accessService = accessService;
     private readonly PosBranchRuntimeResolver _runtimeResolver = runtimeResolver;
 
-    public async Task<CashRegisterSessionResult?> GetCurrentAsync(Guid branchId, CancellationToken token = default)
+    public async Task<CashRegisterSessionResult?> GetCurrentAsync(long branchId, CancellationToken token = default)
     {
         var scope = await RequireAccessAsync(branchId, requireManager: false, token);
         var session = await _dbContext.CashRegisterSessions.AsNoTracking()
@@ -111,7 +111,7 @@ public sealed class PosCashRegisterService(
         return Map(session);
     }
 
-    private async Task<PosScope> RequireAccessAsync(Guid branchId, bool requireManager, CancellationToken token)
+    private async Task<PosScope> RequireAccessAsync(long branchId, bool requireManager, CancellationToken token)
     {
         var scope = _accessService.GetScope();
         var access = await _accessService.GetAccessAsync(scope, token);

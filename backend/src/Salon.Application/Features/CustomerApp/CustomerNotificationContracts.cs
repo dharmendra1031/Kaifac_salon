@@ -1,7 +1,7 @@
 namespace Salon.Application.Features.CustomerApp;
 
 public sealed record CustomerNotificationResult(
-    Guid Id,
+    long Id,
     string Type,
     string Title,
     string Message,
@@ -28,7 +28,7 @@ public interface ICustomerNotificationService
 {
     Task<CustomerNotificationPageResult> GetNotificationsAsync(
         int page, int pageSize, CancellationToken cancellationToken = default);
-    Task MarkReadAsync(Guid notificationId, CancellationToken cancellationToken = default);
+    Task MarkReadAsync(long notificationId, CancellationToken cancellationToken = default);
     Task MarkAllReadAsync(CancellationToken cancellationToken = default);
     Task RegisterDeviceAsync(RegisterCustomerDeviceCommand command, CancellationToken cancellationToken = default);
     Task RemoveDeviceAsync(string installationId, CancellationToken cancellationToken = default);

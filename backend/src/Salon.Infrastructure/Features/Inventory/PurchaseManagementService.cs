@@ -34,7 +34,7 @@ public sealed partial class PurchaseManagementService : IPurchaseManagementServi
     }
 
     public async Task<InventoryPurchaseOptionsResult> GetOptionsAsync(
-        Guid branchId,
+        long branchId,
         CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
@@ -163,7 +163,7 @@ public sealed partial class PurchaseManagementService : IPurchaseManagementServi
     }
 
     public async Task<SupplierDetailsResult> GetSupplierAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
@@ -302,7 +302,7 @@ public sealed partial class PurchaseManagementService : IPurchaseManagementServi
     }
 
     public async Task<PurchaseOrderDetailsResult> GetPurchaseOrderAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
@@ -552,12 +552,12 @@ public sealed partial class PurchaseManagementService : IPurchaseManagementServi
         return new PurchaseTotals(subtotal, total);
     }
 
-    private async Task<Supplier> GetActiveSupplierAsync(Guid salonId, Guid supplierId, CancellationToken token) =>
+    private async Task<Supplier> GetActiveSupplierAsync(long salonId, long supplierId, CancellationToken token) =>
         await _dbContext.Suppliers.SingleOrDefaultAsync(item =>
             item.Id == supplierId && item.SalonId == salonId && item.IsActive && item.DeletedAtUtc == null, token)
         ?? throw new InventoryPurchaseNotFoundException("Active supplier was not found.");
 
-    private async Task<Supplier> GetSupplierEntityAsync(Guid salonId, Guid id, bool tracking, CancellationToken token)
+    private async Task<Supplier> GetSupplierEntityAsync(long salonId, long id, bool tracking, CancellationToken token)
     {
         IQueryable<Supplier> query = _dbContext.Suppliers;
         if (!tracking) query = query.AsNoTracking();
@@ -576,21 +576,21 @@ public sealed partial class PurchaseManagementService : IPurchaseManagementServi
         return tracking ? query : query.AsNoTracking();
     }
 
-    private async Task<PurchaseOrder> GetPurchaseOrderEntityAsync(Guid salonId, Guid id, bool tracking, CancellationToken token) =>
+    private async Task<PurchaseOrder> GetPurchaseOrderEntityAsync(long salonId, long id, bool tracking, CancellationToken token) =>
         await PurchaseOrderQuery(tracking).SingleOrDefaultAsync(item => item.Id == id && item.SalonId == salonId, token)
         ?? throw new InventoryPurchaseNotFoundException("Purchase order was not found.");
 
-    private async Task<PurchaseOrderDetailsResult> ReloadPurchaseOrderAsync(Guid salonId, Guid id, CancellationToken token) =>
+    private async Task<PurchaseOrderDetailsResult> ReloadPurchaseOrderAsync(long salonId, long id, CancellationToken token) =>
         MapPurchaseOrderDetails(await GetPurchaseOrderEntityAsync(salonId, id, false, token));
 
     private async Task<PurchaseOrderIdempotency> ResolvePurchaseOrderIdempotencyAsync(
-        Guid salonId,
+        long salonId,
         CreatePurchaseOrderCommand command,
         CancellationToken token)
     {
         var key = NormalizeOptional(command.IdempotencyKey);
         if (key is null) return new PurchaseOrderIdempotency(null, null);
-        var scope = $"{PurchaseOrderCreateScope}:{salonId:N}";
+        var scope = $"{PurchaseOrderCreateScope}:{salonId}";
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(command, JsonOptions))));
         var existing = await _dbContext.IdempotencyRecords.SingleOrDefaultAsync(item =>
             item.Scope == scope && item.IdempotencyKey == key, token);
@@ -658,7 +658,7 @@ public sealed partial class PurchaseManagementService : IPurchaseManagementServi
         item.VersionNumber);
 
     private static PurchaseOrderStatusHistory NewPurchaseHistory(
-        PurchaseOrder order, string? from, string to, string? reason, Guid userId) => new()
+        PurchaseOrder order, string? from, string to, string? reason, long userId) => new()
     {
         SalonId = order.SalonId,
         PurchaseOrderId = order.Id,
@@ -670,7 +670,7 @@ public sealed partial class PurchaseManagementService : IPurchaseManagementServi
         BranchIdSnapshot = order.BranchId
     };
 
-    private void AddAudit(InventoryScope scope, Guid? branchId, string action, string entity, Guid entityId, object metadata) =>
+    private void AddAudit(InventoryScope scope, long? branchId, string action, string entity, long entityId, object metadata) =>
         _dbContext.AuditLogs.Add(new AuditLog
         {
             SalonId = scope.SalonId,

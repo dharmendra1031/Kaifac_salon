@@ -16,7 +16,7 @@ public sealed class GuardedPurchaseManagementService(
     private readonly InventoryAccessService _accessService = accessService;
 
     public Task<InventoryPurchaseOptionsResult> GetOptionsAsync(
-        Guid branchId,
+        long branchId,
         CancellationToken cancellationToken = default) =>
         _inner.GetOptionsAsync(branchId, cancellationToken);
 
@@ -26,7 +26,7 @@ public sealed class GuardedPurchaseManagementService(
         _inner.GetSuppliersAsync(query, cancellationToken);
 
     public Task<SupplierDetailsResult> GetSupplierAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default) =>
         _inner.GetSupplierAsync(id, cancellationToken);
 
@@ -51,7 +51,7 @@ public sealed class GuardedPurchaseManagementService(
         _inner.GetPurchaseOrdersAsync(query, cancellationToken);
 
     public Task<PurchaseOrderDetailsResult> GetPurchaseOrderAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default) =>
         _inner.GetPurchaseOrderAsync(id, cancellationToken);
 
@@ -111,7 +111,7 @@ public sealed class GuardedPurchaseManagementService(
         _inner.GetGoodsReceiptsAsync(query, cancellationToken);
 
     public Task<GoodsReceiptDetailsResult> GetGoodsReceiptAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default) =>
         _inner.GetGoodsReceiptAsync(id, cancellationToken);
 
@@ -204,8 +204,8 @@ public sealed class GuardedPurchaseManagementService(
     }
 
     private async Task EnsureReceiptQuantitiesAsync(
-        Guid salonId,
-        Guid purchaseOrderId,
+        long salonId,
+        long purchaseOrderId,
         IReadOnlyCollection<GoodsReceiptLineInput> inputs,
         CancellationToken cancellationToken)
     {

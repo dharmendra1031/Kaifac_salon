@@ -13,8 +13,8 @@ public static class CustomerNotificationEndpoints
             int? page, int? pageSize, ICustomerNotificationService service, CancellationToken token) =>
             await ExecuteAsync(async () => Results.Ok(
                 await service.GetNotificationsAsync(page ?? 1, pageSize ?? 20, token))));
-        group.MapPost("/notifications/{id:guid}/read", async (
-            Guid id, ICustomerNotificationService service, CancellationToken token) =>
+        group.MapPost("/notifications/{id:long}/read", async (
+            long id, ICustomerNotificationService service, CancellationToken token) =>
             await ExecuteAsync(async () =>
             {
                 await service.MarkReadAsync(id, token);

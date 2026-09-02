@@ -330,7 +330,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
     public async Task<BranchPerformanceResult> GetBranchPerformanceAsync(DateOnly from, DateOnly to, CancellationToken token = default)
     {
         ValidateRange(from, to);
-        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not Guid userId || _currentUserContext.SalonId is not Guid salonId)
+        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not long userId || _currentUserContext.SalonId is not long salonId)
             throw new UnauthorizedAccessException("An authenticated salon context is required.");
 
         var accessIds = await _dbContext.UserBranchAccess.AsNoTracking().Where(item => item.UserId == userId && item.IsActive &&
@@ -362,8 +362,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
     public async Task<OperationalReportResult> GetOperationalAsync(DateOnly from, DateOnly to, CancellationToken token = default)
     {
         ValidateRange(from, to);
-        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId || _currentUserContext.BranchId is not Guid branchId)
+        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId || _currentUserContext.BranchId is not long branchId)
             throw new UnauthorizedAccessException("An authenticated branch context is required.");
 
         var branch = await _dbContext.Branches.AsNoTracking()
@@ -452,8 +452,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
 
     private async Task<ReportBranch> GetCurrentReportBranchAsync(CancellationToken token)
     {
-        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId || _currentUserContext.BranchId is not Guid branchId)
+        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId || _currentUserContext.BranchId is not long branchId)
             throw new UnauthorizedAccessException("An authenticated branch context is required.");
         return await _dbContext.Branches.AsNoTracking().Where(item => item.Id == branchId && item.SalonId == salonId && item.IsActive &&
                 item.DeletedAtUtc == null && _dbContext.UserBranchAccess.Any(access => access.UserId == userId && access.BranchId == item.Id && access.IsActive))
@@ -462,5 +462,5 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             ?? throw new KeyNotFoundException("Report branch was not found.");
     }
 
-    private sealed record ReportBranch(Guid BranchId, Guid SalonId, string CurrencyCode, int CurrencyDigits);
+    private sealed record ReportBranch(long BranchId, long SalonId, string CurrencyCode, int CurrencyDigits);
 }

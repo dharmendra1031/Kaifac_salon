@@ -92,7 +92,7 @@ public sealed class GuardedInventoryManagementService(
         _inner.GetTransfersAsync(query, cancellationToken);
 
     public Task<InventoryTransferDetailsResult> GetTransferAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default) =>
         _inner.GetTransferAsync(id, cancellationToken);
 

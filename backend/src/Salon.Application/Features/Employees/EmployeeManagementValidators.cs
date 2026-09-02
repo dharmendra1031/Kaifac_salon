@@ -136,7 +136,7 @@ public static partial class EmployeeManagementValidators
         }
         else
         {
-            if (branches.Any(item => item.BranchId == Guid.Empty))
+            if (branches.Any(item => item.BranchId == 0))
             {
                 errors[nameof(branches)] = ["Every branch assignment must contain a valid branch."];
             }
@@ -154,7 +154,7 @@ public static partial class EmployeeManagementValidators
         {
             errors[nameof(skills)] = ["The same service skill cannot be assigned more than once."];
         }
-        else if (skills.Any(item => item.ServiceId == Guid.Empty || item.ProficiencyLevel is < 1 or > 5 ||
+        else if (skills.Any(item => item.ServiceId == 0 || item.ProficiencyLevel is < 1 or > 5 ||
                                     (item.CustomDurationMinutes.HasValue && item.CustomDurationMinutes is < 5 or > 720)))
         {
             errors[nameof(skills)] = ["Each skill requires a valid service, proficiency from 1 to 5 and optional duration from 5 to 720 minutes."];
@@ -169,7 +169,7 @@ public static partial class EmployeeManagementValidators
     }
 
     private static Dictionary<string, string[]> ValidateAvailability(
-        Guid employeeId,
+        long employeeId,
         int dayOfWeek,
         TimeOnly startTime,
         TimeOnly endTime,
@@ -178,7 +178,7 @@ public static partial class EmployeeManagementValidators
         long? versionNumber)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (employeeId == Guid.Empty) errors[nameof(employeeId)] = ["Employee is required."];
+        if (employeeId == 0) errors[nameof(employeeId)] = ["Employee is required."];
         if (dayOfWeek is < 0 or > 6) errors[nameof(dayOfWeek)] = ["Day of week must be between 0 and 6."];
         if (startTime >= endTime) errors[nameof(endTime)] = ["End time must be later than start time."];
         if (effectiveTo.HasValue && effectiveTo.Value < effectiveFrom)
@@ -190,8 +190,8 @@ public static partial class EmployeeManagementValidators
     }
 
     private static Dictionary<string, string[]> ValidateShift(
-        Guid employeeId,
-        Guid branchId,
+        long employeeId,
+        long branchId,
         DateOnly shiftDate,
         TimeOnly startTime,
         TimeOnly endTime,
@@ -199,8 +199,8 @@ public static partial class EmployeeManagementValidators
         long? versionNumber)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (employeeId == Guid.Empty) errors[nameof(employeeId)] = ["Employee is required."];
-        if (branchId == Guid.Empty) errors[nameof(branchId)] = ["Branch is required."];
+        if (employeeId == 0) errors[nameof(employeeId)] = ["Employee is required."];
+        if (branchId == 0) errors[nameof(branchId)] = ["Branch is required."];
         if (startTime >= endTime) errors[nameof(endTime)] = ["End time must be later than start time."];
         var durationMinutes = (int)(endTime.ToTimeSpan() - startTime.ToTimeSpan()).TotalMinutes;
         if (breakMinutes < 0 || breakMinutes >= durationMinutes)

@@ -1,6 +1,6 @@
 namespace Salon.Application.Features.CustomerApp;
 
-public sealed record CustomerAppIdentity(Guid UserId, Guid SalonId, Guid CustomerId);
+public sealed record CustomerAppIdentity(long UserId, long SalonId, long CustomerId);
 
 public interface ICustomerIdentityResolver
 {

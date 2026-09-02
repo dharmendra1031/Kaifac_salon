@@ -2,7 +2,7 @@ namespace Salon.Domain.Entities;
 
 public sealed class Product : MasterEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
@@ -25,8 +25,8 @@ public sealed class Product : MasterEntity
 
 public sealed class ProductBarcode : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid ProductId { get; set; }
+    public long SalonId { get; set; }
+    public long ProductId { get; set; }
     public required string Barcode { get; set; }
     public required string BarcodeType { get; set; }
     public bool IsPrimary { get; set; }
@@ -36,9 +36,9 @@ public sealed class ProductBarcode : MasterEntity
 
 public sealed class BranchProductSetting : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid ProductId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long ProductId { get; set; }
     public decimal? OverridePrice { get; set; }
     public decimal ReorderLevel { get; set; }
     public bool IsAvailableForSale { get; set; } = true;
@@ -49,9 +49,9 @@ public sealed class BranchProductSetting : MasterEntity
 
 public sealed class BranchStockBalance : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid ProductId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long ProductId { get; set; }
     public decimal QuantityOnHand { get; set; }
     public decimal QuantityReserved { get; set; }
     public decimal AverageUnitCost { get; set; }

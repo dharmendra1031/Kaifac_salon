@@ -46,7 +46,7 @@ public static class CustomerBookingValidators
     public static void ValidateAndThrow(RescheduleCustomerBookingCommand command)
     {
         var errors = Common(null, command.Services);
-        if (command.AppointmentId == Guid.Empty)
+        if (command.AppointmentId == 0)
             Add(errors, "appointmentId", "Appointment id is required.");
         ValidateSchedule(errors, command.LocalAppointmentDate, command.LocalStartTime);
         ValidateLength(errors, "customerNotes", command.CustomerNotes, MaximumNoteLength);
@@ -58,7 +58,7 @@ public static class CustomerBookingValidators
     public static void ValidateAndThrow(CancelCustomerBookingCommand command)
     {
         var errors = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        if (command.AppointmentId == Guid.Empty)
+        if (command.AppointmentId == 0)
             Add(errors, "appointmentId", "Appointment id is required.");
         if (command.VersionNumber <= 0)
             Add(errors, "versionNumber", "A valid version number is required.");
@@ -81,11 +81,11 @@ public static class CustomerBookingValidators
     }
 
     private static Dictionary<string, List<string>> Common(
-        Guid? branchId,
+        long? branchId,
         IReadOnlyCollection<CustomerBookingServiceSelection>? services)
     {
         var errors = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        if (branchId == Guid.Empty) Add(errors, "branchId", "Branch is required.");
+        if (branchId == 0) Add(errors, "branchId", "Branch is required.");
         if (services is null || services.Count == 0)
         {
             Add(errors, "services", "At least one service is required.");
@@ -93,12 +93,12 @@ public static class CustomerBookingValidators
         }
         if (services.Count > MaximumServices)
             Add(errors, "services", $"A booking cannot contain more than {MaximumServices} services.");
-        if (services.Any(item => item.ServiceId == Guid.Empty))
+        if (services.Any(item => item.ServiceId == 0))
             Add(errors, "services", "Every service requires a valid id.");
-        if (services.Where(item => item.ServiceId != Guid.Empty)
+        if (services.Where(item => item.ServiceId != 0)
             .GroupBy(item => item.ServiceId).Any(group => group.Count() > 1))
             Add(errors, "services", "The same service cannot be selected more than once.");
-        if (services.Any(item => item.PreferredEmployeeId == Guid.Empty))
+        if (services.Any(item => item.PreferredEmployeeId == 0))
             Add(errors, "services", "Preferred employee id is invalid.");
         return errors;
     }

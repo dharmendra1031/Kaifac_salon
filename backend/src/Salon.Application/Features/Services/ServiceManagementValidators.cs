@@ -84,7 +84,7 @@ public static partial class ServiceManagementValidators
     }
 
     private static Dictionary<string, string[]> ValidateService(
-        Guid categoryId,
+        long categoryId,
         string code,
         string nameEnglish,
         string nameArabic,
@@ -96,7 +96,7 @@ public static partial class ServiceManagementValidators
         long? versionNumber)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (categoryId == Guid.Empty)
+        if (categoryId == 0)
         {
             errors[nameof(categoryId)] = ["Category is required."];
         }

@@ -7,7 +7,7 @@ public sealed record CustomerLoyaltySummaryResult(
     DateTime? LastTransactionAtUtc);
 
 public sealed record CustomerLoyaltyTransactionResult(
-    Guid Id,
+    long Id,
     string TransactionType,
     long PointsDelta,
     long BalanceAfter,

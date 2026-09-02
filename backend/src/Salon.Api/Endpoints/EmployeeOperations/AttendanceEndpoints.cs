@@ -40,7 +40,7 @@ public static class AttendanceEndpoints
                 p.RequireClaim("permission", AttendancePermissionCodes.Manage);
             });
         group
-            .MapPatch("/time-off/{id:guid}/decision", DecideTimeOffAsync)
+            .MapPatch("/time-off/{id:long}/decision", DecideTimeOffAsync)
             .RequireAuthorization(p =>
             {
                 p.RequireClaim("permission", AttendancePermissionCodes.View);
@@ -55,8 +55,8 @@ public static class AttendanceEndpoints
     ) => Execute(async () => Results.Ok(await service.GetOptionsAsync(token)));
 
     private static Task<IResult> GetAttendanceAsync(
-        Guid? branchId,
-        Guid? employeeId,
+        long? branchId,
+        long? employeeId,
         DateOnly? from,
         DateOnly? to,
         IAttendanceManagementService service,
@@ -103,8 +103,8 @@ public static class AttendanceEndpoints
         );
 
     private static Task<IResult> GetTimeOffAsync(
-        Guid? branchId,
-        Guid? employeeId,
+        long? branchId,
+        long? employeeId,
         DateOnly? from,
         DateOnly? to,
         IAttendanceManagementService service,
@@ -147,7 +147,7 @@ public static class AttendanceEndpoints
         );
 
     private static Task<IResult> DecideTimeOffAsync(
-        Guid id,
+        long id,
         DecideTimeOffRequest r,
         IAttendanceManagementService service,
         CancellationToken token
@@ -194,8 +194,8 @@ public static class AttendanceEndpoints
 }
 
 public sealed record SaveAttendanceRequest(
-    Guid BranchId,
-    Guid EmployeeId,
+    long BranchId,
+    long EmployeeId,
     DateOnly Date,
     string Status,
     DateTime? CheckInAtUtc,
@@ -210,8 +210,8 @@ public sealed record SaveAttendanceRequest(
 );
 
 public sealed record CreateTimeOffRequest(
-    Guid EmployeeId,
-    Guid? BranchId,
+    long EmployeeId,
+    long? BranchId,
     DateOnly StartDate,
     DateOnly EndDate,
     TimeOnly? StartTime,

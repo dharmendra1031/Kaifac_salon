@@ -26,7 +26,7 @@ public sealed class ScopedLoyaltyManagementService(
         _innerService.SearchCustomersAsync(search, limit, cancellationToken);
 
     public Task<LoyaltyAccountDetailResult> GetAccountAsync(
-        Guid customerId,
+        long customerId,
         int page,
         int pageSize,
         CancellationToken cancellationToken = default) =>
@@ -35,8 +35,8 @@ public sealed class ScopedLoyaltyManagementService(
     public Task<LoyaltyTransactionListResult> GetTransactionsAsync(
         int page,
         int pageSize,
-        Guid? customerId,
-        Guid? branchId,
+        long? customerId,
+        long? branchId,
         string? transactionType,
         string? search,
         CancellationToken cancellationToken = default) =>
@@ -75,7 +75,7 @@ public sealed class ScopedLoyaltyManagementService(
     {
         LoyaltyValidators.ValidateAndThrow(command);
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new LoyaltyAuthenticationException();
         }
@@ -83,7 +83,7 @@ public sealed class ScopedLoyaltyManagementService(
         var originalBranchId = await _dbContext.LoyaltyTransactions
             .AsNoTracking()
             .Where(item => item.Id == command.TransactionId && item.SalonId == salonId)
-            .Select(item => (Guid?)item.BranchId)
+            .Select(item => (long?)item.BranchId)
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new LoyaltyNotFoundException("Loyalty transaction was not found.");
 

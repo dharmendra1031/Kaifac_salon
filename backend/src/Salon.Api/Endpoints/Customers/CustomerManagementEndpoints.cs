@@ -25,7 +25,7 @@ public static class CustomerManagementEndpoints
                 context.User.HasClaim("permission", CustomerPermissionCodes.View) ||
                 context.User.HasClaim("permission", PosPermissionCodes.View)));
 
-        customers.MapGet("/{id:guid}", GetCustomerAsync)
+        customers.MapGet("/{id:long}", GetCustomerAsync)
             .WithName("GetCustomer")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", CustomerPermissionCodes.View));
@@ -38,7 +38,7 @@ public static class CustomerManagementEndpoints
                 policy.RequireClaim("permission", CustomerPermissionCodes.Manage);
             });
 
-        customers.MapPut("/{id:guid}", UpdateCustomerAsync)
+        customers.MapPut("/{id:long}", UpdateCustomerAsync)
             .WithName("UpdateCustomer")
             .RequireAuthorization(policy =>
             {
@@ -46,7 +46,7 @@ public static class CustomerManagementEndpoints
                 policy.RequireClaim("permission", CustomerPermissionCodes.Manage);
             });
 
-        customers.MapPatch("/{id:guid}/status", ChangeCustomerStatusAsync)
+        customers.MapPatch("/{id:long}/status", ChangeCustomerStatusAsync)
             .WithName("ChangeCustomerStatus")
             .RequireAuthorization(policy =>
             {
@@ -54,7 +54,7 @@ public static class CustomerManagementEndpoints
                 policy.RequireClaim("permission", CustomerPermissionCodes.Manage);
             });
 
-        customers.MapPost("/{id:guid}/app-activation", IssueAppActivationAsync)
+        customers.MapPost("/{id:long}/app-activation", IssueAppActivationAsync)
             .WithName("IssueCustomerAppActivation")
             .RequireAuthorization(policy =>
             {
@@ -66,7 +66,7 @@ public static class CustomerManagementEndpoints
     }
 
     private static Task<IResult> IssueAppActivationAsync(
-        Guid id,
+        long id,
         ICustomerActivationService activationService,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
@@ -117,7 +117,7 @@ public static class CustomerManagementEndpoints
         });
 
     private static Task<IResult> GetCustomerAsync(
-        Guid id,
+        long id,
         ICustomerManagementService customerManagementService,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
@@ -144,7 +144,7 @@ public static class CustomerManagementEndpoints
         });
 
     private static Task<IResult> UpdateCustomerAsync(
-        Guid id,
+        long id,
         UpdateCustomerRequest request,
         ICustomerManagementService customerManagementService,
         CancellationToken cancellationToken) =>
@@ -158,7 +158,7 @@ public static class CustomerManagementEndpoints
         });
 
     private static Task<IResult> ChangeCustomerStatusAsync(
-        Guid id,
+        long id,
         ChangeCustomerStatusRequest request,
         ICustomerManagementService customerManagementService,
         CancellationToken cancellationToken) =>

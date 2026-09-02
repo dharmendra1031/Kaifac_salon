@@ -133,12 +133,12 @@ public static class MembershipSubscriptionValidators
     }
 
     private static void ValidateRequiredId(
-        Guid id,
+        long id,
         string fieldName,
         string displayName,
         IDictionary<string, string[]> errors)
     {
-        if (id == Guid.Empty)
+        if (id == 0)
         {
             errors[fieldName] = [$"{displayName} is required."];
         }

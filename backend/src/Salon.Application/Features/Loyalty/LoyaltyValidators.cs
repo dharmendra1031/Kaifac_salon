@@ -99,7 +99,7 @@ public static class LoyaltyValidators
     }
 
     public static void ValidateAccountRequestAndThrow(
-        Guid customerId,
+        long customerId,
         int page,
         int pageSize)
     {
@@ -134,8 +134,8 @@ public static class LoyaltyValidators
     }
 
     private static Dictionary<string, string[]> ValidateMovement(
-        Guid customerId,
-        Guid branchId,
+        long customerId,
+        long branchId,
         long points,
         string reason,
         string idempotencyKey,
@@ -178,12 +178,12 @@ public static class LoyaltyValidators
     }
 
     private static void ValidateRequiredId(
-        Guid id,
+        long id,
         string fieldName,
         string displayName,
         IDictionary<string, string[]> errors)
     {
-        if (id == Guid.Empty)
+        if (id == 0)
         {
             errors[fieldName] = [$"{displayName} is required."];
         }

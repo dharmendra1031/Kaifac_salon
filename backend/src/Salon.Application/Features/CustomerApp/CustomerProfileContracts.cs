@@ -1,7 +1,7 @@
 namespace Salon.Application.Features.CustomerApp;
 
 public sealed record CustomerProfileResult(
-    Guid Id,
+    long Id,
     string Code,
     string FullName,
     string? PhotoUrl,

@@ -2,7 +2,7 @@ namespace Salon.Domain.Entities;
 
 public sealed class Supplier : MasterEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
@@ -21,9 +21,9 @@ public sealed class Supplier : MasterEntity
 
 public sealed class PurchaseOrder : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid SupplierId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long SupplierId { get; set; }
     public string? PurchaseOrderNumber { get; set; }
     public required string Status { get; set; }
     public required string SupplierCodeSnapshot { get; set; }
@@ -61,9 +61,9 @@ public sealed class PurchaseOrder : AuditableEntity
 
 public sealed class PurchaseOrderLine : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid PurchaseOrderId { get; set; }
-    public Guid ProductId { get; set; }
+    public long SalonId { get; set; }
+    public long PurchaseOrderId { get; set; }
+    public long ProductId { get; set; }
     public required string ProductCodeSnapshot { get; set; }
     public required string ProductNameEnglishSnapshot { get; set; }
     public required string ProductNameArabicSnapshot { get; set; }
@@ -85,14 +85,14 @@ public sealed class PurchaseOrderLine : AuditableEntity
 
 public sealed class PurchaseOrderStatusHistory : Entity
 {
-    public Guid SalonId { get; set; }
-    public Guid PurchaseOrderId { get; set; }
+    public long SalonId { get; set; }
+    public long PurchaseOrderId { get; set; }
     public string? FromStatus { get; set; }
     public required string ToStatus { get; set; }
     public string? Reason { get; set; }
     public DateTime ChangedAtUtc { get; set; } = DateTime.UtcNow;
-    public Guid? ChangedByUserId { get; set; }
-    public Guid BranchIdSnapshot { get; set; }
+    public long? ChangedByUserId { get; set; }
+    public long BranchIdSnapshot { get; set; }
     public string? MetadataJson { get; set; }
 
     public PurchaseOrder PurchaseOrder { get; set; } = null!;
@@ -100,10 +100,10 @@ public sealed class PurchaseOrderStatusHistory : Entity
 
 public sealed class GoodsReceipt : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid PurchaseOrderId { get; set; }
-    public Guid SupplierId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long PurchaseOrderId { get; set; }
+    public long SupplierId { get; set; }
     public string? ReceiptNumber { get; set; }
     public required string Status { get; set; }
     public string? SupplierInvoiceNumber { get; set; }
@@ -120,8 +120,8 @@ public sealed class GoodsReceipt : AuditableEntity
     public DateTime? PostedAtUtc { get; set; }
     public DateTime? VoidedAtUtc { get; set; }
     public string? VoidReason { get; set; }
-    public Guid? PostedStockTransactionId { get; set; }
-    public Guid? ReversalStockTransactionId { get; set; }
+    public long? PostedStockTransactionId { get; set; }
+    public long? ReversalStockTransactionId { get; set; }
 
     public Salon Salon { get; set; } = null!;
     public Branch Branch { get; set; } = null!;
@@ -136,11 +136,11 @@ public sealed class GoodsReceipt : AuditableEntity
 
 public sealed class GoodsReceiptLine : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid GoodsReceiptId { get; set; }
-    public Guid PurchaseOrderId { get; set; }
-    public Guid PurchaseOrderLineId { get; set; }
-    public Guid ProductId { get; set; }
+    public long SalonId { get; set; }
+    public long GoodsReceiptId { get; set; }
+    public long PurchaseOrderId { get; set; }
+    public long PurchaseOrderLineId { get; set; }
+    public long ProductId { get; set; }
     public required string ProductCodeSnapshot { get; set; }
     public required string ProductNameEnglishSnapshot { get; set; }
     public required string ProductNameArabicSnapshot { get; set; }
@@ -161,14 +161,14 @@ public sealed class GoodsReceiptLine : AuditableEntity
 
 public sealed class GoodsReceiptStatusHistory : Entity
 {
-    public Guid SalonId { get; set; }
-    public Guid GoodsReceiptId { get; set; }
+    public long SalonId { get; set; }
+    public long GoodsReceiptId { get; set; }
     public string? FromStatus { get; set; }
     public required string ToStatus { get; set; }
     public string? Reason { get; set; }
     public DateTime ChangedAtUtc { get; set; } = DateTime.UtcNow;
-    public Guid? ChangedByUserId { get; set; }
-    public Guid BranchIdSnapshot { get; set; }
+    public long? ChangedByUserId { get; set; }
+    public long BranchIdSnapshot { get; set; }
     public string? MetadataJson { get; set; }
 
     public GoodsReceipt GoodsReceipt { get; set; } = null!;
@@ -176,20 +176,20 @@ public sealed class GoodsReceiptStatusHistory : Entity
 
 public sealed class StockTransaction : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
     public required string TransactionNumber { get; set; }
     public required string TransactionType { get; set; }
     public DateOnly LocalBusinessDate { get; set; }
     public required string TimeZoneIdSnapshot { get; set; }
     public required string SourceReferenceType { get; set; }
-    public Guid? SourceReferenceId { get; set; }
+    public long? SourceReferenceId { get; set; }
     public string? SourceReferenceNumber { get; set; }
-    public Guid? ReversesTransactionId { get; set; }
+    public long? ReversesTransactionId { get; set; }
     public string? Reason { get; set; }
     public string? IdempotencyKey { get; set; }
     public DateTime PostedAtUtc { get; set; }
-    public Guid? PostedByUserId { get; set; }
+    public long? PostedByUserId { get; set; }
 
     public Salon Salon { get; set; } = null!;
     public Branch Branch { get; set; } = null!;
@@ -201,11 +201,11 @@ public sealed class StockTransaction : AuditableEntity
 
 public sealed class StockMovement : Entity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid StockTransactionId { get; set; }
-    public Guid ProductId { get; set; }
-    public Guid? SourceLineId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long StockTransactionId { get; set; }
+    public long ProductId { get; set; }
+    public long? SourceLineId { get; set; }
     public decimal QuantityDelta { get; set; }
     public decimal QuantityBefore { get; set; }
     public decimal QuantityAfter { get; set; }
@@ -221,9 +221,9 @@ public sealed class StockMovement : Entity
 
 public sealed class InventoryTransfer : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid SourceBranchId { get; set; }
-    public Guid DestinationBranchId { get; set; }
+    public long SalonId { get; set; }
+    public long SourceBranchId { get; set; }
+    public long DestinationBranchId { get; set; }
     public string? TransferNumber { get; set; }
     public required string Status { get; set; }
     public DateOnly LocalTransferDate { get; set; }
@@ -235,8 +235,8 @@ public sealed class InventoryTransfer : AuditableEntity
     public DateTime? ShippedAtUtc { get; set; }
     public DateTime? ReceivedAtUtc { get; set; }
     public DateTime? CancelledAtUtc { get; set; }
-    public Guid? OutboundStockTransactionId { get; set; }
-    public Guid? InboundStockTransactionId { get; set; }
+    public long? OutboundStockTransactionId { get; set; }
+    public long? InboundStockTransactionId { get; set; }
 
     public Salon Salon { get; set; } = null!;
     public Branch SourceBranch { get; set; } = null!;
@@ -251,9 +251,9 @@ public sealed class InventoryTransfer : AuditableEntity
 
 public sealed class InventoryTransferLine : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid InventoryTransferId { get; set; }
-    public Guid ProductId { get; set; }
+    public long SalonId { get; set; }
+    public long InventoryTransferId { get; set; }
+    public long ProductId { get; set; }
     public required string ProductCodeSnapshot { get; set; }
     public required string ProductNameEnglishSnapshot { get; set; }
     public required string ProductNameArabicSnapshot { get; set; }
@@ -271,14 +271,14 @@ public sealed class InventoryTransferLine : AuditableEntity
 
 public sealed class InventoryTransferStatusHistory : Entity
 {
-    public Guid SalonId { get; set; }
-    public Guid InventoryTransferId { get; set; }
+    public long SalonId { get; set; }
+    public long InventoryTransferId { get; set; }
     public string? FromStatus { get; set; }
     public required string ToStatus { get; set; }
     public string? Reason { get; set; }
     public DateTime ChangedAtUtc { get; set; } = DateTime.UtcNow;
-    public Guid? ChangedByUserId { get; set; }
-    public Guid? BranchIdSnapshot { get; set; }
+    public long? ChangedByUserId { get; set; }
+    public long? BranchIdSnapshot { get; set; }
     public string? MetadataJson { get; set; }
 
     public InventoryTransfer InventoryTransfer { get; set; } = null!;

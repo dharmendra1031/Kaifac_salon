@@ -48,7 +48,7 @@ public sealed class CustomerSignupService(
             .Where(item => item.SalonId == salon.Id && item.IsActive && item.DeletedAtUtc == null)
             .OrderBy(item => item.CreatedAtUtc).Select(item => item.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        if (branchId == Guid.Empty)
+        if (branchId == 0)
             throw new CustomerSignupUnavailableException("No active branch is available.");
 
         var now = DateTime.UtcNow;
@@ -84,6 +84,8 @@ public sealed class CustomerSignupService(
             ExpiresAtUtc = now.Add(OtpLifetime)
         };
         dbContext.CustomerSignupChallenges.Add(challenge);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
         dbContext.OutboxMessages.Add(new OutboxMessage
         {
             MessageType = "CUSTOMER_SIGNUP_OTP_REQUESTED",
@@ -149,16 +151,14 @@ public sealed class CustomerSignupService(
                 item.PhoneNormalized == challenge.MobileNormalized && item.DeletedAtUtc == null, cancellationToken))
             throw new CustomerSignupUnavailableException("An account already exists for this mobile number.");
 
-        var customerId = Guid.NewGuid();
         var name = string.IsNullOrWhiteSpace(command.FullName)
             ? $"Customer {challenge.MobileNormalized[^Math.Min(4, challenge.MobileNormalized.Length)..]}"
             : command.FullName.Trim();
         if (name.Length > 160) throw Validation("fullName", "Name cannot exceed 160 characters.");
         var customer = new Customer
         {
-            Id = customerId,
             SalonId = challenge.SalonId,
-            Code = $"CUS-{customerId:N}"[..24].ToUpperInvariant(),
+            Code = $"CUS-PENDING-{challenge.Id}",
             FullName = name,
             MobileNormalized = challenge.MobileNormalized,
             WhatsAppNormalized = NormalizeOptionalPhone(command.WhatsApp),
@@ -168,10 +168,18 @@ public sealed class CustomerSignupService(
             PreferredLanguageCode = string.IsNullOrWhiteSpace(command.PreferredLanguageCode) ? null : command.PreferredLanguageCode.Trim().ToLowerInvariant()
         };
         dbContext.Customers.Add(customer);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        customer.Code = $"CUS-{customer.Id:D8}";
+        await dbContext.SaveChangesAsync(cancellationToken);
+
         var role = await dbContext.Roles.SingleOrDefaultAsync(item => item.SalonId == challenge.SalonId &&
             item.Code == CustomerRoleCode && item.DeletedAtUtc == null, cancellationToken)
             ?? new Role { SalonId = challenge.SalonId, Code = CustomerRoleCode, Name = "Customer app user" };
-        if (role.Id == Guid.Empty) dbContext.Roles.Add(role);
+        if (role.Id == 0)
+        {
+            dbContext.Roles.Add(role);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
         if (!role.IsActive) throw new CustomerSignupUnavailableException("Customer app access is disabled.");
         var user = new AppUser
         {
@@ -184,6 +192,8 @@ public sealed class CustomerSignupService(
             UserType = "CUSTOMER"
         };
         dbContext.AppUsers.Add(user);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
         var branches = await dbContext.Branches.AsNoTracking().Where(item =>
             item.SalonId == challenge.SalonId && item.IsActive && item.DeletedAtUtc == null)
             .Select(item => item.Id).ToListAsync(cancellationToken);
@@ -209,7 +219,7 @@ public sealed class CustomerSignupService(
     }
 
     private async Task<NormalizedSignupPhone> NormalizeSignupPhoneAsync(
-        Guid salonId,
+        long salonId,
         string input,
         CancellationToken cancellationToken)
     {
@@ -242,7 +252,7 @@ public sealed class CustomerSignupService(
         return new(storedDigits, $"+{e164Digits}");
     }
 
-    private async Task<CustomerSignupOptionsResult> LoadOptionsAsync(Guid salonId, CancellationToken token)
+    private async Task<CustomerSignupOptionsResult> LoadOptionsAsync(long salonId, CancellationToken token)
     {
         var definitions = await dbContext.SettingDefinitions.AsNoTracking()
             .Where(item => item.Key == MobileEnabledKey || item.Key == ActivationEnabledKey)

@@ -18,7 +18,7 @@ public sealed class TransactionalServicePackageManagementService(
         _scopedService.GetOptionsAsync(cancellationToken);
 
     public Task<ServicePackageListResult> GetPackagesAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default) =>
@@ -29,7 +29,7 @@ public sealed class TransactionalServicePackageManagementService(
             cancellationToken);
 
     public Task<ServicePackageResult> GetPackageAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default) =>
         _scopedService.GetPackageAsync(id, cancellationToken);
 
@@ -61,8 +61,8 @@ public sealed class TransactionalServicePackageManagementService(
             cancellationToken);
 
     public Task<BranchServicePriceOverrideListResult> GetBranchPriceOverridesAsync(
-        Guid? branchId,
-        Guid? serviceId,
+        long? branchId,
+        long? serviceId,
         bool includeInactive,
         CancellationToken cancellationToken = default) =>
         _scopedService.GetBranchPriceOverridesAsync(

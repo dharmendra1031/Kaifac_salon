@@ -2,10 +2,10 @@ using Salon.Application.Features.Authentication;
 
 namespace Salon.Application.Features.CustomerApp;
 
-public sealed record IssueCustomerActivationCommand(Guid CustomerId);
+public sealed record IssueCustomerActivationCommand(long CustomerId);
 
 public sealed record CustomerActivationIssueResult(
-    Guid CustomerId,
+    long CustomerId,
     string CustomerName,
     string ActivationCode,
     DateTime ExpiresAtUtc);

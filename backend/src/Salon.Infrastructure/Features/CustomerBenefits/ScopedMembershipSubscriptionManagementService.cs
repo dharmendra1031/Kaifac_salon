@@ -42,9 +42,9 @@ public sealed class ScopedMembershipSubscriptionManagementService(
     public async Task<MembershipSubscriptionListResult> GetSubscriptionsAsync(
         int page,
         int pageSize,
-        Guid? branchId,
-        Guid? customerId,
-        Guid? membershipPlanId,
+        long? branchId,
+        long? customerId,
+        long? membershipPlanId,
         string? status,
         string? search,
         CancellationToken cancellationToken = default)
@@ -68,7 +68,7 @@ public sealed class ScopedMembershipSubscriptionManagementService(
     }
 
     public Task<MembershipSubscriptionResult> GetSubscriptionAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default) =>
         _innerService.GetSubscriptionAsync(id, cancellationToken);
 
@@ -182,7 +182,7 @@ public sealed class ScopedMembershipSubscriptionManagementService(
     }
 
     private async Task<PhoneSearchRules> GetPhoneSearchRulesAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken)
     {
         var rules = await _dbContext.Salons
@@ -212,8 +212,8 @@ public sealed class ScopedMembershipSubscriptionManagementService(
 
     private async Task AssignAuditBranchAsync(
         string action,
-        Guid subscriptionId,
-        Guid branchId,
+        long subscriptionId,
+        long branchId,
         CancellationToken cancellationToken)
     {
         var salonId = GetScope().SalonId;

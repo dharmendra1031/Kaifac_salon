@@ -265,7 +265,7 @@ public sealed class BranchLifecycleAdministrationService(
                     assignment.IsActive = assignment.Role.IsActive &&
                         assignment.Role.DeletedAtUtc == null &&
                         (assignment.ScopeType == AdministrationScopeTypes.Salon ||
-                         assignment.BranchId is Guid branchId && activeBranchIds.Contains(branchId));
+                         assignment.BranchId is long branchId && activeBranchIds.Contains(branchId));
                 }
 
                 if (!user.RoleAssignments.Any(assignment => assignment.IsActive))
@@ -303,7 +303,7 @@ public sealed class BranchLifecycleAdministrationService(
 
     private async Task EnsureCurrentUserDefaultBranchAccessAsync(
         AdministrationScope scope,
-        Guid? preferredBranchId,
+        long? preferredBranchId,
         CancellationToken cancellationToken)
     {
         var accesses = await _dbContext.UserBranchAccess
@@ -401,8 +401,8 @@ public sealed class BranchLifecycleAdministrationService(
     }
 
     private async Task<AppUser> LoadUserAsync(
-        Guid salonId,
-        Guid userId,
+        long salonId,
+        long userId,
         CancellationToken cancellationToken) =>
         await _dbContext.AppUsers
             .Include(item => item.BranchAccess)
@@ -420,8 +420,8 @@ public sealed class BranchLifecycleAdministrationService(
     private AdministrationScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new AdministrationAuthenticationException();
         }
@@ -469,7 +469,7 @@ public sealed class BranchLifecycleAdministrationService(
         item.IsActive,
         item.VersionNumber);
 
-    private static AdministrationUserResult MapUser(AppUser item, Guid currentUserId) => new(
+    private static AdministrationUserResult MapUser(AppUser item, long currentUserId) => new(
         item.Id,
         item.FullName,
         item.AvatarUrl,
@@ -503,5 +503,5 @@ public sealed class BranchLifecycleAdministrationService(
                 assignment.IsActive))
             .ToArray());
 
-    private sealed record AdministrationScope(Guid UserId, Guid SalonId);
+    private sealed record AdministrationScope(long UserId, long SalonId);
 }

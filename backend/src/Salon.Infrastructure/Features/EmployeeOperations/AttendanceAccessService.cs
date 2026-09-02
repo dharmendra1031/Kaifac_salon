@@ -18,8 +18,8 @@ public sealed class AttendanceAccessService(
 
     public AttendanceScope GetScope() =>
         currentUser.IsAuthenticated
-        && currentUser.UserId is Guid userId
-        && currentUser.SalonId is Guid salonId
+        && currentUser.UserId is long userId
+        && currentUser.SalonId is long salonId
             ? new(userId, salonId)
             : throw new AttendanceAuthenticationException();
 
@@ -61,7 +61,7 @@ public sealed class AttendanceAccessService(
             select new ScopedPermission(assignment.ScopeType, assignment.ScopeId, permission.Code)
         ).ToListAsync(token);
 
-        HashSet<Guid> Resolve(string code)
+        HashSet<long> Resolve(string code)
         {
             var salonWide = permissionRows.Any(x =>
                 x.ScopeType == "SALON" && x.ScopeId == scope.SalonId && x.Code == code
@@ -81,13 +81,13 @@ public sealed class AttendanceAccessService(
         return new(readable, Resolve(AttendancePermissionCodes.Manage));
     }
 
-    public static void EnsureReadable(AttendanceAccessSnapshot access, Guid branchId)
+    public static void EnsureReadable(AttendanceAccessSnapshot access, long branchId)
     {
         if (!access.ReadableBranchIds.Contains(branchId))
             throw new AttendanceNotFoundException("Attendance record or branch was not found.");
     }
 
-    public static void EnsureManageable(AttendanceAccessSnapshot access, Guid branchId)
+    public static void EnsureManageable(AttendanceAccessSnapshot access, long branchId)
     {
         EnsureReadable(access, branchId);
         if (!access.ManageableBranchIds.Contains(branchId))
@@ -96,12 +96,12 @@ public sealed class AttendanceAccessService(
             );
     }
 
-    private sealed record ScopedPermission(string ScopeType, Guid ScopeId, string Code);
+    private sealed record ScopedPermission(string ScopeType, long ScopeId, string Code);
 }
 
-public sealed record AttendanceScope(Guid UserId, Guid SalonId);
+public sealed record AttendanceScope(long UserId, long SalonId);
 
 public sealed record AttendanceAccessSnapshot(
-    IReadOnlySet<Guid> ReadableBranchIds,
-    IReadOnlySet<Guid> ManageableBranchIds
+    IReadOnlySet<long> ReadableBranchIds,
+    IReadOnlySet<long> ManageableBranchIds
 );

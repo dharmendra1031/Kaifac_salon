@@ -6,7 +6,7 @@ public static class CommissionPermissionCodes
     public const string Manage = "commission.manage";
 }
 
-public sealed record CommissionItemOption(Guid Id, string Code, string Name);
+public sealed record CommissionItemOption(long Id, string Code, string Name);
 
 public sealed record CommissionOptionsResult(
     IReadOnlyCollection<AttendanceBranchOption> Branches,
@@ -16,11 +16,11 @@ public sealed record CommissionOptionsResult(
 );
 
 public sealed record CommissionRuleResult(
-    Guid Id,
-    Guid? BranchId,
-    Guid? EmployeeId,
-    Guid? ServiceId,
-    Guid? ProductId,
+    long Id,
+    long? BranchId,
+    long? EmployeeId,
+    long? ServiceId,
+    long? ProductId,
     string Code,
     string Name,
     string AppliesTo,
@@ -35,10 +35,10 @@ public sealed record CommissionRuleResult(
 );
 
 public sealed record SaveCommissionRuleCommand(
-    Guid? BranchId,
-    Guid? EmployeeId,
-    Guid? ServiceId,
-    Guid? ProductId,
+    long? BranchId,
+    long? EmployeeId,
+    long? ServiceId,
+    long? ProductId,
     string Code,
     string Name,
     string AppliesTo,
@@ -52,15 +52,15 @@ public sealed record SaveCommissionRuleCommand(
 );
 
 public sealed record CommissionEarningResult(
-    Guid Id,
-    Guid BranchId,
-    Guid EmployeeId,
+    long Id,
+    long BranchId,
+    long EmployeeId,
     string EmployeeCode,
     string EmployeeName,
-    Guid InvoiceId,
-    Guid InvoiceLineId,
-    Guid? CommissionRuleId,
-    Guid? ReversesCommissionId,
+    long InvoiceId,
+    long InvoiceLineId,
+    long? CommissionRuleId,
+    long? ReversesCommissionId,
     DateOnly BusinessDate,
     string Status,
     string CalculationMethod,
@@ -91,31 +91,31 @@ public interface ICommissionManagementService
         CancellationToken token = default
     );
     Task<CommissionRuleResult> SaveRuleAsync(
-        Guid? id,
+        long? id,
         SaveCommissionRuleCommand command,
         CancellationToken token = default
     );
     Task<CommissionRuleResult> ChangeRuleStatusAsync(
-        Guid id,
+        long id,
         bool isActive,
         long versionNumber,
         CancellationToken token = default
     );
     Task<IReadOnlyCollection<CommissionEarningResult>> GetEarningsAsync(
-        Guid? branchId,
-        Guid? employeeId,
+        long? branchId,
+        long? employeeId,
         DateOnly from,
         DateOnly to,
         CancellationToken token = default
     );
     Task<CommissionGenerationResult> GenerateAsync(
-        Guid branchId,
+        long branchId,
         DateOnly from,
         DateOnly to,
         CancellationToken token = default
     );
     Task<CommissionEarningResult> ReverseAsync(
-        Guid id,
+        long id,
         string reason,
         CancellationToken token = default
     );

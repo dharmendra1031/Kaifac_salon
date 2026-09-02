@@ -10,8 +10,8 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
     private readonly SalonDbContext _dbContext = dbContext;
 
     public async Task<PosInvoiceResult> GetAsync(
-        Guid salonId,
-        Guid invoiceId,
+        long salonId,
+        long invoiceId,
         CancellationToken cancellationToken)
     {
         var invoice = await _dbContext.SalonInvoices.AsNoTracking()
@@ -38,8 +38,8 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
     }
 
     public async Task<PosInvoicePageResult> GetPageAsync(
-        Guid salonId,
-        IReadOnlySet<Guid> readableBranchIds,
+        long salonId,
+        IReadOnlySet<long> readableBranchIds,
         PosInvoiceListQuery query,
         CancellationToken cancellationToken)
     {
@@ -50,7 +50,7 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
                            item.LocalBusinessDate >= query.From &&
                            item.LocalBusinessDate <= query.To);
 
-        if (query.BranchId is Guid branchId) invoices = invoices.Where(item => item.BranchId == branchId);
+        if (query.BranchId is long branchId) invoices = invoices.Where(item => item.BranchId == branchId);
         var search = NormalizeOptional(query.Search);
         if (search is not null)
         {
@@ -196,13 +196,13 @@ internal sealed class PosInvoiceReader(SalonDbContext dbContext)
         return new PosInvoiceResult(summary, lines, payments, totals);
     }
 
-    private static Guid ResolveItemId(InvoiceLine line) => line.LineType switch
+    private static long ResolveItemId(InvoiceLine line) => line.LineType switch
     {
         InvoiceLineTypes.Service => line.ServiceId!.Value,
         InvoiceLineTypes.Product => line.ProductId!.Value,
         InvoiceLineTypes.Membership => line.MembershipPlanId!.Value,
         InvoiceLineTypes.Package => line.ServicePackageId!.Value,
-        _ => Guid.Empty
+        _ => 0
     };
 
     private static string? NormalizeOptional(string? value) =>

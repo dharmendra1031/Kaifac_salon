@@ -23,7 +23,7 @@ public sealed class GuardedProductManagementService(
         _inner.GetOptionsAsync(cancellationToken);
 
     public async Task<IReadOnlyCollection<ProductSummaryResult>> GetProductsAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default)
@@ -72,7 +72,7 @@ public sealed class GuardedProductManagementService(
     }
 
     public Task<ProductDetailsResult> GetProductAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default) =>
         _inner.GetProductAsync(id, cancellationToken);
 
@@ -111,10 +111,10 @@ public sealed class GuardedProductManagementService(
         CancellationToken cancellationToken = default) =>
         _inner.SaveBranchSettingAsync(command, cancellationToken);
 
-    private Guid GetSalonId()
+    private long GetSalonId()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new ProductManagementAuthenticationException();
         }

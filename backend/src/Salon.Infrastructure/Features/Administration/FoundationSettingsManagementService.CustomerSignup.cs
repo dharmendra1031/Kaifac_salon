@@ -58,7 +58,7 @@ public sealed partial class FoundationSettingsManagementService
     }
 
     private async Task<CustomerSignupSettingsResult> LoadCustomerSignupSettingsAsync(
-        Guid salonId, CancellationToken cancellationToken)
+        long salonId, CancellationToken cancellationToken)
     {
         var definitions = await LoadCustomerSignupDefinitionsAsync(cancellationToken);
         var ids = definitions.Values.Select(item => item.Id).ToArray();

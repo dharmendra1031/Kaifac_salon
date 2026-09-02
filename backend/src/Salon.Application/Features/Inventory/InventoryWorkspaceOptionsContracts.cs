@@ -1,7 +1,7 @@
 namespace Salon.Application.Features.Inventory;
 
 public sealed record InventoryWorkspaceBranchOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string CurrencyCode,
@@ -26,6 +26,6 @@ public sealed record InventoryWorkspaceOptionsResult(
 public interface IInventoryWorkspaceOptionsService
 {
     Task<InventoryWorkspaceOptionsResult> GetOptionsAsync(
-        Guid? branchId,
+        long? branchId,
         CancellationToken cancellationToken = default);
 }

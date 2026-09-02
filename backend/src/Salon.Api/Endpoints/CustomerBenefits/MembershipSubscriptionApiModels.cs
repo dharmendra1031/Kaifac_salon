@@ -3,9 +3,9 @@ using Salon.Application.Features.CustomerBenefits;
 namespace Salon.Api.Endpoints.CustomerBenefits;
 
 public sealed record CreateMembershipSubscriptionRequest(
-    Guid CustomerId,
-    Guid MembershipPlanId,
-    Guid PurchaseBranchId,
+    long CustomerId,
+    long MembershipPlanId,
+    long PurchaseBranchId,
     DateOnly StartDate,
     decimal PaidAmount)
 {
@@ -14,12 +14,12 @@ public sealed record CreateMembershipSubscriptionRequest(
 }
 
 public sealed record RenewMembershipSubscriptionRequest(
-    Guid PurchaseBranchId,
+    long PurchaseBranchId,
     DateOnly StartDate,
     decimal PaidAmount,
     long VersionNumber)
 {
-    public RenewMembershipSubscriptionCommand ToCommand(Guid id) =>
+    public RenewMembershipSubscriptionCommand ToCommand(long id) =>
         new(id, PurchaseBranchId, StartDate, PaidAmount, VersionNumber);
 }
 
@@ -27,12 +27,12 @@ public sealed record CancelMembershipSubscriptionRequest(
     string Reason,
     long VersionNumber)
 {
-    public CancelMembershipSubscriptionCommand ToCommand(Guid id) =>
+    public CancelMembershipSubscriptionCommand ToCommand(long id) =>
         new(id, Reason, VersionNumber);
 }
 
 public sealed record MembershipSubscriptionBranchOptionResponse(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     bool IsActive,
@@ -44,7 +44,7 @@ public sealed record MembershipSubscriptionBranchOptionResponse(
 }
 
 public sealed record MembershipSubscriptionPlanBranchOptionResponse(
-    Guid BranchId,
+    long BranchId,
     decimal EffectivePrice)
 {
     public static MembershipSubscriptionPlanBranchOptionResponse FromResult(
@@ -53,7 +53,7 @@ public sealed record MembershipSubscriptionPlanBranchOptionResponse(
 }
 
 public sealed record MembershipSubscriptionPlanOptionResponse(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -101,7 +101,7 @@ public sealed record MembershipSubscriptionOptionsResponse(
 }
 
 public sealed record MembershipSubscriptionCustomerOptionResponse(
-    Guid Id,
+    long Id,
     string Code,
     string FullName,
     string Mobile)
@@ -112,16 +112,16 @@ public sealed record MembershipSubscriptionCustomerOptionResponse(
 }
 
 public sealed record MembershipSubscriptionResponse(
-    Guid Id,
-    Guid CustomerId,
+    long Id,
+    long CustomerId,
     string CustomerCode,
     string CustomerName,
     string CustomerMobile,
-    Guid MembershipPlanId,
+    long MembershipPlanId,
     string PlanCode,
     string PlanNameEnglish,
     string PlanNameArabic,
-    Guid PurchaseBranchId,
+    long PurchaseBranchId,
     string PurchaseBranchCode,
     string PurchaseBranchName,
     decimal PlanPrice,
@@ -135,8 +135,8 @@ public sealed record MembershipSubscriptionResponse(
     string Status,
     DateTime? CancelledAtUtc,
     string? CancellationReason,
-    Guid? RenewedFromSubscriptionId,
-    Guid? RenewalSubscriptionId,
+    long? RenewedFromSubscriptionId,
+    long? RenewalSubscriptionId,
     long VersionNumber)
 {
     public static MembershipSubscriptionResponse FromResult(

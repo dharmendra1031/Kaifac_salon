@@ -14,8 +14,8 @@ public static class PayrollEndpoints
             )
             .RequireAuthorization(p => p.RequireClaim("permission", PayrollPermissionCodes.View));
         g.MapGet(
-                "/periods/{id:guid}",
-                (Guid id, IPayrollManagementService s, CancellationToken t) =>
+                "/periods/{id:long}",
+                (long id, IPayrollManagementService s, CancellationToken t) =>
                     Run(async () => Results.Ok(await s.GetPeriodAsync(id, t)))
             )
             .RequireAuthorization(p => p.RequireClaim("permission", PayrollPermissionCodes.View));
@@ -31,16 +31,16 @@ public static class PayrollEndpoints
             )
             .RequireAuthorization(Manage);
         g.MapPost(
-                "/periods/{id:guid}/recalculate",
-                (Guid id, IPayrollManagementService s, CancellationToken t) =>
+                "/periods/{id:long}/recalculate",
+                (long id, IPayrollManagementService s, CancellationToken t) =>
                     Run(async () => Results.Ok(await s.RecalculateAsync(id, t)))
             )
             .RequireAuthorization(Manage);
         g.MapPut(
-                "/periods/{periodId:guid}/entries/{entryId:guid}",
+                "/periods/{periodId:long}/entries/{entryId:long}",
                 (
-                    Guid periodId,
-                    Guid entryId,
+                    long periodId,
+                    long entryId,
                     UpdatePayrollEntryRequest r,
                     IPayrollManagementService s,
                     CancellationToken t
@@ -64,22 +64,22 @@ public static class PayrollEndpoints
             )
             .RequireAuthorization(Manage);
         g.MapPost(
-                "/periods/{id:guid}/approve",
-                (Guid id, VersionRequest r, IPayrollManagementService s, CancellationToken t) =>
+                "/periods/{id:long}/approve",
+                (long id, VersionRequest r, IPayrollManagementService s, CancellationToken t) =>
                     Run(async () => Results.Ok(await s.ApproveAsync(id, r.VersionNumber, t)))
             )
             .RequireAuthorization(Approve);
         g.MapPost(
-                "/periods/{id:guid}/pay",
-                (Guid id, PayPayrollRequest r, IPayrollManagementService s, CancellationToken t) =>
+                "/periods/{id:long}/pay",
+                (long id, PayPayrollRequest r, IPayrollManagementService s, CancellationToken t) =>
                     Run(async () =>
                         Results.Ok(await s.PayAsync(id, r.PaymentReference, r.VersionNumber, t))
                     )
             )
             .RequireAuthorization(Approve);
         g.MapPost(
-                "/periods/{id:guid}/cancel",
-                (Guid id, VersionRequest r, IPayrollManagementService s, CancellationToken t) =>
+                "/periods/{id:long}/cancel",
+                (long id, VersionRequest r, IPayrollManagementService s, CancellationToken t) =>
                     Run(async () => Results.Ok(await s.CancelAsync(id, r.VersionNumber, t)))
             )
             .RequireAuthorization(Manage);

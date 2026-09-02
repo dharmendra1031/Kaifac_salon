@@ -27,7 +27,7 @@ public static class MembershipSubscriptionEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", MembershipPermissionCodes.View));
 
-        subscriptions.MapGet("/{id:guid}", GetSubscriptionAsync)
+        subscriptions.MapGet("/{id:long}", GetSubscriptionAsync)
             .WithName("GetMembershipSubscription")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", MembershipPermissionCodes.View));
@@ -40,7 +40,7 @@ public static class MembershipSubscriptionEndpoints
                 policy.RequireClaim("permission", MembershipPermissionCodes.Manage);
             });
 
-        subscriptions.MapPost("/{id:guid}/renew", RenewSubscriptionAsync)
+        subscriptions.MapPost("/{id:long}/renew", RenewSubscriptionAsync)
             .WithName("RenewMembershipSubscription")
             .RequireAuthorization(policy =>
             {
@@ -48,7 +48,7 @@ public static class MembershipSubscriptionEndpoints
                 policy.RequireClaim("permission", MembershipPermissionCodes.Manage);
             });
 
-        subscriptions.MapPatch("/{id:guid}/cancel", CancelSubscriptionAsync)
+        subscriptions.MapPatch("/{id:long}/cancel", CancelSubscriptionAsync)
             .WithName("CancelMembershipSubscription")
             .RequireAuthorization(policy =>
             {
@@ -86,9 +86,9 @@ public static class MembershipSubscriptionEndpoints
     private static Task<IResult> GetSubscriptionsAsync(
         int? page,
         int? pageSize,
-        Guid? branchId,
-        Guid? customerId,
-        Guid? membershipPlanId,
+        long? branchId,
+        long? customerId,
+        long? membershipPlanId,
         string? status,
         string? search,
         IMembershipSubscriptionManagementService service,
@@ -108,7 +108,7 @@ public static class MembershipSubscriptionEndpoints
         });
 
     private static Task<IResult> GetSubscriptionAsync(
-        Guid id,
+        long id,
         IMembershipSubscriptionManagementService service,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
@@ -132,7 +132,7 @@ public static class MembershipSubscriptionEndpoints
         });
 
     private static Task<IResult> RenewSubscriptionAsync(
-        Guid id,
+        long id,
         RenewMembershipSubscriptionRequest request,
         IMembershipSubscriptionManagementService service,
         CancellationToken cancellationToken) =>
@@ -147,7 +147,7 @@ public static class MembershipSubscriptionEndpoints
         });
 
     private static Task<IResult> CancelSubscriptionAsync(
-        Guid id,
+        long id,
         CancelMembershipSubscriptionRequest request,
         IMembershipSubscriptionManagementService service,
         CancellationToken cancellationToken) =>

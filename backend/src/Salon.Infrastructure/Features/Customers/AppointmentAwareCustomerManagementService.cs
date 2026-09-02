@@ -28,7 +28,7 @@ public sealed class AppointmentAwareCustomerManagementService(
         CancellationToken cancellationToken = default) =>
         _innerService.GetCustomersAsync(page, pageSize, includeInactive, birthdayMonth, search, cancellationToken);
 
-    public Task<CustomerResult> GetCustomerAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public Task<CustomerResult> GetCustomerAsync(long id, CancellationToken cancellationToken = default) =>
         _innerService.GetCustomerAsync(id, cancellationToken);
 
     public Task<CustomerResult> CreateCustomerAsync(
@@ -45,7 +45,7 @@ public sealed class AppointmentAwareCustomerManagementService(
         ChangeCustomerStatusCommand command,
         CancellationToken cancellationToken = default)
     {
-        if (!command.IsActive && _currentUserContext.SalonId is Guid salonId)
+        if (!command.IsActive && _currentUserContext.SalonId is long salonId)
         {
             // Active appointment reh gaya to inactive customer POS me resolve nahi hota; deactivation se pehle lifecycle close karna zaroori hai.
             var hasActiveAppointment = await _dbContext.Appointments.AsNoTracking().AnyAsync(

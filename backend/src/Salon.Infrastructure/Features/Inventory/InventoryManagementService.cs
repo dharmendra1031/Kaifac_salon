@@ -129,7 +129,7 @@ public sealed class InventoryManagementService(
             var transactionType = command.TransactionType.Trim().ToUpperInvariant();
             if (transactionType == StockTransactionTypes.DamageWastage && command.Lines.Any(item => item.QuantityDelta > 0))
                 throw new InventoryPurchaseConflictException("Damage/wastage lines must reduce stock.");
-            var key = NormalizeOptional(command.IdempotencyKey) ?? $"inventory-adjustment:{Guid.NewGuid():N}";
+            var key = NormalizeOptional(command.IdempotencyKey) ?? $"inventory-adjustment:{Guid.NewGuid()}";
             var replay = await _stockLedger.FindIdempotentAsync(scope.SalonId, key, token);
             if (replay is not null)
             {
@@ -195,7 +195,7 @@ public sealed class InventoryManagementService(
             query.Page, query.PageSize, totalCount, Pages(totalCount, query.PageSize));
     }
 
-    public async Task<InventoryTransferDetailsResult> GetTransferAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<InventoryTransferDetailsResult> GetTransferAsync(long id, CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
         var access = await _accessService.GetAccessAsync(scope, cancellationToken);
@@ -330,7 +330,7 @@ public sealed class InventoryManagementService(
             }
             else if (targetStatus == InventoryTransferStatuses.InTransit)
             {
-                var key = NormalizeOptional(command.IdempotencyKey) ?? $"transfer-out:{transfer.Id:N}";
+                var key = NormalizeOptional(command.IdempotencyKey) ?? $"transfer-out:{transfer.Id}";
                 var outbound = await _stockLedger.PostAsync(scope, sourceRuntime,
                     StockTransactionTypes.TransferOut, transfer.LocalTransferDate,
                     StockReferenceTypes.InventoryTransfer, transfer.Id, transfer.TransferNumber,
@@ -349,7 +349,7 @@ public sealed class InventoryManagementService(
             }
             else if (targetStatus == InventoryTransferStatuses.Received)
             {
-                var key = NormalizeOptional(command.IdempotencyKey) ?? $"transfer-in:{transfer.Id:N}";
+                var key = NormalizeOptional(command.IdempotencyKey) ?? $"transfer-in:{transfer.Id}";
                 var inbound = await _stockLedger.PostAsync(scope, destinationRuntime,
                     StockTransactionTypes.TransferIn, transfer.LocalTransferDate,
                     StockReferenceTypes.InventoryTransfer, transfer.Id, transfer.TransferNumber,
@@ -468,22 +468,22 @@ public sealed class InventoryManagementService(
         return tracking ? query : query.AsNoTracking();
     }
 
-    private async Task<InventoryTransfer> GetTransferEntityAsync(Guid salonId, Guid id, bool tracking, CancellationToken token) =>
+    private async Task<InventoryTransfer> GetTransferEntityAsync(long salonId, long id, bool tracking, CancellationToken token) =>
         await TransferQuery(tracking).SingleOrDefaultAsync(item => item.Id == id && item.SalonId == salonId, token)
         ?? throw new InventoryPurchaseNotFoundException("Inventory transfer was not found.");
 
-    private async Task<InventoryTransferDetailsResult> ReloadTransferAsync(Guid salonId, Guid id, CancellationToken token) =>
+    private async Task<InventoryTransferDetailsResult> ReloadTransferAsync(long salonId, long id, CancellationToken token) =>
         MapTransferDetails(await GetTransferEntityAsync(salonId, id, false, token));
 
-    private async Task<StockTransaction> LoadTransactionAsync(Guid salonId, Guid id, CancellationToken token) =>
+    private async Task<StockTransaction> LoadTransactionAsync(long salonId, long id, CancellationToken token) =>
         await _dbContext.StockTransactions.AsNoTracking()
             .Include(item => item.Branch)
             .Include(item => item.Movements).ThenInclude(item => item.Product)
             .SingleAsync(item => item.Id == id && item.SalonId == salonId, token);
 
     private async Task<StockMovementPageResult> MapTransactionPageAsync(
-        Guid salonId,
-        Guid transactionId,
+        long salonId,
+        long transactionId,
         CancellationToken token)
     {
         var loaded = await LoadTransactionAsync(salonId, transactionId, token);
@@ -542,7 +542,7 @@ public sealed class InventoryManagementService(
         item.VersionNumber);
 
     private static InventoryTransferStatusHistory NewTransferHistory(
-        InventoryTransfer transfer, string? from, string to, string? reason, Guid userId) => new()
+        InventoryTransfer transfer, string? from, string to, string? reason, long userId) => new()
     {
         SalonId = transfer.SalonId,
         InventoryTransferId = transfer.Id,
@@ -554,7 +554,7 @@ public sealed class InventoryManagementService(
         BranchIdSnapshot = transfer.SourceBranchId
     };
 
-    private void AddAudit(InventoryScope scope, Guid branchId, string action, string entity, Guid entityId, object metadata) =>
+    private void AddAudit(InventoryScope scope, long branchId, string action, string entity, long entityId, object metadata) =>
         _dbContext.AuditLogs.Add(new AuditLog
         {
             SalonId = scope.SalonId, BranchId = branchId, UserId = scope.UserId,

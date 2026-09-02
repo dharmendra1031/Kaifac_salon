@@ -107,7 +107,7 @@ public static partial class AdministrationValidators
 
         foreach (var item in nonNullMethods)
         {
-            if (item.PaymentMethodId == Guid.Empty)
+            if (item.PaymentMethodId == 0)
                 errors[nameof(item.PaymentMethodId)] = ["A valid payment method is required."];
             Required(item.DisplayName, nameof(item.DisplayName), "Payment display name", 120, errors);
             Optional(item.ProviderCode, nameof(item.ProviderCode), "Provider code", 80, errors);
@@ -145,7 +145,7 @@ public static partial class AdministrationValidators
 
     private static Dictionary<string, string[]> ValidateRole(
         string? code, string? name, string? description,
-        IReadOnlyCollection<Guid>? permissionIds, long? version)
+        IReadOnlyCollection<long>? permissionIds, long? version)
     {
         var errors = version.HasValue ? ValidateVersion(version.Value) : new(StringComparer.OrdinalIgnoreCase);
         Required(code, nameof(code), "Role code", 80, errors);
@@ -157,7 +157,7 @@ public static partial class AdministrationValidators
 
         if (permissionIds is null || permissionIds.Count == 0)
             errors[nameof(permissionIds)] = ["Select at least one permission."];
-        else if (permissionIds.Any(id => id == Guid.Empty) || permissionIds.Distinct().Count() != permissionIds.Count)
+        else if (permissionIds.Any(id => id == 0) || permissionIds.Distinct().Count() != permissionIds.Count)
             errors[nameof(permissionIds)] = ["Permissions must be unique valid identifiers."];
 
         return errors;
@@ -192,7 +192,7 @@ public static partial class AdministrationValidators
             errors[nameof(branches)] = ["Assign at least one branch."];
         else if (branchItems.Length != branches.Count)
             errors[nameof(branches)] = ["Branch assignments cannot contain null entries."];
-        else if (branchItems.Any(item => item.BranchId == Guid.Empty) ||
+        else if (branchItems.Any(item => item.BranchId == 0) ||
                  branchItems.Select(item => item.BranchId).Distinct().Count() != branchItems.Length)
             errors[nameof(branches)] = ["Branch assignments must be unique valid identifiers."];
         else if (branchItems.Count(item => item.IsDefault) != 1)
@@ -218,8 +218,8 @@ public static partial class AdministrationValidators
                 errors[nameof(roles)] = ["Role scope must be SALON or BRANCH."];
 
             var keys = roleItems.Select(item =>
-                $"{item.RoleId:N}|{item.ScopeType?.Trim().ToUpperInvariant() ?? string.Empty}|{item.BranchId:N}").ToArray();
-            if (roleItems.Any(item => item.RoleId == Guid.Empty) ||
+                $"{item.RoleId}|{item.ScopeType?.Trim().ToUpperInvariant() ?? string.Empty}|{item.BranchId}").ToArray();
+            if (roleItems.Any(item => item.RoleId == 0) ||
                 keys.Distinct(StringComparer.OrdinalIgnoreCase).Count() != keys.Length)
                 errors[nameof(roles)] = ["Role assignments must be unique valid identifiers."];
 

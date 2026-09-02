@@ -3,8 +3,8 @@ using Salon.Application.Features.Loyalty;
 namespace Salon.Api.Endpoints.Loyalty;
 
 public sealed record EarnLoyaltyPointsRequest(
-    Guid CustomerId,
-    Guid BranchId,
+    long CustomerId,
+    long BranchId,
     long Points,
     string Reason,
     string IdempotencyKey,
@@ -23,8 +23,8 @@ public sealed record EarnLoyaltyPointsRequest(
 }
 
 public sealed record RedeemLoyaltyPointsRequest(
-    Guid CustomerId,
-    Guid BranchId,
+    long CustomerId,
+    long BranchId,
     long Points,
     string Reason,
     string IdempotencyKey,
@@ -43,8 +43,8 @@ public sealed record RedeemLoyaltyPointsRequest(
 }
 
 public sealed record ExpireLoyaltyPointsRequest(
-    Guid CustomerId,
-    Guid BranchId,
+    long CustomerId,
+    long BranchId,
     long Points,
     string Reason,
     string IdempotencyKey,
@@ -63,8 +63,8 @@ public sealed record ExpireLoyaltyPointsRequest(
 }
 
 public sealed record AdjustLoyaltyPointsRequest(
-    Guid CustomerId,
-    Guid BranchId,
+    long CustomerId,
+    long BranchId,
     long PointsDelta,
     string Reason,
     string IdempotencyKey,
@@ -83,16 +83,16 @@ public sealed record AdjustLoyaltyPointsRequest(
 }
 
 public sealed record ReverseLoyaltyTransactionRequest(
-    Guid BranchId,
+    long BranchId,
     string Reason,
     string IdempotencyKey)
 {
-    public ReverseLoyaltyTransactionCommand ToCommand(Guid transactionId) =>
+    public ReverseLoyaltyTransactionCommand ToCommand(long transactionId) =>
         new(transactionId, BranchId, Reason, IdempotencyKey);
 }
 
 public sealed record LoyaltyBranchOptionResponse(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     bool IsActive,
@@ -111,7 +111,7 @@ public sealed record LoyaltyOptionsResponse(
 }
 
 public sealed record LoyaltyCustomerOptionResponse(
-    Guid Id,
+    long Id,
     string Code,
     string FullName,
     string Mobile,
@@ -128,8 +128,8 @@ public sealed record LoyaltyCustomerOptionResponse(
 }
 
 public sealed record LoyaltyAccountSummaryResponse(
-    Guid? AccountId,
-    Guid CustomerId,
+    long? AccountId,
+    long CustomerId,
     string CustomerCode,
     string CustomerName,
     string CustomerMobile,
@@ -161,12 +161,12 @@ public sealed record LoyaltyAccountSummaryResponse(
 }
 
 public sealed record LoyaltyTransactionResponse(
-    Guid Id,
-    Guid LoyaltyAccountId,
-    Guid CustomerId,
+    long Id,
+    long LoyaltyAccountId,
+    long CustomerId,
     string CustomerCode,
     string CustomerName,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     string TransactionType,
@@ -178,8 +178,8 @@ public sealed record LoyaltyTransactionResponse(
     string? ReferenceId,
     string Reason,
     string IdempotencyKey,
-    Guid? ReversesTransactionId,
-    Guid? ReversalTransactionId,
+    long? ReversesTransactionId,
+    long? ReversalTransactionId,
     DateTime OccurredAtUtc,
     long VersionNumber)
 {

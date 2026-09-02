@@ -2,7 +2,7 @@ namespace Salon.Domain.Entities;
 
 public sealed class ServiceCategory : MasterEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
@@ -13,8 +13,8 @@ public sealed class ServiceCategory : MasterEntity
 
 public sealed class SalonService : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid ServiceCategoryId { get; set; }
+    public long SalonId { get; set; }
+    public long ServiceCategoryId { get; set; }
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
@@ -32,7 +32,7 @@ public sealed class SalonService : MasterEntity
 
 public sealed class ServicePackage : MasterEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string NameEnglish { get; set; }
     public required string NameArabic { get; set; }
@@ -49,9 +49,9 @@ public sealed class ServicePackage : MasterEntity
 
 public sealed class ServicePackageItem : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid ServicePackageId { get; set; }
-    public Guid ServiceId { get; set; }
+    public long SalonId { get; set; }
+    public long ServicePackageId { get; set; }
+    public long ServiceId { get; set; }
     public int AllowedQuantity { get; set; }
     public int? ValidityDaysOverride { get; set; }
     public int DisplayOrder { get; set; }
@@ -61,9 +61,9 @@ public sealed class ServicePackageItem : MasterEntity
 
 public sealed class BranchServicePackage : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid ServicePackageId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long ServicePackageId { get; set; }
     public decimal? OverridePrice { get; set; }
     public DateOnly? AvailableFrom { get; set; }
     public DateOnly? AvailableTo { get; set; }
@@ -73,9 +73,9 @@ public sealed class BranchServicePackage : MasterEntity
 
 public sealed class BranchServicePriceOverride : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid ServiceId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long ServiceId { get; set; }
     public decimal Price { get; set; }
     public DateOnly EffectiveFrom { get; set; }
     public DateOnly? EffectiveTo { get; set; }

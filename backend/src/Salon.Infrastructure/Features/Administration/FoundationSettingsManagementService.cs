@@ -506,7 +506,7 @@ public sealed partial class FoundationSettingsManagementService(
     }
 
     private async Task<SalonSettings> GetSalonSettingsAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken) =>
         await _dbContext.SalonSettings
             .AsNoTracking()
@@ -514,8 +514,8 @@ public sealed partial class FoundationSettingsManagementService(
         ?? throw new FoundationSettingsConflictException("Salon settings are not configured.");
 
     private async Task<Language> GetEnabledLanguageAsync(
-        Guid salonId,
-        Guid languageId,
+        long salonId,
+        long languageId,
         CancellationToken cancellationToken) =>
         await _dbContext.SalonLanguages
             .AsNoTracking()
@@ -531,7 +531,7 @@ public sealed partial class FoundationSettingsManagementService(
     private async Task<ResolvedScope> ResolveScopeAsync(
         FoundationScope scope,
         string scopeType,
-        Guid? branchId,
+        long? branchId,
         CancellationToken cancellationToken)
     {
         var normalized = scopeType.Trim().ToUpperInvariant();
@@ -540,7 +540,7 @@ public sealed partial class FoundationSettingsManagementService(
             return new ResolvedScope(normalized, scope.SalonId, null);
         }
 
-        if (normalized != FoundationSettingScopeTypes.Branch || branchId is not Guid selectedBranchId)
+        if (normalized != FoundationSettingScopeTypes.Branch || branchId is not long selectedBranchId)
         {
             throw Validation("scopeType", "Scope must be SALON without a branch or BRANCH with a branch.");
         }
@@ -560,12 +560,12 @@ public sealed partial class FoundationSettingsManagementService(
     }
 
     private async Task EnsureNoRateOverlapAsync(
-        Guid taxComponentId,
+        long taxComponentId,
         string scopeType,
-        Guid scopeId,
+        long scopeId,
         DateOnly effectiveFrom,
         DateOnly? effectiveTo,
-        Guid? excludedRateId,
+        long? excludedRateId,
         CancellationToken cancellationToken)
     {
         var end = effectiveTo ?? DateOnly.MaxValue;
@@ -622,8 +622,8 @@ public sealed partial class FoundationSettingsManagementService(
     private FoundationScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new FoundationSettingsAuthenticationException();
         }
@@ -663,10 +663,10 @@ public sealed partial class FoundationSettingsManagementService(
 
     private void AddAudit(
         FoundationScope scope,
-        Guid? branchId,
+        long? branchId,
         string action,
         string entityName,
-        Guid entityId,
+        long entityId,
         object metadata) =>
         _dbContext.AuditLogs.Add(new AuditLog
         {
@@ -768,7 +768,7 @@ public sealed partial class FoundationSettingsManagementService(
 
     private static void ValidateBranchSettings(UpdateBranchSettingsOverrideCommand command)
     {
-        if (command.BranchId == Guid.Empty)
+        if (command.BranchId == 0)
         {
             throw Validation("branchId", "A valid branch is required.");
         }
@@ -816,7 +816,7 @@ public sealed partial class FoundationSettingsManagementService(
 
     private static void ValidateTaxRate(
         string scopeType,
-        Guid? branchId,
+        long? branchId,
         decimal percentage,
         DateOnly effectiveFrom,
         DateOnly? effectiveTo,
@@ -839,8 +839,8 @@ public sealed partial class FoundationSettingsManagementService(
 
     private static void ValidateNotification(
         string scopeType,
-        Guid? branchId,
-        Guid languageId,
+        long? branchId,
+        long languageId,
         string code,
         string channel,
         string? subject,
@@ -848,7 +848,7 @@ public sealed partial class FoundationSettingsManagementService(
         long? versionNumber)
     {
         ValidateScope(scopeType, branchId);
-        if (languageId == Guid.Empty)
+        if (languageId == 0)
         {
             throw Validation("languageId", "Select an enabled language.");
         }
@@ -865,7 +865,7 @@ public sealed partial class FoundationSettingsManagementService(
         }
     }
 
-    private static void ValidateScope(string scopeType, Guid? branchId)
+    private static void ValidateScope(string scopeType, long? branchId)
     {
         var normalized = scopeType?.Trim().ToUpperInvariant() ?? string.Empty;
         if (normalized == FoundationSettingScopeTypes.Salon && branchId.HasValue)
@@ -969,6 +969,6 @@ public sealed partial class FoundationSettingsManagementService(
     [GeneratedRegex("^[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant)]
     private static partial Regex CodePattern();
 
-    private sealed record FoundationScope(Guid UserId, Guid SalonId, Guid? BranchId);
-    private sealed record ResolvedScope(string ScopeType, Guid ScopeId, Guid? BranchId);
+    private sealed record FoundationScope(long UserId, long SalonId, long? BranchId);
+    private sealed record ResolvedScope(string ScopeType, long ScopeId, long? BranchId);
 }

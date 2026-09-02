@@ -6,13 +6,13 @@ public static class AttendancePermissionCodes
     public const string Manage = "attendance.manage";
 }
 
-public sealed record AttendanceBranchOption(Guid Id, string Code, string Name, bool CanManage);
+public sealed record AttendanceBranchOption(long Id, string Code, string Name, bool CanManage);
 
 public sealed record AttendanceEmployeeOption(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
-    IReadOnlyCollection<Guid> BranchIds
+    IReadOnlyCollection<long> BranchIds
 );
 
 public sealed record AttendanceOptionsResult(
@@ -22,9 +22,9 @@ public sealed record AttendanceOptionsResult(
 );
 
 public sealed record AttendanceResult(
-    Guid Id,
-    Guid BranchId,
-    Guid EmployeeId,
+    long Id,
+    long BranchId,
+    long EmployeeId,
     string EmployeeCode,
     string EmployeeName,
     DateOnly Date,
@@ -42,8 +42,8 @@ public sealed record AttendanceResult(
 );
 
 public sealed record SaveAttendanceCommand(
-    Guid BranchId,
-    Guid EmployeeId,
+    long BranchId,
+    long EmployeeId,
     DateOnly Date,
     string Status,
     DateTime? CheckInAtUtc,
@@ -58,11 +58,11 @@ public sealed record SaveAttendanceCommand(
 );
 
 public sealed record TimeOffResult(
-    Guid Id,
-    Guid EmployeeId,
+    long Id,
+    long EmployeeId,
     string EmployeeCode,
     string EmployeeName,
-    Guid? BranchId,
+    long? BranchId,
     DateOnly StartDate,
     DateOnly EndDate,
     TimeOnly? StartTime,
@@ -76,8 +76,8 @@ public sealed record TimeOffResult(
 );
 
 public sealed record CreateTimeOffCommand(
-    Guid EmployeeId,
-    Guid? BranchId,
+    long EmployeeId,
+    long? BranchId,
     DateOnly StartDate,
     DateOnly EndDate,
     TimeOnly? StartTime,
@@ -92,8 +92,8 @@ public interface IAttendanceManagementService
 {
     Task<AttendanceOptionsResult> GetOptionsAsync(CancellationToken token = default);
     Task<IReadOnlyCollection<AttendanceResult>> GetAttendanceAsync(
-        Guid? branchId,
-        Guid? employeeId,
+        long? branchId,
+        long? employeeId,
         DateOnly from,
         DateOnly to,
         CancellationToken token = default
@@ -103,8 +103,8 @@ public interface IAttendanceManagementService
         CancellationToken token = default
     );
     Task<IReadOnlyCollection<TimeOffResult>> GetTimeOffAsync(
-        Guid? branchId,
-        Guid? employeeId,
+        long? branchId,
+        long? employeeId,
         DateOnly from,
         DateOnly to,
         CancellationToken token = default
@@ -114,7 +114,7 @@ public interface IAttendanceManagementService
         CancellationToken token = default
     );
     Task<TimeOffResult> DecideTimeOffAsync(
-        Guid id,
+        long id,
         DecideTimeOffCommand command,
         CancellationToken token = default
     );

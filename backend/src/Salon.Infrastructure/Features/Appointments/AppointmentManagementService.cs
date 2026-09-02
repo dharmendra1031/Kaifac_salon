@@ -27,7 +27,7 @@ public sealed class AppointmentManagementService(
     private readonly AppointmentSchedulingService _schedulingService = schedulingService;
 
     public async Task<AppointmentOptionsResult> GetOptionsAsync(
-        Guid branchId,
+        long branchId,
         CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
@@ -81,7 +81,7 @@ public sealed class AppointmentManagementService(
         AppointmentManagementValidators.ValidateAndThrow(query);
         var scope = _accessService.GetScope();
         var access = await _accessService.GetAccessAsync(scope, cancellationToken);
-        if (query.BranchId is Guid branchId)
+        if (query.BranchId is long branchId)
         {
             AppointmentAccessService.EnsureReadable(access, branchId);
         }
@@ -97,7 +97,7 @@ public sealed class AppointmentManagementService(
                 item.LocalAppointmentDate >= query.From &&
                 item.LocalAppointmentDate <= query.To);
 
-        if (query.BranchId is Guid requestedBranchId)
+        if (query.BranchId is long requestedBranchId)
         {
             appointments = appointments.Where(item => item.BranchId == requestedBranchId);
         }
@@ -105,7 +105,7 @@ public sealed class AppointmentManagementService(
         {
             appointments = appointments.Where(item => item.Status == normalizedStatus);
         }
-        if (query.EmployeeId is Guid employeeId)
+        if (query.EmployeeId is long employeeId)
         {
             appointments = appointments.Where(item => item.Services.Any(service =>
                 service.DeletedAtUtc == null &&
@@ -113,7 +113,7 @@ public sealed class AppointmentManagementService(
                     employee.EmployeeId == employeeId &&
                     employee.DeletedAtUtc == null)));
         }
-        if (query.CustomerId is Guid customerId)
+        if (query.CustomerId is long customerId)
         {
             appointments = appointments.Where(item => item.CustomerId == customerId);
         }
@@ -154,7 +154,7 @@ public sealed class AppointmentManagementService(
     }
 
     public async Task<AppointmentDetailsResult> GetAppointmentAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
@@ -551,7 +551,7 @@ public sealed class AppointmentManagementService(
 
     private static void EnsureLifecycleAccess(
         AppointmentAccessSnapshot access,
-        Guid branchId,
+        long branchId,
         AppointmentLifecyclePermission permission)
     {
         switch (permission)
@@ -631,7 +631,7 @@ public sealed class AppointmentManagementService(
     }
 
     private async Task<IdempotencyResolution> ResolveIdempotencyAsync(
-        Guid salonId,
+        long salonId,
         string? key,
         string requestHash,
         CancellationToken cancellationToken)
@@ -641,7 +641,7 @@ public sealed class AppointmentManagementService(
             return new IdempotencyResolution(null, null);
         }
 
-        var scope = $"{IdempotencyScopePrefix}:{salonId:N}";
+        var scope = $"{IdempotencyScopePrefix}:{salonId}";
         var existing = await _dbContext.IdempotencyRecords
             .SingleOrDefaultAsync(item =>
                 item.Scope == scope &&
@@ -725,7 +725,7 @@ public sealed class AppointmentManagementService(
     private static void AddPlannedServices(
         SalonAppointment appointment,
         AppointmentBuildPlan plan,
-        Guid userId)
+        long userId)
     {
         foreach (var plannedService in plan.Services)
         {
@@ -769,7 +769,7 @@ public sealed class AppointmentManagementService(
 
     private static void SoftDeleteCurrentServices(
         SalonAppointment appointment,
-        Guid userId)
+        long userId)
     {
         var now = DateTime.UtcNow;
         foreach (var service in appointment.Services.Where(item => item.DeletedAtUtc == null))
@@ -813,8 +813,8 @@ public sealed class AppointmentManagementService(
     }
 
     private async Task<SalonAppointment> GetAppointmentEntityAsync(
-        Guid salonId,
-        Guid appointmentId,
+        long salonId,
+        long appointmentId,
         bool asTracking,
         CancellationToken cancellationToken) =>
         await AppointmentQuery(asTracking)
@@ -826,8 +826,8 @@ public sealed class AppointmentManagementService(
         ?? throw new AppointmentNotFoundException("Appointment was not found.");
 
     private async Task<AppointmentDetailsResult> ReloadDetailsAsync(
-        Guid salonId,
-        Guid appointmentId,
+        long salonId,
+        long appointmentId,
         CancellationToken cancellationToken)
     {
         var appointment = await GetAppointmentEntityAsync(
@@ -1086,7 +1086,7 @@ public sealed class AppointmentManagementService(
 
     private void AddAudit(
         AppointmentScope scope,
-        Guid branchId,
+        long branchId,
         string action,
         SalonAppointment appointment,
         object metadata) =>

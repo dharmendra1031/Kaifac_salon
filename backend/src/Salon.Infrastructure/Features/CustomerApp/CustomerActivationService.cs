@@ -30,7 +30,7 @@ public sealed class CustomerActivationService(
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
-        if (command.CustomerId == Guid.Empty)
+        if (command.CustomerId == 0)
             throw Validation("customerId", "A valid customer ID is required.");
 
         var customer = await _dbContext.Customers.SingleOrDefaultAsync(item =>
@@ -49,7 +49,7 @@ public sealed class CustomerActivationService(
             throw new CustomerActivationConflictException(
                 "This customer already has an app account.");
 
-        var defaultBranchId = scope.BranchId is Guid currentBranchId &&
+        var defaultBranchId = scope.BranchId is long currentBranchId &&
             await IsActiveBranchAsync(scope.SalonId, currentBranchId, cancellationToken)
                 ? currentBranchId
                 : await _dbContext.Branches.AsNoTracking()
@@ -60,7 +60,7 @@ public sealed class CustomerActivationService(
                     .OrderBy(item => item.CreatedAtUtc)
                     .Select(item => item.Id)
                     .FirstOrDefaultAsync(cancellationToken);
-        if (defaultBranchId == Guid.Empty)
+        if (defaultBranchId == 0)
             throw new CustomerActivationConflictException("No active branch is available.");
 
         var now = DateTime.UtcNow;
@@ -216,16 +216,16 @@ public sealed class CustomerActivationService(
             cancellationToken);
     }
 
-    private (Guid UserId, Guid SalonId, Guid? BranchId) GetScope()
+    private (long UserId, long SalonId, long? BranchId) GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
             throw new CustomerActivationAuthenticationException();
         return (userId, salonId, _currentUserContext.BranchId);
     }
 
-    private Task<bool> IsActiveBranchAsync(Guid salonId, Guid branchId,
+    private Task<bool> IsActiveBranchAsync(long salonId, long branchId,
         CancellationToken cancellationToken) =>
         _dbContext.Branches.AsNoTracking().AnyAsync(item =>
             item.Id == branchId && item.SalonId == salonId &&
@@ -241,8 +241,8 @@ public sealed class CustomerActivationService(
     private static string HashToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
-    private void AddAudit(Guid salonId, Guid? branchId, Guid? userId,
-        string action, Guid customerId, object? metadata) =>
+    private void AddAudit(long salonId, long? branchId, long? userId,
+        string action, long customerId, object? metadata) =>
         _dbContext.AuditLogs.Add(new AuditLog
         {
             SalonId = salonId,

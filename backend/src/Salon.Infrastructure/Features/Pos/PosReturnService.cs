@@ -118,7 +118,7 @@ internal sealed class PosReturnService(
         var access = await _accessService.GetAccessAsync(scope, cancellationToken);
         var key = command.IdempotencyKey.Trim();
         var requestHash = Hash(command);
-        var idempotencyScope = $"{VoidIdempotencyScopePrefix}:{scope.SalonId:N}";
+        var idempotencyScope = $"{VoidIdempotencyScopePrefix}:{scope.SalonId}";
 
         var existingVoid = await _dbContext.IdempotencyRecords.AsNoTracking().SingleOrDefaultAsync(item =>
             item.Scope == idempotencyScope && item.IdempotencyKey == key,
@@ -145,7 +145,7 @@ internal sealed class PosReturnService(
                 await ReverseSaleStockAsync(scope, runtime, invoice, key, command.Reason, cancellationToken);
                 await CancelPurchasedBenefitsAsync(scope, invoice, null, command.Reason, cancellationToken);
                 await ReverseLoyaltyAsync(
-                    scope, invoice, null, true, new HashSet<Guid>(), cancellationToken);
+                    scope, invoice, null, true, new HashSet<long>(), cancellationToken);
 
                 var previousSettlement = invoice.SettlementStatus;
                 invoice.Status = InvoiceStatuses.Voided;
@@ -207,8 +207,8 @@ internal sealed class PosReturnService(
     }
 
     private async Task<SalonInvoice> LoadInvoiceAsync(
-        Guid salonId,
-        Guid invoiceId,
+        long salonId,
+        long invoiceId,
         CancellationToken cancellationToken) =>
         await _dbContext.SalonInvoices
             .AsSplitQuery()
@@ -658,9 +658,9 @@ internal sealed class PosReturnService(
     private async Task ReverseLoyaltyAsync(
         PosScope scope,
         SalonInvoice invoice,
-        Guid? salesReturnId,
+        long? salesReturnId,
         bool fullyRefunded,
-        IReadOnlySet<Guid> fullyReturnedLineIds,
+        IReadOnlySet<long> fullyReturnedLineIds,
         CancellationToken cancellationToken)
     {
         var transactions = await _dbContext.LoyaltyTransactions
@@ -683,7 +683,7 @@ internal sealed class PosReturnService(
         if (!fullyRefunded && pending.Any(item => item.InvoiceLineId == null))
             throw new PosConflictException("Invoice-level loyalty effects require a full refund.");
         var eligible = pending.Where(item => fullyRefunded ||
-            item.InvoiceLineId is Guid lineId && fullyReturnedLineIds.Contains(lineId)).ToArray();
+            item.InvoiceLineId is long lineId && fullyReturnedLineIds.Contains(lineId)).ToArray();
         if (eligible.Length == 0) return;
 
         var accountIds = eligible.Select(item => item.LoyaltyAccountId).Distinct().ToArray();
@@ -769,7 +769,7 @@ internal sealed class PosReturnService(
     private void AddAuditAndOutbox(
         string action,
         SalonInvoice invoice,
-        Guid entityId,
+        long entityId,
         PosScope scope)
     {
         var payload = JsonSerializer.Serialize(new
@@ -819,10 +819,10 @@ internal sealed class PosReturnService(
         if (string.IsNullOrWhiteSpace(existing.ResponseBodyJson))
             throw new PosConflictException("The stored POS void response is unavailable.");
 
-        Guid invoiceId;
+        long invoiceId;
         try
         {
-            invoiceId = JsonSerializer.Deserialize<Guid>(existing.ResponseBodyJson);
+            invoiceId = JsonSerializer.Deserialize<long>(existing.ResponseBodyJson);
         }
         catch (JsonException)
         {

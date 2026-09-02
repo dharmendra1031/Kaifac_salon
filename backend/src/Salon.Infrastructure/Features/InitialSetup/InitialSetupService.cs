@@ -111,25 +111,35 @@ public sealed class InitialSetupService(
                 var ownerEmail = NormalizeEmail(command.OwnerEmail);
                 var ownerPhone = NormalizeOwnerPhone(command.OwnerPhone, country);
 
-                var salonId = Guid.NewGuid();
-                var branchId = Guid.NewGuid();
-                var ownerUserId = Guid.NewGuid();
-                var ownerRoleId = Guid.NewGuid();
-
+                // SQL Server BIGINT IDENTITY values are created in dependency order.
                 var salon = new global::Salon.Domain.Entities.Salon
                 {
-                    Id = salonId,
                     CountryProfileId = country.Id,
                     Code = NormalizeCode(command.SalonCode),
                     Name = command.SalonName.Trim(),
                     BusinessPhone = NormalizeOptional(command.BusinessPhone),
-                    BusinessEmail = NormalizeEmail(command.BusinessEmail),
-                    CreatedByUserId = ownerUserId
+                    BusinessEmail = NormalizeEmail(command.BusinessEmail)
                 };
+                _dbContext.Salons.Add(salon);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                var ownerUser = new AppUser
+                {
+                    SalonId = salon.Id,
+                    FullName = command.OwnerName.Trim(),
+                    EmailNormalized = ownerEmail,
+                    PhoneNormalized = ownerPhone,
+                    PasswordHash = _passwordHasher.Hash(command.Password),
+                    UserType = "OWNER"
+                };
+                _dbContext.AppUsers.Add(ownerUser);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                salon.CreatedByUserId = ownerUser.Id;
+                ownerUser.CreatedByUserId = ownerUser.Id;
 
                 var salonSettings = new SalonSettings
                 {
-                    SalonId = salonId,
+                    SalonId = salon.Id,
                     CountryCode = country.CountryCode,
                     CurrencyCode = country.DefaultCurrencyCode,
                     CurrencySymbol = country.DefaultCurrencySymbol,
@@ -145,13 +155,12 @@ public sealed class InitialSetupService(
                     InvoiceRoundingDecimalDigits = country.DefaultCurrencyDecimalDigits,
                     IsTaxEnabled = false,
                     PricesIncludeTax = false,
-                    CreatedByUserId = ownerUserId
+                    CreatedByUserId = ownerUser.Id
                 };
 
                 var branch = new Branch
                 {
-                    Id = branchId,
-                    SalonId = salonId,
+                    SalonId = salon.Id,
                     Code = NormalizeCode(command.BranchCode),
                     Name = command.BranchName.Trim(),
                     Phone = NormalizeOptional(command.BranchPhone),
@@ -163,48 +172,35 @@ public sealed class InitialSetupService(
                     PostalCode = NormalizeOptional(command.PostalCode),
                     CountryCode = country.CountryCode,
                     TimeZoneId = country.DefaultTimeZoneId,
-                    CreatedByUserId = ownerUserId
+                    CreatedByUserId = ownerUser.Id
                 };
+                _dbContext.Branches.Add(branch);
+                await _dbContext.SaveChangesAsync(cancellationToken);
 
                 var branchSettings = new BranchSettings
                 {
-                    BranchId = branchId,
-                    CreatedByUserId = ownerUserId
+                    BranchId = branch.Id,
+                    CreatedByUserId = ownerUser.Id
                 };
 
                 var ownerRole = new Role
                 {
-                    Id = ownerRoleId,
-                    SalonId = salonId,
+                    SalonId = salon.Id,
                     Code = "OWNER",
                     Name = "Owner",
                     Description = "Full salon-level access for the business owner.",
-                    CreatedByUserId = ownerUserId
+                    CreatedByUserId = ownerUser.Id
                 };
-
-                var ownerUser = new AppUser
-                {
-                    Id = ownerUserId,
-                    SalonId = salonId,
-                    FullName = command.OwnerName.Trim(),
-                    EmailNormalized = ownerEmail,
-                    PhoneNormalized = ownerPhone,
-                    PasswordHash = _passwordHasher.Hash(command.Password),
-                    UserType = "OWNER",
-                    CreatedByUserId = ownerUserId
-                };
-
-                _dbContext.Salons.Add(salon);
-                _dbContext.SalonSettings.Add(salonSettings);
-                _dbContext.Branches.Add(branch);
-                _dbContext.BranchSettings.Add(branchSettings);
                 _dbContext.Roles.Add(ownerRole);
-                _dbContext.AppUsers.Add(ownerUser);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                _dbContext.SalonSettings.Add(salonSettings);
+                _dbContext.BranchSettings.Add(branchSettings);
 
                 _dbContext.SalonLanguages.AddRange(
                     enabledLanguages.Select(language => new SalonLanguage
                     {
-                        SalonId = salonId,
+                        SalonId = salon.Id,
                         LanguageId = language.Id,
                         IsDefault = string.Equals(
                             language.Code,
@@ -220,70 +216,70 @@ public sealed class InitialSetupService(
                 _dbContext.SalonModuleEntitlements.AddRange(
                     modules.Select(module => new SalonModuleEntitlement
                     {
-                        SalonId = salonId,
+                        SalonId = salon.Id,
                         ModuleId = module.Id,
                         IsAllowed = true,
-                        CreatedByUserId = ownerUserId
+                        CreatedByUserId = ownerUser.Id
                     }));
 
                 _dbContext.SalonModuleSettings.AddRange(
                     modules.Select(module => new SalonModuleSetting
                     {
-                        SalonId = salonId,
+                        SalonId = salon.Id,
                         ModuleId = module.Id,
                         IsEnabled = module.IsCore,
-                        CreatedByUserId = ownerUserId
+                        CreatedByUserId = ownerUser.Id
                     }));
 
                 _dbContext.SalonPaymentMethods.AddRange(
                     countryPaymentMethods.Select((paymentMethod, index) => new SalonPaymentMethod
                     {
-                        SalonId = salonId,
+                        SalonId = salon.Id,
                         PaymentMethodId = paymentMethod.Id,
                         DisplayName = paymentMethod.Name,
                         DisplayOrder = index + 1,
                         IsEnabled = true,
-                        CreatedByUserId = ownerUserId
+                        CreatedByUserId = ownerUser.Id
                     }));
 
                 _dbContext.RolePermissions.AddRange(
                     permissions.Select(permission => new RolePermission
                     {
-                        RoleId = ownerRoleId,
+                        RoleId = ownerRole.Id,
                         PermissionId = permission.Id
                     }));
 
                 _dbContext.UserBranchAccess.Add(new UserBranchAccess
                 {
-                    UserId = ownerUserId,
-                    BranchId = branchId,
+                    UserId = ownerUser.Id,
+                    BranchId = branch.Id,
                     IsDefault = true,
                     IsActive = true
                 });
 
                 _dbContext.UserRoleAssignments.Add(new UserRoleAssignment
                 {
-                    UserId = ownerUserId,
-                    RoleId = ownerRoleId,
-                    SalonId = salonId,
+                    UserId = ownerUser.Id,
+                    RoleId = ownerRole.Id,
+                    SalonId = salon.Id,
                     BranchId = null,
                     ScopeType = "SALON",
-                    ScopeId = salonId,
+                    ScopeId = salon.Id,
                     IsActive = true,
-                    CreatedByUserId = ownerUserId
+                    CreatedByUserId = ownerUser.Id
                 });
 
                 _dbContext.DocumentSequences.AddRange(
-                    CreateDefaultDocumentSequences(salonId, branchId, ownerUserId));
+                    CreateDefaultDocumentSequences(salon.Id, branch.Id, ownerUser.Id));
 
                 _dbContext.AuditLogs.Add(new AuditLog
                 {
-                    SalonId = salonId,
-                    BranchId = branchId,
-                    UserId = ownerUserId,
+                    SalonId = salon.Id,
+                    BranchId = branch.Id,
+                    UserId = ownerUser.Id,
                     Action = "INITIAL_SETUP_COMPLETED",
                     EntityName = nameof(Salon),
-                    EntityId = salonId.ToString(),
+                    EntityId = salon.Id.ToString(),
                     MetadataJson = JsonSerializer.Serialize(new
                     {
                         salon.Code,
@@ -298,9 +294,9 @@ public sealed class InitialSetupService(
                 await transaction.CommitAsync(cancellationToken);
 
                 return new InitializeSalonResult(
-                    SalonId: salonId,
-                    BranchId: branchId,
-                    OwnerUserId: ownerUserId,
+                    SalonId: salon.Id,
+                    BranchId: branch.Id,
+                    OwnerUserId: ownerUser.Id,
                     SalonCode: salon.Code,
                     BranchCode: branch.Code,
                     CountryCode: country.CountryCode,
@@ -413,9 +409,9 @@ public sealed class InitialSetupService(
         };
 
     private static IEnumerable<DocumentSequence> CreateDefaultDocumentSequences(
-        Guid salonId,
-        Guid branchId,
-        Guid ownerUserId)
+        long salonId,
+        long branchId,
+        long ownerUserId)
     {
         var definitions = new (string DocumentType, string Prefix)[]
         {

@@ -52,8 +52,8 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
     private readonly SalonDbContext _dbContext = dbContext;
 
     public async Task<AppointmentBranchRuntime> ResolveBranchAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         CancellationToken cancellationToken)
     {
         var branch = await _dbContext.Branches
@@ -369,7 +369,7 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
         });
 
     private sealed record BranchProjection(
-        Guid Id,
+        long Id,
         string Code,
         string Name,
         string BranchTimeZoneId,
@@ -382,13 +382,13 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
         int? PhoneMaximumLength);
 
     private sealed record SettingProjection(
-        Guid Id,
+        long Id,
         string Key,
         string? DefaultValueJson);
 }
 
 public sealed record AppointmentBranchRuntime(
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     string TimeZoneId,

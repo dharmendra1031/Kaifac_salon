@@ -104,7 +104,7 @@ public static class AuthenticationEndpoints
         CancellationToken cancellationToken)
     {
         if (!currentUserContext.IsAuthenticated ||
-            currentUserContext.UserId is not Guid userId)
+            currentUserContext.UserId is not long userId)
         {
             return Results.Unauthorized();
         }
@@ -138,7 +138,7 @@ public static class AuthenticationEndpoints
         httpResponse.Headers["Pragma"] = "no-cache";
 
         if (!currentUserContext.IsAuthenticated ||
-            currentUserContext.UserId is not Guid userId)
+            currentUserContext.UserId is not long userId)
         {
             return Results.Unauthorized();
         }

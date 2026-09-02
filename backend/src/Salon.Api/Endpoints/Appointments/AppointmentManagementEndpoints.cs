@@ -27,7 +27,7 @@ public static class AppointmentManagementEndpoints
         appointments.MapGet("/", GetAppointmentsAsync)
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View));
-        appointments.MapGet("/{id:guid}", GetAppointmentAsync)
+        appointments.MapGet("/{id:long}", GetAppointmentAsync)
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View));
         appointments.MapPost("/", CreateAppointmentAsync)
@@ -37,7 +37,7 @@ public static class AppointmentManagementEndpoints
                 policy.RequireClaim("permission", AppointmentPermissionCodes.Manage);
                 policy.RequireClaim("permission", AppointmentPermissionCodes.AssignEmployee);
             });
-        appointments.MapPut("/{id:guid}", UpdateAppointmentAsync)
+        appointments.MapPut("/{id:long}", UpdateAppointmentAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View);
@@ -45,37 +45,37 @@ public static class AppointmentManagementEndpoints
                 policy.RequireClaim("permission", AppointmentPermissionCodes.AssignEmployee);
             });
 
-        appointments.MapPost("/{id:guid}/confirm", ConfirmAsync)
+        appointments.MapPost("/{id:long}/confirm", ConfirmAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View);
                 policy.RequireClaim("permission", AppointmentPermissionCodes.Manage);
             });
-        appointments.MapPost("/{id:guid}/check-in", CheckInAsync)
+        appointments.MapPost("/{id:long}/check-in", CheckInAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View);
                 policy.RequireClaim("permission", AppointmentPermissionCodes.Manage);
             });
-        appointments.MapPost("/{id:guid}/start", StartAsync)
+        appointments.MapPost("/{id:long}/start", StartAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View);
                 policy.RequireClaim("permission", AppointmentPermissionCodes.Manage);
             });
-        appointments.MapPost("/{id:guid}/complete", CompleteAsync)
+        appointments.MapPost("/{id:long}/complete", CompleteAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View);
                 policy.RequireClaim("permission", AppointmentPermissionCodes.Complete);
             });
-        appointments.MapPost("/{id:guid}/cancel", CancelAsync)
+        appointments.MapPost("/{id:long}/cancel", CancelAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View);
                 policy.RequireClaim("permission", AppointmentPermissionCodes.Cancel);
             });
-        appointments.MapPost("/{id:guid}/no-show", MarkNoShowAsync)
+        appointments.MapPost("/{id:long}/no-show", MarkNoShowAsync)
             .RequireAuthorization(policy =>
             {
                 policy.RequireClaim("permission", AppointmentPermissionCodes.View);
@@ -86,14 +86,14 @@ public static class AppointmentManagementEndpoints
     }
 
     private static Task<IResult> GetOptionsAsync(
-        Guid branchId,
+        long branchId,
         IAppointmentManagementService service,
         CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(
             await service.GetOptionsAsync(branchId, token)));
 
     private static Task<IResult> GetEditorOptionsAsync(
-        Guid branchId,
+        long branchId,
         DateOnly date,
         SalonDbContext dbContext,
         AppointmentAccessService accessService,
@@ -191,12 +191,12 @@ public static class AppointmentManagementEndpoints
             await service.SearchAsync(request.ToCommand(), token)));
 
     private static Task<IResult> GetAppointmentsAsync(
-        Guid? branchId,
+        long? branchId,
         DateOnly from,
         DateOnly to,
         string? status,
-        Guid? employeeId,
-        Guid? customerId,
+        long? employeeId,
+        long? customerId,
         string? source,
         string? search,
         int? page,
@@ -219,7 +219,7 @@ public static class AppointmentManagementEndpoints
                 token)));
 
     private static Task<IResult> GetAppointmentAsync(
-        Guid id,
+        long id,
         IAppointmentManagementService service,
         CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(
@@ -234,7 +234,7 @@ public static class AppointmentManagementEndpoints
             statusCode: StatusCodes.Status201Created));
 
     private static Task<IResult> UpdateAppointmentAsync(
-        Guid id,
+        long id,
         SaveAppointmentRequest request,
         IAppointmentManagementService service,
         CancellationToken token) =>
@@ -242,7 +242,7 @@ public static class AppointmentManagementEndpoints
             await service.UpdateAppointmentAsync(request.ToUpdateCommand(id), token)));
 
     private static Task<IResult> ConfirmAsync(
-        Guid id,
+        long id,
         AppointmentLifecycleRequest request,
         IAppointmentManagementService service,
         CancellationToken token) =>
@@ -250,7 +250,7 @@ public static class AppointmentManagementEndpoints
             await service.ConfirmAsync(request.ToCommand(id), token)));
 
     private static Task<IResult> CheckInAsync(
-        Guid id,
+        long id,
         AppointmentLifecycleRequest request,
         IAppointmentManagementService service,
         CancellationToken token) =>
@@ -258,7 +258,7 @@ public static class AppointmentManagementEndpoints
             await service.CheckInAsync(request.ToCommand(id), token)));
 
     private static Task<IResult> StartAsync(
-        Guid id,
+        long id,
         AppointmentLifecycleRequest request,
         IAppointmentManagementService service,
         CancellationToken token) =>
@@ -266,7 +266,7 @@ public static class AppointmentManagementEndpoints
             await service.StartAsync(request.ToCommand(id), token)));
 
     private static Task<IResult> CompleteAsync(
-        Guid id,
+        long id,
         AppointmentLifecycleRequest request,
         IAppointmentManagementService service,
         CancellationToken token) =>
@@ -274,7 +274,7 @@ public static class AppointmentManagementEndpoints
             await service.CompleteAsync(request.ToCommand(id), token)));
 
     private static Task<IResult> CancelAsync(
-        Guid id,
+        long id,
         AppointmentLifecycleRequest request,
         IAppointmentManagementService service,
         CancellationToken token) =>
@@ -282,7 +282,7 @@ public static class AppointmentManagementEndpoints
             await service.CancelAsync(request.ToCommand(id), token)));
 
     private static Task<IResult> MarkNoShowAsync(
-        Guid id,
+        long id,
         AppointmentLifecycleRequest request,
         IAppointmentManagementService service,
         CancellationToken token) =>

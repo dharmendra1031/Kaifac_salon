@@ -102,10 +102,10 @@ public sealed class JwtSessionValidator(SalonDbContext dbContext)
     private static bool TryGetGuidClaim(
         ClaimsPrincipal principal,
         string claimType,
-        out Guid value)
+        out long value)
     {
         var claimValue = principal.FindFirstValue(claimType);
-        return Guid.TryParse(claimValue, out value);
+        return long.TryParse(claimValue, out value);
     }
 
     private static bool TryGetPositiveIntClaim(

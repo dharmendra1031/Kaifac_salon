@@ -200,7 +200,7 @@ public static class FoundationSeedIntegrityVerifier
 
     private static void EnsureAcyclicModuleDependencies(
         IReadOnlyCollection<ModuleDependencyRow> dependencies,
-        IReadOnlyDictionary<Guid, string> moduleCodeById)
+        IReadOnlyDictionary<long, string> moduleCodeById)
     {
         var graph = dependencies
             .GroupBy(item => item.ModuleId)
@@ -208,8 +208,8 @@ public static class FoundationSeedIntegrityVerifier
                 group => group.Key,
                 group => group.Select(item => item.DependsOnModuleId).ToArray());
 
-        var visiting = new HashSet<Guid>();
-        var visited = new HashSet<Guid>();
+        var visiting = new HashSet<long>();
+        var visited = new HashSet<long>();
 
         foreach (var moduleId in moduleCodeById.Keys)
         {
@@ -218,11 +218,11 @@ public static class FoundationSeedIntegrityVerifier
     }
 
     private static void Visit(
-        Guid moduleId,
-        IReadOnlyDictionary<Guid, Guid[]> graph,
-        IReadOnlyDictionary<Guid, string> moduleCodeById,
-        ISet<Guid> visiting,
-        ISet<Guid> visited)
+        long moduleId,
+        IReadOnlyDictionary<long, long[]> graph,
+        IReadOnlyDictionary<long, string> moduleCodeById,
+        ISet<long> visiting,
+        ISet<long> visited)
     {
         if (visited.Contains(moduleId))
         {
@@ -257,9 +257,9 @@ public static class FoundationSeedIntegrityVerifier
         int SettingDefinitions);
 
     private sealed record CountryRow(string CountryCode, string DefaultLanguageCode);
-    private sealed record ModuleRow(Guid Id, string Code);
+    private sealed record ModuleRow(long Id, string Code);
     private sealed record PermissionRow(string Code, string? ModuleCode);
     private sealed record SettingPermissionRow(string Key, string RequiredPermissionCode);
     private sealed record PaymentMethodRow(string Code, string? SupportedCountryCodesJson);
-    private sealed record ModuleDependencyRow(Guid ModuleId, Guid DependsOnModuleId);
+    private sealed record ModuleDependencyRow(long ModuleId, long DependsOnModuleId);
 }

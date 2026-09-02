@@ -9,8 +9,8 @@ public sealed class InventoryRuntimeResolver(SalonDbContext dbContext)
     private readonly SalonDbContext _dbContext = dbContext;
 
     public async Task<InventoryBranchRuntime> ResolveBranchAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         CancellationToken cancellationToken)
     {
         var branch = await _dbContext.Branches
@@ -119,7 +119,7 @@ public sealed class InventoryRuntimeResolver(SalonDbContext dbContext)
 }
 
 public sealed record InventoryBranchRuntime(
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     string CurrencyCode,

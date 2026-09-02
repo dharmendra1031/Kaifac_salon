@@ -9,8 +9,8 @@ public static class CustomerPreferenceEndpoints
         var group = endpoints.MapGroup("/api/customer-app")
             .WithTags("Customer App")
             .RequireAuthorization(policy => policy.RequireClaim("user_type", "CUSTOMER"));
-        group.MapPut("/bookings/{appointmentId:guid}/review", async (
-            Guid appointmentId, UpsertCustomerReviewRequest request,
+        group.MapPut("/bookings/{appointmentId:long}/review", async (
+            long appointmentId, UpsertCustomerReviewRequest request,
             ICustomerPreferenceService service, CancellationToken token) =>
             await ExecuteAsync(async () => Results.Ok(await service.UpsertReviewAsync(
                 new UpsertCustomerReviewCommand(appointmentId, request.Rating, request.Comment), token))));
@@ -20,23 +20,23 @@ public static class CustomerPreferenceEndpoints
             {
                 Items = await service.GetFavouritesAsync(targetType, token)
             })));
-        group.MapPut("/favourites/{targetType}/{targetId:guid}", async (
-            string targetType, Guid targetId, ICustomerPreferenceService service, CancellationToken token) =>
+        group.MapPut("/favourites/{targetType}/{targetId:long}", async (
+            string targetType, long targetId, ICustomerPreferenceService service, CancellationToken token) =>
             await ExecuteAsync(async () => Results.Ok(
                 await service.AddFavouriteAsync(targetType, targetId, token))));
-        group.MapDelete("/favourites/{targetType}/{targetId:guid}", async (
-            string targetType, Guid targetId, ICustomerPreferenceService service, CancellationToken token) =>
+        group.MapDelete("/favourites/{targetType}/{targetId:long}", async (
+            string targetType, long targetId, ICustomerPreferenceService service, CancellationToken token) =>
             await ExecuteAsync(async () =>
             {
                 await service.RemoveFavouriteAsync(targetType, targetId, token);
                 return Results.NoContent();
             }));
-        group.MapPut("/favourites/{employeeId:guid}", async (
-            Guid employeeId, ICustomerPreferenceService service, CancellationToken token) =>
+        group.MapPut("/favourites/{employeeId:long}", async (
+            long employeeId, ICustomerPreferenceService service, CancellationToken token) =>
             await ExecuteAsync(async () => Results.Ok(await service.AddFavouriteAsync(
                 CustomerFavouriteTargetTypes.Employee, employeeId, token))));
-        group.MapDelete("/favourites/{employeeId:guid}", async (
-            Guid employeeId, ICustomerPreferenceService service, CancellationToken token) =>
+        group.MapDelete("/favourites/{employeeId:long}", async (
+            long employeeId, ICustomerPreferenceService service, CancellationToken token) =>
             await ExecuteAsync(async () =>
             {
                 await service.RemoveFavouriteAsync(CustomerFavouriteTargetTypes.Employee, employeeId, token);

@@ -9,27 +9,27 @@ public static class PosPermissionCodes
     public const string Void = "pos.void";
 }
 
-public sealed record OpenCashRegisterCommand(Guid BranchId, decimal OpeningFloatAmount);
-public sealed record CloseCashRegisterCommand(Guid BranchId, decimal DeclaredCashAmount);
-public sealed record ApproveCashRegisterVarianceCommand(Guid SessionId, string Reason);
+public sealed record OpenCashRegisterCommand(long BranchId, decimal OpeningFloatAmount);
+public sealed record CloseCashRegisterCommand(long BranchId, decimal DeclaredCashAmount);
+public sealed record ApproveCashRegisterVarianceCommand(long SessionId, string Reason);
 public sealed record CashRegisterSessionResult(
-    Guid Id, Guid BranchId, Guid CashierUserId, DateOnly BusinessDate,
+    long Id, long BranchId, long CashierUserId, DateOnly BusinessDate,
     DateTime OpenedAtUtc, decimal OpeningFloatAmount, string Status,
     DateTime? ClosedAtUtc, decimal? CashReceivedAmount, decimal? CashChangeAmount,
     decimal? CashRefundAmount, decimal? ExpectedCashAmount, decimal? DeclaredCashAmount,
-    decimal? VarianceAmount, string ApprovalStatus, Guid? ApprovedByUserId,
+    decimal? VarianceAmount, string ApprovalStatus, long? ApprovedByUserId,
     DateTime? ApprovedAtUtc, string? ApprovalReason);
 
 public interface IPosCashRegisterService
 {
-    Task<CashRegisterSessionResult?> GetCurrentAsync(Guid branchId, CancellationToken token = default);
+    Task<CashRegisterSessionResult?> GetCurrentAsync(long branchId, CancellationToken token = default);
     Task<CashRegisterSessionResult> OpenAsync(OpenCashRegisterCommand command, CancellationToken token = default);
     Task<CashRegisterSessionResult> CloseAsync(CloseCashRegisterCommand command, CancellationToken token = default);
     Task<CashRegisterSessionResult> ApproveVarianceAsync(ApproveCashRegisterVarianceCommand command, CancellationToken token = default);
 }
 
 public sealed record PosBranchResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string SalonName,
@@ -51,7 +51,7 @@ public sealed record PosBranchResult(
     bool CanVoid);
 
 public sealed record PosPaymentMethodResult(
-    Guid SalonPaymentMethodId,
+    long SalonPaymentMethodId,
     string Code,
     string Name,
     int DisplayOrder,
@@ -62,10 +62,10 @@ public sealed record PosWorkspaceResult(
     PosBranchResult Branch,
     IReadOnlyCollection<PosPaymentMethodResult> PaymentMethods);
 
-public sealed record PosCatalogQuery(Guid BranchId, string? Search, int Limit = 100);
+public sealed record PosCatalogQuery(long BranchId, string? Search, int Limit = 100);
 
 public sealed record PosCatalogItemResult(
-    Guid Id,
+    long Id,
     string Type,
     string Code,
     string NameEnglish,
@@ -82,13 +82,13 @@ public sealed record PosCatalogItemResult(
     string? ImageUrl = null);
 
 public sealed record PosEmployeeInput(
-    Guid EmployeeId,
+    long EmployeeId,
     bool IsPrimary,
     decimal? ContributionPercentage);
 
 public sealed record PosSaleLineInput(
     string Type,
-    Guid ItemId,
+    long ItemId,
     decimal Quantity,
     decimal? ChargedUnitPrice,
     string? PriceOverrideReason,
@@ -102,18 +102,18 @@ public sealed record PosDiscountInput(
     string Reason);
 
 public sealed record PosPaymentInput(
-    Guid SalonPaymentMethodId,
+    long SalonPaymentMethodId,
     decimal Amount,
     decimal? CashTenderedAmount,
     string? ExternalReference,
     string? MaskedDisplayData);
 
 public sealed record PosSaleInput(
-    Guid BranchId,
-    Guid? CustomerId,
+    long BranchId,
+    long? CustomerId,
     string? GuestName,
     string? GuestMobile,
-    Guid? AppointmentId,
+    long? AppointmentId,
     DateOnly? LocalBusinessDate,
     string? Notes,
     IReadOnlyCollection<PosSaleLineInput> Lines,
@@ -127,10 +127,10 @@ public sealed record CompletePosSaleCommand(
     string IdempotencyKey);
 
 public sealed record PosSaleLineResult(
-    Guid? Id,
+    long? Id,
     int DisplayOrder,
     string Type,
-    Guid ItemId,
+    long ItemId,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -162,7 +162,7 @@ public sealed record PosSaleQuoteResult(
     PosSaleTotalsResult Totals);
 
 public sealed record PosPaymentResult(
-    Guid Id,
+    long Id,
     string PaymentNumber,
     string MethodCode,
     string MethodName,
@@ -171,15 +171,15 @@ public sealed record PosPaymentResult(
     decimal? CashChangeReturnedAmount,
     string Status,
     // Historical payment method disable hone ke baad bhi refund ko original method identity chahiye.
-    Guid SalonPaymentMethodId = default,
+    long SalonPaymentMethodId = default,
     // Split/partial refund me har parent payment ka real remaining amount UI ko dena zaroori hai.
     decimal RefundedAmount = 0,
     decimal RefundableAmount = 0);
 
 public sealed record PosInvoiceSummaryResult(
-    Guid Id,
+    long Id,
     string InvoiceNumber,
-    Guid BranchId,
+    long BranchId,
     string CustomerDisplayName,
     DateOnly LocalBusinessDate,
     string Status,
@@ -208,7 +208,7 @@ public sealed record PosInvoiceResult(
     PosSaleTotalsResult Totals);
 
 public sealed record PosInvoiceListQuery(
-    Guid? BranchId,
+    long? BranchId,
     DateOnly From,
     DateOnly To,
     string? Search,
@@ -223,28 +223,28 @@ public sealed record PosInvoicePageResult(
     int TotalPages);
 
 public sealed record PosReturnLineInput(
-    Guid InvoiceLineId,
+    long InvoiceLineId,
     decimal Quantity,
     decimal RestockQuantity,
     string Disposition,
     string? Reason);
 
 public sealed record PosRefundInput(
-    Guid ParentPaymentId,
-    Guid SalonPaymentMethodId,
+    long ParentPaymentId,
+    long SalonPaymentMethodId,
     decimal Amount,
     string? ExternalReference,
     string? MaskedDisplayData);
 
 public sealed record CreatePosReturnCommand(
-    Guid InvoiceId,
+    long InvoiceId,
     string Reason,
     IReadOnlyCollection<PosReturnLineInput> Lines,
     IReadOnlyCollection<PosRefundInput> Refunds,
     string IdempotencyKey);
 
 public sealed record VoidPosInvoiceCommand(
-    Guid InvoiceId,
+    long InvoiceId,
     long VersionNumber,
     string Reason,
     IReadOnlyCollection<PosRefundInput> Refunds,
@@ -252,12 +252,12 @@ public sealed record VoidPosInvoiceCommand(
 
 public interface IPosManagementService
 {
-    Task<PosWorkspaceResult> GetWorkspaceAsync(Guid branchId, CancellationToken cancellationToken = default);
+    Task<PosWorkspaceResult> GetWorkspaceAsync(long branchId, CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<PosCatalogItemResult>> GetCatalogAsync(PosCatalogQuery query, CancellationToken cancellationToken = default);
     Task<PosSaleQuoteResult> QuoteAsync(QuotePosSaleCommand command, CancellationToken cancellationToken = default);
     Task<PosInvoiceResult> CompleteAsync(CompletePosSaleCommand command, CancellationToken cancellationToken = default);
     Task<PosInvoicePageResult> GetInvoicesAsync(PosInvoiceListQuery query, CancellationToken cancellationToken = default);
-    Task<PosInvoiceResult> GetInvoiceAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<PosInvoiceResult> GetInvoiceAsync(long id, CancellationToken cancellationToken = default);
     Task<PosInvoiceResult> ReturnAsync(CreatePosReturnCommand command, CancellationToken cancellationToken = default);
     Task<PosInvoiceResult> VoidAsync(VoidPosInvoiceCommand command, CancellationToken cancellationToken = default);
 }

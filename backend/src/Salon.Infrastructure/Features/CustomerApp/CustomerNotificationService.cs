@@ -28,9 +28,9 @@ public sealed class CustomerNotificationService(
             total == 0 ? 0 : (int)Math.Ceiling(total / (double)pageSize), unread);
     }
 
-    public async Task MarkReadAsync(Guid notificationId, CancellationToken cancellationToken = default)
+    public async Task MarkReadAsync(long notificationId, CancellationToken cancellationToken = default)
     {
-        if (notificationId == Guid.Empty)
+        if (notificationId == 0)
             throw new CustomerBookingNotFoundException("Notification was not found.");
         var identity = await identityResolver.ResolveAsync(cancellationToken);
         var item = await OwnedQuery(identity, tracking: true)
