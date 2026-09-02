@@ -6,6 +6,7 @@ on:
     paths:
       - 'scripts/migrate_numeric_ids.py'
       - 'scripts/migrate_numeric_ids_v2.py'
+      - 'scripts/migrate_numeric_ids_v3.py'
       - '.github/workflows/numeric-id-migration.yml'
   workflow_dispatch:
 
@@ -31,7 +32,7 @@ jobs:
         run: dotnet tool restore
 
       - name: Convert entity IDs from GUID to BIGINT/long
-        run: python3 scripts/migrate_numeric_ids_v2.py
+        run: python3 scripts/migrate_numeric_ids_v3.py
 
       - name: Restore backend
         working-directory: backend
