@@ -1,7 +1,0 @@
-$kind: http-request
-description: Public news/events route.
-url: "{{baseUrl}}/api/events"
-method: GET
-auth:
-  type: noauth
-order: 5000

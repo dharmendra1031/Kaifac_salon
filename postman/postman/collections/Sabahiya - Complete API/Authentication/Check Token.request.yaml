@@ -1,5 +1,0 @@
-$kind: http-request
-description: Validates the current bearer token.
-url: "{{baseUrl}}/api/checktoken"
-method: GET
-order: 3000

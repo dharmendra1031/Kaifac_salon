@@ -1,5 +1,0 @@
-$kind: http-request
-description: Returns photo-album records.
-url: "{{baseUrl}}/api/PhotoAlbumlist"
-method: GET
-order: 2000
