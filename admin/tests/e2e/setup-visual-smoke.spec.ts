@@ -23,7 +23,7 @@ test('first-time setup shows real visual cues instead of a blank brand placehold
   const brandToken = page.locator('.auth-brand-token');
   await expect(brandToken).toBeVisible();
   await expect.poll(async () => brandToken.evaluate((element) => getComputedStyle(element).backgroundImage))
-    .toContain('salon-logo.svg');
+    .toContain('salon-logo.png');
 
   const visualGuides = page.locator('.brand-panel__points .brand-point');
   await expect(visualGuides).toHaveCount(3);

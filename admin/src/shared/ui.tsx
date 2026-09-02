@@ -9,7 +9,7 @@ import type {
 import { forwardRef, useEffect, useState } from "react";
 import { useAdminLocaleContext } from "../app/LocaleContext";
 
-const logoUrl = "/salon-logo.svg";
+const logoUrl = "/salon-logo.png";
 
 export type IconName =
   | "alert"

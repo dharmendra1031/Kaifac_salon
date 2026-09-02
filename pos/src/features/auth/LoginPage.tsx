@@ -4,7 +4,7 @@ import { usePosLocale } from '../../core/locale';
 import { saveSession } from '../../core/session';
 import type { LoginResponse, PosSession } from '../../core/types';
 
-const fallbackLogoUrl = '/salon-logo.svg';
+const fallbackLogoUrl = '/salon-logo.png';
 
 export function LoginPage({
   languageControl,
