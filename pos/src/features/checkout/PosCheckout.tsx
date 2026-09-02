@@ -208,6 +208,10 @@ function ModernPosWorkspace({
   }, [catalog, catalogSearchResults, locale, search, typeFilter]);
 
   useEffect(() => {
+    resetContextState();
+  }, [draft.branchId]);
+
+  useEffect(() => {
     const controller = new AbortController();
     void loadWorkspace(controller.signal);
     return () => controller.abort();
@@ -281,10 +285,6 @@ function ModernPosWorkspace({
       billOptionsLauncherRef.current?.focus();
     };
   }, [isCartOptionsOpen]);
-
-  useEffect(() => {
-    resetContextState();
-  }, [draft.branchId]);
 
   useEffect(() => {
     if (!selectedCustomer && (!draft.guestName.trim() || defaultWalkIn && draft.guestName.trim() !== copy.walkInCustomer)) {

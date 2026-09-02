@@ -146,12 +146,24 @@ builder
                     return;
                 }
 
+                var requestAborted = context.HttpContext.RequestAborted;
                 var sessionValidator =
                     context.HttpContext.RequestServices.GetRequiredService<JwtSessionValidator>();
-                var isValid = await sessionValidator.IsValidAsync(
-                    context.Principal,
-                    context.HttpContext.RequestAborted
-                );
+                bool isValid;
+                try
+                {
+                    isValid = await sessionValidator.IsValidAsync(
+                        context.Principal,
+                        requestAborted
+                    );
+                }
+                catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+                {
+                    // The client disconnected while the session lookup was running. This is not
+                    // an authentication failure, and the abandoned request needs no result.
+                    context.NoResult();
+                    return;
+                }
 
                 if (!isValid)
                 {

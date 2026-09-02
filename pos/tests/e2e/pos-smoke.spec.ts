@@ -225,11 +225,11 @@ async function openMockedPos(
         ? catalog.filter((item) => [item.code, item.nameEnglish, item.nameArabic]
             .some((value) => value.toLowerCase().includes(search)))
         : catalog;
-    } else if (path === '/api/appointments/') {
+    } else if (path === '/api/pos/appointments') {
       response = { items: [{ id: appointmentId, appointmentNumber: 'APT-001', branchId, branchCode: 'MAIN', branchName: 'Main Branch', customerId: '99999999-9999-9999-9999-999999999999', customerDisplayName: 'Meera Iyer', customerMobile: '9876543210', source: 'WALK_IN', status: 'CHECKED_IN', localAppointmentDate: '2026-07-25', localStartTime: '10:00:00', localEndTime: '10:30:00', startAtUtc: '2026-07-25T04:30:00Z', endAtUtc: '2026-07-25T05:00:00Z', serviceCount: 1, employeeNames: ['Asha'], versionNumber: 1 }], page: 1, pageSize: 100, totalCount: 1, totalPages: 1 };
-    } else if (path === `/api/appointments/${appointmentId}`) {
+    } else if (path === `/api/pos/appointments/${appointmentId}`) {
       response = { id: appointmentId, appointmentNumber: 'APT-001', branchId, customerId: '99999999-9999-9999-9999-999999999999', customerCode: 'CUS001', customerDisplayName: 'Meera Iyer', customerMobile: '9876543210', guestName: null, guestMobileNormalized: null, status: 'CHECKED_IN', localAppointmentDate: '2026-07-25', localStartTime: '10:00:00', localEndTime: '10:30:00', services: [{ serviceId, serviceCode: 'SRV001', serviceNameEnglish: 'Haircut', serviceNameArabic: 'Haircut', quantity: 1, employees: [{ employeeId: '88888888-8888-8888-8888-888888888888', employeeCode: 'EMP001', employeeNameEnglish: 'Asha', employeeNameArabic: 'Asha', isPrimary: true }] }] };
-    } else if (path === '/api/employees/') {
+    } else if (path === '/api/pos/employees') {
       response = [
         {
           id: '88888888-8888-8888-8888-888888888888',
@@ -345,6 +345,18 @@ test('loads the POS workspace and adds a catalog item', async ({ page }) => {
   await expect(selectedCatalogCard.locator('.enterprise-card-quantity')).toHaveText('1');
   await expect(page.getByLabel('POS navigation').getByRole('button', { name: 'Barcode', exact: true })).toBeVisible();
 
+  expect(pageErrors).toEqual([]);
+});
+
+test('loads qualified employees on the initial checkout request', async ({ page }) => {
+  const pageErrors = await openMockedPos(page);
+
+  await page.getByRole('button', { name: 'Add' }).first().click();
+  await page.getByRole('button', { name: 'More: Haircut' }).click();
+
+  const employee = page.getByRole('combobox', { name: 'Employee' });
+  await expect(employee).toBeEnabled();
+  await expect(employee.getByRole('option', { name: 'EMP001 · Asha' })).toHaveCount(1);
   expect(pageErrors).toEqual([]);
 });
 
