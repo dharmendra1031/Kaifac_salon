@@ -119,3 +119,4 @@ Run every optional gate together:
 - Never edit or delete committed migrations after they have been applied to a shared database.
 - Never commit SQL passwords, JWT keys, setup keys or real customer data.
 - Do not hardcode a customer salon name/code in UI or API requests; load public branding from `/api/public/branding`.
+"prachi"
