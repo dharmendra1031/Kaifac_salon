@@ -56,5 +56,16 @@ def migrate_customer_management(text: str) -> str:
     return text
 
 
+# Keep the original per-file conversion and add route-constraint migration.
+# Parameter types becoming long is not enough: ASP.NET route constraints must
+# also accept numeric IDs instead of GUIDs.
+_original_migrate_file = migration.migrate_file
+
+def migrate_file(path, text: str) -> str:
+    updated = _original_migrate_file(path, text)
+    return updated.replace(':guid}', ':long}')
+
+
 migration.migrate_customer_management = migrate_customer_management
+migration.migrate_file = migrate_file
 migration.main()
