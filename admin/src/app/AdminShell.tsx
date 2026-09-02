@@ -72,7 +72,7 @@ export function AdminShell() {
   const [searchQuery, setSearchQuery] = useState('');
   const user = session?.user;
   const accessibleBranches = user?.branches ?? [];
-  const currentBranchId = user?.currentBranchId || user?.defaultBranchId || '';
+  const currentBranchId = user?.currentBranchId ?? user?.defaultBranchId ?? 0;
   const currentBranch = accessibleBranches.find((branch) => branch.branchId === currentBranchId);
 
   useEffect(() => {
@@ -130,8 +130,9 @@ export function AdminShell() {
     navigate('/login', { replace: true });
   }
 
-  async function handleBranchChange(branchId: string) {
-    if (!branchId || branchId === currentBranchId || isSwitchingBranch) return;
+  async function handleBranchChange(rawBranchId: string) {
+    const branchId = Number(rawBranchId);
+    if (!Number.isSafeInteger(branchId) || branchId <= 0 || branchId === currentBranchId || isSwitchingBranch) return;
     setIsSwitchingBranch(true);
     try {
       await switchBranch(branchId);
@@ -178,7 +179,7 @@ export function AdminShell() {
               disabled={isSwitchingBranch || accessibleBranches.length <= 1}
               onChange={(event) => void handleBranchChange(event.target.value)}
               title={currentBranch ? `${currentBranch.name} · ${currentBranch.code}` : t('Current branch')}
-              value={currentBranchId}
+              value={currentBranchId || ''}
             >
               {accessibleBranches.map((branch) => (
                 <option key={branch.branchId} value={branch.branchId}>
