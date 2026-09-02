@@ -1,5 +1,5 @@
 export interface AuthenticatedBranch {
-  branchId: string;
+  branchId: number;
   code: string;
   name: string;
   timeZoneId: string;
@@ -7,10 +7,10 @@ export interface AuthenticatedBranch {
 }
 
 export interface AuthenticatedUser {
-  userId: string;
-  salonId: string;
-  defaultBranchId: string;
-  currentBranchId: string;
+  userId: number;
+  salonId: number;
+  defaultBranchId: number;
+  currentBranchId: number;
   fullName: string;
   userType: string;
   email: string | null;
@@ -34,7 +34,7 @@ export interface PosSession {
 }
 
 export interface PosBranch {
-  id: string;
+  id: number;
   code: string;
   name: string;
   salonName?: string;
@@ -57,7 +57,7 @@ export interface PosBranch {
 }
 
 export interface PosPaymentMethod {
-  salonPaymentMethodId: string;
+  salonPaymentMethodId: number;
   code: string;
   name: string;
   displayOrder: number;
@@ -71,7 +71,7 @@ export interface PosWorkspace {
 }
 
 export interface PosCustomerSummary {
-  id: string;
+  id: number;
   code: string;
   fullName: string;
   mobile: string;
@@ -91,12 +91,12 @@ export interface PosCustomerList {
 }
 
 export interface PosAppointmentSummary {
-  id: string;
+  id: number;
   appointmentNumber: string;
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
-  customerId: string | null;
+  customerId: number | null;
   customerDisplayName: string;
   customerMobile: string | null;
   source: string;
@@ -120,7 +120,7 @@ export interface PosAppointmentPage {
 }
 
 export interface PosAppointmentServiceEmployee {
-  employeeId: string;
+  employeeId: number;
   employeeCode: string;
   employeeNameEnglish: string;
   employeeNameArabic: string;
@@ -128,7 +128,7 @@ export interface PosAppointmentServiceEmployee {
 }
 
 export interface PosAppointmentService {
-  serviceId: string;
+  serviceId: number;
   serviceCode: string;
   serviceNameEnglish: string;
   serviceNameArabic: string;
@@ -137,10 +137,10 @@ export interface PosAppointmentService {
 }
 
 export interface PosAppointmentDetails {
-  id: string;
+  id: number;
   appointmentNumber: string;
-  branchId: string;
-  customerId: string | null;
+  branchId: number;
+  customerId: number | null;
   customerCode: string | null;
   customerDisplayName: string;
   customerMobile: string | null;
@@ -154,13 +154,13 @@ export interface PosAppointmentDetails {
 }
 
 export interface PosEmployeeSkill {
-  serviceId: string;
+  serviceId: number;
   isBookable: boolean;
   isActive: boolean;
 }
 
 export interface PosEmployeeSummary {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -174,7 +174,7 @@ export interface PosEmployeeSummary {
 export type PosItemType = 'SERVICE' | 'PRODUCT' | 'MEMBERSHIP' | 'PACKAGE';
 
 export interface PosCatalogItem {
-  id: string;
+  id: number;
   type: PosItemType;
   code: string;
   nameEnglish: string;
@@ -202,7 +202,7 @@ export interface PosDiscountDraft {
 }
 
 export interface PosSaleDraft {
-  branchId: string;
+  branchId: number;
   guestName: string;
   guestMobile: string;
   notes: string;
@@ -211,22 +211,22 @@ export interface PosSaleDraft {
 }
 
 export interface PosEmployeeInput {
-  employeeId: string;
+  employeeId: number;
   isPrimary: boolean;
   contributionPercentage: number | null;
 }
 
 export interface PosSaleRequest {
-  branchId: string;
-  customerId: string | null;
+  branchId: number;
+  customerId: number | null;
   guestName: string | null;
   guestMobile: string | null;
-  appointmentId: string | null;
+  appointmentId: number | null;
   localBusinessDate: string | null;
   notes: string | null;
   lines: Array<{
     type: PosItemType;
-    itemId: string;
+    itemId: number;
     quantity: number;
     chargedUnitPrice: null;
     priceOverrideReason: null;
@@ -242,10 +242,10 @@ export interface PosSaleRequest {
 }
 
 export interface PosSaleLineResult {
-  id: string | null;
+  id: number | null;
   displayOrder: number;
   type: PosItemType;
-  itemId: string;
+  itemId: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -279,9 +279,9 @@ export interface PosSaleQuote {
 }
 
 export interface PosInvoiceSummary {
-  id: string;
+  id: number;
   invoiceNumber: string;
-  branchId: string;
+  branchId: number;
   customerDisplayName: string;
   localBusinessDate: string;
   status: string;
@@ -304,7 +304,7 @@ export interface PosInvoiceSummary {
 }
 
 export interface PosPaymentResult {
-  id: string;
+  id: number;
   paymentNumber: string;
   methodCode: string;
   methodName: string;
@@ -312,7 +312,7 @@ export interface PosPaymentResult {
   cashTenderedAmount: number | null;
   cashChangeReturnedAmount: number | null;
   status: string;
-  salonPaymentMethodId: string;
+  salonPaymentMethodId: number;
   refundedAmount: number;
   refundableAmount: number;
 }
