@@ -20,7 +20,7 @@ export function PosApplicationShell({
   languageControl: ReactNode;
   session: PosSession;
   onLogout: () => void;
-  onSwitchBranch: (branchId: string) => Promise<void>;
+  onSwitchBranch: (branchId: number) => Promise<void>;
 }) {
   return (
     <>
