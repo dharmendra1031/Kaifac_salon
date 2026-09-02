@@ -21,8 +21,8 @@ const ACTIVE_DRAFT_STORAGE_PREFIX = 'SALON:pos:active-draft:';
 interface PosSaleContextValue {
   draft: PosSaleDraft;
   addItem: (item: PosCatalogItem) => void;
-  changeQuantity: (itemId: string, quantity: number) => void;
-  removeItem: (itemId: string) => void;
+  changeQuantity: (itemId: number, quantity: number) => void;
+  removeItem: (itemId: number) => void;
   setGuestName: (value: string) => void;
   setGuestMobile: (value: string) => void;
   setNotes: (value: string) => void;
@@ -32,16 +32,16 @@ interface PosSaleContextValue {
 }
 
 type Action =
-  | { type: 'branch'; branchId: string }
+  | { type: 'branch'; branchId: number }
   | { type: 'add'; item: PosCatalogItem }
-  | { type: 'quantity'; itemId: string; quantity: number }
-  | { type: 'remove'; itemId: string }
+  | { type: 'quantity'; itemId: number; quantity: number }
+  | { type: 'remove'; itemId: number }
   | { type: 'guestName'; value: string }
   | { type: 'guestMobile'; value: string }
   | { type: 'notes'; value: string }
   | { type: 'discount'; value: PosDiscountDraft }
   | { type: 'catalog'; items: PosCatalogItem[] }
-  | { type: 'reset'; branchId: string };
+  | { type: 'reset'; branchId: number };
 
 const emptyDiscount: PosDiscountDraft = {
   calculationMethod: 'AMOUNT',
@@ -58,13 +58,18 @@ const itemTypes: ReadonlySet<PosItemType> = new Set([
 
 const PosSaleContext = createContext<PosSaleContextValue | null>(null);
 
-export function activeDraftStorageKey(branchId: string): string {
-  return `${ACTIVE_DRAFT_STORAGE_PREFIX}${branchId.trim()}`;
+function normalizeEntityId(value: unknown): number | null {
+  const id = typeof value === 'number' ? value : Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-export function readStoredPosDraft(branchId: string): PosSaleDraft | null {
-  const normalized = branchId.trim();
-  if (!normalized || typeof window === 'undefined') return null;
+export function activeDraftStorageKey(branchId: number): string {
+  return `${ACTIVE_DRAFT_STORAGE_PREFIX}${branchId}`;
+}
+
+export function readStoredPosDraft(branchId: number): PosSaleDraft | null {
+  const normalized = normalizeEntityId(branchId);
+  if (normalized === null || typeof window === 'undefined') return null;
 
   try {
     const stored = window.localStorage.getItem(activeDraftStorageKey(normalized));
@@ -84,7 +89,7 @@ export function writeStoredPosDraft(draft: PosSaleDraft): void {
   }
 }
 
-export function clearStoredPosDraft(branchId: string): void {
+export function clearStoredPosDraft(branchId: number): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(activeDraftStorageKey(branchId));
@@ -93,9 +98,9 @@ export function clearStoredPosDraft(branchId: string): void {
   }
 }
 
-function createEmptyDraft(branchId: string): PosSaleDraft {
-  const normalized = branchId.trim();
-  if (!normalized) throw new Error('A branch is required for the POS sale.');
+function createEmptyDraft(branchId: number): PosSaleDraft {
+  const normalized = normalizeEntityId(branchId);
+  if (normalized === null) throw new Error('A branch is required for the POS sale.');
   return {
     branchId: normalized,
     guestName: '',
@@ -106,16 +111,16 @@ function createEmptyDraft(branchId: string): PosSaleDraft {
   };
 }
 
-function createDraft(branchId: string): PosSaleDraft {
-  const normalized = branchId.trim();
-  if (!normalized) throw new Error('A branch is required for the POS sale.');
+function createDraft(branchId: number): PosSaleDraft {
+  const normalized = normalizeEntityId(branchId);
+  if (normalized === null) throw new Error('A branch is required for the POS sale.');
   return readStoredPosDraft(normalized) ?? createEmptyDraft(normalized);
 }
 
-function sanitizeDraft(value: unknown, branchId: string): PosSaleDraft | null {
+function sanitizeDraft(value: unknown, branchId: number): PosSaleDraft | null {
   if (!value || typeof value !== 'object') return null;
-  const candidate = value as Partial<PosSaleDraft>;
-  if (candidate.branchId !== branchId || !Array.isArray(candidate.lines)) return null;
+  const candidate = value as Partial<PosSaleDraft> & { branchId?: unknown };
+  if (normalizeEntityId(candidate.branchId) !== branchId || !Array.isArray(candidate.lines)) return null;
 
   const lines = candidate.lines.flatMap((line) => {
     const item = sanitizeCatalogItem(line);
@@ -156,9 +161,10 @@ function optionalFiniteNumber(value: unknown): number | null | undefined {
 
 function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
   if (!value || typeof value !== 'object') return null;
-  const item = value as Partial<PosCatalogItem>;
+  const item = value as Partial<PosCatalogItem> & { id?: unknown };
+  const id = normalizeEntityId(item.id);
   if (
-    typeof item.id !== 'string' ||
+    id === null ||
     typeof item.type !== 'string' ||
     !itemTypes.has(item.type as PosItemType) ||
     typeof item.code !== 'string' ||
@@ -177,7 +183,7 @@ function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
 
   // Held bill restore me service/membership/package ki display-benefit metadata drop nahi honi chahiye.
   return {
-    id: item.id,
+    id,
     type: item.type as PosItemType,
     code: item.code,
     nameEnglish: item.nameEnglish,
@@ -253,7 +259,7 @@ export function PosSaleProvider({
   branchId,
   children,
 }: {
-  branchId: string;
+  branchId: number;
   children: ReactNode;
 }) {
   const [draft, dispatch] = useReducer(reducer, branchId, createDraft);
@@ -283,11 +289,11 @@ export function PosSaleProvider({
     return () => window.removeEventListener(POS_ADD_ITEM_EVENT, handleAddItem);
   }, [addItem]);
 
-  const changeQuantity = useCallback((itemId: string, quantity: number) => {
+  const changeQuantity = useCallback((itemId: number, quantity: number) => {
     dispatch({ type: 'quantity', itemId, quantity });
   }, []);
 
-  const removeItem = useCallback((itemId: string) => {
+  const removeItem = useCallback((itemId: number) => {
     dispatch({ type: 'remove', itemId });
   }, []);
 
