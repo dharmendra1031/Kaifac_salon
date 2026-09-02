@@ -45,6 +45,88 @@ function getFirstFieldError(fieldErrors: Record<string, string[]>): string | und
   return undefined;
 }
 
+function isEntityIdKey(key: string): boolean {
+  const normalized = key.toLocaleLowerCase();
+  if (normalized === 'id') return true;
+  if (!normalized.endsWith('id') && !normalized.endsWith('ids')) return false;
+
+  // External/provider references can also be digit-only strings. They are not
+  // database entity IDs, so keep those values untouched.
+  return ![
+    'external',
+    'provider',
+    'correlation',
+    'trace',
+    'request',
+    'idempotency',
+    'reference',
+  ].some((prefix) => normalized.startsWith(prefix));
+}
+
+function normalizeEntityIdsForUi(value: unknown, key?: string): unknown {
+  if (Array.isArray(value)) {
+    const childKey = key?.toLocaleLowerCase().endsWith('ids') ? 'id' : undefined;
+    return value.map((item) => normalizeEntityIdsForUi(item, childKey));
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([childKey, childValue]) => [
+        childKey,
+        normalizeEntityIdsForUi(childValue, childKey),
+      ]),
+    );
+  }
+
+  if (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    key &&
+    isEntityIdKey(key)
+  ) {
+    return String(value);
+  }
+
+  return value;
+}
+
+function normalizeEntityIdsForApi(value: unknown, key?: string): unknown {
+  if (Array.isArray(value)) {
+    const childKey = key?.toLocaleLowerCase().endsWith('ids') ? 'id' : undefined;
+    return value.map((item) => normalizeEntityIdsForApi(item, childKey));
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([childKey, childValue]) => [
+        childKey,
+        normalizeEntityIdsForApi(childValue, childKey),
+      ]),
+    );
+  }
+
+  if (typeof value === 'string' && key && isEntityIdKey(key)) {
+    const normalized = value.trim();
+    if (/^[1-9]\d*$/.test(normalized)) {
+      const numeric = Number(normalized);
+      if (Number.isSafeInteger(numeric)) return numeric;
+    }
+  }
+
+  return value;
+}
+
+function normalizeJsonRequestBody(body: BodyInit | null | undefined): BodyInit | null | undefined {
+  if (typeof body !== 'string' || body.trim().length === 0) return body;
+
+  try {
+    return JSON.stringify(normalizeEntityIdsForApi(JSON.parse(body) as unknown));
+  } catch {
+    // Non-JSON string bodies must pass through unchanged.
+    return body;
+  }
+}
+
 async function sendRequest(
   path: string,
   options: ApiRequestOptions,
@@ -58,9 +140,10 @@ async function sendRequest(
     ...requestInit
   } = options;
   const headers = new Headers(suppliedHeaders);
+  const normalizedBody = normalizeJsonRequestBody(requestInit.body);
 
   headers.set('Accept', accept);
-  if (typeof requestInit.body === 'string' && !headers.has('Content-Type')) {
+  if (typeof normalizedBody === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -81,6 +164,7 @@ async function sendRequest(
   try {
     const response = await fetch(`${apiBaseUrl}${path}`, {
       ...requestInit,
+      body: normalizedBody,
       headers,
       cache: 'no-store',
       signal: controller.signal,
@@ -107,7 +191,7 @@ async function sendRequest(
 function parsePayload(responseText: string, contentType: string): unknown {
   if (!contentType.includes('json') || responseText.trim().length === 0) return responseText;
   try {
-    return JSON.parse(responseText) as unknown;
+    return normalizeEntityIdsForUi(JSON.parse(responseText) as unknown);
   } catch {
     return null;
   }
