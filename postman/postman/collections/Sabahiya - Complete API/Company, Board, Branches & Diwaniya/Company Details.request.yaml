@@ -1,5 +1,0 @@
-$kind: http-request
-description: Returns company details.
-url: "{{baseUrl}}/api/CompanyDetails"
-method: GET
-order: 4000

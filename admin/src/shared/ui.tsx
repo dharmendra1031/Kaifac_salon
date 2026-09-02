@@ -614,6 +614,10 @@ export function AuthLayout({
           <p className="brand-panel__footer">
             {t('Secure | Country-aware | Branch-ready')}
           </p>
+          <div className="brand-panel__powered-by" aria-label="Powered by Keifac">
+            <span>POWERED BY</span>
+            <img src="/keifac-logo.png" alt="Keifac" />
+          </div>
         </div>
       </section>
       <section className="auth-layout__form-panel">{children}</section>

@@ -1,5 +1,0 @@
-$kind: http-request
-description: Returns branch and service information.
-url: "{{baseUrl}}/api/BranchAndServices"
-method: GET
-order: 3000

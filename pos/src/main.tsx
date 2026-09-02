@@ -20,7 +20,7 @@ createRoot(rootElement).render(
     <PosLocaleProvider>
       <App />
       <div className="keifac-attribution" aria-label="Powered by Keifac">
-        <span>Powered By</span>
+        <span>POWERED BY</span>
         <img src="/keifac-logo.png" alt="Keifac" />
       </div>
     </PosLocaleProvider>

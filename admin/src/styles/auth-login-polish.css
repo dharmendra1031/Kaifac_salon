@@ -184,9 +184,31 @@
 .auth-layout:has(.form-container--compact) .brand-panel__footer {
   display: block;
   margin: auto 0 0;
+  text-align: center;
   color: rgb(255 255 255 / 0.55);
   font-size: 11px;
   letter-spacing: 0.04em;
+}
+
+.auth-layout .brand-panel__powered-by {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: rgb(255 255 255 / 0.62);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.auth-layout .brand-panel__powered-by img {
+  width: 76px;
+  height: 29px;
+  object-fit: contain;
+}
+
+body:has(.auth-layout) > #root > .keifac-attribution {
+  display: none;
 }
 
 .auth-layout:has(.form-container--compact) > .auth-layout__form-panel {
@@ -274,7 +296,7 @@
   }
 
   .auth-layout:has(.form-container--compact) .brand-panel__footer {
-    display: none;
+    margin-top: 4px;
   }
 
   .auth-layout:has(.form-container--compact) > .auth-layout__form-panel {
