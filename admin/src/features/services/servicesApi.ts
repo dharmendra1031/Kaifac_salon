@@ -15,7 +15,7 @@ export interface SaveCategoryPayload {
 }
 
 export interface SaveServicePayload {
-  categoryId: string;
+  categoryId: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -63,7 +63,7 @@ export function createServiceCategory(
 
 export function updateServiceCategory(
   token: string,
-  categoryId: string,
+  categoryId: number,
   payload: SaveCategoryPayload,
 ): Promise<ServiceCategory> {
   return apiRequest<ServiceCategory>(`/api/service-categories/${categoryId}`, {
@@ -103,7 +103,7 @@ export function createSalonService(
 
 export function updateSalonService(
   token: string,
-  serviceId: string,
+  serviceId: number,
   payload: SaveServicePayload,
 ): Promise<SalonService> {
   return apiRequest<SalonService>(`/api/services/${serviceId}`, {
