@@ -9,6 +9,7 @@ public sealed partial class AdministrationManagementService
 {
     private async Task<PreparedUserAssignments> PrepareUserAssignmentsAsync(
         long salonId,
+        long? employeeId,
         string? email,
         string? phone,
         IReadOnlyCollection<AdministrationUserBranchInput> branchInputs,
@@ -22,6 +23,45 @@ public sealed partial class AdministrationManagementService
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         if (branches.Count != branchIds.Count)
             throw Validation("branches", "Select active branches from the current salon.");
+
+        if (employeeId is long linkedEmployeeId)
+        {
+            var employee = await _dbContext.Employees.AsNoTracking().SingleOrDefaultAsync(item =>
+                item.Id == linkedEmployeeId &&
+                item.SalonId == salonId &&
+                item.IsActive &&
+                item.DeletedAtUtc == null,
+                cancellationToken);
+            if (employee is null)
+                throw Validation("employeeId", "Select an active employee from the current salon.");
+
+            var employeeBranchIds = (await _dbContext.EmployeeBranchAssignments.AsNoTracking()
+                .Where(item =>
+                    item.SalonId == salonId &&
+                    item.EmployeeId == linkedEmployeeId &&
+                    item.IsActive &&
+                    item.DeletedAtUtc == null &&
+                    item.Branch.IsActive &&
+                    item.Branch.DeletedAtUtc == null)
+                .Select(item => item.BranchId)
+                .ToArrayAsync(cancellationToken))
+                .ToHashSet();
+            if (branchIds.Any(branchId => !employeeBranchIds.Contains(branchId)))
+            {
+                throw Validation(
+                    "branches",
+                    "A linked employee account can access only branches assigned to that employee.");
+            }
+
+            var alreadyLinked = await _dbContext.AppUsers.AsNoTracking().AnyAsync(item =>
+                item.SalonId == salonId &&
+                item.EmployeeId == linkedEmployeeId &&
+                item.DeletedAtUtc == null &&
+                (!excludedUserId.HasValue || item.Id != excludedUserId.Value),
+                cancellationToken);
+            if (alreadyLinked)
+                throw new AdministrationConflictException("This employee is already linked to another user account.");
+        }
 
         var roleIds = roleInputs.Select(item => item.RoleId).ToHashSet();
         var roles = await _dbContext.Roles.AsNoTracking()
@@ -38,6 +78,7 @@ public sealed partial class AdministrationManagementService
         var normalizedEmail = NormalizeEmail(email);
         await EnsureUserIdentityAvailableAsync(salonId, normalizedEmail, normalizedPhone, excludedUserId, cancellationToken);
         return new PreparedUserAssignments(
+            employeeId,
             normalizedEmail,
             normalizedPhone,
             branchInputs.ToArray(),
@@ -186,6 +227,7 @@ public sealed partial class AdministrationManagementService
     private sealed record PhoneRules(string CountryCode, int? MinimumLength, int? MaximumLength);
     private sealed record PreparedRoleInput(long RoleId, string ScopeType, long? BranchId);
     private sealed record PreparedUserAssignments(
+        long? EmployeeId,
         string? Email,
         string? Phone,
         IReadOnlyCollection<AdministrationUserBranchInput> Branches,
