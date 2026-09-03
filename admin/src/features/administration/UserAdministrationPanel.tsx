@@ -40,7 +40,7 @@ interface RoleAssignmentDraft extends AdministrationUserRoleInput {
 }
 
 interface UserDraft {
-  id: string;
+  id: number | null;
   fullName: string;
   avatarUrl: string;
   email: string;
@@ -48,15 +48,15 @@ interface UserDraft {
   userType: string;
   password: string;
   newPassword: string;
-  selectedBranchIds: string[];
-  defaultBranchId: string;
+  selectedBranchIds: number[];
+  defaultBranchId: number | null;
   roleAssignments: RoleAssignmentDraft[];
   versionNumber: number;
   isProtected: boolean;
 }
 
 const emptyDraft: UserDraft = {
-  id: '',
+  id: null,
   fullName: '',
   avatarUrl: '',
   email: '',
@@ -65,7 +65,7 @@ const emptyDraft: UserDraft = {
   password: '',
   newPassword: '',
   selectedBranchIds: [],
-  defaultBranchId: '',
+  defaultBranchId: null,
   roleAssignments: [],
   versionNumber: 0,
   isProtected: false,
@@ -76,7 +76,7 @@ function uniqueKey(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function assignmentKey(roleId: string, scopeType: string, branchId?: string | null) {
+function assignmentKey(roleId: number, scopeType: string, branchId?: number | null) {
   return `${roleId}|${scopeType}|${branchId ?? ''}|${uniqueKey()}`;
 }
 
@@ -103,7 +103,7 @@ export function UserAdministrationPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
-  const isEditing = draft.id.length > 0;
+  const isEditing = draft.id !== null;
 
   const assignableBranches = useMemo(() => branches.filter((branch) => branch.isActive), [branches]);
   const assignableRoles = useMemo(() => roles.filter((role) => role.isActive && !role.isSystemOwnerRole), [roles]);
@@ -126,7 +126,7 @@ export function UserAdministrationPanel({
     if (isSubmitting) return;
     const availableBranches = user.branches.filter((branch) => assignableBranchIds.has(branch.branchId) && (!user.isActive || branch.isActive));
     const availableBranchIds = new Set(availableBranches.map((branch) => branch.branchId));
-    const defaultBranchId = availableBranches.find((branch) => branch.isDefault)?.branchId ?? availableBranches[0]?.branchId ?? '';
+    const defaultBranchId = availableBranches.find((branch) => branch.isDefault)?.branchId ?? availableBranches[0]?.branchId ?? null;
     const availableRoles = user.roles.filter((assignment) =>
       assignableRoleIds.has(assignment.roleId) &&
       (!user.isActive || assignment.isActive) &&
@@ -157,11 +157,15 @@ export function UserAdministrationPanel({
     });
   }
 
-  function toggleBranch(branchId: string) {
+  function toggleBranch(branchId: number) {
     setDraft((current) => {
       const selected = current.selectedBranchIds.includes(branchId);
-      const nextIds = selected ? current.selectedBranchIds.filter((id) => id !== branchId) : [...current.selectedBranchIds, branchId];
-      const defaultBranchId = selected && current.defaultBranchId === branchId ? nextIds[0] ?? '' : current.defaultBranchId || branchId;
+      const nextIds = selected
+        ? current.selectedBranchIds.filter((id) => id !== branchId)
+        : [...current.selectedBranchIds, branchId];
+      const defaultBranchId = selected && current.defaultBranchId === branchId
+        ? nextIds[0] ?? null
+        : current.defaultBranchId ?? branchId;
       const roleAssignments = selected
         ? current.roleAssignments.filter((assignment) => assignment.scopeType !== 'BRANCH' || assignment.branchId !== branchId)
         : current.roleAssignments;
@@ -190,7 +194,9 @@ export function UserAdministrationPanel({
         if (assignment.key !== key) return assignment;
         const next = { ...assignment, ...change };
         if (next.scopeType === 'SALON') next.branchId = null;
-        if (next.scopeType === 'BRANCH' && !next.branchId) next.branchId = current.defaultBranchId || current.selectedBranchIds[0] || null;
+        if (next.scopeType === 'BRANCH' && !next.branchId) {
+          next.branchId = current.defaultBranchId ?? current.selectedBranchIds[0] ?? null;
+        }
         return next;
       }),
     }));
@@ -209,7 +215,7 @@ export function UserAdministrationPanel({
     !assignableRoleIds.has(assignment.roleId) ||
     (assignment.scopeType === 'BRANCH' && (!assignment.branchId || !draft.selectedBranchIds.includes(assignment.branchId))),
   );
-  const defaultBranchHasRole = draft.defaultBranchId.length > 0 && draft.roleAssignments.some((assignment) =>
+  const defaultBranchHasRole = draft.defaultBranchId !== null && draft.roleAssignments.some((assignment) =>
     assignment.scopeType === 'SALON' ||
     (assignment.scopeType === 'BRANCH' && assignment.branchId === draft.defaultBranchId),
   );
@@ -219,7 +225,7 @@ export function UserAdministrationPanel({
     draft.fullName.trim().length > 0 &&
     (draft.email.trim().length > 0 || draft.phone.trim().length > 0) &&
     draft.selectedBranchIds.length > 0 &&
-    draft.defaultBranchId.length > 0 &&
+    draft.defaultBranchId !== null &&
     draft.selectedBranchIds.includes(draft.defaultBranchId) &&
     draft.roleAssignments.length > 0 &&
     defaultBranchHasRole &&
@@ -249,7 +255,7 @@ export function UserAdministrationPanel({
     };
 
     try {
-      if (isEditing) {
+      if (draft.id !== null) {
         await updateAdministrationUser(token, draft.id, payload);
         setNotice(t('User profile, branches and role scopes updated.'));
       } else {
@@ -324,7 +330,7 @@ export function UserAdministrationPanel({
           {draft.isProtected && <InlineAlert title={t('Protected account')} message={t('The current user and OWNER account cannot be edited or deactivated from staff administration.')} tone="info" />}
           {duplicateRoleAssignment && <InlineAlert title={t('Duplicate role assignment')} message={t('The same role and scope can only be assigned once.')} />}
           {hasInvalidRoleAssignment && <InlineAlert title={t('Invalid role assignment')} message={t('Each branch-scoped role must use one of the selected active branches.')} />}
-          {draft.defaultBranchId && draft.roleAssignments.length > 0 && !defaultBranchHasRole && <InlineAlert title={t('Default branch needs a role')} message={t('Assign a salon-scoped role or a branch-scoped role for the default branch before saving this user.')} />}
+          {draft.defaultBranchId !== null && draft.roleAssignments.length > 0 && !defaultBranchHasRole && <InlineAlert title={t('Default branch needs a role')} message={t('Assign a salon-scoped role or a branch-scoped role for the default branch before saving this user.')} />}
           {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
           {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
@@ -363,9 +369,9 @@ export function UserAdministrationPanel({
               <div className="role-assignment-list">
                 {draft.roleAssignments.map((assignment) => (
                   <div className="role-assignment-row" key={assignment.key}>
-                    <SelectInput value={assignment.roleId} onChange={(event) => updateRoleAssignment(assignment.key, { roleId: event.target.value })}>{assignableRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</SelectInput>
+                    <SelectInput value={assignment.roleId} onChange={(event) => updateRoleAssignment(assignment.key, { roleId: Number(event.target.value) })}>{assignableRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</SelectInput>
                     <SelectInput value={assignment.scopeType} onChange={(event) => updateRoleAssignment(assignment.key, { scopeType: event.target.value as 'SALON' | 'BRANCH' })}><option value="SALON">{t('Salon scope')}</option><option value="BRANCH">{t('Branch scope')}</option></SelectInput>
-                    {assignment.scopeType === 'BRANCH' && <SelectInput required value={assignment.branchId ?? ''} onChange={(event) => updateRoleAssignment(assignment.key, { branchId: event.target.value })}><option value="">{t('Select branch')}</option>{assignableBranches.filter((branch) => draft.selectedBranchIds.includes(branch.id)).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</SelectInput>}
+                    {assignment.scopeType === 'BRANCH' && <SelectInput required value={assignment.branchId ?? ''} onChange={(event) => updateRoleAssignment(assignment.key, { branchId: event.target.value ? Number(event.target.value) : null })}><option value="">{t('Select branch')}</option>{assignableBranches.filter((branch) => draft.selectedBranchIds.includes(branch.id)).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</SelectInput>}
                     <ActionButton onClick={() => removeRoleAssignment(assignment.key)} type="button" variant="ghost">{t('Remove')}</ActionButton>
                   </div>
                 ))}
