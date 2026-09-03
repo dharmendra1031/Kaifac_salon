@@ -59,9 +59,10 @@ public sealed class AdministrationModuleManagementService(
             .ToDictionaryAsync(item => item.ModuleId, cancellationToken);
         EnsureConfiguration(modules, settings, entitlements);
 
+        var moduleIds = modules.Select(module => module.Id).ToList();
         var dependencies = await _dbContext.ModuleDependencies
             .AsNoTracking()
-            .Where(item => modules.Select(module => module.Id).Contains(item.ModuleId))
+            .Where(item => moduleIds.Contains(item.ModuleId) && moduleIds.Contains(item.DependsOnModuleId))
             .Select(item => new { item.ModuleId, item.DependsOnModuleId })
             .ToListAsync(cancellationToken);
 
@@ -153,11 +154,11 @@ public sealed class AdministrationModuleManagementService(
             .ToDictionaryAsync(item => item.ModuleId, cancellationToken);
         EnsureConfiguration(modules, settings, entitlements);
 
-        var activeIds = modules.Select(item => item.Id).ToHashSet();
+        var moduleIds = modules.Select(item => item.Id).ToList();
         var moduleCodes = modules.ToDictionary(item => item.Id, item => item.Code);
         var dependencies = await _dbContext.ModuleDependencies
             .AsNoTracking()
-            .Where(item => activeIds.Contains(item.ModuleId) && activeIds.Contains(item.DependsOnModuleId))
+            .Where(item => moduleIds.Contains(item.ModuleId) && moduleIds.Contains(item.DependsOnModuleId))
             .ToListAsync(cancellationToken);
         var requiredCodes = dependencies
             .GroupBy(item => item.ModuleId)
