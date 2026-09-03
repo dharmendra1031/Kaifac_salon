@@ -15,6 +15,7 @@ import { useAppointments } from '../appointments/useAppointments';
 import { useCart } from '../cart/useCart';
 import { useCatalog } from '../catalog/useCatalog';
 import type { CreatedCustomer } from '../customers/NewCustomerModal';
+import { useCustomerSelection } from '../customers/useCustomerSelection';
 import { usePayments } from '../payments/usePayments';
 import { usePosSale } from '../sale/PosSaleProvider';
 import {
@@ -25,7 +26,6 @@ import {
   postCheckoutSale,
   requestCheckoutQuote,
   searchCheckoutCatalog,
-  searchCheckoutCustomers,
 } from './checkoutApi';
 import {
   buildCheckoutSaleRequest,
@@ -35,7 +35,6 @@ import type {
   BillOptionsDraft,
   MobileView,
   PaymentDraft,
-  SelectedCustomer,
 } from './checkoutTypes';
 import {
   createKey,
@@ -96,6 +95,14 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
   const cart = useCart(draft.lines, sale.removeItem);
   const appointments = useAppointments();
   const payments = usePayments();
+  const customerSelection = useCustomerSelection({
+    accessToken: session.accessToken,
+    searchFailedMessage: copy.customerSearchFailed,
+    setGuestMobile,
+    setGuestName,
+    walkInCustomer: copy.walkInCustomer,
+  });
+  const selectedCustomer = customerSelection.selectedCustomer;
 
   const [workspace, setWorkspace] = useState<PosWorkspace | null>(null);
   const [quote, setQuote] = useState<PosSaleQuote | null>(null);
@@ -116,14 +123,8 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
   const [mobileView, setMobileView] = useState<MobileView>('catalog');
   const [error, setError] = useState<string | null>(null);
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
-
-  const [customerSearch, setCustomerSearch] = useState('');
-  const [customerResults, setCustomerResults] = useState<PosCustomerSummary[]>([]);
-  const [selectedCustomer, setSelectedCustomer] = useState<SelectedCustomer | null>(null);
   const [employees, setEmployees] = useState<PosEmployeeSummary[]>([]);
   const [isLoadingEmployees, setIsLoadingEmployees] = useState(false);
-  const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
-  const [customerSearchError, setCustomerSearchError] = useState<string | null>(null);
   const [contextNotice, setContextNotice] = useState<string | null>(null);
   const [isNewCustomerOpen, setIsNewCustomerOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -278,22 +279,6 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     return () => window.removeEventListener('keydown', focusCatalogSearch);
   }, []);
 
-  useEffect(() => {
-    const query = customerSearch.trim();
-    if (query.length < 2) {
-      setCustomerResults([]);
-      setCustomerSearchError(null);
-      setIsSearchingCustomers(false);
-      return;
-    }
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => void searchCustomers(query, controller.signal), 300);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [customerSearch, session.accessToken]);
-
   async function loadWorkspace(signal?: AbortSignal) {
     const requestSequence = ++workspaceRequestSequenceRef.current;
     const contextRequestSequence = ++contextOptionsRequestSequenceRef.current;
@@ -372,23 +357,6 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     setIsLoadingEmployees(false);
   }
 
-  async function searchCustomers(query: string, signal: AbortSignal) {
-    setIsSearchingCustomers(true);
-    setCustomerSearchError(null);
-    try {
-      const result = await searchCheckoutCustomers(session.accessToken, query, signal);
-      if (!signal.aborted) {
-        setCustomerResults(result.items.filter((customer) => customer.isActive));
-      }
-    } catch (caught: unknown) {
-      if (signal.aborted) return;
-      setCustomerResults([]);
-      setCustomerSearchError(errorMessage(caught, copy.customerSearchFailed));
-    } finally {
-      if (!signal.aborted) setIsSearchingCustomers(false);
-    }
-  }
-
   async function handleBranchChange(branchId: string) {
     if (
       !branchId ||
@@ -411,13 +379,10 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
 
   function resetContextState() {
     contextOptionsRequestSequenceRef.current += 1;
-    setSelectedCustomer(null);
-    setCustomerSearch('');
-    setCustomerResults([]);
+    customerSelection.reset();
     appointments.resetAppointments();
     setEmployees([]);
     cart.resetCartContext();
-    setCustomerSearchError(null);
     setContextNotice(null);
     setPendingCustomerRequiredItem(null);
     catalog.setCatalogSearchResults(null);
@@ -427,17 +392,8 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
 
   function selectCustomer(customer: PosCustomerSummary) {
     appointments.cancelDetailsRequests();
-    setSelectedCustomer({
-      id: customer.id,
-      code: customer.code,
-      fullName: customer.fullName,
-      mobile: customer.mobile,
-    });
+    customerSelection.select(customer);
     appointments.setSelectedAppointmentId(null);
-    setCustomerSearch('');
-    setCustomerResults([]);
-    setGuestName(customer.fullName);
-    setGuestMobile(customer.mobile);
     setError(null);
     setIsCustomerPanelOpen(false);
 
@@ -457,12 +413,8 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     }
 
     appointments.cancelDetailsRequests();
-    setSelectedCustomer(null);
     appointments.setSelectedAppointmentId(null);
-    setCustomerSearch('');
-    setCustomerResults([]);
-    setGuestName(copy.walkInCustomer);
-    setGuestMobile('');
+    customerSelection.clear();
   }
 
   async function selectAppointment(appointmentId: string) {
@@ -534,7 +486,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
         reconcileCatalog(appointmentCatalog);
       }
 
-      applyCustomerIdentity(
+      customerSelection.applyIdentity(
         details.customerId,
         details.customerCode ?? '',
         details.customerDisplayName,
@@ -574,21 +526,6 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     }
   }
 
-  function applyCustomerIdentity(
-    customerId: number | null,
-    code: string,
-    name: string,
-    mobile: string | null,
-  ) {
-    setSelectedCustomer(customerId
-      ? { id: customerId, code, fullName: name, mobile: mobile ?? '' }
-      : null);
-    setGuestName(name || copy.walkInCustomer);
-    setGuestMobile(mobile ?? '');
-    setCustomerSearch('');
-    setCustomerResults([]);
-  }
-
   function commitCatalogItem(item: PosCatalogItem) {
     const existingLine = draft.lines.find(
       (line) => line.id === item.id && line.type === item.type,
@@ -626,7 +563,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
   }
 
   function handleCreatedCustomer(customer: CreatedCustomer) {
-    applyCustomerIdentity(customer.id, customer.code, customer.fullName, customer.mobile);
+    customerSelection.applyIdentity(customer.id, customer.code, customer.fullName, customer.mobile);
     setIsNewCustomerOpen(false);
     setIsCustomerPanelOpen(false);
     setContextNotice(copy.customerCreated);
@@ -924,17 +861,17 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     customer: {
       contextNotice,
       customerName,
-      customerSearch,
-      customerSearchError,
-      customerResults,
+      customerSearch: customerSelection.search,
+      customerSearchError: customerSelection.searchError,
+      customerResults: customerSelection.results,
       handleCreatedCustomer,
       hasCustomerIdentity,
       isNewCustomerOpen,
       isOpen: isCustomerPanelOpen,
-      isSearchingCustomers,
+      isSearchingCustomers: customerSelection.isSearching,
       openAppointmentPicker,
       selectedCustomer,
-      setCustomerSearch,
+      setCustomerSearch: customerSelection.setSearch,
       setIsNewCustomerOpen,
       setPendingCustomerRequiredItem,
       clearSelection: clearCustomerSelection,
