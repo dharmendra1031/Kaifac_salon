@@ -144,17 +144,22 @@ public sealed partial class EmployeeManagementService
 
             ValidateManageableBranch(access, shift.BranchId);
             EnsureVersion(shift.VersionNumber, command.VersionNumber);
+            if (shift.EmployeeId != command.EmployeeId)
+            {
+                throw new EmployeeManagementConflictException(
+                    "The employee of an existing shift cannot be changed. Create a new shift for another employee.");
+            }
 
             var employee = await GetEmployeeEntityAsync(
                 scope.SalonId,
-                command.EmployeeId,
+                shift.EmployeeId,
                 asTracking: false,
                 token);
             EnsureEmployeeAssignedToBranch(employee, command.BranchId);
 
             await EnsureNoShiftOverlapAsync(
                 scope.SalonId,
-                command.EmployeeId,
+                shift.EmployeeId,
                 command.ShiftDate,
                 command.StartTime,
                 command.EndTime,
@@ -162,7 +167,6 @@ public sealed partial class EmployeeManagementService
                 token);
 
             SetOriginalVersion(shift, command.VersionNumber);
-            shift.EmployeeId = command.EmployeeId;
             shift.BranchId = command.BranchId;
             shift.Branch = await GetBranchAsync(scope.SalonId, command.BranchId, token);
             shift.ShiftDate = command.ShiftDate;
@@ -214,6 +218,13 @@ public sealed partial class EmployeeManagementService
             EnsureVersion(shift.VersionNumber, command.VersionNumber);
             if (command.IsActive)
             {
+                var employee = await GetEmployeeEntityAsync(
+                    scope.SalonId,
+                    shift.EmployeeId,
+                    asTracking: false,
+                    token);
+                EnsureEmployeeAssignedToBranch(employee, shift.BranchId);
+
                 await EnsureNoShiftOverlapAsync(
                     scope.SalonId,
                     shift.EmployeeId,
@@ -288,14 +299,15 @@ public sealed partial class EmployeeManagementService
         EmployeeProfile employee,
         long branchId)
     {
-        if (!employee.IsActive ||
-            !employee.BranchAssignments.Any(item =>
+        EnsureActiveEmployeeForScheduling(employee);
+
+        if (!employee.BranchAssignments.Any(item =>
                 item.BranchId == branchId &&
                 item.IsActive &&
                 item.DeletedAtUtc == null))
         {
             throw new EmployeeManagementConflictException(
-                "The active employee must be assigned to the selected branch before a shift can be scheduled.");
+                "The active employee must be assigned to the selected branch before branch-specific availability or shifts can be saved.");
         }
     }
 }
