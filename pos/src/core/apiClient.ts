@@ -20,6 +20,18 @@ function isLegacyCustomerSearchPath(path: string): boolean {
   return path.startsWith('/api/customers/?');
 }
 
+function isLegacyAppointmentListPath(path: string): boolean {
+  return path.startsWith('/api/appointments/?');
+}
+
+type PosAppointmentPagePayload = {
+  items: unknown[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+};
+
 function posScopedPath(path: string): string {
   // Legacy checkout calls ko centrally POS-scoped read endpoints par route karte hain.
   // Isse cashier ko customers/employees/appointments ki Admin permissions ki zarurat nahi padti.
@@ -41,21 +53,51 @@ function posScopedPath(path: string): string {
       : path;
   }
 
-  if (path.startsWith('/api/appointments/?')) {
-    const query = new URLSearchParams(path.split('?')[1] ?? '');
-    const branchId = query.get('branchId');
-    const date = query.get('from');
-    return branchId && date
-      ? `/api/pos/appointments?branchId=${encodeURIComponent(branchId)}&date=${encodeURIComponent(date)}`
-      : path;
-  }
-
   const appointmentDetail = path.match(/^\/api\/appointments\/(\d+)$/);
   if (appointmentDetail) {
     return `/api/pos/appointments/${appointmentDetail[1]}`;
   }
 
   return path;
+}
+
+async function loadAllPosAppointments<T>(
+  path: string,
+  init: RequestInit,
+  accessToken?: string,
+): Promise<T> {
+  const query = new URLSearchParams(path.split('?')[1] ?? '');
+  const branchId = query.get('branchId');
+  const date = query.get('from');
+  if (!branchId || !date) {
+    throw new ApiError(400, 'Invalid appointment request', 'A branch and business date are required.');
+  }
+
+  const pageSize = 100;
+  const allItems: unknown[] = [];
+  let page = 1;
+  let totalCount = 0;
+  let totalPages = 1;
+
+  do {
+    const result = await apiRequest<PosAppointmentPagePayload>(
+      `/api/pos/appointment-pages?branchId=${encodeURIComponent(branchId)}&date=${encodeURIComponent(date)}&page=${page}&pageSize=${pageSize}`,
+      init,
+      accessToken,
+    );
+    allItems.push(...result.items);
+    totalCount = result.totalCount;
+    totalPages = result.totalPages;
+    page += 1;
+  } while (page <= totalPages);
+
+  return {
+    items: allItems,
+    page: 1,
+    pageSize: allItems.length,
+    totalCount,
+    totalPages: allItems.length === 0 ? 0 : 1,
+  } as unknown as T;
 }
 
 export async function apiRequest<T>(
@@ -65,6 +107,10 @@ export async function apiRequest<T>(
 ): Promise<T> {
   if (!apiBaseUrl) {
     throw new ApiError(0, 'Configuration error', 'VITE_API_BASE_URL is not configured.');
+  }
+
+  if (isLegacyAppointmentListPath(path)) {
+    return loadAllPosAppointments<T>(path, init, accessToken);
   }
 
   const headers = new Headers(init.headers);
