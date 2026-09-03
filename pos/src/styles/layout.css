@@ -244,14 +244,6 @@
   background: currentColor;
 }
 
-.enterprise-branch-control {
-  display: grid;
-  gap: 3px;
-  color: var(--pos-text-muted);
-  font-size: 9px;
-}
-
-.enterprise-branch-control select,
 .locale-control select {
   min-height: 36px;
   padding-block: 6px;
