@@ -137,22 +137,6 @@ export function PosHeader({
           <i aria-hidden="true" />
           {isOnline ? copy.synced : copy.offline}
         </span>
-        <label className="enterprise-branch-control">
-          <span>{t('branch')}</span>
-          <select
-            disabled={branchDisabled}
-            onChange={(event) => void onBranchChange(event.target.value)}
-            title={`${workspace.branch.code} · ${workspace.branch.name}`}
-            value={session.user.currentBranchId}
-          >
-            {session.user.branches.map((branch) => (
-              <option key={branch.branchId} value={branch.branchId}>
-                {branch.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {languageControl}
         <div className="enterprise-profile" ref={profileRef}>
           <button
             aria-controls="enterprise-profile-menu"
@@ -183,7 +167,7 @@ export function PosHeader({
                 <strong>{session.user.fullName}</strong>
                 <span>{session.user.email}</span>
               </div>
-              <div className="enterprise-profile__mobile-controls">
+              <div className="enterprise-profile__settings">
                 <div
                   className={`enterprise-profile__network ${isOnline ? 'is-online' : 'is-offline'}`}
                   role="status"
