@@ -182,7 +182,7 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
             )}
 
             <div className="invoice-history-content">
-              <section className="workspace-panel invoice-history-list">
+              <section className="invoice-history-list">
                 {invoice.isLoadingList ? (
                   <p className="empty-state">{copy.loading}</p>
                 ) : !invoice.invoicePage?.items.length ? (
@@ -276,7 +276,7 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
                     ? `${copy.invoice} ${invoice.selectedInvoice.invoice.invoiceNumber}`
                     : copy.selectInvoice
                 }
-                className="workspace-panel invoice-history-detail"
+                className="invoice-history-detail"
                 ref={detailRef}
                 tabIndex={-1}
               >
