@@ -79,6 +79,14 @@
     padding: 5px;
   }
 
+  .figma-pos-rail nav .pos-sidebar__mobile-cart {
+    display: grid;
+  }
+
+  .figma-pos-rail nav .pos-sidebar__customers {
+    display: none;
+  }
+
   :is(.modern-pos-header, .modern-pos-workspace) {
     grid-column: 1;
   }
@@ -104,43 +112,11 @@
 
   :is(.modern-pos-catalog, .modern-pos-cart) {
     display: none;
-    margin-bottom: 58px;
   }
 
   .mobile-view-catalog .modern-pos-catalog,
   .mobile-view-cart .modern-pos-cart {
     display: grid;
-  }
-
-  .modern-mobile-tabs {
-    position: fixed;
-    z-index: 55;
-    inset-inline: 10px;
-    bottom: 76px;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    border: 1px solid var(--pos-border);
-    border-radius: 12px;
-    background: var(--pos-surface);
-    box-shadow: var(--pos-shadow);
-    padding: 5px;
-  }
-
-  .modern-mobile-tabs button {
-    min-height: 42px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--pos-text-soft);
-  }
-
-  .modern-mobile-tabs button[aria-current='page'] {
-    background: var(--pos-brand-soft);
-    color: var(--pos-brand-strong);
   }
 
   .pos-tools-launcher,
@@ -171,7 +147,7 @@
   }
 
   .modern-catalog-card {
-    min-height: 190px;
+    min-height: 180px;
     padding: 11px;
   }
 
