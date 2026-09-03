@@ -209,6 +209,10 @@ export function UserAdministrationPanel({
     !assignableRoleIds.has(assignment.roleId) ||
     (assignment.scopeType === 'BRANCH' && (!assignment.branchId || !draft.selectedBranchIds.includes(assignment.branchId))),
   );
+  const defaultBranchHasRole = draft.defaultBranchId.length > 0 && draft.roleAssignments.some((assignment) =>
+    assignment.scopeType === 'SALON' ||
+    (assignment.scopeType === 'BRANCH' && assignment.branchId === draft.defaultBranchId),
+  );
   const hasValidPassword = isEditing ? draft.newPassword.length === 0 || draft.newPassword.length >= 10 : draft.password.length >= 10;
   const canSubmit =
     !draft.isProtected &&
@@ -218,6 +222,7 @@ export function UserAdministrationPanel({
     draft.defaultBranchId.length > 0 &&
     draft.selectedBranchIds.includes(draft.defaultBranchId) &&
     draft.roleAssignments.length > 0 &&
+    defaultBranchHasRole &&
     !duplicateRoleAssignment &&
     !hasInvalidRoleAssignment &&
     hasValidPassword;
@@ -319,6 +324,7 @@ export function UserAdministrationPanel({
           {draft.isProtected && <InlineAlert title={t('Protected account')} message={t('The current user and OWNER account cannot be edited or deactivated from staff administration.')} tone="info" />}
           {duplicateRoleAssignment && <InlineAlert title={t('Duplicate role assignment')} message={t('The same role and scope can only be assigned once.')} />}
           {hasInvalidRoleAssignment && <InlineAlert title={t('Invalid role assignment')} message={t('Each branch-scoped role must use one of the selected active branches.')} />}
+          {draft.defaultBranchId && draft.roleAssignments.length > 0 && !defaultBranchHasRole && <InlineAlert title={t('Default branch needs a role')} message={t('Assign a salon-scoped role or a branch-scoped role for the default branch before saving this user.')} />}
           {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
           {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
