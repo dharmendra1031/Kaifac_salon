@@ -77,6 +77,11 @@ POS pricing remains one trusted pricing boundary but is separated by responsibil
 - Discounts/allocation: `Pos/PosSalePricingService.Discounts.cs`
 - Employee assignment validation: `Pos/PosSalePricingService.Employees.cs`
 
+Purchased benefits are coordinated by `PosBenefitPostingService`:
+
+- Membership purchase/renewal and serialization lock: `Pos/PosBenefitPostingService.Memberships.cs`
+- Package purchase, balances and opening usage rows: `Pos/PosBenefitPostingService.Packages.cs`
+
 POS returns and voids are separated because refund, stock and benefit reversal have different failure modes:
 
 - Return orchestration/calculation: `Pos/PosReturnService.Returns.cs`
