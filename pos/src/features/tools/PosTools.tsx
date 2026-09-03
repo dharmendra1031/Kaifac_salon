@@ -24,7 +24,6 @@ export function PosTools({
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<PosToolTab>('held');
-  const launcherRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const activeTabRef = useRef<PosToolTab>(activeTab);
@@ -67,7 +66,7 @@ export function PosTools({
     if (!isOpen) return;
 
     const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : launcherRef.current;
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousBodyOverflow = document.body.style.overflow;
     const focusFrame = window.requestAnimationFrame(() => {
       if (activeTabRef.current === 'barcode') barcode.focus();
@@ -111,7 +110,6 @@ export function PosTools({
       document.body.style.overflow = previousBodyOverflow;
       window.setTimeout(() => {
         if (previouslyFocused?.isConnected) previouslyFocused.focus();
-        else launcherRef.current?.focus();
       }, 0);
     };
   }, [isOpen]);
@@ -138,41 +136,9 @@ export function PosTools({
         : activeTab === 'register'
           ? register.notice
           : null;
-  const toolsLauncherLabel =
-    heldBills.heldBills.length > 0
-      ? `${copy.tools}. ${heldBills.heldBills.length} ${copy.heldBills}.`
-      : copy.tools;
 
   return (
     <div className="pos-tools-shell">
-      <button
-        aria-controls="pos-tools-dialog"
-        aria-expanded={isOpen}
-        aria-haspopup="dialog"
-        aria-label={toolsLauncherLabel}
-        className="pos-tools-launcher"
-        onClick={() => openTools('held')}
-        ref={launcherRef}
-        title={toolsLauncherLabel}
-        type="button"
-      >
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20">
-          <path
-            d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="1.8"
-          />
-          <circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          <circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        </svg>
-        {copy.tools}
-        {heldBills.heldBills.length > 0 && (
-          <span aria-hidden="true">{heldBills.heldBills.length}</span>
-        )}
-      </button>
-
       {isOpen && (
         <div
           aria-label={copy.tools}
