@@ -169,6 +169,7 @@ export function AdministrationPage() {
             <UserAdministrationPanel
               branches={overview.branches}
               canManage={canManageUsers}
+              employees={overview.employees}
               roles={overview.roles}
               token={token}
               users={overview.users}
