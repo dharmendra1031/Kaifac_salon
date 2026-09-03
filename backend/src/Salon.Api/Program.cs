@@ -319,6 +319,7 @@ app.MapProductManagementEndpoints();
 app.MapInventoryWorkspaceOptionsEndpoints();
 app.MapInventoryPurchaseEndpoints();
 app.MapPosEndpoints();
+app.MapPosAppointmentPagingEndpoints();
 app.MapReportEndpoints();
 
 app.Run();
