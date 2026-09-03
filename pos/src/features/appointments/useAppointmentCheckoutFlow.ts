@@ -89,7 +89,24 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
       const details = await loadAppointmentDetails(options.accessToken, numericAppointmentId);
       if (!options.isDetailsRequestCurrent(requestSequence)) return;
 
-      const missingServices = details.services.filter(
+      // Appointment details are also used by the Admin workspace and therefore include
+      // cancelled service history. POS billing intentionally uses only active service rows.
+      const billableServices = details.services.filter(
+        (service) =>
+          String((service as typeof service & { status?: unknown }).status ?? '').toUpperCase() !==
+          'CANCELLED',
+      );
+      const appointmentServiceIds = new Set(billableServices.map((service) => service.serviceId));
+      const incompatibleService = options.draft.lines.find(
+        (line) => line.type === 'SERVICE' && !appointmentServiceIds.has(line.id),
+      );
+      if (incompatibleService) {
+        throw new Error(
+          'Remove service lines that are not part of the appointment before attaching it.',
+        );
+      }
+
+      const missingServices = billableServices.filter(
         (service) =>
           !options.catalog.some(
             (candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId,
@@ -110,7 +127,7 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
         .filter(
           (item) =>
             item.type === 'SERVICE' &&
-            details.services.some((service) => service.serviceId === item.id),
+            billableServices.some((service) => service.serviceId === item.id),
         );
       const unresolvedService = missingServices.find(
         (service) => !resolvedMissing.some((item) => item.id === service.serviceId),
@@ -133,7 +150,7 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
         details.customerDisplayName,
         details.customerMobile,
       );
-      details.services.forEach((service) => {
+      billableServices.forEach((service) => {
         const item = appointmentCatalog.find(
           (candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId,
         );
@@ -142,15 +159,16 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
           (line) => line.type === 'SERVICE' && line.id === item.id,
         );
         if (!existingLine) options.addItem(item);
-        options.changeQuantity(item, Math.max(existingLine?.quantity ?? 1, service.quantity));
+        options.changeQuantity(item, service.quantity);
       });
       options.setLineEmployeeIds((current) => {
         const next = { ...current };
-        details.services.forEach((service) => {
+        billableServices.forEach((service) => {
           const primary =
             service.employees.find((employee) => employee.isPrimary) ?? service.employees[0];
           const lineKey = posItemKey({ type: 'SERVICE', id: service.serviceId });
-          if (primary && !next[lineKey]) next[lineKey] = primary.employeeId;
+          if (primary) next[lineKey] = primary.employeeId;
+          else delete next[lineKey];
         });
         return next;
       });
