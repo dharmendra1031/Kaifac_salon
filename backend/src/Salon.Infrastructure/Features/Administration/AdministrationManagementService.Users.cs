@@ -15,6 +15,7 @@ public sealed partial class AdministrationManagementService
         await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.UsersManage, cancellationToken);
         var prepared = await PrepareUserAssignmentsAsync(
             scope.SalonId,
+            command.EmployeeId,
             command.Email,
             command.Phone,
             command.Branches,
@@ -33,6 +34,7 @@ public sealed partial class AdministrationManagementService
             var user = new AppUser
             {
                 SalonId = scope.SalonId,
+                EmployeeId = prepared.EmployeeId,
                 FullName = NormalizeRequired(command.FullName),
                 AvatarUrl = NormalizeOptional(command.AvatarUrl),
                 EmailNormalized = prepared.Email,
@@ -48,7 +50,13 @@ public sealed partial class AdministrationManagementService
 
             AddUserAssignments(user, scope, prepared);
             AddAudit(scope, prepared.DefaultBranchId, "USER_CREATED", nameof(AppUser), user.Id,
-                new { user.UserType, BranchCount = prepared.Branches.Count, RoleCount = prepared.Roles.Count });
+                new
+                {
+                    user.UserType,
+                    user.EmployeeId,
+                    BranchCount = prepared.Branches.Count,
+                    RoleCount = prepared.Roles.Count
+                });
             await SaveWithHandlingAsync(cancellationToken);
             return await GetUserResultAsync(scope, user.Id, cancellationToken);
         }, cancellationToken);
@@ -69,6 +77,7 @@ public sealed partial class AdministrationManagementService
 
         var prepared = await PrepareUserAssignmentsAsync(
             scope.SalonId,
+            command.EmployeeId,
             command.Email,
             command.Phone,
             command.Branches,
@@ -103,6 +112,7 @@ public sealed partial class AdministrationManagementService
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             SetOriginalVersion(user, command.VersionNumber);
+            user.EmployeeId = prepared.EmployeeId;
             user.FullName = NormalizeRequired(command.FullName);
             user.AvatarUrl = NormalizeOptional(command.AvatarUrl);
             user.EmailNormalized = prepared.Email;
@@ -113,7 +123,13 @@ public sealed partial class AdministrationManagementService
             user.UpdatedByUserId = scope.UserId;
             SynchronizeUserAssignments(user, scope, prepared);
             AddAudit(scope, prepared.DefaultBranchId, "USER_UPDATED", nameof(AppUser), user.Id,
-                new { user.UserType, BranchCount = prepared.Branches.Count, RoleCount = prepared.Roles.Count });
+                new
+                {
+                    user.UserType,
+                    user.EmployeeId,
+                    BranchCount = prepared.Branches.Count,
+                    RoleCount = prepared.Roles.Count
+                });
             await SaveWithHandlingAsync(cancellationToken);
             return await GetUserResultAsync(scope, user.Id, cancellationToken);
         }, cancellationToken);
@@ -154,17 +170,43 @@ public sealed partial class AdministrationManagementService
                         item.DeletedAtUtc == null,
                 cancellationToken);
 
+            HashSet<long>? employeeBranchIds = null;
+            if (user.EmployeeId is long employeeId)
+            {
+                var employeeIsActive = await _dbContext.Employees.AsNoTracking().AnyAsync(item =>
+                    item.Id == employeeId &&
+                    item.SalonId == scope.SalonId &&
+                    item.IsActive &&
+                    item.DeletedAtUtc == null,
+                    cancellationToken);
+                if (!employeeIsActive)
+                    throw new AdministrationConflictException("The linked employee is inactive.");
+
+                employeeBranchIds = (await _dbContext.EmployeeBranchAssignments.AsNoTracking()
+                    .Where(item =>
+                        item.SalonId == scope.SalonId &&
+                        item.EmployeeId == employeeId &&
+                        item.IsActive &&
+                        item.DeletedAtUtc == null &&
+                        item.Branch.IsActive &&
+                        item.Branch.DeletedAtUtc == null)
+                    .Select(item => item.BranchId)
+                    .ToArrayAsync(cancellationToken))
+                    .ToHashSet();
+            }
+
             var activeBranchAccess = user.BranchAccess
                 .Where(access => access.Branch.SalonId == scope.SalonId &&
                                  access.Branch.IsActive &&
-                                 access.Branch.DeletedAtUtc == null)
+                                 access.Branch.DeletedAtUtc == null &&
+                                 (employeeBranchIds is null || employeeBranchIds.Contains(access.BranchId)))
                 .OrderByDescending(access => access.IsDefault)
                 .ThenBy(access => access.Branch.Name)
                 .ToArray();
             if (activeBranchAccess.Length == 0)
             {
                 throw new AdministrationConflictException(
-                    "Assign at least one active branch before activating this user.");
+                    "Assign at least one active branch shared by the user and linked employee before activating this user.");
             }
 
             foreach (var access in user.BranchAccess)
@@ -225,7 +267,7 @@ public sealed partial class AdministrationManagementService
 
         AddAudit(scope, scope.BranchId,
             command.IsActive ? "USER_ACTIVATED" : "USER_DEACTIVATED",
-            nameof(AppUser), user.Id, new { user.UserType });
+            nameof(AppUser), user.Id, new { user.UserType, user.EmployeeId });
         await SaveWithHandlingAsync(cancellationToken);
         return await GetUserResultAsync(scope, user.Id, cancellationToken);
     }
