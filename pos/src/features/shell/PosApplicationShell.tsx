@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react';
 import type { PosSession } from '../../core/types';
+import { CheckoutPage } from '../checkout/CheckoutPage';
 import { InvoiceHistory } from '../invoices/InvoiceHistory';
 import { PosFullStateBridge } from '../sale/PosFullStateBridge';
 import { PosTools } from '../tools/PosTools';
 
 /**
- * Authenticated POS composition root.
+ * Single authenticated POS composition root.
  *
- * Feature shells are composed here instead of nesting operational modules inside
- * each other. InvoiceHistory still hosts checkout for compatibility today; that
- * final legacy dependency is isolated to the invoice module and will be removed
- * without changing the tools/register/barcode/benefits ownership.
+ * Checkout, invoices and operational tools are siblings. A feature must not
+ * render another top-level feature just to make it available on screen.
  */
 export function PosApplicationShell({
   languageControl,
@@ -23,14 +22,17 @@ export function PosApplicationShell({
   onLogout: () => void;
   onSwitchBranch: (branchId: number) => Promise<void>;
 }) {
+  const switchBranch = (branchId: string) => onSwitchBranch(Number(branchId));
+
   return (
     <>
-      <InvoiceHistory
+      <CheckoutPage
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}
-        onSwitchBranch={(branchId) => onSwitchBranch(Number(branchId))}
+        onSwitchBranch={switchBranch}
       />
+      <InvoiceHistory session={session} />
       <PosTools session={session} />
       <PosFullStateBridge session={session} />
     </>
