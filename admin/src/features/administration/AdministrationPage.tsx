@@ -109,6 +109,10 @@ export function AdministrationPage() {
     return <PageLoader label={t('Loading secure administration controls')} />;
 
   const activeTab = availableTabs.find((item) => item.id === tab) ?? availableTabs[0];
+  const canManageBranches =
+    grantedPermissions.has('branches.view') && grantedPermissions.has('branches.manage');
+  const canManageUsers =
+    grantedPermissions.has('users.view') && grantedPermissions.has('users.manage');
 
   return (
     <AdminPage
@@ -152,6 +156,7 @@ export function AdministrationPage() {
           {activeTab.id === 'users' && (
             <UserAdministrationPanel
               branches={overview.branches}
+              canManage={canManageUsers}
               roles={overview.roles}
               token={token}
               users={overview.users}
@@ -169,6 +174,7 @@ export function AdministrationPage() {
           {activeTab.id === 'branches' && (
             <BranchAdministrationPanel
               branches={overview.branches}
+              canManage={canManageBranches}
               token={token}
               onChanged={() => setRefreshKey((value) => value + 1)}
             />
