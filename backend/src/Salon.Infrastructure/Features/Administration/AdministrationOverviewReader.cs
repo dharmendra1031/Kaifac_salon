@@ -91,20 +91,35 @@ public sealed class AdministrationOverviewReader(
                 .ToListAsync(cancellationToken)
             : Array.Empty<Role>();
 
-        IReadOnlyCollection<AdministrationPermissionResult> permissions = canManageRoles
-            ? await _dbContext.Permissions
+        IReadOnlyCollection<AdministrationPermissionResult> permissions =
+            Array.Empty<AdministrationPermissionResult>();
+        if (canManageRoles)
+        {
+            var permissionRows = await _dbContext.Permissions
                 .AsNoTracking()
                 .Where(item => item.IsActive && item.DeletedAtUtc == null)
                 .OrderBy(item => item.ModuleCode)
                 .ThenBy(item => item.Code)
+                .Select(item => new
+                {
+                    item.Id,
+                    item.Code,
+                    item.Name,
+                    item.ModuleCode,
+                    item.Description
+                })
+                .ToListAsync(cancellationToken);
+
+            permissions = permissionRows
                 .Select(item => new AdministrationPermissionResult(
                     item.Id,
                     item.Code,
                     item.Name,
                     item.ModuleCode,
-                    item.Description))
-                .ToListAsync(cancellationToken)
-            : Array.Empty<AdministrationPermissionResult>();
+                    item.Description,
+                    AdministrationPermissionPrerequisites.GetRequired(item.Code)))
+                .ToArray();
+        }
 
         IReadOnlyCollection<AppUser> users = canViewUsers
             ? await _dbContext.AppUsers
