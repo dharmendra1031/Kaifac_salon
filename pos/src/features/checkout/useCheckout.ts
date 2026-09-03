@@ -3,6 +3,7 @@ import { checkoutTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
 import type { PosSession } from '../../core/types';
 import type { PosToolTab } from '../../shared/types/posOperations';
+import { posItemKey } from '../../shared/utils/itemTypes';
 import { useAppointments } from '../appointments/useAppointments';
 import { useAppointmentCheckoutFlow } from '../appointments/useAppointmentCheckoutFlow';
 import { useCart } from '../cart/useCart';
@@ -10,7 +11,10 @@ import { useCatalog } from '../catalog/useCatalog';
 import { useCustomerSelection } from '../customers/useCustomerSelection';
 import { usePosSale } from '../sale/PosSaleProvider';
 import { createCheckoutBillOptionsActions } from './checkoutBillOptionsActions';
-import { createCheckoutCatalogActions } from './checkoutCatalogActions';
+import {
+  APPOINTMENT_SERVICE_LOCK_MESSAGE,
+  createCheckoutCatalogActions,
+} from './checkoutCatalogActions';
 import { createCheckoutCustomerActions } from './checkoutCustomerActions';
 import { hasCheckoutDraftData } from './checkoutDerivedState';
 import { buildCheckoutSaleRequest, checkoutAdjustmentErrors } from './checkoutSale';
@@ -161,6 +165,7 @@ export function useCheckout({
     changeQuantity,
     copy,
     draftLines: draft.lines,
+    hasAppointment: appointments.selectedAppointmentId !== null,
     hasSelectedCustomer: Boolean(selectedCustomer),
     markCatalogItemAdded: catalog.markCatalogItemAdded,
     mergeIntoCatalog: catalog.mergeIntoCatalog,
@@ -366,6 +371,16 @@ export function useCheckout({
     return checkoutAdjustmentErrors(draft, cart.lineDiscounts, cart.lineOverrides, copy);
   }
 
+  function setLineEmployee(lineKey: string, employeeId: number | null) {
+    const line = draft.lines.find((item) => posItemKey(item) === lineKey);
+    if (appointments.selectedAppointmentId !== null && line?.type === 'SERVICE') {
+      setError(APPOINTMENT_SERVICE_LOCK_MESSAGE);
+      return;
+    }
+    setError(null);
+    cart.setLineEmployee(lineKey, employeeId);
+  }
+
   function resetSale() {
     reset();
     catalog.resetCatalogUi();
@@ -391,7 +406,11 @@ export function useCheckout({
     canAdjust,
     canCreateSale,
     canManageCustomers,
-    cart,
+    cart: {
+      ...cart,
+      removeCartLine: catalogActions.removeLine,
+      setLineEmployee,
+    },
     catalog: {
       ...catalog,
       addItem: catalogActions.add,
