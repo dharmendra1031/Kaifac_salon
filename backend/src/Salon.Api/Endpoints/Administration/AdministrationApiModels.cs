@@ -112,6 +112,7 @@ public sealed record CreateAdministrationUserRequest(
     string? Phone,
     string? UserType,
     string? Password,
+    long? EmployeeId,
     IReadOnlyCollection<AdministrationUserBranchRequest?>? Branches,
     IReadOnlyCollection<AdministrationUserRoleRequest?>? Roles)
 {
@@ -127,7 +128,8 @@ public sealed record CreateAdministrationUserRequest(
             .ToArray(),
         (Roles ?? Array.Empty<AdministrationUserRoleRequest?>())
             .Select(item => item?.ToInput() ?? new AdministrationUserRoleInput(0, string.Empty, null))
-            .ToArray());
+            .ToArray(),
+        EmployeeId);
 }
 
 public sealed record UpdateAdministrationUserRequest(
@@ -137,6 +139,7 @@ public sealed record UpdateAdministrationUserRequest(
     string? Phone,
     string? UserType,
     string? NewPassword,
+    long? EmployeeId,
     IReadOnlyCollection<AdministrationUserBranchRequest?>? Branches,
     IReadOnlyCollection<AdministrationUserRoleRequest?>? Roles,
     long VersionNumber)
@@ -155,7 +158,8 @@ public sealed record UpdateAdministrationUserRequest(
         (Roles ?? Array.Empty<AdministrationUserRoleRequest?>())
             .Select(item => item?.ToInput() ?? new AdministrationUserRoleInput(0, string.Empty, null))
             .ToArray(),
-        VersionNumber);
+        VersionNumber,
+        EmployeeId);
 }
 
 public sealed record UpdateAdministrationSalonSettingsRequest(
