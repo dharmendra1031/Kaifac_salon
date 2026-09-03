@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { posToolsTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
 import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
@@ -9,22 +9,11 @@ import { CustomerBenefitsPanel } from '../customer-benefits/CustomerBenefitsPane
 import { useCustomerBenefits } from '../customer-benefits/useCustomerBenefits';
 import { HeldBillsPanel } from '../held-bills/HeldBillsPanel';
 import { useHeldBills } from '../held-bills/useHeldBills';
-import { InvoiceHistory } from '../invoices/InvoiceHistory';
 import { RegisterPanel } from '../register/RegisterPanel';
 import { useRegister } from '../register/useRegister';
 import type { PosToolTab } from './posToolsTypes';
 
-export function PosTools({
-  languageControl,
-  session,
-  onLogout,
-  onSwitchBranch,
-}: {
-  languageControl: ReactNode;
-  session: PosSession;
-  onLogout: () => void;
-  onSwitchBranch: (branchId: string) => Promise<void>;
-}) {
+export function PosTools({ session }: { session: PosSession }) {
   const { locale } = usePosLocale();
   const copy = posToolsTranslations[locale];
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;
@@ -150,13 +139,6 @@ export function PosTools({
 
   return (
     <div className="phase-five-shell pos-tools-shell">
-      <InvoiceHistory
-        languageControl={languageControl}
-        session={session}
-        onLogout={onLogout}
-        onSwitchBranch={onSwitchBranch}
-      />
-
       <button
         aria-controls="pos-tools-dialog"
         aria-expanded={isOpen}
