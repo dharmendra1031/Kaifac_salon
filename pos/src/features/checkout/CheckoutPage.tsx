@@ -129,6 +129,8 @@ function CheckoutScreen({
         languageControl={languageControl}
         onBranchChange={checkout.shell.changeBranch}
         onLogout={checkout.shell.logout}
+        onOpenInvoices={checkout.shell.openInvoices}
+        onOpenTools={checkout.shell.openTools}
         onSearchChange={checkout.catalog.setSearch}
         search={checkout.catalog.search}
         searchInputRef={checkout.refs.searchInputRef}
