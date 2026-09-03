@@ -23,9 +23,11 @@ Top-level features are siblings. Checkout does not live inside invoices, and inv
 features/
   checkout/
     CheckoutPage.tsx       checkout composition
-    useCheckout.ts         cross-feature checkout coordination
+    useCheckout.ts         cross-feature screen coordination
+    checkoutApi.ts         checkout HTTP/API boundary
+    checkoutSale.ts        pure sale request + adjustment rules
     checkoutTypes.ts       checkout contracts
-    checkoutUtils.ts       pure checkout helpers
+    checkoutUtils.ts       pure generic checkout helpers
 
   catalog/
     CatalogPanel.tsx       catalog rendering
@@ -53,10 +55,10 @@ features/
     usePayments.ts
 
   invoices/
-    InvoiceHistory.tsx     invoice screen/dialog composition
+    InvoiceHistory.tsx     invoice dialog/list composition
     InvoiceDetail.tsx      invoice detail + refund/void forms
     useInvoiceHistory.ts   list/detail/refund/void state and API coordination
-    invoiceTypes.ts        invoice feature contracts
+    invoiceTypes.ts        invoice contracts
     invoiceUtils.ts        pure invoice helpers
     PrintableReceipt.tsx   print-only invoice view
 
@@ -78,7 +80,7 @@ features/
 
   tools/
     PosTools.tsx           tools dialog/tab orchestration only
-    posToolsTypes.ts       tools tab contract
+    posToolsTypes.ts       tools navigation contract only
 
   shell/
     PosApplicationShell.tsx
@@ -90,12 +92,12 @@ features/
 
 1. Start at `shell/PosApplicationShell.tsx` to identify the top-level feature.
 2. Open that feature's composition component.
-3. Open the feature hook for state/API behavior.
-4. Follow HTTP calls through `shared/api/apiClient.ts` to the backend endpoint.
-5. Keep business rules out of presentation components and keep feature-local state out of the app shell.
+3. Open the feature hook/controller for behavior.
+4. For checkout HTTP calls, follow `checkoutApi.ts`; for sale mapping/validation, follow `checkoutSale.ts`.
+5. Follow the API path to the backend endpoint and persistence model before changing a runtime rule.
 
-For checkout specifically, use `CheckoutPage → feature component/hook → useCheckout only when coordination is cross-feature`.
-For invoices, use `InvoiceHistory → InvoiceDetail/useInvoiceHistory → invoiceUtils → API`.
+For checkout: `CheckoutPage → feature component/hook → useCheckout (coordination) → checkoutApi/checkoutSale`.
+For invoices: `InvoiceHistory → InvoiceDetail/useInvoiceHistory → invoiceUtils → API`.
 For register/barcode/held bills/customer benefits, go directly to their named feature folders; they are no longer hidden inside a large tools component.
 
 ## Shared code
@@ -108,6 +110,8 @@ shared/
   types/          shared TypeScript contracts
   utils/          pure shared helpers
 ```
+
+Operational panels share only the neutral `shared/types/posOperations.ts` copy contract; they do not import `tools/` internals.
 
 `core/apiClient.ts` is a compatibility bridge. New code imports `shared/api/apiClient`.
 
@@ -122,15 +126,24 @@ components.css
 legacy.css
 ```
 
-`legacy.css` still contains the historical phase/premium/modern import chain. This is remaining technical debt: migrate selectors into semantic feature styles instead of adding another override layer.
+Invoice and POS-tools base styles now have semantic ownership:
+
+```text
+styles/modules/invoice-history.css
+styles/modules/pos-tools.css
+```
+
+The old `phase-four.css` and `phase-five.css` files were removed. Legacy class aliases are still present in markup because later historical premium/modern/responsive layers target them. Remove those aliases only while migrating the corresponding later selectors; do not add another override layer.
 
 ## Non-negotiable rules
 
 1. No new `phase-*`, `premium-*`, `v2/v3` feature names.
 2. Top-level features are composed only by `PosApplicationShell`.
 3. Components render UI; feature hooks own feature state/API coordination.
-4. A feature must not import another feature's internal implementation just to mount it.
-5. Compatibility bridge files contain no business logic.
-6. Delete dead compatibility code after its final consumer is migrated.
-7. Do not add another CSS override layer; migrate legacy selectors toward semantic feature styles.
-8. Trace UI → feature hook/controller → API → backend before fixing a runtime issue.
+4. HTTP endpoint strings belong in feature API boundaries, not large UI components.
+5. Pure pricing/request validation belongs in pure modules such as `checkoutSale.ts`.
+6. A feature must not import another feature's internal implementation just to mount it.
+7. Compatibility bridge files contain no business logic.
+8. Delete dead compatibility code after its final consumer is migrated.
+9. Do not add another CSS override layer; migrate historical selectors toward semantic feature styles.
+10. Trace UI → feature controller → API → backend before fixing a runtime issue.
