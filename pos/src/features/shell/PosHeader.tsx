@@ -100,9 +100,12 @@ export function PosHeader({
       </label>
 
       <div className="modern-pos-session">
-        <span className="figma-pos-sync">
-          <i />
-          {copy.synced}
+        <span
+          className={`figma-pos-sync ${isOnline ? 'is-online' : 'is-offline'}`}
+          role="status"
+        >
+          <i aria-hidden="true" />
+          {isOnline ? copy.synced : copy.offline}
         </span>
         <label className="enterprise-branch-control">
           <span>{t('branch')}</span>
