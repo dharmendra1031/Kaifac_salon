@@ -135,6 +135,17 @@ public sealed class AdministrationOverviewReader(
                 .ToListAsync(cancellationToken)
             : Array.Empty<AppUser>();
 
+        IReadOnlyCollection<EmployeeProfile> employees = canViewUsers
+            ? await _dbContext.Employees
+                .AsNoTracking()
+                .Include(item => item.BranchAssignments.Where(assignment =>
+                    assignment.IsActive && assignment.DeletedAtUtc == null))
+                .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
+                .OrderBy(item => item.NameEnglish)
+                .ThenBy(item => item.Code)
+                .ToListAsync(cancellationToken)
+            : Array.Empty<EmployeeProfile>();
+
         var salonSettings = await _dbContext.SalonSettings
             .AsNoTracking()
             .SingleOrDefaultAsync(item => item.SalonId == scope.SalonId, cancellationToken)
@@ -186,6 +197,25 @@ public sealed class AdministrationOverviewReader(
                 .ToListAsync(cancellationToken)
             : Array.Empty<AdministrationPaymentMethodResult>();
 
+        var linkedUsers = users
+            .Where(item => item.EmployeeId.HasValue)
+            .ToDictionary(item => item.EmployeeId!.Value, item => item.Id);
+        var employeeOptions = employees
+            .Select(item => new AdministrationEmployeeOptionResult(
+                item.Id,
+                item.Code,
+                item.NameEnglish,
+                item.EmailNormalized,
+                item.MobileNormalized,
+                item.IsActive,
+                item.BranchAssignments
+                    .Select(assignment => assignment.BranchId)
+                    .Distinct()
+                    .Order()
+                    .ToArray(),
+                linkedUsers.GetValueOrDefault(item.Id)))
+            .ToArray();
+
         return new AdministrationOverviewResult(
             branches,
             roles.Select(MapRole).ToArray(),
@@ -193,7 +223,8 @@ public sealed class AdministrationOverviewReader(
             users.Select(item => MapUser(item, scope.UserId)).ToArray(),
             MapSalonSettings(salonSettings),
             languages,
-            paymentMethods);
+            paymentMethods,
+            employeeOptions);
     }
 
     private async Task<HashSet<string>> GetSalonPermissionCodesAsync(
@@ -254,6 +285,7 @@ public sealed class AdministrationOverviewReader(
         item.EmailNormalized,
         item.PhoneNormalized,
         item.UserType,
+        item.EmployeeId,
         item.Id == currentUserId,
         item.IsActive,
         item.VersionNumber,
