@@ -25,7 +25,8 @@ public sealed record AdministrationPermissionResult(
     string Code,
     string Name,
     string? ModuleCode,
-    string? Description);
+    string? Description,
+    IReadOnlyCollection<string> RequiredPermissionCodes);
 
 public sealed record AdministrationBranchResult(
     long Id,
