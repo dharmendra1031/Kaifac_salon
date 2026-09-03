@@ -67,6 +67,14 @@ export function RoleAdministrationPanel({
   const submitLock = useRef(false);
   const isEditing = draft.id !== null;
 
+  const permissionsById = useMemo(
+    () => new Map(permissions.map((permission) => [permission.id, permission])),
+    [permissions],
+  );
+  const permissionsByCode = useMemo(
+    () => new Map(permissions.map((permission) => [permission.code, permission])),
+    [permissions],
+  );
   const permissionGroups = useMemo(() => {
     const groups = new Map<string, AdministrationPermission[]>();
     permissions.forEach((permission) => {
@@ -110,13 +118,45 @@ export function RoleAdministrationPanel({
     setNotice(null);
   }
 
+  function addPermission(permissionId: number, selected: Set<number>) {
+    const permission = permissionsById.get(permissionId);
+    if (!permission || selected.has(permissionId)) return;
+    permission.requiredPermissionCodes.forEach((code) => {
+      const required = permissionsByCode.get(code);
+      if (required) addPermission(required.id, selected);
+    });
+    selected.add(permissionId);
+  }
+
+  function removeInvalidDependents(selected: Set<number>) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const permissionId of [...selected]) {
+        const permission = permissionsById.get(permissionId);
+        if (!permission) continue;
+        const missingRequirement = permission.requiredPermissionCodes.some((code) => {
+          const required = permissionsByCode.get(code);
+          return required ? !selected.has(required.id) : false;
+        });
+        if (!missingRequirement) continue;
+        selected.delete(permissionId);
+        changed = true;
+      }
+    }
+  }
+
   function togglePermission(permissionId: number) {
-    setDraft((current) => ({
-      ...current,
-      permissionIds: current.permissionIds.includes(permissionId)
-        ? current.permissionIds.filter((id) => id !== permissionId)
-        : [...current.permissionIds, permissionId],
-    }));
+    setDraft((current) => {
+      const selected = new Set(current.permissionIds);
+      if (selected.has(permissionId)) {
+        selected.delete(permissionId);
+        removeInvalidDependents(selected);
+      } else {
+        addPermission(permissionId, selected);
+      }
+      return { ...current, permissionIds: [...selected] };
+    });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
