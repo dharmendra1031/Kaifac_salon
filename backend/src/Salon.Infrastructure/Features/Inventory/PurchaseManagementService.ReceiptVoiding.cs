@@ -50,6 +50,12 @@ public sealed partial class PurchaseManagementService
                 reversalKey,
                 token);
 
+            // ReversalStockTransactionId ek FK hai. Naya reversal transaction SQL Server
+            // identity use karta hai, isliye pehle usko persist karke real Id lo.
+            await SaveWithWriteHandlingAsync(
+                "Goods receipt reversal stock transaction conflict occurred.",
+                token);
+
             var order = receipt.PurchaseOrder;
             var previousOrderStatus = order.Status;
             foreach (var line in receipt.Lines)
@@ -112,7 +118,7 @@ public sealed partial class PurchaseManagementService
                 ReversalStockTransactionId = reversal.Id
             });
             await SaveWithWriteHandlingAsync(
-                "Goods receipt reversal conflict occurred.",
+                "Goods receipt reversal link conflict occurred.",
                 token);
             return await ReloadGoodsReceiptAsync(scope.SalonId, receipt.Id, token);
         }, cancellationToken);
