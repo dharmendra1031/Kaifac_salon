@@ -17,7 +17,9 @@ public sealed class PosCashRegisterService(
 
     public async Task<CashRegisterSessionResult?> GetCurrentAsync(long branchId, CancellationToken token = default)
     {
-        var scope = await RequireAccessAsync(branchId, requireManager: false, token);
+        var scope = _accessService.GetScope();
+        var access = await _accessService.GetAccessAsync(scope, token);
+        PosAccessService.EnsureReadable(access, branchId);
         var session = await _dbContext.CashRegisterSessions.AsNoTracking()
             .SingleOrDefaultAsync(item => item.SalonId == scope.SalonId && item.BranchId == branchId &&
                 item.CashierUserId == scope.UserId && item.Status == CashRegisterStatuses.Open, token);
