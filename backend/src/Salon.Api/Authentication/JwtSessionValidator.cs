@@ -1,13 +1,17 @@
 using System.Globalization;
 using System.Security.Claims;
+using Salon.Infrastructure.Features.Configuration;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Api.Authentication;
 
-public sealed class JwtSessionValidator(SalonDbContext dbContext)
+public sealed class JwtSessionValidator(
+    SalonDbContext dbContext,
+    ModuleAccessResolver moduleAccessResolver)
 {
     private readonly SalonDbContext _dbContext = dbContext;
+    private readonly ModuleAccessResolver _moduleAccessResolver = moduleAccessResolver;
 
     public async Task<bool> IsValidAsync(
         ClaimsPrincipal principal,
@@ -81,12 +85,18 @@ public sealed class JwtSessionValidator(SalonDbContext dbContext)
             return false;
         }
 
+        var enabledModuleCodes = (await _moduleAccessResolver.GetEnabledModuleCodesAsync(
+            salonId,
+            branchId,
+            cancellationToken)).ToList();
         var currentPermissions = await _dbContext.RolePermissions
             .AsNoTracking()
             .Where(assignment =>
                 roleIds.Contains(assignment.RoleId) &&
                 assignment.Permission.IsActive &&
-                assignment.Permission.DeletedAtUtc == null)
+                assignment.Permission.DeletedAtUtc == null &&
+                (assignment.Permission.ModuleCode == null ||
+                 enabledModuleCodes.Contains(assignment.Permission.ModuleCode)))
             .Select(assignment => assignment.Permission.Code)
             .Distinct()
             .ToArrayAsync(cancellationToken);
