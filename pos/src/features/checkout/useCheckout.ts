@@ -3,10 +3,7 @@ import { checkoutTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
 import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
 import type {
-  PosAppointmentDetails,
-  PosAppointmentPage,
   PosCatalogItem,
-  PosCustomerList,
   PosCustomerSummary,
   PosEmployeeSummary,
   PosInvoice,
@@ -14,16 +11,28 @@ import type {
   PosSession,
   PosWorkspace,
 } from '../../core/types';
-import { apiRequest } from '../../shared/api/apiClient';
 import { useAppointments } from '../appointments/useAppointments';
 import { useCart } from '../cart/useCart';
 import { useCatalog } from '../catalog/useCatalog';
 import type { CreatedCustomer } from '../customers/NewCustomerModal';
 import { usePayments } from '../payments/usePayments';
 import { usePosSale } from '../sale/PosSaleProvider';
+import {
+  loadCheckoutAppointment,
+  loadCheckoutAppointments,
+  loadCheckoutEmployees,
+  loadCheckoutWorkspace,
+  postCheckoutSale,
+  requestCheckoutQuote,
+  searchCheckoutCatalog,
+  searchCheckoutCustomers,
+} from './checkoutApi';
+import {
+  buildCheckoutSaleRequest,
+  checkoutAdjustmentErrors,
+} from './checkoutSale';
 import type {
   BillOptionsDraft,
-  CheckoutSaleRequest,
   MobileView,
   PaymentDraft,
   SelectedCustomer,
@@ -43,15 +52,16 @@ export interface UseCheckoutOptions {
 }
 
 /**
- * Checkout controller.
+ * Checkout screen coordinator.
  *
- * Yahan screen orchestration, API coordination aur cross-feature rules rehte hain.
- * Catalog/cart/appointment/payment ka local state unke feature hooks own karte hain;
- * JSX unke presentation components me rehta hai.
+ * Feature-local state lives in feature hooks. HTTP details live in checkoutApi.
+ * Sale request/validation rules live in checkoutSale. Keep this hook focused on
+ * coordination between those pieces and the active session.
  */
 export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOptions) {
   const { locale, t } = usePosLocale();
   const copy = checkoutTranslations[locale];
+
   const searchInputRef = useRef<HTMLInputElement>(null);
   const appointmentSelectRef = useRef<HTMLSelectElement>(null);
   const billOptionsLauncherRef = useRef<HTMLButtonElement>(null);
@@ -60,6 +70,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
   const contextOptionsRequestSequenceRef = useRef(0);
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
+
   const sessionIdentity = `${session.user.salonId}:${session.user.userId}:${session.user.currentBranchId}:${session.accessToken}`;
   const sessionIdentityRef = useRef(sessionIdentity);
   sessionIdentityRef.current = sessionIdentity;
@@ -122,7 +133,8 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
   const digits = quote?.totals.currencyDecimalDigits ?? workspace?.branch.currencyDecimalDigits ?? 2;
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
   const canCreateSale = Boolean(workspace?.branch.canCreateSale);
-  const canManageCustomers = session.user.permissions.includes('customers.view') && session.user.permissions.includes('customers.manage');
+  const canManageCustomers = session.user.permissions.includes('customers.view') &&
+    session.user.permissions.includes('customers.manage');
   const defaultWalkIn = !selectedCustomer && Object.values(checkoutTranslations)
     .some((translation) => draft.guestName.trim() === translation.walkInCustomer);
   const hasCustomerIdentity = Boolean(selectedCustomer?.id || draft.guestName.trim() || copy.walkInCustomer);
@@ -218,7 +230,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
   useEffect(() => {
     if (!selectedCustomer && (
       !draft.guestName.trim() ||
-      defaultWalkIn && draft.guestName.trim() !== copy.walkInCustomer
+      (defaultWalkIn && draft.guestName.trim() !== copy.walkInCustomer)
     )) {
       setGuestName(copy.walkInCustomer);
     }
@@ -287,24 +299,23 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     const contextRequestSequence = ++contextOptionsRequestSequenceRef.current;
     setIsLoading(true);
     setError(null);
+
     try {
-      const branchId = encodeURIComponent(draft.branchId);
-      const [workspaceResult, catalogResult] = await Promise.all([
-        apiRequest<PosWorkspace>(`/api/pos/workspace?branchId=${branchId}`, { signal }, session.accessToken),
-        apiRequest<PosCatalogItem[]>(`/api/pos/catalog?branchId=${branchId}&limit=200`, { signal }, session.accessToken),
-      ]);
+      const result = await loadCheckoutWorkspace(session.accessToken, draft.branchId, signal);
       if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
-      setWorkspace(workspaceResult);
+
+      setWorkspace(result.workspace);
       catalog.setCatalog((current) => mergeCatalogItems(
-        catalogResult,
+        result.catalog,
         draft.lines.length
           ? current.filter((item) => draft.lines.some((line) => line.id === item.id && line.type === item.type))
           : [],
       ));
       catalog.setCatalogSearchResults(null);
-      const refreshedCatalog = mergeCatalogItems(catalogResult, draft.lines);
+
+      const refreshedCatalog = mergeCatalogItems(result.catalog, draft.lines);
       reconcileCatalog(refreshedCatalog);
-      void loadContextOptions(workspaceResult, contextRequestSequence, signal);
+      void loadContextOptions(result.workspace, contextRequestSequence, signal);
     } catch (caught: unknown) {
       if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
       setWorkspace(null);
@@ -326,21 +337,19 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     appointments.setIsLoadingAppointments(true);
     setIsLoadingEmployees(true);
     setContextNotice(null);
-    const branchId = encodeURIComponent(result.branch.id);
-    const date = encodeURIComponent(result.branch.todayLocalDate);
+
     const [appointmentResult, employeeResult] = await Promise.allSettled([
-      apiRequest<PosAppointmentPage>(
-        `/api/appointments/?branchId=${branchId}&from=${date}&to=${date}&page=1&pageSize=100`,
-        { signal },
+      loadCheckoutAppointments(
         session.accessToken,
+        result.branch.id,
+        result.branch.todayLocalDate,
+        signal,
       ),
-      apiRequest<PosEmployeeSummary[]>(
-        `/api/employees/?branchId=${branchId}&includeInactive=false`,
-        { signal },
-        session.accessToken,
-      ),
+      loadCheckoutEmployees(session.accessToken, result.branch.id, signal),
     ]);
+
     if (signal?.aborted || requestSequence !== contextOptionsRequestSequenceRef.current) return;
+
     const notices: string[] = [];
     if (appointmentResult.status === 'fulfilled') {
       appointments.setAppointments(
@@ -350,12 +359,14 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       appointments.setAppointments([]);
       notices.push(copy.appointmentLoadFailed);
     }
+
     if (employeeResult.status === 'fulfilled') {
       setEmployees(employeeResult.value.filter((employee) => employee.isActive));
     } else {
       setEmployees([]);
       notices.push(copy.employeeLoadFailed);
     }
+
     setContextNotice(notices.join(' ') || null);
     appointments.setIsLoadingAppointments(false);
     setIsLoadingEmployees(false);
@@ -365,11 +376,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     setIsSearchingCustomers(true);
     setCustomerSearchError(null);
     try {
-      const result = await apiRequest<PosCustomerList>(
-        `/api/customers/?page=1&pageSize=10&search=${encodeURIComponent(query)}`,
-        { signal },
-        session.accessToken,
-      );
+      const result = await searchCheckoutCustomers(session.accessToken, query, signal);
       if (!signal.aborted) {
         setCustomerResults(result.items.filter((customer) => customer.isActive));
       }
@@ -390,6 +397,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       isCompleting
     ) return;
     if (hasDraftData && !window.confirm(t('switchBranchDraftConfirm'))) return;
+
     setIsSwitchingBranch(true);
     setError(null);
     try {
@@ -432,6 +440,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     setGuestMobile(customer.mobile);
     setError(null);
     setIsCustomerPanelOpen(false);
+
     if (pendingCustomerRequiredItem) {
       commitCatalogItem(pendingCustomerRequiredItem);
       setPendingCustomerRequiredItem(null);
@@ -446,6 +455,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       setError(copy.customerRequiredForBenefits);
       return;
     }
+
     appointments.cancelDetailsRequests();
     setSelectedCustomer(null);
     appointments.setSelectedAppointmentId(null);
@@ -471,8 +481,8 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       selectedCustomer
         ? selectedCustomer.id !== summary.customerId
         : !defaultWalkIn && Boolean(
-            normalizedGuestMobile && normalizedGuestMobile !== (summary.customerMobile ?? '').trim() ||
-            draft.guestName.trim() && draft.guestName.trim() !== summary.customerDisplayName.trim()
+            (normalizedGuestMobile && normalizedGuestMobile !== (summary.customerMobile ?? '').trim()) ||
+            (draft.guestName.trim() && draft.guestName.trim() !== summary.customerDisplayName.trim())
           )
     );
 
@@ -494,11 +504,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     appointments.setSelectedAppointmentId(numericAppointmentId);
     appointments.setIsLoadingAppointmentDetails(true);
     try {
-      const details = await apiRequest<PosAppointmentDetails>(
-        `/api/appointments/${encodeURIComponent(appointmentId)}`,
-        {},
-        session.accessToken,
-      );
+      const details = await loadCheckoutAppointment(session.accessToken, appointmentId);
       if (!appointments.isDetailsRequestCurrent(requestSequence)) return;
 
       const missingServices = details.services.filter((service) =>
@@ -508,11 +514,8 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       );
       const missingResults = missingServices.length === 0
         ? []
-        : await Promise.all(missingServices.map((service) => apiRequest<PosCatalogItem[]>(
-            `/api/pos/catalog?branchId=${encodeURIComponent(details.branchId)}&limit=20&search=${encodeURIComponent(service.serviceCode)}`,
-            {},
-            session.accessToken,
-          )));
+        : await Promise.all(missingServices.map((service) =>
+            searchCheckoutCatalog(session.accessToken, details.branchId, service.serviceCode)));
       if (!appointments.isDetailsRequestCurrent(requestSequence)) return;
 
       const resolvedMissing = missingResults.flat().filter((item) =>
@@ -600,6 +603,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       setError(copy.stockLimitReached.replace('{quantity}', String(stockMaximum)));
       return;
     }
+
     catalog.mergeIntoCatalog([item]);
     setError(null);
     addItem(item);
@@ -641,95 +645,25 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
     window.setTimeout(() => appointmentSelectRef.current?.focus(), 0);
   }
 
-  function buildSaleRequest(): CheckoutSaleRequest {
-    const discounts: CheckoutSaleRequest['discounts'] = [];
-    const invoiceDiscountValue = Number(draft.discount.valueText);
-    if (
-      draft.discount.valueText.trim() &&
-      Number.isFinite(invoiceDiscountValue) &&
-      invoiceDiscountValue > 0
-    ) {
-      discounts.push({
-        lineIndex: null,
-        calculationMethod: draft.discount.calculationMethod,
-        value: invoiceDiscountValue,
-        reason: draft.discount.reason.trim(),
-      });
-    }
-    draft.lines.forEach((line, lineIndex) => {
-      const lineDiscount = cart.lineDiscounts[line.id];
-      const value = Number(lineDiscount?.valueText);
-      if (lineDiscount?.valueText.trim() && Number.isFinite(value) && value > 0) {
-        discounts.push({
-          lineIndex,
-          calculationMethod: lineDiscount.calculationMethod,
-          value,
-          reason: lineDiscount.reason.trim(),
-        });
-      }
-    });
-    const customerId = selectedCustomer?.id ?? null;
-    return {
-      branchId: draft.branchId,
-      customerId,
-      guestName: customerId ? null : draft.guestName.trim() || copy.walkInCustomer,
-      guestMobile: customerId ? null : draft.guestMobile.trim() || null,
+  function buildSaleRequest() {
+    return buildCheckoutSaleRequest(draft, {
       appointmentId: appointments.selectedAppointmentId || null,
+      customerId: selectedCustomer?.id ?? null,
+      lineDiscounts: cart.lineDiscounts,
+      lineEmployeeIds: cart.lineEmployeeIds,
+      lineOverrides: cart.lineOverrides,
       localBusinessDate: workspace?.branch.todayLocalDate ?? null,
-      notes: draft.notes.trim() || null,
-      lines: draft.lines.map((line) => {
-        const override = cart.lineOverrides[line.id];
-        const overrideValue = Number(override?.priceText);
-        const hasOverride = Boolean(override?.priceText.trim()) &&
-          Number.isFinite(overrideValue) &&
-          overrideValue !== line.unitPrice;
-        const employeeId = line.type === 'SERVICE' ? cart.lineEmployeeIds[line.id] : null;
-        return {
-          type: line.type,
-          itemId: line.id,
-          quantity: line.quantity,
-          chargedUnitPrice: hasOverride ? overrideValue : null,
-          priceOverrideReason: hasOverride ? override.reason.trim() || null : null,
-          notes: null,
-          employees: employeeId
-            ? [{ employeeId, isPrimary: true, contributionPercentage: null }]
-            : [],
-        };
-      }),
-      discounts,
-    };
+      walkInCustomer: copy.walkInCustomer,
+    });
   }
 
-  function adjustmentErrors(): string[] {
-    const errors: string[] = [];
-    if (draft.discount.valueText.trim()) {
-      const value = Number(draft.discount.valueText);
-      if (
-        !Number.isFinite(value) ||
-        value <= 0 ||
-        draft.discount.calculationMethod === 'PERCENTAGE' && value > 100
-      ) errors.push(copy.invalidDiscount);
-      if (!draft.discount.reason.trim()) errors.push(copy.reasonRequired);
-    }
-    draft.lines.forEach((line) => {
-      const discount = cart.lineDiscounts[line.id];
-      if (discount?.valueText.trim()) {
-        const value = Number(discount.valueText);
-        if (
-          !Number.isFinite(value) ||
-          value <= 0 ||
-          discount.calculationMethod === 'PERCENTAGE' && value > 100
-        ) errors.push(copy.invalidDiscount);
-        if (!discount.reason.trim()) errors.push(copy.reasonRequired);
-      }
-      const override = cart.lineOverrides[line.id];
-      if (override?.priceText.trim()) {
-        const value = Number(override.priceText);
-        if (!Number.isFinite(value) || value < 0) errors.push(copy.invalidPrice);
-        if (value !== line.unitPrice && !override.reason.trim()) errors.push(copy.reasonRequired);
-      }
-    });
-    return [...new Set(errors)];
+  function adjustmentErrors() {
+    return checkoutAdjustmentErrors(
+      draft,
+      cart.lineDiscounts,
+      cart.lineOverrides,
+      copy,
+    );
   }
 
   async function calculateQuote(silent = false) {
@@ -741,14 +675,11 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       if (!silent && errors.length > 0) setError(errors[0]);
       return;
     }
+
     setIsQuoting(true);
     if (!silent) setError(null);
     try {
-      const result = await apiRequest<PosSaleQuote>(
-        '/api/pos/quote',
-        { method: 'POST', body: JSON.stringify({ sale: buildSaleRequest() }) },
-        session.accessToken,
-      );
+      const result = await requestCheckoutQuote(session.accessToken, buildSaleRequest());
       if (requestSequence !== quoteRequestSequenceRef.current) return;
       setQuote(result);
       payments.initializePayments(result, workspace.paymentMethods);
@@ -805,30 +736,32 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       !workspace.branch.canCreateSale ||
       isCompleting
     ) return;
+
     const idempotencyKey = saleIdempotencyKeyRef.current ?? createKey('pos');
     saleIdempotencyKeyRef.current = idempotencyKey;
     const operationOwner = sessionIdentity;
     setIsCompleting(true);
     setError(null);
+
     try {
-      const result = await apiRequest<PosInvoice>('/api/pos/sales', {
-        method: 'POST',
-        body: JSON.stringify({
-          sale: buildSaleRequest(),
-          payments: payments.payments.map((payment) => {
-            const method = paymentMethod(payment.salonPaymentMethodId)!;
-            return {
-              salonPaymentMethodId: payment.salonPaymentMethodId,
-              amount: Number(payment.amountText),
-              cashTenderedAmount: method.isCash ? Number(payment.cashTenderedText) : null,
-              externalReference: method.isCash ? null : payment.externalReference.trim(),
-              maskedDisplayData: null,
-            };
-          }),
-          idempotencyKey,
-        }),
-      }, session.accessToken);
+      const paymentRows = payments.payments.map((payment) => {
+        const method = paymentMethod(payment.salonPaymentMethodId)!;
+        return {
+          salonPaymentMethodId: payment.salonPaymentMethodId,
+          amount: Number(payment.amountText),
+          cashTenderedAmount: method.isCash ? Number(payment.cashTenderedText) : null,
+          externalReference: method.isCash ? null : payment.externalReference.trim(),
+          maskedDisplayData: null as null,
+        };
+      });
+      const result = await postCheckoutSale(
+        session.accessToken,
+        buildSaleRequest(),
+        paymentRows,
+        idempotencyKey,
+      );
       if (sessionIdentityRef.current !== operationOwner) return;
+
       setCompletedInvoice(result);
       setIsPaymentReviewOpen(false);
       setIsPaymentOpen(false);
@@ -877,7 +810,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       if (
         !Number.isFinite(value) ||
         value <= 0 ||
-        billOptionsDraft.discount.calculationMethod === 'PERCENTAGE' && value > 100
+        (billOptionsDraft.discount.calculationMethod === 'PERCENTAGE' && value > 100)
       ) {
         setBillOptionsError(copy.invalidDiscount);
         return;
@@ -887,6 +820,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
         return;
       }
     }
+
     if (canAdjust) {
       setDiscount({
         ...billOptionsDraft.discount,
@@ -910,6 +844,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       cart.removeCartLine(item.id);
       return;
     }
+
     const stockMaximum = item.type === 'PRODUCT' && item.trackStock
       ? Math.max(Math.floor(item.availableQuantity), 0)
       : null;
@@ -923,6 +858,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
       setError(copy.stockLimitReached.replace('{quantity}', String(stockMaximum)));
       return;
     }
+
     setError(null);
     changeQuantity(item.id, next);
   }
@@ -937,7 +873,7 @@ export function useCheckout({ session, onLogout, onSwitchBranch }: UseCheckoutOp
   }
 
   function openInvoices() {
-    document.querySelector<HTMLButtonElement>('.phase-four-launcher')?.click();
+    document.querySelector<HTMLButtonElement>('.invoice-history-launcher, .phase-four-launcher')?.click();
   }
 
   function addPayment() {
