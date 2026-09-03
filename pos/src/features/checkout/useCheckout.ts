@@ -1,13 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { checkoutTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
-import type {
-  PosCatalogItem,
-  PosCustomerSummary,
-  PosSession,
-} from '../../core/types';
+import type { PosCustomerSummary, PosSession } from '../../core/types';
 import type { PosToolTab } from '../../shared/types/posOperations';
-import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
 import { useAppointments } from '../appointments/useAppointments';
 import { useAppointmentCheckoutFlow } from '../appointments/useAppointmentCheckoutFlow';
 import { useCart } from '../cart/useCart';
@@ -15,15 +10,18 @@ import { useCatalog } from '../catalog/useCatalog';
 import type { CreatedCustomer } from '../customers/NewCustomerModal';
 import { useCustomerSelection } from '../customers/useCustomerSelection';
 import { usePosSale } from '../sale/PosSaleProvider';
+import { createCheckoutBillOptionsActions } from './checkoutBillOptionsActions';
+import { createCheckoutCatalogActions } from './checkoutCatalogActions';
+import { hasCheckoutDraftData } from './checkoutDerivedState';
 import {
   buildCheckoutSaleRequest,
   checkoutAdjustmentErrors,
 } from './checkoutSale';
-import { hasCheckoutDraftData } from './checkoutDerivedState';
-import { useCheckoutUiState } from './useCheckoutUiState';
-import { errorMessage } from '../../shared/utils/errors';
-import { useCheckoutWorkspace } from './useCheckoutWorkspace';
+import { useCheckoutHeldSession } from './useCheckoutHeldSession';
 import { useCheckoutPaymentFlow } from './useCheckoutPaymentFlow';
+import { useCheckoutShellActions } from './useCheckoutShellActions';
+import { useCheckoutUiState } from './useCheckoutUiState';
+import { useCheckoutWorkspace } from './useCheckoutWorkspace';
 
 export interface UseCheckoutOptions {
   session: PosSession;
@@ -40,10 +38,15 @@ export interface UseCheckoutOptions {
  * Sale request/validation rules live in checkoutSale. Keep this hook focused on
  * coordination between those pieces and the active session.
  */
-export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, onSwitchBranch }: UseCheckoutOptions) {
+export function useCheckout({
+  session,
+  onLogout,
+  onOpenInvoices,
+  onOpenTools,
+  onSwitchBranch,
+}: UseCheckoutOptions) {
   const { locale, t } = usePosLocale();
   const copy = checkoutTranslations[locale];
-
   const sessionIdentity = `${session.user.salonId}:${session.user.userId}:${session.user.currentBranchId}:${session.accessToken}`;
 
   const sale = usePosSale();
@@ -60,12 +63,31 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
   } = sale;
   const ui = useCheckoutUiState(draft);
   const {
-    appointmentSelectRef, billOptionsDialogRef, billOptionsDraft, billOptionsError,
-    billOptionsLauncherRef, isCartOptionsOpen, isCustomerPanelOpen, isNewCustomerOpen,
-    isOnline, isPaymentOpen, isPaymentReviewOpen, mobileView, pendingCustomerRequiredItem,
-    searchInputRef, setBillOptionsDraft, setBillOptionsError, setIsCartOptionsOpen,
-    setIsCustomerPanelOpen, setIsNewCustomerOpen, setIsPaymentOpen, setIsPaymentReviewOpen,
-    setMobileView, setPendingCustomerRequiredItem, setValidationAttempted, validationAttempted,
+    appointmentSelectRef,
+    billOptionsDialogRef,
+    billOptionsDraft,
+    billOptionsError,
+    billOptionsLauncherRef,
+    isCartOptionsOpen,
+    isCustomerPanelOpen,
+    isNewCustomerOpen,
+    isOnline,
+    isPaymentOpen,
+    isPaymentReviewOpen,
+    mobileView,
+    pendingCustomerRequiredItem,
+    searchInputRef,
+    setBillOptionsDraft,
+    setBillOptionsError,
+    setIsCartOptionsOpen,
+    setIsCustomerPanelOpen,
+    setIsNewCustomerOpen,
+    setIsPaymentOpen,
+    setIsPaymentReviewOpen,
+    setMobileView,
+    setPendingCustomerRequiredItem,
+    setValidationAttempted,
+    validationAttempted,
   } = ui;
 
   const catalog = useCatalog({
@@ -83,8 +105,8 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     walkInCustomer: copy.walkInCustomer,
   });
   const selectedCustomer = customerSelection.selectedCustomer;
-
   const [error, setError] = useState<string | null>(null);
+
   const workspaceState = useCheckoutWorkspace({
     accessToken: session.accessToken,
     appointmentLoadFailed: copy.appointmentLoadFailed,
@@ -110,7 +132,6 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     setContextNotice,
     workspace,
   } = workspaceState;
-  const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
 
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
   const canCreateSale = Boolean(workspace?.branch.canCreateSale);
@@ -118,7 +139,9 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     session.user.permissions.includes('customers.manage');
   const defaultWalkIn = !selectedCustomer && Object.values(checkoutTranslations)
     .some((translation) => draft.guestName.trim() === translation.walkInCustomer);
-  const hasCustomerIdentity = Boolean(selectedCustomer?.id || draft.guestName.trim() || copy.walkInCustomer);
+  const hasCustomerIdentity = Boolean(
+    selectedCustomer?.id || draft.guestName.trim() || copy.walkInCustomer,
+  );
   const hasDraftData = hasCheckoutDraftData(draft, {
     appointmentId: appointments.selectedAppointmentId,
     hasSelectedCustomer: Boolean(selectedCustomer),
@@ -131,6 +154,36 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
   const selectedAppointment = appointments.selectableAppointments.find(
     (appointment) => appointment.id === appointments.selectedAppointmentId,
   );
+
+  const catalogActions = createCheckoutCatalogActions({
+    addItem,
+    canManageCustomers,
+    changeQuantity,
+    copy,
+    draftLines: draft.lines,
+    hasSelectedCustomer: Boolean(selectedCustomer),
+    markCatalogItemAdded: catalog.markCatalogItemAdded,
+    mergeIntoCatalog: catalog.mergeIntoCatalog,
+    removeCartLine: cart.removeCartLine,
+    setError,
+    setIsCustomerPanelOpen,
+    setIsNewCustomerOpen,
+    setMobileView,
+    setPendingCustomerRequiredItem,
+  });
+  const billOptionsActions = createCheckoutBillOptionsActions({
+    canAdjust,
+    copy,
+    currentDiscount: draft.discount,
+    currentNotes: draft.notes,
+    draft: billOptionsDraft,
+    setDiscount,
+    setDraft: setBillOptionsDraft,
+    setError: setBillOptionsError,
+    setNotes,
+    setOpen: setIsCartOptionsOpen,
+  });
+
   const appointmentFlow = useAppointmentCheckoutFlow({
     accessToken: session.accessToken,
     addItem,
@@ -185,47 +238,36 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     quote,
   } = paymentFlow;
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
+  const shellActions = useCheckoutShellActions({
+    currentBranchId: session.user.currentBranchId,
+    hasDraftData,
+    isCompleting,
+    logoutDraftConfirm: t('logoutDraftConfirm'),
+    onLogout,
+    onSwitchBranch,
+    setError,
+    switchBranchDraftConfirm: t('switchBranchDraftConfirm'),
+    switchBranchFailed: t('switchBranchFailed'),
+  });
 
-  useEffect(() => {
-    sale.registerCheckoutSessionAdapter({
-      capture: () => ({
-        customer: selectedCustomer,
-        appointmentId: appointments.selectedAppointmentId,
-        lineEmployeeIds: cart.lineEmployeeIds,
-        lineDiscounts: cart.lineDiscounts,
-        lineOverrides: cart.lineOverrides,
-        payments: paymentFlow.payments,
-        isSplitPaymentOpen: paymentFlow.isSplitPaymentOpen,
-      }),
-      restore: (context) => {
-        if (context.customer) {
-          customerSelection.applyIdentity(
-            context.customer.id,
-            context.customer.code,
-            context.customer.fullName,
-            context.customer.mobile,
-          );
-        } else {
-          customerSelection.reset();
-        }
-        appointments.setSelectedAppointmentId(context.appointmentId);
-        cart.setLineEmployeeIds(context.lineEmployeeIds);
-        cart.setLineDiscounts(context.lineDiscounts);
-        cart.setLineOverrides(context.lineOverrides);
-        paymentFlow.restoreHeldPayments(context);
-        setError(null);
-      },
-    });
-    return () => sale.registerCheckoutSessionAdapter(null);
-  }, [
-    appointments.selectedAppointmentId,
-    cart.lineDiscounts,
-    cart.lineEmployeeIds,
-    cart.lineOverrides,
-    paymentFlow.isSplitPaymentOpen,
-    paymentFlow.payments,
+  useCheckoutHeldSession({
+    appointmentId: appointments.selectedAppointmentId,
+    applyCustomerIdentity: customerSelection.applyIdentity,
+    isSplitPaymentOpen: paymentFlow.isSplitPaymentOpen,
+    lineDiscounts: cart.lineDiscounts,
+    lineEmployeeIds: cart.lineEmployeeIds,
+    lineOverrides: cart.lineOverrides,
+    payments: paymentFlow.payments,
+    registerAdapter: sale.registerCheckoutSessionAdapter,
+    resetCustomer: customerSelection.reset,
+    restorePayments: paymentFlow.restoreHeldPayments,
     selectedCustomer,
-  ]);
+    setAppointmentId: appointments.setSelectedAppointmentId,
+    setError,
+    setLineDiscounts: cart.setLineDiscounts,
+    setLineEmployeeIds: cart.setLineEmployeeIds,
+    setLineOverrides: cart.setLineOverrides,
+  });
 
   useEffect(() => {
     resetContextState();
@@ -245,7 +287,13 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     )) {
       setGuestName(copy.walkInCustomer);
     }
-  }, [copy.walkInCustomer, defaultWalkIn, draft.branchId, draft.guestName, selectedCustomer?.id]);
+  }, [
+    copy.walkInCustomer,
+    defaultWalkIn,
+    draft.branchId,
+    draft.guestName,
+    selectedCustomer?.id,
+  ]);
 
   useEffect(() => {
     function focusCatalogSearch(event: KeyboardEvent) {
@@ -266,26 +314,6 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     return () => window.removeEventListener('keydown', focusCatalogSearch);
   }, []);
 
-  async function handleBranchChange(branchId: string) {
-    if (
-      !branchId ||
-      Number(branchId) === session.user.currentBranchId ||
-      isSwitchingBranch ||
-      isCompleting
-    ) return;
-    if (hasDraftData && !window.confirm(t('switchBranchDraftConfirm'))) return;
-
-    setIsSwitchingBranch(true);
-    setError(null);
-    try {
-      await onSwitchBranch(branchId);
-    } catch (caught: unknown) {
-      setError(errorMessage(caught, t('switchBranchFailed')));
-    } finally {
-      setIsSwitchingBranch(false);
-    }
-  }
-
   function resetContextState() {
     resetWorkspaceContext();
     customerSelection.reset();
@@ -305,7 +333,7 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     setIsCustomerPanelOpen(false);
 
     if (pendingCustomerRequiredItem) {
-      commitCatalogItem(pendingCustomerRequiredItem);
+      catalogActions.commit(pendingCustomerRequiredItem);
       setPendingCustomerRequiredItem(null);
     }
   }
@@ -324,49 +352,18 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     customerSelection.clear();
   }
 
-  function commitCatalogItem(item: PosCatalogItem) {
-    const existingLine = draft.lines.find(
-      (line) => line.id === item.id && line.type === item.type,
-    );
-    const stockMaximum = item.type === 'PRODUCT' && item.trackStock
-      ? Math.max(Math.floor(item.availableQuantity), 0)
-      : null;
-    if (
-      stockMaximum != null &&
-      (stockMaximum === 0 || Boolean(existingLine && existingLine.quantity >= stockMaximum))
-    ) {
-      setError(copy.stockLimitReached.replace('{quantity}', String(stockMaximum)));
-      return;
-    }
-
-    catalog.mergeIntoCatalog([item]);
-    setError(null);
-    addItem(item);
-    catalog.markCatalogItemAdded(item);
-  }
-
-  function handleAddCatalogItem(item: PosCatalogItem) {
-    if ((item.type === 'MEMBERSHIP' || item.type === 'PACKAGE') && !selectedCustomer) {
-      setError(copy.customerRequiredForBenefits);
-      setPendingCustomerRequiredItem(item);
-      if (canManageCustomers) {
-        setIsNewCustomerOpen(true);
-      } else {
-        setIsCustomerPanelOpen(true);
-        setMobileView('cart');
-      }
-      return;
-    }
-    commitCatalogItem(item);
-  }
-
   function handleCreatedCustomer(customer: CreatedCustomer) {
-    customerSelection.applyIdentity(customer.id, customer.code, customer.fullName, customer.mobile);
+    customerSelection.applyIdentity(
+      customer.id,
+      customer.code,
+      customer.fullName,
+      customer.mobile,
+    );
     setIsNewCustomerOpen(false);
     setIsCustomerPanelOpen(false);
     setContextNotice(copy.customerCreated);
     if (pendingCustomerRequiredItem) {
-      commitCatalogItem(pendingCustomerRequiredItem);
+      catalogActions.commit(pendingCustomerRequiredItem);
       setPendingCustomerRequiredItem(null);
       setMobileView('catalog');
     } else {
@@ -417,78 +414,6 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     if (!hasDraftData || window.confirm(t('clearDraftConfirm'))) resetSale();
   }
 
-  function openBillOptions() {
-    setBillOptionsDraft({ discount: { ...draft.discount }, notes: draft.notes });
-    setBillOptionsError(null);
-    setIsCartOptionsOpen(true);
-  }
-
-  function closeBillOptions() {
-    setBillOptionsError(null);
-    setIsCartOptionsOpen(false);
-  }
-
-  function applyBillOptions() {
-    const valueText = billOptionsDraft.discount.valueText.trim();
-    const reason = billOptionsDraft.discount.reason.trim();
-    if (canAdjust && valueText) {
-      const value = Number(valueText);
-      if (
-        !Number.isFinite(value) ||
-        value <= 0 ||
-        (billOptionsDraft.discount.calculationMethod === 'PERCENTAGE' && value > 100)
-      ) {
-        setBillOptionsError(copy.invalidDiscount);
-        return;
-      }
-      if (!reason) {
-        setBillOptionsError(copy.reasonRequired);
-        return;
-      }
-    }
-
-    if (canAdjust) {
-      setDiscount({
-        ...billOptionsDraft.discount,
-        valueText,
-        reason: valueText ? reason : '',
-      });
-    }
-    setNotes(billOptionsDraft.notes.trim());
-    setBillOptionsError(null);
-    setIsCartOptionsOpen(false);
-  }
-
-  function handleLogout() {
-    if (hasDraftData && !window.confirm(t('logoutDraftConfirm'))) return;
-    onLogout();
-  }
-
-  function changeLineQuantity(item: PosCatalogItem, next: number) {
-    if (!Number.isFinite(next)) return;
-    if (next <= 0) {
-      cart.removeCartLine(item.id);
-      return;
-    }
-
-    const stockMaximum = item.type === 'PRODUCT' && item.trackStock
-      ? Math.max(Math.floor(item.availableQuantity), 0)
-      : null;
-    if (stockMaximum === 0) {
-      cart.removeCartLine(item.id);
-      setError(copy.stockLimitReached.replace('{quantity}', '0'));
-      return;
-    }
-    if (stockMaximum != null && next > stockMaximum) {
-      changeQuantity(item.id, stockMaximum);
-      setError(copy.stockLimitReached.replace('{quantity}', String(stockMaximum)));
-      return;
-    }
-
-    setError(null);
-    changeQuantity(item.id, next);
-  }
-
   function toggleCustomerPanel() {
     if (isCustomerPanelOpen) setPendingCustomerRequiredItem(null);
     setIsCustomerPanelOpen((current) => !current);
@@ -497,12 +422,12 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
   return {
     appointments,
     billOptions: {
-      apply: applyBillOptions,
-      close: closeBillOptions,
+      apply: billOptionsActions.apply,
+      close: billOptionsActions.close,
       draft: billOptionsDraft,
       error: billOptionsError,
       isOpen: isCartOptionsOpen,
-      open: openBillOptions,
+      open: billOptionsActions.open,
       setDraft: setBillOptionsDraft,
       setError: setBillOptionsError,
     },
@@ -512,7 +437,7 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     cart,
     catalog: {
       ...catalog,
-      addItem: handleAddCatalogItem,
+      addItem: catalogActions.add,
     },
     completedInvoice,
     copy,
@@ -545,7 +470,7 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     isLoadingEmployees,
     isOnline,
     isQuoting,
-    isSwitchingBranch,
+    isSwitchingBranch: shellActions.isSwitchingBranch,
     mobileView,
     payment: {
       add: paymentFlow.addPayment,
@@ -578,8 +503,8 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     },
     resetSale,
     shell: {
-      changeBranch: handleBranchChange,
-      logout: handleLogout,
+      changeBranch: shellActions.changeBranch,
+      logout: shellActions.logout,
       openInvoices: onOpenInvoices,
       openTools: onOpenTools,
       setMobileView,
@@ -594,7 +519,7 @@ export function useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, on
     validationAttempted,
     workspace,
     actions: {
-      changeLineQuantity,
+      changeLineQuantity: catalogActions.changeLineQuantity,
       handleReset,
       loadWorkspace,
       selectAppointment: appointmentFlow.selectAppointment,
