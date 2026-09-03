@@ -4,6 +4,7 @@ export interface AdministrationPermission {
   name: string;
   moduleCode?: string | null;
   description?: string | null;
+  requiredPermissionCodes: string[];
 }
 
 export interface AdministrationBranch {
