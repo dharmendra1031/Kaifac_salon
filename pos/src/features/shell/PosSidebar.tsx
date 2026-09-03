@@ -66,7 +66,7 @@ export function PosSidebar({
           type="button"
         >
           <PaymentIcon />
-          {copy.checkout}
+          <span>{copy.checkout}</span>
         </button>
         <button
           aria-current={mobileView === 'cart' ? 'page' : undefined}
@@ -75,23 +75,23 @@ export function PosSidebar({
           type="button"
         >
           <CartIcon />
-          {copy.cart}
+          <span>{copy.cart}</span>
         </button>
         <button onClick={onOpenInvoices} type="button">
           <SplitIcon />
-          {copy.invoices}
+          <span>{copy.invoices}</span>
         </button>
         <button onClick={() => onOpenTools('held')} type="button">
           <PauseIcon />
-          {copy.holdBill}
+          <span>{copy.holdBill}</span>
         </button>
         <button onClick={() => onOpenTools('barcode')} type="button">
           <BarcodeIcon />
-          {copy.barcode}
+          <span>{copy.barcode}</span>
         </button>
         <button className="pos-sidebar__customers" onClick={onNewCustomer} type="button">
           <CustomerIcon />
-          {copy.customers}
+          <span>{copy.customers}</span>
         </button>
       </nav>
 
