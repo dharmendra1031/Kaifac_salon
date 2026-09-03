@@ -9,6 +9,37 @@ namespace Salon.Infrastructure.Features.Administration;
 
 public sealed partial class AdministrationManagementService
 {
+    private static readonly IReadOnlyDictionary<string, string[]> PermissionPrerequisites =
+        new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["branches.manage"] = ["branches.view"],
+            ["users.manage"] = ["users.view"],
+            ["customers.manage"] = ["customers.view"],
+            ["services.manage"] = ["services.view"],
+            ["appointments.manage"] = ["appointments.view"],
+            ["appointments.assign_employee"] = ["appointments.view", "appointments.manage"],
+            ["appointments.complete"] = ["appointments.view"],
+            ["appointments.cancel"] = ["appointments.view"],
+            ["pos.create_sale"] = ["pos.view"],
+            ["pos.apply_discount"] = ["pos.view", "pos.create_sale"],
+            ["pos.refund"] = ["pos.view"],
+            ["pos.void"] = ["pos.view"],
+            ["products.manage"] = ["products.view"],
+            ["inventory.adjust"] = ["inventory.view"],
+            ["inventory.transfer"] = ["inventory.view"],
+            ["purchase.manage"] = ["purchase.view"],
+            ["purchase.approve"] = ["purchase.view"],
+            ["purchase.receive"] = ["purchase.view"],
+            ["employees.manage"] = ["employees.view"],
+            ["attendance.manage"] = ["attendance.view"],
+            ["commission.manage"] = ["commission.view"],
+            ["payroll.manage"] = ["payroll.view"],
+            ["payroll.approve"] = ["payroll.view"],
+            ["loyalty.adjust"] = ["loyalty.view"],
+            ["membership.manage"] = ["membership.view"],
+            ["reports.export"] = ["reports.view"],
+        };
+
     private async Task RequireSalonPermissionAsync(
         AdministrationScope scope,
         string permissionCode,
@@ -33,11 +64,25 @@ public sealed partial class AdministrationManagementService
         CancellationToken cancellationToken)
     {
         var desired = permissionIds.ToHashSet();
-        var count = await _dbContext.Permissions.AsNoTracking().CountAsync(
-            item => desired.Contains(item.Id) && item.IsActive && item.DeletedAtUtc == null,
-            cancellationToken);
-        if (count != desired.Count)
+        var selected = await _dbContext.Permissions.AsNoTracking()
+            .Where(item => desired.Contains(item.Id) && item.IsActive && item.DeletedAtUtc == null)
+            .Select(item => new { item.Id, item.Code })
+            .ToListAsync(cancellationToken);
+        if (selected.Count != desired.Count)
             throw Validation("permissionIds", "Select active permissions from the permission catalog.");
+
+        var selectedCodes = selected
+            .Select(item => item.Code)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missing = PermissionPrerequisites
+            .Where(item => selectedCodes.Contains(item.Key))
+            .SelectMany(item => item.Value
+                .Where(required => !selectedCodes.Contains(required))
+                .Select(required => $"{item.Key} requires {required}."))
+            .ToArray();
+        if (missing.Length > 0)
+            throw Validation("permissionIds", string.Join(" ", missing));
+
         return desired;
     }
 
