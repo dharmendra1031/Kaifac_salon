@@ -6,17 +6,19 @@ using Salon.Infrastructure.Persistence;
 namespace Salon.Infrastructure.Features.Administration;
 
 /// <summary>
-/// Composition root for administration operations.
-/// Branches, roles, users, settings, assignment support, shared support and mapping
-/// are grouped in adjacent responsibility-named partial files.
+/// Direct administration application service.
+/// Business operations are grouped in responsibility-named partial files;
+/// safety policies are explicit method calls instead of DI decorator chains.
 /// </summary>
 public sealed partial class AdministrationManagementService(
     SalonDbContext dbContext,
     ICurrentUserContext currentUserContext,
-    IPasswordHasher passwordHasher)
+    IPasswordHasher passwordHasher,
+    AdministrationOverviewReader overviewReader)
     : IAdministrationManagementService
 {
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly ICurrentUserContext _currentUserContext = currentUserContext;
     private readonly IPasswordHasher _passwordHasher = passwordHasher;
+    private readonly AdministrationOverviewReader _overviewReader = overviewReader;
 }
