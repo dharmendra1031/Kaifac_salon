@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
 const policies = [
-  { root: 'backend/src', extensions: new Set(['.cs']), largeFileLimit: 37, maximumLines: 1410 },
+  { root: 'backend/src', extensions: new Set(['.cs']), largeFileLimit: 35, maximumLines: 1410 },
   { root: 'admin/src', extensions: new Set(['.ts', '.tsx', '.css']), largeFileLimit: 23, maximumLines: 1900 },
   { root: 'pos/src', extensions: new Set(['.ts', '.tsx', '.css']), largeFileLimit: 8, maximumLines: 1800 },
 ];
