@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 import type { PosSession } from '../../core/types';
+import { InvoiceHistory } from '../invoices/InvoiceHistory';
 import { PosFullStateBridge } from '../sale/PosFullStateBridge';
 import { PosTools } from '../tools/PosTools';
 
 /**
- * The single composition root for the authenticated POS.
+ * Authenticated POS composition root.
  *
- * PosTools owns the checkout, invoice-history and operational tools UI.
- * PosFullStateBridge keeps external POS events synchronized with the sale draft.
- * Historical PhaseSix/PhaseSeven pass-through wrappers are intentionally not
- * part of the active render path.
+ * Feature shells are composed here instead of nesting operational modules inside
+ * each other. InvoiceHistory still hosts checkout for compatibility today; that
+ * final legacy dependency is isolated to the invoice module and will be removed
+ * without changing the tools/register/barcode/benefits ownership.
  */
 export function PosApplicationShell({
   languageControl,
@@ -24,12 +25,13 @@ export function PosApplicationShell({
 }) {
   return (
     <>
-      <PosTools
+      <InvoiceHistory
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}
         onSwitchBranch={(branchId) => onSwitchBranch(Number(branchId))}
       />
+      <PosTools session={session} />
       <PosFullStateBridge session={session} />
     </>
   );
