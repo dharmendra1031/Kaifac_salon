@@ -7,8 +7,8 @@ type PublicBranding = {
 };
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
-const fallbackName = 'Saloon Burhan';
-const fallbackCode = 'BURHAN';
+const fallbackName = 'Salon';
+const fallbackCode = 'SALON';
 const fallbackLogoUrl = new URL('/salon-logo.png', window.location.origin).toString();
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
@@ -86,7 +86,7 @@ function applyBranding(branding: PublicBranding): void {
       if (image.src !== logoUrl) image.src = logoUrl;
       image.alt = salonName;
       image.onerror = () => {
-        // Cashier ko broken/blank brand image nahi dikhni chahiye.
+        // Cashier ko broken ya blank salon logo nahi dikhna chahiye.
         if (image.src !== fallbackLogoUrl) image.src = fallbackLogoUrl;
       };
     });
