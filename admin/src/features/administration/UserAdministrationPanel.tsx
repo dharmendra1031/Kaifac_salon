@@ -25,6 +25,7 @@ import {
 } from './administrationApi';
 import type {
   AdministrationBranch,
+  AdministrationEmployeeOption,
   AdministrationRole,
   AdministrationUser,
   AdministrationUserRoleInput,
@@ -33,6 +34,7 @@ import type {
 interface UserAdministrationPanelProps {
   token: string;
   users: AdministrationUser[];
+  employees: AdministrationEmployeeOption[];
   branches: AdministrationBranch[];
   roles: AdministrationRole[];
   canManage: boolean;
@@ -45,6 +47,7 @@ interface RoleAssignmentDraft extends AdministrationUserRoleInput {
 
 interface UserDraft {
   id: number | null;
+  employeeId: number | null;
   fullName: string;
   avatarUrl: string;
   email: string;
@@ -61,6 +64,7 @@ interface UserDraft {
 
 const emptyDraft: UserDraft = {
   id: null,
+  employeeId: null,
   fullName: '',
   avatarUrl: '',
   email: '',
@@ -103,6 +107,7 @@ function userTypeLabel(value: string): string {
 export function UserAdministrationPanel({
   token,
   users,
+  employees,
   branches,
   roles,
   canManage,
@@ -115,11 +120,14 @@ export function UserAdministrationPanel({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
   const isEditing = draft.id !== null;
+  const selectedEmployee = employees.find((employee) => employee.id === draft.employeeId) ?? null;
 
-  const assignableBranches = useMemo(
-    () => branches.filter((branch) => branch.isActive),
-    [branches],
-  );
+  const assignableBranches = useMemo(() => {
+    const activeBranches = branches.filter((branch) => branch.isActive);
+    if (!selectedEmployee) return activeBranches;
+    const employeeBranchIds = new Set(selectedEmployee.branchIds);
+    return activeBranches.filter((branch) => employeeBranchIds.has(branch.id));
+  }, [branches, selectedEmployee]);
   const assignableRoles = useMemo(
     () => roles.filter((role) => role.isActive && !role.isSystemOwnerRole),
     [roles],
@@ -131,6 +139,15 @@ export function UserAdministrationPanel({
   const assignableRoleIds = useMemo(
     () => new Set(assignableRoles.map((role) => role.id)),
     [assignableRoles],
+  );
+  const linkableEmployees = useMemo(
+    () =>
+      employees.filter(
+        (employee) =>
+          (employee.isActive || employee.id === draft.employeeId) &&
+          (employee.linkedUserId == null || employee.linkedUserId === draft.id),
+      ),
+    [draft.employeeId, draft.id, employees],
   );
   const hasMultipleSelectedBranches = draft.selectedBranchIds.length > 1;
 
@@ -148,8 +165,16 @@ export function UserAdministrationPanel({
 
   function edit(user: AdministrationUser) {
     if (isSubmitting) return;
+    const employee = employees.find((item) => item.id === user.employeeId) ?? null;
+    const employeeBranchIds = employee ? new Set(employee.branchIds) : null;
+    const activeBranchIds = new Set(
+      branches.filter((branch) => branch.isActive).map((branch) => branch.id),
+    );
     const availableBranches = user.branches.filter(
-      (branch) => assignableBranchIds.has(branch.branchId) && (!user.isActive || branch.isActive),
+      (branch) =>
+        activeBranchIds.has(branch.branchId) &&
+        (!employeeBranchIds || employeeBranchIds.has(branch.branchId)) &&
+        (!user.isActive || branch.isActive),
     );
     const availableBranchIds = new Set(availableBranches.map((branch) => branch.branchId));
     const defaultBranchId =
@@ -168,6 +193,7 @@ export function UserAdministrationPanel({
     setNotice(null);
     setDraft({
       id: user.id,
+      employeeId: user.employeeId ?? null,
       fullName: user.fullName,
       avatarUrl: user.avatarUrl ?? '',
       email: user.email ?? '',
@@ -186,6 +212,45 @@ export function UserAdministrationPanel({
       versionNumber: user.versionNumber,
       isProtected: user.isCurrentUser || user.userType.toUpperCase() === 'OWNER',
     });
+  }
+
+  function selectEmployee(rawEmployeeId: string) {
+    const employeeId = rawEmployeeId ? Number(rawEmployeeId) : null;
+    const employee = employees.find((item) => item.id === employeeId) ?? null;
+    setDraft((current) => {
+      if (!employee) return { ...current, employeeId: null };
+
+      const allowedBranchIds = new Set(employee.branchIds);
+      const activeEmployeeBranchIds = branches
+        .filter((branch) => branch.isActive && allowedBranchIds.has(branch.id))
+        .map((branch) => branch.id);
+      const keptBranchIds = current.selectedBranchIds.filter((branchId) =>
+        activeEmployeeBranchIds.includes(branchId),
+      );
+      const selectedBranchIds =
+        keptBranchIds.length > 0 ? keptBranchIds : activeEmployeeBranchIds;
+      const defaultBranchId =
+        current.defaultBranchId && selectedBranchIds.includes(current.defaultBranchId)
+          ? current.defaultBranchId
+          : (selectedBranchIds[0] ?? null);
+      const roleAssignments = current.roleAssignments.filter(
+        (assignment) =>
+          assignment.scopeType === 'SALON' ||
+          (assignment.branchId != null && selectedBranchIds.includes(assignment.branchId)),
+      );
+
+      return {
+        ...current,
+        employeeId: employee.id,
+        fullName: current.fullName.trim() ? current.fullName : employee.name,
+        email: current.email.trim() ? current.email : (employee.email ?? ''),
+        phone: current.phone.trim() ? current.phone : (employee.phone ?? ''),
+        selectedBranchIds,
+        defaultBranchId,
+        roleAssignments,
+      };
+    });
+    setError(null);
   }
 
   function toggleBranch(branchId: number) {
@@ -301,6 +366,7 @@ export function UserAdministrationPanel({
     draft.selectedBranchIds.length > 0 &&
     draft.defaultBranchId !== null &&
     draft.selectedBranchIds.includes(draft.defaultBranchId) &&
+    draft.selectedBranchIds.every((branchId) => assignableBranchIds.has(branchId)) &&
     draft.roleAssignments.length > 0 &&
     uncoveredBranchIds.length === 0 &&
     !duplicateRoleAssignment &&
@@ -321,6 +387,7 @@ export function UserAdministrationPanel({
       email: draft.email.trim() || null,
       phone: draft.phone.trim() || null,
       userType: draft.userType,
+      employeeId: draft.employeeId,
       password: draft.password,
       newPassword: draft.newPassword.trim() || null,
       branches: draft.selectedBranchIds.map((branchId) => ({
@@ -408,6 +475,7 @@ export function UserAdministrationPanel({
             const visibleBranches = user.isActive
               ? user.branches.filter((branch) => branch.isActive)
               : user.branches;
+            const linkedEmployee = employees.find((employee) => employee.id === user.employeeId);
             return (
               <IndexRow
                 className={draft.id === user.id ? 'is-selected' : ''}
@@ -419,6 +487,9 @@ export function UserAdministrationPanel({
                   <small>
                     {t(userTypeLabel(user.userType))} · {t('{count} roles', { count: roleCount })}
                   </small>
+                  {linkedEmployee && (
+                    <small>{t('Employee')} · {linkedEmployee.code} · {linkedEmployee.name}</small>
+                  )}
                   <small>{user.email || user.phone || t('No login identity')}</small>
                   <small>
                     {visibleBranches.map((branch) => branch.branchName).join(', ') ||
@@ -454,6 +525,12 @@ export function UserAdministrationPanel({
                 'The current user and OWNER account cannot be edited or deactivated from staff administration.',
               )}
               tone="info"
+            />
+          )}
+          {selectedEmployee && !selectedEmployee.isActive && (
+            <InlineAlert
+              title={t('Linked employee is inactive')}
+              message={t('Unlink this employee or reactivate the employee before saving this account.')}
             />
           )}
           {duplicateRoleAssignment && (
@@ -513,6 +590,27 @@ export function UserAdministrationPanel({
                   <option value="BRANCH_MANAGER">{t('Branch manager')}</option>
                   <option value="RECEPTIONIST">{t('Receptionist')}</option>
                   <option value="EMPLOYEE">{t('Employee')}</option>
+                </SelectInput>
+              </Field>
+              <Field
+                htmlFor="admin-user-employee"
+                label={t('Linked employee')}
+                optional
+                hint={t('Link this login to an employee profile to keep branch access aligned.')}
+                error={fieldError('employeeId')}
+              >
+                <SelectInput
+                  id="admin-user-employee"
+                  value={draft.employeeId ?? ''}
+                  onChange={(event) => selectEmployee(event.target.value)}
+                >
+                  <option value="">{t('No employee link')}</option>
+                  {linkableEmployees.map((employee) => (
+                    <option key={employee.id} value={employee.id}>
+                      {employee.code} · {employee.name}
+                      {employee.isActive ? '' : ` (${t('Inactive')})`}
+                    </option>
+                  ))}
                 </SelectInput>
               </Field>
               <Field
@@ -577,6 +675,12 @@ export function UserAdministrationPanel({
 
             <fieldset className="administration-fieldset">
               <legend>{t('Branch access')}</legend>
+              {selectedEmployee && assignableBranches.length === 0 && (
+                <InlineAlert
+                  title={t('Employee has no active branch')}
+                  message={t('Assign an active branch to the employee before creating login access.')}
+                />
+              )}
               <div className="administration-check-grid">
                 {assignableBranches.map((branch) => {
                   const selected = draft.selectedBranchIds.includes(branch.id);
