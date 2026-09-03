@@ -25,9 +25,9 @@ public sealed class JwtSessionValidator(
             return false;
         }
 
-        var userIsActive = await _dbContext.AppUsers
+        var activeUser = await _dbContext.AppUsers
             .AsNoTracking()
-            .AnyAsync(user =>
+            .Where(user =>
                 user.Id == userId &&
                 user.SalonId == salonId &&
                 user.AuthVersion == authVersion &&
@@ -35,16 +35,23 @@ public sealed class JwtSessionValidator(
                 user.DeletedAtUtc == null &&
                 user.Salon.IsActive &&
                 user.Salon.DeletedAtUtc == null &&
+                (user.EmployeeId == null ||
+                 _dbContext.Employees.Any(employee =>
+                     employee.Id == user.EmployeeId &&
+                     employee.SalonId == user.SalonId &&
+                     employee.IsActive &&
+                     employee.DeletedAtUtc == null)) &&
                 (user.UserType != "CUSTOMER" ||
                  (user.CustomerId != null &&
                   _dbContext.Customers.Any(customer =>
                       customer.Id == user.CustomerId &&
                       customer.SalonId == user.SalonId &&
                       customer.IsActive &&
-                      customer.DeletedAtUtc == null))),
-                cancellationToken);
+                      customer.DeletedAtUtc == null))))
+            .Select(user => new { user.EmployeeId })
+            .SingleOrDefaultAsync(cancellationToken);
 
-        if (!userIsActive)
+        if (activeUser is null)
         {
             return false;
         }
@@ -63,6 +70,25 @@ public sealed class JwtSessionValidator(
         if (!branchIsAccessible)
         {
             return false;
+        }
+
+        if (activeUser.EmployeeId is long employeeId)
+        {
+            var employeeBranchIsAccessible = await _dbContext.EmployeeBranchAssignments
+                .AsNoTracking()
+                .AnyAsync(assignment =>
+                    assignment.SalonId == salonId &&
+                    assignment.EmployeeId == employeeId &&
+                    assignment.BranchId == branchId &&
+                    assignment.IsActive &&
+                    assignment.DeletedAtUtc == null &&
+                    assignment.Branch.IsActive &&
+                    assignment.Branch.DeletedAtUtc == null,
+                    cancellationToken);
+            if (!employeeBranchIsAccessible)
+            {
+                return false;
+            }
         }
 
         var roleIds = await _dbContext.UserRoleAssignments
