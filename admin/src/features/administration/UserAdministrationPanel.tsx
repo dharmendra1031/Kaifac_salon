@@ -207,18 +207,23 @@ export function UserAdministrationPanel({
   function addRoleAssignment() {
     const firstRole = assignableRoles[0];
     if (!firstRole) return;
-    setDraft((current) => ({
-      ...current,
-      roleAssignments: [
-        ...current.roleAssignments,
-        {
-          key: assignmentKey(firstRole.id, 'SALON', null),
-          roleId: firstRole.id,
-          scopeType: 'SALON',
-          branchId: null,
-        },
-      ],
-    }));
+
+    setDraft((current) => {
+      const branchId = current.defaultBranchId ?? current.selectedBranchIds[0];
+      if (!branchId) return current;
+      return {
+        ...current,
+        roleAssignments: [
+          ...current.roleAssignments,
+          {
+            key: assignmentKey(firstRole.id, 'BRANCH', branchId),
+            roleId: firstRole.id,
+            scopeType: 'BRANCH',
+            branchId,
+          },
+        ],
+      };
+    });
   }
 
   function updateRoleAssignment(key: string, change: Partial<RoleAssignmentDraft>) {
@@ -586,7 +591,7 @@ export function UserAdministrationPanel({
               <div className="administration-fieldset__header">
                 <legend>{t('Role assignments')}</legend>
                 <ActionButton
-                  disabled={assignableRoles.length === 0}
+                  disabled={assignableRoles.length === 0 || draft.selectedBranchIds.length === 0}
                   onClick={addRoleAssignment}
                   type="button"
                   variant="secondary"
@@ -617,8 +622,8 @@ export function UserAdministrationPanel({
                         })
                       }
                     >
-                      <option value="SALON">{t('Salon scope')}</option>
                       <option value="BRANCH">{t('Branch scope')}</option>
+                      <option value="SALON">{t('Salon scope')}</option>
                     </SelectInput>
                     {assignment.scopeType === 'BRANCH' && (
                       <SelectInput
