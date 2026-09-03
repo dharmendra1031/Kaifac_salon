@@ -136,8 +136,7 @@
     justify-content: center;
   }
 
-  .modern-pos-search kbd,
-  .figma-catalog-search kbd {
+  .modern-pos-search kbd {
     display: none;
   }
 
