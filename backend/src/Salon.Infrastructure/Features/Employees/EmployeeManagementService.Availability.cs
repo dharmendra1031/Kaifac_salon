@@ -55,7 +55,13 @@ public sealed partial class EmployeeManagementService
                 token);
 
             EnsureManageableEmployee(employee, access);
+            EnsureActiveEmployeeForScheduling(employee);
             ValidateManageableOptionalBranch(access, command.BranchId);
+            if (command.BranchId is long branchId)
+            {
+                EnsureEmployeeAssignedToBranch(employee, branchId);
+            }
+
             await EnsureNoAvailabilityOverlapAsync(
                 scope.SalonId,
                 command.EmployeeId,
@@ -122,7 +128,6 @@ public sealed partial class EmployeeManagementService
             var scope = GetScope();
             var access = await GetBranchAccessAsync(scope, token);
             var rule = await _dbContext.EmployeeAvailabilityRules
-                .Include(item => item.Employee)
                 .Include(item => item.Branch)
                 .SingleOrDefaultAsync(
                     item =>
@@ -133,14 +138,25 @@ public sealed partial class EmployeeManagementService
                 ?? throw new EmployeeManagementNotFoundException(
                     "Employee availability rule was not found.");
 
-            EnsureManageableEmployee(rule.Employee, access);
             if (rule.EmployeeId != command.EmployeeId)
             {
                 throw new EmployeeManagementConflictException(
                     "The employee of an existing availability rule cannot be changed. Create a new rule for another employee.");
             }
 
+            var employee = await GetEmployeeEntityAsync(
+                scope.SalonId,
+                rule.EmployeeId,
+                asTracking: false,
+                token);
+            EnsureManageableEmployee(employee, access);
+            EnsureActiveEmployeeForScheduling(employee);
             ValidateManageableOptionalBranch(access, command.BranchId);
+            if (command.BranchId is long branchId)
+            {
+                EnsureEmployeeAssignedToBranch(employee, branchId);
+            }
+
             EnsureVersion(rule.VersionNumber, command.VersionNumber);
             await EnsureNoAvailabilityOverlapAsync(
                 scope.SalonId,
@@ -199,7 +215,6 @@ public sealed partial class EmployeeManagementService
             var scope = GetScope();
             var access = await GetBranchAccessAsync(scope, token);
             var rule = await _dbContext.EmployeeAvailabilityRules
-                .Include(item => item.Employee)
                 .Include(item => item.Branch)
                 .SingleOrDefaultAsync(
                     item =>
@@ -210,10 +225,22 @@ public sealed partial class EmployeeManagementService
                 ?? throw new EmployeeManagementNotFoundException(
                     "Employee availability rule was not found.");
 
-            EnsureManageableEmployee(rule.Employee, access);
+            var employee = await GetEmployeeEntityAsync(
+                scope.SalonId,
+                rule.EmployeeId,
+                asTracking: false,
+                token);
+            EnsureManageableEmployee(employee, access);
             EnsureVersion(rule.VersionNumber, command.VersionNumber);
+
             if (command.IsActive)
             {
+                EnsureActiveEmployeeForScheduling(employee);
+                if (rule.BranchId is long branchId)
+                {
+                    EnsureEmployeeAssignedToBranch(employee, branchId);
+                }
+
                 await EnsureNoAvailabilityOverlapAsync(
                     scope.SalonId,
                     rule.EmployeeId,
@@ -278,6 +305,15 @@ public sealed partial class EmployeeManagementService
         {
             throw new EmployeeManagementConflictException(
                 "An active availability rule already overlaps this employee, scope, day, time and effective-date range.");
+        }
+    }
+
+    private static void EnsureActiveEmployeeForScheduling(EmployeeProfile employee)
+    {
+        if (!employee.IsActive)
+        {
+            throw new EmployeeManagementConflictException(
+                "The employee must be active before availability or shifts can be activated.");
         }
     }
 }
