@@ -1,5 +1,5 @@
 import type { PosLocale } from '../../core/locale';
-import type { PosToolsCopy } from '../tools/posToolsTypes';
+import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import type { BenefitCustomer, CustomerBenefits } from './useCustomerBenefits';
 
 export function CustomerBenefitsPanel({
@@ -17,7 +17,7 @@ export function CustomerBenefitsPanel({
   selectedCustomer,
 }: {
   benefits: CustomerBenefits | null;
-  copy: PosToolsCopy;
+  copy: PosOperationsCopy;
   isLoading: boolean;
   isSearching: boolean;
   locale: PosLocale;
@@ -155,7 +155,7 @@ function localizedName(nameEnglish: string, nameArabic: string, locale: PosLocal
   return nameEnglish;
 }
 
-function statusLabel(status: string, copy: PosToolsCopy): string {
+function statusLabel(status: string, copy: PosOperationsCopy): string {
   switch (status.toUpperCase()) {
     case 'ACTIVE': return copy.active;
     case 'PENDING': return copy.pending;
