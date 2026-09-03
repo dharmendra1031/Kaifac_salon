@@ -13,6 +13,8 @@ body {
   margin: 0;
   background: var(--pos-canvas);
   color: var(--pos-text);
+  font-size: var(--pos-font-base);
+  line-height: var(--pos-line-height);
 }
 
 :is(button, input, select, textarea) {
@@ -46,12 +48,28 @@ body {
   border-radius: var(--pos-radius-sm);
   background: var(--pos-surface);
   color: var(--pos-text);
-  padding: 10px 12px;
+  font-size: var(--pos-font-base);
+}
+
+:is(input, select) {
+  min-height: var(--pos-control-height);
+  padding: 0 var(--pos-control-padding-x);
 }
 
 textarea {
   min-height: 92px;
+  padding: 10px var(--pos-control-padding-x);
   resize: vertical;
+}
+
+label {
+  color: var(--pos-text);
+  font-size: var(--pos-font-base);
+}
+
+small {
+  color: var(--pos-text-muted);
+  font-size: var(--pos-font-sm);
 }
 
 h1,
@@ -73,14 +91,15 @@ svg {
 }
 
 :is(.button-primary, .button-secondary, .modern-secondary-button, .danger-button) {
-  min-height: 40px;
+  min-height: var(--pos-control-height);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--pos-space-2);
   border: 1px solid transparent;
   border-radius: var(--pos-radius-sm);
-  padding: 8px 14px;
+  padding: 0 14px;
+  font-size: var(--pos-font-base);
   font-weight: 700;
 }
 
@@ -112,7 +131,7 @@ svg {
   border-radius: var(--pos-radius-sm);
   background: var(--pos-danger-soft);
   color: var(--pos-danger);
-  padding: 10px 12px;
+  padding: 10px var(--pos-space-3);
 }
 
 .field-error,
@@ -127,7 +146,7 @@ svg {
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 10px;
+  gap: var(--pos-space-2);
   color: var(--pos-text-muted);
   text-align: center;
 }
@@ -137,8 +156,8 @@ svg {
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 14px;
-  padding: 24px;
+  gap: var(--pos-space-3);
+  padding: var(--pos-space-6);
 }
 
 .loading-spinner {
