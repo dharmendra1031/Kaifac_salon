@@ -236,14 +236,35 @@ public sealed class AuthenticationService(
         long? preferredBranchId,
         CancellationToken cancellationToken)
     {
-        var branches = await _dbContext.UserBranchAccess
+        List<long>? employeeBranchIds = null;
+        if (user.EmployeeId is long employeeId)
+        {
+            employeeBranchIds = await _dbContext.EmployeeBranchAssignments
+                .AsNoTracking()
+                .Where(item =>
+                    item.SalonId == user.SalonId &&
+                    item.EmployeeId == employeeId &&
+                    item.IsActive &&
+                    item.DeletedAtUtc == null &&
+                    item.Branch.IsActive &&
+                    item.Branch.DeletedAtUtc == null)
+                .Select(item => item.BranchId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+        }
+
+        var branchQuery = _dbContext.UserBranchAccess
             .AsNoTracking()
             .Where(item =>
                 item.UserId == user.Id &&
                 item.IsActive &&
                 item.Branch.SalonId == user.SalonId &&
                 item.Branch.IsActive &&
-                item.Branch.DeletedAtUtc == null)
+                item.Branch.DeletedAtUtc == null);
+        if (employeeBranchIds is not null)
+            branchQuery = branchQuery.Where(item => employeeBranchIds.Contains(item.BranchId));
+
+        var branches = await branchQuery
             .OrderByDescending(item => item.IsDefault)
             .ThenBy(item => item.Branch.Code)
             .Select(item => new AuthenticatedBranchResult(
@@ -347,6 +368,18 @@ public sealed class AuthenticationService(
         {
             throw new AuthenticationAccountUnavailableException(
                 "The salon account is inactive.");
+        }
+
+        if (user.EmployeeId is long employeeId &&
+            !await _dbContext.Employees.AsNoTracking().AnyAsync(item =>
+                item.Id == employeeId &&
+                item.SalonId == user.SalonId &&
+                item.IsActive &&
+                item.DeletedAtUtc == null,
+                cancellationToken))
+        {
+            throw new AuthenticationAccountUnavailableException(
+                "The linked employee account is inactive.");
         }
 
         if (string.Equals(user.UserType, "CUSTOMER", StringComparison.OrdinalIgnoreCase))
