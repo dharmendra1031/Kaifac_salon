@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { checkoutTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
-import type { PosCustomerSummary, PosSession } from '../../core/types';
+import type { PosSession } from '../../core/types';
 import type { PosToolTab } from '../../shared/types/posOperations';
 import { useAppointments } from '../appointments/useAppointments';
 import { useAppointmentCheckoutFlow } from '../appointments/useAppointmentCheckoutFlow';
 import { useCart } from '../cart/useCart';
 import { useCatalog } from '../catalog/useCatalog';
-import type { CreatedCustomer } from '../customers/NewCustomerModal';
 import { useCustomerSelection } from '../customers/useCustomerSelection';
 import { usePosSale } from '../sale/PosSaleProvider';
 import { createCheckoutBillOptionsActions } from './checkoutBillOptionsActions';
 import { createCheckoutCatalogActions } from './checkoutCatalogActions';
+import { createCheckoutCustomerActions } from './checkoutCustomerActions';
 import { hasCheckoutDraftData } from './checkoutDerivedState';
 import {
   buildCheckoutSaleRequest,
@@ -171,6 +171,24 @@ export function useCheckout({
     setMobileView,
     setPendingCustomerRequiredItem,
   });
+  const customerActions = createCheckoutCustomerActions({
+    applyIdentity: customerSelection.applyIdentity,
+    cancelAppointmentDetails: appointments.cancelDetailsRequests,
+    clearCustomer: customerSelection.clear,
+    commitPendingItem: catalogActions.commit,
+    copy,
+    draftLines: draft.lines,
+    isCustomerPanelOpen,
+    pendingItem: pendingCustomerRequiredItem,
+    selectCustomerIdentity: customerSelection.select,
+    setContextNotice,
+    setError,
+    setIsCustomerPanelOpen,
+    setIsNewCustomerOpen,
+    setMobileView,
+    setPendingItem: setPendingCustomerRequiredItem,
+    setSelectedAppointmentId: appointments.setSelectedAppointmentId,
+  });
   const billOptionsActions = createCheckoutBillOptionsActions({
     canAdjust,
     copy,
@@ -325,52 +343,6 @@ export function useCheckout({
     setIsCartOptionsOpen(false);
   }
 
-  function selectCustomer(customer: PosCustomerSummary) {
-    appointments.cancelDetailsRequests();
-    customerSelection.select(customer);
-    appointments.setSelectedAppointmentId(null);
-    setError(null);
-    setIsCustomerPanelOpen(false);
-
-    if (pendingCustomerRequiredItem) {
-      catalogActions.commit(pendingCustomerRequiredItem);
-      setPendingCustomerRequiredItem(null);
-    }
-  }
-
-  function clearCustomerSelection() {
-    const hasBenefitLines = draft.lines.some(
-      (line) => line.type === 'MEMBERSHIP' || line.type === 'PACKAGE',
-    );
-    if (hasBenefitLines) {
-      setError(copy.customerRequiredForBenefits);
-      return;
-    }
-
-    appointments.cancelDetailsRequests();
-    appointments.setSelectedAppointmentId(null);
-    customerSelection.clear();
-  }
-
-  function handleCreatedCustomer(customer: CreatedCustomer) {
-    customerSelection.applyIdentity(
-      customer.id,
-      customer.code,
-      customer.fullName,
-      customer.mobile,
-    );
-    setIsNewCustomerOpen(false);
-    setIsCustomerPanelOpen(false);
-    setContextNotice(copy.customerCreated);
-    if (pendingCustomerRequiredItem) {
-      catalogActions.commit(pendingCustomerRequiredItem);
-      setPendingCustomerRequiredItem(null);
-      setMobileView('catalog');
-    } else {
-      setMobileView('cart');
-    }
-  }
-
   function openAppointmentPicker() {
     setIsCustomerPanelOpen(true);
     setMobileView('cart');
@@ -414,11 +386,6 @@ export function useCheckout({
     if (!hasDraftData || window.confirm(t('clearDraftConfirm'))) resetSale();
   }
 
-  function toggleCustomerPanel() {
-    if (isCustomerPanelOpen) setPendingCustomerRequiredItem(null);
-    setIsCustomerPanelOpen((current) => !current);
-  }
-
   return {
     appointments,
     billOptions: {
@@ -447,7 +414,7 @@ export function useCheckout({
       customerSearch: customerSelection.search,
       customerSearchError: customerSelection.searchError,
       customerResults: customerSelection.results,
-      handleCreatedCustomer,
+      handleCreatedCustomer: customerActions.created,
       hasCustomerIdentity,
       isNewCustomerOpen,
       isOpen: isCustomerPanelOpen,
@@ -457,9 +424,9 @@ export function useCheckout({
       setCustomerSearch: customerSelection.setSearch,
       setIsNewCustomerOpen,
       setPendingCustomerRequiredItem,
-      clearSelection: clearCustomerSelection,
-      select: selectCustomer,
-      toggle: toggleCustomerPanel,
+      clearSelection: customerActions.clear,
+      select: customerActions.select,
+      toggle: customerActions.toggle,
     },
     draft,
     employees,
