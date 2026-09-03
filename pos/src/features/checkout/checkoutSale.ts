@@ -1,5 +1,6 @@
 import type { PosSaleDraft } from '../../core/types';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
+import { posItemKey } from '../../shared/utils/itemTypes';
 import type { LineDiscountDraft, LineOverrideDraft } from '../cart/cartTypes';
 import type { CheckoutSaleRequest } from './checkoutTypes';
 
@@ -35,7 +36,7 @@ export function buildCheckoutSaleRequest(
   }
 
   draft.lines.forEach((line, lineIndex) => {
-    const lineDiscount = context.lineDiscounts[line.id];
+    const lineDiscount = context.lineDiscounts[posItemKey(line)];
     const value = Number(lineDiscount?.valueText);
     if (lineDiscount?.valueText.trim() && Number.isFinite(value) && value > 0) {
       discounts.push({
@@ -56,12 +57,13 @@ export function buildCheckoutSaleRequest(
     localBusinessDate: context.localBusinessDate,
     notes: draft.notes.trim() || null,
     lines: draft.lines.map((line) => {
-      const override = context.lineOverrides[line.id];
+      const lineKey = posItemKey(line);
+      const override = context.lineOverrides[lineKey];
       const overrideValue = Number(override?.priceText);
       const hasOverride = Boolean(override?.priceText.trim()) &&
         Number.isFinite(overrideValue) &&
         overrideValue !== line.unitPrice;
-      const employeeId = line.type === 'SERVICE' ? context.lineEmployeeIds[line.id] : null;
+      const employeeId = line.type === 'SERVICE' ? context.lineEmployeeIds[lineKey] : null;
 
       return {
         type: line.type,
@@ -99,7 +101,8 @@ export function checkoutAdjustmentErrors(
   }
 
   draft.lines.forEach((line) => {
-    const discount = lineDiscounts[line.id];
+    const lineKey = posItemKey(line);
+    const discount = lineDiscounts[lineKey];
     if (discount?.valueText.trim()) {
       const value = Number(discount.valueText);
       if (
@@ -110,7 +113,7 @@ export function checkoutAdjustmentErrors(
       if (!discount.reason.trim()) errors.push(copy.reasonRequired);
     }
 
-    const override = lineOverrides[line.id];
+    const override = lineOverrides[lineKey];
     if (override?.priceText.trim()) {
       const value = Number(override.priceText);
       if (!Number.isFinite(value) || value < 0) errors.push(copy.invalidPrice);
