@@ -48,6 +48,12 @@ internal sealed partial class PosReturnService
                     scope.SalonId, invoice.BranchId, cancellationToken);
                 var postedReturn = await CreateReturnAsync(
                     scope, runtime, invoice, command, key, requestHash, cancellationToken);
+
+                // Return/refund/stock/benefit records scalar SalesReturnId aur SalesReturnLineId
+                // copy karte hain. Pehle return graph persist karke SQL identities materialize karo.
+                _dbContext.SalesReturns.Add(postedReturn);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
                 await AddRefundsAsync(
                     scope, runtime, invoice, postedReturn, command.Refunds, key, cancellationToken);
                 await PostReturnStockAsync(
@@ -57,7 +63,6 @@ internal sealed partial class PosReturnService
                 await RecalculateLastVisitAsync(invoice, scope, cancellationToken);
                 AddAuditAndOutbox("POS_RETURN_POSTED", invoice, postedReturn.Id, scope);
 
-                _dbContext.SalesReturns.Add(postedReturn);
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
                 return invoice.Id;
