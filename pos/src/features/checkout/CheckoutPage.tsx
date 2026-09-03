@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosInvoice, PosSession, PosWorkspace } from '../../core/types';
 import type { PosToolTab } from '../../shared/types/posOperations';
-import { CartIcon, SearchIcon } from '../../shared/components/PosIcons';
 import { CustomerPanel } from '../customers/CustomerPanel';
 import { NewCustomerModal } from '../customers/NewCustomerModal';
 import { BillOptionsDialog } from '../cart/BillOptionsDialog';
@@ -112,6 +111,8 @@ function CheckoutScreen({
       <PosSidebar
         copy={checkout.copy}
         isOnline={checkout.isOnline}
+        mobileView={checkout.mobileView}
+        onCart={() => checkout.shell.setMobileView('cart')}
         onCatalog={() => checkout.shell.setMobileView('catalog')}
         onNewCustomer={() => checkout.customer.setIsNewCustomerOpen(true)}
         onOpenInvoices={checkout.shell.openInvoices}
@@ -249,26 +250,6 @@ function CheckoutScreen({
           workspace={checkout.workspace}
         />
       )}
-
-      <nav className="modern-mobile-tabs" aria-label={checkout.copy.mobileView}>
-        <button
-          aria-current={checkout.mobileView === 'catalog' ? 'page' : undefined}
-          onClick={() => checkout.shell.setMobileView('catalog')}
-          type="button"
-        >
-          <SearchIcon />
-          <span>{checkout.copy.catalog}</span>
-        </button>
-        <button
-          aria-current={checkout.mobileView === 'cart' ? 'page' : undefined}
-          onClick={() => checkout.shell.setMobileView('cart')}
-          type="button"
-        >
-          <CartIcon />
-          <span>{checkout.copy.cart}</span>
-          {checkout.draft.lines.length > 0 && <small>{checkout.draft.lines.length}</small>}
-        </button>
-      </nav>
 
       {checkout.customer.isNewCustomerOpen && (
         <NewCustomerModal
