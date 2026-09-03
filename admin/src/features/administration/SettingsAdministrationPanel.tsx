@@ -225,7 +225,7 @@ export function SettingsAdministrationPanel({
     );
   }
 
-  function updatePayment(id: string, change: Partial<AdministrationPaymentMethod>) {
+  function updatePayment(id: number, change: Partial<AdministrationPaymentMethod>) {
     paymentsDirty.current = true;
     setPaymentDraft((current) => current.map((method) => method.id === id ? { ...method, ...change } : method));
   }
