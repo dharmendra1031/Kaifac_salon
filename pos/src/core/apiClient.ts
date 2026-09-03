@@ -61,6 +61,19 @@ function posScopedPath(path: string): string {
   return path;
 }
 
+async function loadLegacyPosAppointments<T>(
+  branchId: string,
+  date: string,
+  init: RequestInit,
+  accessToken?: string,
+): Promise<T> {
+  return apiRequest<T>(
+    `/api/pos/appointments?branchId=${encodeURIComponent(branchId)}&date=${encodeURIComponent(date)}`,
+    init,
+    accessToken,
+  );
+}
+
 async function loadAllPosAppointments<T>(
   path: string,
   init: RequestInit,
@@ -80,11 +93,27 @@ async function loadAllPosAppointments<T>(
   let totalPages = 1;
 
   do {
-    const result = await apiRequest<PosAppointmentPagePayload>(
-      `/api/pos/appointment-pages?branchId=${encodeURIComponent(branchId)}&date=${encodeURIComponent(date)}&page=${page}&pageSize=${pageSize}`,
-      init,
-      accessToken,
-    );
+    let result: PosAppointmentPagePayload;
+    try {
+      result = await apiRequest<PosAppointmentPagePayload>(
+        `/api/pos/appointment-pages?branchId=${encodeURIComponent(branchId)}&date=${encodeURIComponent(date)}&page=${page}&pageSize=${pageSize}`,
+        init,
+        accessToken,
+      );
+    } catch (caught) {
+      // Older deployments/test mocks may not have the paged endpoint yet.
+      // Only the first-page 404 falls back; real authorization/server errors still surface.
+      if (page === 1 && caught instanceof ApiError && caught.status === 404) {
+        return loadLegacyPosAppointments<T>(branchId, date, init, accessToken);
+      }
+      throw caught;
+    }
+
+    if (!result || !Array.isArray(result.items) || !Number.isFinite(result.totalPages)) {
+      if (page === 1) return loadLegacyPosAppointments<T>(branchId, date, init, accessToken);
+      throw new ApiError(0, 'Invalid appointment response', 'The server returned an invalid paged appointment response.');
+    }
+
     allItems.push(...result.items);
     totalCount = result.totalCount;
     totalPages = result.totalPages;
