@@ -36,8 +36,9 @@
   font-size: 10px;
 }
 
-.enterprise-profile__mobile-controls {
-  display: none;
+.enterprise-profile__settings {
+  display: grid;
+  gap: 10px;
 }
 
 :is(
