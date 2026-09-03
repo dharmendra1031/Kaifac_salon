@@ -46,12 +46,10 @@ export function LineOptionsDrawer({
 }: LineOptionsDrawerProps) {
   const { locale, t } = usePosLocale();
 
+  if (!open) return null;
+
   return (
-    <section
-      aria-hidden={!open}
-      className={`modern-line-options line-adjustments enterprise-line-drawer ${open ? 'is-open' : ''}`}
-      id={`line-options-${line.type}-${line.id}`}
-    >
+    <section className="enterprise-drawer-shell modern-line-options line-adjustments">
       <button
         className="enterprise-drawer-backdrop"
         aria-label={copy.close}
