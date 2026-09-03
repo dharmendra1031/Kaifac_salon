@@ -46,6 +46,7 @@ public sealed partial class AdministrationManagementService
         item.EmailNormalized,
         item.PhoneNormalized,
         item.UserType,
+        item.EmployeeId,
         item.Id == currentUserId,
         item.IsActive,
         item.VersionNumber,
