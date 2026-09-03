@@ -24,6 +24,7 @@ import type { AdministrationBranch } from './administrationTypes';
 interface BranchAdministrationPanelProps {
   token: string;
   branches: AdministrationBranch[];
+  canManage: boolean;
   onChanged: () => void;
 }
 
@@ -57,6 +58,7 @@ function optionalText(value: string | null | undefined): string | null {
 export function BranchAdministrationPanel({
   token,
   branches,
+  canManage,
   onChanged,
 }: BranchAdministrationPanelProps) {
   const navigate = useNavigate();
@@ -73,6 +75,7 @@ export function BranchAdministrationPanel({
     [branches],
   );
   const canSubmit =
+    canManage &&
     draft.code.trim().length > 0 &&
     draft.name.trim().length > 0 &&
     draft.timeZoneId.trim().length > 0;
@@ -164,7 +167,7 @@ export function BranchAdministrationPanel({
   }
 
   async function toggleStatus(branch: AdministrationBranch) {
-    if (submitLock.current || (branch.isActive && activeCount <= 1)) return;
+    if (!canManage || submitLock.current || (branch.isActive && activeCount <= 1)) return;
     const action = t(branch.isActive ? 'Deactivate' : 'Activate');
     if (!window.confirm(t('{action} {name}?', { action, name: branch.name }))) return;
     submitLock.current = true;
@@ -210,9 +213,11 @@ export function BranchAdministrationPanel({
               })}
             </p>
           </div>
-          <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">
-            {t('New branch')}
-          </ActionButton>
+          {canManage && (
+            <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">
+              {t('New branch')}
+            </ActionButton>
+          )}
         </div>
         <IndexTable
           ariaLabel={t('Branch directory')}
@@ -255,25 +260,29 @@ export function BranchAdministrationPanel({
             isEditing ? 'Edit branch contact, address and timezone.' : 'Create a new salon branch.',
           )}
         >
-          <ImageUploadField
-            label={t('Branch cover photo')}
-            onChange={(coverImageUrl) => setDraft({ ...draft, coverImageUrl })}
-            purpose="branch"
-            token={token}
-            value={draft.coverImageUrl ?? ''}
-          />
-          <ImageGalleryUploadField
-            label={t('Branch gallery')}
-            onChange={(paths) =>
-              setDraft({
-                ...draft,
-                galleryImageUrlsJson: paths.length ? JSON.stringify(paths) : null,
-              })
-            }
-            purpose="branch"
-            token={token}
-            values={parseImageUrls(draft.galleryImageUrlsJson)}
-          />
+          {canManage && (
+            <>
+              <ImageUploadField
+                label={t('Branch cover photo')}
+                onChange={(coverImageUrl) => setDraft({ ...draft, coverImageUrl })}
+                purpose="branch"
+                token={token}
+                value={draft.coverImageUrl ?? ''}
+              />
+              <ImageGalleryUploadField
+                label={t('Branch gallery')}
+                onChange={(paths) =>
+                  setDraft({
+                    ...draft,
+                    galleryImageUrlsJson: paths.length ? JSON.stringify(paths) : null,
+                  })
+                }
+                purpose="branch"
+                token={token}
+                values={parseImageUrls(draft.galleryImageUrlsJson)}
+              />
+            </>
+          )}
           {activeCount <= 1 && (
             <InlineAlert
               title={t('Last active branch protected')}
@@ -286,7 +295,7 @@ export function BranchAdministrationPanel({
           {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
           {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
-          <fieldset disabled={isSubmitting}>
+          <fieldset disabled={isSubmitting || !canManage}>
             <div className="administration-form__grid">
               <Field htmlFor="branch-code" label={t('Branch code')} error={fieldError('code')}>
                 <TextInput
@@ -401,42 +410,44 @@ export function BranchAdministrationPanel({
           </fieldset>
         </FormCard>
 
-        <SaveBar
-          message={t(
-            isEditing
-              ? 'Save branch details and operational settings.'
-              : 'Create the new salon branch.',
-          )}
-          primaryAction={
-            <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
-              {t(isEditing ? 'Save changes' : 'Create branch')}
-            </ActionButton>
-          }
-          secondaryActions={
-            isEditing ? (
-              <>
-                <ActionButton
-                  disabled={isSubmitting}
-                  onClick={reset}
-                  type="button"
-                  variant="secondary"
-                >
-                  {t('Cancel')}
-                </ActionButton>
-                {selectedBranch && (
+        {canManage && (
+          <SaveBar
+            message={t(
+              isEditing
+                ? 'Save branch details and operational settings.'
+                : 'Create the new salon branch.',
+            )}
+            primaryAction={
+              <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
+                {t(isEditing ? 'Save changes' : 'Create branch')}
+              </ActionButton>
+            }
+            secondaryActions={
+              isEditing ? (
+                <>
                   <ActionButton
-                    disabled={isSubmitting || (selectedBranch.isActive && activeCount <= 1)}
-                    onClick={() => void toggleStatus(selectedBranch)}
+                    disabled={isSubmitting}
+                    onClick={reset}
                     type="button"
-                    variant="ghost"
+                    variant="secondary"
                   >
-                    {t(selectedBranch.isActive ? 'Deactivate' : 'Activate')}
+                    {t('Cancel')}
                   </ActionButton>
-                )}
-              </>
-            ) : undefined
-          }
-        />
+                  {selectedBranch && (
+                    <ActionButton
+                      disabled={isSubmitting || (selectedBranch.isActive && activeCount <= 1)}
+                      onClick={() => void toggleStatus(selectedBranch)}
+                      type="button"
+                      variant="ghost"
+                    >
+                      {t(selectedBranch.isActive ? 'Deactivate' : 'Activate')}
+                    </ActionButton>
+                  )}
+                </>
+              ) : undefined
+            }
+          />
+        )}
       </form>
     </div>
   );
