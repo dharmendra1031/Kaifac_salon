@@ -127,7 +127,24 @@
   padding: 10px 20px;
 }
 
-.figma-pos-title,
+.figma-pos-title {
+  min-width: 160px;
+  display: grid;
+  gap: 2px;
+}
+
+.figma-pos-title small {
+  color: var(--pos-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.figma-pos-title strong {
+  color: var(--pos-text);
+  font-size: 14px;
+  line-height: 1.25;
+}
+
 .modern-pos-brand {
   display: none;
 }
@@ -177,6 +194,10 @@
   color: var(--pos-success);
   font-size: 11px;
   font-weight: 700;
+}
+
+.figma-pos-sync.is-offline {
+  color: var(--pos-warning);
 }
 
 .figma-pos-sync i,
