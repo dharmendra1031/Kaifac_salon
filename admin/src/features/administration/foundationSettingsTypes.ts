@@ -1,5 +1,5 @@
 export interface BranchSettingsOverride {
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
   branchIsActive: boolean;
@@ -27,11 +27,11 @@ export interface BranchSettingsOverride {
 }
 
 export interface TaxRateSetting {
-  id: string;
-  taxComponentId: string;
-  branchId?: string | null;
+  id: number;
+  taxComponentId: number;
+  branchId?: number | null;
   scopeType: 'SALON' | 'BRANCH';
-  scopeId: string;
+  scopeId: number;
   percentage: number;
   effectiveFrom: string;
   effectiveTo?: string | null;
@@ -40,8 +40,8 @@ export interface TaxRateSetting {
 }
 
 export interface TaxComponentSetting {
-  id: string;
-  taxSchemeId: string;
+  id: number;
+  taxSchemeId: number;
   code: string;
   name: string;
   calculationOrder: number;
@@ -51,7 +51,7 @@ export interface TaxComponentSetting {
 }
 
 export interface TaxSchemeSetting {
-  id: string;
+  id: number;
   code: string;
   name: string;
   countryCode: string;
@@ -62,11 +62,11 @@ export interface TaxSchemeSetting {
 }
 
 export interface NotificationTemplateSetting {
-  id: string;
-  branchId?: string | null;
+  id: number;
+  branchId?: number | null;
   scopeType: 'SALON' | 'BRANCH';
-  scopeId: string;
-  languageId: string;
+  scopeId: number;
+  languageId: number;
   languageCode: string;
   languageName: string;
   code: string;
@@ -86,7 +86,7 @@ export interface FoundationSettingsOverview {
 }
 
 export interface BookingPolicySettings {
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
   onlineBookingEnabled: boolean;
