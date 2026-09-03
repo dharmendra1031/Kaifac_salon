@@ -1,5 +1,6 @@
 using Salon.Application.Features.Inventory;
 using Salon.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Features.Inventory;
 
