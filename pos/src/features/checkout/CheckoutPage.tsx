@@ -4,7 +4,6 @@ import type { PosInvoice, PosSession, PosWorkspace } from '../../core/types';
 import { CartIcon, SearchIcon } from '../../shared/components/PosIcons';
 import { CustomerPanel } from '../customers/CustomerPanel';
 import { NewCustomerModal } from '../customers/NewCustomerModal';
-import { AppointmentSelector } from '../appointments/AppointmentSelector';
 import { BillOptionsDialog } from '../cart/BillOptionsDialog';
 import { CartPanel } from '../cart/CartPanel';
 import { CatalogPanel } from '../catalog/CatalogPanel';
@@ -61,6 +60,19 @@ function CheckoutScreen({ languageControl, session, onLogout, onSwitchBranch }: 
       />
     );
   }
+
+  const hasDraftData = Boolean(
+    checkout.draft.lines.length ||
+    checkout.customer.selectedCustomer ||
+    checkout.appointments.selectedAppointmentId ||
+    (checkout.draft.guestName.trim() && checkout.draft.guestName.trim() !== checkout.copy.walkInCustomer) ||
+    checkout.draft.guestMobile.trim() ||
+    checkout.draft.notes.trim() ||
+    checkout.draft.discount.valueText.trim() ||
+    Object.values(checkout.cart.lineEmployeeIds).some(Boolean) ||
+    Object.values(checkout.cart.lineDiscounts).some((item) => item.valueText.trim()) ||
+    Object.values(checkout.cart.lineOverrides).some((item) => item.priceText.trim())
+  );
 
   const customerPanel = (
     <CustomerPanel
@@ -159,7 +171,7 @@ function CheckoutScreen({ languageControl, session, onLogout, onSwitchBranch }: 
           digits={checkout.totals.digits}
           draft={checkout.draft}
           employees={checkout.employees}
-          hasDraftData={Boolean(checkout.draft.lines.length || checkout.customer.selectedCustomer || checkout.draft.notes.trim())}
+          hasDraftData={hasDraftData}
           isCartOptionsOpen={checkout.billOptions.isOpen}
           isLoadingEmployees={checkout.isLoadingEmployees}
           isQuoting={checkout.isQuoting}
