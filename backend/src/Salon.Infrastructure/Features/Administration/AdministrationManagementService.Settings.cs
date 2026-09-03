@@ -137,6 +137,20 @@ public sealed partial class AdministrationManagementService
                 "One or more payment methods are not configured for this salon.");
         }
 
+        // POS workspace refuses to open when no effective salon payment method is enabled.
+        // Protect that runtime invariant here so an administrator cannot save an unusable billing setup.
+        var requestedById = command.PaymentMethods.ToDictionary(item => item.PaymentMethodId);
+        var hasEnabledMethodAfterUpdate = methods.Any(method =>
+            requestedById.TryGetValue(method.PaymentMethodId, out var input)
+                ? input.IsEnabled
+                : method.IsEnabled);
+        if (!hasEnabledMethodAfterUpdate)
+        {
+            throw Validation(
+                "paymentMethods",
+                "Enable at least one payment method before saving POS payment settings.");
+        }
+
         foreach (var input in command.PaymentMethods)
         {
             var method = byId[input.PaymentMethodId];
