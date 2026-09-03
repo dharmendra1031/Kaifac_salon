@@ -1,5 +1,5 @@
 import type { PosLocale } from '../../core/locale';
-import type { PosToolsCopy } from '../tools/posToolsTypes';
+import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import type { CashRegisterSession } from './useRegister';
 
 export function RegisterPanel({
@@ -12,7 +12,7 @@ export function RegisterPanel({
   registerSession,
 }: {
   amount: string;
-  copy: PosToolsCopy;
+  copy: PosOperationsCopy;
   isBusy: boolean;
   locale: PosLocale;
   onAmountChange: (value: string) => void;
