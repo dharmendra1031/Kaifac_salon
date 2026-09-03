@@ -35,6 +35,7 @@ interface UserAdministrationPanelProps {
   users: AdministrationUser[];
   branches: AdministrationBranch[];
   roles: AdministrationRole[];
+  canManage: boolean;
   onChanged: () => void;
 }
 
@@ -104,6 +105,7 @@ export function UserAdministrationPanel({
   users,
   branches,
   roles,
+  canManage,
   onChanged,
 }: UserAdministrationPanelProps) {
   const { t } = useLocale();
@@ -272,6 +274,7 @@ export function UserAdministrationPanel({
     ? draft.newPassword.length === 0 || draft.newPassword.length >= 10
     : draft.password.length >= 10;
   const canSubmit =
+    canManage &&
     !draft.isProtected &&
     draft.fullName.trim().length > 0 &&
     (draft.email.trim().length > 0 || draft.phone.trim().length > 0) &&
@@ -367,9 +370,11 @@ export function UserAdministrationPanel({
               {t('Each staff account requires one default branch and at least one scoped role.')}
             </p>
           </div>
-          <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">
-            {t('New user')}
-          </ActionButton>
+          {canManage && (
+            <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">
+              {t('New user')}
+            </ActionButton>
+          )}
         </div>
         <IndexTable
           ariaLabel={t('User access directory')}
@@ -458,14 +463,16 @@ export function UserAdministrationPanel({
           {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
           {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
-          <fieldset disabled={isSubmitting || draft.isProtected}>
-            <ImageUploadField
-              label={t('User avatar')}
-              onChange={(avatarUrl) => setDraft({ ...draft, avatarUrl })}
-              purpose="user"
-              token={token}
-              value={draft.avatarUrl}
-            />
+          <fieldset disabled={isSubmitting || draft.isProtected || !canManage}>
+            {canManage && (
+              <ImageUploadField
+                label={t('User avatar')}
+                onChange={(avatarUrl) => setDraft({ ...draft, avatarUrl })}
+                purpose="user"
+                token={token}
+                value={draft.avatarUrl}
+              />
+            )}
             <div className="administration-form__grid">
               <Field
                 htmlFor="admin-user-name"
@@ -590,14 +597,16 @@ export function UserAdministrationPanel({
             <fieldset className="administration-fieldset">
               <div className="administration-fieldset__header">
                 <legend>{t('Role assignments')}</legend>
-                <ActionButton
-                  disabled={assignableRoles.length === 0 || draft.selectedBranchIds.length === 0}
-                  onClick={addRoleAssignment}
-                  type="button"
-                  variant="secondary"
-                >
-                  {t('Add role')}
-                </ActionButton>
+                {canManage && (
+                  <ActionButton
+                    disabled={assignableRoles.length === 0 || draft.selectedBranchIds.length === 0}
+                    onClick={addRoleAssignment}
+                    type="button"
+                    variant="secondary"
+                  >
+                    {t('Add role')}
+                  </ActionButton>
+                )}
               </div>
               <div className="role-assignment-list">
                 {draft.roleAssignments.map((assignment) => (
@@ -662,53 +671,55 @@ export function UserAdministrationPanel({
           </fieldset>
         </FormCard>
 
-        <SaveBar
-          message={t(
-            isEditing
-              ? 'Save user, branch and role changes.'
-              : 'Create the staff account with secure access.',
-          )}
-          primaryAction={
-            !draft.isProtected ? (
-              <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
-                {t(isEditing ? 'Save user' : 'Create user')}
-              </ActionButton>
-            ) : (
-              <span />
-            )
-          }
-          secondaryActions={
-            isEditing ? (
-              <>
-                <ActionButton
-                  disabled={isSubmitting}
-                  onClick={reset}
-                  type="button"
-                  variant="secondary"
-                >
-                  {t('Close')}
+        {canManage && (
+          <SaveBar
+            message={t(
+              isEditing
+                ? 'Save user, branch and role changes.'
+                : 'Create the staff account with secure access.',
+            )}
+            primaryAction={
+              !draft.isProtected ? (
+                <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
+                  {t(isEditing ? 'Save user' : 'Create user')}
                 </ActionButton>
-                {!draft.isProtected && (
+              ) : (
+                <span />
+              )
+            }
+            secondaryActions={
+              isEditing ? (
+                <>
                   <ActionButton
                     disabled={isSubmitting}
-                    onClick={() => {
-                      const user = users.find((item) => item.id === draft.id);
-                      if (user) void toggleStatus(user);
-                    }}
+                    onClick={reset}
                     type="button"
-                    variant="ghost"
+                    variant="secondary"
                   >
-                    {t(
-                      users.find((item) => item.id === draft.id)?.isActive
-                        ? 'Deactivate'
-                        : 'Activate',
-                    )}
+                    {t('Close')}
                   </ActionButton>
-                )}
-              </>
-            ) : undefined
-          }
-        />
+                  {!draft.isProtected && (
+                    <ActionButton
+                      disabled={isSubmitting}
+                      onClick={() => {
+                        const user = users.find((item) => item.id === draft.id);
+                        if (user) void toggleStatus(user);
+                      }}
+                      type="button"
+                      variant="ghost"
+                    >
+                      {t(
+                        users.find((item) => item.id === draft.id)?.isActive
+                          ? 'Deactivate'
+                          : 'Activate',
+                      )}
+                    </ActionButton>
+                  )}
+                </>
+              ) : undefined
+            }
+          />
+        )}
       </form>
     </div>
   );
