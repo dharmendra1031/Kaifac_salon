@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { startBrandingRuntime } from './core/branding';
 import { PosLocaleProvider } from './core/locale';
-import { startPosToolsLauncherGuard } from './core/posToolsLauncherGuard';
 import './styles/pos.css';
 import './styles/responsive-layout.css';
 
@@ -13,7 +12,6 @@ if (!rootElement) {
 }
 
 startBrandingRuntime();
-startPosToolsLauncherGuard();
 
 createRoot(rootElement).render(
   <StrictMode>
