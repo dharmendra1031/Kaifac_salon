@@ -75,6 +75,13 @@ public sealed partial class InventoryManagementService
                     null)).ToArray(),
                 token);
 
+            // StockTransaction.Id SQL Server se generate hota hai. Pehle ledger graph
+            // persist karo, warna audit aur outbox JSON me StockTransactionId = 0
+            // permanently serialize ho jata hai.
+            await SaveWithWriteHandlingAsync(
+                "Inventory adjustment idempotency or stock relation conflict occurred.",
+                token);
+
             AddAudit(
                 scope,
                 runtime.BranchId,
@@ -97,7 +104,7 @@ public sealed partial class InventoryManagementService
                 transaction.TransactionType
             });
             await SaveWithWriteHandlingAsync(
-                "Inventory adjustment idempotency or stock relation conflict occurred.",
+                "Inventory adjustment audit or outbox relation conflict occurred.",
                 token);
             return await MapTransactionPageAsync(scope.SalonId, transaction.Id, token);
         }, cancellationToken);
