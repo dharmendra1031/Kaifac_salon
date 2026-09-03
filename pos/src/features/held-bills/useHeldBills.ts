@@ -1,17 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PosSaleDraft, PosSession } from '../../core/types';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
-import {
-  POS_DRAFT_CHANGED_EVENT,
-  clearStoredPosDraft,
-  readStoredPosDraft,
-  writeStoredPosDraft,
-} from '../sale/PosSaleProvider';
-import {
-  captureHeldSaleContext,
-  queueHeldSaleContextRestore,
-  type HeldSaleContext,
-} from '../sale/PosFullStateBridge';
+import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
+import { usePosSale } from '../sale/PosSaleProvider';
 
 export type HeldBill = {
   schemaVersion: number;
@@ -20,46 +11,36 @@ export type HeldBill = {
   label: string;
   createdAtUtc: string;
   draft: PosSaleDraft;
-  context?: HeldSaleContext;
+  context?: HeldCheckoutContext;
 };
 
-const HELD_BILL_SCHEMA_VERSION = 2;
+const HELD_BILL_SCHEMA_VERSION = 3;
 const HELD_BILLS_STORAGE_PREFIX = 'SALON:pos:held-bills:';
 
 export function useHeldBills(session: PosSession, branchId: number, copy: PosOperationsCopy) {
+  const sale = usePosSale();
   const storageKey = useMemo(
     () => `${HELD_BILLS_STORAGE_PREFIX}${session.user.salonId}:${branchId}`,
     [branchId, session.user.salonId],
   );
-  const [activeDraft, setActiveDraft] = useState<PosSaleDraft | null>(() => readStoredPosDraft(branchId));
   const [heldBills, setHeldBills] = useState<HeldBill[]>(() => readHeldBills(storageKey, branchId));
   const [holdLabel, setHoldLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const activeHasData = Boolean(
-    activeDraft?.lines.length ||
-    activeDraft?.guestMobile.trim() ||
-    activeDraft?.notes.trim() ||
-    activeDraft?.discount.valueText.trim(),
+    sale.draft.lines.length ||
+    sale.draft.guestMobile.trim() ||
+    sale.draft.notes.trim() ||
+    sale.draft.discount.valueText.trim(),
   );
 
   useEffect(() => {
-    setActiveDraft(readStoredPosDraft(branchId));
     setHeldBills(readHeldBills(storageKey, branchId));
     setHoldLabel('');
     setError(null);
     setNotice(null);
   }, [branchId, storageKey]);
-
-  useEffect(() => {
-    const handleDraftChanged = (event: Event) => {
-      const next = (event as CustomEvent<PosSaleDraft>).detail;
-      if (next?.branchId === branchId) setActiveDraft(next);
-    };
-    window.addEventListener(POS_DRAFT_CHANGED_EVENT, handleDraftChanged);
-    return () => window.removeEventListener(POS_DRAFT_CHANGED_EVENT, handleDraftChanged);
-  }, [branchId]);
 
   function save(next: HeldBill[]): boolean {
     try {
@@ -73,7 +54,7 @@ export function useHeldBills(session: PosSession, branchId: number, copy: PosOpe
   }
 
   function holdCurrentBill() {
-    const draft = readStoredPosDraft(branchId) ?? activeDraft;
+    const draft = sale.draft;
     if (!draft || draft.lines.length === 0) {
       setError(copy.noActiveBill);
       return;
@@ -90,24 +71,20 @@ export function useHeldBills(session: PosSession, branchId: number, copy: PosOpe
       label: holdLabel.trim() || draft.guestName.trim() || `${copy.currentBill} ${heldBills.length + 1}`,
       createdAtUtc: new Date().toISOString(),
       draft,
-      context: captureHeldSaleContext(branchId),
+      context: sale.captureCheckoutContext() ?? undefined,
     };
     if (!save([nextBill, ...heldBills])) return;
 
-    clearStoredPosDraft(branchId);
+    sale.reset();
     setNotice(copy.heldSuccess);
-    window.location.reload();
   }
 
   function restoreHeldBill(bill: HeldBill) {
     if (activeHasData && !window.confirm(copy.replaceBill)) return;
-    if (bill.context && !queueHeldSaleContextRestore(session, bill.id, bill.context)) {
-      setError(copy.holdStorageFailed);
-      return;
-    }
     if (!save(heldBills.filter((item) => item.id !== bill.id))) return;
-    writeStoredPosDraft(bill.draft);
-    window.location.reload();
+    sale.replaceDraft(bill.draft);
+    if (bill.context) sale.restoreCheckoutContext(bill.context);
+    setNotice(copy.heldSuccess);
   }
 
   function deleteHeldBill(bill: HeldBill) {
@@ -116,7 +93,7 @@ export function useHeldBills(session: PosSession, branchId: number, copy: PosOpe
   }
 
   return {
-    activeDraft,
+    activeDraft: sale.draft,
     deleteHeldBill,
     error,
     heldBills,
@@ -151,7 +128,7 @@ function readHeldBills(storageKey: string, branchId: number): HeldBill[] {
       return [{
         ...bill,
         schemaVersion: typeof bill.schemaVersion === 'number' ? bill.schemaVersion : 1,
-        context: isHeldSaleContext(bill.context) ? bill.context : undefined,
+        context: isHeldCheckoutContext(bill.context) ? bill.context : undefined,
       } as HeldBill];
     }).slice(0, 25);
   } catch {
@@ -159,14 +136,26 @@ function readHeldBills(storageKey: string, branchId: number): HeldBill[] {
   }
 }
 
-function isHeldSaleContext(value: unknown): value is HeldSaleContext {
+function isHeldCheckoutContext(value: unknown): value is HeldCheckoutContext {
   if (!value || typeof value !== 'object') return false;
-  const context = value as Partial<HeldSaleContext>;
-  return typeof context.customerCode === 'string'
-    && typeof context.customerName === 'string'
-    && typeof context.appointmentId === 'string'
-    && Array.isArray(context.lines)
-    && Array.isArray(context.payments);
+  const context = value as Partial<HeldCheckoutContext>;
+  return (context.customer === null || (
+    typeof context.customer === 'object'
+    && typeof context.customer?.id === 'number'
+    && typeof context.customer?.code === 'string'
+    && typeof context.customer?.fullName === 'string'
+    && typeof context.customer?.mobile === 'string'
+  ))
+    && (context.appointmentId === null || typeof context.appointmentId === 'number')
+    && isRecord(context.lineEmployeeIds)
+    && isRecord(context.lineDiscounts)
+    && isRecord(context.lineOverrides)
+    && Array.isArray(context.payments)
+    && typeof context.isSplitPaymentOpen === 'boolean';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 function createKey(prefix: string): string {

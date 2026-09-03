@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError, apiRequest } from '../../core/apiClient';
+import { ApiError, apiRequest } from '../../shared/api/apiClient';
 import type { PosLocale } from '../../core/locale';
 import { newCustomerTranslations } from '../../core/i18n';
 

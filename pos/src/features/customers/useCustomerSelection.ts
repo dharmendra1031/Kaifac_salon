@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PosCustomerSummary } from '../../core/types';
-import type { SelectedCustomer } from '../checkout/checkoutTypes';
-import { errorMessage } from '../checkout/checkoutUtils';
+import type { SelectedCustomer } from './customerTypes';
+import { errorMessage } from '../../shared/utils/errors';
 import { searchPosCustomers } from './customerApi';
 
 export function useCustomerSelection({

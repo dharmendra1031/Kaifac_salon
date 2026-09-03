@@ -1,0 +1,153 @@
+import type { Dispatch, SetStateAction } from 'react';
+import type { PosAppointmentSummary, PosCatalogItem, PosSaleDraft } from '../../core/types';
+import type { PosCheckoutCopy } from '../../shared/types/posCopy';
+import { errorMessage } from '../../shared/utils/errors';
+import { mergeCatalogItems } from '../catalog/catalogUtils';
+import { searchCatalog } from '../catalog/catalogApi';
+import type { SelectedCustomer } from '../customers/customerTypes';
+import { loadAppointmentDetails } from './appointmentApi';
+
+interface AppointmentCheckoutFlowOptions {
+  accessToken: string;
+  addItem: (item: PosCatalogItem) => void;
+  appointments: PosAppointmentSummary[];
+  beginDetailsRequest: () => number;
+  catalog: PosCatalogItem[];
+  changeQuantity: (itemId: number, quantity: number) => void;
+  copy: PosCheckoutCopy;
+  defaultWalkIn: boolean;
+  draft: PosSaleDraft;
+  isDetailsRequestCurrent: (sequence: number) => boolean;
+  reconcileCatalog: (items: PosCatalogItem[]) => void;
+  selectedAppointmentId: number | null;
+  selectedCustomer: SelectedCustomer | null;
+  setCatalog: Dispatch<SetStateAction<PosCatalogItem[]>>;
+  setContextNotice: Dispatch<SetStateAction<string | null>>;
+  setError: Dispatch<SetStateAction<string | null>>;
+  setIsCustomerPanelOpen: Dispatch<SetStateAction<boolean>>;
+  setIsLoadingAppointmentDetails: Dispatch<SetStateAction<boolean>>;
+  setLineEmployeeIds: Dispatch<SetStateAction<Record<string, number>>>;
+  setSelectedAppointmentId: Dispatch<SetStateAction<number | null>>;
+  applyCustomerIdentity: (
+    customerId: number | null,
+    code: string,
+    name: string,
+    mobile: string | null,
+  ) => void;
+}
+
+/** Coordinates appointment selection with customer, catalog, and cart state. */
+export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptions) {
+  async function selectAppointment(appointmentId: string) {
+    const requestSequence = options.beginDetailsRequest();
+    options.setContextNotice(null);
+    if (!appointmentId) {
+      options.setSelectedAppointmentId(null);
+      return;
+    }
+
+    const previousAppointmentId = options.selectedAppointmentId;
+    const numericAppointmentId = Number(appointmentId);
+    const summary = options.appointments.find((item) => item.id === numericAppointmentId);
+    const normalizedGuestMobile = options.draft.guestMobile.trim();
+    const isDifferentCustomer = summary && (
+      options.selectedCustomer
+        ? options.selectedCustomer.id !== summary.customerId
+        : !options.defaultWalkIn && Boolean(
+            (normalizedGuestMobile && normalizedGuestMobile !== (summary.customerMobile ?? '').trim()) ||
+            (options.draft.guestName.trim() !== '' &&
+              options.draft.guestName.trim() !== summary.customerDisplayName.trim())
+          )
+    );
+
+    if (isDifferentCustomer) {
+      const hasBenefitLines = options.draft.lines.some(
+        (line) => line.type === 'MEMBERSHIP' || line.type === 'PACKAGE',
+      );
+      if (hasBenefitLines) {
+        options.setError(options.copy.appointmentCustomerConflict);
+        return;
+      }
+      const confirmation = options.copy.appointmentCustomerChangeConfirm.replace(
+        '{customer}',
+        summary.customerDisplayName,
+      );
+      if (!window.confirm(confirmation)) return;
+    }
+
+    options.setSelectedAppointmentId(numericAppointmentId);
+    options.setIsLoadingAppointmentDetails(true);
+    try {
+      const details = await loadAppointmentDetails(options.accessToken, appointmentId);
+      if (!options.isDetailsRequestCurrent(requestSequence)) return;
+
+      const missingServices = details.services.filter((service) =>
+        !options.catalog.some(
+          (candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId,
+        ),
+      );
+      const missingResults = missingServices.length === 0
+        ? []
+        : await Promise.all(missingServices.map((service) =>
+            searchCatalog(options.accessToken, details.branchId, service.serviceCode)));
+      if (!options.isDetailsRequestCurrent(requestSequence)) return;
+
+      const resolvedMissing = missingResults.flat().filter((item) =>
+        item.type === 'SERVICE' && details.services.some((service) => service.serviceId === item.id),
+      );
+      const unresolvedService = missingServices.find((service) =>
+        !resolvedMissing.some((item) => item.id === service.serviceId),
+      );
+      if (unresolvedService) {
+        throw new Error(`${options.copy.appointmentDetailsFailed} (${unresolvedService.serviceCode})`);
+      }
+
+      const appointmentCatalog = mergeCatalogItems(options.catalog, resolvedMissing);
+      if (appointmentCatalog.length !== options.catalog.length) {
+        options.setCatalog(appointmentCatalog);
+        options.reconcileCatalog(appointmentCatalog);
+      }
+
+      options.applyCustomerIdentity(
+        details.customerId,
+        details.customerCode ?? '',
+        details.customerDisplayName,
+        details.customerMobile,
+      );
+      details.services.forEach((service) => {
+        const item = appointmentCatalog.find(
+          (candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId,
+        );
+        if (!item) return;
+        const existingLine = options.draft.lines.find(
+          (line) => line.type === 'SERVICE' && line.id === item.id,
+        );
+        if (!existingLine) options.addItem(item);
+        options.changeQuantity(item.id, Math.max(existingLine?.quantity ?? 1, service.quantity));
+      });
+      options.setLineEmployeeIds((current) => {
+        const next = { ...current };
+        details.services.forEach((service) => {
+          const primary = service.employees.find((employee) => employee.isPrimary)
+            ?? service.employees[0];
+          if (primary && !next[service.serviceId]) next[service.serviceId] = primary.employeeId;
+        });
+        return next;
+      });
+      options.setError(null);
+      options.setContextNotice(options.copy.appointmentServicesAdded);
+      options.setIsCustomerPanelOpen(false);
+    } catch (caught: unknown) {
+      if (options.isDetailsRequestCurrent(requestSequence)) {
+        options.setSelectedAppointmentId(previousAppointmentId);
+        options.setContextNotice(errorMessage(caught, options.copy.appointmentDetailsFailed));
+      }
+    } finally {
+      if (options.isDetailsRequestCurrent(requestSequence)) {
+        options.setIsLoadingAppointmentDetails(false);
+      }
+    }
+  }
+
+  return { selectAppointment };
+}

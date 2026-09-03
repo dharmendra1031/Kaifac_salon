@@ -1,6 +1,6 @@
 import { usePosLocale } from '../../core/locale';
 import type { PosCustomerSummary } from '../../core/types';
-import type { CheckoutCopy } from '../checkout/checkoutTypes';
+import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 
 export interface CustomerSearchProps {
   copy: CheckoutCopy;

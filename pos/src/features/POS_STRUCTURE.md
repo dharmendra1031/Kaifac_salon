@@ -10,12 +10,11 @@ App
     ├── CheckoutPage
     ├── InvoiceHistory
     ├── PosTools
-    └── PosFullStateBridge
 ```
 
 Top-level features are siblings. Checkout does not live inside invoices, and invoices do not live inside tools.
 
-`PosCheckout.tsx` and `InvoiceManagement.tsx` remain tiny compatibility bridges for older imports only. The old `CheckoutWorkspace.tsx` and `InvoiceWorkspace.tsx` monoliths have been removed from the branch.
+The obsolete `PosCheckout.tsx`, `InvoiceManagement.tsx`, `CheckoutWorkspace.tsx`, and `InvoiceWorkspace.tsx` compatibility entries have been removed. Import the owning feature component directly.
 
 ## Feature ownership
 
@@ -26,12 +25,15 @@ features/
     useCheckout.ts         cross-feature screen coordination
     checkoutApi.ts         checkout HTTP/API boundary
     checkoutSale.ts        pure sale request + adjustment rules
-    checkoutTypes.ts       checkout contracts
-    checkoutUtils.ts       pure generic checkout helpers
+    checkoutDerivedState.ts pure checkout selectors/totals
+    checkoutTypes.ts       sale request and checkout-only view contracts
+    useCheckoutUiState.ts  transient dialogs, mobile view, focus, connectivity
+    useCheckoutWorkspace.ts workspace, catalog, employee, and appointment-list loading
 
   catalog/
     CatalogPanel.tsx       catalog rendering
     useCatalog.ts          catalog search/filter state
+    catalogApi.ts          catalog HTTP boundary
 
   cart/
     CartPanel.tsx          bill composition
@@ -39,20 +41,25 @@ features/
     LineOptionsDrawer.tsx  employee/discount/price override UI
     BillOptionsDialog.tsx  bill discount + notes
     useCart.ts             line adjustment state
+    cartTypes.ts           cart-owned line and bill option contracts
 
   customers/
     CustomerPanel.tsx
     CustomerSearch.tsx
     NewCustomerModal.tsx
+    customerTypes.ts       customer selection contracts
 
   appointments/
     AppointmentSelector.tsx
     useAppointments.ts
+    useAppointmentCheckoutFlow.ts appointment/customer/cart coordination
+    appointmentApi.ts      appointment HTTP boundary
 
   payments/
     PaymentDialog.tsx
     SplitPaymentList.tsx
     usePayments.ts
+    paymentTypes.ts         payment-owned editable contracts
 
   invoices/
     InvoiceHistory.tsx     invoice dialog/list composition
@@ -80,7 +87,6 @@ features/
 
   tools/
     PosTools.tsx           tools dialog/tab orchestration only
-    posToolsTypes.ts       tools navigation contract only
 
   shell/
     PosApplicationShell.tsx
@@ -100,6 +106,18 @@ For checkout: `CheckoutPage → feature component/hook → useCheckout (coordina
 For invoices: `InvoiceHistory → InvoiceDetail/useInvoiceHistory → invoiceUtils → API`.
 For register/barcode/held bills/customer benefits, go directly to their named feature folders; they are no longer hidden inside a large tools component.
 
+## Checkout state ownership
+
+| State | Owner |
+| --- | --- |
+| Sale draft and cart lines | Shell-level `sale/PosSaleProvider`, shared by checkout and tools |
+| Line employee, discount, and override edits | `cart/useCart` |
+| Payment rows and split-payment state | `payments/usePayments` |
+| Customer search and selected customer | `customers/useCustomerSelection` |
+| Appointment list and selection | `appointments/useAppointments` |
+| Dialogs, mobile view, connectivity, and UI refs | `checkout/useCheckoutUiState` |
+| Workspace, quote, and completed invoice coordination | `checkout/useCheckout` |
+
 ## Shared code
 
 ```text
@@ -107,13 +125,17 @@ shared/
   api/            HTTP transport
   components/     reusable presentation
   hooks/          cross-feature browser/UI hooks
-  types/          shared TypeScript contracts
-  utils/          pure shared helpers
+  types/          shared TypeScript contracts and UI copy shapes
+  utils/          formatting, numbers, errors, keys, and record helpers
 ```
 
 Operational panels share only the neutral `shared/types/posOperations.ts` copy contract; they do not import `tools/` internals.
+Shell-to-feature open commands and tool-tab navigation also use typed contracts from `shared/types/posOperations.ts`. Checkout never dispatches browser events or clicks another feature's DOM launcher.
+Checkout UI text uses `shared/types/posCopy.ts`; cart and customer components do not import checkout-internal types.
+Barcode and held-bill actions call `PosSaleProvider` actions directly; cart-add and draft-change browser events are forbidden.
+Held bills persist a typed checkout snapshot from `shared/types/heldCheckout.ts` and restore it through registered React actions. They do not inspect the DOM or reload the application.
 
-`core/apiClient.ts` is a compatibility bridge. New code imports `shared/api/apiClient`.
+All features import the canonical `shared/api/apiClient` transport directly; there is no compatibility re-export.
 
 ## CSS rule
 
@@ -142,7 +164,7 @@ The old `phase-four.css` and `phase-five.css` files were removed. Legacy class a
 3. Components render UI; feature hooks own feature state/API coordination.
 4. HTTP endpoint strings belong in feature API boundaries, not large UI components.
 5. Pure pricing/request validation belongs in pure modules such as `checkoutSale.ts`.
-6. A feature must not import another feature's internal implementation just to mount it.
+6. A feature must not import another feature's internal implementation just to mount it or borrow its types.
 7. Compatibility bridge files contain no business logic.
 8. Delete dead compatibility code after its final consumer is migrated.
 9. Do not add another CSS override layer; migrate historical selectors toward semantic feature styles.

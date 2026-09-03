@@ -1,5 +1,7 @@
 import {
+  type Dispatch,
   type FormEvent,
+  type SetStateAction,
   useCallback,
   useEffect,
   useMemo,
@@ -56,6 +58,32 @@ const emptyRule = (date = ''): SaveRulePayload => ({
   priority: 100,
   versionNumber: null,
 });
+
+interface RuleFormProps {
+  draft: SaveRulePayload;
+  setDraft: Dispatch<SetStateAction<SaveRulePayload>>;
+  options: CommissionOptions | null;
+  editing: boolean;
+  saving: boolean;
+  onSubmit: (event: FormEvent) => Promise<void>;
+  onDiscard: () => void;
+}
+
+interface RuleTableProps {
+  rows: CommissionRule[];
+  options: CommissionOptions | null;
+  canManage: boolean;
+  saving: boolean;
+  onEdit: (rule: CommissionRule) => void;
+  onToggle: (rule: CommissionRule) => Promise<void>;
+}
+
+interface EarningTableProps {
+  rows: CommissionEarning[];
+  canManage: boolean;
+  saving: boolean;
+  onReverse: (earning: CommissionEarning) => void;
+}
 
 export function CommissionsPage() {
   const { session } = useAuth();
@@ -327,7 +355,7 @@ function SelectField({ label, value, onChange, options, all }: {
   );
 }
 
-function RuleForm({ draft, setDraft, options, editing, saving, onSubmit, onDiscard }: any) {
+function RuleForm({ draft, setDraft, options, editing, saving, onSubmit, onDiscard }: RuleFormProps) {
   const { t } = useLocale();
   const items = draft.appliesTo === 'SERVICE'
     ? options?.services
@@ -362,7 +390,7 @@ function RuleForm({ draft, setDraft, options, editing, saving, onSubmit, onDisca
   );
 }
 
-function RuleTable({ rows, options, canManage, saving, onEdit, onToggle }: any) {
+function RuleTable({ rows, options, canManage, saving, onEdit, onToggle }: RuleTableProps) {
   const { t } = useLocale();
   const optionNames = new Map<string, string>();
   [...(options?.branches ?? []), ...(options?.employees ?? []), ...(options?.services ?? []), ...(options?.products ?? [])]
@@ -384,7 +412,7 @@ function RuleTable({ rows, options, canManage, saving, onEdit, onToggle }: any) 
   );
 }
 
-function EarningTable({ rows, canManage, saving, onReverse }: any) {
+function EarningTable({ rows, canManage, saving, onReverse }: EarningTableProps) {
   const { t } = useLocale();
   const reversedEarningIds = new Set(
     rows

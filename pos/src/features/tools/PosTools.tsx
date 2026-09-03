@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { posToolsTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
-import { OPEN_POS_TOOLS_EVENT } from '../../core/posEvents';
 import type { PosSession } from '../../core/types';
+import type { PosOpenRequest, PosToolTab } from '../../shared/types/posOperations';
 import { BarcodePanel } from '../barcode/BarcodePanel';
 import { useBarcode } from '../barcode/useBarcode';
 import { CustomerBenefitsPanel } from '../customer-benefits/CustomerBenefitsPanel';
@@ -11,9 +11,14 @@ import { HeldBillsPanel } from '../held-bills/HeldBillsPanel';
 import { useHeldBills } from '../held-bills/useHeldBills';
 import { RegisterPanel } from '../register/RegisterPanel';
 import { useRegister } from '../register/useRegister';
-import type { PosToolTab } from './posToolsTypes';
 
-export function PosTools({ session }: { session: PosSession }) {
+export function PosTools({
+  openRequest,
+  session,
+}: {
+  openRequest?: PosOpenRequest<PosToolTab> | null;
+  session: PosSession;
+}) {
   const { locale } = usePosLocale();
   const copy = posToolsTranslations[locale];
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;
@@ -55,12 +60,8 @@ export function PosTools({ session }: { session: PosSession }) {
   }, []);
 
   useEffect(() => {
-    const handleOpenTools = (event: Event) => {
-      openTools(normalizeToolTab((event as CustomEvent<unknown>).detail));
-    };
-    window.addEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
-    return () => window.removeEventListener(OPEN_POS_TOOLS_EVENT, handleOpenTools);
-  }, []);
+    if (openRequest) openTools(openRequest.target);
+  }, [openRequest?.sequence]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -275,10 +276,6 @@ function ToolTab({
       {shortcut && <kbd>{shortcut}</kbd>}
     </button>
   );
-}
-
-function normalizeToolTab(value: unknown): PosToolTab {
-  return value === 'barcode' || value === 'benefits' || value === 'register' ? value : 'held';
 }
 
 function focusableElements(container: HTMLElement | null): HTMLElement[] {

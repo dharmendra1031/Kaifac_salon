@@ -8,6 +8,7 @@ import { useInvoiceHistory } from './useInvoiceHistory';
 
 export interface InvoiceHistoryProps {
   session: PosSession;
+  openSequence?: number;
   /** @deprecated Kept only so older callers compile while checkout ownership moves to the app shell. */
   languageControl?: ReactNode;
   /** @deprecated Invoice history no longer owns logout. */
@@ -17,7 +18,7 @@ export interface InvoiceHistoryProps {
 }
 
 /** Invoice history, refund and void UI. Checkout is intentionally not rendered here. */
-export function InvoiceHistory({ session }: InvoiceHistoryProps) {
+export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProps) {
   const { locale } = usePosLocale();
   const copy = posTranslations[locale];
   const invoice = useInvoiceHistory({ copy, locale, session });
@@ -29,6 +30,10 @@ export function InvoiceHistory({ session }: InvoiceHistoryProps) {
   const processingRef = useRef(invoice.isProcessing);
   actionModeRef.current = invoice.actionMode;
   processingRef.current = invoice.isProcessing;
+
+  useEffect(() => {
+    if (openSequence > 0) invoice.openHistory();
+  }, [openSequence]);
 
   useEffect(() => {
     if (!invoice.isOpen) return;

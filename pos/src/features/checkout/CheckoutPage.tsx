@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosInvoice, PosSession, PosWorkspace } from '../../core/types';
+import type { PosToolTab } from '../../shared/types/posOperations';
 import { CartIcon, SearchIcon } from '../../shared/components/PosIcons';
 import { CustomerPanel } from '../customers/CustomerPanel';
 import { NewCustomerModal } from '../customers/NewCustomerModal';
@@ -8,7 +9,7 @@ import { BillOptionsDialog } from '../cart/BillOptionsDialog';
 import { CartPanel } from '../cart/CartPanel';
 import { CatalogPanel } from '../catalog/CatalogPanel';
 import { PaymentDialog } from '../payments/PaymentDialog';
-import { PosSaleProvider, usePosSale } from '../sale/PosSaleProvider';
+import { usePosSale } from '../sale/PosSaleProvider';
 import { PosHeader } from '../shell/PosHeader';
 import { PosSidebar } from '../shell/PosSidebar';
 import { PrintableReceipt } from '../invoices/PrintableReceipt';
@@ -18,28 +19,25 @@ export interface CheckoutPageProps {
   languageControl: ReactNode;
   session: PosSession;
   onLogout: () => void;
+  onOpenInvoices: () => void;
+  onOpenTools: (tab: PosToolTab) => void;
   onSwitchBranch: (branchId: string) => Promise<void>;
 }
 
 /**
- * Authenticated checkout ka composition root.
+ * Authenticated checkout composition root.
  *
- * Is file me sirf feature composition rakho. Catalog/cart/customer/payment ki
- * implementation unke feature folders me hai; API orchestration useCheckout me hai.
+ * Keep only feature composition here. Catalog, cart, customer, and payment
+ * implementations belong to their feature folders; useCheckout coordinates them.
  */
 export function CheckoutPage(props: CheckoutPageProps) {
-  const branchId = props.session.user.currentBranchId || props.session.user.defaultBranchId;
-  return (
-    <PosSaleProvider branchId={branchId}>
-      <CheckoutScreen {...props} />
-    </PosSaleProvider>
-  );
+  return <CheckoutScreen {...props} />;
 }
 
-function CheckoutScreen({ languageControl, session, onLogout, onSwitchBranch }: CheckoutPageProps) {
+function CheckoutScreen({ languageControl, session, onLogout, onOpenInvoices, onOpenTools, onSwitchBranch }: CheckoutPageProps) {
   const { locale, t } = usePosLocale();
   const sale = usePosSale();
-  const checkout = useCheckout({ session, onLogout, onSwitchBranch });
+  const checkout = useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, onSwitchBranch });
 
   if (checkout.isLoading) return <LoadingWorkspace />;
   if (!checkout.workspace) {
@@ -60,19 +58,6 @@ function CheckoutScreen({ languageControl, session, onLogout, onSwitchBranch }: 
       />
     );
   }
-
-  const hasDraftData = Boolean(
-    checkout.draft.lines.length ||
-    checkout.customer.selectedCustomer ||
-    checkout.appointments.selectedAppointmentId ||
-    (checkout.draft.guestName.trim() && checkout.draft.guestName.trim() !== checkout.copy.walkInCustomer) ||
-    checkout.draft.guestMobile.trim() ||
-    checkout.draft.notes.trim() ||
-    checkout.draft.discount.valueText.trim() ||
-    Object.values(checkout.cart.lineEmployeeIds).some(Boolean) ||
-    Object.values(checkout.cart.lineDiscounts).some((item) => item.valueText.trim()) ||
-    Object.values(checkout.cart.lineOverrides).some((item) => item.priceText.trim())
-  );
 
   const customerPanel = (
     <CustomerPanel
@@ -171,7 +156,7 @@ function CheckoutScreen({ languageControl, session, onLogout, onSwitchBranch }: 
           digits={checkout.totals.digits}
           draft={checkout.draft}
           employees={checkout.employees}
-          hasDraftData={hasDraftData}
+        hasDraftData={checkout.hasDraftData}
           isCartOptionsOpen={checkout.billOptions.isOpen}
           isLoadingEmployees={checkout.isLoadingEmployees}
           isQuoting={checkout.isQuoting}

@@ -2,8 +2,9 @@ import type { ReactNode, RefObject } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosEmployeeSummary, PosSaleDraft, PosSaleQuote } from '../../core/types';
 import { ArrowIcon, BarcodeIcon, CartIcon, CustomerIcon, PlusIcon } from '../../shared/components/PosIcons';
-import type { CheckoutCopy, LineDiscountDraft, LineOverrideDraft } from '../checkout/checkoutTypes';
-import { formatMoney } from '../checkout/checkoutUtils';
+import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
+import type { LineDiscountDraft, LineOverrideDraft } from './cartTypes';
+import { formatMoney } from '../../shared/utils/formatters';
 import { CartLine } from './CartLine';
 
 export interface CartPanelProps {

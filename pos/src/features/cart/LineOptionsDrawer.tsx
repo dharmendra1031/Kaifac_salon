@@ -1,12 +1,13 @@
 import { usePosLocale } from '../../core/locale';
 import type { PosEmployeeSummary } from '../../core/types';
+import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
+import { formatMoney } from '../../shared/utils/formatters';
+import { itemTypeLabel } from '../../shared/utils/itemTypes';
 import type {
   CartLine as CartLineModel,
-  CheckoutCopy,
   LineDiscountDraft,
   LineOverrideDraft,
-} from '../checkout/checkoutTypes';
-import { catalogTypeLabel, formatMoney } from '../checkout/checkoutUtils';
+} from './cartTypes';
 
 export interface LineOptionsDrawerProps {
   canAdjust: boolean;
@@ -58,7 +59,7 @@ export function LineOptionsDrawer({
       <button className="enterprise-drawer-backdrop" aria-label={copy.close} onClick={onClose} type="button" />
       <aside className="enterprise-drawer-panel" role="dialog" aria-modal="true" aria-label={lineName}>
         <header>
-          <div><small>{catalogTypeLabel(line.type, copy)}</small><h3>{lineName}</h3></div>
+          <div><small>{itemTypeLabel(line.type, copy)}</small><h3>{lineName}</h3></div>
           <button aria-label={copy.close} onClick={onClose} type="button">×</button>
         </header>
         <div className="modern-line-options__content">

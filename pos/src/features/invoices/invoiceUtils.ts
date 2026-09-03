@@ -1,4 +1,4 @@
-import { ApiError } from '../../core/apiClient';
+import { ApiError } from '../../shared/api/apiClient';
 import type { PosLocale } from '../../core/locale';
 import type { PosInvoice } from '../../core/types';
 import type { InvoiceCopy, RefundRow } from './invoiceTypes';

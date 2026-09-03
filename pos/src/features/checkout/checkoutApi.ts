@@ -1,6 +1,4 @@
 import type {
-  PosAppointmentDetails,
-  PosAppointmentPage,
   PosCatalogItem,
   PosCustomerList,
   PosEmployeeSummary,
@@ -9,7 +7,7 @@ import type {
   PosWorkspace,
 } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
-import type { CheckoutSaleRequest, PaymentDraft } from './checkoutTypes';
+import type { CheckoutSaleRequest } from './checkoutTypes';
 
 export async function loadCheckoutWorkspace(
   accessToken: string,
@@ -32,21 +30,6 @@ export async function loadCheckoutWorkspace(
   return { catalog, workspace };
 }
 
-export function loadCheckoutAppointments(
-  accessToken: string,
-  branchId: number,
-  localDate: string,
-  signal?: AbortSignal,
-) {
-  const encodedBranchId = encodeURIComponent(branchId);
-  const encodedDate = encodeURIComponent(localDate);
-  return apiRequest<PosAppointmentPage>(
-    `/api/appointments/?branchId=${encodedBranchId}&from=${encodedDate}&to=${encodedDate}&page=1&pageSize=100`,
-    { signal },
-    accessToken,
-  );
-}
-
 export function loadCheckoutEmployees(
   accessToken: string,
   branchId: number,
@@ -67,29 +50,6 @@ export function searchCheckoutCustomers(
   return apiRequest<PosCustomerList>(
     `/api/customers/?page=1&pageSize=10&search=${encodeURIComponent(query)}`,
     { signal },
-    accessToken,
-  );
-}
-
-export function loadCheckoutAppointment(
-  accessToken: string,
-  appointmentId: string,
-) {
-  return apiRequest<PosAppointmentDetails>(
-    `/api/appointments/${encodeURIComponent(appointmentId)}`,
-    {},
-    accessToken,
-  );
-}
-
-export function searchCheckoutCatalog(
-  accessToken: string,
-  branchId: number,
-  search: string,
-) {
-  return apiRequest<PosCatalogItem[]>(
-    `/api/pos/catalog?branchId=${encodeURIComponent(branchId)}&limit=20&search=${encodeURIComponent(search)}`,
-    {},
     accessToken,
   );
 }
@@ -122,6 +82,3 @@ export function postCheckoutSale(
     body: JSON.stringify({ sale, payments, idempotencyKey }),
   }, accessToken);
 }
-
-/** Keeps the payment draft import visible at this boundary for future API model extraction. */
-export type CheckoutPaymentDraft = PaymentDraft;

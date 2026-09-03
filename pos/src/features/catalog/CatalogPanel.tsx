@@ -18,8 +18,9 @@ import {
   SearchIcon,
   TagIcon,
 } from '../../shared/components/PosIcons';
-import type { CheckoutCopy } from '../checkout/checkoutTypes';
-import { catalogTypeLabel, formatMoney } from '../checkout/checkoutUtils';
+import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
+import { formatMoney } from '../../shared/utils/formatters';
+import { itemTypeLabel } from '../../shared/utils/itemTypes';
 
 export interface CatalogPanelProps {
   copy: CheckoutCopy;
@@ -109,7 +110,7 @@ export function CatalogPanel({
             <article className={`modern-catalog-card enterprise-catalog-card modern-catalog-card-${item.type.toLowerCase()} ${cartLine ? 'is-in-cart' : ''} ${lastAddedItemKey === itemKey ? 'is-just-added' : ''}`} key={itemKey}>
               <div className="modern-catalog-card__visual"><CatalogTypeIcon type={item.type} /></div>
               <div className="modern-catalog-card__body">
-                <small>{catalogTypeLabel(item.type, copy)}</small>
+                <small>{itemTypeLabel(item.type, copy)}</small>
                 <h3 title={itemName}>{itemName}</h3>
                 <p>{item.code}</p>
                 {item.type === 'PRODUCT' && item.trackStock && (

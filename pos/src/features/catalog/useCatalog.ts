@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PosCatalogItem, PosItemType } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
-import { isAbortError, mergeCatalogItems } from '../checkout/checkoutUtils';
+import { isAbortError } from '../../shared/utils/errors';
+import { mergeCatalogItems } from './catalogUtils';
 
 export function useCatalog({
   accessToken,

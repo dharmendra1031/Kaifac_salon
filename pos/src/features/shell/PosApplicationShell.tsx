@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { PosSession } from '../../core/types';
+import type { PosOpenRequest, PosToolTab } from '../../shared/types/posOperations';
 import { CheckoutPage } from '../checkout/CheckoutPage';
 import { InvoiceHistory } from '../invoices/InvoiceHistory';
-import { PosFullStateBridge } from '../sale/PosFullStateBridge';
+import { PosSaleProvider } from '../sale/PosSaleProvider';
 import { PosTools } from '../tools/PosTools';
 
 /**
@@ -22,19 +23,28 @@ export function PosApplicationShell({
   onLogout: () => void;
   onSwitchBranch: (branchId: number) => Promise<void>;
 }) {
+  const branchId = session.user.currentBranchId || session.user.defaultBranchId;
   const switchBranch = (branchId: string) => onSwitchBranch(Number(branchId));
+  const [invoiceOpenSequence, setInvoiceOpenSequence] = useState(0);
+  const [toolsOpenRequest, setToolsOpenRequest] = useState<PosOpenRequest<PosToolTab> | null>(null);
+
+  const openInvoices = () => setInvoiceOpenSequence((sequence) => sequence + 1);
+  const openTools = (target: PosToolTab) => {
+    setToolsOpenRequest((request) => ({ sequence: (request?.sequence ?? 0) + 1, target }));
+  };
 
   return (
-    <>
+    <PosSaleProvider branchId={branchId}>
       <CheckoutPage
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}
+        onOpenInvoices={openInvoices}
+        onOpenTools={openTools}
         onSwitchBranch={switchBranch}
       />
-      <InvoiceHistory session={session} />
-      <PosTools session={session} />
-      <PosFullStateBridge session={session} />
-    </>
+      <InvoiceHistory openSequence={invoiceOpenSequence} session={session} />
+      <PosTools openRequest={toolsOpenRequest} session={session} />
+    </PosSaleProvider>
   );
 }

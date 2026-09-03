@@ -1,10 +1,11 @@
 import { usePosLocale } from '../../core/locale';
 import type { PosPaymentMethod } from '../../core/types';
-import type { CheckoutCopy, PaymentDraft } from '../checkout/checkoutTypes';
-import { formatMoney, safeNumber } from '../checkout/checkoutUtils';
+import type { PaymentCopy, PaymentDraft } from './paymentTypes';
+import { formatMoney } from '../../shared/utils/formatters';
+import { safeNumber } from '../../shared/utils/numbers';
 
 export interface SplitPaymentListProps {
-  copy: CheckoutCopy;
+  copy: PaymentCopy;
   currency: string;
   digits: number;
   isSplitPaymentOpen: boolean;

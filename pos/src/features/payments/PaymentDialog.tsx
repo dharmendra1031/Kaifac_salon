@@ -1,14 +1,14 @@
 import { usePosLocale } from '../../core/locale';
 import type { PosPaymentMethod, PosWorkspace } from '../../core/types';
 import { PaymentIcon, SplitIcon } from '../../shared/components/PosIcons';
-import type { CheckoutCopy, PaymentDraft } from '../checkout/checkoutTypes';
-import { formatMoney } from '../checkout/checkoutUtils';
+import type { PaymentCopy, PaymentDraft } from './paymentTypes';
+import { formatMoney } from '../../shared/utils/formatters';
 import { SplitPaymentList } from './SplitPaymentList';
 
 export interface PaymentDialogProps {
   billTotal: number;
   canCreateSale: boolean;
-  copy: CheckoutCopy;
+  copy: PaymentCopy;
   currency: string;
   digits: number;
   isCompleting: boolean;

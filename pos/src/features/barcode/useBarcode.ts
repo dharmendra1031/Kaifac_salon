@@ -3,9 +3,10 @@ import type { PosLocale } from '../../core/locale';
 import type { PosCatalogItem, PosSession } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
-import { POS_ADD_ITEM_EVENT } from '../sale/PosSaleProvider';
+import { usePosSale } from '../sale/PosSaleProvider';
 
 export function useBarcode(session: PosSession, branchId: number, locale: PosLocale, copy: PosOperationsCopy) {
+  const sale = usePosSale();
   const [value, setValue] = useState('');
   const [matches, setMatches] = useState<PosCatalogItem[]>([]);
   const [isScanning, setIsScanning] = useState(false);
@@ -58,7 +59,7 @@ export function useBarcode(session: PosSession, branchId: number, locale: PosLoc
       setError(copy.outOfStock);
       return;
     }
-    window.dispatchEvent(new CustomEvent<PosCatalogItem>(POS_ADD_ITEM_EVENT, { detail: item }));
+    sale.addItem(item);
     setValue('');
     setMatches([]);
     setError(null);

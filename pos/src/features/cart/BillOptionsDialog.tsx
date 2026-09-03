@@ -1,7 +1,8 @@
 import type { FormEvent, RefObject } from 'react';
 import { usePosLocale } from '../../core/locale';
-import type { BillOptionsDraft, CheckoutCopy } from '../checkout/checkoutTypes';
-import { formatMoney } from '../checkout/checkoutUtils';
+import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
+import type { BillOptionsDraft } from './cartTypes';
+import { formatMoney } from '../../shared/utils/formatters';
 
 export interface BillOptionsDialogProps {
   billTotal: number;

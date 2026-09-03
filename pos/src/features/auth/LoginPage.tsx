@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError, apiRequest } from '../../core/apiClient';
+import { ApiError, apiRequest } from '../../shared/api/apiClient';
 import { usePosLocale } from '../../core/locale';
 import { saveSession } from '../../core/session';
 import type { LoginResponse, PosSession } from '../../core/types';

@@ -3,7 +3,8 @@ import { usePosLocale } from '../../core/locale';
 import type { PosAppointmentSummary, PosCustomerSummary } from '../../core/types';
 import { CustomerIcon } from '../../shared/components/PosIcons';
 import { AppointmentSelector } from '../appointments/AppointmentSelector';
-import type { CheckoutCopy, SelectedCustomer } from '../checkout/checkoutTypes';
+import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
+import type { SelectedCustomer } from './customerTypes';
 import { CustomerSearch } from './CustomerSearch';
 
 export interface CustomerPanelProps {

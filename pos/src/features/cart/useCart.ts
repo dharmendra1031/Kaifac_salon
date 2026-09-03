@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PosSaleDraft } from '../../core/types';
-import type { LineDiscountDraft, LineOverrideDraft } from '../checkout/checkoutTypes';
-import { omitKey, pruneRecord, updateNumberRecord } from '../checkout/checkoutUtils';
+import type { LineDiscountDraft, LineOverrideDraft } from './cartTypes';
+import { omitKey, pruneRecord, updateNumberRecord } from '../../shared/utils/records';
 
 export function useCart(
   lines: PosSaleDraft['lines'],
@@ -61,8 +61,10 @@ export function useCart(
     resetCartContext,
     setActiveLineId,
     setLineDiscount,
+    setLineDiscounts,
     setLineEmployee,
     setLineEmployeeIds,
     setLineOverride,
+    setLineOverrides,
   };
 }

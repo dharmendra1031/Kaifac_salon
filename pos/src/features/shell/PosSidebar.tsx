@@ -6,7 +6,7 @@ import {
   PaymentIcon,
   SplitIcon,
 } from '../../shared/components/PosIcons';
-import type { CheckoutCopy } from '../checkout/checkoutTypes';
+import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 
 export interface PosSidebarProps {
   copy: CheckoutCopy;

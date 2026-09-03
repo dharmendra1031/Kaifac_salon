@@ -99,6 +99,7 @@ Assert-Command -Name "npm"
 
 Push-Location $repoRoot
 try {
+    Invoke-CheckedCommand -Executable "node" -Arguments @("scripts/audit-code-structure.mjs") -Description "Code structure audit"
     Invoke-CheckedCommand -Executable "dotnet" -Arguments @("restore", $backendProject) -Description "Backend API package restore"
     Invoke-CheckedCommand -Executable "dotnet" -Arguments @("restore", $backendTestProject) -Description "Backend test package restore"
     Invoke-CheckedCommand -Executable "dotnet" -Arguments @(

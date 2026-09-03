@@ -1,10 +1,7 @@
 import type { PosSaleDraft } from '../../core/types';
-import type {
-  CheckoutCopy,
-  CheckoutSaleRequest,
-  LineDiscountDraft,
-  LineOverrideDraft,
-} from './checkoutTypes';
+import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
+import type { LineDiscountDraft, LineOverrideDraft } from '../cart/cartTypes';
+import type { CheckoutSaleRequest } from './checkoutTypes';
 
 export type CheckoutSaleContext = {
   appointmentId: number | null;

@@ -239,7 +239,7 @@ public static partial class AdministrationValidators
 
             if (!defaultBranchHasRole)
             {
-                errors[nameof(roles)] =
+                errors[nameof(CreateAdministrationUserCommand.Roles)] =
                 ["Assign a salon-scoped role or a branch-scoped role for the default branch."];
             }
         }

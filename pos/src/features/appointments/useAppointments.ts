@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { PosAppointmentSummary } from '../../core/types';
 
-/** Appointment picker ki list/selection/request ownership checkout se alag rakhta hai. */
+/** Owns appointment picker list, selection, and request sequencing. */
 export function useAppointments() {
   const [appointments, setAppointments] = useState<PosAppointmentSummary[]>([]);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<number | null>(null);

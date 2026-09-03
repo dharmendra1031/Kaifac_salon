@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { PosPaymentMethod, PosSaleQuote } from '../../core/types';
-import type { CheckoutCopy, PaymentDraft } from '../checkout/checkoutTypes';
-import { createKey, roundCurrency, safeNumber } from '../checkout/checkoutUtils';
+import type { PaymentCopy, PaymentDraft } from './paymentTypes';
+import { createKey } from '../../shared/utils/keys';
+import { roundCurrency, safeNumber } from '../../shared/utils/numbers';
 
 export function usePayments() {
   const [payments, setPayments] = useState<PaymentDraft[]>([]);
@@ -106,7 +107,7 @@ export function usePayments() {
   function paymentError(
     methods: PosPaymentMethod[],
     payment: PaymentDraft,
-    copy: CheckoutCopy,
+    copy: PaymentCopy,
   ): string | null {
     const amount = Number(payment.amountText);
     const method = paymentMethod(methods, payment.salonPaymentMethodId);

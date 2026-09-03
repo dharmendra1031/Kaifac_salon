@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import type { PosAppointmentSummary } from '../../core/types';
-import type { CheckoutCopy } from '../checkout/checkoutTypes';
+import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 
 export interface AppointmentSelectorProps {
   appointments: PosAppointmentSummary[];
