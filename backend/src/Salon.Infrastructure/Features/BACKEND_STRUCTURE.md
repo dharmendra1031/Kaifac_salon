@@ -62,8 +62,10 @@ Do not bypass `StockLedgerService` when an operation changes on-hand stock.
 
 - Workspace/catalog/quote/invoice reads: `Pos/PosManagementService.Reads.cs`
 - Sale completion transaction: `Pos/PosManagementService.Completion.cs`
-- Invoice/line/adjustment creation: `Pos/PosManagementService.InvoiceBuild.cs`
-- Payment validation, payment rows and sale stock posting: `Pos/PosManagementService.PaymentsAndStock.cs`
+- Invoice header, receipt snapshots and completion idempotency: `Pos/PosManagementService.InvoiceHeader.cs`
+- Invoice lines, employees, taxes and adjustment rows: `Pos/PosManagementService.InvoiceLines.cs`
+- Payment validation and payment rows: `Pos/PosManagementService.Payments.cs`
+- Sale stock deduction: `Pos/PosManagementService.Stock.cs`
 - Appointment/customer/audit posting side effects: `Pos/PosManagementService.Posting.cs`
 
 POS pricing remains one trusted pricing boundary but is separated by responsibility:
