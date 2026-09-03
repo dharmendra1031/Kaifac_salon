@@ -35,6 +35,8 @@ internal sealed partial class PosBenefitPostingService
                 item.DeletedAtUtc == null)
             .ToDictionaryAsync(item => item.Id, cancellationToken);
 
+        var stagedPackages = new List<(CustomerPackage Purchased, ServicePackage Definition, InvoiceLine InvoiceLine)>();
+
         foreach (var (pricedLine, index) in packageLines)
         {
             if (!packages.TryGetValue(pricedLine.ItemId, out var package) || package.Items.Count == 0)
@@ -68,7 +70,7 @@ internal sealed partial class PosBenefitPostingService
             foreach (var item in package.Items.OrderBy(item => item.DisplayOrder))
             {
                 var allowed = (decimal)item.AllowedQuantity;
-                var balance = new CustomerPackageBalance
+                purchasedPackage.Balances.Add(new CustomerPackageBalance
                 {
                     SalonId = scope.SalonId,
                     CustomerPackageId = purchasedPackage.Id,
@@ -82,20 +84,36 @@ internal sealed partial class PosBenefitPostingService
                     RemainingQuantity = allowed,
                     LastTransactionAtUtc = DateTime.UtcNow,
                     CreatedByUserId = scope.UserId
-                };
-                purchasedPackage.Balances.Add(balance);
-                purchasedPackage.UsageTransactions.Add(new CustomerPackageUsageTransaction
+                });
+            }
+
+            _dbContext.CustomerPackages.Add(purchasedPackage);
+            stagedPackages.Add((purchasedPackage, package, invoiceLine));
+        }
+
+        // Usage transaction CustomerPackageId aur CustomerPackageBalanceId dono generated
+        // BIGINT FKs hain. Package + balances ko pehle save kiye bina scalar IDs 0 rehte hain.
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        foreach (var staged in stagedPackages)
+        {
+            foreach (var item in staged.Definition.Items.OrderBy(item => item.DisplayOrder))
+            {
+                var balance = staged.Purchased.Balances.Single(current =>
+                    current.ServicePackageItemId == item.Id);
+                var allowed = balance.AllowedQuantitySnapshot;
+                staged.Purchased.UsageTransactions.Add(new CustomerPackageUsageTransaction
                 {
                     SalonId = scope.SalonId,
-                    CustomerPackageId = purchasedPackage.Id,
+                    CustomerPackageId = staged.Purchased.Id,
                     CustomerPackageBalanceId = balance.Id,
                     BranchId = runtime.BranchId,
                     CustomerId = customer.Id,
                     ServiceId = item.ServiceId,
                     InvoiceId = invoice.Id,
-                    InvoiceLineId = invoiceLine.Id,
+                    InvoiceLineId = staged.InvoiceLine.Id,
                     InvoiceLineType = InvoiceLineTypes.Package,
-                    InvoiceLineItemReferenceId = package.Id,
+                    InvoiceLineItemReferenceId = staged.Purchased.ServicePackageId,
                     TransactionType = CustomerPackageUsageTypes.Opening,
                     QuantityDelta = allowed,
                     BalanceBefore = 0,
@@ -103,13 +121,12 @@ internal sealed partial class PosBenefitPostingService
                     IdempotencyKey = HashBenefit(
                         $"{invoice.CompletionIdempotencyKey}|PACKAGE|{item.Id}"),
                     RequestHash = HashBenefit(
-                        $"{invoice.Id}|{invoiceLine.Id}|{item.Id}|{allowed}"),
+                        $"{invoice.Id}|{staged.InvoiceLine.Id}|{item.Id}|{allowed}"),
                     OccurredAtUtc = DateTime.UtcNow,
                     Reason = "Package purchased through POS.",
                     CreatedByUserId = scope.UserId
                 });
             }
-            _dbContext.CustomerPackages.Add(purchasedPackage);
         }
     }
 
