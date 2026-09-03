@@ -24,7 +24,21 @@ For a normal request, read files in this order:
 
 Endpoint files should only translate HTTP concerns. Business decisions belong in application validation or infrastructure services. Never edit an applied migration to change current behavior; add a new migration.
 
-Large infrastructure services may use responsibility-named partial files while they are incrementally decomposed. Use `<Service>.Mapping.cs` only for entity-to-contract mapping and normalization, keep command/query orchestration in the main service file, and do not duplicate constructor state across partial declarations. This preserves the public DI boundary while making internal ownership explicit.
+Large infrastructure services may use responsibility-named partial files while they are incrementally decomposed. Keep the root service file limited to constructor/DI state when responsibilities have been extracted. Name partial files after the behavior they own, such as `.Profile.cs`, `.Availability.cs`, `.Shifts.cs`, `.Access.cs`, `.Persistence.cs`, and `.Mapping.cs`. Do not duplicate constructor state or hide unrelated business flows in generic helper files.
+
+### Employee backend ownership
+
+`EmployeeManagementService` keeps its public application contract and DI boundary, but its implementation is now organized by responsibility:
+
+- `EmployeeManagementService.Profile.cs` owns profile queries and profile lifecycle commands.
+- `EmployeeManagementService.ProfileSupport.cs` owns profile loading, assignment synchronization, identity checks, and phone normalization.
+- `EmployeeManagementService.Availability.cs` owns availability rules and overlap protection.
+- `EmployeeManagementService.Shifts.cs` owns shift scheduling and overlap protection.
+- `EmployeeManagementService.Access.cs` owns current scope and branch-scoped employee access rules.
+- `EmployeeManagementService.Persistence.cs` owns transaction, concurrency, write-conflict, and audit helpers.
+- `EmployeeManagementService.Mapping.cs` owns entity-to-contract mapping and text normalization.
+
+When fixing an employee issue, start with the responsibility-named file instead of reading the entire employee implementation.
 
 ## Frontend feature flow
 
@@ -65,7 +79,8 @@ The verification command starts with `scripts/audit-code-structure.mjs`. It prev
 The following files still need incremental decomposition when they are next changed:
 
 - `admin/src/features/employees/EmployeesPage.tsx`: split editable profile, branch/skill, availability, and shift panels into leaf components.
-- `backend/src/Salon.Infrastructure/Features/Employees/EmployeeManagementService.cs`: split scheduling and profile operations without weakening transaction and branch-access rules.
+- `backend/src/Salon.Infrastructure/Features/Appointments/AppointmentManagementService.cs`: continue separating booking/status orchestration from scheduling and availability rules.
+- `backend/src/Salon.Infrastructure/Features/Administration/AdministrationManagementService.cs`: separate branch, user, role, and settings-oriented administration responsibilities.
 - `pos/src/features/checkout/useCheckout.ts`: continue moving independent workflows into focused hooks while retaining one checkout coordinator.
 - Admin and POS style modules: consolidate overlapping selectors by feature only after visual regression checks.
 
