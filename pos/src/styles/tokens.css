@@ -10,6 +10,7 @@
     sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+
   --pos-brand: #0f766e;
   --pos-brand-strong: #115e59;
   --pos-brand-soft: #e7f6f3;
@@ -28,11 +29,31 @@
   --pos-warning: #9a6700;
   --pos-success: #18794e;
   --pos-focus: #2563eb;
+
+  --pos-font-sm: 11px;
+  --pos-font-base: 13px;
+  --pos-font-md: 15px;
+  --pos-font-lg: 18px;
+  --pos-line-height: 1.45;
+
+  --pos-space-1: 4px;
+  --pos-space-2: 8px;
+  --pos-space-3: 12px;
+  --pos-space-4: 16px;
+  --pos-space-5: 20px;
+  --pos-space-6: 24px;
+
+  --pos-control-height-sm: 36px;
+  --pos-control-height: 40px;
+  --pos-control-height-lg: 48px;
+  --pos-control-padding-x: 12px;
+
   --pos-radius-sm: 8px;
   --pos-radius: 12px;
   --pos-radius-lg: 18px;
   --pos-shadow-sm: 0 2px 10px rgb(21 48 42 / 7%);
   --pos-shadow: 0 14px 40px rgb(21 48 42 / 12%);
+
   --pos-header-height: 72px;
   --pos-sidebar-width: 220px;
   --pos-cart-width: 390px;
