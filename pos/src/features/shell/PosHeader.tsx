@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import logoUrl from '../../assets/logo.png';
+import { posToolsTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
 import type { PosSession, PosWorkspace } from '../../core/types';
 import { ChevronIcon, SearchIcon } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
+import type { PosToolTab } from '../../shared/types/posOperations';
 
 export interface PosHeaderProps {
   copy: CheckoutCopy;
@@ -13,6 +15,8 @@ export interface PosHeaderProps {
   languageControl: ReactNode;
   onBranchChange: (branchId: string) => Promise<void>;
   onLogout: () => void;
+  onOpenInvoices: () => void;
+  onOpenTools: (tab: PosToolTab) => void;
   onSearchChange: (value: string) => void;
   search: string;
   searchInputRef: RefObject<HTMLInputElement | null>;
@@ -22,7 +26,7 @@ export interface PosHeaderProps {
 
 /**
  * POS ke top header ka single owner.
- * Profile dropdown aur outside-click state yahin rehta hai taaki checkout orchestration me UI-only state mix na ho.
+ * Header actions, profile dropdown aur outside-click state yahin rehta hai taaki checkout orchestration me UI-only state mix na ho.
  */
 export function PosHeader({
   copy,
@@ -32,13 +36,16 @@ export function PosHeader({
   languageControl,
   onBranchChange,
   onLogout,
+  onOpenInvoices,
+  onOpenTools,
   onSearchChange,
   search,
   searchInputRef,
   session,
   workspace,
 }: PosHeaderProps) {
-  const { t } = usePosLocale();
+  const { locale, t } = usePosLocale();
+  const toolsCopy = posToolsTranslations[locale];
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const cashierInitials = session.user.fullName
@@ -98,6 +105,29 @@ export function PosHeader({
         )}
         <kbd>Ctrl K</kbd>
       </label>
+
+      <div className="pos-header-actions" aria-label={copy.quickActions}>
+        <button
+          aria-controls="pos-invoice-history-dialog"
+          aria-haspopup="dialog"
+          onClick={onOpenInvoices}
+          title={copy.invoiceHistory}
+          type="button"
+        >
+          <InvoiceIcon />
+          <span>{copy.invoices}</span>
+        </button>
+        <button
+          aria-controls="pos-tools-dialog"
+          aria-haspopup="dialog"
+          onClick={() => onOpenTools('held')}
+          title={toolsCopy.tools}
+          type="button"
+        >
+          <ToolsIcon />
+          <span>{toolsCopy.tools}</span>
+        </button>
+      </div>
 
       <div className="modern-pos-session">
         <span
@@ -186,5 +216,44 @@ export function PosHeader({
         </div>
       </div>
     </header>
+  );
+}
+
+function InvoiceIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18">
+      <path
+        d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.3V3Z"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M9 8h6M9 12h6M9 16h3"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
+function ToolsIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18">
+      <path
+        d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+      <circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
   );
 }
