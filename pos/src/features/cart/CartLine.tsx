@@ -62,15 +62,13 @@ export function CartLine({
   const eligibleEmployees = useMemo(
     () =>
       line.type === 'SERVICE'
-        ? employees.filter((employee) => {
-            const activeSkills =
-              employee.skills?.filter((skill) => skill.isActive && skill.isBookable) ?? [];
-            return (
+        ? employees.filter(
+            (employee) =>
               employee.isBookable &&
-              (activeSkills.length === 0 ||
-                activeSkills.some((skill) => skill.serviceId === line.id))
-            );
-          })
+              (employee.skills?.some(
+                (skill) => skill.isActive && skill.isBookable && skill.serviceId === line.id,
+              ) ?? false),
+          )
         : [],
     [employees, line.id, line.type],
   );
