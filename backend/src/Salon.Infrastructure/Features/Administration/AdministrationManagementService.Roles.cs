@@ -28,7 +28,8 @@ public sealed partial class AdministrationManagementService
             RoleId = role.Id,
             PermissionId = id
         }));
-        AddAudit(scope, scope.BranchId, "ROLE_CREATED", nameof(Role), role.Id, new { role.Code, PermissionCount = permissionIds.Count });
+        AddAudit(scope, scope.BranchId, "ROLE_CREATED", nameof(Role), role.Id,
+            new { role.Code, PermissionCount = permissionIds.Count });
         await SaveWithHandlingAsync(cancellationToken);
         return await GetRoleResultAsync(scope.SalonId, role.Id, cancellationToken);
     }
@@ -40,13 +41,19 @@ public sealed partial class AdministrationManagementService
         AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
         await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.RolesManage, cancellationToken);
+        await EnsureRoleUpdateKeepsCurrentAdminAccessAsync(scope, command, cancellationToken);
+
         var role = await _dbContext.Roles
             .Include(item => item.Permissions)
-            .SingleOrDefaultAsync(item => item.Id == command.Id && item.SalonId == scope.SalonId && item.DeletedAtUtc == null,
+            .SingleOrDefaultAsync(
+                item => item.Id == command.Id &&
+                        item.SalonId == scope.SalonId &&
+                        item.DeletedAtUtc == null,
                 cancellationToken)
             ?? throw new AdministrationNotFoundException("Role was not found.");
         if (string.Equals(role.Code, "OWNER", StringComparison.OrdinalIgnoreCase))
             throw new AdministrationConflictException("The system OWNER role cannot be edited.");
+
         EnsureVersion(role.VersionNumber, command.VersionNumber);
         var desired = await ValidatePermissionIdsAsync(command.PermissionIds, cancellationToken);
         SetOriginalVersion(role, command.VersionNumber);
@@ -55,12 +62,15 @@ public sealed partial class AdministrationManagementService
         role.UpdatedByUserId = scope.UserId;
 
         var existing = role.Permissions.Select(item => item.PermissionId).ToHashSet();
-        _dbContext.RolePermissions.RemoveRange(role.Permissions.Where(item => !desired.Contains(item.PermissionId)));
-        _dbContext.RolePermissions.AddRange(desired.Where(id => !existing.Contains(id)).Select(id => new RolePermission
-        {
-            RoleId = role.Id,
-            PermissionId = id
-        }));
+        _dbContext.RolePermissions.RemoveRange(
+            role.Permissions.Where(item => !desired.Contains(item.PermissionId)));
+        _dbContext.RolePermissions.AddRange(
+            desired.Where(id => !existing.Contains(id)).Select(id => new RolePermission
+            {
+                RoleId = role.Id,
+                PermissionId = id
+            }));
+
         AddAudit(scope, scope.BranchId, "ROLE_UPDATED", nameof(Role), role.Id,
             new { role.Code, PermissionCount = desired.Count });
         await SaveWithHandlingAsync(cancellationToken);
@@ -74,19 +84,32 @@ public sealed partial class AdministrationManagementService
         AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
         await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.RolesManage, cancellationToken);
+        if (command.IsActive)
+            await EnsureRoleCanBeActivatedAsync(scope, command.Id, cancellationToken);
+
         var role = await _dbContext.Roles.SingleOrDefaultAsync(
-            item => item.Id == command.Id && item.SalonId == scope.SalonId && item.DeletedAtUtc == null,
-            cancellationToken) ?? throw new AdministrationNotFoundException("Role was not found.");
+            item => item.Id == command.Id &&
+                    item.SalonId == scope.SalonId &&
+                    item.DeletedAtUtc == null,
+            cancellationToken)
+            ?? throw new AdministrationNotFoundException("Role was not found.");
         if (string.Equals(role.Code, "OWNER", StringComparison.OrdinalIgnoreCase))
             throw new AdministrationConflictException("The system OWNER role cannot be deactivated.");
+
         EnsureVersion(role.VersionNumber, command.VersionNumber);
         if (!command.IsActive && await _dbContext.UserRoleAssignments.AsNoTracking().AnyAsync(
-                item => item.RoleId == role.Id && item.IsActive, cancellationToken))
-            throw new AdministrationConflictException("Remove active user assignments before deactivating this role.");
+                item => item.RoleId == role.Id && item.IsActive,
+                cancellationToken))
+        {
+            throw new AdministrationConflictException(
+                "Remove active user assignments before deactivating this role.");
+        }
+
         SetOriginalVersion(role, command.VersionNumber);
         role.IsActive = command.IsActive;
         role.UpdatedByUserId = scope.UserId;
-        AddAudit(scope, scope.BranchId, command.IsActive ? "ROLE_ACTIVATED" : "ROLE_DEACTIVATED",
+        AddAudit(scope, scope.BranchId,
+            command.IsActive ? "ROLE_ACTIVATED" : "ROLE_DEACTIVATED",
             nameof(Role), role.Id, new { role.Code });
         await SaveWithHandlingAsync(cancellationToken);
         return await GetRoleResultAsync(scope.SalonId, role.Id, cancellationToken);
