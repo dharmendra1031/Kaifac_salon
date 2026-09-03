@@ -15,31 +15,31 @@
   top: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--pos-space-3);
   overflow: hidden;
   background: #132724;
   color: #eaf3f1;
-  padding: 16px 14px;
+  padding: var(--pos-space-4) var(--pos-space-3);
 }
 
 :is(.figma-pos-rail__brand, .figma-pos-rail__user) {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--pos-space-2);
 }
 
 .figma-pos-rail__brand > span,
 .figma-pos-rail__user > span {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: var(--pos-control-height-sm);
+  height: var(--pos-control-height-sm);
+  flex: 0 0 var(--pos-control-height-sm);
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: var(--pos-radius-sm);
   background: var(--pos-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--pos-font-base);
   font-weight: 800;
 }
 
@@ -51,44 +51,43 @@
 
 :is(.figma-pos-rail__brand strong, .figma-pos-rail__branch strong, .figma-pos-rail__user strong) {
   color: #f5fbf9;
-  font-size: 12px;
+  font-size: var(--pos-font-base);
   font-weight: 750;
 }
 
 .figma-pos-rail small,
 .figma-pos-rail__shift span {
   color: #a8bbb7;
-  font-size: 11px;
+  font-size: var(--pos-font-sm);
 }
 
 :is(.figma-pos-rail__branch, .figma-pos-rail__shift) {
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: var(--pos-radius);
   background: rgb(255 255 255 / 4%);
-  padding: 11px 12px;
+  padding: var(--pos-space-3);
 }
 
 .figma-pos-rail nav {
   min-height: 0;
   display: grid;
   align-content: start;
-  gap: 4px;
+  gap: var(--pos-space-1);
   overflow-y: auto;
 }
 
 .figma-pos-rail nav button {
   min-width: 0;
-  min-height: 42px;
+  min-height: var(--pos-control-height);
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: var(--pos-space-2);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--pos-radius-sm);
   background: transparent;
   color: #c1d0cd;
-  padding: 9px 11px;
-  font-size: 12px;
+  padding: 0 var(--pos-space-3);
   font-weight: 650;
   text-align: start;
 }
@@ -117,11 +116,11 @@
   display: grid;
   grid-template-columns: auto minmax(240px, 1fr) auto auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--pos-space-3);
   border-bottom: 1px solid var(--pos-border);
   background: rgb(255 255 255 / 94%);
   backdrop-filter: blur(12px);
-  padding: 10px 18px;
+  padding: var(--pos-space-2) var(--pos-space-4);
 }
 
 .figma-pos-title {
@@ -132,28 +131,27 @@
 
 .figma-pos-title small {
   color: var(--pos-text-muted);
-  font-size: 11px;
   font-weight: 700;
 }
 
 .figma-pos-title strong {
   color: var(--pos-text);
-  font-size: 15px;
+  font-size: var(--pos-font-md);
   font-weight: 800;
   line-height: 1.25;
 }
 
 .modern-pos-search {
   min-width: 0;
-  min-height: 46px;
+  min-height: var(--pos-control-height);
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 9px;
+  gap: var(--pos-space-2);
   border: 1px solid var(--pos-border-strong);
-  border-radius: 10px;
+  border-radius: var(--pos-radius-sm);
   background: var(--pos-surface);
-  padding: 0 12px;
+  padding: 0 var(--pos-control-padding-x);
 }
 
 .modern-pos-search input {
@@ -162,7 +160,6 @@
   padding: 0;
   outline: 0;
   color: var(--pos-text);
-  font-size: 13px;
   font-weight: 550;
 }
 
@@ -173,27 +170,26 @@
   background: var(--pos-surface-muted);
   color: var(--pos-text-muted);
   padding: 3px 6px;
-  font-size: 10px;
+  font-size: var(--pos-font-sm);
   font-weight: 700;
 }
 
 .pos-header-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--pos-space-1);
 }
 
 .pos-header-actions button {
-  min-height: 40px;
+  min-height: var(--pos-control-height);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--pos-space-2);
   border: 1px solid var(--pos-border);
-  border-radius: 8px;
+  border-radius: var(--pos-radius-sm);
   background: var(--pos-surface);
   color: var(--pos-text-soft);
-  padding: 7px 11px;
-  font-size: 12px;
+  padding: 0 var(--pos-space-3);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -211,7 +207,7 @@
 .modern-pos-session {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--pos-space-2);
 }
 
 .figma-pos-sync {
@@ -219,7 +215,7 @@
   align-items: center;
   gap: 6px;
   color: var(--pos-success);
-  font-size: 11px;
+  font-size: var(--pos-font-sm);
   font-weight: 700;
 }
 
@@ -237,9 +233,7 @@
 }
 
 .locale-control select {
-  min-height: 38px;
-  padding-block: 7px;
-  font-size: 12px;
+  min-height: var(--pos-control-height);
 }
 
 .enterprise-profile {
@@ -247,16 +241,16 @@
 }
 
 .enterprise-profile__trigger {
-  min-height: 42px;
+  min-height: var(--pos-control-height);
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) 16px;
   align-items: center;
-  gap: 8px;
+  gap: var(--pos-space-2);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--pos-radius-sm);
   background: transparent;
   color: var(--pos-text);
-  padding: 4px 7px;
+  padding: 3px 6px;
   text-align: start;
 }
 
@@ -268,7 +262,7 @@
   border-radius: 50%;
   background: var(--pos-brand-soft);
   color: var(--pos-brand-strong);
-  font-size: 12px;
+  font-size: var(--pos-font-base);
   font-weight: 800;
 }
 
@@ -281,7 +275,7 @@
 .enterprise-profile__trigger strong {
   overflow: hidden;
   color: var(--pos-text);
-  font-size: 12px;
+  font-size: var(--pos-font-base);
   font-weight: 750;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -289,8 +283,6 @@
 
 .enterprise-profile__trigger small {
   overflow: hidden;
-  color: var(--pos-text-muted);
-  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -302,16 +294,16 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pos-cart-width);
-  gap: 14px;
+  gap: var(--pos-space-3);
   overflow: hidden;
-  padding: 14px;
+  padding: var(--pos-space-3);
 }
 
 :is(.modern-pos-catalog, .modern-pos-cart) {
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--pos-border);
-  border-radius: var(--pos-radius-lg);
+  border-radius: var(--pos-radius);
   background: var(--pos-surface);
   box-shadow: var(--pos-shadow-sm);
 }
@@ -331,13 +323,13 @@
 .keifac-attribution {
   position: fixed;
   z-index: 10;
-  inset-inline-start: 16px;
+  inset-inline-start: var(--pos-space-4);
   bottom: 10px;
   display: flex;
   align-items: center;
   gap: 5px;
   color: #82938f;
-  font-size: 9px;
+  font-size: var(--pos-font-sm);
   pointer-events: none;
 }
 
