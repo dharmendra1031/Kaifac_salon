@@ -22,7 +22,7 @@ function optionalText(value: string | null | undefined): string | null {
 
 export function BranchOverrideSettingsPanel({ token, settings, onChanged }: BranchOverrideSettingsPanelProps) {
   const { t } = useLocale();
-  const [selectedBranchId, setSelectedBranchId] = useState(settings[0]?.branchId ?? '');
+  const [selectedBranchId, setSelectedBranchId] = useState<number | null>(settings[0]?.branchId ?? null);
   const selected = useMemo(
     () => settings.find((item) => item.branchId === selectedBranchId) ?? settings[0] ?? null,
     [selectedBranchId, settings],
@@ -116,7 +116,7 @@ export function BranchOverrideSettingsPanel({ token, settings, onChanged }: Bran
     <form className="foundation-settings-panel" onSubmit={submit}>
       <FilterBar summary={draft.branchIsActive ? t('Active branch') : t('Inactive branch')}>
         <Field htmlFor="branch-override-select" label={t('Branch')}>
-          <SelectInput disabled={isSubmitting} id="branch-override-select" value={selectedBranchId} onChange={(event) => { setError(null); setNotice(null); setSelectedBranchId(event.target.value); }}>
+          <SelectInput disabled={isSubmitting} id="branch-override-select" value={selectedBranchId ?? ''} onChange={(event) => { setError(null); setNotice(null); setSelectedBranchId(event.target.value ? Number(event.target.value) : null); }}>
             {settings.map((item) => <option key={item.branchId} value={item.branchId}>{item.branchName} · {item.branchCode}{item.branchIsActive ? '' : ` · ${t('Inactive')}`}</option>)}
           </SelectInput>
         </Field>
