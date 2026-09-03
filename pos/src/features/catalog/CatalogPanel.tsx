@@ -7,13 +7,11 @@ import type {
   PosWorkspace,
 } from '../../core/types';
 import {
-  BarcodeIcon,
   CalendarIcon,
   CatalogTypeIcon,
   ClockIcon,
   CustomerIcon,
   PackageIcon,
-  PauseIcon,
   PlusIcon,
   TagIcon,
 } from '../../shared/components/PosIcons';
@@ -33,7 +31,6 @@ export interface CatalogPanelProps {
   onAddItem: (item: PosCatalogItem) => void;
   onAttachAppointment: () => void;
   onNewCustomer: () => void;
-  onOpenTools: (tab: 'held' | 'barcode') => void;
   onRefresh: () => void;
   onSearchChange: (value: string) => void;
   onTypeFilterChange: (value: 'ALL' | PosItemType) => void;
@@ -53,7 +50,6 @@ export function CatalogPanel({
   onAddItem,
   onAttachAppointment,
   onNewCustomer,
-  onOpenTools,
   onRefresh,
   onSearchChange,
   onTypeFilterChange,
@@ -140,6 +136,7 @@ export function CatalogPanel({
                         )),
                   ).length
                 : 0;
+
             return (
               <article
                 className={`modern-catalog-card enterprise-catalog-card modern-catalog-card-${item.type.toLowerCase()} ${cartLine ? 'is-in-cart' : ''} ${lastAddedItemKey === itemKey ? 'is-just-added' : ''}`}
@@ -245,15 +242,6 @@ export function CatalogPanel({
         <button onClick={onAttachAppointment} type="button">
           <CalendarIcon />
           {copy.attachAppointment}
-        </button>
-        <button onClick={() => onOpenTools('held')} type="button">
-          <PauseIcon />
-          {copy.holdBill}
-        </button>
-        <button onClick={() => onOpenTools('barcode')} type="button">
-          <BarcodeIcon />
-          {copy.barcode}
-          <kbd>Ctrl B</kbd>
         </button>
       </section>
     </section>
