@@ -3,6 +3,7 @@ import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
 
 interface CheckoutSessionAdapter {
   capture: () => HeldCheckoutContext;
+  reset: () => void;
   restore: (context: HeldCheckoutContext) => void;
 }
 
@@ -20,6 +21,7 @@ interface UseCheckoutHeldSessionOptions {
   lineOverrides: HeldCheckoutContext['lineOverrides'];
   payments: HeldCheckoutContext['payments'];
   registerAdapter: (adapter: CheckoutSessionAdapter | null) => void;
+  resetCheckoutContext: () => void;
   resetCustomer: () => void;
   restorePayments: (context: HeldCheckoutContext) => void;
   selectedCustomer: HeldCheckoutContext['customer'];
@@ -40,6 +42,7 @@ export function useCheckoutHeldSession({
   lineOverrides,
   payments,
   registerAdapter,
+  resetCheckoutContext,
   resetCustomer,
   restorePayments,
   selectedCustomer,
@@ -60,6 +63,7 @@ export function useCheckoutHeldSession({
         payments,
         isSplitPaymentOpen,
       }),
+      reset: resetCheckoutContext,
       restore: (context) => {
         if (context.customer) {
           applyCustomerIdentity(
@@ -89,5 +93,6 @@ export function useCheckoutHeldSession({
     lineOverrides,
     payments,
     selectedCustomer,
+    resetCheckoutContext,
   ]);
 }
