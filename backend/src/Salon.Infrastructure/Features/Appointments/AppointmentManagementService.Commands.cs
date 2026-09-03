@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Salon.Application.Features.Appointments;
 using Salon.Domain.Entities;
-using Microsoft.AspNetCore.Http;
 
 namespace Salon.Infrastructure.Features.Appointments;
 
