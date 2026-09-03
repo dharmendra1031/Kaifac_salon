@@ -39,6 +39,7 @@
   border-radius: 11px;
   background: var(--pos-brand);
   color: #fff;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -48,9 +49,15 @@
   gap: 3px;
 }
 
+:is(.figma-pos-rail__brand strong, .figma-pos-rail__branch strong, .figma-pos-rail__user strong) {
+  color: #f5fbf9;
+  font-size: 12px;
+  font-weight: 750;
+}
+
 .figma-pos-rail small,
 .figma-pos-rail__shift span {
-  color: #9db3ae;
+  color: #a8bbb7;
   font-size: 11px;
 }
 
@@ -58,7 +65,7 @@
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: var(--pos-radius);
   background: rgb(255 255 255 / 4%);
-  padding: 10px 12px;
+  padding: 11px 12px;
 }
 
 .figma-pos-rail nav {
@@ -79,8 +86,10 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #b9cbc7;
+  color: #c1d0cd;
   padding: 9px 11px;
+  font-size: 12px;
+  font-weight: 650;
   text-align: start;
 }
 
@@ -96,22 +105,6 @@
 
 .figma-pos-rail__shift {
   margin-top: auto;
-}
-
-.figma-pos-rail__shift i {
-  height: 4px;
-  margin-top: 8px;
-  display: block;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 12%);
-}
-
-.figma-pos-rail__shift i span {
-  width: 72%;
-  height: 100%;
-  display: block;
-  background: #62c7ad;
 }
 
 .modern-pos-header {
@@ -139,23 +132,20 @@
 
 .figma-pos-title small {
   color: var(--pos-text-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
 .figma-pos-title strong {
   color: var(--pos-text);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 800;
   line-height: 1.25;
-}
-
-.modern-pos-brand {
-  display: none;
 }
 
 .modern-pos-search {
   min-width: 0;
-  min-height: 44px;
+  min-height: 46px;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto auto;
   align-items: center;
@@ -163,7 +153,7 @@
   border: 1px solid var(--pos-border-strong);
   border-radius: 10px;
   background: var(--pos-surface);
-  padding: 0 11px;
+  padding: 0 12px;
 }
 
 .modern-pos-search input {
@@ -171,6 +161,9 @@
   border: 0;
   padding: 0;
   outline: 0;
+  color: var(--pos-text);
+  font-size: 13px;
+  font-weight: 550;
 }
 
 .modern-pos-search button,
@@ -181,6 +174,7 @@
   color: var(--pos-text-muted);
   padding: 3px 6px;
   font-size: 10px;
+  font-weight: 700;
 }
 
 .pos-header-actions {
@@ -190,7 +184,7 @@
 }
 
 .pos-header-actions button {
-  min-height: 38px;
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -198,8 +192,8 @@
   border-radius: 8px;
   background: var(--pos-surface);
   color: var(--pos-text-soft);
-  padding: 7px 10px;
-  font-size: 11px;
+  padding: 7px 11px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -243,8 +237,9 @@
 }
 
 .locale-control select {
-  min-height: 36px;
-  padding-block: 6px;
+  min-height: 38px;
+  padding-block: 7px;
+  font-size: 12px;
 }
 
 .enterprise-profile {
@@ -273,17 +268,31 @@
   border-radius: 50%;
   background: var(--pos-brand-soft);
   color: var(--pos-brand-strong);
+  font-size: 12px;
   font-weight: 800;
 }
 
 .enterprise-profile__trigger div {
   min-width: 0;
   display: grid;
+  gap: 1px;
+}
+
+.enterprise-profile__trigger strong {
+  overflow: hidden;
+  color: var(--pos-text);
+  font-size: 12px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .enterprise-profile__trigger small {
+  overflow: hidden;
   color: var(--pos-text-muted);
-  font-size: 9px;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .modern-pos-workspace {
@@ -328,7 +337,7 @@
   align-items: center;
   gap: 5px;
   color: #82938f;
-  font-size: 8px;
+  font-size: 9px;
   pointer-events: none;
 }
 
