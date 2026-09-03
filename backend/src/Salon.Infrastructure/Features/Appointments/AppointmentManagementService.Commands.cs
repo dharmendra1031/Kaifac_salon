@@ -91,6 +91,21 @@ public sealed partial class AppointmentManagementService
             });
 
             _dbContext.Appointments.Add(appointment);
+            if (idempotency.Record is not null)
+            {
+                _dbContext.IdempotencyRecords.Add(idempotency.Record);
+            }
+
+            // Appointment aur uske child rows ko pehle save karna zaroori hai so that
+            // SQL Server real BIGINT identity generate kare. Audit/outbox JSON EF key
+            // fix-up ka hissa nahi hote, isliye save se pehle appointment.Id use karne
+            // par persisted EntityId/AppointmentId 0 ho jata tha.
+            await SaveWithWriteHandlingAsync(
+                "An appointment number, idempotency key or appointment relation already exists.",
+                token);
+
+            var result = await ReloadDetailsAsync(scope.SalonId, appointment.Id, token);
+
             AddAudit(
                 scope,
                 runtime.BranchId,
@@ -114,21 +129,11 @@ public sealed partial class AppointmentManagementService
 
             if (idempotency.Record is not null)
             {
-                _dbContext.IdempotencyRecords.Add(idempotency.Record);
-            }
-
-            await SaveWithWriteHandlingAsync(
-                "An appointment number, idempotency key or appointment relation already exists.",
-                token);
-            var result = await ReloadDetailsAsync(scope.SalonId, appointment.Id, token);
-
-            if (idempotency.Record is not null)
-            {
                 idempotency.Record.ResponseStatusCode = StatusCodes.Status201Created;
                 idempotency.Record.ResponseBodyJson = JsonSerializer.Serialize(result, JsonOptions);
-                await SaveWithConcurrencyHandlingAsync(token);
             }
 
+            await SaveWithConcurrencyHandlingAsync(token);
             return result;
         }, cancellationToken);
 
