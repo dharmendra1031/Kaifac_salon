@@ -4,6 +4,7 @@ export const administrationConsolePermissions = [
   'roles.manage',
   'branches.view',
   'branches.manage',
+  'settings.modules.manage',
   'settings.currency.manage',
   'settings.tax.manage',
   'settings.payments.manage',
