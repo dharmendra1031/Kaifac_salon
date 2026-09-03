@@ -6,12 +6,13 @@ import { AdminPage, PageTabs } from '../../shared/AdminSystem';
 import { Icon, InlineAlert, PageLoader, ActionButton } from '../../shared/ui';
 import { getAdministrationOverview } from './administrationApi';
 import { BranchAdministrationPanel } from './BranchAdministrationPanel';
+import { ModuleAdministrationPanel } from './ModuleAdministrationPanel';
 import { RoleAdministrationPanel } from './RoleAdministrationPanel';
 import { SettingsAdministrationPanel } from './SettingsAdministrationPanel';
 import { UserAdministrationPanel } from './UserAdministrationPanel';
 import type { AdministrationOverview } from './administrationTypes';
 
-type AdministrationTab = 'users' | 'roles' | 'branches' | 'settings';
+type AdministrationTab = 'users' | 'roles' | 'branches' | 'modules' | 'settings';
 
 const tabs: Array<{
   id: AdministrationTab;
@@ -27,6 +28,12 @@ const tabs: Array<{
   },
   { id: 'users', label: 'Users', icon: 'user', permissions: ['users.view'] },
   { id: 'roles', label: 'Roles & permissions', icon: 'shield', permissions: ['roles.manage'] },
+  {
+    id: 'modules',
+    label: 'Modules',
+    icon: 'settings',
+    permissions: ['settings.modules.manage'],
+  },
   {
     id: 'settings',
     label: 'Salon settings',
@@ -57,10 +64,11 @@ export function AdministrationPage() {
       ),
     [grantedPermissions],
   );
+  const needsOverview = availableTabs.some((item) => item.id !== 'modules');
   const [tab, setTab] = useState<AdministrationTab>('branches');
   const [overview, setOverview] = useState<AdministrationOverview | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(needsOverview);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -71,7 +79,7 @@ export function AdministrationPage() {
 
   useEffect(() => {
     let active = true;
-    if (!token) {
+    if (!token || !needsOverview) {
       setOverview(null);
       setError(null);
       setIsLoading(false);
@@ -102,7 +110,7 @@ export function AdministrationPage() {
     return () => {
       active = false;
     };
-  }, [refreshKey, t, token]);
+  }, [needsOverview, refreshKey, t, token]);
 
   if (!token) return null;
   if (isLoading && !overview)
@@ -120,14 +128,16 @@ export function AdministrationPage() {
       breadcrumbs={[t('Management')]}
       className="administration-page"
       secondaryActions={
-        <ActionButton
-          disabled={isLoading}
-          leadingIcon="arrow"
-          onClick={() => setRefreshKey((value) => value + 1)}
-          variant="secondary"
-        >
-          {t('Refresh')}
-        </ActionButton>
+        needsOverview ? (
+          <ActionButton
+            disabled={isLoading}
+            leadingIcon="arrow"
+            onClick={() => setRefreshKey((value) => value + 1)}
+            variant="secondary"
+          >
+            {t('Refresh')}
+          </ActionButton>
+        ) : undefined
       }
       subtitle={t('Manage only the salon administration areas granted to your active role.')}
       title={t('Branches, users, access and settings')}
@@ -151,7 +161,9 @@ export function AdministrationPage() {
         </PageTabs>
       )}
 
-      {overview && activeTab && (
+      {activeTab?.id === 'modules' && <ModuleAdministrationPanel token={token} />}
+
+      {overview && activeTab && activeTab.id !== 'modules' && (
         <div className="administration-content" aria-busy={isLoading}>
           {activeTab.id === 'users' && (
             <UserAdministrationPanel
