@@ -4,7 +4,6 @@ import { App } from './app/App';
 import { startBrandingRuntime } from './core/branding';
 import { PosLocaleProvider } from './core/locale';
 import './styles/pos.css';
-import './styles/responsive-layout.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
