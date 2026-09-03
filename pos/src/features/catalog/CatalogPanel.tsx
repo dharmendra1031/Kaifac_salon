@@ -15,7 +15,6 @@ import {
   PackageIcon,
   PauseIcon,
   PlusIcon,
-  SearchIcon,
   TagIcon,
 } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
@@ -38,7 +37,6 @@ export interface CatalogPanelProps {
   onRefresh: () => void;
   onSearchChange: (value: string) => void;
   onTypeFilterChange: (value: 'ALL' | PosItemType) => void;
-  search: string;
   typeFilter: 'ALL' | PosItemType;
   workspace: PosWorkspace;
 }
@@ -59,7 +57,6 @@ export function CatalogPanel({
   onRefresh,
   onSearchChange,
   onTypeFilterChange,
-  search,
   typeFilter,
   workspace,
 }: CatalogPanelProps) {
@@ -68,16 +65,6 @@ export function CatalogPanel({
 
   return (
     <section className="modern-pos-catalog enterprise-pos-catalog">
-      <label className="figma-catalog-search">
-        <SearchIcon />
-        <input
-          aria-label={copy.searchPlaceholder}
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder={copy.searchPlaceholder}
-          value={search}
-        />
-        <kbd>F2</kbd>
-      </label>
       <nav className="modern-pos-tabs" aria-label={copy.catalog}>
         {(
           [
@@ -113,7 +100,6 @@ export function CatalogPanel({
       <div className="modern-pos-catalog-grid enterprise-catalog-grid">
         {filteredCatalog.length === 0 ? (
           <div className="modern-pos-empty">
-            <SearchIcon />
             <strong>{copy.noItems}</strong>
             <button
               onClick={() => {
