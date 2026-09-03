@@ -66,7 +66,7 @@ const navigationSections: NavigationSection[] = [
         label: 'Administration',
         icon: 'branch',
         path: '/administration',
-        requiredPermissions: administrationConsolePermissions,
+        anyPermissions: administrationConsolePermissions,
       },
     ],
   },
