@@ -231,16 +231,22 @@ public static partial class AdministrationValidators
 
         if (!errors.ContainsKey(nameof(branches)) && !errors.ContainsKey(nameof(roles)))
         {
-            var defaultBranchId = branchItems.Single(item => item.IsDefault).BranchId;
-            var defaultBranchHasRole = roleItems.Any(item =>
-                string.Equals(item.ScopeType, AdministrationScopeTypes.Salon, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(item.ScopeType, AdministrationScopeTypes.Branch, StringComparison.OrdinalIgnoreCase) &&
-                item.BranchId == defaultBranchId);
-
-            if (!defaultBranchHasRole)
+            var hasSalonRole = roleItems.Any(item =>
+                string.Equals(item.ScopeType, AdministrationScopeTypes.Salon, StringComparison.OrdinalIgnoreCase));
+            if (!hasSalonRole)
             {
-                errors[nameof(CreateAdministrationUserCommand.Roles)] =
-                ["Assign a salon-scoped role or a branch-scoped role for the default branch."];
+                var coveredBranchIds = roleItems
+                    .Where(item =>
+                        string.Equals(item.ScopeType, AdministrationScopeTypes.Branch, StringComparison.OrdinalIgnoreCase) &&
+                        item.BranchId.HasValue)
+                    .Select(item => item.BranchId!.Value)
+                    .ToHashSet();
+                var hasUncoveredBranch = branchItems.Any(item => !coveredBranchIds.Contains(item.BranchId));
+                if (hasUncoveredBranch)
+                {
+                    errors[nameof(CreateAdministrationUserCommand.Roles)] =
+                        ["Assign a branch-scoped role for every selected branch or use a salon-scoped role."];
+                }
             }
         }
 
