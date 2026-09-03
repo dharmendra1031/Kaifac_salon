@@ -12,18 +12,26 @@ public sealed partial class AdministrationManagementService
     {
         AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
-        await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.CurrencyManage, cancellationToken);
-        await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.TaxManage, cancellationToken);
+        await EnsureSalonSettingsPermissionsAsync(scope, cancellationToken);
+        ValidateSalonSettingsIntegrity(command);
         ValidateTimeZone(command.TimeZoneId);
+
         var languageEnabled = await _dbContext.SalonLanguages.AsNoTracking().AnyAsync(
-            item => item.SalonId == scope.SalonId && item.IsEnabled &&
-                    item.Language.Code == command.DefaultLanguageCode.Trim().ToLower(), cancellationToken);
+            item => item.SalonId == scope.SalonId &&
+                    item.IsEnabled &&
+                    item.Language.Code == command.DefaultLanguageCode.Trim().ToLower(),
+            cancellationToken);
         if (!languageEnabled)
             throw Validation("defaultLanguageCode", "Select an enabled salon language.");
+
         var settings = await _dbContext.SalonSettings.SingleOrDefaultAsync(
-            item => item.SalonId == scope.SalonId, cancellationToken)
+            item => item.SalonId == scope.SalonId,
+            cancellationToken)
             ?? throw new AdministrationConflictException("Salon settings are not configured.");
-        var salon = await _dbContext.Salons.SingleAsync(item => item.Id == scope.SalonId, cancellationToken);
+        var salon = await _dbContext.Salons.SingleAsync(
+            item => item.Id == scope.SalonId,
+            cancellationToken);
+
         EnsureVersion(settings.VersionNumber, command.VersionNumber);
         SetOriginalVersion(settings, command.VersionNumber);
         salon.LogoUrl = NormalizeOptional(command.LogoUrl);
@@ -42,6 +50,7 @@ public sealed partial class AdministrationManagementService
         settings.IsTaxEnabled = command.IsTaxEnabled;
         settings.PricesIncludeTax = command.PricesIncludeTax;
         settings.UpdatedByUserId = scope.UserId;
+
         AddAudit(scope, scope.BranchId, "SALON_SETTINGS_UPDATED", nameof(SalonSettings), settings.Id,
             new { settings.CurrencyCode, settings.TimeZoneId, settings.IsTaxEnabled });
         await SaveWithHandlingAsync(cancellationToken);
@@ -55,31 +64,52 @@ public sealed partial class AdministrationManagementService
         AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
         await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.LanguagesManage, cancellationToken);
-        var enabledCodes = command.EnabledLanguageCodes.Select(item => item.Trim().ToLowerInvariant()).ToHashSet();
+
+        var enabledCodes = command.EnabledLanguageCodes
+            .Select(item => item.Trim().ToLowerInvariant())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        await EnsureLanguagesCanBeUpdatedAsync(scope, enabledCodes, cancellationToken);
+
         var languages = await _dbContext.Languages
             .Where(item => item.IsActive && item.DeletedAtUtc == null)
             .ToListAsync(cancellationToken);
-        if (!enabledCodes.IsSubsetOf(languages.Select(item => item.Code).ToHashSet(StringComparer.OrdinalIgnoreCase)))
+        if (!enabledCodes.IsSubsetOf(
+                languages.Select(item => item.Code).ToHashSet(StringComparer.OrdinalIgnoreCase)))
+        {
             throw Validation("enabledLanguageCodes", "One or more selected languages are not available.");
+        }
+
         var existing = await _dbContext.SalonLanguages
             .Where(item => item.SalonId == scope.SalonId)
             .ToListAsync(cancellationToken);
         if (existing.Any(item => item.IsRequired && !enabledCodes.Contains(
                 languages.Single(language => language.Id == item.LanguageId).Code)))
+        {
             throw new AdministrationConflictException("Required salon languages cannot be disabled.");
+        }
 
         foreach (var language in languages)
         {
             var item = existing.SingleOrDefault(value => value.LanguageId == language.Id);
             if (item is null)
             {
-                item = new SalonLanguage { SalonId = scope.SalonId, LanguageId = language.Id };
+                item = new SalonLanguage
+                {
+                    SalonId = scope.SalonId,
+                    LanguageId = language.Id
+                };
                 _dbContext.SalonLanguages.Add(item);
             }
             item.IsEnabled = enabledCodes.Contains(language.Code);
-            item.IsDefault = string.Equals(language.Code, command.DefaultLanguageCode.Trim(), StringComparison.OrdinalIgnoreCase);
+            item.IsDefault = string.Equals(
+                language.Code,
+                command.DefaultLanguageCode.Trim(),
+                StringComparison.OrdinalIgnoreCase);
         }
-        var settings = await _dbContext.SalonSettings.SingleAsync(item => item.SalonId == scope.SalonId, cancellationToken);
+
+        var settings = await _dbContext.SalonSettings.SingleAsync(
+            item => item.SalonId == scope.SalonId,
+            cancellationToken);
         settings.DefaultLanguageCode = command.DefaultLanguageCode.Trim().ToLowerInvariant();
         settings.UpdatedByUserId = scope.UserId;
         AddAudit(scope, scope.BranchId, "SALON_LANGUAGES_UPDATED", nameof(SalonLanguage), scope.SalonId,
@@ -101,7 +131,12 @@ public sealed partial class AdministrationManagementService
             .ToListAsync(cancellationToken);
         var byId = methods.ToDictionary(item => item.PaymentMethodId);
         if (command.PaymentMethods.Any(item => !byId.ContainsKey(item.PaymentMethodId)))
-            throw Validation("paymentMethods", "One or more payment methods are not configured for this salon.");
+        {
+            throw Validation(
+                "paymentMethods",
+                "One or more payment methods are not configured for this salon.");
+        }
+
         foreach (var input in command.PaymentMethods)
         {
             var method = byId[input.PaymentMethodId];
@@ -114,6 +149,7 @@ public sealed partial class AdministrationManagementService
             method.SecretReference = NormalizeOptional(input.SecretReference);
             method.UpdatedByUserId = scope.UserId;
         }
+
         AddAudit(scope, scope.BranchId, "PAYMENT_METHODS_UPDATED", nameof(SalonPaymentMethod), scope.SalonId,
             new { Count = command.PaymentMethods.Count, Enabled = command.PaymentMethods.Count(item => item.IsEnabled) });
         await SaveWithHandlingAsync(cancellationToken);
