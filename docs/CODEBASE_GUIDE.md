@@ -24,11 +24,11 @@ For a normal request, read files in this order:
 
 Endpoint files should only translate HTTP concerns. Business decisions belong in application validation or infrastructure services. Never edit an applied migration to change current behavior; add a new migration.
 
-Large infrastructure services may use responsibility-named partial files while they are incrementally decomposed. Keep the root service file limited to constructor/DI state when responsibilities have been extracted. Name partial files after the behavior they own, such as `.Profile.cs`, `.Availability.cs`, `.Shifts.cs`, `.Access.cs`, `.Persistence.cs`, and `.Mapping.cs`. Do not duplicate constructor state or hide unrelated business flows in generic helper files.
+Large infrastructure services may use responsibility-named partial files while they are incrementally decomposed. Keep the root service file limited to constructor/DI state when responsibilities have been extracted. Name partial files after the behavior they own, such as `.Profile.cs`, `.Availability.cs`, `.Queries.cs`, `.Commands.cs`, `.Lifecycle.cs`, `.Access.cs`, `.Persistence.cs`, and `.Mapping.cs`. Do not duplicate constructor state or hide unrelated business flows in generic helper files.
 
 ### Employee backend ownership
 
-`EmployeeManagementService` keeps its public application contract and DI boundary, but its implementation is now organized by responsibility:
+`EmployeeManagementService` keeps its public application contract and DI boundary, but its implementation is organized by responsibility:
 
 - `EmployeeManagementService.Profile.cs` owns profile queries and profile lifecycle commands.
 - `EmployeeManagementService.ProfileSupport.cs` owns profile loading, assignment synchronization, identity checks, and phone normalization.
@@ -38,7 +38,35 @@ Large infrastructure services may use responsibility-named partial files while t
 - `EmployeeManagementService.Persistence.cs` owns transaction, concurrency, write-conflict, and audit helpers.
 - `EmployeeManagementService.Mapping.cs` owns entity-to-contract mapping and text normalization.
 
-When fixing an employee issue, start with the responsibility-named file instead of reading the entire employee implementation.
+The `IEmployeeManagementService` runtime registration resolves directly to `EmployeeManagementService`; do not reintroduce a pass-through employee wrapper.
+
+### Administration backend ownership
+
+`AdministrationManagementService` retains the existing application contract while its base implementation is split by business responsibility:
+
+- `AdministrationManagementService.Overview.cs` owns the base administration overview query.
+- `AdministrationManagementService.Branches.cs` owns base branch create/update/status behavior.
+- `AdministrationManagementService.Roles.cs` owns base role create/update/status behavior.
+- `AdministrationManagementService.Users.cs` owns base staff-user create/update/status behavior.
+- `AdministrationManagementService.Settings.cs` owns salon settings, languages, and payment-method updates.
+- `AdministrationManagementService.UserAssignments.cs` owns user branch/role synchronization, identity checks, and user loading.
+- `AdministrationManagementService.Support.cs` owns shared permission, transaction, concurrency, lookup, audit, and timezone helpers.
+- `AdministrationManagementService.Mapping.cs` owns normalization and entity-to-contract mapping.
+
+Administration still has deliberate runtime policy decorators for branch lifecycle, integrity checks, settings permissions, and self-lockout prevention. When debugging runtime behavior, check `DependencyInjection.cs` to see the active decorator chain before changing those safeguards.
+
+### Appointment backend ownership
+
+`AppointmentManagementService` also retains its public application contract and DI boundary:
+
+- `AppointmentManagementService.Queries.cs` owns options, list paging/filtering, and detail reads.
+- `AppointmentManagementService.Commands.cs` owns create and reschedule/update orchestration.
+- `AppointmentManagementService.Lifecycle.cs` owns confirm, check-in, start, complete, cancel, and no-show transitions.
+- `AppointmentManagementService.Persistence.cs` owns idempotency, appointment numbers, aggregate loading, transaction/concurrency handling, audit, and outbox helpers.
+- `AppointmentManagementService.Mapping.cs` owns entity-to-contract mapping.
+- `AppointmentAccessService`, `AppointmentRuntimeResolver`, and `AppointmentSchedulingService` remain focused collaborators for access, branch runtime configuration, and scheduling-plan construction.
+
+When fixing an employee, administration, or appointment issue, start with the responsibility-named file instead of reading the complete feature implementation.
 
 ## Frontend feature flow
 
@@ -76,11 +104,12 @@ The verification command starts with `scripts/audit-code-structure.mjs`. It prev
 
 ## Current maintainability hotspots
 
-The following files still need incremental decomposition when they are next changed:
+The following areas still need incremental decomposition when they are next changed:
 
 - `admin/src/features/employees/EmployeesPage.tsx`: split editable profile, branch/skill, availability, and shift panels into leaf components.
-- `backend/src/Salon.Infrastructure/Features/Appointments/AppointmentManagementService.cs`: continue separating booking/status orchestration from scheduling and availability rules.
-- `backend/src/Salon.Infrastructure/Features/Administration/AdministrationManagementService.cs`: separate branch, user, role, and settings-oriented administration responsibilities.
+- Administration runtime decorator chain: make branch lifecycle, integrity, settings-permission, and self-lockout policies easier to trace without weakening the safeguards.
+- Inventory purchase/management services: reduce large service and decorator chains while preserving stock-ledger and transaction guarantees.
+- POS backend financial services: continue separating sale posting, pricing, returns, and invoice concerns where individual services remain large.
 - `pos/src/features/checkout/useCheckout.ts`: continue moving independent workflows into focused hooks while retaining one checkout coordinator.
 - Admin and POS style modules: consolidate overlapping selectors by feature only after visual regression checks.
 
