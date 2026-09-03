@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PosCustomerSummary, PosSession } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
-import type { PosToolsCopy } from '../tools/posToolsTypes';
+import type { PosOperationsCopy } from '../../shared/types/posOperations';
 
 export type BenefitCustomer = Pick<PosCustomerSummary, 'id' | 'code' | 'fullName' | 'mobile'>;
 
@@ -49,7 +49,7 @@ export function useCustomerBenefits({
   session,
 }: {
   branchId: number;
-  copy: PosToolsCopy;
+  copy: PosOperationsCopy;
   enabled: boolean;
   session: PosSession;
 }) {
