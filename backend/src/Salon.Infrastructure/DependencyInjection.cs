@@ -117,8 +117,7 @@ public static class DependencyInjection
         services.AddScoped<AppointmentSchedulingService>();
         services.AddScoped<IAppointmentManagementService, AppointmentManagementService>();
         services.AddScoped<IAppointmentAvailabilityService, AppointmentAvailabilityService>();
-        services.AddScoped<EmployeeManagementService>();
-        services.AddScoped<IEmployeeManagementService, GuardedEmployeeManagementService>();
+        services.AddScoped<IEmployeeManagementService, EmployeeManagementService>();
         services.AddScoped<AttendanceAccessService>();
         services.AddScoped<IAttendanceManagementService, AttendanceManagementService>();
         services.AddScoped<ICommissionManagementService, CommissionManagementService>();
