@@ -56,6 +56,16 @@ public sealed record AdministrationRoleResult(
     bool IsActive,
     long VersionNumber);
 
+public sealed record AdministrationEmployeeOptionResult(
+    long Id,
+    string Code,
+    string Name,
+    string? Email,
+    string? Phone,
+    bool IsActive,
+    IReadOnlyCollection<long> BranchIds,
+    long? LinkedUserId);
+
 public sealed record AdministrationUserBranchResult(
     long BranchId,
     string BranchCode,
@@ -81,6 +91,7 @@ public sealed record AdministrationUserResult(
     string? Email,
     string? Phone,
     string UserType,
+    long? EmployeeId,
     bool IsCurrentUser,
     bool IsActive,
     long VersionNumber,
@@ -134,7 +145,8 @@ public sealed record AdministrationOverviewResult(
     IReadOnlyCollection<AdministrationUserResult> Users,
     AdministrationSalonSettingsResult SalonSettings,
     IReadOnlyCollection<AdministrationLanguageResult> Languages,
-    IReadOnlyCollection<AdministrationPaymentMethodResult> PaymentMethods);
+    IReadOnlyCollection<AdministrationPaymentMethodResult> PaymentMethods,
+    IReadOnlyCollection<AdministrationEmployeeOptionResult> Employees);
 
 public sealed record CreateAdministrationBranchCommand(
     string Code,
@@ -206,7 +218,8 @@ public sealed record CreateAdministrationUserCommand(
     string UserType,
     string Password,
     IReadOnlyCollection<AdministrationUserBranchInput> Branches,
-    IReadOnlyCollection<AdministrationUserRoleInput> Roles);
+    IReadOnlyCollection<AdministrationUserRoleInput> Roles,
+    long? EmployeeId = null);
 
 public sealed record UpdateAdministrationUserCommand(
     long Id,
@@ -218,7 +231,8 @@ public sealed record UpdateAdministrationUserCommand(
     string? NewPassword,
     IReadOnlyCollection<AdministrationUserBranchInput> Branches,
     IReadOnlyCollection<AdministrationUserRoleInput> Roles,
-    long VersionNumber);
+    long VersionNumber,
+    long? EmployeeId = null);
 
 public sealed record ChangeAdministrationUserStatusCommand(
     long Id,
