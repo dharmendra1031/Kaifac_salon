@@ -28,13 +28,95 @@ public sealed class BranchLifecycleAdministrationService(
         CreateAdministrationBranchCommand command,
         CancellationToken cancellationToken = default)
     {
-        var result = await _innerService.CreateBranchAsync(command, cancellationToken);
+        AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
-        await EnsureCurrentUserDefaultBranchAccessAsync(
+        await RequireSalonPermissionAsync(
             scope,
-            preferredBranchId: result.Id,
+            AdministrationPermissionCodes.BranchesManage,
             cancellationToken);
-        return result;
+
+        var executionStrategy = _dbContext.Database.CreateExecutionStrategy();
+        return await executionStrategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            try
+            {
+                var salon = await _dbContext.Salons
+                    .Include(item => item.Settings)
+                    .SingleOrDefaultAsync(
+                        item => item.Id == scope.SalonId && item.DeletedAtUtc == null,
+                        cancellationToken)
+                    ?? throw new AdministrationConflictException(
+                        "Salon settings are not configured.");
+
+                var timeZoneId = NormalizeOptional(command.TimeZoneId) ?? salon.Settings.TimeZoneId;
+                ValidateTimeZone(timeZoneId);
+
+                var branch = new Branch
+                {
+                    SalonId = scope.SalonId,
+                    Code = NormalizeCode(command.Code),
+                    Name = command.Name.Trim(),
+                    CoverImageUrl = NormalizeOptional(command.CoverImageUrl),
+                    GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson),
+                    Phone = NormalizeOptional(command.Phone),
+                    Email = NormalizeEmail(command.Email),
+                    AddressLine1 = NormalizeOptional(command.AddressLine1),
+                    AddressLine2 = NormalizeOptional(command.AddressLine2),
+                    Locality = NormalizeOptional(command.Locality),
+                    AdministrativeArea = NormalizeOptional(command.AdministrativeArea),
+                    PostalCode = NormalizeOptional(command.PostalCode),
+                    CountryCode = salon.Settings.CountryCode,
+                    TimeZoneId = timeZoneId,
+                    CreatedByUserId = scope.UserId
+                };
+
+                // Save the principal first so SQL Server assigns the real BIGINT identity.
+                // Dependent rows must never be created from the pre-save zero/default key.
+                _dbContext.Branches.Add(branch);
+                await SaveBranchChangesAsync(cancellationToken);
+
+                _dbContext.BranchSettings.Add(new BranchSettings
+                {
+                    BranchId = branch.Id,
+                    CreatedByUserId = scope.UserId
+                });
+                _dbContext.UserBranchAccess.Add(new UserBranchAccess
+                {
+                    UserId = scope.UserId,
+                    BranchId = branch.Id,
+                    IsDefault = false,
+                    IsActive = true
+                });
+                _dbContext.AuditLogs.Add(new AuditLog
+                {
+                    SalonId = scope.SalonId,
+                    BranchId = branch.Id,
+                    UserId = scope.UserId,
+                    Action = "BRANCH_CREATED",
+                    EntityName = nameof(Branch),
+                    EntityId = branch.Id.ToString(),
+                    MetadataJson = JsonSerializer.Serialize(new { branch.Code, branch.Name })
+                });
+
+                await SaveBranchChangesAsync(cancellationToken);
+                await EnsureCurrentUserDefaultBranchAccessAsync(
+                    scope,
+                    preferredBranchId: branch.Id,
+                    cancellationToken);
+
+                await transaction.CommitAsync(cancellationToken);
+                return MapBranch(branch);
+            }
+            catch
+            {
+                await RollbackAndClearAsync(transaction);
+                throw;
+            }
+        });
     }
 
     public Task<AdministrationBranchResult> UpdateBranchAsync(
@@ -400,6 +482,20 @@ public sealed class BranchLifecycleAdministrationService(
         }
     }
 
+    private async Task SaveBranchChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception)
+        {
+            throw new AdministrationConflictException(
+                "The branch could not be saved. Check that the branch code and related data are unique and valid.",
+                exception);
+        }
+    }
+
     private async Task<AppUser> LoadUserAsync(
         long salonId,
         long userId,
@@ -448,6 +544,38 @@ public sealed class BranchLifecycleAdministrationService(
         if (current != requested)
         {
             throw new AdministrationConcurrencyException();
+        }
+    }
+
+    private static string NormalizeCode(string value) => value.Trim().ToUpperInvariant();
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? NormalizeEmail(string? value) =>
+        NormalizeOptional(value)?.ToLowerInvariant();
+
+    private static void ValidateTimeZone(string timeZoneId)
+    {
+        try
+        {
+            _ = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            throw new AdministrationValidationException(
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["timeZoneId"] = ["Select a valid timezone identifier."]
+                });
+        }
+        catch (InvalidTimeZoneException)
+        {
+            throw new AdministrationValidationException(
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["timeZoneId"] = ["Select a valid timezone identifier."]
+                });
         }
     }
 
