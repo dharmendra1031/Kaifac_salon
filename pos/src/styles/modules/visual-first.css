@@ -23,7 +23,7 @@
   background: rgb(255 255 255 / 0.96);
   box-shadow: 0 8px 24px rgb(16 64 70 / 0.14);
   color: #385f63;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
   backdrop-filter: blur(8px);
@@ -58,7 +58,7 @@ body:has(.login-page) > #root > .keifac-attribution {
   background: #f7fbfb;
   box-shadow: 0 7px 20px rgb(16 64 70 / 0.1);
   color: #385f63;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
@@ -109,6 +109,20 @@ body:has(.login-page) > #root > .keifac-attribution {
   font-weight: 800;
 }
 
+/* Never let operational POS copy fall back to the legacy 9px treatment. */
+.enterprise-catalog-card .modern-catalog-card__body small,
+.enterprise-catalog-card .modern-catalog-card__body p,
+.enterprise-catalog-card .modern-catalog-card__body em,
+.enterprise-cart-line .modern-cart-line__main small,
+.enterprise-cart-line__employee,
+.enterprise-line-more,
+.enterprise-pos-catalog .modern-pos-tabs > span,
+.enterprise-drawer-panel small,
+.enterprise-drawer-panel legend {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 .enterprise-catalog-card__footer > button {
   min-width: 88px;
   min-height: 42px;
@@ -125,6 +139,7 @@ body:has(.login-page) > #root > .keifac-attribution {
 .enterprise-pos-catalog .modern-pos-tabs button {
   min-height: 42px;
   padding-inline: 14px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -137,6 +152,10 @@ body:has(.login-page) > #root > .keifac-attribution {
 .phase-five-launcher,
 .phase-four-launcher {
   min-height: 46px !important;
+}
+
+.enterprise-cart-toolbar > button {
+  font-size: 12px;
 }
 
 .enterprise-cart-summary > button,
@@ -174,6 +193,7 @@ body:has(.login-page) > #root > .keifac-attribution {
 .enterprise-cart-line .modern-quantity button,
 .enterprise-cart-line .modern-quantity input {
   min-height: 38px;
+  font-size: 12px;
 }
 
 /* Mobile operators need even larger visual targets. */
@@ -196,5 +216,13 @@ body:has(.login-page) > #root > .keifac-attribution {
   .enterprise-pos-shell button,
   .phase-five-overlay button {
     min-height: 48px;
+  }
+
+  .enterprise-catalog-card .modern-catalog-card__body small,
+  .enterprise-catalog-card .modern-catalog-card__body p,
+  .enterprise-catalog-card .modern-catalog-card__body em,
+  .enterprise-cart-line .modern-cart-line__main small,
+  .enterprise-cart-line__employee {
+    font-size: 12px;
   }
 }
