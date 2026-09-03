@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { PosLocale } from '../../core/locale';
 import type { PosCatalogItem, PosSession } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
+import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import { POS_ADD_ITEM_EVENT } from '../sale/PosSaleProvider';
-import type { PosToolsCopy } from '../tools/posToolsTypes';
 
-export function useBarcode(session: PosSession, branchId: number, locale: PosLocale, copy: PosToolsCopy) {
+export function useBarcode(session: PosSession, branchId: number, locale: PosLocale, copy: PosOperationsCopy) {
   const [value, setValue] = useState('');
   const [matches, setMatches] = useState<PosCatalogItem[]>([]);
   const [isScanning, setIsScanning] = useState(false);
