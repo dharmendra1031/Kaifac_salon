@@ -114,6 +114,7 @@ public static class DependencyInjection
         services.AddScoped<IEmployeeManagementService, EmployeeManagementService>();
         services.AddScoped<AttendanceAccessService>();
         services.AddScoped<IAttendanceManagementService, AttendanceManagementService>();
+        services.AddScoped<CommissionAccessService>();
         services.AddScoped<ICommissionManagementService, CommissionManagementService>();
         services.AddScoped<IPayrollManagementService, PayrollManagementService>();
         services.AddScoped<ProductManagementService>();
