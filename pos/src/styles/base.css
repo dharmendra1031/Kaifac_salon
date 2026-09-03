@@ -19,6 +19,11 @@ body {
 
 :is(button, input, select, textarea) {
   font: inherit;
+  font-size: var(--pos-font-base);
+}
+
+button {
+  line-height: 1.2;
 }
 
 :is(button, select) {
@@ -48,7 +53,6 @@ body {
   border-radius: var(--pos-radius-sm);
   background: var(--pos-surface);
   color: var(--pos-text);
-  font-size: var(--pos-font-base);
 }
 
 :is(input, select) {
@@ -62,9 +66,16 @@ textarea {
   resize: vertical;
 }
 
+::placeholder {
+  color: var(--pos-text-muted);
+}
+
 label {
   color: var(--pos-text);
-  font-size: var(--pos-font-base);
+}
+
+label > span {
+  font-weight: 650;
 }
 
 small {
@@ -79,6 +90,21 @@ p,
 dl,
 dd {
   margin: 0;
+}
+
+h1,
+h2 {
+  color: var(--pos-text);
+  font-size: var(--pos-font-lg);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+h3 {
+  color: var(--pos-text);
+  font-size: var(--pos-font-md);
+  font-weight: 750;
+  line-height: 1.35;
 }
 
 svg {
@@ -99,7 +125,6 @@ svg {
   border: 1px solid transparent;
   border-radius: var(--pos-radius-sm);
   padding: 0 14px;
-  font-size: var(--pos-font-base);
   font-weight: 700;
 }
 
