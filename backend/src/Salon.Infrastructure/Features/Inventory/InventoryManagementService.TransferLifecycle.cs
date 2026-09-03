@@ -69,6 +69,8 @@ public sealed partial class InventoryManagementService
                 transfer.DestinationBranchId,
                 token);
 
+            StockTransaction? lifecycleStockTransaction = null;
+
             if (targetStatus == InventoryTransferStatuses.Approved)
             {
                 transfer.TransferNumber ??= await _stockLedger.AllocateNumberAsync(
@@ -82,7 +84,7 @@ public sealed partial class InventoryManagementService
             else if (targetStatus == InventoryTransferStatuses.InTransit)
             {
                 var key = NormalizeOptional(command.IdempotencyKey) ?? $"transfer-out:{transfer.Id}";
-                var outbound = await _stockLedger.PostAsync(
+                lifecycleStockTransaction = await _stockLedger.PostAsync(
                     scope,
                     sourceRuntime,
                     StockTransactionTypes.TransferOut,
@@ -99,20 +101,11 @@ public sealed partial class InventoryManagementService
                         null,
                         line.Id)).ToArray(),
                     token);
-                foreach (var line in transfer.Lines)
-                {
-                    var movement = outbound.Movements.Single(item => item.ProductId == line.ProductId);
-                    line.ShippedQuantity = line.RequestedQuantity;
-                    line.UnitCostSnapshot = movement.UnitCostSnapshot;
-                    line.UpdatedByUserId = scope.UserId;
-                }
-                transfer.OutboundStockTransactionId = outbound.Id;
-                transfer.ShippedAtUtc = now;
             }
             else if (targetStatus == InventoryTransferStatuses.Received)
             {
                 var key = NormalizeOptional(command.IdempotencyKey) ?? $"transfer-in:{transfer.Id}";
-                var inbound = await _stockLedger.PostAsync(
+                lifecycleStockTransaction = await _stockLedger.PostAsync(
                     scope,
                     destinationRuntime,
                     StockTransactionTypes.TransferIn,
@@ -129,18 +122,44 @@ public sealed partial class InventoryManagementService
                         line.UnitCostSnapshot,
                         line.Id)).ToArray(),
                     token);
-                foreach (var line in transfer.Lines)
-                {
-                    line.ReceivedQuantity = line.ShippedQuantity;
-                    line.UpdatedByUserId = scope.UserId;
-                }
-                transfer.InboundStockTransactionId = inbound.Id;
-                transfer.ReceivedAtUtc = now;
             }
             else if (targetStatus == InventoryTransferStatuses.Cancelled)
             {
                 transfer.CancelledAtUtc = now;
                 transfer.CancellationReason = reason;
+            }
+
+            if (lifecycleStockTransaction is not null)
+            {
+                // Outbound/InboundStockTransactionId real FKs hain. Naye stock transaction
+                // ki SQL identity pehle materialize honi chahiye, warna 0/unknown key assign hoti hai.
+                await SaveWithWriteHandlingAsync(
+                    "Inventory transfer stock transaction conflict occurred.",
+                    token);
+
+                if (targetStatus == InventoryTransferStatuses.InTransit)
+                {
+                    foreach (var line in transfer.Lines)
+                    {
+                        var movement = lifecycleStockTransaction.Movements
+                            .Single(item => item.ProductId == line.ProductId);
+                        line.ShippedQuantity = line.RequestedQuantity;
+                        line.UnitCostSnapshot = movement.UnitCostSnapshot;
+                        line.UpdatedByUserId = scope.UserId;
+                    }
+                    transfer.OutboundStockTransactionId = lifecycleStockTransaction.Id;
+                    transfer.ShippedAtUtc = now;
+                }
+                else
+                {
+                    foreach (var line in transfer.Lines)
+                    {
+                        line.ReceivedQuantity = line.ShippedQuantity;
+                        line.UpdatedByUserId = scope.UserId;
+                    }
+                    transfer.InboundStockTransactionId = lifecycleStockTransaction.Id;
+                    transfer.ReceivedAtUtc = now;
+                }
             }
 
             transfer.Status = targetStatus;
@@ -173,7 +192,7 @@ public sealed partial class InventoryManagementService
                 NewStatus = targetStatus
             });
             await SaveWithWriteHandlingAsync(
-                "Inventory transfer number, stock or lifecycle conflict occurred.",
+                "Inventory transfer number, stock link or lifecycle conflict occurred.",
                 token);
             return await ReloadTransferAsync(scope.SalonId, transfer.Id, token);
         }, cancellationToken);
