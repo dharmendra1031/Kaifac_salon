@@ -60,10 +60,12 @@ try {
     $context = Invoke-Api GET "/api/context" $switched.accessToken
     Assert-True ($context.branchId -eq $target.branchId) "Protected API context uses selected branch"
 
-    $randomBranchId = [Guid]::NewGuid().ToString()
+    # Numeric BIGINT IDs replaced the old GUID identifiers. Use a valid numeric ID
+    # that is extremely unlikely to exist so this verifies authorization, not model binding.
+    $unassignedBranchId = [long]::MaxValue
     try {
-        $null = Invoke-Api POST "/api/auth/switch-branch" $switched.accessToken @{ branchId = $randomBranchId }
-        throw "Unauthorized random branch switch unexpectedly succeeded."
+        $null = Invoke-Api POST "/api/auth/switch-branch" $switched.accessToken @{ branchId = $unassignedBranchId }
+        throw "Unauthorized numeric branch switch unexpectedly succeeded."
     }
     catch {
         $status = try { [int]$_.Exception.Response.StatusCode } catch { 0 }
