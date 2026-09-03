@@ -18,4 +18,28 @@ public sealed partial class AdministrationManagementService
                 exception);
         }
     }
+
+    private static void ValidateBranchTimeZone(string timeZoneId)
+    {
+        try
+        {
+            _ = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            throw new AdministrationValidationException(
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["timeZoneId"] = ["Select a valid timezone identifier."]
+                });
+        }
+        catch (InvalidTimeZoneException)
+        {
+            throw new AdministrationValidationException(
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["timeZoneId"] = ["Select a valid timezone identifier."]
+                });
+        }
+    }
 }
