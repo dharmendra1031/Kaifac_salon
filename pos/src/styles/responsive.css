@@ -119,6 +119,25 @@
     display: grid;
   }
 
+  .invoice-history-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .invoice-history-search,
+  .invoice-history-filters > button {
+    grid-column: 1 / -1;
+  }
+
+  .invoice-history-content {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .invoice-history-list,
+  .invoice-history-detail {
+    min-height: 320px;
+  }
+
   .keifac-attribution {
     display: none;
   }
@@ -183,14 +202,28 @@
 
   .pos-customer-modal__body,
   .pos-customer-modal__body > section > div,
-  .modern-payment-confirm > div,
-  .invoice-history-content {
+  .modern-payment-confirm > div {
     grid-template-columns: 1fr;
   }
 
   .invoice-history-filters,
-  .pos-tools-tabs,
   .barcode-form,
+  .hold-current-card,
+  .invoice-return-line {
+    grid-template-columns: 1fr;
+  }
+
+  .invoice-history-search,
+  .invoice-history-filters > button {
+    grid-column: auto;
+  }
+
+  .pos-tools-tabs {
+    align-items: center;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
   .completed-actions {
     align-items: stretch;
     flex-direction: column;
