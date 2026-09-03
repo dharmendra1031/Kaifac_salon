@@ -3,6 +3,7 @@ $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
 $backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
+$sdkCheckScript = Join-Path $PSScriptRoot "assert-dotnet-sdk.ps1"
 
 function Resolve-PowerShellExecutable {
     if (Get-Command pwsh -ErrorAction SilentlyContinue) {
@@ -14,9 +15,10 @@ function Resolve-PowerShellExecutable {
 if (-not (Test-Path (Join-Path $repoRoot ".env"))) {
     throw "Missing repository .env file. Run .\scripts\setup-project.ps1 first."
 }
-if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    throw ".NET SDK 8 or newer is required."
+if (-not (Test-Path $sdkCheckScript)) {
+    throw "Missing SDK prerequisite checker: $sdkCheckScript"
 }
+& $sdkCheckScript -RepositoryRoot $repoRoot.Path | Out-Null
 if (-not (Get-Command node -ErrorAction SilentlyContinue) -or
     -not (Get-Command npm -ErrorAction SilentlyContinue)) {
     throw "Node.js and npm are required for the Admin and POS frontends."
