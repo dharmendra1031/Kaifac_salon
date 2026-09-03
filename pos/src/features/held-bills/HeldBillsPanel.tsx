@@ -1,5 +1,5 @@
 import type { PosLocale } from '../../core/locale';
-import type { PosToolsCopy } from '../tools/posToolsTypes';
+import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import type { HeldBill } from './useHeldBills';
 
 export function HeldBillsPanel({
@@ -14,7 +14,7 @@ export function HeldBillsPanel({
   onRestore,
 }: {
   activeDraft: HeldBill['draft'] | null;
-  copy: PosToolsCopy;
+  copy: PosOperationsCopy;
   heldBills: HeldBill[];
   holdLabel: string;
   locale: PosLocale;
