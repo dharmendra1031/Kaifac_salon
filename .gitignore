@@ -12,6 +12,10 @@
 **/.vite/
 *.tsbuildinfo
 
+# Python
+**/__pycache__/
+*.py[cod]
+
 # Flutter / Dart
 **/.dart_tool/
 **/.packages
@@ -42,6 +46,9 @@
 !.env.example
 appsettings.Development.json
 appsettings.Production.json
+
+# Runtime-generated media
+backend/src/Salon.Api/wwwroot/uploads/
 
 # Logs
 *.log
