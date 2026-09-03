@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PosSaleDraft, PosSession } from '../../core/types';
-import type { PosToolsCopy } from '../tools/posToolsTypes';
+import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import {
   POS_DRAFT_CHANGED_EVENT,
   clearStoredPosDraft,
@@ -26,7 +26,7 @@ export type HeldBill = {
 const HELD_BILL_SCHEMA_VERSION = 2;
 const HELD_BILLS_STORAGE_PREFIX = 'SALON:pos:held-bills:';
 
-export function useHeldBills(session: PosSession, branchId: number, copy: PosToolsCopy) {
+export function useHeldBills(session: PosSession, branchId: number, copy: PosOperationsCopy) {
   const storageKey = useMemo(
     () => `${HELD_BILLS_STORAGE_PREFIX}${session.user.salonId}:${branchId}`,
     [branchId, session.user.salonId],
