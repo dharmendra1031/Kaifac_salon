@@ -1,4 +1,5 @@
 using Salon.Application.Features.Pos;
+using Salon.Domain.Entities;
 
 namespace Salon.Infrastructure.Features.Pos;
 
