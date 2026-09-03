@@ -43,6 +43,15 @@ for (const file of frontendFiles) {
   if (matches.length) failures.push(`${display(file)} contains ${matches.length} explicit any usage(s).`);
 }
 
+const removedBackendPaths = [
+  'backend/src/Salon.Infrastructure/Features/Employees/GuardedEmployeeManagementService.cs',
+];
+for (const path of removedBackendPaths) {
+  if (statExists(join(repositoryRoot, path))) {
+    failures.push(`${path} is a removed wrapper and must not be recreated.`);
+  }
+}
+
 const removedPosCompatibilityPaths = [
   'pos/src/core/apiClient.ts',
   'pos/src/core/posEvents.ts',
