@@ -2,6 +2,10 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { PosAppointmentSummary, PosCatalogItem, PosSaleDraft } from '../../core/types';
 import type { PosCheckoutCopy } from '../../shared/types/posCopy';
 import { errorMessage } from '../../shared/utils/errors';
+import {
+  posItemKey,
+  type PosItemIdentity,
+} from '../../shared/utils/itemTypes';
 import { mergeCatalogItems } from '../catalog/catalogUtils';
 import { searchCatalog } from '../catalog/catalogApi';
 import type { SelectedCustomer } from '../customers/customerTypes';
@@ -13,7 +17,7 @@ interface AppointmentCheckoutFlowOptions {
   appointments: PosAppointmentSummary[];
   beginDetailsRequest: () => number;
   catalog: PosCatalogItem[];
-  changeQuantity: (itemId: number, quantity: number) => void;
+  changeQuantity: (item: PosItemIdentity, quantity: number) => void;
   copy: PosCheckoutCopy;
   defaultWalkIn: boolean;
   draft: PosSaleDraft;
@@ -123,14 +127,15 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
           (line) => line.type === 'SERVICE' && line.id === item.id,
         );
         if (!existingLine) options.addItem(item);
-        options.changeQuantity(item.id, Math.max(existingLine?.quantity ?? 1, service.quantity));
+        options.changeQuantity(item, Math.max(existingLine?.quantity ?? 1, service.quantity));
       });
       options.setLineEmployeeIds((current) => {
         const next = { ...current };
         details.services.forEach((service) => {
           const primary = service.employees.find((employee) => employee.isPrimary)
             ?? service.employees[0];
-          if (primary && !next[service.serviceId]) next[service.serviceId] = primary.employeeId;
+          const lineKey = posItemKey({ type: 'SERVICE', id: service.serviceId });
+          if (primary && !next[lineKey]) next[lineKey] = primary.employeeId;
         });
         return next;
       });
