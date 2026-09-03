@@ -132,19 +132,12 @@ export function useCheckoutWorkspace(options: UseCheckoutWorkspaceOptions) {
     setIsLoadingEmployees(false);
   }
 
-  function resetWorkspaceContext() {
-    contextRequestSequenceRef.current += 1;
-    setEmployees([]);
-    setContextNotice(null);
-  }
-
   return {
     contextNotice,
     employees,
     isLoading,
     isLoadingEmployees,
     loadWorkspace,
-    resetWorkspaceContext,
     setContextNotice,
     setEmployees,
     workspace,
