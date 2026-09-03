@@ -122,7 +122,7 @@ export function AdministrationPage() {
           {activeTab.id === 'users' && <UserAdministrationPanel branches={overview.branches} roles={overview.roles} token={token} users={overview.users} onChanged={() => setRefreshKey((value) => value + 1)} />}
           {activeTab.id === 'roles' && <RoleAdministrationPanel permissions={overview.permissions} roles={overview.roles} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
           {activeTab.id === 'branches' && <BranchAdministrationPanel branches={overview.branches} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
-          {activeTab.id === 'settings' && <SettingsAdministrationPanel languages={overview.languages} paymentMethods={overview.paymentMethods} settings={overview.salonSettings} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
+          {activeTab.id === 'settings' && <SettingsAdministrationPanel languages={overview.languages} paymentMethods={overview.paymentMethods} permissions={grantedPermissions} settings={overview.salonSettings} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
         </div>
       )}
     </AdminPage>
