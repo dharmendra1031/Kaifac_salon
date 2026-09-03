@@ -11,13 +11,21 @@ function isEntityId(value: unknown): value is number {
 }
 
 function hasValidBranches(value: unknown): boolean {
-  return Array.isArray(value) && value.length > 0 && value.every((branch) => {
-    if (!branch || typeof branch !== 'object') return false;
-    const item = branch as Record<string, unknown>;
-    return isEntityId(item.branchId) &&
-      typeof item.code === 'string' && typeof item.name === 'string' &&
-      typeof item.timeZoneId === 'string' && typeof item.isDefault === 'boolean';
-  });
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((branch) => {
+      if (!branch || typeof branch !== 'object') return false;
+      const item = branch as Record<string, unknown>;
+      return (
+        isEntityId(item.branchId) &&
+        typeof item.code === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.timeZoneId === 'string' &&
+        typeof item.isDefault === 'boolean'
+      );
+    })
+  );
 }
 
 function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
@@ -27,19 +35,23 @@ function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
   const branchIds = validBranches
     ? (user.branches as AuthenticatedUser['branches']).map((branch) => branch.branchId)
     : [];
-  return isEntityId(user.userId) &&
+  return (
+    isEntityId(user.userId) &&
     isEntityId(user.salonId) &&
     isEntityId(user.defaultBranchId) &&
     isEntityId(user.currentBranchId) &&
-    typeof user.fullName === 'string' && user.fullName.length > 0 &&
-    typeof user.userType === 'string' && user.userType.length > 0 &&
+    typeof user.fullName === 'string' &&
+    user.fullName.length > 0 &&
+    typeof user.userType === 'string' &&
+    user.userType.length > 0 &&
     (user.email === null || typeof user.email === 'string') &&
     (user.phone === null || typeof user.phone === 'string') &&
     isStringArray(user.roles) &&
     isStringArray(user.permissions) &&
     validBranches &&
     branchIds.includes(user.defaultBranchId) &&
-    branchIds.includes(user.currentBranchId);
+    branchIds.includes(user.currentBranchId)
+  );
 }
 
 function isLoginResponse(value: unknown): value is LoginResponse {

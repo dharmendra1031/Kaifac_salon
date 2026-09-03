@@ -1,7 +1,13 @@
 import type { ReactNode, RefObject } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosEmployeeSummary, PosSaleDraft, PosSaleQuote } from '../../core/types';
-import { ArrowIcon, BarcodeIcon, CartIcon, CustomerIcon, PlusIcon } from '../../shared/components/PosIcons';
+import {
+  ArrowIcon,
+  BarcodeIcon,
+  CartIcon,
+  CustomerIcon,
+  PlusIcon,
+} from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import { formatMoney } from '../../shared/utils/formatters';
 import { posItemKey } from '../../shared/utils/itemTypes';
@@ -83,8 +89,22 @@ export function CartPanel(props: CartPanelProps) {
   return (
     <aside className="modern-pos-cart enterprise-pos-cart">
       <header className="modern-pos-cart__header">
-        <div><span className="enterprise-bill-status">{copy.newSale}</span><h2>{copy.currentBill}</h2><small>{todayLocalDate} · {draft.lines.length} {copy.items}</small></div>
-        <button aria-label={copy.clearBill} disabled={!hasDraftData} onClick={onReset} title={copy.clearBill} type="button">{copy.clear}</button>
+        <div>
+          <span className="enterprise-bill-status">{copy.newSale}</span>
+          <h2>{copy.currentBill}</h2>
+          <small>
+            {todayLocalDate} · {draft.lines.length} {copy.items}
+          </small>
+        </div>
+        <button
+          aria-label={copy.clearBill}
+          disabled={!hasDraftData}
+          onClick={onReset}
+          title={copy.clearBill}
+          type="button"
+        >
+          {copy.clear}
+        </button>
       </header>
 
       {customerPanel}
@@ -96,54 +116,102 @@ export function CartPanel(props: CartPanelProps) {
             <strong>{t('emptyCart')}</strong>
             <span>{copy.barcode} · Ctrl B</span>
             <div>
-              <button onClick={onOpenBarcode} type="button"><BarcodeIcon />{copy.barcode}</button>
-              <button onClick={onNewCustomer} type="button"><CustomerIcon />{copy.newCustomer}</button>
+              <button onClick={onOpenBarcode} type="button">
+                <BarcodeIcon />
+                {copy.barcode}
+              </button>
+              <button onClick={onNewCustomer} type="button">
+                <CustomerIcon />
+                {copy.newCustomer}
+              </button>
             </div>
           </div>
-        ) : draft.lines.map((line, lineIndex) => {
-          const lineKey = posItemKey(line);
-          return (
-            <CartLine
-              canAdjust={canAdjust}
-              copy={copy}
-              currency={currency}
-              digits={digits}
-              employeeId={lineEmployeeIds[lineKey] ?? null}
-              employees={employees}
-              isLoadingEmployees={isLoadingEmployees}
-              key={lineKey}
-              line={line}
-              lineDiscount={lineDiscounts[lineKey]}
-              lineOverride={lineOverrides[lineKey]}
-              onClearOptions={() => onClearLineOptions(lineKey)}
-              onCloseOptions={() => onOpenLineOptions(null)}
-              onDiscountChange={(value) => onLineDiscountChange(lineKey, value)}
-              onEmployeeChange={(employeeId) => onLineEmployeeChange(lineKey, employeeId)}
-              onOpenOptions={() => onOpenLineOptions(lineKey)}
-              onOverrideChange={(value) => onLineOverrideChange(lineKey, value)}
-              onQuantityChange={(next) => onQuantityChange(line, next)}
-              onRemove={() => onRemoveLine(line)}
-              optionsOpen={activeLineKey === lineKey}
-              quotedLine={quote?.lines[lineIndex]}
-            />
-          );
-        })}
+        ) : (
+          draft.lines.map((line, lineIndex) => {
+            const lineKey = posItemKey(line);
+            return (
+              <CartLine
+                canAdjust={canAdjust}
+                copy={copy}
+                currency={currency}
+                digits={digits}
+                employeeId={lineEmployeeIds[lineKey] ?? null}
+                employees={employees}
+                isLoadingEmployees={isLoadingEmployees}
+                key={lineKey}
+                line={line}
+                lineDiscount={lineDiscounts[lineKey]}
+                lineOverride={lineOverrides[lineKey]}
+                onClearOptions={() => onClearLineOptions(lineKey)}
+                onCloseOptions={() => onOpenLineOptions(null)}
+                onDiscountChange={(value) => onLineDiscountChange(lineKey, value)}
+                onEmployeeChange={(employeeId) => onLineEmployeeChange(lineKey, employeeId)}
+                onOpenOptions={() => onOpenLineOptions(lineKey)}
+                onOverrideChange={(value) => onLineOverrideChange(lineKey, value)}
+                onQuantityChange={(next) => onQuantityChange(line, next)}
+                onRemove={() => onRemoveLine(line)}
+                optionsOpen={activeLineKey === lineKey}
+                quotedLine={quote?.lines[lineIndex]}
+              />
+            );
+          })
+        )}
       </div>
 
       <div className="enterprise-cart-toolbar">
-        <button aria-controls="bill-options-dialog" aria-expanded={isCartOptionsOpen} disabled={draft.lines.length === 0} onClick={onOpenBillOptions} ref={billOptionsLauncherRef} type="button"><PlusIcon /><span>{copy.moreOptions}</span></button>
+        <button
+          aria-controls="bill-options-dialog"
+          aria-expanded={isCartOptionsOpen}
+          disabled={draft.lines.length === 0}
+          onClick={onOpenBillOptions}
+          ref={billOptionsLauncherRef}
+          type="button"
+        >
+          <PlusIcon />
+          <span>{copy.moreOptions}</span>
+        </button>
       </div>
 
       <footer className="modern-cart-summary enterprise-cart-summary">
         <dl>
-          <div><dt>{copy.subtotal}</dt><dd>{quote ? formatMoney(quote.totals.grossAmount, currency, digits) : isQuoting ? '…' : '—'}</dd></div>
-          <div><dt>{copy.discount}</dt><dd>{quote ? formatMoney(quote.totals.discountAmount, currency, digits) : '—'}</dd></div>
-          <div><dt>{copy.tax}</dt><dd>{quote ? formatMoney(quote.totals.taxAmount, currency, digits) : '—'}</dd></div>
-          <div><dt>{copy.total}</dt><dd>{quote ? formatMoney(billTotal, currency, digits) : isQuoting ? '…' : '—'}</dd></div>
+          <div>
+            <dt>{copy.subtotal}</dt>
+            <dd>
+              {quote
+                ? formatMoney(quote.totals.grossAmount, currency, digits)
+                : isQuoting
+                  ? '…'
+                  : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt>{copy.discount}</dt>
+            <dd>{quote ? formatMoney(quote.totals.discountAmount, currency, digits) : '—'}</dd>
+          </div>
+          <div>
+            <dt>{copy.tax}</dt>
+            <dd>{quote ? formatMoney(quote.totals.taxAmount, currency, digits) : '—'}</dd>
+          </div>
+          <div>
+            <dt>{copy.total}</dt>
+            <dd>{quote ? formatMoney(billTotal, currency, digits) : isQuoting ? '…' : '—'}</dd>
+          </div>
         </dl>
-        <button disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0} onClick={onPay} type="button"><span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span><strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong><ArrowIcon /></button>
-        {draft.lines.length === 0 && <small className="enterprise-payment-hint">{copy.paymentDisabledHint}</small>}
-        {draft.lines.length > 0 && !canCreateSale && <small className="enterprise-payment-hint">{copy.salePermissionRequired}</small>}
+        <button
+          disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0}
+          onClick={onPay}
+          type="button"
+        >
+          <span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span>
+          <strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong>
+          <ArrowIcon />
+        </button>
+        {draft.lines.length === 0 && (
+          <small className="enterprise-payment-hint">{copy.paymentDisabledHint}</small>
+        )}
+        {draft.lines.length > 0 && !canCreateSale && (
+          <small className="enterprise-payment-hint">{copy.salePermissionRequired}</small>
+        )}
       </footer>
     </aside>
   );

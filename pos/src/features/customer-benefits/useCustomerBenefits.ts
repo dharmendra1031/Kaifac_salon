@@ -12,8 +12,8 @@ export type CustomerBenefits = {
     lastTransactionAtUtc: string | null;
   };
   memberships: Array<{
-    id: string;
-    membershipPlanId: string;
+    id: number;
+    membershipPlanId: number;
     code: string;
     nameEnglish: string;
     nameArabic: string;
@@ -23,8 +23,8 @@ export type CustomerBenefits = {
     status: string;
   }>;
   packages: Array<{
-    id: string;
-    servicePackageId: string;
+    id: number;
+    servicePackageId: number;
     code: string;
     nameEnglish: string;
     nameArabic: string;
@@ -32,7 +32,7 @@ export type CustomerBenefits = {
     expiryDate: string;
     status: string;
     balances: Array<{
-      serviceId: string;
+      serviceId: number;
       serviceNameEnglish: string;
       serviceNameArabic: string;
       allowedQuantitySnapshot: number;
@@ -62,9 +62,12 @@ export function useCustomerBenefits({
   const [error, setError] = useState<string | null>(null);
   const requestSequence = useRef(0);
 
-  useEffect(() => () => {
-    requestSequence.current += 1;
-  }, []);
+  useEffect(
+    () => () => {
+      requestSequence.current += 1;
+    },
+    [],
+  );
 
   useEffect(() => {
     requestSequence.current += 1;

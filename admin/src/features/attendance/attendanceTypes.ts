@@ -1,14 +1,14 @@
 export interface AttendanceBranchOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   canManage: boolean;
 }
 export interface AttendanceEmployeeOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
-  branchIds: string[];
+  branchIds: number[];
 }
 export interface AttendanceOptions {
   todayLocalDate: string;
@@ -16,9 +16,9 @@ export interface AttendanceOptions {
   employees: AttendanceEmployeeOption[];
 }
 export interface AttendanceRecord {
-  id: string;
-  branchId: string;
-  employeeId: string;
+  id: number;
+  branchId: number;
+  employeeId: number;
   employeeCode: string;
   employeeName: string;
   date: string;
@@ -35,11 +35,11 @@ export interface AttendanceRecord {
   versionNumber: number;
 }
 export interface TimeOffRecord {
-  id: string;
-  employeeId: string;
+  id: number;
+  employeeId: number;
   employeeCode: string;
   employeeName: string;
-  branchId?: string | null;
+  branchId?: number | null;
   startDate: string;
   endDate: string;
   startTime?: string | null;
@@ -52,8 +52,8 @@ export interface TimeOffRecord {
   versionNumber: number;
 }
 export interface SaveAttendancePayload {
-  branchId: string;
-  employeeId: string;
+  branchId: number;
+  employeeId: number;
   date: string;
   status: string;
   checkInAtUtc: string | null;
@@ -67,8 +67,8 @@ export interface SaveAttendancePayload {
   versionNumber?: number | null;
 }
 export interface CreateTimeOffPayload {
-  employeeId: string;
-  branchId: string | null;
+  employeeId: number;
+  branchId: number | null;
   startDate: string;
   endDate: string;
   startTime: string | null;

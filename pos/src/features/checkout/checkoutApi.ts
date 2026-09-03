@@ -30,11 +30,7 @@ export async function loadCheckoutWorkspace(
   return { catalog, workspace };
 }
 
-export function loadCheckoutEmployees(
-  accessToken: string,
-  branchId: number,
-  signal?: AbortSignal,
-) {
+export function loadCheckoutEmployees(accessToken: string, branchId: number, signal?: AbortSignal) {
   return apiRequest<PosEmployeeSummary[]>(
     `/api/employees/?branchId=${encodeURIComponent(branchId)}&includeInactive=false`,
     { signal },
@@ -42,11 +38,7 @@ export function loadCheckoutEmployees(
   );
 }
 
-export function searchCheckoutCustomers(
-  accessToken: string,
-  query: string,
-  signal: AbortSignal,
-) {
+export function searchCheckoutCustomers(accessToken: string, query: string, signal: AbortSignal) {
   return apiRequest<PosCustomerList>(
     `/api/customers/?page=1&pageSize=10&search=${encodeURIComponent(query)}`,
     { signal },
@@ -54,10 +46,7 @@ export function searchCheckoutCustomers(
   );
 }
 
-export function requestCheckoutQuote(
-  accessToken: string,
-  sale: CheckoutSaleRequest,
-) {
+export function requestCheckoutQuote(accessToken: string, sale: CheckoutSaleRequest) {
   return apiRequest<PosSaleQuote>(
     '/api/pos/quote',
     { method: 'POST', body: JSON.stringify({ sale }) },
@@ -77,8 +66,12 @@ export function postCheckoutSale(
   }>,
   idempotencyKey: string,
 ) {
-  return apiRequest<PosInvoice>('/api/pos/sales', {
-    method: 'POST',
-    body: JSON.stringify({ sale, payments, idempotencyKey }),
-  }, accessToken);
+  return apiRequest<PosInvoice>(
+    '/api/pos/sales',
+    {
+      method: 'POST',
+      body: JSON.stringify({ sale, payments, idempotencyKey }),
+    },
+    accessToken,
+  );
 }

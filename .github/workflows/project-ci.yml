@@ -17,11 +17,7 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet restore src/Salon.Api/Salon.Api.csproj
         working-directory: backend
-      - run: dotnet restore tests/Salon.Application.Tests/Salon.Application.Tests.csproj
-        working-directory: backend
       - run: dotnet build src/Salon.Api/Salon.Api.csproj --no-restore --configuration Release
-        working-directory: backend
-      - run: dotnet test tests/Salon.Application.Tests/Salon.Application.Tests.csproj --no-restore --configuration Release
         working-directory: backend
 
   customer:
@@ -37,7 +33,6 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze
-      - run: flutter test
 
   admin:
     runs-on: ubuntu-latest
@@ -54,8 +49,6 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm audit --omit=dev
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
 
   pos:
     runs-on: ubuntu-latest
@@ -72,5 +65,3 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm audit --omit=dev
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e

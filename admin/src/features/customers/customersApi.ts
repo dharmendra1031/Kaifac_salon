@@ -28,12 +28,12 @@ export interface SaveCustomerPayload {
 
 export function issueCustomerAppActivation(
   token: string,
-  customerId: string,
+  customerId: number,
 ): Promise<CustomerAppActivation> {
-  return apiRequest<CustomerAppActivation>(
-    `/api/customers/${customerId}/app-activation`,
-    { token, method: 'POST' },
-  );
+  return apiRequest<CustomerAppActivation>(`/api/customers/${customerId}/app-activation`, {
+    token,
+    method: 'POST',
+  });
 }
 
 export function getCustomerOptions(token: string): Promise<CustomerOptions> {
@@ -58,14 +58,11 @@ export function getCustomers(
   return apiRequest<CustomerListResponse>(`/api/customers?${query}`, { token });
 }
 
-export function getCustomer(token: string, customerId: string): Promise<Customer> {
+export function getCustomer(token: string, customerId: number): Promise<Customer> {
   return apiRequest<Customer>(`/api/customers/${customerId}`, { token });
 }
 
-export function createCustomer(
-  token: string,
-  payload: SaveCustomerPayload,
-): Promise<Customer> {
+export function createCustomer(token: string, payload: SaveCustomerPayload): Promise<Customer> {
   return apiRequest<Customer>('/api/customers', {
     token,
     method: 'POST',
@@ -75,7 +72,7 @@ export function createCustomer(
 
 export function updateCustomer(
   token: string,
-  customerId: string,
+  customerId: number,
   payload: SaveCustomerPayload,
 ): Promise<Customer> {
   return apiRequest<Customer>(`/api/customers/${customerId}`, {
@@ -85,10 +82,7 @@ export function updateCustomer(
   });
 }
 
-export function changeCustomerStatus(
-  token: string,
-  customer: CustomerSummary,
-): Promise<Customer> {
+export function changeCustomerStatus(token: string, customer: CustomerSummary): Promise<Customer> {
   return apiRequest<Customer>(`/api/customers/${customer.id}/status`, {
     token,
     method: 'PATCH',

@@ -6,6 +6,8 @@
   display: flex;
   gap: 0.5rem;
   border-bottom: 1px solid var(--border);
+  max-width: 100%;
+  overflow-x: auto;
 }
 .commission-tabs button {
   border: 0;
@@ -14,14 +16,13 @@
   font-weight: 700;
   color: var(--text-muted);
   cursor: pointer;
+  flex: 0 0 auto;
 }
 .commission-tabs button.is-active {
   color: var(--primary);
   border-bottom: 2px solid var(--primary);
 }
-.commission-editor,
-.commission-list,
-.commission-filters {
+:is(.commission-editor, .commission-list, .commission-filters) {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -80,6 +81,7 @@
 }
 .commission-list table {
   width: 100%;
+  min-width: 760px;
   border-collapse: collapse;
 }
 .commission-list th,
@@ -92,6 +94,17 @@
   display: block;
   color: var(--text-muted);
 }
+
+.commission-dialog {
+  width: min(620px, calc(100vw - 32px));
+}
+
+.commission-dialog__body {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
 @media (max-width: 900px) {
   .commission-grid,
   .commission-filters {
@@ -102,42 +115,15 @@
   }
 }
 @media (max-width: 560px) {
-  .commission-grid,
+  .commission-grid {
+    grid-template-columns: 1fr;
+  }
+
   .commission-filters {
     grid-template-columns: 1fr;
   }
-}
 
-.commission-tabs {
-  max-width: 100%;
-  overflow-x: auto;
-}
-.commission-tabs button {
-  flex: 0 0 auto;
-}
-.commission-tabs button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent);
-  outline-offset: -3px;
-}
-.commission-list .table-scroll {
-  max-width: 100%;
-  overflow: auto;
-}
-.commission-list table {
-  min-width: 760px;
-}
-.commission-dialog {
-  width: min(620px, calc(100vw - 32px));
-}
-.commission-dialog__body {
-  display: grid;
-  gap: 1rem;
-  padding: 1.25rem;
-}
-@media (max-width: 560px) {
-  .commission-editor,
-  .commission-list,
-  .commission-filters {
+  :is(.commission-editor, .commission-list, .commission-filters) {
     padding: 1rem;
   }
   .commission-dialog {
@@ -151,4 +137,14 @@
   .rule-cards article {
     overflow-wrap: anywhere;
   }
+}
+
+.commission-tabs button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  outline-offset: -3px;
+}
+
+.commission-list .table-scroll {
+  max-width: 100%;
+  overflow: auto;
 }

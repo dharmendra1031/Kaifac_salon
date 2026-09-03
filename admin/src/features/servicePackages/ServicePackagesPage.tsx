@@ -11,10 +11,13 @@ import {
   PageTabs,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Icon, InlineAlert, TextInput,
+import {
+  Icon,
+  InlineAlert,
+  TextInput,
   InputControl,
   ActionButton,
-  SelectInput
+  SelectInput,
 } from '../../shared/ui';
 import { BranchServicePriceForm } from './BranchServicePriceForm';
 import { ServicePackageForm } from './ServicePackageForm';
@@ -69,7 +72,8 @@ export function ServicePackagesPage() {
   const canView = permissions.includes('services.view');
   const hasManagePermission = permissions.includes('services.manage');
   const canManagePackageMaster = hasManagePermission && options?.canManagePackageMaster === true;
-  const canManagePrices = hasManagePermission && options?.branches.some((branch) => branch.canManage) === true;
+  const canManagePrices =
+    hasManagePermission && options?.branches.some((branch) => branch.canManage) === true;
   const canManage = activeTab === 'packages' ? canManagePackageMaster : canManagePrices;
   const isBusy = isLoading || isDetailLoading || isMutating;
 
@@ -94,9 +98,12 @@ export function ServicePackagesPage() {
     else setPriceList(null);
   }, [activeTab]);
 
-  useEffect(() => () => {
-    detailSequence.current += 1;
-  }, []);
+  useEffect(
+    () => () => {
+      detailSequence.current += 1;
+    },
+    [],
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -120,9 +127,10 @@ export function ServicePackagesPage() {
     setIsLoading(true);
     setError(null);
 
-    const dataRequest = activeTab === 'packages'
-      ? getServicePackages(token, packageFilters)
-      : getBranchServicePrices(token, priceBranchId, priceIncludeInactive);
+    const dataRequest =
+      activeTab === 'packages'
+        ? getServicePackages(token, packageFilters)
+        : getBranchServicePrices(token, priceBranchId, priceIncludeInactive);
 
     Promise.all([getServicePackageOptions(token), dataRequest])
       .then(([optionResult, listResult]) => {
@@ -138,7 +146,11 @@ export function ServicePackagesPage() {
       })
       .catch((requestError: unknown) => {
         if (!isMounted || requestSequence.current !== requestId) return;
-        setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to load service packages')));
+        setError(
+          requestError instanceof ApiError
+            ? requestError
+            : new ApiError(0, t('Unable to load service packages')),
+        );
       })
       .finally(() => {
         if (isMounted && requestSequence.current === requestId) setIsLoading(false);
@@ -147,14 +159,30 @@ export function ServicePackagesPage() {
     return () => {
       isMounted = false;
     };
-  }, [activeTab, canView, packageFilters, priceBranchId, priceIncludeInactive, refreshKey, t, token]);
+  }, [
+    activeTab,
+    canView,
+    packageFilters,
+    priceBranchId,
+    priceIncludeInactive,
+    refreshKey,
+    t,
+    token,
+  ]);
 
   if (!session) return null;
 
   if (!canView) {
     return (
-      <AdminPage title={t('Packages & Branch Prices')} subtitle={t('Service package access is not available.')}>
-        <section className="panel permission-panel"><Icon name="shield" size={30} /><h2>{t('Service package access is not available')}</h2><p>{t('Your role does not include the services.view permission.')}</p></section>
+      <AdminPage
+        title={t('Packages & Branch Prices')}
+        subtitle={t('Service package access is not available.')}
+      >
+        <section className="panel permission-panel">
+          <Icon name="shield" size={30} />
+          <h2>{t('Service package access is not available')}</h2>
+          <p>{t('Your role does not include the services.view permission.')}</p>
+        </section>
       </AdminPage>
     );
   }
@@ -177,7 +205,7 @@ export function ServicePackagesPage() {
     setPackageFilters((current) => ({ ...current, ...change }));
   }
 
-  function canManageBranch(branchId: string): boolean {
+  function canManageBranch(branchId: number): boolean {
     return options?.branches.some((branch) => branch.id === branchId && branch.canManage) === true;
   }
 
@@ -191,7 +219,11 @@ export function ServicePackagesPage() {
       if (detailSequence.current === requestId) setPackageEditor(detail);
     } catch (requestError) {
       if (detailSequence.current !== requestId) return;
-      setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to load package details')));
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, t('Unable to load package details')),
+      );
     } finally {
       if (detailSequence.current === requestId) setIsDetailLoading(false);
     }
@@ -200,14 +232,23 @@ export function ServicePackagesPage() {
   async function handlePackageStatus(value: ServicePackage) {
     if (!token || isBusy || !canManagePackageMaster) return;
     const action = value.isActive ? t('deactivate') : t('activate');
-    if (!window.confirm(t('Are you sure you want to {action} {name}?', { action, name: value.nameEnglish }))) return;
+    if (
+      !window.confirm(
+        t('Are you sure you want to {action} {name}?', { action, name: value.nameEnglish }),
+      )
+    )
+      return;
     setIsMutating(true);
     setError(null);
     try {
       await changeServicePackageStatus(token, value);
       refresh();
     } catch (requestError) {
-      setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to {action} package', { action })));
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, t('Unable to {action} package', { action })),
+      );
     } finally {
       setIsMutating(false);
     }
@@ -216,14 +257,19 @@ export function ServicePackagesPage() {
   async function handlePriceStatus(value: BranchServicePrice) {
     if (!token || isBusy || !canManageBranch(value.branchId)) return;
     const action = value.isActive ? t('deactivate') : t('activate');
-    if (!window.confirm(t('Are you sure you want to {action} this branch price?', { action }))) return;
+    if (!window.confirm(t('Are you sure you want to {action} this branch price?', { action })))
+      return;
     setIsMutating(true);
     setError(null);
     try {
       await changeBranchServicePriceStatus(token, value);
       refresh();
     } catch (requestError) {
-      setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to {action} branch price', { action })));
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, t('Unable to {action} branch price', { action })),
+      );
     } finally {
       setIsMutating(false);
     }
@@ -232,85 +278,291 @@ export function ServicePackagesPage() {
   const currency = activeTab === 'packages' ? packageList : priceList;
   const currencySymbol = currency?.currencySymbol ?? options?.currencySymbol ?? 'د.ك';
   const decimalDigits = currency?.currencyDecimalDigits ?? options?.currencyDecimalDigits ?? 3;
-  const canCreateCurrentRecord = activeTab === 'packages'
-    ? activeServices.length > 0 && activeBranches.length > 0
-    : activeServices.length > 0 && manageableActiveBranches.length > 0;
-  const visibleCount = activeTab === 'packages' ? packageList?.items.length ?? 0 : priceList?.items.length ?? 0;
+  const canCreateCurrentRecord =
+    activeTab === 'packages'
+      ? activeServices.length > 0 && activeBranches.length > 0
+      : activeServices.length > 0 && manageableActiveBranches.length > 0;
+  const visibleCount =
+    activeTab === 'packages' ? (packageList?.items.length ?? 0) : (priceList?.items.length ?? 0);
 
   return (
     <AdminPage
-      badge={activeTab === 'packages' ? t('{count} packages', { count: visibleCount }) : t('{count} price rules', { count: visibleCount })}
+      badge={
+        activeTab === 'packages'
+          ? t('{count} packages', { count: visibleCount })
+          : t('{count} price rules', { count: visibleCount })
+      }
       breadcrumbs={[t('Services & pricing')]}
       className="packages-page"
-      primaryAction={canManage && options ? (
-        <ActionButton disabled={isBusy || !canCreateCurrentRecord} onClick={() => activeTab === 'packages' ? setPackageEditor(null) : setPriceEditor(null)}>
-          {activeTab === 'packages' ? t('Add package') : t('Add branch price')}
-        </ActionButton>
-      ) : undefined}
-      subtitle={t('Create bilingual service bundles and controlled branch-specific service prices.')}
+      primaryAction={
+        canManage && options ? (
+          <ActionButton
+            disabled={isBusy || !canCreateCurrentRecord}
+            onClick={() =>
+              activeTab === 'packages' ? setPackageEditor(null) : setPriceEditor(null)
+            }
+          >
+            {activeTab === 'packages' ? t('Add package') : t('Add branch price')}
+          </ActionButton>
+        ) : undefined
+      }
+      subtitle={t(
+        'Create bilingual service bundles and controlled branch-specific service prices.',
+      )}
       title={t('Packages & Branch Prices')}
     >
       {error && <InlineAlert title={error.title} message={error.message} />}
-      {activeTab === 'packages' && hasManagePermission && options && !options.canManagePackageMaster && (
-        <InlineAlert message={t('Package master changes require a salon-scoped services role and access to every salon branch. You can still review authorized packages and manage prices for assigned branches.')} title={t('Branch-scoped package access')} tone="info" />
-      )}
+      {activeTab === 'packages' &&
+        hasManagePermission &&
+        options &&
+        !options.canManagePackageMaster && (
+          <InlineAlert
+            message={t(
+              'Package master changes require a salon-scoped services role and access to every salon branch. You can still review authorized packages and manage prices for assigned branches.',
+            )}
+            title={t('Branch-scoped package access')}
+            tone="info"
+          />
+        )}
 
       <PageTabs label={t('Package management sections')}>
-        <ActionButton aria-selected={activeTab === 'packages'} className={activeTab === 'packages' ? 'is-active' : ''} disabled={isMutating} onClick={() => changeTab('packages')} type="button">{t('Service Packages')}</ActionButton>
-        <ActionButton aria-selected={activeTab === 'prices'} className={activeTab === 'prices' ? 'is-active' : ''} disabled={isMutating} onClick={() => changeTab('prices')} type="button">{t('Branch Service Prices')}</ActionButton>
+        <ActionButton
+          aria-selected={activeTab === 'packages'}
+          className={activeTab === 'packages' ? 'is-active' : ''}
+          disabled={isMutating}
+          onClick={() => changeTab('packages')}
+          type="button"
+        >
+          {t('Service Packages')}
+        </ActionButton>
+        <ActionButton
+          aria-selected={activeTab === 'prices'}
+          className={activeTab === 'prices' ? 'is-active' : ''}
+          disabled={isMutating}
+          onClick={() => changeTab('prices')}
+          type="button"
+        >
+          {t('Branch Service Prices')}
+        </ActionButton>
       </PageTabs>
 
       {activeTab === 'packages' ? (
         <>
-          <FilterBar summary={isLoading ? t('Loading…') : t('{count} packages', { count: packageList?.items.length ?? 0 })}>
-            <TextInput aria-label={t('Search packages')} disabled={isMutating} maxLength={100} onChange={(event) => { beginReload(); setSearchInput(event.target.value); }} placeholder={t('Search code, English or Arabic name')} value={searchInput} />
-            <SelectInput aria-label={t('Filter packages by branch')} disabled={isMutating} onChange={(event) => updatePackageFilters({ branchId: event.target.value })} value={packageFilters.branchId}><option value="">{t('All authorized branches')}</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ` (${t('Inactive')})`}</option>)}</SelectInput>
-            <label className="inventory-check"><InputControl checked={packageFilters.includeInactive} disabled={isMutating} onChange={(event) => updatePackageFilters({ includeInactive: event.target.checked })} type="checkbox" />{t('Show inactive')}</label>
+          <FilterBar
+            summary={
+              isLoading
+                ? t('Loading…')
+                : t('{count} packages', { count: packageList?.items.length ?? 0 })
+            }
+          >
+            <TextInput
+              aria-label={t('Search packages')}
+              disabled={isMutating}
+              maxLength={100}
+              onChange={(event) => {
+                beginReload();
+                setSearchInput(event.target.value);
+              }}
+              placeholder={t('Search code, English or Arabic name')}
+              value={searchInput}
+            />
+            <SelectInput
+              aria-label={t('Filter packages by branch')}
+              disabled={isMutating}
+              onChange={(event) => updatePackageFilters({ branchId: event.target.value })}
+              value={packageFilters.branchId}
+            >
+              <option value="">{t('All authorized branches')}</option>
+              {options?.branches.map((branch) => (
+                <option key={branch.id} value={branch.id}>
+                  {branch.name}
+                  {branch.isActive ? '' : ` (${t('Inactive')})`}
+                </option>
+              ))}
+            </SelectInput>
+            <label className="inventory-check">
+              <InputControl
+                checked={packageFilters.includeInactive}
+                disabled={isMutating}
+                onChange={(event) =>
+                  updatePackageFilters({ includeInactive: event.target.checked })
+                }
+                type="checkbox"
+              />
+              {t('Show inactive')}
+            </label>
           </FilterBar>
 
           <IndexTable
             ariaLabel={t('Service packages')}
             columns="minmax(240px, 1.35fr) 130px 100px 100px 100px 110px minmax(150px, auto)"
             empty={isLoading ? t('Loading packages') : t('No service packages found.')}
-            headers={[t('Package'), t('Price'), t('Validity'), t('Services'), t('Branches'), t('Status'), t('Actions')]}
+            headers={[
+              t('Package'),
+              t('Price'),
+              t('Validity'),
+              t('Services'),
+              t('Branches'),
+              t('Status'),
+              t('Actions'),
+            ]}
           >
             {packageList?.items.map((value) => (
               <IndexRow className={!value.isActive ? 'is-muted' : ''} key={value.id}>
-                <IndexCell><strong>{value.nameEnglish}</strong><small>{value.code}</small><small dir="rtl">{value.nameArabic}</small>{!value.isOperational && value.operationalBlockReason && <small>{value.operationalBlockReason}</small>}</IndexCell>
-                <IndexCell className="is-numeric">{formatMoney(value.price, currencySymbol, decimalDigits)}</IndexCell>
-                <IndexCell className="is-numeric">{value.validityDays} {t('days')}</IndexCell>
+                <IndexCell>
+                  <strong>{value.nameEnglish}</strong>
+                  <small>{value.code}</small>
+                  <small dir="rtl">{value.nameArabic}</small>
+                  {!value.isOperational && value.operationalBlockReason && (
+                    <small>{value.operationalBlockReason}</small>
+                  )}
+                </IndexCell>
+                <IndexCell className="is-numeric">
+                  {formatMoney(value.price, currencySymbol, decimalDigits)}
+                </IndexCell>
+                <IndexCell className="is-numeric">
+                  {value.validityDays} {t('days')}
+                </IndexCell>
                 <IndexCell className="is-numeric">{value.items.length}</IndexCell>
-                <IndexCell className="is-numeric">{value.branches.filter((branch) => branch.isActive).length}</IndexCell>
-                <IndexCell><StatusBadge tone={value.isOperational ? 'success' : value.isActive ? 'warning' : 'neutral'}>{value.isOperational ? t('Operational') : value.isActive ? t('Blocked') : t('Inactive')}</StatusBadge></IndexCell>
-                <IndexCell className="resource-index__actions">{canManagePackageMaster && <><ActionButton disabled={isBusy} onClick={() => void openPackageEditor(value)} type="button">{t('Edit')}</ActionButton><ActionButton disabled={isBusy} onClick={() => void handlePackageStatus(value)} type="button">{value.isActive ? t('Deactivate') : t('Activate')}</ActionButton></>}</IndexCell>
+                <IndexCell className="is-numeric">
+                  {value.branches.filter((branch) => branch.isActive).length}
+                </IndexCell>
+                <IndexCell>
+                  <StatusBadge
+                    tone={value.isOperational ? 'success' : value.isActive ? 'warning' : 'neutral'}
+                  >
+                    {value.isOperational
+                      ? t('Operational')
+                      : value.isActive
+                        ? t('Blocked')
+                        : t('Inactive')}
+                  </StatusBadge>
+                </IndexCell>
+                <IndexCell className="resource-index__actions">
+                  {canManagePackageMaster && (
+                    <>
+                      <ActionButton
+                        disabled={isBusy}
+                        onClick={() => void openPackageEditor(value)}
+                        type="button"
+                      >
+                        {t('Edit')}
+                      </ActionButton>
+                      <ActionButton
+                        disabled={isBusy}
+                        onClick={() => void handlePackageStatus(value)}
+                        type="button"
+                      >
+                        {value.isActive ? t('Deactivate') : t('Activate')}
+                      </ActionButton>
+                    </>
+                  )}
+                </IndexCell>
               </IndexRow>
             ))}
           </IndexTable>
         </>
       ) : (
         <>
-          <FilterBar summary={isLoading ? t('Loading…') : t('{count} price rules', { count: priceList?.items.length ?? 0 })}>
-            <SelectInput aria-label={t('Filter prices by branch')} disabled={isMutating} onChange={(event) => { beginReload(); setPriceBranchId(event.target.value); }} value={priceBranchId}><option value="">{t('All authorized branches')}</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.canManage ? '' : ` (${t('Read only')})`}</option>)}</SelectInput>
-            <label className="inventory-check"><InputControl checked={priceIncludeInactive} disabled={isMutating} onChange={(event) => { beginReload(); setPriceIncludeInactive(event.target.checked); }} type="checkbox" />{t('Show inactive')}</label>
+          <FilterBar
+            summary={
+              isLoading
+                ? t('Loading…')
+                : t('{count} price rules', { count: priceList?.items.length ?? 0 })
+            }
+          >
+            <SelectInput
+              aria-label={t('Filter prices by branch')}
+              disabled={isMutating}
+              onChange={(event) => {
+                beginReload();
+                setPriceBranchId(event.target.value);
+              }}
+              value={priceBranchId}
+            >
+              <option value="">{t('All authorized branches')}</option>
+              {options?.branches.map((branch) => (
+                <option key={branch.id} value={branch.id}>
+                  {branch.name}
+                  {branch.canManage ? '' : ` (${t('Read only')})`}
+                </option>
+              ))}
+            </SelectInput>
+            <label className="inventory-check">
+              <InputControl
+                checked={priceIncludeInactive}
+                disabled={isMutating}
+                onChange={(event) => {
+                  beginReload();
+                  setPriceIncludeInactive(event.target.checked);
+                }}
+                type="checkbox"
+              />
+              {t('Show inactive')}
+            </label>
           </FilterBar>
 
           <IndexTable
             ariaLabel={t('Branch service prices')}
             columns="minmax(170px, .9fr) minmax(210px, 1.1fr) 120px 120px 190px 90px minmax(150px, auto)"
             empty={isLoading ? t('Loading branch prices') : t('No branch service prices.')}
-            headers={[t('Branch'), t('Service'), t('Default'), t('Override'), t('Period'), t('Status'), t('Actions')]}
+            headers={[
+              t('Branch'),
+              t('Service'),
+              t('Default'),
+              t('Override'),
+              t('Period'),
+              t('Status'),
+              t('Actions'),
+            ]}
           >
             {priceList?.items.map((value) => {
               const rowCanManage = canManageBranch(value.branchId);
               return (
                 <IndexRow className={!value.isActive ? 'is-muted' : ''} key={value.id}>
-                  <IndexCell><strong>{value.branchName}</strong><small>{value.branchCode}</small></IndexCell>
-                  <IndexCell><strong>{value.serviceNameEnglish}</strong><small>{value.serviceCode}</small></IndexCell>
-                  <IndexCell className="is-numeric">{formatMoney(value.defaultPrice, currencySymbol, decimalDigits)}</IndexCell>
-                  <IndexCell className="is-numeric"><strong>{formatMoney(value.price, currencySymbol, decimalDigits)}</strong></IndexCell>
-                  <IndexCell>{formatDate(value.effectiveFrom)} — {value.effectiveTo ? formatDate(value.effectiveTo) : t('Open')}</IndexCell>
-                  <IndexCell><StatusBadge tone={value.isActive ? 'success' : 'neutral'}>{value.isActive ? t('Active') : t('Inactive')}</StatusBadge></IndexCell>
-                  <IndexCell className="resource-index__actions">{rowCanManage && <><ActionButton disabled={isBusy} onClick={() => setPriceEditor(value)} type="button">{t('Edit')}</ActionButton><ActionButton disabled={isBusy} onClick={() => void handlePriceStatus(value)} type="button">{value.isActive ? t('Deactivate') : t('Activate')}</ActionButton></>}</IndexCell>
+                  <IndexCell>
+                    <strong>{value.branchName}</strong>
+                    <small>{value.branchCode}</small>
+                  </IndexCell>
+                  <IndexCell>
+                    <strong>{value.serviceNameEnglish}</strong>
+                    <small>{value.serviceCode}</small>
+                  </IndexCell>
+                  <IndexCell className="is-numeric">
+                    {formatMoney(value.defaultPrice, currencySymbol, decimalDigits)}
+                  </IndexCell>
+                  <IndexCell className="is-numeric">
+                    <strong>{formatMoney(value.price, currencySymbol, decimalDigits)}</strong>
+                  </IndexCell>
+                  <IndexCell>
+                    {formatDate(value.effectiveFrom)} —{' '}
+                    {value.effectiveTo ? formatDate(value.effectiveTo) : t('Open')}
+                  </IndexCell>
+                  <IndexCell>
+                    <StatusBadge tone={value.isActive ? 'success' : 'neutral'}>
+                      {value.isActive ? t('Active') : t('Inactive')}
+                    </StatusBadge>
+                  </IndexCell>
+                  <IndexCell className="resource-index__actions">
+                    {rowCanManage && (
+                      <>
+                        <ActionButton
+                          disabled={isBusy}
+                          onClick={() => setPriceEditor(value)}
+                          type="button"
+                        >
+                          {t('Edit')}
+                        </ActionButton>
+                        <ActionButton
+                          disabled={isBusy}
+                          onClick={() => void handlePriceStatus(value)}
+                          type="button"
+                        >
+                          {value.isActive ? t('Deactivate') : t('Activate')}
+                        </ActionButton>
+                      </>
+                    )}
+                  </IndexCell>
                 </IndexRow>
               );
             })}
@@ -319,11 +571,31 @@ export function ServicePackagesPage() {
       )}
 
       {packageEditor !== undefined && token && options && canManagePackageMaster && (
-        <ServicePackageForm key={packageEditor?.id ?? 'new-package'} onClose={() => setPackageEditor(undefined)} onSaved={() => { setPackageEditor(undefined); refresh(); }} options={options} token={token} value={packageEditor} />
+        <ServicePackageForm
+          key={packageEditor?.id ?? 'new-package'}
+          onClose={() => setPackageEditor(undefined)}
+          onSaved={() => {
+            setPackageEditor(undefined);
+            refresh();
+          }}
+          options={options}
+          token={token}
+          value={packageEditor}
+        />
       )}
 
       {priceEditor !== undefined && token && options && canManagePrices && (
-        <BranchServicePriceForm key={priceEditor?.id ?? 'new-price'} onClose={() => setPriceEditor(undefined)} onSaved={() => { setPriceEditor(undefined); refresh(); }} options={options} token={token} value={priceEditor} />
+        <BranchServicePriceForm
+          key={priceEditor?.id ?? 'new-price'}
+          onClose={() => setPriceEditor(undefined)}
+          onSaved={() => {
+            setPriceEditor(undefined);
+            refresh();
+          }}
+          options={options}
+          token={token}
+          value={priceEditor}
+        />
       )}
     </AdminPage>
   );
@@ -335,5 +607,7 @@ function formatMoney(value: number, symbol: string, digits: number): string {
 
 function formatDate(value: string): string {
   const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
 }

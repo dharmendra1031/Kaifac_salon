@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { adminLocaleTag } from '../../app/localeFormatting';
 import { useLocale } from '../../app/LocaleProvider';
-import { Icon,
-  ActionButton
-} from '../../shared/ui';
+import { Icon, ActionButton } from '../../shared/ui';
 import type { Customer, CustomerOptions } from './customerTypes';
 import { issueCustomerAppActivation } from './customersApi';
 import { ApiError } from '../../core/apiClient';
@@ -30,9 +28,7 @@ export function CustomerDetailsPanel({
   const [activation, setActivation] = useState<{ code: string; expiresAtUtc: string } | null>(null);
   const [activationError, setActivationError] = useState<string | null>(null);
   const [isIssuingActivation, setIsIssuingActivation] = useState(false);
-  const language = options.languages.find(
-    (item) => item.code === customer.preferredLanguageCode,
-  );
+  const language = options.languages.find((item) => item.code === customer.preferredLanguageCode);
   const address = [
     customer.addressLine1,
     customer.addressLine2,
@@ -94,12 +90,16 @@ export function CustomerDetailsPanel({
           <section className="customer-detail-section">
             <h3>{t('Contact')}</h3>
             <dl className="customer-detail-grid">
-              <Detail label={t('Mobile')} value={`${options.phoneCountryCode} ${customer.mobile}`} emptyLabel={t('Not provided')} />
+              <Detail
+                label={t('Mobile')}
+                value={`${options.phoneCountryCode} ${customer.mobile}`}
+                emptyLabel={t('Not provided')}
+              />
               <Detail
                 label={t('WhatsApp')}
-                value={customer.whatsApp
-                  ? `${options.phoneCountryCode} ${customer.whatsApp}`
-                  : null}
+                value={
+                  customer.whatsApp ? `${options.phoneCountryCode} ${customer.whatsApp}` : null
+                }
                 emptyLabel={t('Not provided')}
               />
               <Detail label={t('Email')} value={customer.email} emptyLabel={t('Not provided')} />
@@ -109,8 +109,16 @@ export function CustomerDetailsPanel({
           <section className="customer-detail-section">
             <h3>{t('Profile')}</h3>
             <dl className="customer-detail-grid">
-              <Detail label={t('Gender')} value={formatGender(customer.gender, t)} emptyLabel={t('Not provided')} />
-              <Detail label={t('Date of birth')} value={formatDate(customer.dateOfBirth, localeTag)} emptyLabel={t('Not provided')} />
+              <Detail
+                label={t('Gender')}
+                value={formatGender(customer.gender, t)}
+                emptyLabel={t('Not provided')}
+              />
+              <Detail
+                label={t('Date of birth')}
+                value={formatDate(customer.dateOfBirth, localeTag)}
+                emptyLabel={t('Not provided')}
+              />
               <Detail
                 label={t('Preferred language')}
                 value={language ? `${language.name} — ${language.nativeName}` : null}
@@ -118,7 +126,12 @@ export function CustomerDetailsPanel({
               />
               <Detail
                 label={t('Last visit')}
-                value={formatDateTime(customer.lastVisitAtUtc, options.timeZoneId, localeTag, t('Salon timezone unavailable'))}
+                value={formatDateTime(
+                  customer.lastVisitAtUtc,
+                  options.timeZoneId,
+                  localeTag,
+                  t('Salon timezone unavailable'),
+                )}
                 emptyLabel={t('Not provided')}
               />
             </dl>
@@ -131,9 +144,7 @@ export function CustomerDetailsPanel({
 
           <section className="customer-detail-section">
             <h3>{t('Internal notes')}</h3>
-            <p className="customer-notes-copy">
-              {customer.notes || t('No internal notes added.')}
-            </p>
+            <p className="customer-notes-copy">{customer.notes || t('No internal notes added.')}</p>
           </section>
 
           <section className="customer-detail-section customer-visit-placeholder">
@@ -141,7 +152,9 @@ export function CustomerDetailsPanel({
             <div>
               <h3>{t('Visit history')}</h3>
               <p>
-                {t('Appointment and billing history will appear here when those modules are connected.')}
+                {t(
+                  'Appointment and billing history will appear here when those modules are connected.',
+                )}
               </p>
             </div>
           </section>
@@ -149,29 +162,55 @@ export function CustomerDetailsPanel({
           {canManage && customer.isActive && (
             <section className="customer-detail-section">
               <h3>{t('Customer mobile app')}</h3>
-              <p>{t('Issue a one-time activation code valid for 24 hours. A new code revokes any previous unused code.')}</p>
+              <p>
+                {t(
+                  'Issue a one-time activation code valid for 24 hours. A new code revokes any previous unused code.',
+                )}
+              </p>
               {activation && (
                 <div className="customer-notes-copy">
                   <strong>{t('Activation code')}</strong>
-                  <p><code>{activation.code}</code></p>
-                  <small>{t('Expires {date}', { date: formatDateTime(activation.expiresAtUtc, options.timeZoneId, localeTag, t('Salon timezone unavailable')) ?? '' })}</small>
+                  <p>
+                    <code>{activation.code}</code>
+                  </p>
+                  <small>
+                    {t('Expires {date}', {
+                      date:
+                        formatDateTime(
+                          activation.expiresAtUtc,
+                          options.timeZoneId,
+                          localeTag,
+                          t('Salon timezone unavailable'),
+                        ) ?? '',
+                    })}
+                  </small>
                 </div>
               )}
-              {activationError && <p className="form-error" role="alert">{activationError}</p>}
+              {activationError && (
+                <p className="form-error" role="alert">
+                  {activationError}
+                </p>
+              )}
               <ActionButton
                 disabled={isIssuingActivation}
                 onClick={() => void issueActivation()}
                 type="button"
                 variant="secondary"
               >
-                {isIssuingActivation ? t('Issuing code…') : activation ? t('Issue new code') : t('Issue activation code')}
+                {isIssuingActivation
+                  ? t('Issuing code…')
+                  : activation
+                    ? t('Issue new code')
+                    : t('Issue activation code')}
               </ActionButton>
             </section>
           )}
         </div>
 
         <footer className="customer-details-panel__actions">
-          <ActionButton onClick={onClose} variant="ghost">{t('Close')}</ActionButton>
+          <ActionButton onClick={onClose} variant="ghost">
+            {t('Close')}
+          </ActionButton>
           {canManage && <ActionButton onClick={onEdit}>{t('Edit customer')}</ActionButton>}
         </footer>
       </section>
@@ -185,14 +224,24 @@ export function CustomerDetailsPanel({
       const result = await issueCustomerAppActivation(token, customer.id);
       setActivation({ code: result.activationCode, expiresAtUtc: result.expiresAtUtc });
     } catch (error) {
-      setActivationError(error instanceof ApiError ? error.message : t('Unable to issue an activation code.'));
+      setActivationError(
+        error instanceof ApiError ? error.message : t('Unable to issue an activation code.'),
+      );
     } finally {
       setIsIssuingActivation(false);
     }
   }
 }
 
-function Detail({ label, value, emptyLabel }: { label: string; value: string | null; emptyLabel: string }) {
+function Detail({
+  label,
+  value,
+  emptyLabel,
+}: {
+  label: string;
+  value: string | null;
+  emptyLabel: string;
+}) {
   return (
     <div>
       <dt>{label}</dt>
@@ -210,10 +259,7 @@ function initials(value: string): string {
     .join('');
 }
 
-function formatGender(
-  value: string | null,
-  t: (source: string) => string,
-): string | null {
+function formatGender(value: string | null, t: (source: string) => string): string | null {
   if (!value) return null;
   const label = value
     .toLowerCase()

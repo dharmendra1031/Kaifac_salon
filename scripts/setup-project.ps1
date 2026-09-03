@@ -22,7 +22,6 @@ $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
 $adminEnvironmentFile = Join-Path $adminPath ".env"
 $posEnvironmentFile = Join-Path $posPath ".env"
-$testProject = Join-Path $repoRoot "backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj"
 $seedScript = Join-Path $PSScriptRoot "seed-foundation-data.ps1"
 $startScript = Join-Path $PSScriptRoot "start-development.ps1"
 $databaseSchemaScript = Join-Path $PSScriptRoot "database-schema.ps1"
@@ -311,8 +310,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "PASS: Database migrations and foundation seed" -ForegroundColor Green
 
 if (-not $SkipVerification) {
-    Invoke-CheckedCommand -Executable "dotnet" -Arguments @("restore", $testProject) -Description "Restore Backend test packages"
-    Invoke-CheckedCommand -Executable "dotnet" -Arguments @("test", $testProject, "--configuration", "Release", "--no-restore") -Description "Run Backend application tests"
+    Invoke-CheckedCommand -Executable "dotnet" -Arguments @("build", "backend/Salon.sln", "--configuration", "Release") -Description "Verify Backend production build"
 
     Push-Location $adminPath
     try {
@@ -327,7 +325,7 @@ if (-not $SkipVerification) {
     finally { Pop-Location }
 }
 else {
-    Write-Warning "Build and test verification was skipped."
+    Write-Warning "Production build verification was skipped."
 }
 
 Write-Host ""

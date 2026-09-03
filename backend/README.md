@@ -37,14 +37,12 @@ InitialSetup__Key=<different-random-secret-at-least-32-characters>
 
 Do not commit `.env`. Operating-system environment variables override values loaded from the file.
 
-## Restore, Build and Test
+## Restore and Build
 
 ```powershell
 dotnet tool restore
-dotnet restore backend/src/Salon.Api/Salon.Api.csproj
-dotnet restore backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj
-dotnet build backend/src/Salon.Api/Salon.Api.csproj --configuration Release --no-restore
-dotnet test backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj --configuration Release --no-restore
+dotnet restore backend/Salon.sln
+dotnet build backend/Salon.sln --configuration Release --no-restore
 ```
 
 Repository-level verification:

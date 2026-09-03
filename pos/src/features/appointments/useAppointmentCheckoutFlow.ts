@@ -2,13 +2,11 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { PosAppointmentSummary, PosCatalogItem, PosSaleDraft } from '../../core/types';
 import type { PosCheckoutCopy } from '../../shared/types/posCopy';
 import { errorMessage } from '../../shared/utils/errors';
-import {
-  posItemKey,
-  type PosItemIdentity,
-} from '../../shared/utils/itemTypes';
+import { posItemKey, type PosItemIdentity } from '../../shared/utils/itemTypes';
 import { mergeCatalogItems } from '../catalog/catalogUtils';
 import { searchCatalog } from '../catalog/catalogApi';
 import type { SelectedCustomer } from '../customers/customerTypes';
+import { parseEntityId } from '../../shared/utils/entityIds';
 import { loadAppointmentDetails } from './appointmentApi';
 
 interface AppointmentCheckoutFlowOptions {
@@ -51,18 +49,24 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
     }
 
     const previousAppointmentId = options.selectedAppointmentId;
-    const numericAppointmentId = Number(appointmentId);
+    const numericAppointmentId = parseEntityId(appointmentId);
+    if (numericAppointmentId === null) {
+      options.setError(options.copy.appointmentDetailsFailed);
+      return;
+    }
     const summary = options.appointments.find((item) => item.id === numericAppointmentId);
     const normalizedGuestMobile = options.draft.guestMobile.trim();
-    const isDifferentCustomer = summary && (
-      options.selectedCustomer
+    const isDifferentCustomer =
+      summary &&
+      (options.selectedCustomer
         ? options.selectedCustomer.id !== summary.customerId
-        : !options.defaultWalkIn && Boolean(
-            (normalizedGuestMobile && normalizedGuestMobile !== (summary.customerMobile ?? '').trim()) ||
-            (options.draft.guestName.trim() !== '' &&
-              options.draft.guestName.trim() !== summary.customerDisplayName.trim())
-          )
-    );
+        : !options.defaultWalkIn &&
+          Boolean(
+            (normalizedGuestMobile &&
+              normalizedGuestMobile !== (summary.customerMobile ?? '').trim()) ||
+              (options.draft.guestName.trim() !== '' &&
+                options.draft.guestName.trim() !== summary.customerDisplayName.trim()),
+          ));
 
     if (isDifferentCustomer) {
       const hasBenefitLines = options.draft.lines.some(
@@ -82,28 +86,39 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
     options.setSelectedAppointmentId(numericAppointmentId);
     options.setIsLoadingAppointmentDetails(true);
     try {
-      const details = await loadAppointmentDetails(options.accessToken, appointmentId);
+      const details = await loadAppointmentDetails(options.accessToken, numericAppointmentId);
       if (!options.isDetailsRequestCurrent(requestSequence)) return;
 
-      const missingServices = details.services.filter((service) =>
-        !options.catalog.some(
-          (candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId,
-        ),
+      const missingServices = details.services.filter(
+        (service) =>
+          !options.catalog.some(
+            (candidate) => candidate.type === 'SERVICE' && candidate.id === service.serviceId,
+          ),
       );
-      const missingResults = missingServices.length === 0
-        ? []
-        : await Promise.all(missingServices.map((service) =>
-            searchCatalog(options.accessToken, details.branchId, service.serviceCode)));
+      const missingResults =
+        missingServices.length === 0
+          ? []
+          : await Promise.all(
+              missingServices.map((service) =>
+                searchCatalog(options.accessToken, details.branchId, service.serviceCode),
+              ),
+            );
       if (!options.isDetailsRequestCurrent(requestSequence)) return;
 
-      const resolvedMissing = missingResults.flat().filter((item) =>
-        item.type === 'SERVICE' && details.services.some((service) => service.serviceId === item.id),
-      );
-      const unresolvedService = missingServices.find((service) =>
-        !resolvedMissing.some((item) => item.id === service.serviceId),
+      const resolvedMissing = missingResults
+        .flat()
+        .filter(
+          (item) =>
+            item.type === 'SERVICE' &&
+            details.services.some((service) => service.serviceId === item.id),
+        );
+      const unresolvedService = missingServices.find(
+        (service) => !resolvedMissing.some((item) => item.id === service.serviceId),
       );
       if (unresolvedService) {
-        throw new Error(`${options.copy.appointmentDetailsFailed} (${unresolvedService.serviceCode})`);
+        throw new Error(
+          `${options.copy.appointmentDetailsFailed} (${unresolvedService.serviceCode})`,
+        );
       }
 
       const appointmentCatalog = mergeCatalogItems(options.catalog, resolvedMissing);
@@ -132,8 +147,8 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
       options.setLineEmployeeIds((current) => {
         const next = { ...current };
         details.services.forEach((service) => {
-          const primary = service.employees.find((employee) => employee.isPrimary)
-            ?? service.employees[0];
+          const primary =
+            service.employees.find((employee) => employee.isPrimary) ?? service.employees[0];
           const lineKey = posItemKey({ type: 'SERVICE', id: service.serviceId });
           if (primary && !next[lineKey]) next[lineKey] = primary.employeeId;
         });

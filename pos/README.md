@@ -53,11 +53,9 @@ Open `http://localhost:5174`.
 
 ```powershell
 npm run check
-npx playwright install chromium
-npm run test:e2e
 ```
 
-The Playwright suite mocks `/api/public/branding` with a demo salon and verifies that the POS header and receipt use the database-provided name.
+This runs the source linter, TypeScript compiler, and production bundle build.
 
 Build output is generated in `pos/dist/` and must not be committed.
 

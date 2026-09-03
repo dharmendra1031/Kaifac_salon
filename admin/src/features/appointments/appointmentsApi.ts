@@ -58,7 +58,7 @@ export function getAppointments(
   return apiRequest<AppointmentPageResponse>(`/api/appointments?${query}`, { token });
 }
 
-export function getAppointment(token: string, id: string): Promise<AppointmentDetails> {
+export function getAppointment(token: string, id: number): Promise<AppointmentDetails> {
   return apiRequest<AppointmentDetails>(`/api/appointments/${id}`, { token });
 }
 
@@ -75,7 +75,7 @@ export function createAppointment(
 
 export function updateAppointment(
   token: string,
-  id: string,
+  id: number,
   payload: SaveAppointmentPayload,
 ): Promise<AppointmentDetails> {
   return apiRequest<AppointmentDetails>(`/api/appointments/${id}`, {
@@ -103,7 +103,7 @@ export function searchAvailableSlots(
 
 export function changeAppointmentLifecycle(
   token: string,
-  id: string,
+  id: number,
   action: LifecycleAction,
   versionNumber: number,
   reason: string | null,

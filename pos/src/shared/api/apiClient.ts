@@ -39,18 +39,15 @@ function posScopedPath(path: string): string {
     const query = new URLSearchParams(path.split('?')[1] ?? '');
     const search = query.get('search');
     const pageSize = Number(query.get('pageSize'));
-    const limit = Number.isFinite(pageSize) && pageSize > 0 ? Math.min(Math.floor(pageSize), 30) : 10;
-    return search
-      ? `/api/pos/customers?search=${encodeURIComponent(search)}&limit=${limit}`
-      : path;
+    const limit =
+      Number.isFinite(pageSize) && pageSize > 0 ? Math.min(Math.floor(pageSize), 30) : 10;
+    return search ? `/api/pos/customers?search=${encodeURIComponent(search)}&limit=${limit}` : path;
   }
 
   if (path.startsWith('/api/employees/?')) {
     const query = new URLSearchParams(path.split('?')[1] ?? '');
     const branchId = query.get('branchId');
-    return branchId
-      ? `/api/pos/employees?branchId=${encodeURIComponent(branchId)}`
-      : path;
+    return branchId ? `/api/pos/employees?branchId=${encodeURIComponent(branchId)}` : path;
   }
 
   const appointmentDetail = path.match(/^\/api\/appointments\/(\d+)$/);
@@ -83,7 +80,11 @@ async function loadAllPosAppointments<T>(
   const branchId = query.get('branchId');
   const date = query.get('from');
   if (!branchId || !date) {
-    throw new ApiError(400, 'Invalid appointment request', 'A branch and business date are required.');
+    throw new ApiError(
+      400,
+      'Invalid appointment request',
+      'A branch and business date are required.',
+    );
   }
 
   const pageSize = 100;
@@ -111,7 +112,11 @@ async function loadAllPosAppointments<T>(
 
     if (!result || !Array.isArray(result.items) || !Number.isFinite(result.totalPages)) {
       if (page === 1) return loadLegacyPosAppointments<T>(branchId, date, init, accessToken);
-      throw new ApiError(0, 'Invalid appointment response', 'The server returned an invalid paged appointment response.');
+      throw new ApiError(
+        0,
+        'Invalid appointment response',
+        'The server returned an invalid paged appointment response.',
+      );
     }
 
     allItems.push(...result.items);

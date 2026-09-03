@@ -106,7 +106,7 @@ strong {
 
 code {
   overflow-wrap: anywhere;
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
 }
 
 #root {
@@ -279,8 +279,7 @@ code {
   min-height: 100vh;
   overflow: hidden;
   color: #fff;
-  background:
-    linear-gradient(150deg, rgb(18 20 25 / 0.98), rgb(24 25 29 / 0.94)), #15171c;
+  background: linear-gradient(150deg, rgb(18 20 25 / 0.98), rgb(24 25 29 / 0.94)), #15171c;
 }
 
 .brand-panel__grid {
@@ -609,7 +608,7 @@ code {
     5px 5px;
 }
 
-[dir="rtl"] .select-shell select {
+[dir='rtl'] .select-shell select {
   background-position:
     18px 20px,
     13px 20px;
@@ -846,8 +845,7 @@ code {
   place-items: center;
   padding: var(--space-6);
   background:
-    radial-gradient(circle at 50% 30%, rgb(184 138 74 / 0.12), transparent 32%),
-    var(--color-canvas);
+    radial-gradient(circle at 50% 30%, rgb(184 138 74 / 0.12), transparent 32%), var(--color-canvas);
 }
 
 .page-loader {
@@ -938,8 +936,7 @@ code {
   flex-direction: column;
   color: var(--color-sidebar-text);
   background:
-    radial-gradient(circle at 0 0, rgb(184 138 74 / 0.14), transparent 34%),
-    var(--color-sidebar);
+    radial-gradient(circle at 0 0, rgb(184 138 74 / 0.14), transparent 34%), var(--color-sidebar);
   box-shadow: 14px 0 40px rgb(0 0 0 / 0.08);
 }
 
@@ -1054,11 +1051,7 @@ code {
 .sidebar-link.is-active {
   color: #fff;
   border-color: rgb(184 138 74 / 0.2);
-  background: linear-gradient(
-    90deg,
-    rgb(184 138 74 / 0.16),
-    rgb(255 255 255 / 0.025)
-  );
+  background: linear-gradient(90deg, rgb(184 138 74 / 0.16), rgb(255 255 255 / 0.025));
 }
 
 .sidebar-link:disabled {
@@ -1239,7 +1232,7 @@ code {
 .welcome-panel::after {
   position: absolute;
   inset: 0;
-  content: "";
+  content: '';
   opacity: 0.2;
   background-image:
     linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
@@ -1622,7 +1615,7 @@ code {
     transition: transform var(--transition-base);
   }
 
-  [dir="rtl"] .sidebar {
+  [dir='rtl'] .sidebar {
     transform: translateX(102%);
   }
 
@@ -1791,7 +1784,7 @@ code {
     5px 5px;
 }
 
-[dir="rtl"] .dashboard-main .field > select {
+[dir='rtl'] .dashboard-main .field > select {
   padding: 0 14px 0 42px;
   background-position:
     18px 20px,

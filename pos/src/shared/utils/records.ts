@@ -1,7 +1,4 @@
-export function omitKey<T extends Record<string, unknown>>(
-  record: T,
-  key: string | number,
-): T {
+export function omitKey<T extends Record<string, unknown>>(record: T, key: string | number): T {
   const next = { ...record };
   delete next[key];
   return next;

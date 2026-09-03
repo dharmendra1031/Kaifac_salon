@@ -11,12 +11,13 @@
   gap: 0;
   background:
     radial-gradient(circle at 14% 16%, rgb(211 231 246 / 0.7), transparent 30%),
-    radial-gradient(circle at 88% 82%, rgb(235 225 213 / 0.55), transparent 28%),
-    var(--ui-canvas);
+    radial-gradient(circle at 88% 82%, rgb(235 225 213 / 0.55), transparent 28%), var(--ui-canvas);
 }
 
-.auth-layout:has(.form-container--compact) > .auth-layout__brand-panel,
-.auth-layout:has(.form-container--compact) > .auth-layout__form-panel {
+:is(
+  .auth-layout:has(.form-container--compact) > .auth-layout__brand-panel,
+  .auth-layout:has(.form-container--compact) > .auth-layout__form-panel
+) {
   width: 100%;
   max-width: none;
   min-height: var(--login-panel-min-height);
@@ -25,9 +26,7 @@
 .auth-layout:has(.form-container--compact) > .auth-layout__brand-panel {
   border: 0;
   border-radius: 24px 0 0 24px;
-  background:
-    linear-gradient(145deg, rgb(17 72 104 / 0.97), rgb(35 109 137 / 0.95)),
-    #185f7d;
+  background: linear-gradient(145deg, rgb(17 72 104 / 0.97), rgb(35 109 137 / 0.95)), #185f7d;
   color: #fff;
   box-shadow: 0 26px 70px rgb(8 34 62 / 0.18);
 }
@@ -164,8 +163,10 @@
   gap: 4px;
 }
 
-.auth-layout:has(.form-container--compact) .brand-point h3,
-.auth-layout:has(.form-container--compact) .brand-point p {
+:is(
+  .auth-layout:has(.form-container--compact) .brand-point h3,
+  .auth-layout:has(.form-container--compact) .brand-point p
+) {
   margin: 0;
 }
 
@@ -275,8 +276,10 @@ body:has(.auth-layout) > #root > .keifac-attribution {
     place-items: center;
   }
 
-  .auth-layout:has(.form-container--compact) > .auth-layout__brand-panel,
-  .auth-layout:has(.form-container--compact) > .auth-layout__form-panel {
+  :is(
+    .auth-layout:has(.form-container--compact) > .auth-layout__brand-panel,
+    .auth-layout:has(.form-container--compact) > .auth-layout__form-panel
+  ) {
     width: min(100%, 680px);
     min-height: auto;
   }

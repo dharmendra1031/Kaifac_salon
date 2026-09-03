@@ -16,13 +16,15 @@ export function usePayments() {
     }
     const method = methods[0];
     const amount = quote.totals.grandTotalAmount.toFixed(quote.totals.currencyDecimalDigits);
-    setPayments([{
-      key: createKey('payment'),
-      salonPaymentMethodId: method.salonPaymentMethodId,
-      amountText: amount,
-      cashTenderedText: method.isCash ? amount : '',
-      externalReference: '',
-    }]);
+    setPayments([
+      {
+        key: createKey('payment'),
+        salonPaymentMethodId: method.salonPaymentMethodId,
+        amountText: amount,
+        cashTenderedText: method.isCash ? amount : '',
+        externalReference: '',
+      },
+    ]);
     setIsSplitPaymentOpen(false);
   }
 
@@ -35,58 +37,53 @@ export function usePayments() {
     return methods.find((method) => method.salonPaymentMethodId === id) ?? null;
   }
 
-  function updatePayment(
-    methods: PosPaymentMethod[],
-    key: string,
-    patch: Partial<PaymentDraft>,
-  ) {
-    setPayments((current) => current.map((payment) => {
-      if (payment.key !== key) return payment;
-      const next = { ...payment, ...patch };
-      if (patch.salonPaymentMethodId !== undefined) {
-        const method = paymentMethod(methods, patch.salonPaymentMethodId);
-        next.externalReference = '';
-        next.cashTenderedText = method?.isCash ? next.amountText : '';
-      }
-      return next;
-    }));
+  function updatePayment(methods: PosPaymentMethod[], key: string, patch: Partial<PaymentDraft>) {
+    setPayments((current) =>
+      current.map((payment) => {
+        if (payment.key !== key) return payment;
+        const next = { ...payment, ...patch };
+        if (patch.salonPaymentMethodId !== undefined) {
+          const method = paymentMethod(methods, patch.salonPaymentMethodId);
+          next.externalReference = '';
+          next.cashTenderedText = method?.isCash ? next.amountText : '';
+        }
+        return next;
+      }),
+    );
   }
 
-  function updatePaymentAmount(
-    methods: PosPaymentMethod[],
-    key: string,
-    amountText: string,
-  ) {
-    setPayments((current) => current.map((payment) => {
-      if (payment.key !== key) return payment;
-      const method = paymentMethod(methods, payment.salonPaymentMethodId);
-      const followsAmount = method?.isCash && (
-        !payment.cashTenderedText.trim() ||
-        safeNumber(payment.cashTenderedText) === safeNumber(payment.amountText)
-      );
-      return {
-        ...payment,
-        amountText,
-        cashTenderedText: followsAmount ? amountText : payment.cashTenderedText,
-      };
-    }));
+  function updatePaymentAmount(methods: PosPaymentMethod[], key: string, amountText: string) {
+    setPayments((current) =>
+      current.map((payment) => {
+        if (payment.key !== key) return payment;
+        const method = paymentMethod(methods, payment.salonPaymentMethodId);
+        const followsAmount =
+          method?.isCash &&
+          (!payment.cashTenderedText.trim() ||
+            safeNumber(payment.cashTenderedText) === safeNumber(payment.amountText));
+        return {
+          ...payment,
+          amountText,
+          cashTenderedText: followsAmount ? amountText : payment.cashTenderedText,
+        };
+      }),
+    );
   }
 
-  function addPayment(
-    methods: PosPaymentMethod[],
-    paymentDifference: number,
-    digits: number,
-  ) {
+  function addPayment(methods: PosPaymentMethod[], paymentDifference: number, digits: number) {
     if (payments.length >= 10 || methods.length === 0) return;
     const amount = Math.max(paymentDifference, 0);
     const method = methods[0];
-    setPayments((current) => [...current, {
-      key: createKey('payment'),
-      salonPaymentMethodId: method.salonPaymentMethodId,
-      amountText: amount > 0 ? amount.toFixed(digits) : '',
-      cashTenderedText: method.isCash && amount > 0 ? amount.toFixed(digits) : '',
-      externalReference: '',
-    }]);
+    setPayments((current) => [
+      ...current,
+      {
+        key: createKey('payment'),
+        salonPaymentMethodId: method.salonPaymentMethodId,
+        amountText: amount > 0 ? amount.toFixed(digits) : '',
+        cashTenderedText: method.isCash && amount > 0 ? amount.toFixed(digits) : '',
+        externalReference: '',
+      },
+    ]);
     setIsSplitPaymentOpen(true);
   }
 
@@ -99,9 +96,11 @@ export function usePayments() {
       .filter((payment) => payment.key !== key)
       .reduce((total, payment) => total + safeNumber(payment.amountText), 0);
     const remaining = Math.max(roundCurrency(billTotal - otherTotal, digits), 0).toFixed(digits);
-    setPayments((current) => current.map((payment) =>
-      payment.key === key ? { ...payment, amountText: remaining } : payment,
-    ));
+    setPayments((current) =>
+      current.map((payment) =>
+        payment.key === key ? { ...payment, amountText: remaining } : payment,
+      ),
+    );
   }
 
   function paymentError(

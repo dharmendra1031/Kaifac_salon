@@ -36,11 +36,7 @@ export function LoginPage({
         body: JSON.stringify({ login: normalizedLogin, password: submittedPassword }),
       });
       if (!response.user.defaultBranchId || !response.user.permissions.includes('pos.view')) {
-        throw new ApiError(
-          403,
-          t('permissionRequired'),
-          t('permissionRequiredDetail'),
-        );
+        throw new ApiError(403, t('permissionRequired'), t('permissionRequiredDetail'));
       }
 
       const session: PosSession = {
@@ -73,11 +69,17 @@ export function LoginPage({
           src={fallbackLogoUrl}
           alt="Salon"
         />
-        <p className="eyebrow" data-brand-name>Salon</p>
+        <p className="eyebrow" data-brand-name>
+          Salon
+        </p>
         <h1>{t('pointOfSale')}</h1>
         <p>{t('authorizedAccount')}</p>
 
-        {error && <div className="alert" role="alert">{error}</div>}
+        {error && (
+          <div className="alert" role="alert">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           <label>
@@ -118,7 +120,6 @@ export function LoginPage({
           <span>POWERED BY</span>
           <img src="/keifac-logo.png" alt="Keifac" />
         </div>
-
       </section>
     </main>
   );

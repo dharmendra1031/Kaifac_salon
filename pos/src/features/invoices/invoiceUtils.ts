@@ -87,6 +87,7 @@ export function focusableElements(container: HTMLElement | null): HTMLElement[] 
     'textarea:not([disabled])',
     '[tabindex]:not([tabindex="-1"])',
   ].join(',');
-  return Array.from(container.querySelectorAll<HTMLElement>(selector))
-    .filter((element) => element.getClientRects().length > 0);
+  return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
+    (element) => element.getClientRects().length > 0,
+  );
 }

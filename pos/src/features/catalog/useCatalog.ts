@@ -47,7 +47,8 @@ export function useCatalog({
           controller.signal.aborted ||
           isAbortError(caught) ||
           requestSequence !== requestSequenceRef.current
-        ) return;
+        )
+          return;
         setCatalogSearchResults(null);
       } finally {
         if (!controller.signal.aborted && requestSequence === requestSequenceRef.current) {
@@ -68,8 +69,9 @@ export function useCatalog({
     return displayCatalog.filter((item) => {
       if (typeFilter !== 'ALL' && item.type !== typeFilter) return false;
       if (!normalized) return true;
-      return [item.code, item.nameEnglish, item.nameArabic]
-        .some((value) => value.toLocaleLowerCase(locale).includes(normalized));
+      return [item.code, item.nameEnglish, item.nameArabic].some((value) =>
+        value.toLocaleLowerCase(locale).includes(normalized),
+      );
     });
   }, [catalog, catalogSearchResults, displayCatalog, locale, search, typeFilter]);
 
@@ -81,7 +83,7 @@ export function useCatalog({
     const itemKey = `${item.type}-${item.id}`;
     setLastAddedItemKey(itemKey);
     window.setTimeout(() => {
-      setLastAddedItemKey((current) => current === itemKey ? null : current);
+      setLastAddedItemKey((current) => (current === itemKey ? null : current));
     }, 900);
   }
 

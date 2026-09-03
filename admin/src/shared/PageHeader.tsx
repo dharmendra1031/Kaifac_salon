@@ -64,13 +64,23 @@ function pageIcon(title: string): IconName {
   const normalized = title.trim().toLocaleLowerCase();
   if (normalized.includes('dashboard')) return 'dashboard';
   if (normalized.includes('appointment') || normalized.includes('attendance')) return 'calendar';
-  if (normalized.includes('customer') || normalized.includes('membership') || normalized.includes('subscription')) return 'customers';
+  if (
+    normalized.includes('customer') ||
+    normalized.includes('membership') ||
+    normalized.includes('subscription')
+  )
+    return 'customers';
   if (normalized.includes('loyalty')) return 'sparkles';
   if (normalized.includes('employee')) return 'user';
   if (normalized.includes('service')) return 'services';
   if (normalized.includes('product')) return 'services';
   if (normalized.includes('inventory') || normalized.includes('package')) return 'branch';
-  if (normalized.includes('report') || normalized.includes('commission') || normalized.includes('payroll')) return 'reports';
+  if (
+    normalized.includes('report') ||
+    normalized.includes('commission') ||
+    normalized.includes('payroll')
+  )
+    return 'reports';
   if (normalized.includes('administration') || normalized.includes('setting')) return 'settings';
   return 'building';
 }

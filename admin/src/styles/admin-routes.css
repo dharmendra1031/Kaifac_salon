@@ -12,8 +12,7 @@
   display: grid;
 }
 
-.admin-topbar-user strong,
-.admin-topbar-user small {
+:is(.admin-topbar-user strong, .admin-topbar-user small) {
   max-width: 190px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -65,7 +64,7 @@
 }
 
 .admin-split-grid--narrow {
-  grid-template-columns: minmax(300px, .72fr) minmax(0, 1.55fr);
+  grid-template-columns: minmax(300px, 0.72fr) minmax(0, 1.55fr);
 }
 
 .admin-split-grid > .admin-index {
@@ -83,7 +82,7 @@
 }
 
 .admin-index__row.is-muted {
-  opacity: .7;
+  opacity: 0.7;
 }
 
 .admin-index__cell.resource-index__primary {
@@ -154,6 +153,6 @@
   }
 }
 
-[dir="rtl"] .admin-index__row.is-selected {
+[dir='rtl'] .admin-index__row.is-selected {
   box-shadow: inset -3px 0 0 var(--ui-focus);
 }

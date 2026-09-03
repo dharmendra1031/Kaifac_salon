@@ -25,8 +25,8 @@ export function BarcodePanel({
   value: string;
 }) {
   return (
-    <section className="phase-five-panel barcode-panel pos-tool-panel">
-      <div className="phase-five-section-heading">
+    <section className="barcode-panel pos-tool-panel">
+      <div className="pos-tool-heading">
         <div>
           <h3>{copy.scanTitle}</h3>
           <small>{copy.scanHint}</small>
@@ -56,14 +56,22 @@ export function BarcodePanel({
       {matches.length > 0 && (
         <div className="barcode-match-list">
           {matches.map((item) => {
-            const unavailable = item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0;
+            const unavailable =
+              item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0;
             return (
               <article key={`${item.type}-${item.id}`}>
                 <div>
                   <strong>{localName(item, locale)}</strong>
-                  <small>{item.code} · {item.type}</small>
+                  <small>
+                    {item.code} · {item.type}
+                  </small>
                 </div>
-                <button className="button-primary" disabled={unavailable} onClick={() => onAddItem(item)} type="button">
+                <button
+                  className="button-primary"
+                  disabled={unavailable}
+                  onClick={() => onAddItem(item)}
+                  type="button"
+                >
                   {unavailable ? copy.outOfStock : copy.scan}
                 </button>
               </article>

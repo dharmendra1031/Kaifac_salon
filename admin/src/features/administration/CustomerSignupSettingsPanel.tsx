@@ -26,7 +26,8 @@ export function CustomerSignupSettingsPanel({ token }: { token: string }) {
         if (active) setSettings(result);
       })
       .catch((value: unknown) => {
-        if (active) setError(value instanceof ApiError ? value.message : t('Unable to load signup settings'));
+        if (active)
+          setError(value instanceof ApiError ? value.message : t('Unable to load signup settings'));
       });
 
     return () => {
@@ -39,7 +40,11 @@ export function CustomerSignupSettingsPanel({ token }: { token: string }) {
       return (
         <div className="foundation-settings-panel">
           <InlineAlert title={t('Unable to load')} message={error} />
-          <ActionButton onClick={() => setLoadKey((value) => value + 1)} type="button" variant="secondary">
+          <ActionButton
+            onClick={() => setLoadKey((value) => value + 1)}
+            type="button"
+            variant="secondary"
+          >
             {t('Try again')}
           </ActionButton>
         </div>
@@ -50,22 +55,75 @@ export function CustomerSignupSettingsPanel({ token }: { token: string }) {
 
   const valid = settings.mobileOtpEnabled || settings.activationCodeEnabled;
   const bool = (value: string) => value === 'true';
-  return <form onSubmit={(event) => {
-    event.preventDefault();
-    if (!valid || saving) return;
-    setSaving(true); setError(null); setSaved(false);
-    void updateCustomerSignupSettings(token, settings).then((result) => {
-      setSettings(result); setSaved(true);
-    }).catch((value: unknown) => setError(value instanceof ApiError ? value.message : t('Unable to save signup settings')))
-      .finally(() => setSaving(false));
-  }}>
-    {error && <InlineAlert title={t('Error')} message={error} />}
-    {saved && <InlineAlert title={t('Saved')} message={t('Customer signup settings updated.')} tone="success" />}
-    {!valid && <InlineAlert title={t('At least one method required')} message={t('Keep mobile OTP or activation-code signup enabled.')} />}
-    <div className="administration-form__grid">
-      <Field htmlFor="mobile-otp-signup" label={t('Mobile OTP signup')}><SelectInput id="mobile-otp-signup" value={String(settings.mobileOtpEnabled)} onChange={(event) => setSettings({ ...settings, mobileOtpEnabled: bool(event.target.value) })}><option value="true">{t('Enabled')}</option><option value="false">{t('Disabled')}</option></SelectInput></Field>
-      <Field htmlFor="activation-signup" label={t('Activation-code signup')}><SelectInput id="activation-signup" value={String(settings.activationCodeEnabled)} onChange={(event) => setSettings({ ...settings, activationCodeEnabled: bool(event.target.value) })}><option value="true">{t('Enabled')}</option><option value="false">{t('Disabled')}</option></SelectInput></Field>
-    </div>
-    <SaveBar message={t('These switches control which signup choices customers see.')} primaryAction={<ActionButton disabled={!valid} isLoading={saving} type="submit">{t('Save signup settings')}</ActionButton>} />
-  </form>;
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!valid || saving) return;
+        setSaving(true);
+        setError(null);
+        setSaved(false);
+        void updateCustomerSignupSettings(token, settings)
+          .then((result) => {
+            setSettings(result);
+            setSaved(true);
+          })
+          .catch((value: unknown) =>
+            setError(
+              value instanceof ApiError ? value.message : t('Unable to save signup settings'),
+            ),
+          )
+          .finally(() => setSaving(false));
+      }}
+    >
+      {error && <InlineAlert title={t('Error')} message={error} />}
+      {saved && (
+        <InlineAlert
+          title={t('Saved')}
+          message={t('Customer signup settings updated.')}
+          tone="success"
+        />
+      )}
+      {!valid && (
+        <InlineAlert
+          title={t('At least one method required')}
+          message={t('Keep mobile OTP or activation-code signup enabled.')}
+        />
+      )}
+      <div className="administration-form__grid">
+        <Field htmlFor="mobile-otp-signup" label={t('Mobile OTP signup')}>
+          <SelectInput
+            id="mobile-otp-signup"
+            value={String(settings.mobileOtpEnabled)}
+            onChange={(event) =>
+              setSettings({ ...settings, mobileOtpEnabled: bool(event.target.value) })
+            }
+          >
+            <option value="true">{t('Enabled')}</option>
+            <option value="false">{t('Disabled')}</option>
+          </SelectInput>
+        </Field>
+        <Field htmlFor="activation-signup" label={t('Activation-code signup')}>
+          <SelectInput
+            id="activation-signup"
+            value={String(settings.activationCodeEnabled)}
+            onChange={(event) =>
+              setSettings({ ...settings, activationCodeEnabled: bool(event.target.value) })
+            }
+          >
+            <option value="true">{t('Enabled')}</option>
+            <option value="false">{t('Disabled')}</option>
+          </SelectInput>
+        </Field>
+      </div>
+      <SaveBar
+        message={t('These switches control which signup choices customers see.')}
+        primaryAction={
+          <ActionButton disabled={!valid} isLoading={saving} type="submit">
+            {t('Save signup settings')}
+          </ActionButton>
+        }
+      />
+    </form>
+  );
 }

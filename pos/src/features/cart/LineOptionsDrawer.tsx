@@ -3,11 +3,7 @@ import type { PosEmployeeSummary } from '../../core/types';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import { formatMoney } from '../../shared/utils/formatters';
 import { itemTypeLabel } from '../../shared/utils/itemTypes';
-import type {
-  CartLine as CartLineModel,
-  LineDiscountDraft,
-  LineOverrideDraft,
-} from './cartTypes';
+import type { CartLine as CartLineModel, LineDiscountDraft, LineOverrideDraft } from './cartTypes';
 
 export interface LineOptionsDrawerProps {
   canAdjust: boolean;
@@ -56,11 +52,26 @@ export function LineOptionsDrawer({
       className={`modern-line-options line-adjustments enterprise-line-drawer ${open ? 'is-open' : ''}`}
       id={`line-options-${line.type}-${line.id}`}
     >
-      <button className="enterprise-drawer-backdrop" aria-label={copy.close} onClick={onClose} type="button" />
-      <aside className="enterprise-drawer-panel" role="dialog" aria-modal="true" aria-label={lineName}>
+      <button
+        className="enterprise-drawer-backdrop"
+        aria-label={copy.close}
+        onClick={onClose}
+        type="button"
+      />
+      <aside
+        className="enterprise-drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={lineName}
+      >
         <header>
-          <div><small>{itemTypeLabel(line.type, copy)}</small><h3>{lineName}</h3></div>
-          <button aria-label={copy.close} onClick={onClose} type="button">×</button>
+          <div>
+            <small>{itemTypeLabel(line.type, copy)}</small>
+            <h3>{lineName}</h3>
+          </div>
+          <button aria-label={copy.close} onClick={onClose} type="button">
+            ×
+          </button>
         </header>
         <div className="modern-line-options__content">
           {line.type === 'SERVICE' && (
@@ -68,39 +79,87 @@ export function LineOptionsDrawer({
               <span>{copy.employee}</span>
               <select
                 disabled={isLoadingEmployees}
-                onChange={(event) => onEmployeeChange(event.target.value ? Number(event.target.value) : null)}
+                onChange={(event) =>
+                  onEmployeeChange(event.target.value ? Number(event.target.value) : null)
+                }
                 value={employeeId ?? ''}
               >
                 <option value="">{copy.unassigned}</option>
                 {eligibleEmployees.map((employee) => (
                   <option key={employee.id} value={employee.id}>
-                    {employee.code} · {locale === 'ar' && employee.nameArabic.trim() ? employee.nameArabic : employee.nameEnglish}
+                    {employee.code} ·{' '}
+                    {locale === 'ar' && employee.nameArabic.trim()
+                      ? employee.nameArabic
+                      : employee.nameEnglish}
                   </option>
                 ))}
               </select>
             </label>
           )}
-          {!canAdjust ? <small>{copy.adjustmentPermission}</small> : <>
-            <fieldset>
-              <legend>{copy.lineDiscount}</legend>
-              <select
-                onChange={(event) => onDiscountChange({ ...lineDiscount, calculationMethod: event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT' })}
-                value={lineDiscount.calculationMethod}
-              >
-                <option value="AMOUNT">{t('amount')}</option>
-                <option value="PERCENTAGE">{t('percentage')}</option>
-              </select>
-              <input min="0" onChange={(event) => onDiscountChange({ ...lineDiscount, valueText: event.target.value })} placeholder={t('discountValue')} type="number" value={lineDiscount.valueText} />
-              <input onChange={(event) => onDiscountChange({ ...lineDiscount, reason: event.target.value })} placeholder={t('discountReason')} value={lineDiscount.reason} />
-            </fieldset>
-            <fieldset>
-              <legend>{copy.priceOverride}</legend>
-              <small>{copy.catalogPrice}: {formatMoney(line.unitPrice, currency, digits)}</small>
-              <input min="0" onChange={(event) => onOverrideChange({ ...lineOverride, priceText: event.target.value })} placeholder={copy.chargedPrice} step={10 ** -digits} type="number" value={lineOverride.priceText} />
-              <input onChange={(event) => onOverrideChange({ ...lineOverride, reason: event.target.value })} placeholder={t('discountReason')} value={lineOverride.reason} />
-            </fieldset>
-            <button className="modern-secondary-button" onClick={onClear} type="button">{copy.clearLineOptions}</button>
-          </>}
+          {!canAdjust ? (
+            <small>{copy.adjustmentPermission}</small>
+          ) : (
+            <>
+              <fieldset>
+                <legend>{copy.lineDiscount}</legend>
+                <select
+                  onChange={(event) =>
+                    onDiscountChange({
+                      ...lineDiscount,
+                      calculationMethod:
+                        event.target.value === 'PERCENTAGE' ? 'PERCENTAGE' : 'AMOUNT',
+                    })
+                  }
+                  value={lineDiscount.calculationMethod}
+                >
+                  <option value="AMOUNT">{t('amount')}</option>
+                  <option value="PERCENTAGE">{t('percentage')}</option>
+                </select>
+                <input
+                  min="0"
+                  onChange={(event) =>
+                    onDiscountChange({ ...lineDiscount, valueText: event.target.value })
+                  }
+                  placeholder={t('discountValue')}
+                  type="number"
+                  value={lineDiscount.valueText}
+                />
+                <input
+                  onChange={(event) =>
+                    onDiscountChange({ ...lineDiscount, reason: event.target.value })
+                  }
+                  placeholder={t('discountReason')}
+                  value={lineDiscount.reason}
+                />
+              </fieldset>
+              <fieldset>
+                <legend>{copy.priceOverride}</legend>
+                <small>
+                  {copy.catalogPrice}: {formatMoney(line.unitPrice, currency, digits)}
+                </small>
+                <input
+                  min="0"
+                  onChange={(event) =>
+                    onOverrideChange({ ...lineOverride, priceText: event.target.value })
+                  }
+                  placeholder={copy.chargedPrice}
+                  step={10 ** -digits}
+                  type="number"
+                  value={lineOverride.priceText}
+                />
+                <input
+                  onChange={(event) =>
+                    onOverrideChange({ ...lineOverride, reason: event.target.value })
+                  }
+                  placeholder={t('discountReason')}
+                  value={lineOverride.reason}
+                />
+              </fieldset>
+              <button className="modern-secondary-button" onClick={onClear} type="button">
+                {copy.clearLineOptions}
+              </button>
+            </>
+          )}
         </div>
       </aside>
     </section>

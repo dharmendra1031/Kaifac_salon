@@ -20,8 +20,8 @@ export function RegisterPanel({
   registerSession: CashRegisterSession | null;
 }) {
   return (
-    <section className="phase-five-panel pos-tool-panel">
-      <div className="phase-five-section-heading">
+    <section className="pos-tool-panel">
+      <div className="pos-tool-heading">
         <div>
           <h3>{registerSession ? 'Open cash register' : 'Start cash register'}</h3>
           <small>
@@ -56,8 +56,9 @@ export function RegisterPanel({
       </form>
 
       {registerSession && (
-        <small className="phase-five-help">
-          Expected cash = opening float + cash received − cash change − cash refunds. Any variance must be approved by a manager.
+        <small className="pos-tool-help">
+          Expected cash = opening float + cash received − cash change − cash refunds. Any variance
+          must be approved by a manager.
         </small>
       )}
     </section>

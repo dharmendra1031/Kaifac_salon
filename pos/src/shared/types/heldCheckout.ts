@@ -7,15 +7,21 @@ export interface HeldCheckoutContext {
   } | null;
   appointmentId: number | null;
   lineEmployeeIds: Record<string, number>;
-  lineDiscounts: Record<string, {
-    calculationMethod: 'AMOUNT' | 'PERCENTAGE';
-    valueText: string;
-    reason: string;
-  }>;
-  lineOverrides: Record<string, {
-    priceText: string;
-    reason: string;
-  }>;
+  lineDiscounts: Record<
+    string,
+    {
+      calculationMethod: 'AMOUNT' | 'PERCENTAGE';
+      valueText: string;
+      reason: string;
+    }
+  >;
+  lineOverrides: Record<
+    string,
+    {
+      priceText: string;
+      reason: string;
+    }
+  >;
   payments: Array<{
     key: string;
     salonPaymentMethodId: number;

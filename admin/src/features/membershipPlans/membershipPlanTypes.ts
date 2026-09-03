@@ -1,5 +1,5 @@
 export interface MembershipPlanBranchOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   isActive: boolean;
@@ -15,8 +15,8 @@ export interface MembershipPlanOptions {
 }
 
 export interface MembershipPlanBranch {
-  id: string;
-  branchId: string;
+  id: number;
+  branchId: number;
   branchCode: string;
   branchName: string;
   overridePrice: number | null;
@@ -26,7 +26,7 @@ export interface MembershipPlanBranch {
 }
 
 export interface MembershipPlan {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -77,9 +77,7 @@ export interface MembershipPlanDraft {
   branches: MembershipPlanBranchDraft[];
 }
 
-export function emptyMembershipPlanDraft(
-  options: MembershipPlanOptions,
-): MembershipPlanDraft {
+export function emptyMembershipPlanDraft(options: MembershipPlanOptions): MembershipPlanDraft {
   const firstActiveBranchId = options.branches.find(
     (branch) => branch.isActive && branch.canManage,
   )?.id;
@@ -96,16 +94,14 @@ export function emptyMembershipPlanDraft(
     discountPercentage: '0',
     displayOrder: '0',
     branches: options.branches.map((branch) => ({
-      branchId: branch.id,
+      branchId: String(branch.id),
       overridePrice: '',
       isActive: branch.id === firstActiveBranchId,
     })),
   };
 }
 
-export function membershipPlanToDraft(
-  value: MembershipPlan,
-): MembershipPlanDraft {
+export function membershipPlanToDraft(value: MembershipPlan): MembershipPlanDraft {
   return {
     code: value.code,
     nameEnglish: value.nameEnglish,
@@ -118,7 +114,7 @@ export function membershipPlanToDraft(
     discountPercentage: String(value.discountPercentage),
     displayOrder: String(value.displayOrder),
     branches: value.branches.map((branch) => ({
-      branchId: branch.branchId,
+      branchId: String(branch.branchId),
       overridePrice: branch.overridePrice == null ? '' : String(branch.overridePrice),
       isActive: branch.isActive && branch.isBranchActive,
     })),

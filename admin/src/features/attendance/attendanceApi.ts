@@ -1,11 +1,11 @@
-import { apiRequest } from "../../core/apiClient";
+import { apiRequest } from '../../core/apiClient';
 import type {
   AttendanceOptions,
   AttendanceRecord,
   CreateTimeOffPayload,
   SaveAttendancePayload,
   TimeOffRecord,
-} from "./attendanceTypes";
+} from './attendanceTypes';
 
 function query(filters: Record<string, string>) {
   const result = new URLSearchParams();
@@ -15,7 +15,7 @@ function query(filters: Record<string, string>) {
   return result;
 }
 export const getAttendanceOptions = (token: string) =>
-  apiRequest<AttendanceOptions>("/api/attendance/options", { token });
+  apiRequest<AttendanceOptions>('/api/attendance/options', { token });
 export const getAttendance = (
   token: string,
   filters: { branchId: string; employeeId: string; from: string; to: string },
@@ -24,9 +24,9 @@ export const getAttendance = (
     token,
   });
 export const saveAttendance = (token: string, payload: SaveAttendancePayload) =>
-  apiRequest<AttendanceRecord>("/api/attendance", {
+  apiRequest<AttendanceRecord>('/api/attendance', {
     token,
-    method: "PUT",
+    method: 'PUT',
     body: JSON.stringify(payload),
   });
 export const getTimeOff = (
@@ -37,19 +37,14 @@ export const getTimeOff = (
     token,
   });
 export const createTimeOff = (token: string, payload: CreateTimeOffPayload) =>
-  apiRequest<TimeOffRecord>("/api/attendance/time-off", {
+  apiRequest<TimeOffRecord>('/api/attendance/time-off', {
     token,
-    method: "POST",
+    method: 'POST',
     body: JSON.stringify(payload),
   });
-export const decideTimeOff = (
-  token: string,
-  id: string,
-  status: string,
-  versionNumber: number,
-) =>
+export const decideTimeOff = (token: string, id: number, status: string, versionNumber: number) =>
   apiRequest<TimeOffRecord>(`/api/attendance/time-off/${id}/decision`, {
     token,
-    method: "PATCH",
+    method: 'PATCH',
     body: JSON.stringify({ status, versionNumber }),
   });

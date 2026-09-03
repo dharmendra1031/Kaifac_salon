@@ -98,6 +98,10 @@ public sealed partial class PurchaseManagementService
                 CreatedByUserId = scope.UserId
             };
             _dbContext.Suppliers.Add(supplier);
+            await SaveWithWriteHandlingAsync(
+                "Supplier code or identity already exists.",
+                token);
+
             AddAudit(
                 scope,
                 null,

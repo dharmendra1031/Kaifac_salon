@@ -1,12 +1,12 @@
 export interface EmployeeBranchOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   canManage: boolean;
 }
 
 export interface EmployeeServiceOption {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -24,8 +24,8 @@ export interface EmployeeOptions {
 }
 
 export interface EmployeeBranchAssignment {
-  id: string;
-  branchId: string;
+  id: number;
+  branchId: number;
   branchCode: string;
   branchName: string;
   isPrimary: boolean;
@@ -34,8 +34,8 @@ export interface EmployeeBranchAssignment {
 }
 
 export interface EmployeeSkill {
-  id: string;
-  serviceId: string;
+  id: number;
+  serviceId: number;
   serviceCode: string;
   serviceNameEnglish: string;
   serviceNameArabic: string;
@@ -47,7 +47,7 @@ export interface EmployeeSkill {
 }
 
 export interface EmployeeSummary {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -69,9 +69,9 @@ export interface EmployeeDetails extends EmployeeSummary {
 }
 
 export interface EmployeeAvailabilityRule {
-  id: string;
-  employeeId: string;
-  branchId?: string | null;
+  id: number;
+  employeeId: number;
+  branchId?: number | null;
   branchCode?: string | null;
   branchName?: string | null;
   dayOfWeek: number;
@@ -85,9 +85,9 @@ export interface EmployeeAvailabilityRule {
 }
 
 export interface EmployeeShift {
-  id: string;
-  employeeId: string;
-  branchId: string;
+  id: number;
+  employeeId: number;
+  branchId: number;
   branchCode: string;
   branchName: string;
   shiftDate: string;
@@ -110,9 +110,9 @@ export interface SaveEmployeePayload {
   hireDate: string;
   isBookable: boolean;
   notes: string | null;
-  branches: Array<{ branchId: string; isPrimary: boolean }>;
+  branches: Array<{ branchId: number; isPrimary: boolean }>;
   skills: Array<{
-    serviceId: string;
+    serviceId: number;
     proficiencyLevel: number;
     customDurationMinutes: number | null;
     isBookable: boolean;
@@ -121,8 +121,8 @@ export interface SaveEmployeePayload {
 }
 
 export interface SaveAvailabilityPayload {
-  employeeId: string;
-  branchId: string | null;
+  employeeId: number;
+  branchId: number | null;
   dayOfWeek: number;
   startTime: string;
   endTime: string;
@@ -133,8 +133,8 @@ export interface SaveAvailabilityPayload {
 }
 
 export interface SaveShiftPayload {
-  employeeId: string;
-  branchId: string;
+  employeeId: number;
+  branchId: number;
   shiftDate: string;
   startTime: string;
   endTime: string;

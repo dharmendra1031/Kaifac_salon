@@ -9,10 +9,7 @@ import type {
 import { errorMessage } from '../../shared/utils/errors';
 import { mergeCatalogItems } from '../catalog/catalogUtils';
 import { loadAppointmentsForDate } from '../appointments/appointmentApi';
-import {
-  loadCheckoutEmployees,
-  loadCheckoutWorkspace,
-} from './checkoutApi';
+import { loadCheckoutEmployees, loadCheckoutWorkspace } from './checkoutApi';
 
 interface UseCheckoutWorkspaceOptions {
   accessToken: string;
@@ -44,11 +41,7 @@ export function useCheckoutWorkspace(options: UseCheckoutWorkspaceOptions) {
     const controller = new AbortController();
     void loadWorkspace(controller.signal);
     return () => controller.abort();
-  }, [
-    options.accessToken,
-    options.branchId,
-    options.permissionSignature,
-  ]);
+  }, [options.accessToken, options.branchId, options.permissionSignature]);
 
   async function loadWorkspace(signal?: AbortSignal) {
     const requestSequence = ++workspaceRequestSequenceRef.current;
@@ -61,14 +54,16 @@ export function useCheckoutWorkspace(options: UseCheckoutWorkspaceOptions) {
       if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
 
       setWorkspace(result.workspace);
-      options.setCatalog((current) => mergeCatalogItems(
-        result.catalog,
-        options.draftLines.length
-          ? current.filter((item) => options.draftLines.some(
-              (line) => line.id === item.id && line.type === item.type,
-            ))
-          : [],
-      ));
+      options.setCatalog((current) =>
+        mergeCatalogItems(
+          result.catalog,
+          options.draftLines.length
+            ? current.filter((item) =>
+                options.draftLines.some((line) => line.id === item.id && line.type === item.type),
+              )
+            : [],
+        ),
+      );
       options.setCatalogSearchResults(null);
 
       const refreshedCatalog = mergeCatalogItems(result.catalog, options.draftLines);
@@ -111,8 +106,8 @@ export function useCheckoutWorkspace(options: UseCheckoutWorkspaceOptions) {
     const notices: string[] = [];
     if (appointmentResult.status === 'fulfilled') {
       options.setAppointments(
-        [...appointmentResult.value.items].sort(
-          (a, b) => a.localStartTime.localeCompare(b.localStartTime),
+        [...appointmentResult.value.items].sort((a, b) =>
+          a.localStartTime.localeCompare(b.localStartTime),
         ),
       );
     } else {

@@ -13,10 +13,7 @@ import { createCheckoutBillOptionsActions } from './checkoutBillOptionsActions';
 import { createCheckoutCatalogActions } from './checkoutCatalogActions';
 import { createCheckoutCustomerActions } from './checkoutCustomerActions';
 import { hasCheckoutDraftData } from './checkoutDerivedState';
-import {
-  buildCheckoutSaleRequest,
-  checkoutAdjustmentErrors,
-} from './checkoutSale';
+import { buildCheckoutSaleRequest, checkoutAdjustmentErrors } from './checkoutSale';
 import { useCheckoutHeldSession } from './useCheckoutHeldSession';
 import { useCheckoutPaymentFlow } from './useCheckoutPaymentFlow';
 import { useCheckoutShellActions } from './useCheckoutShellActions';
@@ -134,10 +131,14 @@ export function useCheckout({
 
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
   const canCreateSale = Boolean(workspace?.branch.canCreateSale);
-  const canManageCustomers = session.user.permissions.includes('customers.view') &&
+  const canManageCustomers =
+    session.user.permissions.includes('customers.view') &&
     session.user.permissions.includes('customers.manage');
-  const defaultWalkIn = !selectedCustomer && Object.values(checkoutTranslations)
-    .some((translation) => draft.guestName.trim() === translation.walkInCustomer);
+  const defaultWalkIn =
+    !selectedCustomer &&
+    Object.values(checkoutTranslations).some(
+      (translation) => draft.guestName.trim() === translation.walkInCustomer,
+    );
   const hasCustomerIdentity = Boolean(
     selectedCustomer?.id || draft.guestName.trim() || copy.walkInCustomer,
   );
@@ -299,24 +300,19 @@ export function useCheckout({
   }, [session.user.permissions]);
 
   useEffect(() => {
-    if (!selectedCustomer && (
-      !draft.guestName.trim() ||
-      (defaultWalkIn && draft.guestName.trim() !== copy.walkInCustomer)
-    )) {
+    if (
+      !selectedCustomer &&
+      (!draft.guestName.trim() || (defaultWalkIn && draft.guestName.trim() !== copy.walkInCustomer))
+    ) {
       setGuestName(copy.walkInCustomer);
     }
-  }, [
-    copy.walkInCustomer,
-    defaultWalkIn,
-    draft.branchId,
-    draft.guestName,
-    selectedCustomer?.id,
-  ]);
+  }, [copy.walkInCustomer, defaultWalkIn, draft.branchId, draft.guestName, selectedCustomer?.id]);
 
   useEffect(() => {
     function focusCatalogSearch(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
-      const typing = target?.tagName === 'INPUT' ||
+      const typing =
+        target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
         target?.tagName === 'SELECT' ||
         target?.isContentEditable;
@@ -367,12 +363,7 @@ export function useCheckout({
   }
 
   function adjustmentErrors() {
-    return checkoutAdjustmentErrors(
-      draft,
-      cart.lineDiscounts,
-      cart.lineOverrides,
-      copy,
-    );
+    return checkoutAdjustmentErrors(draft, cart.lineDiscounts, cart.lineOverrides, copy);
   }
 
   function resetSale() {

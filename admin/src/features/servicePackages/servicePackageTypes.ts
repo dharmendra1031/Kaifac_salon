@@ -1,5 +1,5 @@
 export interface PackageServiceOption {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -9,7 +9,7 @@ export interface PackageServiceOption {
 }
 
 export interface PackageBranchOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   isActive: boolean;
@@ -27,8 +27,8 @@ export interface ServicePackageOptions {
 }
 
 export interface ServicePackageItem {
-  id: string;
-  serviceId: string;
+  id: number;
+  serviceId: number;
   serviceCode: string;
   serviceNameEnglish: string;
   serviceNameArabic: string;
@@ -42,8 +42,8 @@ export interface ServicePackageItem {
 }
 
 export interface ServicePackageBranch {
-  id: string;
-  branchId: string;
+  id: number;
+  branchId: number;
   branchCode: string;
   branchName: string;
   overridePrice: number | null;
@@ -55,7 +55,7 @@ export interface ServicePackageBranch {
 }
 
 export interface ServicePackage {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -117,11 +117,11 @@ export interface ServicePackageDraft {
 }
 
 export interface BranchServicePrice {
-  id: string;
-  branchId: string;
+  id: number;
+  branchId: number;
   branchCode: string;
   branchName: string;
-  serviceId: string;
+  serviceId: number;
   serviceCode: string;
   serviceNameEnglish: string;
   serviceNameArabic: string;
@@ -162,7 +162,7 @@ export function emptyPackageDraft(options: ServicePackageOptions): ServicePackag
     displayOrder: '0',
     items: [newPackageItem(0)],
     branches: options.branches.map((branch) => ({
-      branchId: branch.id,
+      branchId: String(branch.id),
       overridePrice: '',
       availableFrom: '',
       availableTo: '',
@@ -183,16 +183,15 @@ export function packageToDraft(value: ServicePackage): ServicePackageDraft {
     validityDays: String(value.validityDays),
     displayOrder: String(value.displayOrder),
     items: value.items.map((item, index) => ({
-      key: item.id || `item-${index}`,
-      serviceId: item.serviceId,
+      key: item.id.toString() || `item-${index}`,
+      serviceId: String(item.serviceId),
       allowedQuantity: String(item.allowedQuantity),
-      validityDaysOverride: item.validityDaysOverride == null
-        ? ''
-        : String(item.validityDaysOverride),
+      validityDaysOverride:
+        item.validityDaysOverride == null ? '' : String(item.validityDaysOverride),
       displayOrder: String(item.displayOrder),
     })),
     branches: value.branches.map((branch) => ({
-      branchId: branch.branchId,
+      branchId: String(branch.branchId),
       overridePrice: branch.overridePrice == null ? '' : String(branch.overridePrice),
       availableFrom: branch.availableFrom ?? '',
       availableTo: branch.availableTo ?? '',
@@ -211,16 +210,14 @@ export function newPackageItem(index: number): PackageItemDraft {
   };
 }
 
-export function emptyBranchPriceDraft(
-  options: ServicePackageOptions,
-): BranchServicePriceDraft {
+export function emptyBranchPriceDraft(options: ServicePackageOptions): BranchServicePriceDraft {
   return {
-    branchId: options.branches.find(
-      (branch) => branch.isActive && branch.canManage,
-    )?.id ?? '',
-    serviceId: options.services.find(
-      (service) => service.isActive && service.isCategoryActive,
-    )?.id ?? '',
+    branchId:
+      options.branches.find((branch) => branch.isActive && branch.canManage)?.id.toString() ?? '',
+    serviceId:
+      options.services
+        .find((service) => service.isActive && service.isCategoryActive)
+        ?.id.toString() ?? '',
     price: '',
     effectiveFrom: options.todayLocalDate,
     effectiveTo: '',
@@ -229,8 +226,8 @@ export function emptyBranchPriceDraft(
 
 export function branchPriceToDraft(value: BranchServicePrice): BranchServicePriceDraft {
   return {
-    branchId: value.branchId,
-    serviceId: value.serviceId,
+    branchId: String(value.branchId),
+    serviceId: String(value.serviceId),
     price: String(value.price),
     effectiveFrom: value.effectiveFrom,
     effectiveTo: value.effectiveTo ?? '',

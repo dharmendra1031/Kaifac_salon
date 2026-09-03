@@ -9,9 +9,11 @@
   opacity: 0.72;
 }
 
-[dir='rtl'] .setup-wizard__heading > p,
-[dir='rtl'] .setup-wizard__stage-heading,
-[dir='rtl'] .setup-wizard__security-card {
+:is(
+  [dir='rtl'] .setup-wizard__heading > p,
+  [dir='rtl'] .setup-wizard__stage-heading,
+  [dir='rtl'] .setup-wizard__security-card
+) {
   text-align: start;
 }
 

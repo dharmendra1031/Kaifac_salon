@@ -32,7 +32,8 @@ export function AppointmentSelector({
         <option value="">{copy.noAppointment}</option>
         {appointments.map((appointment) => (
           <option key={appointment.id} value={appointment.id}>
-            {appointment.localStartTime.slice(0, 5)} · {appointment.customerDisplayName} · {appointment.appointmentNumber}
+            {appointment.localStartTime.slice(0, 5)} · {appointment.customerDisplayName} ·{' '}
+            {appointment.appointmentNumber}
           </option>
         ))}
       </select>

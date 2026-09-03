@@ -28,7 +28,7 @@ export function searchLoyaltyCustomers(
 
 export function getLoyaltyAccount(
   token: string,
-  customerId: string,
+  customerId: number,
   page: number,
   pageSize = 25,
 ): Promise<LoyaltyAccountDetail> {
@@ -36,15 +36,14 @@ export function getLoyaltyAccount(
     page: String(page),
     pageSize: String(pageSize),
   });
-  return apiRequest<LoyaltyAccountDetail>(
-    `/api/loyalty/accounts/${customerId}?${query}`,
-    { token },
-  );
+  return apiRequest<LoyaltyAccountDetail>(`/api/loyalty/accounts/${customerId}?${query}`, {
+    token,
+  });
 }
 
 export function postLoyaltyMovement(
   token: string,
-  customerId: string,
+  customerId: number,
   type: LoyaltyMovementType,
   draft: LoyaltyMovementDraft,
   idempotencyKey: string,
@@ -62,32 +61,29 @@ export function postLoyaltyMovement(
     method: 'POST',
     body: JSON.stringify({
       customerId,
-      branchId: draft.branchId,
+      branchId: Number(draft.branchId),
       ...(isAdjustment ? { pointsDelta: points } : { points }),
       reason: draft.reason.trim(),
       idempotencyKey,
       referenceType: draft.referenceType.trim() || null,
-      referenceId: draft.referenceId.trim() || null,
+      referenceId: draft.referenceId.trim() ? Number(draft.referenceId) : null,
     }),
   });
 }
 
 export function reverseLoyaltyTransaction(
   token: string,
-  transactionId: string,
+  transactionId: number,
   draft: LoyaltyReversalDraft,
   idempotencyKey: string,
 ): Promise<LoyaltyTransaction> {
-  return apiRequest<LoyaltyTransaction>(
-    `/api/loyalty/transactions/${transactionId}/reverse`,
-    {
-      token,
-      method: 'POST',
-      body: JSON.stringify({
-        branchId: draft.branchId,
-        reason: draft.reason.trim(),
-        idempotencyKey,
-      }),
-    },
-  );
+  return apiRequest<LoyaltyTransaction>(`/api/loyalty/transactions/${transactionId}/reverse`, {
+    token,
+    method: 'POST',
+    body: JSON.stringify({
+      branchId: Number(draft.branchId),
+      reason: draft.reason.trim(),
+      idempotencyKey,
+    }),
+  });
 }

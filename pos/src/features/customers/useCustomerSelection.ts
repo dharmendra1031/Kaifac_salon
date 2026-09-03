@@ -61,9 +61,9 @@ export function useCustomerSelection({
     name: string,
     mobile: string | null,
   ) {
-    setSelectedCustomer(customerId
-      ? { id: customerId, code, fullName: name, mobile: mobile ?? '' }
-      : null);
+    setSelectedCustomer(
+      customerId ? { id: customerId, code, fullName: name, mobile: mobile ?? '' } : null,
+    );
     setGuestName(name || walkInCustomer);
     setGuestMobile(mobile ?? '');
     setSearch('');

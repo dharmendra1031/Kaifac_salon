@@ -8,8 +8,9 @@ export function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function isAbortError(error: unknown): boolean {
-  return error instanceof ApiError && (
-    error.title === 'Request cancelled' ||
-    error.status === 0 && error.message.includes('cancelled')
+  return (
+    error instanceof ApiError &&
+    (error.title === 'Request cancelled' ||
+      (error.status === 0 && error.message.includes('cancelled')))
   );
 }

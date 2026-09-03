@@ -1,5 +1,5 @@
 export interface ProductBranchOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   canManage: boolean;
@@ -14,7 +14,7 @@ export interface ProductOptions {
 }
 
 export interface ProductSummary {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -33,7 +33,7 @@ export interface ProductSummary {
 }
 
 export interface ProductBarcode {
-  id: string;
+  id: number;
   barcode: string;
   barcodeType: string;
   isPrimary: boolean;
@@ -42,8 +42,8 @@ export interface ProductBarcode {
 }
 
 export interface BranchProductSetting {
-  id: string;
-  branchId: string;
+  id: number;
+  branchId: number;
   branchCode: string;
   branchName: string;
   overridePrice?: number | null;
@@ -55,8 +55,8 @@ export interface BranchProductSetting {
 }
 
 export interface BranchStockBalance {
-  id: string;
-  branchId: string;
+  id: number;
+  branchId: number;
   branchCode: string;
   branchName: string;
   quantityOnHand: number;

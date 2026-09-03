@@ -66,9 +66,8 @@ export function PosTools({
   useEffect(() => {
     if (!isOpen) return;
 
-    const previouslyFocused = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : launcherRef.current;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : launcherRef.current;
     const previousBodyOverflow = document.body.style.overflow;
     const focusFrame = window.requestAnimationFrame(() => {
       if (activeTabRef.current === 'barcode') barcode.focus();
@@ -92,7 +91,10 @@ export function PosTools({
       }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !overlayRef.current?.contains(document.activeElement))) {
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || !overlayRef.current?.contains(document.activeElement))
+      ) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -120,51 +122,62 @@ export function PosTools({
     if (tab === 'barcode') barcode.focus();
   }
 
-  const activeError = activeTab === 'held'
-    ? heldBills.error
-    : activeTab === 'barcode'
-      ? barcode.error
-      : activeTab === 'benefits'
-        ? benefits.error
-        : register.error;
-  const activeNotice = activeTab === 'held'
-    ? heldBills.notice
-    : activeTab === 'barcode'
-      ? barcode.notice
-      : activeTab === 'register'
-        ? register.notice
-        : null;
-  const toolsLauncherLabel = heldBills.heldBills.length > 0
-    ? `${copy.tools}. ${heldBills.heldBills.length} ${copy.heldBills}.`
-    : copy.tools;
+  const activeError =
+    activeTab === 'held'
+      ? heldBills.error
+      : activeTab === 'barcode'
+        ? barcode.error
+        : activeTab === 'benefits'
+          ? benefits.error
+          : register.error;
+  const activeNotice =
+    activeTab === 'held'
+      ? heldBills.notice
+      : activeTab === 'barcode'
+        ? barcode.notice
+        : activeTab === 'register'
+          ? register.notice
+          : null;
+  const toolsLauncherLabel =
+    heldBills.heldBills.length > 0
+      ? `${copy.tools}. ${heldBills.heldBills.length} ${copy.heldBills}.`
+      : copy.tools;
 
   return (
-    <div className="phase-five-shell pos-tools-shell">
+    <div className="pos-tools-shell">
       <button
         aria-controls="pos-tools-dialog"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         aria-label={toolsLauncherLabel}
-        className="phase-five-launcher pos-tools-launcher"
+        className="pos-tools-launcher"
         onClick={() => openTools('held')}
         ref={launcherRef}
         title={toolsLauncherLabel}
         type="button"
       >
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20">
-          <path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+          <path
+            d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth="1.8"
+          />
           <circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
           <circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
         </svg>
         {copy.tools}
-        {heldBills.heldBills.length > 0 && <span aria-hidden="true">{heldBills.heldBills.length}</span>}
+        {heldBills.heldBills.length > 0 && (
+          <span aria-hidden="true">{heldBills.heldBills.length}</span>
+        )}
       </button>
 
       {isOpen && (
         <div
           aria-label={copy.tools}
           aria-modal="true"
-          className="phase-five-overlay pos-tools-overlay"
+          className="pos-tools-overlay"
           id="pos-tools-dialog"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setIsOpen(false);
@@ -173,28 +186,64 @@ export function PosTools({
           role="dialog"
           tabIndex={-1}
         >
-          <section className="phase-five-workspace pos-tools-workspace">
-            <header className="phase-five-header pos-tools-header">
+          <section className="pos-tools-workspace">
+            <header className="pos-tools-header">
               <div>
-                <small>{session.user.branches.find((branch) => branch.branchId === branchId)?.name}</small>
+                <small>
+                  {session.user.branches.find((branch) => branch.branchId === branchId)?.name}
+                </small>
                 <h2>{copy.tools}</h2>
               </div>
-              <button className="button-secondary" onClick={() => setIsOpen(false)} ref={closeButtonRef} type="button">
+              <button
+                className="button-secondary"
+                onClick={() => setIsOpen(false)}
+                ref={closeButtonRef}
+                type="button"
+              >
                 {copy.close}
               </button>
             </header>
 
-            <nav className="phase-five-tabs pos-tools-tabs" aria-label={copy.tools}>
-              <ToolTab active={activeTab === 'held'} label={copy.heldBills} onClick={() => setActiveTab('held')} count={heldBills.heldBills.length} />
-              <ToolTab active={activeTab === 'barcode'} label={copy.barcode} onClick={() => { setActiveTab('barcode'); barcode.focus(); }} shortcut={copy.shortcut} />
-              <ToolTab active={activeTab === 'benefits'} label={copy.benefits} onClick={() => setActiveTab('benefits')} />
-              <ToolTab active={activeTab === 'register'} label="Cash register" onClick={() => setActiveTab('register')} />
+            <nav className="pos-tools-tabs" aria-label={copy.tools}>
+              <ToolTab
+                active={activeTab === 'held'}
+                label={copy.heldBills}
+                onClick={() => setActiveTab('held')}
+                count={heldBills.heldBills.length}
+              />
+              <ToolTab
+                active={activeTab === 'barcode'}
+                label={copy.barcode}
+                onClick={() => {
+                  setActiveTab('barcode');
+                  barcode.focus();
+                }}
+                shortcut={copy.shortcut}
+              />
+              <ToolTab
+                active={activeTab === 'benefits'}
+                label={copy.benefits}
+                onClick={() => setActiveTab('benefits')}
+              />
+              <ToolTab
+                active={activeTab === 'register'}
+                label="Cash register"
+                onClick={() => setActiveTab('register')}
+              />
             </nav>
 
-            {activeError && <div className="global-alert" role="alert">{activeError}</div>}
-            {activeNotice && <div className="phase-five-notice" role="status">{activeNotice}</div>}
+            {activeError && (
+              <div className="global-alert" role="alert">
+                {activeError}
+              </div>
+            )}
+            {activeNotice && (
+              <div className="pos-tools-notice" role="status">
+                {activeNotice}
+              </div>
+            )}
 
-            <div className="phase-five-content pos-tools-content">
+            <div className="pos-tools-content">
               {activeTab === 'held' && (
                 <HeldBillsPanel
                   activeDraft={heldBills.activeDraft}
@@ -205,7 +254,11 @@ export function PosTools({
                   onDelete={heldBills.deleteHeldBill}
                   onHold={heldBills.holdCurrentBill}
                   onHoldLabelChange={heldBills.setHoldLabel}
-                  onRestore={heldBills.restoreHeldBill}
+                  onRestore={(bill) => {
+                    const restored = heldBills.restoreHeldBill(bill);
+                    if (restored) setIsOpen(false);
+                    return restored;
+                  }}
                 />
               )}
               {activeTab === 'barcode' && (
@@ -270,7 +323,12 @@ function ToolTab({
   shortcut?: string;
 }) {
   return (
-    <button aria-pressed={active} className={active ? 'is-active' : ''} onClick={onClick} type="button">
+    <button
+      aria-pressed={active}
+      className={active ? 'is-active' : ''}
+      onClick={onClick}
+      type="button"
+    >
       {label}
       {Boolean(count) && <span>{count}</span>}
       {shortcut && <kbd>{shortcut}</kbd>}
@@ -288,6 +346,7 @@ function focusableElements(container: HTMLElement | null): HTMLElement[] {
     'textarea:not([disabled])',
     '[tabindex]:not([tabindex="-1"])',
   ].join(',');
-  return Array.from(container.querySelectorAll<HTMLElement>(selector))
-    .filter((element) => element.getClientRects().length > 0);
+  return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
+    (element) => element.getClientRects().length > 0,
+  );
 }

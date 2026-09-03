@@ -53,14 +53,16 @@
   min-width: 0;
 }
 
-.membership-form-section h3,
-.subscription-form-section h3,
-.package-form-section h3,
-.package-section-heading h3,
-.membership-form-section p,
-.subscription-form-section p,
-.package-form-section p,
-.package-section-heading p {
+:is(
+  .membership-form-section h3,
+  .subscription-form-section h3,
+  .package-form-section h3,
+  .package-section-heading h3,
+  .membership-form-section p,
+  .subscription-form-section p,
+  .package-form-section p,
+  .package-section-heading p
+) {
   margin: 0;
 }
 
@@ -90,9 +92,7 @@
   font-weight: 650;
 }
 
-.membership-branch-list,
-.package-item-list,
-.package-branch-list {
+:is(.membership-branch-list, .package-item-list, .package-branch-list) {
   min-width: 0;
   display: grid;
   gap: 10px;
@@ -112,7 +112,7 @@
   border: 1px solid var(--ui-border);
   border-radius: 8px;
   background: var(--ui-surface);
-  opacity: .72;
+  opacity: 0.72;
 }
 
 .membership-branch-editor.is-selected,
@@ -229,8 +229,7 @@
   outline: 0;
 }
 
-.customer-search-results small,
-.customer-search-results p {
+:is(.customer-search-results small, .customer-search-results p) {
   margin: 0;
   color: var(--ui-text-subdued);
   font-size: 10px;
@@ -307,7 +306,7 @@
 .package-item-editor__fields {
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(120px, .65fr));
+  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(120px, 0.65fr));
   gap: 9px;
 }
 
@@ -341,7 +340,7 @@
   min-width: 0;
   padding: 12px;
   display: grid;
-  grid-template-columns: minmax(150px, .8fr) auto minmax(220px, 1fr);
+  grid-template-columns: minmax(150px, 0.8fr) auto minmax(220px, 1fr);
   align-items: center;
   gap: 12px;
   border: 1px solid var(--ui-border);
@@ -384,11 +383,13 @@
     width: calc(100vw - 20px);
   }
 
-  .membership-form-section > header,
-  .subscription-form-section > header,
-  .package-form-section > header,
-  .package-section-heading,
-  .package-item-editor__meta {
+  :is(
+    .membership-form-section > header,
+    .subscription-form-section > header,
+    .package-form-section > header,
+    .package-section-heading,
+    .package-item-editor__meta
+  ) {
     align-items: stretch;
     flex-direction: column;
   }
@@ -423,7 +424,7 @@
   }
 }
 
-[dir="rtl"] .membership-branch-editor.is-selected,
-[dir="rtl"] .package-branch-editor.is-selected {
+[dir='rtl'] .membership-branch-editor.is-selected,
+[dir='rtl'] .package-branch-editor.is-selected {
   box-shadow: inset -3px 0 0 var(--ui-focus);
 }

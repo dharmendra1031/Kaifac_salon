@@ -1,5 +1,5 @@
 export interface Option {
-  id: string;
+  id: number;
   code: string;
   name: string;
 }
@@ -7,7 +7,7 @@ export interface BranchOption extends Option {
   canManage: boolean;
 }
 export interface EmployeeOption extends Option {
-  branchIds: string[];
+  branchIds: number[];
 }
 export interface CommissionOptions {
   branches: BranchOption[];
@@ -16,11 +16,11 @@ export interface CommissionOptions {
   products: Option[];
 }
 export interface CommissionRule {
-  id: string;
-  branchId?: string | null;
-  employeeId?: string | null;
-  serviceId?: string | null;
-  productId?: string | null;
+  id: number;
+  branchId?: number | null;
+  employeeId?: number | null;
+  serviceId?: number | null;
+  productId?: number | null;
   code: string;
   name: string;
   appliesTo: string;
@@ -35,15 +35,15 @@ export interface CommissionRule {
 }
 export type CommissionEarningStatus = 'EARNED' | 'REVERSED';
 export interface CommissionEarning {
-  id: string;
-  branchId: string;
-  employeeId: string;
+  id: number;
+  branchId: number;
+  employeeId: number;
   employeeCode: string;
   employeeName: string;
-  invoiceId: string;
-  invoiceLineId: string;
-  commissionRuleId?: string | null;
-  reversesCommissionId?: string | null;
+  invoiceId: number;
+  invoiceLineId: number;
+  commissionRuleId?: number | null;
+  reversesCommissionId?: number | null;
   businessDate: string;
   status: CommissionEarningStatus;
   calculationMethod: string;
@@ -58,10 +58,10 @@ export interface CommissionEarning {
   reason?: string | null;
 }
 export interface SaveRulePayload {
-  branchId: string | null;
-  employeeId: string | null;
-  serviceId: string | null;
-  productId: string | null;
+  branchId: number | null;
+  employeeId: number | null;
+  serviceId: number | null;
+  productId: number | null;
   code: string;
   name: string;
   appliesTo: string;

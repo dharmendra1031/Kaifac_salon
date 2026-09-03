@@ -38,10 +38,7 @@ export function getServiceCategories(
   );
 }
 
-export function getServices(
-  token: string,
-  filters: ServiceFilters,
-): Promise<ServiceListResponse> {
+export function getServices(token: string, filters: ServiceFilters): Promise<ServiceListResponse> {
   const query = new URLSearchParams();
   query.set('includeInactive', String(filters.includeInactive));
   if (filters.categoryId) query.set('categoryId', filters.categoryId);
@@ -77,17 +74,14 @@ export function changeServiceCategoryStatus(
   token: string,
   category: ServiceCategory,
 ): Promise<ServiceCategory> {
-  return apiRequest<ServiceCategory>(
-    `/api/service-categories/${category.id}/status`,
-    {
-      token,
-      method: 'PATCH',
-      body: JSON.stringify({
-        isActive: !category.isActive,
-        versionNumber: category.versionNumber,
-      }),
-    },
-  );
+  return apiRequest<ServiceCategory>(`/api/service-categories/${category.id}/status`, {
+    token,
+    method: 'PATCH',
+    body: JSON.stringify({
+      isActive: !category.isActive,
+      versionNumber: category.versionNumber,
+    }),
+  });
 }
 
 export function createSalonService(

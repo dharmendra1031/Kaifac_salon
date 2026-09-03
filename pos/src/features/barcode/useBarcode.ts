@@ -5,7 +5,12 @@ import { apiRequest } from '../../shared/api/apiClient';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import { usePosSale } from '../sale/PosSaleProvider';
 
-export function useBarcode(session: PosSession, branchId: number, locale: PosLocale, copy: PosOperationsCopy) {
+export function useBarcode(
+  session: PosSession,
+  branchId: number,
+  locale: PosLocale,
+  copy: PosOperationsCopy,
+) {
   const sale = usePosSale();
   const [value, setValue] = useState('');
   const [matches, setMatches] = useState<PosCatalogItem[]>([]);
@@ -39,8 +44,9 @@ export function useBarcode(session: PosSession, branchId: number, locale: PosLoc
         {},
         session.accessToken,
       );
-      const exactCode = result.filter((item) =>
-        item.code.localeCompare(query, undefined, { sensitivity: 'accent' }) === 0);
+      const exactCode = result.filter(
+        (item) => item.code.localeCompare(query, undefined, { sensitivity: 'accent' }) === 0,
+      );
       const next = exactCode.length > 0 ? exactCode : result;
       if (next.length === 1) addItem(next[0]);
       else if (next.length > 1) {

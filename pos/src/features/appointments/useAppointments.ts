@@ -10,10 +10,11 @@ export function useAppointments() {
   const detailsRequestSequenceRef = useRef(0);
 
   const selectableAppointments = useMemo(
-    () => appointments.filter((appointment) => {
-      const status = appointment.status.toUpperCase();
-      return status === 'CHECKED_IN' || status === 'IN_SERVICE';
-    }),
+    () =>
+      appointments.filter((appointment) => {
+        const status = appointment.status.toUpperCase();
+        return status === 'CHECKED_IN' || status === 'IN_SERVICE';
+      }),
     [appointments],
   );
 

@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.Json;
 using Salon.Application.Abstractions;
 using Salon.Application.Features.Services;
@@ -68,21 +69,20 @@ public sealed class ServiceManagementService(
         };
 
         _dbContext.ServiceCategories.Add(category);
-        AddAudit(
-            scope,
-            "SERVICE_CATEGORY_CREATED",
-            nameof(ServiceCategory),
-            category.Id,
-            new
-            {
-                category.Code,
-                category.NameEnglish,
-                category.NameArabic,
-                category.DisplayOrder
-            });
-
-        await SaveWithWriteHandlingAsync(
+        await SaveCreatedEntityWithAuditAsync(
             $"A service category with code '{code}' already exists.",
+            () => AddAudit(
+                scope,
+                "SERVICE_CATEGORY_CREATED",
+                nameof(ServiceCategory),
+                category.Id,
+                new
+                {
+                    category.Code,
+                    category.NameEnglish,
+                    category.NameArabic,
+                    category.DisplayOrder
+                }),
             cancellationToken);
         return MapCategory(category);
     }
@@ -288,24 +288,23 @@ public sealed class ServiceManagementService(
         };
 
         _dbContext.Services.Add(service);
-        AddAudit(
-            scope,
-            "SERVICE_CREATED",
-            nameof(SalonService),
-            service.Id,
-            new
-            {
-                service.Code,
-                service.ServiceCategoryId,
-                service.NameEnglish,
-                service.NameArabic,
-                service.DurationMinutes,
-                service.Price,
-                service.DisplayOrder
-            });
-
-        await SaveWithWriteHandlingAsync(
+        await SaveCreatedEntityWithAuditAsync(
             $"A service with code '{code}' already exists.",
+            () => AddAudit(
+                scope,
+                "SERVICE_CREATED",
+                nameof(SalonService),
+                service.Id,
+                new
+                {
+                    service.Code,
+                    service.ServiceCategoryId,
+                    service.NameEnglish,
+                    service.NameArabic,
+                    service.DurationMinutes,
+                    service.Price,
+                    service.DisplayOrder
+                }),
             cancellationToken);
         return MapService(service);
     }
@@ -596,6 +595,33 @@ public sealed class ServiceManagementService(
         {
             throw new ServiceManagementConflictException(duplicateMessage);
         }
+    }
+
+    private async Task SaveCreatedEntityWithAuditAsync(
+        string duplicateMessage,
+        Action addAudit,
+        CancellationToken cancellationToken)
+    {
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.ReadCommitted,
+                cancellationToken);
+            try
+            {
+                await SaveWithWriteHandlingAsync(duplicateMessage, cancellationToken);
+                addAudit();
+                await SaveWithWriteHandlingAsync(duplicateMessage, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                try { await transaction.RollbackAsync(CancellationToken.None); } catch { }
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
+        });
     }
 
     private static bool IsUniqueConstraintViolation(DbUpdateException exception) =>

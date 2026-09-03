@@ -74,11 +74,14 @@ export function getEmployees(
   return apiRequest<EmployeeSummary[]>(`/api/employees?${query}`, { token });
 }
 
-export function getEmployee(token: string, id: string): Promise<EmployeeDetails> {
+export function getEmployee(token: string, id: number): Promise<EmployeeDetails> {
   return apiRequest<EmployeeDetails>(`/api/employees/${id}`, { token });
 }
 
-export function createEmployee(token: string, payload: SaveEmployeePayload): Promise<EmployeeDetails> {
+export function createEmployee(
+  token: string,
+  payload: SaveEmployeePayload,
+): Promise<EmployeeDetails> {
   return apiRequest<EmployeeDetails>('/api/employees', {
     token,
     method: 'POST',
@@ -88,7 +91,7 @@ export function createEmployee(token: string, payload: SaveEmployeePayload): Pro
 
 export function updateEmployee(
   token: string,
-  id: string,
+  id: number,
   payload: SaveEmployeePayload,
 ): Promise<EmployeeDetails> {
   return apiRequest<EmployeeDetails>(`/api/employees/${id}`, {
@@ -98,7 +101,10 @@ export function updateEmployee(
   });
 }
 
-export function changeEmployeeStatus(token: string, employee: EmployeeDetails): Promise<EmployeeDetails> {
+export function changeEmployeeStatus(
+  token: string,
+  employee: EmployeeDetails,
+): Promise<EmployeeDetails> {
   return apiRequest<EmployeeDetails>(`/api/employees/${employee.id}/status`, {
     token,
     method: 'PATCH',
@@ -111,7 +117,7 @@ export function changeEmployeeStatus(token: string, employee: EmployeeDetails): 
 
 export function getEmployeeAvailability(
   token: string,
-  employeeId: string,
+  employeeId: number,
   includeInactive = true,
 ): Promise<EmployeeAvailabilityRule[]> {
   return apiRequest<EmployeeAvailabilityRule[]>(
@@ -133,7 +139,7 @@ export function createAvailability(
 
 export function updateAvailability(
   token: string,
-  id: string,
+  id: number,
   payload: SaveAvailabilityPayload,
 ): Promise<EmployeeAvailabilityRule> {
   return apiRequest<EmployeeAvailabilityRule>(`/api/employee-availability/${id}`, {
@@ -159,7 +165,13 @@ export function changeAvailabilityStatus(
 
 export function getEmployeeShifts(
   token: string,
-  filters: { employeeId: string; branchId: string; from: string; to: string; includeInactive: boolean },
+  filters: {
+    employeeId: string;
+    branchId: string;
+    from: string;
+    to: string;
+    includeInactive: boolean;
+  },
 ): Promise<EmployeeShift[]> {
   const query = new URLSearchParams({
     from: filters.from,
@@ -179,7 +191,11 @@ export function createShift(token: string, payload: SaveShiftPayload): Promise<E
   });
 }
 
-export function updateShift(token: string, id: string, payload: SaveShiftPayload): Promise<EmployeeShift> {
+export function updateShift(
+  token: string,
+  id: number,
+  payload: SaveShiftPayload,
+): Promise<EmployeeShift> {
   return apiRequest<EmployeeShift>(`/api/employee-shifts/${id}`, {
     token,
     method: 'PUT',

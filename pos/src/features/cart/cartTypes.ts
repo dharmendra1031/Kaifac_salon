@@ -19,7 +19,9 @@ export interface BillOptionsDraft {
 }
 
 export const emptyLineDiscount: LineDiscountDraft = {
-  calculationMethod: 'AMOUNT', valueText: '', reason: '',
+  calculationMethod: 'AMOUNT',
+  valueText: '',
+  reason: '',
 };
 
 export const emptyLineOverride: LineOverrideDraft = { priceText: '', reason: '' };

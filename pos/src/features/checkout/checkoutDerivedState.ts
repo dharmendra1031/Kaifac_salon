@@ -13,24 +13,21 @@ type DraftDataContext = {
 };
 
 /** Central definition of whether resetting checkout could discard operator work. */
-export function hasCheckoutDraftData(
-  draft: PosSaleDraft,
-  context: DraftDataContext,
-): boolean {
+export function hasCheckoutDraftData(draft: PosSaleDraft, context: DraftDataContext): boolean {
   const hasLineAdjustments =
     Object.values(context.lineDiscounts).some((item) => item.valueText.trim()) ||
     Object.values(context.lineOverrides).some((item) => item.priceText.trim());
 
   return Boolean(
     draft.lines.length ||
-    (!context.isDefaultWalkIn && draft.guestName.trim()) ||
-    draft.guestMobile.trim() ||
-    draft.notes.trim() ||
-    draft.discount.valueText.trim() ||
-    context.hasSelectedCustomer ||
-    context.appointmentId ||
-    Object.values(context.lineEmployeeIds).some(Boolean) ||
-    hasLineAdjustments,
+      (!context.isDefaultWalkIn && draft.guestName.trim()) ||
+      draft.guestMobile.trim() ||
+      draft.notes.trim() ||
+      draft.discount.valueText.trim() ||
+      context.hasSelectedCustomer ||
+      context.appointmentId ||
+      Object.values(context.lineEmployeeIds).some(Boolean) ||
+      hasLineAdjustments,
   );
 }
 

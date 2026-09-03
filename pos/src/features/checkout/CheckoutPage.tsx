@@ -90,7 +90,9 @@ function CheckoutScreen({
       isLoadingAppointments={checkout.appointments.isLoadingAppointments}
       isOpen={checkout.customer.isOpen}
       isSearchingCustomers={checkout.customer.isSearchingCustomers}
-      onAppointmentChange={(appointmentId) => void checkout.actions.selectAppointment(appointmentId)}
+      onAppointmentChange={(appointmentId) =>
+        void checkout.actions.selectAppointment(appointmentId)
+      }
       onClearCustomer={checkout.customer.clearSelection}
       onGuestMobileChange={sale.setGuestMobile}
       onGuestNameChange={sale.setGuestName}
@@ -133,7 +135,11 @@ function CheckoutScreen({
         workspace={checkout.workspace}
       />
 
-      {checkout.error && <div className="modern-pos-alert" role="alert">{checkout.error}</div>}
+      {checkout.error && (
+        <div className="modern-pos-alert" role="alert">
+          {checkout.error}
+        </div>
+      )}
 
       <main className="modern-pos-workspace enterprise-pos-workspace">
         <CatalogPanel
@@ -225,7 +231,9 @@ function CheckoutScreen({
           onAmountChange={checkout.payment.updateAmount}
           onClose={checkout.payment.close}
           onConfirm={() => void checkout.payment.confirm()}
-          onMethodChange={(key, methodId) => checkout.payment.update(key, { salonPaymentMethodId: methodId })}
+          onMethodChange={(key, methodId) =>
+            checkout.payment.update(key, { salonPaymentMethodId: methodId })
+          }
           onPaymentChange={checkout.payment.update}
           onRemovePayment={checkout.payment.remove}
           onRequestReview={checkout.payment.requestReview}
@@ -248,7 +256,8 @@ function CheckoutScreen({
           onClick={() => checkout.shell.setMobileView('catalog')}
           type="button"
         >
-          <SearchIcon /><span>{checkout.copy.catalog}</span>
+          <SearchIcon />
+          <span>{checkout.copy.catalog}</span>
         </button>
         <button
           aria-current={checkout.mobileView === 'cart' ? 'page' : undefined}
@@ -296,13 +305,20 @@ function WorkspaceUnavailable({ message, onRetry }: { message: string; onRetry: 
         <span>!</span>
         <h2>{t('workspaceUnavailable')}</h2>
         <p>{message}</p>
-        <button className="button-primary" onClick={onRetry} type="button">{t('retry')}</button>
+        <button className="button-primary" onClick={onRetry} type="button">
+          {t('retry')}
+        </button>
       </section>
     </main>
   );
 }
 
-function CompletedSale({ invoice, onNewBilling, session, workspace }: {
+function CompletedSale({
+  invoice,
+  onNewBilling,
+  session,
+  workspace,
+}: {
   invoice: PosInvoice;
   onNewBilling: () => void;
   session: PosSession;
@@ -313,7 +329,10 @@ function CompletedSale({ invoice, onNewBilling, session, workspace }: {
     <main className="completed-sale workspace-panel">
       <div className="completed-sale__header">
         <span className="completed-sale__check">✓</span>
-        <div><small>{t('saleCompleted')}</small><h2>{invoice.invoice.invoiceNumber}</h2></div>
+        <div>
+          <small>{t('saleCompleted')}</small>
+          <h2>{invoice.invoice.invoiceNumber}</h2>
+        </div>
       </div>
       <PrintableReceipt
         cashierName={session.user.fullName}
@@ -322,8 +341,12 @@ function CompletedSale({ invoice, onNewBilling, session, workspace }: {
         workspace={workspace}
       />
       <div className="completed-actions">
-        <button className="button-secondary" onClick={() => window.print()} type="button">{t('print')}</button>
-        <button onClick={onNewBilling} type="button">{t('newBilling')}</button>
+        <button className="button-secondary" onClick={() => window.print()} type="button">
+          {t('print')}
+        </button>
+        <button onClick={onNewBilling} type="button">
+          {t('newBilling')}
+        </button>
       </div>
     </main>
   );

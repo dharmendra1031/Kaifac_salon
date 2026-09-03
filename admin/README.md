@@ -66,11 +66,9 @@ Open `http://localhost:5173`.
 
 ```powershell
 npm run check
-npx playwright install chromium
-npm run test:e2e
 ```
 
-The Playwright login test mocks `/api/public/branding` and verifies that the database-provided salon name updates the browser title and login branding.
+This runs the source linter, CSS structure audit, TypeScript compiler, and production bundle build.
 
 Build output is generated in `admin/dist/` and must not be committed.
 

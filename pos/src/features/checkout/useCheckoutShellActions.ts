@@ -28,12 +28,7 @@ export function useCheckoutShellActions({
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
 
   async function changeBranch(branchId: string) {
-    if (
-      !branchId ||
-      Number(branchId) === currentBranchId ||
-      isSwitchingBranch ||
-      isCompleting
-    ) {
+    if (!branchId || Number(branchId) === currentBranchId || isSwitchingBranch || isCompleting) {
       return;
     }
     if (hasDraftData && !window.confirm(switchBranchDraftConfirm)) return;

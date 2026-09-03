@@ -60,7 +60,8 @@ export function buildCheckoutSaleRequest(
       const lineKey = posItemKey(line);
       const override = context.lineOverrides[lineKey];
       const overrideValue = Number(override?.priceText);
-      const hasOverride = Boolean(override?.priceText.trim()) &&
+      const hasOverride =
+        Boolean(override?.priceText.trim()) &&
         Number.isFinite(overrideValue) &&
         overrideValue !== line.unitPrice;
       const employeeId = line.type === 'SERVICE' ? context.lineEmployeeIds[lineKey] : null;
@@ -96,7 +97,8 @@ export function checkoutAdjustmentErrors(
       !Number.isFinite(value) ||
       value <= 0 ||
       (draft.discount.calculationMethod === 'PERCENTAGE' && value > 100)
-    ) errors.push(copy.invalidDiscount);
+    )
+      errors.push(copy.invalidDiscount);
     if (!draft.discount.reason.trim()) errors.push(copy.reasonRequired);
   }
 
@@ -109,7 +111,8 @@ export function checkoutAdjustmentErrors(
         !Number.isFinite(value) ||
         value <= 0 ||
         (discount.calculationMethod === 'PERCENTAGE' && value > 100)
-      ) errors.push(copy.invalidDiscount);
+      )
+        errors.push(copy.invalidDiscount);
       if (!discount.reason.trim()) errors.push(copy.reasonRequired);
     }
 

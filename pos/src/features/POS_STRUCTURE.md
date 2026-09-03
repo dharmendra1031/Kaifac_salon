@@ -108,15 +108,15 @@ For register/barcode/held bills/customer benefits, go directly to their named fe
 
 ## Checkout state ownership
 
-| State | Owner |
-| --- | --- |
-| Sale draft and cart lines | Shell-level `sale/PosSaleProvider`, shared by checkout and tools |
-| Line employee, discount, and override edits | `cart/useCart` |
-| Payment rows and split-payment state | `payments/usePayments` |
-| Customer search and selected customer | `customers/useCustomerSelection` |
-| Appointment list and selection | `appointments/useAppointments` |
-| Dialogs, mobile view, connectivity, and UI refs | `checkout/useCheckoutUiState` |
-| Workspace, quote, and completed invoice coordination | `checkout/useCheckout` |
+| State                                                | Owner                                                            |
+| ---------------------------------------------------- | ---------------------------------------------------------------- |
+| Sale draft and cart lines                            | Shell-level `sale/PosSaleProvider`, shared by checkout and tools |
+| Line employee, discount, and override edits          | `cart/useCart`                                                   |
+| Payment rows and split-payment state                 | `payments/usePayments`                                           |
+| Customer search and selected customer                | `customers/useCustomerSelection`                                 |
+| Appointment list and selection                       | `appointments/useAppointments`                                   |
+| Dialogs, mobile view, connectivity, and UI refs      | `checkout/useCheckoutUiState`                                    |
+| Workspace, quote, and completed invoice coordination | `checkout/useCheckout`                                           |
 
 ## Shared code
 
@@ -144,18 +144,14 @@ All features import the canonical `shared/api/apiClient` transport directly; the
 ```text
 tokens.css
 base.css
+layout.css
 components.css
-legacy.css
+overlays.css
+responsive.css
+print.css
 ```
 
-Invoice and POS-tools base styles now have semantic ownership:
-
-```text
-styles/modules/invoice-history.css
-styles/modules/pos-tools.css
-```
-
-The old `phase-four.css` and `phase-five.css` files were removed. Legacy class aliases are still present in markup because later historical premium/modern/responsive layers target them. Remove those aliases only while migrating the corresponding later selectors; do not add another override layer.
+Each file owns one concern. The CSS audit rejects repeated selectors, cross-file ownership, and `!important`. Historical `phase-*`, `premium-*`, and versioned stylesheet aliases are not supported.
 
 ## Non-negotiable rules
 
@@ -165,7 +161,7 @@ The old `phase-four.css` and `phase-five.css` files were removed. Legacy class a
 4. HTTP endpoint strings belong in feature API boundaries, not large UI components.
 5. Pure pricing/request validation belongs in pure modules such as `checkoutSale.ts`.
 6. A feature must not import another feature's internal implementation just to mount it or borrow its types.
-7. Compatibility bridge files contain no business logic.
-8. Delete dead compatibility code after its final consumer is migrated.
+7. Do not add compatibility bridge files; migrate consumers to canonical modules.
+8. Delete dead compatibility code with its final consumer.
 9. Do not add another CSS override layer; migrate historical selectors toward semantic feature styles.
 10. Trace UI → feature controller → API → backend before fixing a runtime issue.

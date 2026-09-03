@@ -12,10 +12,7 @@ import {
   PageTabs,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Icon, InlineAlert, TextInput,
-  ActionButton,
-  SelectInput
-} from '../../shared/ui';
+import { Icon, InlineAlert, TextInput, ActionButton, SelectInput } from '../../shared/ui';
 import { MembershipSubscriptionCancelDialog } from './MembershipSubscriptionCancelDialog';
 import { MembershipSubscriptionForm } from './MembershipSubscriptionForm';
 import {
@@ -68,10 +65,17 @@ export function MembershipSubscriptionsPage() {
   const permissions = session?.user.permissions ?? [];
   const canView = permissions.includes('membership.view');
   const hasManagePermission = permissions.includes('membership.manage');
-  const manageableBranches = options?.branches.filter((branch) => branch.isActive && branch.canManage) ?? [];
-  const canCreate = hasManagePermission && manageableBranches.length > 0 &&
-    (options?.plans.some((plan) => plan.branches.some((planBranch) =>
-      manageableBranches.some((manageable) => manageable.id === planBranch.branchId))) ?? false);
+  const manageableBranches =
+    options?.branches.filter((branch) => branch.isActive && branch.canManage) ?? [];
+  const canCreate =
+    hasManagePermission &&
+    manageableBranches.length > 0 &&
+    (options?.plans.some((plan) =>
+      plan.branches.some((planBranch) =>
+        manageableBranches.some((manageable) => manageable.id === planBranch.branchId),
+      ),
+    ) ??
+      false);
   const isBusy = isLoading || isDetailLoading;
 
   useEffect(() => {
@@ -81,10 +85,13 @@ export function MembershipSubscriptionsPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  useEffect(() => () => {
-    requestSequence.current += 1;
-    detailSequence.current += 1;
-  }, []);
+  useEffect(
+    () => () => {
+      requestSequence.current += 1;
+      detailSequence.current += 1;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!token || !canView) {
@@ -119,7 +126,11 @@ export function MembershipSubscriptionsPage() {
         if (!isMounted || requestSequence.current !== requestId) return;
         setOptions(null);
         setList(null);
-        setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to load membership subscriptions')));
+        setError(
+          requestError instanceof ApiError
+            ? requestError
+            : new ApiError(0, t('Unable to load membership subscriptions')),
+        );
       })
       .finally(() => {
         if (isMounted && requestSequence.current === requestId) setIsLoading(false);
@@ -134,8 +145,15 @@ export function MembershipSubscriptionsPage() {
 
   if (!canView) {
     return (
-      <AdminPage title={t('Membership Subscriptions')} subtitle={t('Membership subscription access is not available.')}>
-        <section className="panel permission-panel"><Icon name="shield" size={30} /><h2>{t('Membership subscription access is not available')}</h2><p>{t('Your role does not include the membership.view permission.')}</p></section>
+      <AdminPage
+        title={t('Membership Subscriptions')}
+        subtitle={t('Membership subscription access is not available.')}
+      >
+        <section className="panel permission-panel">
+          <Icon name="shield" size={30} />
+          <h2>{t('Membership subscription access is not available')}</h2>
+          <p>{t('Your role does not include the membership.view permission.')}</p>
+        </section>
       </AdminPage>
     );
   }
@@ -154,11 +172,17 @@ export function MembershipSubscriptionsPage() {
     setFilters((current) => ({ ...current, ...change, page: change.page ?? 1 }));
   }
 
-  function canManageBranch(branchId: string): boolean {
-    return options?.branches.some((branch) => branch.id === branchId && branch.isActive && branch.canManage) === true;
+  function canManageBranch(branchId: number): boolean {
+    return (
+      options?.branches.some(
+        (branch) => branch.id === branchId && branch.isActive && branch.canManage,
+      ) === true
+    );
   }
 
-  async function loadCurrentSubscription(value: MembershipSubscription): Promise<MembershipSubscription | null> {
+  async function loadCurrentSubscription(
+    value: MembershipSubscription,
+  ): Promise<MembershipSubscription | null> {
     if (!token || isBusy) return null;
     const requestId = ++detailSequence.current;
     setIsDetailLoading(true);
@@ -168,7 +192,11 @@ export function MembershipSubscriptionsPage() {
       return detailSequence.current === requestId ? detail : null;
     } catch (requestError) {
       if (detailSequence.current !== requestId) return null;
-      setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to load subscription details')));
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, t('Unable to load subscription details')),
+      );
       return null;
     } finally {
       if (detailSequence.current === requestId) setIsDetailLoading(false);
@@ -195,48 +223,192 @@ export function MembershipSubscriptionsPage() {
       badge={t('{count} subscriptions', { count: totalCount })}
       breadcrumbs={[t('Customer benefits')]}
       className="membership-subscriptions-page"
-      primaryAction={canCreate && options ? <ActionButton disabled={isBusy} onClick={() => setEditor(null)}>{t('New subscription')}</ActionButton> : undefined}
-      subtitle={t('Sell memberships, preserve purchase snapshots, renew history and control cancellation by branch permission.')}
+      primaryAction={
+        canCreate && options ? (
+          <ActionButton disabled={isBusy} onClick={() => setEditor(null)}>
+            {t('New subscription')}
+          </ActionButton>
+        ) : undefined
+      }
+      subtitle={t(
+        'Sell memberships, preserve purchase snapshots, renew history and control cancellation by branch permission.',
+      )}
       title={t('Membership Subscriptions')}
     >
       <PageTabs label={t('Membership sections')}>
         <NavLink to="/membership-plans">{t('Membership Plans')}</NavLink>
-        <NavLink className="is-active" to="/membership-subscriptions">{t('Subscriptions')}</NavLink>
+        <NavLink className="is-active" to="/membership-subscriptions">
+          {t('Subscriptions')}
+        </NavLink>
       </PageTabs>
 
       {error && <InlineAlert title={error.title} message={error.message} />}
       {hasManagePermission && options && manageableBranches.length === 0 && (
-        <InlineAlert message={t('Your membership role does not include manage access to an active branch. You can still review authorized subscriptions.')} title={t('Read-only membership access')} tone="info" />
+        <InlineAlert
+          message={t(
+            'Your membership role does not include manage access to an active branch. You can still review authorized subscriptions.',
+          )}
+          title={t('Read-only membership access')}
+          tone="info"
+        />
       )}
 
-      <FilterBar summary={isLoading ? t('Loading…') : t('{count} subscriptions', { count: totalCount })}>
-        <TextInput aria-label={t('Search membership subscriptions')} disabled={isDetailLoading} maxLength={100} onChange={(event) => { requestSequence.current += 1; setIsLoading(true); setSearchInput(event.target.value); }} placeholder={t('Customer, mobile, plan name or code')} value={searchInput} />
-        <SelectInput aria-label={t('Filter subscriptions by branch')} disabled={isDetailLoading} onChange={(event) => updateFilters({ branchId: event.target.value })} value={filters.branchId}><option value="">{t('All authorized branches')}</option>{options?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isActive ? '' : ` (${t('Inactive')})`}</option>)}</SelectInput>
-        <SelectInput aria-label={t('Filter subscriptions by plan')} disabled={isDetailLoading} onChange={(event) => updateFilters({ membershipPlanId: event.target.value })} value={filters.membershipPlanId}><option value="">{t('All plans')}</option>{options?.plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.nameEnglish} · {plan.code}</option>)}</SelectInput>
-        <SelectInput aria-label={t('Filter subscriptions by status')} disabled={isDetailLoading} onChange={(event) => updateFilters({ status: event.target.value as MembershipSubscriptionFilters['status'] })} value={filters.status}>{statusOptions.map((status) => <option key={status.value || 'all'} value={status.value}>{t(status.label)}</option>)}</SelectInput>
+      <FilterBar
+        summary={isLoading ? t('Loading…') : t('{count} subscriptions', { count: totalCount })}
+      >
+        <TextInput
+          aria-label={t('Search membership subscriptions')}
+          disabled={isDetailLoading}
+          maxLength={100}
+          onChange={(event) => {
+            requestSequence.current += 1;
+            setIsLoading(true);
+            setSearchInput(event.target.value);
+          }}
+          placeholder={t('Customer, mobile, plan name or code')}
+          value={searchInput}
+        />
+        <SelectInput
+          aria-label={t('Filter subscriptions by branch')}
+          disabled={isDetailLoading}
+          onChange={(event) => updateFilters({ branchId: event.target.value })}
+          value={filters.branchId}
+        >
+          <option value="">{t('All authorized branches')}</option>
+          {options?.branches.map((branch) => (
+            <option key={branch.id} value={branch.id}>
+              {branch.name}
+              {branch.isActive ? '' : ` (${t('Inactive')})`}
+            </option>
+          ))}
+        </SelectInput>
+        <SelectInput
+          aria-label={t('Filter subscriptions by plan')}
+          disabled={isDetailLoading}
+          onChange={(event) => updateFilters({ membershipPlanId: event.target.value })}
+          value={filters.membershipPlanId}
+        >
+          <option value="">{t('All plans')}</option>
+          {options?.plans.map((plan) => (
+            <option key={plan.id} value={plan.id}>
+              {plan.nameEnglish} · {plan.code}
+            </option>
+          ))}
+        </SelectInput>
+        <SelectInput
+          aria-label={t('Filter subscriptions by status')}
+          disabled={isDetailLoading}
+          onChange={(event) =>
+            updateFilters({ status: event.target.value as MembershipSubscriptionFilters['status'] })
+          }
+          value={filters.status}
+        >
+          {statusOptions.map((status) => (
+            <option key={status.value || 'all'} value={status.value}>
+              {t(status.label)}
+            </option>
+          ))}
+        </SelectInput>
       </FilterBar>
 
       <IndexTable
         ariaLabel={t('Membership subscriptions')}
         columns="minmax(170px, 1fr) minmax(170px, 1fr) minmax(120px, .75fr) 150px 115px 86px minmax(110px, auto)"
-        empty={isLoading ? t('Loading membership subscriptions') : t('No membership subscriptions found.')}
-        headers={[t('Customer'), t('Membership'), t('Branch'), t('Period'), t('Value'), t('Status'), t('Actions')]}
+        empty={
+          isLoading
+            ? t('Loading membership subscriptions')
+            : t('No membership subscriptions found.')
+        }
+        headers={[
+          t('Customer'),
+          t('Membership'),
+          t('Branch'),
+          t('Period'),
+          t('Value'),
+          t('Status'),
+          t('Actions'),
+        ]}
       >
         {list?.items.map((value) => {
           const canManageSource = canManageBranch(value.purchaseBranchId);
           const renewalPlan = options?.plans.find((plan) => plan.id === value.membershipPlanId);
-          const canRenewInManagedBranch = renewalPlan?.branches.some((planBranch) => manageableBranches.some((branch) => branch.id === planBranch.branchId)) === true;
-          const canRenew = hasManagePermission && canRenewInManagedBranch && (value.status === 'ACTIVE' || value.status === 'EXPIRED') && value.renewalSubscriptionId === null;
-          const canCancel = hasManagePermission && canManageSource && (value.status === 'ACTIVE' || value.status === 'SCHEDULED');
+          const canRenewInManagedBranch =
+            renewalPlan?.branches.some((planBranch) =>
+              manageableBranches.some((branch) => branch.id === planBranch.branchId),
+            ) === true;
+          const canRenew =
+            hasManagePermission &&
+            canRenewInManagedBranch &&
+            (value.status === 'ACTIVE' || value.status === 'EXPIRED') &&
+            value.renewalSubscriptionId === null;
+          const canCancel =
+            hasManagePermission &&
+            canManageSource &&
+            (value.status === 'ACTIVE' || value.status === 'SCHEDULED');
           return (
             <IndexRow key={value.id}>
-              <IndexCell><strong>{value.customerName}</strong><small>{value.customerCode} · {value.customerMobile}</small></IndexCell>
-              <IndexCell><strong>{value.planNameEnglish}</strong><small>{value.planCode}</small><small dir="rtl">{value.planNameArabic}</small></IndexCell>
-              <IndexCell><strong>{value.purchaseBranchName}</strong><small>{value.purchaseBranchCode}</small></IndexCell>
-              <IndexCell><strong>{value.startDate} → {value.expiryDate}</strong><small>{value.validityDays} {t('days')}</small></IndexCell>
-              <IndexCell className="is-numeric"><strong>{currencySymbol} {value.purchasedPrice.toFixed(decimalDigits)}</strong><small>{currencyCode} · {value.discountPercentage.toFixed(2)}% {t('off')}</small></IndexCell>
-              <IndexCell><StatusBadge tone={subscriptionTone(value.status)}>{t(statusLabel(value.status))}</StatusBadge>{value.renewedFromSubscriptionId && <small>{t('Renewal')}</small>}{value.renewalSubscriptionId && <small>{t('Renewed')}</small>}{value.cancellationReason && <small>{value.cancellationReason}</small>}</IndexCell>
-              <IndexCell className="resource-index__actions">{canRenew && <ActionButton disabled={isBusy} onClick={() => void openRenewal(value)} type="button">{t('Renew')}</ActionButton>}{canCancel && <ActionButton disabled={isBusy} onClick={() => void openCancellation(value)} type="button">{t('Cancel')}</ActionButton>}{!canRenew && !canCancel && <small className="read-only-label">{t('History only')}</small>}</IndexCell>
+              <IndexCell>
+                <strong>{value.customerName}</strong>
+                <small>
+                  {value.customerCode} · {value.customerMobile}
+                </small>
+              </IndexCell>
+              <IndexCell>
+                <strong>{value.planNameEnglish}</strong>
+                <small>{value.planCode}</small>
+                <small dir="rtl">{value.planNameArabic}</small>
+              </IndexCell>
+              <IndexCell>
+                <strong>{value.purchaseBranchName}</strong>
+                <small>{value.purchaseBranchCode}</small>
+              </IndexCell>
+              <IndexCell>
+                <strong>
+                  {value.startDate} → {value.expiryDate}
+                </strong>
+                <small>
+                  {value.validityDays} {t('days')}
+                </small>
+              </IndexCell>
+              <IndexCell className="is-numeric">
+                <strong>
+                  {currencySymbol} {value.purchasedPrice.toFixed(decimalDigits)}
+                </strong>
+                <small>
+                  {currencyCode} · {value.discountPercentage.toFixed(2)}% {t('off')}
+                </small>
+              </IndexCell>
+              <IndexCell>
+                <StatusBadge tone={subscriptionTone(value.status)}>
+                  {t(statusLabel(value.status))}
+                </StatusBadge>
+                {value.renewedFromSubscriptionId && <small>{t('Renewal')}</small>}
+                {value.renewalSubscriptionId && <small>{t('Renewed')}</small>}
+                {value.cancellationReason && <small>{value.cancellationReason}</small>}
+              </IndexCell>
+              <IndexCell className="resource-index__actions">
+                {canRenew && (
+                  <ActionButton
+                    disabled={isBusy}
+                    onClick={() => void openRenewal(value)}
+                    type="button"
+                  >
+                    {t('Renew')}
+                  </ActionButton>
+                )}
+                {canCancel && (
+                  <ActionButton
+                    disabled={isBusy}
+                    onClick={() => void openCancellation(value)}
+                    type="button"
+                  >
+                    {t('Cancel')}
+                  </ActionButton>
+                )}
+                {!canRenew && !canCancel && (
+                  <small className="read-only-label">{t('History only')}</small>
+                )}
+              </IndexCell>
             </IndexRow>
           );
         })}
@@ -244,18 +416,47 @@ export function MembershipSubscriptionsPage() {
 
       {list && list.totalPages > 1 && (
         <nav className="resource-index__pagination" aria-label={t('Subscription pages')}>
-          <ActionButton disabled={isLoading || list.page <= 1} onClick={() => updateFilters({ page: list.page - 1 })} variant="secondary">{t('Previous')}</ActionButton>
+          <ActionButton
+            disabled={isLoading || list.page <= 1}
+            onClick={() => updateFilters({ page: list.page - 1 })}
+            variant="secondary"
+          >
+            {t('Previous')}
+          </ActionButton>
           <span>{t('Page {page} of {total}', { page: list.page, total: list.totalPages })}</span>
-          <ActionButton disabled={isLoading || list.page >= list.totalPages} onClick={() => updateFilters({ page: list.page + 1 })} variant="secondary">{t('Next')}</ActionButton>
+          <ActionButton
+            disabled={isLoading || list.page >= list.totalPages}
+            onClick={() => updateFilters({ page: list.page + 1 })}
+            variant="secondary"
+          >
+            {t('Next')}
+          </ActionButton>
         </nav>
       )}
 
       {editor !== undefined && token && options && (
-        <MembershipSubscriptionForm onClose={() => setEditor(undefined)} onSaved={() => { setEditor(undefined); refresh(); }} options={options} token={token} value={editor} />
+        <MembershipSubscriptionForm
+          onClose={() => setEditor(undefined)}
+          onSaved={() => {
+            setEditor(undefined);
+            refresh();
+          }}
+          options={options}
+          token={token}
+          value={editor}
+        />
       )}
 
       {cancellation && token && (
-        <MembershipSubscriptionCancelDialog onClose={() => setCancellation(undefined)} onSaved={() => { setCancellation(undefined); refresh(); }} token={token} value={cancellation} />
+        <MembershipSubscriptionCancelDialog
+          onClose={() => setCancellation(undefined)}
+          onSaved={() => {
+            setCancellation(undefined);
+            refresh();
+          }}
+          token={token}
+          value={cancellation}
+        />
       )}
     </AdminPage>
   );
@@ -265,7 +466,9 @@ function statusLabel(status: MembershipSubscriptionStatus): string {
   return status.charAt(0) + status.slice(1).toLowerCase();
 }
 
-function subscriptionTone(status: MembershipSubscriptionStatus): 'neutral' | 'success' | 'warning' | 'critical' {
+function subscriptionTone(
+  status: MembershipSubscriptionStatus,
+): 'neutral' | 'success' | 'warning' | 'critical' {
   if (status === 'ACTIVE') return 'success';
   if (status === 'SCHEDULED') return 'warning';
   if (status === 'CANCELLED') return 'critical';

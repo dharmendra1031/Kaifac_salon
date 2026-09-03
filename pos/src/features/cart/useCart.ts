@@ -1,16 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { PosSaleDraft } from '../../core/types';
-import {
-  posItemKey,
-  type PosItemIdentity,
-} from '../../shared/utils/itemTypes';
+import { posItemKey, type PosItemIdentity } from '../../shared/utils/itemTypes';
 import { omitKey, pruneRecord, updateNumberRecord } from '../../shared/utils/records';
 import type { LineDiscountDraft, LineOverrideDraft } from './cartTypes';
 
-export function useCart(
-  lines: PosSaleDraft['lines'],
-  removeItem: (item: PosItemIdentity) => void,
-) {
+export function useCart(lines: PosSaleDraft['lines'], removeItem: (item: PosItemIdentity) => void) {
   const [lineEmployeeIds, setLineEmployeeIds] = useState<Record<string, number>>({});
   const [lineDiscounts, setLineDiscounts] = useState<Record<string, LineDiscountDraft>>({});
   const [lineOverrides, setLineOverrides] = useState<Record<string, LineOverrideDraft>>({});

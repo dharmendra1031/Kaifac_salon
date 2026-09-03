@@ -6,7 +6,13 @@ import { uploadImage, mediaUrl, type ImagePurpose } from './mediaApi';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-export function ImageUploadField({ token, purpose, value, onChange, label }: {
+export function ImageUploadField({
+  token,
+  purpose,
+  value,
+  onChange,
+  label,
+}: {
   token: string;
   purpose: ImagePurpose;
   value: string;
@@ -46,18 +52,51 @@ export function ImageUploadField({ token, purpose, value, onChange, label }: {
     }
   }
 
-  return <section className="image-upload-field">
-    <div aria-label={t('Choose {label}', { label: visibleLabel })} className="image-upload-field__preview" onClick={() => input.current?.click()} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') input.current?.click(); }} role="button" tabIndex={0}>{value ? <img alt={visibleLabel} src={mediaUrl(value)} /> : <span aria-hidden="true">+</span>}</div>
-    <div>
-      <strong>{visibleLabel}</strong>
-      <small>{t('JPEG, PNG or WebP - maximum 5 MB')}</small>
-      {/* Upload validation ka error turant announce ho, isliye visual message ko alert semantics dete hain. */}
-      {error && <small className="field-error" role="alert">{error}</small>}
-      <div className="image-upload-field__actions">
-        <ActionButton disabled={busy} onClick={() => input.current?.click()} type="button">{busy ? t('Uploading...') : value ? t('Change image') : t('Upload image')}</ActionButton>
-        {value && <ActionButton disabled={busy} onClick={() => onChange('')} type="button">{t('Remove')}</ActionButton>}
+  return (
+    <section className="image-upload-field">
+      <div
+        aria-label={t('Choose {label}', { label: visibleLabel })}
+        className="image-upload-field__preview"
+        onClick={() => input.current?.click()}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') input.current?.click();
+        }}
+        role="button"
+        tabIndex={0}
+      >
+        {value ? (
+          <img alt={visibleLabel} src={mediaUrl(value)} />
+        ) : (
+          <span aria-hidden="true">+</span>
+        )}
       </div>
-    </div>
-    <InputControl accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => void select(event.target.files?.[0])} ref={input} type="file" />
-  </section>;
+      <div>
+        <strong>{visibleLabel}</strong>
+        <small>{t('JPEG, PNG or WebP - maximum 5 MB')}</small>
+        {/* Upload validation ka error turant announce ho, isliye visual message ko alert semantics dete hain. */}
+        {error && (
+          <small className="field-error" role="alert">
+            {error}
+          </small>
+        )}
+        <div className="image-upload-field__actions">
+          <ActionButton disabled={busy} onClick={() => input.current?.click()} type="button">
+            {busy ? t('Uploading...') : value ? t('Change image') : t('Upload image')}
+          </ActionButton>
+          {value && (
+            <ActionButton disabled={busy} onClick={() => onChange('')} type="button">
+              {t('Remove')}
+            </ActionButton>
+          )}
+        </div>
+      </div>
+      <InputControl
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(event) => void select(event.target.files?.[0])}
+        ref={input}
+        type="file"
+      />
+    </section>
+  );
 }

@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.Json;
 using Salon.Application.Features.CustomerBenefits;
 using Salon.Domain.Entities;
@@ -178,22 +179,21 @@ public sealed class MembershipPlanManagementService(
         }
 
         _dbContext.MembershipPlans.Add(plan);
-        AddAudit(
-            scope,
-            "MEMBERSHIP_PLAN_CREATED",
-            plan.Id,
-            new
-            {
-                plan.Code,
-                plan.NameEnglish,
-                plan.Price,
-                plan.ValidityDays,
-                plan.DiscountPercentage,
-                BranchCount = plan.BranchAvailability.Count
-            });
-
-        await SaveWithWriteHandlingAsync(
+        await SaveCreatedEntityWithAuditAsync(
             $"A membership plan with code '{code}' or duplicate branch relation already exists.",
+            () => AddAudit(
+                scope,
+                "MEMBERSHIP_PLAN_CREATED",
+                plan.Id,
+                new
+                {
+                    plan.Code,
+                    plan.NameEnglish,
+                    plan.Price,
+                    plan.ValidityDays,
+                    plan.DiscountPercentage,
+                    BranchCount = plan.BranchAvailability.Count
+                }),
             cancellationToken);
         return MapPlan(plan, access.ReadableBranchIds);
     }
@@ -612,6 +612,33 @@ public sealed class MembershipPlanManagementService(
         {
             throw new MembershipPlanConflictException(duplicateMessage);
         }
+    }
+
+    private async Task SaveCreatedEntityWithAuditAsync(
+        string duplicateMessage,
+        Action addAudit,
+        CancellationToken cancellationToken)
+    {
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.ReadCommitted,
+                cancellationToken);
+            try
+            {
+                await SaveWithWriteHandlingAsync(duplicateMessage, cancellationToken);
+                addAudit();
+                await SaveWithWriteHandlingAsync(duplicateMessage, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                try { await transaction.RollbackAsync(CancellationToken.None); } catch { }
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
+        });
     }
 
     private static bool IsUniqueConstraintViolation(DbUpdateException exception) =>

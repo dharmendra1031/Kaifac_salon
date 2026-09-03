@@ -31,9 +31,9 @@ export function useHeldBills(session: PosSession, branchId: number, copy: PosOpe
 
   const activeHasData = Boolean(
     sale.draft.lines.length ||
-    sale.draft.guestMobile.trim() ||
-    sale.draft.notes.trim() ||
-    sale.draft.discount.valueText.trim(),
+      sale.draft.guestMobile.trim() ||
+      sale.draft.notes.trim() ||
+      sale.draft.discount.valueText.trim(),
   );
 
   useEffect(() => {
@@ -69,7 +69,8 @@ export function useHeldBills(session: PosSession, branchId: number, copy: PosOpe
       schemaVersion: HELD_BILL_SCHEMA_VERSION,
       id: createKey('held'),
       branchId,
-      label: holdLabel.trim() || draft.guestName.trim() || `${copy.currentBill} ${heldBills.length + 1}`,
+      label:
+        holdLabel.trim() || draft.guestName.trim() || `${copy.currentBill} ${heldBills.length + 1}`,
       createdAtUtc: new Date().toISOString(),
       draft,
       context: sale.captureCheckoutContext() ?? undefined,
@@ -80,12 +81,18 @@ export function useHeldBills(session: PosSession, branchId: number, copy: PosOpe
     setNotice(copy.heldSuccess);
   }
 
-  function restoreHeldBill(bill: HeldBill) {
-    if (activeHasData && !window.confirm(copy.replaceBill)) return;
-    if (!save(heldBills.filter((item) => item.id !== bill.id))) return;
+  function restoreHeldBill(bill: HeldBill): boolean {
+    if (activeHasData && !window.confirm(copy.replaceBill)) return false;
+    if (!save(heldBills.filter((item) => item.id !== bill.id))) return false;
+
     sale.replaceDraft(bill.draft);
-    if (bill.context) sale.restoreCheckoutContext(bill.context);
+    if (bill.context) {
+      sale.restoreCheckoutContext(bill.context);
+    } else {
+      sale.resetCheckoutContext();
+    }
     setNotice(copy.heldSuccess);
+    return true;
   }
 
   function deleteHeldBill(bill: HeldBill) {
@@ -113,29 +120,37 @@ function readHeldBills(storageKey: string, branchId: number): HeldBill[] {
     const value = JSON.parse(raw) as unknown;
     if (!Array.isArray(value)) return [];
 
-    return value.flatMap((candidate) => {
-      if (!candidate || typeof candidate !== 'object') return [];
-      const bill = candidate as Partial<HeldBill>;
-      if (
-        typeof bill.id !== 'string' ||
-        bill.branchId !== branchId ||
-        typeof bill.label !== 'string' ||
-        typeof bill.createdAtUtc !== 'string' ||
-        !bill.draft ||
-        bill.draft.branchId !== branchId ||
-        !Array.isArray(bill.draft.lines)
-      ) return [];
+    return value
+      .flatMap((candidate) => {
+        if (!candidate || typeof candidate !== 'object') return [];
+        const bill = candidate as Partial<HeldBill>;
+        if (
+          typeof bill.id !== 'string' ||
+          bill.branchId !== branchId ||
+          typeof bill.label !== 'string' ||
+          typeof bill.createdAtUtc !== 'string' ||
+          !bill.draft ||
+          bill.draft.branchId !== branchId ||
+          !Array.isArray(bill.draft.lines)
+        )
+          return [];
 
-      const schemaVersion = typeof bill.schemaVersion === 'number' ? bill.schemaVersion : 1;
-      const context = isHeldCheckoutContext(bill.context)
-        ? normalizeHeldCheckoutContext(bill.context, bill.draft)
-        : undefined;
-      return [{
-        ...bill,
-        schemaVersion: Math.max(schemaVersion, context ? HELD_BILL_SCHEMA_VERSION : schemaVersion),
-        context,
-      } as HeldBill];
-    }).slice(0, 25);
+        const schemaVersion = typeof bill.schemaVersion === 'number' ? bill.schemaVersion : 1;
+        const context = isHeldCheckoutContext(bill.context)
+          ? normalizeHeldCheckoutContext(bill.context, bill.draft)
+          : undefined;
+        return [
+          {
+            ...bill,
+            schemaVersion: Math.max(
+              schemaVersion,
+              context ? HELD_BILL_SCHEMA_VERSION : schemaVersion,
+            ),
+            context,
+          } as HeldBill,
+        ];
+      })
+      .slice(0, 25);
   } catch {
     return [];
   }
@@ -153,10 +168,7 @@ function normalizeHeldCheckoutContext(
   };
 }
 
-function normalizeLineRecord<T>(
-  record: Record<string, T>,
-  draft: PosSaleDraft,
-): Record<string, T> {
+function normalizeLineRecord<T>(record: Record<string, T>, draft: PosSaleDraft): Record<string, T> {
   const next: Record<string, T> = {};
   const idCounts = new Map<number, number>();
   draft.lines.forEach((line) => idCounts.set(line.id, (idCounts.get(line.id) ?? 0) + 1));
@@ -170,10 +182,7 @@ function normalizeLineRecord<T>(
 
     // Schema <= 3 stored numeric-only keys. Map only when the ID is unambiguous.
     const legacyKey = String(line.id);
-    if (
-      idCounts.get(line.id) === 1 &&
-      Object.prototype.hasOwnProperty.call(record, legacyKey)
-    ) {
+    if (idCounts.get(line.id) === 1 && Object.prototype.hasOwnProperty.call(record, legacyKey)) {
       next[typedKey] = record[legacyKey];
     }
   });
@@ -183,19 +192,20 @@ function normalizeLineRecord<T>(
 function isHeldCheckoutContext(value: unknown): value is HeldCheckoutContext {
   if (!value || typeof value !== 'object') return false;
   const context = value as Partial<HeldCheckoutContext>;
-  return (context.customer === null || (
-    typeof context.customer === 'object'
-    && typeof context.customer?.id === 'number'
-    && typeof context.customer?.code === 'string'
-    && typeof context.customer?.fullName === 'string'
-    && typeof context.customer?.mobile === 'string'
-  ))
-    && (context.appointmentId === null || typeof context.appointmentId === 'number')
-    && isRecord(context.lineEmployeeIds)
-    && isRecord(context.lineDiscounts)
-    && isRecord(context.lineOverrides)
-    && Array.isArray(context.payments)
-    && typeof context.isSplitPaymentOpen === 'boolean';
+  return (
+    (context.customer === null ||
+      (typeof context.customer === 'object' &&
+        typeof context.customer?.id === 'number' &&
+        typeof context.customer?.code === 'string' &&
+        typeof context.customer?.fullName === 'string' &&
+        typeof context.customer?.mobile === 'string')) &&
+    (context.appointmentId === null || typeof context.appointmentId === 'number') &&
+    isRecord(context.lineEmployeeIds) &&
+    isRecord(context.lineDiscounts) &&
+    isRecord(context.lineOverrides) &&
+    Array.isArray(context.payments) &&
+    typeof context.isSplitPaymentOpen === 'boolean'
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

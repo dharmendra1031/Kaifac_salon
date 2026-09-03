@@ -12,10 +12,9 @@ import { getEffectivePrice } from './membershipSubscriptionTypes';
 export function getMembershipSubscriptionOptions(
   token: string,
 ): Promise<MembershipSubscriptionOptions> {
-  return apiRequest<MembershipSubscriptionOptions>(
-    '/api/membership-subscriptions/options',
-    { token },
-  );
+  return apiRequest<MembershipSubscriptionOptions>('/api/membership-subscriptions/options', {
+    token,
+  });
 }
 
 export function searchMembershipSubscriptionCustomers(
@@ -44,20 +43,16 @@ export function getMembershipSubscriptions(
   if (filters.status) query.set('status', filters.status);
   if (filters.search.trim()) query.set('search', filters.search.trim());
 
-  return apiRequest<MembershipSubscriptionListResponse>(
-    `/api/membership-subscriptions?${query}`,
-    { token },
-  );
+  return apiRequest<MembershipSubscriptionListResponse>(`/api/membership-subscriptions?${query}`, {
+    token,
+  });
 }
 
 export function getMembershipSubscription(
   token: string,
-  id: string,
+  id: number,
 ): Promise<MembershipSubscription> {
-  return apiRequest<MembershipSubscription>(
-    `/api/membership-subscriptions/${id}`,
-    { token },
-  );
+  return apiRequest<MembershipSubscription>(`/api/membership-subscriptions/${id}`, { token });
 }
 
 export function createMembershipSubscription(
@@ -75,8 +70,8 @@ export function createMembershipSubscription(
     method: 'POST',
     body: JSON.stringify({
       customerId: draft.customer.id,
-      membershipPlanId: draft.membershipPlanId,
-      purchaseBranchId: draft.purchaseBranchId,
+      membershipPlanId: Number(draft.membershipPlanId),
+      purchaseBranchId: Number(draft.purchaseBranchId),
       startDate: draft.startDate,
       paidAmount,
     }),
@@ -94,19 +89,16 @@ export function renewMembershipSubscription(
     throw new Error('The membership plan is not available in this branch.');
   }
 
-  return apiRequest<MembershipSubscription>(
-    `/api/membership-subscriptions/${value.id}/renew`,
-    {
-      token,
-      method: 'POST',
-      body: JSON.stringify({
-        purchaseBranchId: draft.purchaseBranchId,
-        startDate: draft.startDate,
-        paidAmount,
-        versionNumber: value.versionNumber,
-      }),
-    },
-  );
+  return apiRequest<MembershipSubscription>(`/api/membership-subscriptions/${value.id}/renew`, {
+    token,
+    method: 'POST',
+    body: JSON.stringify({
+      purchaseBranchId: Number(draft.purchaseBranchId),
+      startDate: draft.startDate,
+      paidAmount,
+      versionNumber: value.versionNumber,
+    }),
+  });
 }
 
 export function cancelMembershipSubscription(
@@ -114,15 +106,12 @@ export function cancelMembershipSubscription(
   value: MembershipSubscription,
   reason: string,
 ): Promise<MembershipSubscription> {
-  return apiRequest<MembershipSubscription>(
-    `/api/membership-subscriptions/${value.id}/cancel`,
-    {
-      token,
-      method: 'PATCH',
-      body: JSON.stringify({
-        reason: reason.trim(),
-        versionNumber: value.versionNumber,
-      }),
-    },
-  );
+  return apiRequest<MembershipSubscription>(`/api/membership-subscriptions/${value.id}/cancel`, {
+    token,
+    method: 'PATCH',
+    body: JSON.stringify({
+      reason: reason.trim(),
+      versionNumber: value.versionNumber,
+    }),
+  });
 }

@@ -41,12 +41,11 @@ export function createCheckoutCatalogActions({
   setPendingCustomerRequiredItem,
 }: CheckoutCatalogActionsOptions) {
   function commit(item: PosCatalogItem) {
-    const existingLine = draftLines.find(
-      (line) => line.id === item.id && line.type === item.type,
-    );
-    const stockMaximum = item.type === 'PRODUCT' && item.trackStock
-      ? Math.max(Math.floor(item.availableQuantity), 0)
-      : null;
+    const existingLine = draftLines.find((line) => line.id === item.id && line.type === item.type);
+    const stockMaximum =
+      item.type === 'PRODUCT' && item.trackStock
+        ? Math.max(Math.floor(item.availableQuantity), 0)
+        : null;
     if (
       stockMaximum != null &&
       (stockMaximum === 0 || Boolean(existingLine && existingLine.quantity >= stockMaximum))
@@ -83,9 +82,10 @@ export function createCheckoutCatalogActions({
       return;
     }
 
-    const stockMaximum = item.type === 'PRODUCT' && item.trackStock
-      ? Math.max(Math.floor(item.availableQuantity), 0)
-      : null;
+    const stockMaximum =
+      item.type === 'PRODUCT' && item.trackStock
+        ? Math.max(Math.floor(item.availableQuantity), 0)
+        : null;
     if (stockMaximum === 0) {
       removeCartLine(item);
       setError(copy.stockLimitReached.replace('{quantity}', '0'));

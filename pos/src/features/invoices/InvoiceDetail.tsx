@@ -62,61 +62,144 @@ export function InvoiceDetail({
   const hasReturnableLine = invoice.lines.some((line) => line.returnableQuantity > 0);
   const hasRefundablePayment = invoice.payments.some((payment) => payment.refundableAmount > 0);
   const refundEligible = posted && hasReturnableLine && hasRefundablePayment;
-  const voidEligible = posted && invoice.invoice.refundedAmount === 0 && invoice.totals.grandTotalAmount > 0;
+  const voidEligible =
+    posted && invoice.invoice.refundedAmount === 0 && invoice.totals.grandTotalAmount > 0;
 
   return (
-    <div className="phase-four-detail-inner invoice-detail-inner">
-      <PrintableReceipt cashierName={cashierName} invoice={invoice} locale={locale} workspace={workspace} />
+    <div className="invoice-detail-inner">
+      <PrintableReceipt
+        cashierName={cashierName}
+        invoice={invoice}
+        locale={locale}
+        workspace={workspace}
+      />
 
-      <div className="phase-four-actions invoice-actions no-print">
-        <button className="button-secondary" onClick={onPrint} type="button">{copy.reprint}</button>
-        <button disabled={!canRefund || !refundEligible} onClick={() => onStartAction('refund')} type="button">{copy.refund}</button>
-        <button className="phase-four-danger" disabled={!canVoid || !voidEligible} onClick={() => onStartAction('void')} type="button">{copy.voidInvoice}</button>
+      <div className="invoice-actions no-print">
+        <button className="button-secondary" onClick={onPrint} type="button">
+          {copy.reprint}
+        </button>
+        <button
+          disabled={!canRefund || !refundEligible}
+          onClick={() => onStartAction('refund')}
+          type="button"
+        >
+          {copy.refund}
+        </button>
+        <button
+          className="danger-button"
+          disabled={!canVoid || !voidEligible}
+          onClick={() => onStartAction('void')}
+          type="button"
+        >
+          {copy.voidInvoice}
+        </button>
       </div>
 
       {!actionMode && (!posted || !refundEligible) && (
-        <p className="phase-four-action-hint no-print">{!posted ? copy.postedOnly : copy.refundUnavailable}</p>
+        <p className="invoice-action-hint no-print">
+          {!posted ? copy.postedOnly : copy.refundUnavailable}
+        </p>
       )}
 
       {actionMode === 'refund' && (
-        <section className="phase-four-action-form invoice-action-form no-print">
-          <div className="phase-four-action-heading"><h3>{copy.refund}</h3><strong>{formatMoney(selectedRefundTotal, currency, locale)}</strong></div>
-          <div className="phase-four-select-actions">
-            <button className="button-secondary" onClick={onSelectAll} type="button">{copy.selectAll}</button>
-            <button className="button-secondary" onClick={onClearSelection} type="button">{copy.clearSelection}</button>
+        <section className="invoice-action-form no-print">
+          <div className="invoice-action-heading">
+            <h3>{copy.refund}</h3>
+            <strong>{formatMoney(selectedRefundTotal, currency, locale)}</strong>
           </div>
-          <div className="phase-four-return-lines">
-            {invoice.lines.map((line) => line.id ? (
-              <ReturnLineEditor
-                copy={copy}
-                key={line.id}
-                line={line}
-                locale={locale}
-                currency={currency}
-                disposition={returnDispositions[line.id] ?? 'NO_STOCK_EFFECT'}
-                quantity={returnQuantities[line.id] ?? ''}
-                onDispositionChange={(value) => onReturnDispositionChange(line.id!, value)}
-                onQuantityChange={(value) => onReturnQuantityChange(line.id!, value)}
-              />
-            ) : null)}
+          <div className="invoice-select-actions">
+            <button className="button-secondary" onClick={onSelectAll} type="button">
+              {copy.selectAll}
+            </button>
+            <button className="button-secondary" onClick={onClearSelection} type="button">
+              {copy.clearSelection}
+            </button>
           </div>
-          <label><span>{copy.reason}</span><textarea value={reason} onChange={(event) => onReasonChange(event.target.value)} /></label>
-          <label><span>{copy.refundReference}</span><input value={refundReference} onChange={(event) => onRefundReferenceChange(event.target.value)} /><small>{copy.refundReferenceHint}</small></label>
-          <div className="phase-four-form-actions">
-            <button className="button-secondary" disabled={isProcessing} onClick={onCancelAction} type="button">{copy.cancel}</button>
-            <button className="button-primary" disabled={isProcessing} onClick={onRefund} type="button">{isProcessing ? copy.processing : copy.submitRefund}</button>
+          <div className="invoice-return-lines">
+            {invoice.lines.map((line) =>
+              line.id ? (
+                <ReturnLineEditor
+                  copy={copy}
+                  key={line.id}
+                  line={line}
+                  locale={locale}
+                  currency={currency}
+                  disposition={returnDispositions[line.id] ?? 'NO_STOCK_EFFECT'}
+                  quantity={returnQuantities[line.id] ?? ''}
+                  onDispositionChange={(value) => onReturnDispositionChange(line.id!, value)}
+                  onQuantityChange={(value) => onReturnQuantityChange(line.id!, value)}
+                />
+              ) : null,
+            )}
+          </div>
+          <label>
+            <span>{copy.reason}</span>
+            <textarea value={reason} onChange={(event) => onReasonChange(event.target.value)} />
+          </label>
+          <label>
+            <span>{copy.refundReference}</span>
+            <input
+              value={refundReference}
+              onChange={(event) => onRefundReferenceChange(event.target.value)}
+            />
+            <small>{copy.refundReferenceHint}</small>
+          </label>
+          <div className="invoice-form-actions">
+            <button
+              className="button-secondary"
+              disabled={isProcessing}
+              onClick={onCancelAction}
+              type="button"
+            >
+              {copy.cancel}
+            </button>
+            <button
+              className="button-primary"
+              disabled={isProcessing}
+              onClick={onRefund}
+              type="button"
+            >
+              {isProcessing ? copy.processing : copy.submitRefund}
+            </button>
           </div>
         </section>
       )}
 
       {actionMode === 'void' && (
-        <section className="phase-four-action-form invoice-action-form no-print">
-          <div className="phase-four-action-heading"><h3>{copy.voidInvoice}</h3><strong>{formatMoney(invoice.totals.grandTotalAmount, currency, locale)}</strong></div>
-          <label><span>{copy.reason}</span><textarea value={reason} onChange={(event) => onReasonChange(event.target.value)} /></label>
-          <label><span>{copy.refundReference}</span><input value={refundReference} onChange={(event) => onRefundReferenceChange(event.target.value)} /><small>{copy.refundReferenceHint}</small></label>
-          <div className="phase-four-form-actions">
-            <button className="button-secondary" disabled={isProcessing} onClick={onCancelAction} type="button">{copy.cancel}</button>
-            <button className="phase-four-danger" disabled={isProcessing} onClick={onVoid} type="button">{isProcessing ? copy.processing : copy.confirmVoid}</button>
+        <section className="invoice-action-form no-print">
+          <div className="invoice-action-heading">
+            <h3>{copy.voidInvoice}</h3>
+            <strong>{formatMoney(invoice.totals.grandTotalAmount, currency, locale)}</strong>
+          </div>
+          <label>
+            <span>{copy.reason}</span>
+            <textarea value={reason} onChange={(event) => onReasonChange(event.target.value)} />
+          </label>
+          <label>
+            <span>{copy.refundReference}</span>
+            <input
+              value={refundReference}
+              onChange={(event) => onRefundReferenceChange(event.target.value)}
+            />
+            <small>{copy.refundReferenceHint}</small>
+          </label>
+          <div className="invoice-form-actions">
+            <button
+              className="button-secondary"
+              disabled={isProcessing}
+              onClick={onCancelAction}
+              type="button"
+            >
+              {copy.cancel}
+            </button>
+            <button
+              className="danger-button"
+              disabled={isProcessing}
+              onClick={onVoid}
+              type="button"
+            >
+              {isProcessing ? copy.processing : copy.confirmVoid}
+            </button>
           </div>
         </section>
       )}
@@ -143,14 +226,44 @@ function ReturnLineEditor({
   onDispositionChange: (value: string) => void;
   onQuantityChange: (value: string) => void;
 }) {
-  const displayName = locale === 'ar' && line.nameArabic.trim() ? line.nameArabic : line.nameEnglish;
+  const displayName =
+    locale === 'ar' && line.nameArabic.trim() ? line.nameArabic : line.nameEnglish;
   return (
-    <article className="phase-four-return-line invoice-return-line">
-      <div><strong>{displayName}</strong><small>{line.code} · {formatMoney(line.returnableAmount, currency, locale)}</small></div>
-      <label><span>{copy.returnQuantity}</span><input disabled={line.returnableQuantity <= 0} min="0" max={line.returnableQuantity} step="1" type="number" value={quantity} onChange={(event) => onQuantityChange(event.target.value)} /></label>
+    <article className="invoice-return-line">
+      <div>
+        <strong>{displayName}</strong>
+        <small>
+          {line.code} · {formatMoney(line.returnableAmount, currency, locale)}
+        </small>
+      </div>
+      <label>
+        <span>{copy.returnQuantity}</span>
+        <input
+          disabled={line.returnableQuantity <= 0}
+          min="0"
+          max={line.returnableQuantity}
+          step="1"
+          type="number"
+          value={quantity}
+          onChange={(event) => onQuantityChange(event.target.value)}
+        />
+      </label>
       {line.type === 'PRODUCT' ? (
-        <label><span>{copy.disposition}</span><select disabled={line.returnableQuantity <= 0} value={disposition} onChange={(event) => onDispositionChange(event.target.value)}><option value="NO_STOCK_EFFECT">{copy.noStockEffect}</option><option value="RESTOCK">{copy.restock}</option><option value="DAMAGED">{copy.damaged}</option></select></label>
-      ) : <small>{copy.noStockEffect}</small>}
+        <label>
+          <span>{copy.disposition}</span>
+          <select
+            disabled={line.returnableQuantity <= 0}
+            value={disposition}
+            onChange={(event) => onDispositionChange(event.target.value)}
+          >
+            <option value="NO_STOCK_EFFECT">{copy.noStockEffect}</option>
+            <option value="RESTOCK">{copy.restock}</option>
+            <option value="DAMAGED">{copy.damaged}</option>
+          </select>
+        </label>
+      ) : (
+        <small>{copy.noStockEffect}</small>
+      )}
     </article>
   );
 }

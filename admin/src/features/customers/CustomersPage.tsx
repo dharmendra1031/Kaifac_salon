@@ -10,10 +10,13 @@ import {
   IndexTable,
   PageTabs,
 } from '../../shared/AdminSystem';
-import { Icon, InlineAlert, TextInput,
+import {
+  Icon,
+  InlineAlert,
+  TextInput,
   InputControl,
   ActionButton,
-  SelectInput
+  SelectInput,
 } from '../../shared/ui';
 import { CustomerDetailsPanel } from './CustomerDetailsPanel';
 import { CustomerForm } from './CustomerForm';
@@ -40,8 +43,18 @@ const initialFilters: CustomerFilters = {
 };
 
 const months = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ] as const;
 
 type CustomerOpenMode = 'view' | 'edit';
@@ -53,7 +66,7 @@ export function CustomersPage() {
   const [list, setList] = useState<CustomerListResponse | null>(null);
   const [filters, setFilters] = useState<CustomerFilters>(initialFilters);
   const [searchInput, setSearchInput] = useState('');
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isListLoading, setIsListLoading] = useState(true);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
@@ -84,9 +97,12 @@ export function CustomersPage() {
     setListError(null);
   }, []);
 
-  useEffect(() => () => {
-    detailRequestSequence.current += 1;
-  }, []);
+  useEffect(
+    () => () => {
+      detailRequestSequence.current += 1;
+    },
+    [],
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -175,9 +191,7 @@ export function CustomersPage() {
   const customerCountLabel = useMemo(() => {
     if (isListLoading) return t('Loading…');
     const count = list?.totalCount ?? 0;
-    return count === 1
-      ? t('{count} customer', { count })
-      : t('{count} customers', { count });
+    return count === 1 ? t('{count} customer', { count }) : t('{count} customers', { count });
   }, [isListLoading, list?.totalCount, t]);
 
   const selectedRows = useMemo(
@@ -236,7 +250,7 @@ export function CustomersPage() {
     setSearchInput(value);
   }
 
-  function toggleSelection(customerId: string) {
+  function toggleSelection(customerId: number) {
     setSelectedIds((current) => {
       const next = new Set(current);
       if (next.has(customerId)) next.delete(customerId);
@@ -282,7 +296,12 @@ export function CustomersPage() {
   async function handleStatusChange(customer: CustomerSummary) {
     if (!token || isBusy) return;
     const action = customer.isActive ? t('deactivate') : t('activate');
-    if (!window.confirm(t('Are you sure you want to {action} {customer}?', { action, customer: customer.fullName }))) return;
+    if (
+      !window.confirm(
+        t('Are you sure you want to {action} {customer}?', { action, customer: customer.fullName }),
+      )
+    )
+      return;
 
     setIsMutating(true);
     setActionError(null);
@@ -311,7 +330,12 @@ export function CustomersPage() {
     }
 
     const action = makeActive ? t('activate') : t('deactivate');
-    if (!window.confirm(t('{action} {count} selected customer(s)?', { action, count: rowsToChange.length }))) return;
+    if (
+      !window.confirm(
+        t('{action} {count} selected customer(s)?', { action, count: rowsToChange.length }),
+      )
+    )
+      return;
 
     setIsMutating(true);
     setActionError(null);
@@ -321,23 +345,35 @@ export function CustomersPage() {
       const results = await Promise.allSettled(
         rowsToChange.map((customer) => changeCustomerStatus(token, customer)),
       );
-      const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+      const failures = results.filter(
+        (result): result is PromiseRejectedResult => result.status === 'rejected',
+      );
       const successCount = results.length - failures.length;
       reloadList();
 
       if (failures.length > 0) {
         const firstFailure = failures[0]?.reason;
-        const detail = firstFailure instanceof Error ? firstFailure.message : t('Unable to {action} selected customers', { action });
-        setActionError(new ApiError(
-          firstFailure instanceof ApiError ? firstFailure.status : 0,
-          t('{success} updated, {failed} failed', { success: successCount, failed: failures.length }),
-          detail,
-        ));
+        const detail =
+          firstFailure instanceof Error
+            ? firstFailure.message
+            : t('Unable to {action} selected customers', { action });
+        setActionError(
+          new ApiError(
+            firstFailure instanceof ApiError ? firstFailure.status : 0,
+            t('{success} updated, {failed} failed', {
+              success: successCount,
+              failed: failures.length,
+            }),
+            detail,
+          ),
+        );
       } else {
-        setActionNotice(t('{count} selected customer(s) {status}.', {
-          count: successCount,
-          status: makeActive ? t('activated') : t('deactivated'),
-        }));
+        setActionNotice(
+          t('{count} selected customer(s) {status}.', {
+            count: successCount,
+            status: makeActive ? t('activated') : t('deactivated'),
+          }),
+        );
       }
     } finally {
       setIsMutating(false);
@@ -351,14 +387,22 @@ export function CustomersPage() {
       badge={customerCountLabel}
       breadcrumbs={[t('Customers')]}
       className="customers-page"
-      primaryAction={canManage ? (
-        <ActionButton disabled={isBusy || !options} leadingIcon="customers" onClick={() => setCustomerEditor(null)}>
-          {t('Add customer')}
+      primaryAction={
+        canManage ? (
+          <ActionButton
+            disabled={isBusy || !options}
+            leadingIcon="customers"
+            onClick={() => setCustomerEditor(null)}
+          >
+            {t('Add customer')}
+          </ActionButton>
+        ) : undefined
+      }
+      secondaryActions={
+        <ActionButton disabled={isBusy} onClick={refresh} variant="secondary">
+          {t('Refresh')}
         </ActionButton>
-      ) : undefined}
-      secondaryActions={(
-        <ActionButton disabled={isBusy} onClick={refresh} variant="secondary">{t('Refresh')}</ActionButton>
-      )}
+      }
       subtitle={t('Manage customer profiles, contact details and visit history.')}
       title={t('Customers')}
     >
@@ -397,7 +441,12 @@ export function CustomersPage() {
         </ActionButton>
       </PageTabs>
 
-      <FilterBar summary={t('Page {page} - {count}', { page: list?.page ?? filters.page, count: customerCountLabel })}>
+      <FilterBar
+        summary={t('Page {page} - {count}', {
+          page: list?.page ?? filters.page,
+          count: customerCountLabel,
+        })}
+      >
         <TextInput
           aria-label={t('Search customers')}
           disabled={isMutating}
@@ -414,7 +463,9 @@ export function CustomersPage() {
         >
           <option value="">{t('All birthdays')}</option>
           {months.map((month, index) => (
-            <option key={month} value={String(index + 1)}>{t('{month} birthdays', { month: t(month) })}</option>
+            <option key={month} value={String(index + 1)}>
+              {t('{month} birthdays', { month: t(month) })}
+            </option>
           ))}
         </SelectInput>
       </FilterBar>
@@ -423,38 +474,64 @@ export function CustomersPage() {
         <div className="resource-index__selection" role="status">
           <strong>{t('{count} selected', { count: selectedRows.length })}</strong>
           <div>
-            <ActionButton disabled={isBusy} onClick={() => void handleBulkStatusChange(true)} variant="secondary">{t('Activate')}</ActionButton>
-            <ActionButton disabled={isBusy} onClick={() => void handleBulkStatusChange(false)} variant="secondary">{t('Deactivate')}</ActionButton>
-            <ActionButton onClick={() => setSelectedIds(new Set())} variant="ghost">{t('Clear')}</ActionButton>
+            <ActionButton
+              disabled={isBusy}
+              onClick={() => void handleBulkStatusChange(true)}
+              variant="secondary"
+            >
+              {t('Activate')}
+            </ActionButton>
+            <ActionButton
+              disabled={isBusy}
+              onClick={() => void handleBulkStatusChange(false)}
+              variant="secondary"
+            >
+              {t('Deactivate')}
+            </ActionButton>
+            <ActionButton onClick={() => setSelectedIds(new Set())} variant="ghost">
+              {t('Clear')}
+            </ActionButton>
           </div>
         </div>
       )}
 
       {isListLoading ? (
-        <div className="customer-loading"><span className="loader-ring" /><p>{t('Loading customers')}</p></div>
+        <div className="customer-loading">
+          <span className="loader-ring" />
+          <p>{t('Loading customers')}</p>
+        </div>
       ) : listError ? (
         <div className="empty-state customer-empty-state">
           <Icon name="alert" size={32} />
           <strong>{t('Customer directory could not be loaded')}</strong>
           <p>{listError.message}</p>
-          <ActionButton onClick={refresh} variant="secondary">{t('Try again')}</ActionButton>
+          <ActionButton onClick={refresh} variant="secondary">
+            {t('Try again')}
+          </ActionButton>
         </div>
       ) : (
         <IndexTable
           ariaLabel={t('Customers')}
           columns="42px minmax(230px, 1.45fr) minmax(210px, 1fr) 130px 150px minmax(210px, auto)"
-          empty={(
+          empty={
             <div>
               <Icon name="customers" size={32} />
               <strong>{t('No customers found')}</strong>
-              <p>{searchInput || filters.birthdayMonth || filters.includeInactive
-                ? t('Change the filters or search term.')
-                : t('Create the first customer profile for this salon.')}</p>
+              <p>
+                {searchInput || filters.birthdayMonth || filters.includeInactive
+                  ? t('Change the filters or search term.')
+                  : t('Create the first customer profile for this salon.')}
+              </p>
             </div>
-          )}
+          }
           headers={[
             <label className="resource-index__checkbox" key="select-all">
-              <InputControl aria-label={t('Select all customers on this page')} checked={allVisibleSelected} onChange={toggleAllVisible} type="checkbox" />
+              <InputControl
+                aria-label={t('Select all customers on this page')}
+                checked={allVisibleSelected}
+                onChange={toggleAllVisible}
+                type="checkbox"
+              />
             </label>,
             t('Customer'),
             t('Contact'),
@@ -464,33 +541,75 @@ export function CustomersPage() {
           ]}
         >
           {list?.items.map((customer) => (
-            <IndexRow className={selectedIds.has(customer.id) ? 'is-selected' : ''} key={customer.id}>
+            <IndexRow
+              className={selectedIds.has(customer.id) ? 'is-selected' : ''}
+              key={customer.id}
+            >
               <IndexCell mobileLabel={t('Select')}>
                 <label className="resource-index__checkbox">
-                  <InputControl aria-label={t('Select {customer}', { customer: customer.fullName })} checked={selectedIds.has(customer.id)} onChange={() => toggleSelection(customer.id)} type="checkbox" />
+                  <InputControl
+                    aria-label={t('Select {customer}', { customer: customer.fullName })}
+                    checked={selectedIds.has(customer.id)}
+                    onChange={() => toggleSelection(customer.id)}
+                    type="checkbox"
+                  />
                 </label>
               </IndexCell>
               <IndexCell className="resource-index__primary">
                 <span className="customer-avatar">{initials(customer.fullName)}</span>
                 <span>
-                  <ActionButton className="resource-index__primary-link" disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">
+                  <ActionButton
+                    className="resource-index__primary-link"
+                    disabled={isBusy || !options}
+                    onClick={() => void openCustomer(customer, 'view')}
+                    type="button"
+                  >
                     {customer.fullName}
                   </ActionButton>
-                  <small>{customer.code} - {customer.isActive ? t('Active') : t('Inactive')}</small>
+                  <small>
+                    {customer.code} - {customer.isActive ? t('Active') : t('Inactive')}
+                  </small>
                 </span>
               </IndexCell>
               <IndexCell className="customer-contact-cell">
-                <strong>{phonePrefix ? `${phonePrefix} ` : ''}{customer.mobile}</strong>
+                <strong>
+                  {phonePrefix ? `${phonePrefix} ` : ''}
+                  {customer.mobile}
+                </strong>
                 <span>{customer.email || t('No email')}</span>
               </IndexCell>
               <IndexCell>{formatDate(customer.dateOfBirth) || '-'}</IndexCell>
-              <IndexCell>{customer.lastVisitAtUtc ? formatDateTime(customer.lastVisitAtUtc, options?.timeZoneId, t('Salon timezone unavailable')) : t('No visits')}</IndexCell>
+              <IndexCell>
+                {customer.lastVisitAtUtc
+                  ? formatDateTime(
+                      customer.lastVisitAtUtc,
+                      options?.timeZoneId,
+                      t('Salon timezone unavailable'),
+                    )
+                  : t('No visits')}
+              </IndexCell>
               <IndexCell className="resource-index__actions">
-                <ActionButton disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'view')} type="button">{t('View')}</ActionButton>
+                <ActionButton
+                  disabled={isBusy || !options}
+                  onClick={() => void openCustomer(customer, 'view')}
+                  type="button"
+                >
+                  {t('View')}
+                </ActionButton>
                 {canManage && (
                   <>
-                    <ActionButton disabled={isBusy || !options} onClick={() => void openCustomer(customer, 'edit')} type="button">{t('Edit')}</ActionButton>
-                    <ActionButton disabled={isBusy} onClick={() => void handleStatusChange(customer)} type="button">
+                    <ActionButton
+                      disabled={isBusy || !options}
+                      onClick={() => void openCustomer(customer, 'edit')}
+                      type="button"
+                    >
+                      {t('Edit')}
+                    </ActionButton>
+                    <ActionButton
+                      disabled={isBusy}
+                      onClick={() => void handleStatusChange(customer)}
+                      type="button"
+                    >
                       {customer.isActive ? t('Deactivate') : t('Activate')}
                     </ActionButton>
                   </>
@@ -503,9 +622,23 @@ export function CustomersPage() {
 
       {list && list.totalPages > 1 && (
         <footer className="resource-index__pagination" aria-label={t('Customer pages')}>
-          <ActionButton disabled={isBusy || list.page <= 1} onClick={() => changeFilters({ page: list.page - 1 })} variant="secondary">{t('Previous')}</ActionButton>
-          <span>{t('Page')} <strong>{list.page}</strong> {t('of')} <strong>{list.totalPages}</strong></span>
-          <ActionButton disabled={isBusy || list.page >= list.totalPages} onClick={() => changeFilters({ page: list.page + 1 })} variant="secondary">{t('Next')}</ActionButton>
+          <ActionButton
+            disabled={isBusy || list.page <= 1}
+            onClick={() => changeFilters({ page: list.page - 1 })}
+            variant="secondary"
+          >
+            {t('Previous')}
+          </ActionButton>
+          <span>
+            {t('Page')} <strong>{list.page}</strong> {t('of')} <strong>{list.totalPages}</strong>
+          </span>
+          <ActionButton
+            disabled={isBusy || list.page >= list.totalPages}
+            onClick={() => changeFilters({ page: list.page + 1 })}
+            variant="secondary"
+          >
+            {t('Next')}
+          </ActionButton>
         </footer>
       )}
 
@@ -564,7 +697,11 @@ function formatDate(value: string | null): string | null {
       });
 }
 
-function formatDateTime(value: string, timeZoneId: string | undefined, invalidTimeZoneLabel: string): string {
+function formatDateTime(
+  value: string,
+  timeZoneId: string | undefined,
+  invalidTimeZoneLabel: string,
+): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   if (!timeZoneId) return invalidTimeZoneLabel;

@@ -1,8 +1,8 @@
-import { ApiError } from "../../core/apiClient";
-import type { EmployeeDetails, EmployeeOptions } from "./employeeTypes";
+import { ApiError } from '../../core/apiClient';
+import type { EmployeeDetails, EmployeeOptions } from './employeeTypes';
 
 export interface EmployeeDraft {
-  id: string;
+  id: number | null;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -14,19 +14,22 @@ export interface EmployeeDraft {
   hireDate: string;
   isBookable: boolean;
   notes: string;
-  branchIds: string[];
-  primaryBranchId: string;
-  skills: Record<string, {
-    proficiencyLevel: number;
-    customDurationMinutes: string;
-    isBookable: boolean;
-  }>;
+  branchIds: number[];
+  primaryBranchId: number | null;
+  skills: Record<
+    string,
+    {
+      proficiencyLevel: number;
+      customDurationMinutes: string;
+      isBookable: boolean;
+    }
+  >;
   versionNumber: number;
 }
 
 export interface AvailabilityDraft {
-  id: string;
-  branchId: string;
+  id: number | null;
+  branchId: number | null;
   dayOfWeek: number;
   startTime: string;
   endTime: string;
@@ -37,8 +40,8 @@ export interface AvailabilityDraft {
 }
 
 export interface ShiftDraft {
-  id: string;
-  branchId: string;
+  id: number | null;
+  branchId: number | null;
   shiftDate: string;
   startTime: string;
   endTime: string;
@@ -46,32 +49,62 @@ export interface ShiftDraft {
   versionNumber: number;
 }
 
-export type EmployeeWorkspaceTab = "profile" | "branches" | "availability" | "shifts";
+export type EmployeeWorkspaceTab = 'profile' | 'branches' | 'availability' | 'shifts';
 
 export const dayNames = [
-  "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
 ];
 
-export function emptyEmployee(today = ""): EmployeeDraft {
+export function emptyEmployee(today = ''): EmployeeDraft {
   return {
-    id: "", code: "", nameEnglish: "", nameArabic: "", photoUrl: "",
-    mobile: "", email: "", jobTitleEnglish: "", jobTitleArabic: "",
-    hireDate: today, isBookable: true, notes: "", branchIds: [],
-    primaryBranchId: "", skills: {}, versionNumber: 0,
+    id: null,
+    code: '',
+    nameEnglish: '',
+    nameArabic: '',
+    photoUrl: '',
+    mobile: '',
+    email: '',
+    jobTitleEnglish: '',
+    jobTitleArabic: '',
+    hireDate: today,
+    isBookable: true,
+    notes: '',
+    branchIds: [],
+    primaryBranchId: null,
+    skills: {},
+    versionNumber: 0,
   };
 }
 
-export function emptyAvailability(today = ""): AvailabilityDraft {
+export function emptyAvailability(today = ''): AvailabilityDraft {
   return {
-    id: "", branchId: "", dayOfWeek: 0, startTime: "09:00", endTime: "18:00",
-    effectiveFrom: today, effectiveTo: "", isAvailable: true, versionNumber: 0,
+    id: null,
+    branchId: null,
+    dayOfWeek: 0,
+    startTime: '09:00',
+    endTime: '18:00',
+    effectiveFrom: today,
+    effectiveTo: '',
+    isAvailable: true,
+    versionNumber: 0,
   };
 }
 
-export function emptyShift(today = ""): ShiftDraft {
+export function emptyShift(today = ''): ShiftDraft {
   return {
-    id: "", branchId: "", shiftDate: today, startTime: "09:00", endTime: "18:00",
-    breakMinutes: 60, versionNumber: 0,
+    id: null,
+    branchId: null,
+    shiftDate: today,
+    startTime: '09:00',
+    endTime: '18:00',
+    breakMinutes: 60,
+    versionNumber: 0,
   };
 }
 
@@ -87,24 +120,29 @@ export function toEmployeeDraft(employee: EmployeeDetails): EmployeeDraft {
     code: employee.code,
     nameEnglish: employee.nameEnglish,
     nameArabic: employee.nameArabic,
-    photoUrl: employee.photoUrl ?? "",
-    mobile: employee.mobileNormalized ?? "",
-    email: employee.emailNormalized ?? "",
-    jobTitleEnglish: employee.jobTitleEnglish ?? "",
-    jobTitleArabic: employee.jobTitleArabic ?? "",
+    photoUrl: employee.photoUrl ?? '',
+    mobile: employee.mobileNormalized ?? '',
+    email: employee.emailNormalized ?? '',
+    jobTitleEnglish: employee.jobTitleEnglish ?? '',
+    jobTitleArabic: employee.jobTitleArabic ?? '',
     hireDate: employee.hireDate,
     isBookable: employee.isBookable,
-    notes: employee.notes ?? "",
+    notes: employee.notes ?? '',
     branchIds: employee.branches.filter((item) => item.isActive).map((item) => item.branchId),
-    primaryBranchId: employee.branches.find((item) => item.isActive && item.isPrimary)?.branchId ?? "",
-    skills: Object.fromEntries(employee.skills.filter((item) => item.isActive).map((skill) => [
-      skill.serviceId,
-      {
-        proficiencyLevel: skill.proficiencyLevel,
-        customDurationMinutes: skill.customDurationMinutes?.toString() ?? "",
-        isBookable: skill.isBookable,
-      },
-    ])),
+    primaryBranchId:
+      employee.branches.find((item) => item.isActive && item.isPrimary)?.branchId ?? null,
+    skills: Object.fromEntries(
+      employee.skills
+        .filter((item) => item.isActive)
+        .map((skill) => [
+          skill.serviceId,
+          {
+            proficiencyLevel: skill.proficiencyLevel,
+            customDurationMinutes: skill.customDurationMinutes?.toString() ?? '',
+            isBookable: skill.isBookable,
+          },
+        ]),
+    ),
     versionNumber: employee.versionNumber,
   };
 }
@@ -114,17 +152,17 @@ export function asApiError(error: unknown, fallback: string): ApiError {
 }
 
 export function validateMobile(value: string, options: EmployeeOptions | null): string {
-  if (!value) return "";
-  if (!/^[0-9]+$/.test(value)) return "Mobile number must contain digits only.";
+  if (!value) return '';
+  if (!/^[0-9]+$/.test(value)) return 'Mobile number must contain digits only.';
   const min = options?.phoneMinLength ?? 1;
   const max = options?.phoneMaxLength ?? 30;
   return value.length < min || value.length > max
     ? `Mobile number must contain between ${min} and ${max} local digits.`
-    : "";
+    : '';
 }
 
 export function phoneHint(options: EmployeeOptions | null): string {
-  const prefix = options?.phoneCountryCode ?? "";
+  const prefix = options?.phoneCountryCode ?? '';
   const min = options?.phoneMinLength;
   const max = options?.phoneMaxLength;
   if (min && max && min === max) return `${prefix} · ${min} local digits`;

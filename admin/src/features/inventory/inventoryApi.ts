@@ -29,7 +29,10 @@ function queryString(values: Record<string, string | number | boolean | null | u
   return query.toString();
 }
 
-export function getInventoryOptions(token: string, branchId: string): Promise<InventoryPurchaseOptions> {
+export function getInventoryOptions(
+  token: string,
+  branchId: string,
+): Promise<InventoryPurchaseOptions> {
   return apiRequest(`/api/purchase/options?${queryString({ branchId })}`, { token });
 }
 
@@ -37,19 +40,25 @@ export function getSuppliers(
   token: string,
   filters: { search?: string; isActive?: boolean; page?: number; pageSize?: number },
 ): Promise<PageResult<SupplierSummary>> {
-  return apiRequest(`/api/purchase/suppliers?${queryString({
-    search: filters.search?.trim(),
-    isActive: filters.isActive,
-    page: filters.page ?? 1,
-    pageSize: filters.pageSize ?? 100,
-  })}`, { token });
+  return apiRequest(
+    `/api/purchase/suppliers?${queryString({
+      search: filters.search?.trim(),
+      isActive: filters.isActive,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 100,
+    })}`,
+    { token },
+  );
 }
 
-export function getSupplier(token: string, id: string): Promise<SupplierDetails> {
+export function getSupplier(token: string, id: number): Promise<SupplierDetails> {
   return apiRequest(`/api/purchase/suppliers/${id}`, { token });
 }
 
-export function createSupplier(token: string, payload: SaveSupplierPayload): Promise<SupplierDetails> {
+export function createSupplier(
+  token: string,
+  payload: SaveSupplierPayload,
+): Promise<SupplierDetails> {
   return apiRequest('/api/purchase/suppliers', {
     token,
     method: 'POST',
@@ -59,7 +68,7 @@ export function createSupplier(token: string, payload: SaveSupplierPayload): Pro
 
 export function updateSupplier(
   token: string,
-  id: string,
+  id: number,
   payload: SaveSupplierPayload,
 ): Promise<SupplierDetails> {
   return apiRequest(`/api/purchase/suppliers/${id}`, {
@@ -86,8 +95,8 @@ export function setSupplierStatus(
 export function getPurchaseOrders(
   token: string,
   filters: {
-    branchId?: string;
-    supplierId?: string;
+    branchId?: string | number;
+    supplierId?: string | number;
     from: string;
     to: string;
     status?: string;
@@ -96,14 +105,17 @@ export function getPurchaseOrders(
     pageSize?: number;
   },
 ): Promise<PageResult<PurchaseOrderSummary>> {
-  return apiRequest(`/api/purchase/orders?${queryString({
-    ...filters,
-    page: filters.page ?? 1,
-    pageSize: filters.pageSize ?? 100,
-  })}`, { token });
+  return apiRequest(
+    `/api/purchase/orders?${queryString({
+      ...filters,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 100,
+    })}`,
+    { token },
+  );
 }
 
-export function getPurchaseOrder(token: string, id: string): Promise<PurchaseOrderDetails> {
+export function getPurchaseOrder(token: string, id: number): Promise<PurchaseOrderDetails> {
   return apiRequest(`/api/purchase/orders/${id}`, { token });
 }
 
@@ -120,7 +132,7 @@ export function createPurchaseOrder(
 
 export function updatePurchaseOrder(
   token: string,
-  id: string,
+  id: number,
   payload: SavePurchaseOrderPayload,
 ): Promise<PurchaseOrderDetails> {
   return apiRequest(`/api/purchase/orders/${id}`, {
@@ -148,9 +160,9 @@ export function changePurchaseOrderStatus(
 export function getGoodsReceipts(
   token: string,
   filters: {
-    branchId?: string;
-    purchaseOrderId?: string;
-    supplierId?: string;
+    branchId?: string | number;
+    purchaseOrderId?: string | number;
+    supplierId?: string | number;
     from: string;
     to: string;
     status?: string;
@@ -159,14 +171,17 @@ export function getGoodsReceipts(
     pageSize?: number;
   },
 ): Promise<PageResult<GoodsReceiptSummary>> {
-  return apiRequest(`/api/purchase/receipts?${queryString({
-    ...filters,
-    page: filters.page ?? 1,
-    pageSize: filters.pageSize ?? 100,
-  })}`, { token });
+  return apiRequest(
+    `/api/purchase/receipts?${queryString({
+      ...filters,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 100,
+    })}`,
+    { token },
+  );
 }
 
-export function getGoodsReceipt(token: string, id: string): Promise<GoodsReceiptDetails> {
+export function getGoodsReceipt(token: string, id: number): Promise<GoodsReceiptDetails> {
   return apiRequest(`/api/purchase/receipts/${id}`, { token });
 }
 
@@ -183,7 +198,7 @@ export function createGoodsReceipt(
 
 export function updateGoodsReceipt(
   token: string,
-  id: string,
+  id: number,
   payload: SaveGoodsReceiptPayload,
 ): Promise<GoodsReceiptDetails> {
   return apiRequest(`/api/purchase/receipts/${id}`, {
@@ -226,7 +241,7 @@ export function voidGoodsReceipt(
 export function getInventoryBalances(
   token: string,
   filters: {
-    branchId: string;
+    branchId: number;
     search?: string;
     lowStockOnly?: boolean;
     activeOnly?: boolean;
@@ -234,18 +249,21 @@ export function getInventoryBalances(
     pageSize?: number;
   },
 ): Promise<PageResult<InventoryBalance>> {
-  return apiRequest(`/api/inventory/balances?${queryString({
-    ...filters,
-    page: filters.page ?? 1,
-    pageSize: filters.pageSize ?? 200,
-  })}`, { token });
+  return apiRequest(
+    `/api/inventory/balances?${queryString({
+      ...filters,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 200,
+    })}`,
+    { token },
+  );
 }
 
 export function getStockMovements(
   token: string,
   filters: {
-    branchId?: string;
-    productId?: string;
+    branchId?: string | number;
+    productId?: string | number;
     from: string;
     to: string;
     transactionType?: string;
@@ -254,21 +272,29 @@ export function getStockMovements(
     pageSize?: number;
   },
 ): Promise<PageResult<StockMovement>> {
-  return apiRequest(`/api/inventory/movements?${queryString({
-    ...filters,
-    page: filters.page ?? 1,
-    pageSize: filters.pageSize ?? 100,
-  })}`, { token });
+  return apiRequest(
+    `/api/inventory/movements?${queryString({
+      ...filters,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 100,
+    })}`,
+    { token },
+  );
 }
 
 export function postInventoryAdjustment(
   token: string,
   payload: {
-    branchId: string;
+    branchId: number;
     localBusinessDate: string;
     transactionType: string;
     reason: string;
-    lines: Array<{ productId: string; quantityDelta: number; unitCost: number | null; notes: string | null }>;
+    lines: Array<{
+      productId: number;
+      quantityDelta: number;
+      unitCost: number | null;
+      notes: string | null;
+    }>;
     idempotencyKey: string;
   },
 ): Promise<PageResult<StockMovement>> {
@@ -282,7 +308,7 @@ export function postInventoryAdjustment(
 export function getTransfers(
   token: string,
   filters: {
-    branchId?: string;
+    branchId?: string | number;
     from: string;
     to: string;
     status?: string;
@@ -291,14 +317,17 @@ export function getTransfers(
     pageSize?: number;
   },
 ): Promise<PageResult<InventoryTransferSummary>> {
-  return apiRequest(`/api/inventory/transfers?${queryString({
-    ...filters,
-    page: filters.page ?? 1,
-    pageSize: filters.pageSize ?? 100,
-  })}`, { token });
+  return apiRequest(
+    `/api/inventory/transfers?${queryString({
+      ...filters,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 100,
+    })}`,
+    { token },
+  );
 }
 
-export function getTransfer(token: string, id: string): Promise<InventoryTransferDetails> {
+export function getTransfer(token: string, id: number): Promise<InventoryTransferDetails> {
   return apiRequest(`/api/inventory/transfers/${id}`, { token });
 }
 
@@ -315,7 +344,7 @@ export function createTransfer(
 
 export function updateTransfer(
   token: string,
-  id: string,
+  id: number,
   payload: SaveTransferPayload,
 ): Promise<InventoryTransferDetails> {
   return apiRequest(`/api/inventory/transfers/${id}`, {
@@ -346,7 +375,12 @@ export function changeTransferStatus(
 
 export function getBarcodeLabels(
   token: string,
-  payload: { branchId: string; productIds: string[]; copiesPerProduct: number; usePrimaryBarcode: boolean },
+  payload: {
+    branchId: number;
+    productIds: number[];
+    copiesPerProduct: number;
+    usePrimaryBarcode: boolean;
+  },
 ): Promise<BarcodeLabel[]> {
   return apiRequest('/api/inventory/barcode-labels', {
     token,

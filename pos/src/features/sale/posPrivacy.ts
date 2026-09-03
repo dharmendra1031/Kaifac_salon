@@ -6,9 +6,8 @@ const privateStoragePrefixes = [
 
 export function clearPosPrivateData(): void {
   try {
-    const keys = Array.from(
-      { length: window.localStorage.length },
-      (_, index) => window.localStorage.key(index),
+    const keys = Array.from({ length: window.localStorage.length }, (_, index) =>
+      window.localStorage.key(index),
     ).filter((key): key is string => Boolean(key));
 
     for (const key of keys) {

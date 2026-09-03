@@ -432,6 +432,8 @@ public sealed class LoyaltyManagementService(
                 account.LastTransactionAtUtc = occurredAtUtc;
                 account.UpdatedByUserId = scope.UserId;
                 _dbContext.LoyaltyTransactions.Add(reversal);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
                 AddAudit(scope, branch.Id, reversal);
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
@@ -579,6 +581,8 @@ public sealed class LoyaltyManagementService(
                 account.LastTransactionAtUtc = occurredAtUtc;
                 account.UpdatedByUserId = scope.UserId;
                 _dbContext.LoyaltyTransactions.Add(loyaltyTransaction);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
                 AddAudit(scope, branch.Id, loyaltyTransaction);
 
                 await _dbContext.SaveChangesAsync(cancellationToken);

@@ -66,23 +66,51 @@ export function PaymentDialog({
   const methods = workspace.paymentMethods;
 
   return (
-    <div className="modern-payment-overlay" role="dialog" aria-modal="true" aria-label={copy.collectPayment}>
-      <button className="modern-payment-backdrop" aria-label={copy.close} onClick={onClose} type="button" />
+    <div
+      className="modern-payment-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={copy.collectPayment}
+    >
+      <button
+        className="modern-payment-backdrop"
+        aria-label={copy.close}
+        onClick={onClose}
+        type="button"
+      />
       <section className="modern-payment-modal">
-        <header><div><small>{copy.collectPayment}</small><h2>{formatMoney(billTotal, currency, digits)}</h2></div><button aria-label={copy.close} onClick={onClose} type="button">×</button></header>
-        {methods.length === 0 ? <small className="field-error">{copy.noPaymentMethods}</small> : (
+        <header>
+          <div>
+            <small>{copy.collectPayment}</small>
+            <h2>{formatMoney(billTotal, currency, digits)}</h2>
+          </div>
+          <button aria-label={copy.close} onClick={onClose} type="button">
+            ×
+          </button>
+        </header>
+        {methods.length === 0 ? (
+          <small className="field-error">{copy.noPaymentMethods}</small>
+        ) : (
           <div className="modern-payment-methods">
             {methods.map((method) => (
               <button
                 aria-pressed={payments[0]?.salonPaymentMethodId === method.salonPaymentMethodId}
                 key={method.salonPaymentMethodId}
-                onClick={() => payments[0] && onMethodChange(payments[0].key, method.salonPaymentMethodId)}
+                onClick={() =>
+                  payments[0] && onMethodChange(payments[0].key, method.salonPaymentMethodId)
+                }
                 type="button"
-              ><PaymentIcon /><span>{method.name}</span></button>
+              >
+                <PaymentIcon />
+                <span>{method.name}</span>
+              </button>
             ))}
           </div>
         )}
-        <button className="modern-split-toggle" onClick={onSplitToggle} type="button"><SplitIcon /><span>{isSplitPaymentOpen ? copy.simplePayment : copy.splitPayment}</span></button>
+        <button className="modern-split-toggle" onClick={onSplitToggle} type="button">
+          <SplitIcon />
+          <span>{isSplitPaymentOpen ? copy.simplePayment : copy.splitPayment}</span>
+        </button>
         <SplitPaymentList
           copy={copy}
           currency={currency}
@@ -99,12 +127,48 @@ export function PaymentDialog({
           payments={payments}
           validationAttempted={validationAttempted}
         />
-        {isSplitPaymentOpen && <button className="modern-add-payment" disabled={payments.length >= 10} onClick={onAddPayment} type="button">+ {copy.splitPayment}</button>}
-        <dl className="modern-payment-balance"><div><dt>{copy.paymentTotal}</dt><dd>{formatMoney(paymentTotal, currency, digits)}</dd></div><div><dt>{paymentDifference >= 0 ? copy.remaining : copy.overpaid}</dt><dd>{formatMoney(Math.abs(paymentDifference), currency, digits)}</dd></div></dl>
+        {isSplitPaymentOpen && (
+          <button
+            className="modern-add-payment"
+            disabled={payments.length >= 10}
+            onClick={onAddPayment}
+            type="button"
+          >
+            + {copy.splitPayment}
+          </button>
+        )}
+        <dl className="modern-payment-balance">
+          <div>
+            <dt>{copy.paymentTotal}</dt>
+            <dd>{formatMoney(paymentTotal, currency, digits)}</dd>
+          </div>
+          <div>
+            <dt>{paymentDifference >= 0 ? copy.remaining : copy.overpaid}</dt>
+            <dd>{formatMoney(Math.abs(paymentDifference), currency, digits)}</dd>
+          </div>
+        </dl>
         {isPaymentReviewOpen ? (
-          <div className="modern-payment-confirm"><p>{t('paymentReview')}</p><div><button onClick={onReviewBack} type="button">{copy.cancel}</button><button disabled={isCompleting || !canCreateSale} onClick={onConfirm} type="button">{isCompleting ? t('completingSale') : copy.confirmPayment}</button></div></div>
+          <div className="modern-payment-confirm">
+            <p>{t('paymentReview')}</p>
+            <div>
+              <button onClick={onReviewBack} type="button">
+                {copy.cancel}
+              </button>
+              <button disabled={isCompleting || !canCreateSale} onClick={onConfirm} type="button">
+                {isCompleting ? t('completingSale') : copy.confirmPayment}
+              </button>
+            </div>
+          </div>
         ) : (
-          <button className="modern-confirm-payment" disabled={billTotal > 0 && payments.length === 0} onClick={onRequestReview} type="button"><span>{copy.confirmPayment}</span><strong>{formatMoney(billTotal, currency, digits)}</strong></button>
+          <button
+            className="modern-confirm-payment"
+            disabled={billTotal > 0 && payments.length === 0}
+            onClick={onRequestReview}
+            type="button"
+          >
+            <span>{copy.confirmPayment}</span>
+            <strong>{formatMoney(billTotal, currency, digits)}</strong>
+          </button>
         )}
       </section>
     </div>

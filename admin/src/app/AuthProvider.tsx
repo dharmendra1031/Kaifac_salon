@@ -53,7 +53,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (!isMounted) return;
 
         // Temporary API/network failure par valid local session ko wipe nahi karna; sirf auth rejection session ko invalidate karega.
-        if (requestError instanceof ApiError && requestError.status !== 401 && requestError.status !== 403) {
+        if (
+          requestError instanceof ApiError &&
+          requestError.status !== 401 &&
+          requestError.status !== 403
+        ) {
           return;
         }
 
@@ -82,8 +86,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     window.addEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
-    return () =>
-      window.removeEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
+    return () => window.removeEventListener(unauthorizedSessionEvent, handleUnauthorizedSession);
   }, []);
 
   useEffect(() => {

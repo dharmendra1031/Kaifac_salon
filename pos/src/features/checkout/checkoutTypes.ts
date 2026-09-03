@@ -1,7 +1,4 @@
-import type {
-  PosDiscountMethod,
-  PosItemType,
-} from '../../core/types';
+import type { PosDiscountMethod, PosItemType } from '../../core/types';
 
 export type CheckoutSaleRequest = {
   branchId: number;

@@ -14,7 +14,7 @@ export interface DashboardSnapshot {
 
 interface DashboardRequest {
   token: string;
-  branchId: string;
+  branchId: number;
   today: string;
   from: string;
   permissions: Set<string>;
@@ -36,7 +36,7 @@ export async function getDashboardSnapshot({
     : Promise.resolve(null);
   const appointmentRequest = permissions.has('appointments.view')
     ? getAppointments(token, {
-        branchId,
+        branchId: String(branchId),
         from: today,
         to: today,
         status: '',
@@ -70,12 +70,10 @@ export async function getDashboardSnapshot({
 
   return {
     report: reportResult.status === 'fulfilled' ? reportResult.value : null,
-    appointments: appointmentResult.status === 'fulfilled'
-      ? appointmentResult.value?.items ?? null
-      : null,
-    lowStock: inventoryResult.status === 'fulfilled'
-      ? inventoryResult.value?.items ?? null
-      : null,
+    appointments:
+      appointmentResult.status === 'fulfilled' ? (appointmentResult.value?.items ?? null) : null,
+    lowStock:
+      inventoryResult.status === 'fulfilled' ? (inventoryResult.value?.items ?? null) : null,
     errors: [...new Set(errors)],
   };
 }

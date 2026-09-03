@@ -3,7 +3,7 @@ import type { PosSession } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
 
 export type CashRegisterSession = {
-  id: string;
+  id: number;
   openedAtUtc: string;
   openingFloatAmount: number;
   status: string;
@@ -43,14 +43,19 @@ export function useRegister({
       `/api/pos/register/current?branchId=${encodeURIComponent(branchId)}`,
       {},
       session.accessToken,
-    ).then((result) => {
-      if (mounted) setRegisterSession(result);
-    }).catch((caught: unknown) => {
-      if (mounted) setError(errorMessage(caught, 'Unable to load cash register.'));
-    }).finally(() => {
-      if (mounted) setIsBusy(false);
-    });
-    return () => { mounted = false; };
+    )
+      .then((result) => {
+        if (mounted) setRegisterSession(result);
+      })
+      .catch((caught: unknown) => {
+        if (mounted) setError(errorMessage(caught, 'Unable to load cash register.'));
+      })
+      .finally(() => {
+        if (mounted) setIsBusy(false);
+      });
+    return () => {
+      mounted = false;
+    };
   }, [active, branchId, session.accessToken]);
 
   async function submit() {
@@ -68,17 +73,23 @@ export function useRegister({
       const body = registerSession
         ? { branchId, declaredCashAmount: parsedAmount }
         : { branchId, openingFloatAmount: parsedAmount };
-      const result = await apiRequest<CashRegisterSession>(path, {
-        method: 'POST',
-        body: JSON.stringify(body),
-      }, session.accessToken);
+      const result = await apiRequest<CashRegisterSession>(
+        path,
+        {
+          method: 'POST',
+          body: JSON.stringify(body),
+        },
+        session.accessToken,
+      );
       setRegisterSession(result.status === 'OPEN' ? result : null);
       setAmount('');
-      setNotice(result.status === 'OPEN'
-        ? 'Cash register opened.'
-        : result.approvalStatus === 'PENDING'
-          ? `Register closed with variance ${result.varianceAmount ?? 0}; manager approval is required.`
-          : 'Cash register closed and reconciled.');
+      setNotice(
+        result.status === 'OPEN'
+          ? 'Cash register opened.'
+          : result.approvalStatus === 'PENDING'
+            ? `Register closed with variance ${result.varianceAmount ?? 0}; manager approval is required.`
+            : 'Cash register closed and reconciled.',
+      );
     } catch (caught: unknown) {
       setError(errorMessage(caught, 'Unable to update cash register.'));
     } finally {

@@ -1,7 +1,7 @@
-/* POS styling contract.
- * New styles belong in tokens/base/components. Historical phase files are quarantined in legacy.css.
- */
 @import './tokens.css';
 @import './base.css';
+@import './layout.css';
 @import './components.css';
-@import './legacy.css';
+@import './overlays.css';
+@import './responsive.css';
+@import './print.css';

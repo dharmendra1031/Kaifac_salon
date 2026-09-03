@@ -21,11 +21,11 @@ export function HeldBillsPanel({
   onDelete: (bill: HeldBill) => void;
   onHold: () => void;
   onHoldLabelChange: (value: string) => void;
-  onRestore: (bill: HeldBill) => void;
+  onRestore: (bill: HeldBill) => boolean;
 }) {
   return (
-    <section className="phase-five-panel held-bills-panel pos-tool-panel">
-      <div className="phase-five-section-heading">
+    <section className="held-bills-panel pos-tool-panel">
+      <div className="pos-tool-heading">
         <div>
           <h3>{copy.currentBill}</h3>
           <small>
@@ -44,32 +44,45 @@ export function HeldBillsPanel({
             value={holdLabel}
           />
         </label>
-        <button className="button-primary" disabled={!activeDraft?.lines.length} onClick={onHold} type="button">
+        <button
+          className="button-primary"
+          disabled={!activeDraft?.lines.length}
+          onClick={onHold}
+          type="button"
+        >
           {copy.holdBill}
         </button>
       </div>
 
-      <small className="phase-five-help">{copy.restoreNote}</small>
+      <small className="pos-tool-help">{copy.restoreNote}</small>
 
       <div className="held-bill-list">
         {heldBills.length === 0 ? (
-          <div className="empty-state"><strong>{copy.noHeldBills}</strong></div>
-        ) : heldBills.map((bill) => (
-          <article className="held-bill-card" key={bill.id}>
-            <div>
-              <strong>{bill.label}</strong>
-              <small>
-                {bill.draft.lines.length} {copy.items}
-                {bill.draft.guestMobile ? ` · ${bill.draft.guestMobile}` : ''}
-              </small>
-              <small>{formatDateTime(bill.createdAtUtc, locale)}</small>
-            </div>
-            <div>
-              <button className="button-primary" onClick={() => onRestore(bill)} type="button">{copy.restore}</button>
-              <button className="button-secondary" onClick={() => onDelete(bill)} type="button">{copy.delete}</button>
-            </div>
-          </article>
-        ))}
+          <div className="empty-state">
+            <strong>{copy.noHeldBills}</strong>
+          </div>
+        ) : (
+          heldBills.map((bill) => (
+            <article className="held-bill-card" key={bill.id}>
+              <div>
+                <strong>{bill.label}</strong>
+                <small>
+                  {bill.draft.lines.length} {copy.items}
+                  {bill.draft.guestMobile ? ` · ${bill.draft.guestMobile}` : ''}
+                </small>
+                <small>{formatDateTime(bill.createdAtUtc, locale)}</small>
+              </div>
+              <div>
+                <button className="button-primary" onClick={() => onRestore(bill)} type="button">
+                  {copy.restore}
+                </button>
+                <button className="button-secondary" onClick={() => onDelete(bill)} type="button">
+                  {copy.delete}
+                </button>
+              </div>
+            </article>
+          ))
+        )}
       </div>
     </section>
   );

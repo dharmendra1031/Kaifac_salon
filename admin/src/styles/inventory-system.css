@@ -19,8 +19,7 @@
   gap: 12px;
 }
 
-.inventory-line-heading h3,
-.inventory-line-heading small {
+:is(.inventory-line-heading h3, .inventory-line-heading small) {
   margin: 0;
 }
 
@@ -35,15 +34,15 @@
 }
 
 .inventory-line-row--order {
-  grid-template-columns: minmax(220px, 1.4fr) repeat(4, minmax(105px, .62fr)) 110px 32px;
+  grid-template-columns: minmax(220px, 1.4fr) repeat(4, minmax(105px, 0.62fr)) 110px 32px;
 }
 
 .inventory-line-row--receipt {
-  grid-template-columns: minmax(200px, 1.15fr) repeat(5, minmax(105px, .62fr));
+  grid-template-columns: minmax(200px, 1.15fr) repeat(5, minmax(105px, 0.62fr));
 }
 
 .inventory-line-row--transfer {
-  grid-template-columns: minmax(220px, 1.3fr) 120px minmax(160px, .8fr) minmax(120px, .65fr) 32px;
+  grid-template-columns: minmax(220px, 1.3fr) 120px minmax(160px, 0.8fr) minmax(120px, 0.65fr) 32px;
 }
 
 .inventory-line-row output {
@@ -179,8 +178,7 @@
   text-align: center;
 }
 
-.inventory-label-preview strong,
-.inventory-label-preview small {
+:is(.inventory-label-preview strong, .inventory-label-preview small) {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -209,7 +207,7 @@
 .inventory-barcode-text {
   margin-bottom: 4px;
   color: var(--ui-text) !important;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   letter-spacing: 1px;
 }
 

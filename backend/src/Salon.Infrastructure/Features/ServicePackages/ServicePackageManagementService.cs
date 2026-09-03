@@ -208,6 +208,10 @@ public sealed partial class ServicePackageManagementService(
         }
 
         _dbContext.ServicePackages.Add(package);
+        await SaveWithWriteHandlingAsync(
+            $"A service package with code '{code}' or duplicate package relation already exists.",
+            cancellationToken);
+
         AddAudit(
             scope,
             "SERVICE_PACKAGE_CREATED",
@@ -428,6 +432,10 @@ public sealed partial class ServicePackageManagementService(
         };
 
         _dbContext.BranchServicePriceOverrides.Add(priceOverride);
+        await SaveWithWriteHandlingAsync(
+            "A branch service price with the same start date already exists.",
+            cancellationToken);
+
         AddAudit(
             scope,
             "BRANCH_SERVICE_PRICE_CREATED",

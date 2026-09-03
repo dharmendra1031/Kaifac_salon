@@ -98,6 +98,10 @@ public sealed partial class EmployeeManagementService
             };
 
             _dbContext.EmployeeShifts.Add(shift);
+            await SaveWithWriteHandlingAsync(
+                "An overlapping employee shift already exists.",
+                token);
+
             AddAudit(
                 scope,
                 shift.BranchId,

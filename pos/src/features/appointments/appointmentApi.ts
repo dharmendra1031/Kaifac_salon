@@ -16,7 +16,7 @@ export function loadAppointmentsForDate(
   );
 }
 
-export function loadAppointmentDetails(accessToken: string, appointmentId: string) {
+export function loadAppointmentDetails(accessToken: string, appointmentId: number) {
   return apiRequest<PosAppointmentDetails>(
     `/api/appointments/${encodeURIComponent(appointmentId)}`,
     {},

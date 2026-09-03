@@ -49,9 +49,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
   sessionIdentityRef.current = options.sessionIdentity;
 
-  const digits = quote?.totals.currencyDecimalDigits
-    ?? options.workspace?.branch.currencyDecimalDigits
-    ?? 2;
+  const digits =
+    quote?.totals.currencyDecimalDigits ?? options.workspace?.branch.currencyDecimalDigits ?? 2;
   const { billTotal, paymentDifference, paymentTotal } = getCheckoutPaymentSummary(
     quote,
     payments.payments,
@@ -126,14 +125,13 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   }
 
   const allPaymentsValid = Boolean(
-    quote && (
-      billTotal === 0
+    quote &&
+      (billTotal === 0
         ? payments.payments.length === 0
         : payments.payments.length > 0 &&
           payments.payments.length <= 10 &&
           payments.payments.every((payment) => !paymentError(payment)) &&
-          roundCurrency(paymentTotal, digits) === roundCurrency(billTotal, digits)
-    ),
+          roundCurrency(paymentTotal, digits) === roundCurrency(billTotal, digits)),
   );
 
   function requestPaymentReview() {
@@ -142,7 +140,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       options.setError(
         paymentDifference !== 0
           ? options.copy.paymentTotalMismatch
-          : payments.payments.map(paymentError).find(Boolean) ?? options.copy.paymentTotalMismatch,
+          : (payments.payments.map(paymentError).find(Boolean) ??
+              options.copy.paymentTotalMismatch),
       );
       return;
     }
@@ -157,7 +156,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       !allPaymentsValid ||
       !options.workspace.branch.canCreateSale ||
       isCompleting
-    ) return;
+    )
+      return;
 
     const idempotencyKey = saleIdempotencyKeyRef.current ?? createKey('pos');
     saleIdempotencyKeyRef.current = idempotencyKey;
@@ -215,11 +215,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
 
   return {
     ...payments,
-    addPayment: () => payments.addPayment(
-      options.workspace?.paymentMethods ?? [],
-      paymentDifference,
-      digits,
-    ),
+    addPayment: () =>
+      payments.addPayment(options.workspace?.paymentMethods ?? [], paymentDifference, digits),
     allPaymentsValid,
     billTotal,
     calculateQuote,
@@ -232,6 +229,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     paymentError,
     paymentMethod,
     paymentTotal,
+    quote,
     requestPaymentReview,
     resetPaymentFlow,
     restoreHeldPayments,

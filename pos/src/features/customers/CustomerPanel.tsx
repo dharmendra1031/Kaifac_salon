@@ -74,12 +74,25 @@ export function CustomerPanel(props: CustomerPanelProps) {
   return (
     <>
       <section className="modern-customer-row">
-        <span><CustomerIcon /></span>
+        <span>
+          <CustomerIcon />
+        </span>
         <div>
           <strong>{customerName}</strong>
-          <small>{selectedAppointment ? `${selectedAppointment.localStartTime.slice(0, 5)} · ${selectedAppointment.appointmentNumber}` : copy.noAppointment}</small>
+          <small>
+            {selectedAppointment
+              ? `${selectedAppointment.localStartTime.slice(0, 5)} · ${selectedAppointment.appointmentNumber}`
+              : copy.noAppointment}
+          </small>
         </div>
-        <button aria-controls="pos-customer-panel" aria-expanded={isOpen} onClick={onToggle} type="button">{isOpen ? copy.close : copy.change}</button>
+        <button
+          aria-controls="pos-customer-panel"
+          aria-expanded={isOpen}
+          onClick={onToggle}
+          type="button"
+        >
+          {isOpen ? copy.close : copy.change}
+        </button>
       </section>
 
       {isOpen && (
@@ -96,11 +109,23 @@ export function CustomerPanel(props: CustomerPanelProps) {
 
           {selectedCustomer && (
             <div className="modern-selected-customer">
-              <div><strong>{selectedCustomer.fullName}</strong><small>{selectedCustomer.code} · {selectedCustomer.mobile}</small></div>
-              <button onClick={onClearCustomer} type="button">{copy.useWalkIn}</button>
+              <div>
+                <strong>{selectedCustomer.fullName}</strong>
+                <small>
+                  {selectedCustomer.code} · {selectedCustomer.mobile}
+                </small>
+              </div>
+              <button onClick={onClearCustomer} type="button">
+                {copy.useWalkIn}
+              </button>
             </div>
           )}
-          {canManageCustomers && <button className="modern-secondary-button" onClick={onNewCustomer} type="button"><CustomerIcon />{copy.newCustomer}</button>}
+          {canManageCustomers && (
+            <button className="modern-secondary-button" onClick={onNewCustomer} type="button">
+              <CustomerIcon />
+              {copy.newCustomer}
+            </button>
+          )}
 
           <AppointmentSelector
             appointments={appointments}
@@ -116,11 +141,22 @@ export function CustomerPanel(props: CustomerPanelProps) {
             <div className="modern-guest-grid">
               <label className={validationAttempted && !hasCustomerIdentity ? 'field-invalid' : ''}>
                 <span>{t('guestName')}</span>
-                <input disabled={Boolean(selectedCustomer)} onChange={(event) => onGuestNameChange(event.target.value)} value={guestName} />
+                <input
+                  disabled={Boolean(selectedCustomer)}
+                  onChange={(event) => onGuestNameChange(event.target.value)}
+                  value={guestName}
+                />
               </label>
               <label>
-                <span>{t('guestMobile')} · {t('optional')}</span>
-                <input disabled={Boolean(selectedCustomer)} inputMode="tel" onChange={(event) => onGuestMobileChange(event.target.value)} value={guestMobile} />
+                <span>
+                  {t('guestMobile')} · {t('optional')}
+                </span>
+                <input
+                  disabled={Boolean(selectedCustomer)}
+                  inputMode="tel"
+                  onChange={(event) => onGuestMobileChange(event.target.value)}
+                  value={guestMobile}
+                />
               </label>
             </div>
           </details>

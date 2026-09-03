@@ -252,6 +252,10 @@ public sealed class MembershipSubscriptionManagementService(
             renewedFromSubscriptionId: null);
 
         Subscriptions.Add(subscription);
+        await SaveWithWriteHandlingAsync(
+            "The membership subscription conflicts with an existing renewal or subscription record.",
+            cancellationToken);
+
         AddAudit(
             scope,
             "MEMBERSHIP_SUBSCRIPTION_CREATED",
@@ -350,6 +354,10 @@ public sealed class MembershipSubscriptionManagementService(
             source.Id);
 
         Subscriptions.Add(renewal);
+        await SaveWithWriteHandlingAsync(
+            "This membership subscription has already been renewed or conflicts with another subscription.",
+            cancellationToken);
+
         AddAudit(
             scope,
             "MEMBERSHIP_SUBSCRIPTION_RENEWED",

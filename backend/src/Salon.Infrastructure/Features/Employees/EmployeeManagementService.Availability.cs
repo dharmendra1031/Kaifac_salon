@@ -89,6 +89,10 @@ public sealed partial class EmployeeManagementService
             };
 
             _dbContext.EmployeeAvailabilityRules.Add(rule);
+            await SaveWithWriteHandlingAsync(
+                "An overlapping employee availability rule already exists.",
+                token);
+
             AddAudit(
                 scope,
                 command.BranchId,

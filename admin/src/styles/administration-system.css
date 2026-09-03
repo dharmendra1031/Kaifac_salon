@@ -1,19 +1,23 @@
 /* Administration routes after migration to shared AdminSystem components. */
-.administration-content,
-.settings-stack,
-.foundation-settings-panel,
-.tax-directory-stack,
-.tax-editor-stack,
-.administration-resource-stack {
+:is(
+  .administration-content,
+  .settings-stack,
+  .foundation-settings-panel,
+  .tax-directory-stack,
+  .tax-editor-stack,
+  .administration-resource-stack
+) {
   min-width: 0;
   display: grid;
   gap: 16px;
 }
 
-.administration-content > *,
-.settings-stack > form,
-.foundation-settings-panel > form,
-.tax-editor-stack > form {
+:is(
+  .administration-content > *,
+  .settings-stack > form,
+  .foundation-settings-panel > form,
+  .tax-editor-stack > form
+) {
   min-width: 0;
 }
 
@@ -37,9 +41,11 @@
   margin: 0;
 }
 
-.administration-panel-heading h2,
-.administration-panel-heading h3,
-.administration-panel-heading p {
+:is(
+  .administration-panel-heading h2,
+  .administration-panel-heading h3,
+  .administration-panel-heading p
+) {
   margin: 0;
 }
 
@@ -76,8 +82,7 @@
   border: 0;
 }
 
-.administration-fieldset,
-.permission-group {
+:is(.administration-fieldset, .permission-group) {
   min-width: 0 !important;
   margin: 0 !important;
   padding: 14px !important;
@@ -106,10 +111,7 @@
   gap: 10px;
 }
 
-.administration-check-grid,
-.permission-groups,
-.role-assignment-list,
-.payment-method-list {
+:is(.administration-check-grid, .permission-groups, .role-assignment-list, .payment-method-list) {
   min-width: 0;
   display: grid;
   gap: 10px;
@@ -147,14 +149,13 @@
   background: var(--ui-surface-hover);
 }
 
-.administration-check > input[type="checkbox"],
-.administration-check > input[type="radio"] {
+:is(.administration-check > input[type='checkbox'], .administration-check > input[type='radio']) {
   flex: 0 0 auto;
   width: 16px;
   height: 16px;
 }
 
-.administration-check > input[type="radio"] {
+.administration-check > input[type='radio'] {
   margin-inline-start: auto;
 }
 
@@ -164,8 +165,7 @@
   gap: 2px;
 }
 
-.administration-check strong,
-.administration-check small {
+:is(.administration-check strong, .administration-check small) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -183,7 +183,7 @@
 .role-assignment-row {
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(130px, .72fr) minmax(150px, .9fr) auto;
+  grid-template-columns: minmax(160px, 1fr) minmax(130px, 0.72fr) minmax(150px, 0.9fr) auto;
   align-items: center;
   gap: 8px;
 }
@@ -192,7 +192,9 @@
   min-width: 0;
   padding: 11px;
   display: grid;
-  grid-template-columns: minmax(180px, 1.15fr) minmax(150px, .9fr) 100px minmax(150px, .85fr) minmax(170px, 1fr);
+  grid-template-columns:
+    minmax(180px, 1.15fr) minmax(150px, 0.9fr) 100px minmax(150px, 0.85fr)
+    minmax(170px, 1fr);
   align-items: center;
   gap: 8px;
   border: 1px solid var(--ui-border);
@@ -240,8 +242,7 @@
   min-width: 0;
 }
 
-.loyalty-customer-search,
-.loyalty-account-summary {
+:is(.loyalty-customer-search, .loyalty-account-summary) {
   min-width: 0;
   display: flex;
   align-items: center;

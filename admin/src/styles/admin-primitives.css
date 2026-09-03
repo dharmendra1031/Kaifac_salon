@@ -57,10 +57,22 @@
   white-space: nowrap;
 }
 
-.admin-status-badge--success { background: #dff3e8; color: #176b47; }
-.admin-status-badge--warning { background: #fff0d5; color: #8a4b00; }
-.admin-status-badge--critical { background: #fbe3e5; color: #a3202e; }
-.admin-status-badge--info { background: #e3efff; color: #175ea8; }
+.admin-status-badge--success {
+  background: #dff3e8;
+  color: #176b47;
+}
+.admin-status-badge--warning {
+  background: #fff0d5;
+  color: #8a4b00;
+}
+.admin-status-badge--critical {
+  background: #fbe3e5;
+  color: #a3202e;
+}
+.admin-status-badge--info {
+  background: #e3efff;
+  color: #175ea8;
+}
 
 .admin-metric-grid {
   min-width: 0;
@@ -98,10 +110,18 @@
   white-space: nowrap;
 }
 
-.admin-metric-card--warning { border-inline-start: 3px solid #d38a2e; }
-.admin-metric-card--critical { border-inline-start: 3px solid #c6535f; }
-.admin-metric-card--success { border-inline-start: 3px solid #2f8a6e; }
-.admin-metric-card--info { border-inline-start: 3px solid #5b8def; }
+.admin-metric-card--warning {
+  border-inline-start: 3px solid #d38a2e;
+}
+.admin-metric-card--critical {
+  border-inline-start: 3px solid #c6535f;
+}
+.admin-metric-card--success {
+  border-inline-start: 3px solid #2f8a6e;
+}
+.admin-metric-card--info {
+  border-inline-start: 3px solid #5b8def;
+}
 
 .payroll-create-grid,
 .inventory-form-grid,
@@ -153,7 +173,7 @@
   min-width: 0;
   padding: 10px;
   display: grid;
-  grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(120px, .7fr)) 32px;
+  grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(120px, 0.7fr)) 32px;
   align-items: end;
   gap: 9px;
   border: 1px solid var(--ui-border);
@@ -172,30 +192,64 @@
   cursor: pointer;
 }
 
-.inventory-line-row > button:hover { background: var(--ui-surface-hover); color: var(--ui-text); }
-.inventory-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.inventory-check { min-width: auto !important; display: inline-flex; align-items: center; gap: 7px; }
-.inventory-low-stock { margin-inline-start: 7px; }
+.inventory-line-row > button:hover {
+  background: var(--ui-surface-hover);
+  color: var(--ui-text);
+}
+.inventory-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.inventory-check {
+  min-width: auto !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.inventory-low-stock {
+  margin-inline-start: 7px;
+}
 
 @media (max-width: 1100px) {
-  .admin-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .payroll-create-grid,
   .inventory-form-grid,
   .attendance-grid,
-  .commission-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .inventory-line-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .inventory-line-row > button { justify-self: end; }
+  .commission-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inventory-line-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inventory-line-row > button {
+    justify-self: end;
+  }
 }
 
 @media (max-width: 640px) {
-  .admin-topbar__search kbd { display: none; }
+  .admin-topbar__search kbd {
+    display: none;
+  }
   .admin-metric-grid,
   .payroll-create-grid,
   .inventory-form-grid,
   .attendance-grid,
   .commission-grid,
-  .inventory-line-row { grid-template-columns: 1fr; }
-  .payroll-create-grid > *:last-child { grid-column: auto; }
-  .payroll-heading-actions { align-items: stretch; flex-direction: column; }
-  .inventory-branch-picker { min-width: 0; width: 100%; }
+  .inventory-line-row {
+    grid-template-columns: 1fr;
+  }
+  .payroll-create-grid > *:last-child {
+    grid-column: auto;
+  }
+  .payroll-heading-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .inventory-branch-picker {
+    min-width: 0;
+    width: 100%;
+  }
 }

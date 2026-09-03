@@ -14,10 +14,7 @@ export function posItemKey(item: PosItemIdentity): string {
   return `${item.type}:${item.id}`;
 }
 
-export function samePosItem(
-  left: PosItemIdentity,
-  right: PosItemIdentity,
-): boolean {
+export function samePosItem(left: PosItemIdentity, right: PosItemIdentity): boolean {
   return left.id === right.id && left.type === right.type;
 }
 

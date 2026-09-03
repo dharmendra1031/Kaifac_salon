@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PosLocale } from '../../core/locale';
 import type { PosInvoice, PosSession, PosWorkspace } from '../../core/types';
-import { apiRequest } from '../../shared/api/apiClient';
+import {
+  getInvoice,
+  getInvoices,
+  getInvoiceWorkspace,
+  returnInvoice,
+  voidInvoice,
+} from './invoiceApi';
 import type { InvoiceActionMode, InvoiceCopy, PosInvoicePage } from './invoiceTypes';
 import {
   allocateRefunds,
@@ -49,10 +55,13 @@ export function useInvoiceHistory({
   const refundIdempotencyKeyRef = useRef<string | null>(null);
   const voidIdempotencyKeyRef = useRef<string | null>(null);
 
-  useEffect(() => () => {
-    listRequestSequence.current += 1;
-    detailRequestSequence.current += 1;
-  }, []);
+  useEffect(
+    () => () => {
+      listRequestSequence.current += 1;
+      detailRequestSequence.current += 1;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (isOpen) return;
@@ -64,17 +73,15 @@ export function useInvoiceHistory({
 
   useEffect(() => {
     const controller = new AbortController();
-    void apiRequest<PosWorkspace>(
-      `/api/pos/workspace?branchId=${encodeURIComponent(branchId)}`,
-      { signal: controller.signal },
-      session.accessToken,
-    ).then((result) => {
-      setWorkspace(result);
-      setFromDate(shiftDate(result.branch.todayLocalDate, -30));
-      setToDate(result.branch.todayLocalDate);
-    }).catch((caught: unknown) => {
-      if (!controller.signal.aborted) setError(errorMessage(caught, copy.loadFailed));
-    });
+    void getInvoiceWorkspace(branchId, session.accessToken, controller.signal)
+      .then((result) => {
+        setWorkspace(result);
+        setFromDate(shiftDate(result.branch.todayLocalDate, -30));
+        setToDate(result.branch.todayLocalDate);
+      })
+      .catch((caught: unknown) => {
+        if (!controller.signal.aborted) setError(errorMessage(caught, copy.loadFailed));
+      });
     return () => controller.abort();
   }, [branchId, session.accessToken, copy.loadFailed]);
 
@@ -107,21 +114,29 @@ export function useInvoiceHistory({
     isProcessingRef.current = isProcessing;
   }, [isProcessing]);
 
-  const canRefund = Boolean(workspace?.branch.canRefund && session.user.permissions.includes('pos.refund'));
-  const canVoid = Boolean(workspace?.branch.canVoid && session.user.permissions.includes('pos.void'));
+  const canRefund = Boolean(
+    workspace?.branch.canRefund && session.user.permissions.includes('pos.refund'),
+  );
+  const canVoid = Boolean(
+    workspace?.branch.canVoid && session.user.permissions.includes('pos.void'),
+  );
 
   const selectedRefundTotal = useMemo(() => {
     if (!selectedInvoice) return 0;
     const digits = selectedInvoice.totals.currencyDecimalDigits;
-    return roundCurrency(selectedInvoice.lines.reduce((total, line) => {
-      if (!line.id || line.quantity <= 0 || line.returnableQuantity <= 0) return total;
-      const quantity = safeNumber(returnQuantities[line.id]);
-      if (quantity <= 0) return total;
-      const amount = quantity === line.returnableQuantity
-        ? line.returnableAmount
-        : line.totalAmount * quantity / line.quantity;
-      return total + amount;
-    }, 0), digits);
+    return roundCurrency(
+      selectedInvoice.lines.reduce((total, line) => {
+        if (!line.id || line.quantity <= 0 || line.returnableQuantity <= 0) return total;
+        const quantity = safeNumber(returnQuantities[line.id]);
+        if (quantity <= 0) return total;
+        const amount =
+          quantity === line.returnableQuantity
+            ? line.returnableAmount
+            : (line.totalAmount * quantity) / line.quantity;
+        return total + amount;
+      }, 0),
+      digits,
+    );
   }, [returnQuantities, selectedInvoice]);
 
   function clearOperationKeys() {
@@ -148,17 +163,14 @@ export function useInvoiceHistory({
     setIsLoadingList(true);
     setError(null);
     try {
-      const query = new URLSearchParams({
-        branchId: String(branchId),
-        from: fromDate,
-        to: toDate,
-        page: String(nextPage),
-        pageSize: '30',
-      });
-      if (search.trim()) query.set('search', search.trim());
-      const result = await apiRequest<PosInvoicePage>(
-        `/api/pos/invoices?${query.toString()}`,
-        {},
+      const result = await getInvoices(
+        {
+          branchId,
+          from: fromDate,
+          page: nextPage,
+          search,
+          to: toDate,
+        },
         session.accessToken,
       );
       if (listRequestSequence.current !== requestId) return;
@@ -169,9 +181,9 @@ export function useInvoiceHistory({
       }
       setInvoicePage(result);
       setPage(result.page);
-      setSelectedInvoice((current) => current && !result.items.some((item) => item.id === current.invoice.id)
-        ? null
-        : current);
+      setSelectedInvoice((current) =>
+        current && !result.items.some((item) => item.id === current.invoice.id) ? null : current,
+      );
     } catch (caught: unknown) {
       if (listRequestSequence.current === requestId) {
         setInvoicePage(null);
@@ -190,11 +202,7 @@ export function useInvoiceHistory({
     setActionMode(null);
     clearOperationKeys();
     try {
-      const result = await apiRequest<PosInvoice>(
-        `/api/pos/invoices/${encodeURIComponent(invoiceId)}`,
-        {},
-        session.accessToken,
-      );
+      const result = await getInvoice(invoiceId, session.accessToken);
       if (detailRequestSequence.current !== requestId) return false;
       setSelectedInvoice(result);
       resetActionForm(result);
@@ -214,9 +222,13 @@ export function useInvoiceHistory({
     setReason('');
     setRefundReference('');
     setReturnQuantities({});
-    setReturnDispositions(Object.fromEntries(
-      (invoice?.lines ?? []).filter((line) => line.id).map((line) => [line.id!, 'NO_STOCK_EFFECT']),
-    ));
+    setReturnDispositions(
+      Object.fromEntries(
+        (invoice?.lines ?? [])
+          .filter((line) => line.id)
+          .map((line) => [line.id!, 'NO_STOCK_EFFECT']),
+      ),
+    );
   }
 
   function startAction(mode: Exclude<InvoiceActionMode, null>) {
@@ -243,11 +255,15 @@ export function useInvoiceHistory({
 
   function selectAllReturnLines() {
     if (!selectedInvoice) return;
-    mutateFinancialDraft(() => setReturnQuantities(Object.fromEntries(
-      selectedInvoice.lines
-        .filter((line) => line.id && line.returnableQuantity > 0)
-        .map((line) => [line.id!, String(line.returnableQuantity)]),
-    )));
+    mutateFinancialDraft(() =>
+      setReturnQuantities(
+        Object.fromEntries(
+          selectedInvoice.lines
+            .filter((line) => line.id && line.returnableQuantity > 0)
+            .map((line) => [line.id!, String(line.returnableQuantity)]),
+        ),
+      ),
+    );
   }
 
   function validateReturn(): string | null {
@@ -256,8 +272,9 @@ export function useInvoiceHistory({
     if (selectedInvoice.invoice.status.toUpperCase() !== 'POSTED') return copy.postedOnly;
     if (!reason.trim()) return copy.reasonRequired;
 
-    const selectedLines = selectedInvoice.lines.filter((line) =>
-      line.id && safeNumber(returnQuantities[line.id]) > 0);
+    const selectedLines = selectedInvoice.lines.filter(
+      (line) => line.id && safeNumber(returnQuantities[line.id]) > 0,
+    );
     if (selectedLines.length === 0) return copy.lineRequired;
 
     for (const line of selectedLines) {
@@ -285,8 +302,17 @@ export function useInvoiceHistory({
       return;
     }
 
-    const refundAmount = formatMoney(selectedRefundTotal, selectedInvoice.totals.currencyCode, locale);
-    if (!window.confirm(`${copy.submitRefund}: ${refundAmount} · ${copy.invoice} ${selectedInvoice.invoice.invoiceNumber}?`)) return;
+    const refundAmount = formatMoney(
+      selectedRefundTotal,
+      selectedInvoice.totals.currencyCode,
+      locale,
+    );
+    if (
+      !window.confirm(
+        `${copy.submitRefund}: ${refundAmount} · ${copy.invoice} ${selectedInvoice.invoice.invoiceNumber}?`,
+      )
+    )
+      return;
 
     isProcessingRef.current = true;
     setIsProcessing(true);
@@ -300,28 +326,27 @@ export function useInvoiceHistory({
         if (!line.id) return [];
         const quantity = safeNumber(returnQuantities[line.id]);
         if (quantity <= 0) return [];
-        const disposition = line.type === 'PRODUCT'
-          ? returnDispositions[line.id] ?? 'NO_STOCK_EFFECT'
-          : 'NO_STOCK_EFFECT';
-        return [{
-          invoiceLineId: line.id,
-          quantity,
-          restockQuantity: disposition === 'RESTOCK' ? quantity : 0,
-          disposition,
-          reason: reason.trim(),
-        }];
+        const disposition =
+          line.type === 'PRODUCT'
+            ? (returnDispositions[line.id] ?? 'NO_STOCK_EFFECT')
+            : 'NO_STOCK_EFFECT';
+        return [
+          {
+            invoiceLineId: line.id,
+            quantity,
+            restockQuantity: disposition === 'RESTOCK' ? quantity : 0,
+            disposition,
+            reason: reason.trim(),
+          },
+        ];
       });
-      const result = await apiRequest<PosInvoice>(
-        '/api/pos/returns',
+      const result = await returnInvoice(
         {
-          method: 'POST',
-          body: JSON.stringify({
             invoiceId: selectedInvoice.invoice.id,
             reason: reason.trim(),
             lines,
             refunds,
             idempotencyKey,
-          }),
         },
         session.accessToken,
       );
@@ -344,12 +369,20 @@ export function useInvoiceHistory({
     if (!selectedInvoice) return copy.voidUnavailable;
     if (!canVoid) return copy.noPermission;
     if (selectedInvoice.invoice.status.toUpperCase() !== 'POSTED') return copy.postedOnly;
-    if (selectedInvoice.invoice.refundedAmount > 0 || selectedInvoice.totals.grandTotalAmount <= 0) {
+    if (
+      selectedInvoice.invoice.refundedAmount > 0 ||
+      selectedInvoice.totals.grandTotalAmount <= 0
+    ) {
       return copy.voidUnavailable;
     }
     if (!reason.trim()) return copy.reasonRequired;
     try {
-      allocateRefunds(selectedInvoice, selectedInvoice.totals.grandTotalAmount, refundReference, copy);
+      allocateRefunds(
+        selectedInvoice,
+        selectedInvoice.totals.grandTotalAmount,
+        refundReference,
+        copy,
+      );
     } catch (caught: unknown) {
       return caught instanceof Error ? caught.message : copy.voidFailed;
     }
@@ -378,16 +411,13 @@ export function useInvoiceHistory({
         refundReference,
         copy,
       );
-      const result = await apiRequest<PosInvoice>(
-        `/api/pos/invoices/${encodeURIComponent(selectedInvoice.invoice.id)}/void`,
+      const result = await voidInvoice(
+        selectedInvoice.invoice.id,
         {
-          method: 'POST',
-          body: JSON.stringify({
-            versionNumber: selectedInvoice.invoice.versionNumber,
-            reason: reason.trim(),
-            refunds,
-            idempotencyKey,
-          }),
+          versionNumber: selectedInvoice.invoice.versionNumber,
+          reason: reason.trim(),
+          refunds,
+          idempotencyKey,
         },
         session.accessToken,
       );
@@ -437,8 +467,14 @@ export function useInvoiceHistory({
     setPage,
     setReason: (value: string) => mutateFinancialDraft(() => setReason(value)),
     setRefundReference: (value: string) => mutateFinancialDraft(() => setRefundReference(value)),
-    setReturnDisposition: (lineId: number, value: string) => mutateFinancialDraft(() => setReturnDispositions((current) => ({ ...current, [lineId]: value }))),
-    setReturnQuantity: (lineId: number, value: string) => mutateFinancialDraft(() => setReturnQuantities((current) => ({ ...current, [lineId]: value }))),
+    setReturnDisposition: (lineId: number, value: string) =>
+      mutateFinancialDraft(() =>
+        setReturnDispositions((current) => ({ ...current, [lineId]: value })),
+      ),
+    setReturnQuantity: (lineId: number, value: string) =>
+      mutateFinancialDraft(() =>
+        setReturnQuantities((current) => ({ ...current, [lineId]: value })),
+      ),
     setSearch,
     setToDate,
     startAction,

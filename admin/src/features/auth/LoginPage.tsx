@@ -11,7 +11,7 @@ import {
   InlineAlert,
   PageLoader,
   TextInput,
-  ActionButton
+  ActionButton,
 } from '../../shared/ui';
 
 export function LoginPage() {
@@ -62,29 +62,31 @@ export function LoginPage() {
     return message ? t(message) : undefined;
   }
 
-  const sessionNotice = sessionEndReason === 'expired'
-    ? {
-        title: t('Session expired'),
-        message: t('Your session expired. Sign in again to continue.'),
-      }
-    : sessionEndReason === 'unauthorized'
+  const sessionNotice =
+    sessionEndReason === 'expired'
       ? {
-          title: t('Access changed'),
-          message: t('Your access or permissions changed. Sign in again to continue securely.'),
+          title: t('Session expired'),
+          message: t('Your session expired. Sign in again to continue.'),
         }
-      : sessionEndReason === 'invalid'
+      : sessionEndReason === 'unauthorized'
         ? {
-            title: t('Session ended'),
-            message: t('Your saved session is no longer valid. Sign in again to continue.'),
+            title: t('Access changed'),
+            message: t('Your access or permissions changed. Sign in again to continue securely.'),
           }
-        : null;
+        : sessionEndReason === 'invalid'
+          ? {
+              title: t('Session ended'),
+              message: t('Your saved session is no longer valid. Sign in again to continue.'),
+            }
+          : null;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const normalizedLogin = String(formData.get('login') ?? login).trim();
     const submittedPassword = String(formData.get('password') ?? password);
-    if (submitLock.current || normalizedLogin.length === 0 || submittedPassword.length === 0) return;
+    if (submitLock.current || normalizedLogin.length === 0 || submittedPassword.length === 0)
+      return;
 
     submitLock.current = true;
     clearSessionEndReason();
@@ -100,9 +102,7 @@ export function LoginPage() {
       navigate('/dashboard', { replace: true });
     } catch (requestError) {
       setError(
-        requestError instanceof ApiError
-          ? requestError
-          : new ApiError(0, t('Unable to sign in')),
+        requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to sign in')),
       );
     } finally {
       setPassword('');
@@ -122,20 +122,40 @@ export function LoginPage() {
       title={t('Salon')}
       description={t('Secure administration workspace')}
       points={[
-        { icon: 'branch', title: t('Branch-aware context'), description: t('Your default branch is selected securely at login.') },
-        { icon: 'shield', title: t('Role-based permissions'), description: t('Every action follows live backend permissions.') },
-        { icon: 'reports', title: t('English, Arabic and Hindi'), description: t('Use the workspace in your preferred language.') },
-        { icon: 'check', title: t('Verified API session'), description: t('Protected access for salon operations.') },
+        {
+          icon: 'branch',
+          title: t('Branch-aware context'),
+          description: t('Your default branch is selected securely at login.'),
+        },
+        {
+          icon: 'shield',
+          title: t('Role-based permissions'),
+          description: t('Every action follows live backend permissions.'),
+        },
+        {
+          icon: 'reports',
+          title: t('English, Arabic and Hindi'),
+          description: t('Use the workspace in your preferred language.'),
+        },
+        {
+          icon: 'check',
+          title: t('Verified API session'),
+          description: t('Protected access for salon operations.'),
+        },
       ]}
     >
       <div className="form-container form-container--compact">
-        <div className="login-language-control"><LanguageSelect /></div>
+        <div className="login-language-control">
+          <LanguageSelect />
+        </div>
         <div className="form-heading">
           <h2>{t('Welcome back')}</h2>
           <p>{t('Sign in with an authorized Admin account.')}</p>
         </div>
 
-        {sessionNotice && <InlineAlert title={sessionNotice.title} message={sessionNotice.message} tone="info" />}
+        {sessionNotice && (
+          <InlineAlert title={sessionNotice.title} message={sessionNotice.message} tone="info" />
+        )}
         {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
         <form className="login-form" onSubmit={handleSubmit}>
@@ -188,7 +208,9 @@ export function LoginPage() {
           </Field>
 
           <div className="login-form__meta">
-            <span><Icon name="shield" size={16} /> {t('Protected by signed JWT access')}</span>
+            <span>
+              <Icon name="shield" size={16} /> {t('Protected by signed JWT access')}
+            </span>
             <span>{t('Session ends when this browser tab session closes')}</span>
           </div>
 
@@ -204,9 +226,11 @@ export function LoginPage() {
 
         <div className="support-note">
           <Icon name="alert" size={18} />
-          <p><strong>{t('Cannot sign in?')}</strong> {t('Confirm that the API is running and use the owner account created during setup.')}</p>
+          <p>
+            <strong>{t('Cannot sign in?')}</strong>{' '}
+            {t('Confirm that the API is running and use the owner account created during setup.')}
+          </p>
         </div>
-
       </div>
     </AuthLayout>
   );

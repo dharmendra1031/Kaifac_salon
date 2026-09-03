@@ -1,11 +1,7 @@
-export type MembershipSubscriptionStatus =
-  | 'SCHEDULED'
-  | 'ACTIVE'
-  | 'EXPIRED'
-  | 'CANCELLED';
+export type MembershipSubscriptionStatus = 'SCHEDULED' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
 
 export interface MembershipSubscriptionBranchOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   isActive: boolean;
@@ -13,12 +9,12 @@ export interface MembershipSubscriptionBranchOption {
 }
 
 export interface MembershipSubscriptionPlanBranchOption {
-  branchId: string;
+  branchId: number;
   effectivePrice: number;
 }
 
 export interface MembershipSubscriptionPlanOption {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -38,23 +34,23 @@ export interface MembershipSubscriptionOptions {
 }
 
 export interface MembershipSubscriptionCustomerOption {
-  id: string;
+  id: number;
   code: string;
   fullName: string;
   mobile: string;
 }
 
 export interface MembershipSubscription {
-  id: string;
-  customerId: string;
+  id: number;
+  customerId: number;
   customerCode: string;
   customerName: string;
   customerMobile: string;
-  membershipPlanId: string;
+  membershipPlanId: number;
   planCode: string;
   planNameEnglish: string;
   planNameArabic: string;
-  purchaseBranchId: string;
+  purchaseBranchId: number;
   purchaseBranchCode: string;
   purchaseBranchName: string;
   planPrice: number;
@@ -68,8 +64,8 @@ export interface MembershipSubscription {
   status: MembershipSubscriptionStatus;
   cancelledAtUtc: string | null;
   cancellationReason: string | null;
-  renewedFromSubscriptionId: string | null;
-  renewalSubscriptionId: string | null;
+  renewedFromSubscriptionId: number | null;
+  renewalSubscriptionId: number | null;
   versionNumber: number;
 }
 
@@ -106,15 +102,15 @@ export function emptyMembershipSubscriptionDraft(
 ): MembershipSubscriptionDraft {
   const purchaseBranchId = options.branches.find(
     (branch) => branch.isActive && branch.canManage,
-  )?.id ?? '';
+  )?.id;
   const membershipPlanId = options.plans.find((plan) =>
     plan.branches.some((branch) => branch.branchId === purchaseBranchId),
-  )?.id ?? '';
+  )?.id;
 
   return {
     customer: null,
-    membershipPlanId,
-    purchaseBranchId,
+    membershipPlanId: membershipPlanId ? String(membershipPlanId) : '',
+    purchaseBranchId: purchaseBranchId ? String(purchaseBranchId) : '',
     startDate: options.todayLocalDate,
   };
 }
@@ -123,12 +119,8 @@ export function renewalMembershipSubscriptionDraft(
   value: MembershipSubscription,
   options: MembershipSubscriptionOptions,
 ): MembershipSubscriptionDraft {
-  const plan = options.plans.find(
-    (item) => item.id === value.membershipPlanId,
-  );
-  const availableBranchIds = new Set(
-    plan?.branches.map((branch) => branch.branchId) ?? [],
-  );
+  const plan = options.plans.find((item) => item.id === value.membershipPlanId);
+  const availableBranchIds = new Set(plan?.branches.map((branch) => branch.branchId) ?? []);
   const preferredBranch = options.branches.find(
     (branch) =>
       branch.id === value.purchaseBranchId &&
@@ -136,12 +128,12 @@ export function renewalMembershipSubscriptionDraft(
       branch.canManage &&
       availableBranchIds.has(branch.id),
   );
-  const purchaseBranchId = preferredBranch?.id ?? options.branches.find(
-    (branch) =>
-      branch.isActive &&
-      branch.canManage &&
-      availableBranchIds.has(branch.id),
-  )?.id ?? '';
+  const purchaseBranchId =
+    preferredBranch?.id ??
+    options.branches.find(
+      (branch) => branch.isActive && branch.canManage && availableBranchIds.has(branch.id),
+    )?.id ??
+    '';
 
   return {
     customer: {
@@ -150,8 +142,8 @@ export function renewalMembershipSubscriptionDraft(
       fullName: value.customerName,
       mobile: value.customerMobile,
     },
-    membershipPlanId: value.membershipPlanId,
-    purchaseBranchId,
+    membershipPlanId: String(value.membershipPlanId),
+    purchaseBranchId: purchaseBranchId ? String(purchaseBranchId) : '',
     startDate: maxDate(options.todayLocalDate, addDays(value.expiryDate, 1)),
   };
 }
@@ -160,7 +152,7 @@ export function getSelectedPlan(
   draft: MembershipSubscriptionDraft,
   options: MembershipSubscriptionOptions,
 ): MembershipSubscriptionPlanOption | undefined {
-  return options.plans.find((plan) => plan.id === draft.membershipPlanId);
+  return options.plans.find((plan) => plan.id === Number(draft.membershipPlanId));
 }
 
 export function getEffectivePrice(
@@ -168,9 +160,7 @@ export function getEffectivePrice(
   options: MembershipSubscriptionOptions,
 ): number | null {
   const plan = getSelectedPlan(draft, options);
-  const branch = plan?.branches.find(
-    (item) => item.branchId === draft.purchaseBranchId,
-  );
+  const branch = plan?.branches.find((item) => item.branchId === Number(draft.purchaseBranchId));
   return branch?.effectivePrice ?? null;
 }
 

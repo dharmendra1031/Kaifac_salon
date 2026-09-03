@@ -1,4 +1,152 @@
-/*
- * Base element/layout rules migration target.
- * Only global element defaults and reusable layout primitives belong here.
- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:is(html, body, #root) {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--pos-canvas);
+  color: var(--pos-text);
+}
+
+:is(button, input, select, textarea) {
+  font: inherit;
+}
+
+:is(button, select) {
+  cursor: pointer;
+}
+
+:is(button:disabled, select:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+:is(
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible
+) {
+  outline: 3px solid color-mix(in srgb, var(--pos-focus) 30%, transparent);
+  outline-offset: 2px;
+}
+
+:is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--pos-border-strong);
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-surface);
+  color: var(--pos-text);
+  padding: 10px 12px;
+}
+
+textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+svg {
+  display: block;
+}
+
+:is(.button-primary, .button-secondary, .modern-secondary-button, .danger-button) {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--pos-radius-sm);
+  padding: 8px 14px;
+  font-weight: 700;
+}
+
+.button-primary {
+  background: var(--pos-brand);
+  color: #fff;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--pos-brand-strong);
+}
+
+:is(.button-secondary, .modern-secondary-button) {
+  border-color: var(--pos-border-strong);
+  background: var(--pos-surface);
+  color: var(--pos-text);
+}
+
+.danger-button {
+  background: var(--pos-danger-soft);
+  color: var(--pos-danger);
+}
+
+.global-alert,
+.modern-pos-alert,
+.alert,
+.pos-customer-modal__alert {
+  border: 1px solid #f4b4ae;
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-danger-soft);
+  color: var(--pos-danger);
+  padding: 10px 12px;
+}
+
+.field-error,
+.has-error,
+.field-invalid {
+  color: var(--pos-danger);
+}
+
+.empty-state,
+.modern-pos-empty {
+  min-height: 150px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  color: var(--pos-text-muted);
+  text-align: center;
+}
+
+.loading-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 24px;
+}
+
+.loading-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--pos-border);
+  border-top-color: var(--pos-brand);
+  border-radius: 50%;
+  animation: pos-spin 700ms linear infinite;
+}
+
+@keyframes pos-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

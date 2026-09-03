@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Field, Icon, InlineAlert, TextInput,
-  ActionButton
-} from '../../shared/ui';
-import {
-  createServiceCategory,
-  updateServiceCategory,
-} from './servicesApi';
+import { Field, Icon, InlineAlert, TextInput, ActionButton } from '../../shared/ui';
+import { createServiceCategory, updateServiceCategory } from './servicesApi';
 import {
   categoryToDraft,
   emptyCategoryDraft,
@@ -74,12 +69,9 @@ export function ServiceCategoryForm({
     if (!Number.isInteger(displayOrder)) {
       const displayOrderError = t('Display order must be a whole number.');
       setError(
-        new ApiError(
-          400,
-          t('Check the category details'),
-          displayOrderError,
-          { displayOrder: [displayOrderError] },
-        ),
+        new ApiError(400, t('Check the category details'), displayOrderError, {
+          displayOrder: [displayOrderError],
+        }),
       );
       return;
     }
@@ -113,11 +105,7 @@ export function ServiceCategoryForm({
   }
 
   return (
-    <div
-      className="editor-backdrop"
-      role="presentation"
-      onMouseDown={requestClose}
-    >
+    <div className="editor-backdrop" role="presentation" onMouseDown={requestClose}>
       <section
         aria-busy={isSubmitting}
         aria-labelledby="category-editor-title"
@@ -129,9 +117,7 @@ export function ServiceCategoryForm({
         <header className="editor-panel__header">
           <div>
             <span className="eyebrow">{t('Service category')}</span>
-            <h2 id="category-editor-title">
-              {isEditing ? t('Edit category') : t('Add category')}
-            </h2>
+            <h2 id="category-editor-title">{isEditing ? t('Edit category') : t('Add category')}</h2>
             <p>{t('Keep English and Arabic names together in one master record.')}</p>
           </div>
           <ActionButton

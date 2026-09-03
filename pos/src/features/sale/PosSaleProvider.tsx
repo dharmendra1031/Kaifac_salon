@@ -8,17 +8,10 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import type {
-  PosCatalogItem,
-  PosDiscountDraft,
-  PosItemType,
-  PosSaleDraft,
-} from '../../core/types';
+import type { PosCatalogItem, PosDiscountDraft, PosItemType, PosSaleDraft } from '../../core/types';
 import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
-import {
-  samePosItem,
-  type PosItemIdentity,
-} from '../../shared/utils/itemTypes';
+import { parseEntityId } from '../../shared/utils/entityIds';
+import { samePosItem, type PosItemIdentity } from '../../shared/utils/itemTypes';
 
 interface CheckoutSessionAdapter {
   capture: () => HeldCheckoutContext;
@@ -41,6 +34,7 @@ interface PosSaleContextValue {
   reset: () => void;
   reconcileCatalog: (items: PosCatalogItem[]) => void;
   captureCheckoutContext: () => HeldCheckoutContext | null;
+  resetCheckoutContext: () => void;
   restoreCheckoutContext: (context: HeldCheckoutContext) => void;
   registerCheckoutSessionAdapter: (adapter: CheckoutSessionAdapter | null) => void;
 }
@@ -73,17 +67,12 @@ const itemTypes: ReadonlySet<PosItemType> = new Set([
 
 const PosSaleContext = createContext<PosSaleContextValue | null>(null);
 
-function normalizeEntityId(value: unknown): number | null {
-  const id = typeof value === 'number' ? value : Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
 export function activeDraftStorageKey(branchId: number): string {
   return `${ACTIVE_DRAFT_STORAGE_PREFIX}${branchId}`;
 }
 
 export function readStoredPosDraft(branchId: number): PosSaleDraft | null {
-  const normalized = normalizeEntityId(branchId);
+  const normalized = parseEntityId(branchId);
   if (normalized === null || typeof window === 'undefined') return null;
 
   try {
@@ -114,7 +103,7 @@ export function clearStoredPosDraft(branchId: number): void {
 }
 
 function createEmptyDraft(branchId: number): PosSaleDraft {
-  const normalized = normalizeEntityId(branchId);
+  const normalized = parseEntityId(branchId);
   if (normalized === null) throw new Error('A branch is required for the POS sale.');
   return {
     branchId: normalized,
@@ -127,7 +116,7 @@ function createEmptyDraft(branchId: number): PosSaleDraft {
 }
 
 function createDraft(branchId: number): PosSaleDraft {
-  const normalized = normalizeEntityId(branchId);
+  const normalized = parseEntityId(branchId);
   if (normalized === null) throw new Error('A branch is required for the POS sale.');
   return readStoredPosDraft(normalized) ?? createEmptyDraft(normalized);
 }
@@ -135,7 +124,8 @@ function createDraft(branchId: number): PosSaleDraft {
 function sanitizeDraft(value: unknown, branchId: number): PosSaleDraft | null {
   if (!value || typeof value !== 'object') return null;
   const candidate = value as Partial<PosSaleDraft> & { branchId?: unknown };
-  if (normalizeEntityId(candidate.branchId) !== branchId || !Array.isArray(candidate.lines)) return null;
+  if (parseEntityId(candidate.branchId) !== branchId || !Array.isArray(candidate.lines))
+    return null;
 
   const lines = candidate.lines.flatMap((line) => {
     const item = sanitizeCatalogItem(line);
@@ -144,19 +134,18 @@ function sanitizeDraft(value: unknown, branchId: number): PosSaleDraft | null {
     return [{ ...item, quantity: clampQuantity(item, quantity) }];
   });
 
-  const discount = candidate.discount && typeof candidate.discount === 'object'
-    ? {
-        calculationMethod: candidate.discount.calculationMethod === 'PERCENTAGE'
-          ? 'PERCENTAGE' as const
-          : 'AMOUNT' as const,
-        valueText: typeof candidate.discount.valueText === 'string'
-          ? candidate.discount.valueText
-          : '',
-        reason: typeof candidate.discount.reason === 'string'
-          ? candidate.discount.reason
-          : '',
-      }
-    : { ...emptyDiscount };
+  const discount =
+    candidate.discount && typeof candidate.discount === 'object'
+      ? {
+          calculationMethod:
+            candidate.discount.calculationMethod === 'PERCENTAGE'
+              ? ('PERCENTAGE' as const)
+              : ('AMOUNT' as const),
+          valueText:
+            typeof candidate.discount.valueText === 'string' ? candidate.discount.valueText : '',
+          reason: typeof candidate.discount.reason === 'string' ? candidate.discount.reason : '',
+        }
+      : { ...emptyDiscount };
 
   return {
     branchId,
@@ -177,7 +166,7 @@ function optionalFiniteNumber(value: unknown): number | null | undefined {
 function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
   if (!value || typeof value !== 'object') return null;
   const item = value as Partial<PosCatalogItem> & { id?: unknown };
-  const id = normalizeEntityId(item.id);
+  const id = parseEntityId(item.id);
   if (
     id === null ||
     typeof item.type !== 'string' ||
@@ -233,17 +222,21 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
       }
       return {
         ...state,
-        lines: state.lines.map((line) => samePosItem(line, action.item)
-          ? { ...line, quantity: clampQuantity(line, line.quantity + 1) }
-          : line),
+        lines: state.lines.map((line) =>
+          samePosItem(line, action.item)
+            ? { ...line, quantity: clampQuantity(line, line.quantity + 1) }
+            : line,
+        ),
       };
     }
     case 'quantity':
       return {
         ...state,
-        lines: state.lines.map((line) => samePosItem(line, action.item)
-          ? { ...line, quantity: clampQuantity(line, action.quantity) }
-          : line),
+        lines: state.lines.map((line) =>
+          samePosItem(line, action.item)
+            ? { ...line, quantity: clampQuantity(line, action.quantity) }
+            : line,
+        ),
       };
     case 'remove':
       return { ...state, lines: state.lines.filter((line) => !samePosItem(line, action.item)) };
@@ -272,13 +265,7 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
   }
 }
 
-export function PosSaleProvider({
-  branchId,
-  children,
-}: {
-  branchId: number;
-  children: ReactNode;
-}) {
+export function PosSaleProvider({ branchId, children }: { branchId: number; children: ReactNode }) {
   const [draft, dispatch] = useReducer(reducer, branchId, createDraft);
   const checkoutSessionAdapterRef = useRef<CheckoutSessionAdapter | null>(null);
 
@@ -325,32 +312,41 @@ export function PosSaleProvider({
     checkoutSessionAdapterRef.current?.restore(context);
   }, []);
 
-  const value = useMemo<PosSaleContextValue>(() => ({
-    draft,
-    addItem,
-    changeQuantity,
-    captureCheckoutContext,
-    removeItem,
-    reconcileCatalog,
-    registerCheckoutSessionAdapter,
-    replaceDraft: (next) => dispatch({ type: 'replace', draft: next }),
-    setGuestName: (next) => dispatch({ type: 'guestName', value: next }),
-    setGuestMobile: (next) => dispatch({ type: 'guestMobile', value: next }),
-    setNotes: (next) => dispatch({ type: 'notes', value: next }),
-    setDiscount: (next) => dispatch({ type: 'discount', value: next }),
-    reset,
-    restoreCheckoutContext,
-  }), [
-    addItem,
-    captureCheckoutContext,
-    changeQuantity,
-    draft,
-    reconcileCatalog,
-    registerCheckoutSessionAdapter,
-    removeItem,
-    reset,
-    restoreCheckoutContext,
-  ]);
+  const resetCheckoutContext = useCallback(() => {
+    checkoutSessionAdapterRef.current?.reset();
+  }, []);
+
+  const value = useMemo<PosSaleContextValue>(
+    () => ({
+      draft,
+      addItem,
+      changeQuantity,
+      captureCheckoutContext,
+      removeItem,
+      reconcileCatalog,
+      registerCheckoutSessionAdapter,
+      resetCheckoutContext,
+      replaceDraft: (next) => dispatch({ type: 'replace', draft: next }),
+      setGuestName: (next) => dispatch({ type: 'guestName', value: next }),
+      setGuestMobile: (next) => dispatch({ type: 'guestMobile', value: next }),
+      setNotes: (next) => dispatch({ type: 'notes', value: next }),
+      setDiscount: (next) => dispatch({ type: 'discount', value: next }),
+      reset,
+      restoreCheckoutContext,
+    }),
+    [
+      addItem,
+      captureCheckoutContext,
+      changeQuantity,
+      draft,
+      reconcileCatalog,
+      registerCheckoutSessionAdapter,
+      removeItem,
+      reset,
+      resetCheckoutContext,
+      restoreCheckoutContext,
+    ],
+  );
 
   return <PosSaleContext.Provider value={value}>{children}</PosSaleContext.Provider>;
 }

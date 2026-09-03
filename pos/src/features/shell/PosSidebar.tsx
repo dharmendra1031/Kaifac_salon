@@ -42,28 +42,55 @@ export function PosSidebar({
     <aside className="figma-pos-rail" aria-label={copy.posNavigation}>
       <div className="figma-pos-rail__brand">
         <span aria-hidden="true">K</span>
-        <div><strong>SALON POS</strong><small>{workspace.branch.code}</small></div>
+        <div>
+          <strong>SALON POS</strong>
+          <small>{workspace.branch.code}</small>
+        </div>
       </div>
       <div className="figma-pos-rail__branch">
         <strong>{workspace.branch.name}</strong>
         <small>{workspace.branch.todayLocalDate}</small>
       </div>
       <nav>
-        <button className="is-active" onClick={onCatalog} type="button"><PaymentIcon />{copy.checkout}</button>
-        <button onClick={onOpenInvoices} type="button"><SplitIcon />{copy.invoices}</button>
-        <button onClick={() => onOpenTools('held')} type="button"><PauseIcon />{copy.holdBill}</button>
-        <button onClick={() => onOpenTools('barcode')} type="button"><BarcodeIcon />{copy.barcode}</button>
-        <button onClick={onNewCustomer} type="button"><CustomerIcon />{copy.customers}</button>
+        <button className="is-active" onClick={onCatalog} type="button">
+          <PaymentIcon />
+          {copy.checkout}
+        </button>
+        <button onClick={onOpenInvoices} type="button">
+          <SplitIcon />
+          {copy.invoices}
+        </button>
+        <button onClick={() => onOpenTools('held')} type="button">
+          <PauseIcon />
+          {copy.holdBill}
+        </button>
+        <button onClick={() => onOpenTools('barcode')} type="button">
+          <BarcodeIcon />
+          {copy.barcode}
+        </button>
+        <button onClick={onNewCustomer} type="button">
+          <CustomerIcon />
+          {copy.customers}
+        </button>
       </nav>
       <div className="figma-pos-rail__shift">
         <small>{copy.currentShift}</small>
         <strong>{workspace.branch.todayLocalDate}</strong>
-        <span>{workspace.branch.code} · {workspace.branch.currencyCode}</span>
-        <i><span /></i>
+        <span>
+          {workspace.branch.code} · {workspace.branch.currencyCode}
+        </span>
+        <i>
+          <span />
+        </i>
       </div>
       <div className="figma-pos-rail__user">
         <span>{cashierInitials || 'K'}</span>
-        <div><strong>{session.user.fullName}</strong><small>{copy.cashier} · {isOnline ? copy.online : copy.offline}</small></div>
+        <div>
+          <strong>{session.user.fullName}</strong>
+          <small>
+            {copy.cashier} · {isOnline ? copy.online : copy.offline}
+          </small>
+        </div>
       </div>
     </aside>
   );

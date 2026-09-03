@@ -42,6 +42,10 @@ public sealed partial class AdministrationManagementService
                 CreatedByUserId = scope.UserId
             };
             _dbContext.AppUsers.Add(user);
+            // SQL Server generates numeric IDs. Persist the principal before using
+            // its ID in assignment foreign keys or the audit record.
+            await SaveWithHandlingAsync(cancellationToken);
+
             AddUserAssignments(user, scope, prepared);
             AddAudit(scope, prepared.DefaultBranchId, "USER_CREATED", nameof(AppUser), user.Id,
                 new { user.UserType, BranchCount = prepared.Branches.Count, RoleCount = prepared.Roles.Count });

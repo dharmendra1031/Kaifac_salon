@@ -68,10 +68,18 @@ export function PosHeader({
 
   return (
     <header className="modern-pos-header enterprise-pos-header">
-      <div className="figma-pos-title"><small>{copy.checkout}</small><strong>{copy.mainCheckoutWorkspace}</strong></div>
+      <div className="figma-pos-title">
+        <small>{copy.checkout}</small>
+        <strong>{copy.mainCheckoutWorkspace}</strong>
+      </div>
       <div className="modern-pos-brand enterprise-brand">
-        <span className="enterprise-brand__mark"><img src={logoUrl} alt="SALON" /></span>
-        <div><strong>SALON</strong><small>Salon POS · {workspace.branch.code}</small></div>
+        <span className="enterprise-brand__mark">
+          <img src={logoUrl} alt="SALON" />
+        </span>
+        <div>
+          <strong>SALON</strong>
+          <small>Salon POS · {workspace.branch.code}</small>
+        </div>
       </div>
 
       <label className="modern-pos-search">
@@ -83,12 +91,19 @@ export function PosHeader({
           ref={searchInputRef}
           value={search}
         />
-        {search && <button aria-label={copy.clear} onClick={() => onSearchChange('')} type="button">×</button>}
+        {search && (
+          <button aria-label={copy.clear} onClick={() => onSearchChange('')} type="button">
+            ×
+          </button>
+        )}
         <kbd>Ctrl K</kbd>
       </label>
 
       <div className="modern-pos-session">
-        <span className="figma-pos-sync"><i />{copy.synced}</span>
+        <span className="figma-pos-sync">
+          <i />
+          {copy.synced}
+        </span>
         <label className="enterprise-branch-control">
           <span>{t('branch')}</span>
           <select
@@ -97,7 +112,11 @@ export function PosHeader({
             title={`${workspace.branch.code} · ${workspace.branch.name}`}
             value={session.user.currentBranchId}
           >
-            {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.name}</option>)}
+            {session.user.branches.map((branch) => (
+              <option key={branch.branchId} value={branch.branchId}>
+                {branch.name}
+              </option>
+            ))}
           </select>
         </label>
         {languageControl}
@@ -112,27 +131,53 @@ export function PosHeader({
             type="button"
           >
             <span>{cashierInitials || 'K'}</span>
-            <div><strong>{session.user.fullName}</strong><small>{session.user.roles.join(' · ') || session.user.userType.replaceAll('_', ' ')}</small></div>
+            <div>
+              <strong>{session.user.fullName}</strong>
+              <small>
+                {session.user.roles.join(' · ') || session.user.userType.replaceAll('_', ' ')}
+              </small>
+            </div>
             <ChevronIcon />
           </button>
           {isProfileOpen && (
-            <section aria-label={t('cashierProfile')} className="enterprise-profile__menu" id="enterprise-profile-menu">
-              <div><small>{copy.cashier}</small><strong>{session.user.fullName}</strong><span>{session.user.email}</span></div>
+            <section
+              aria-label={t('cashierProfile')}
+              className="enterprise-profile__menu"
+              id="enterprise-profile-menu"
+            >
+              <div>
+                <small>{copy.cashier}</small>
+                <strong>{session.user.fullName}</strong>
+                <span>{session.user.email}</span>
+              </div>
               <div className="enterprise-profile__mobile-controls">
-                <div className={`enterprise-profile__network ${isOnline ? 'is-online' : 'is-offline'}`} role="status">
+                <div
+                  className={`enterprise-profile__network ${isOnline ? 'is-online' : 'is-offline'}`}
+                  role="status"
+                >
                   <span aria-hidden="true" />
                   <strong>{isOnline ? copy.online : copy.offline}</strong>
                   <small>{workspace.branch.todayLocalDate}</small>
                 </div>
                 <label>
                   <span>{t('branch')}</span>
-                  <select disabled={branchDisabled} onChange={(event) => void onBranchChange(event.target.value)} value={session.user.currentBranchId}>
-                    {session.user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.code} · {branch.name}</option>)}
+                  <select
+                    disabled={branchDisabled}
+                    onChange={(event) => void onBranchChange(event.target.value)}
+                    value={session.user.currentBranchId}
+                  >
+                    {session.user.branches.map((branch) => (
+                      <option key={branch.branchId} value={branch.branchId}>
+                        {branch.code} · {branch.name}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <div className="enterprise-profile__language">{languageControl}</div>
               </div>
-              <button onClick={onLogout} type="button">{t('logout')}</button>
+              <button onClick={onLogout} type="button">
+                {t('logout')}
+              </button>
             </section>
           )}
         </div>

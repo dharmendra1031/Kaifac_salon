@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Salon.Application.Abstractions;
@@ -144,9 +145,10 @@ public sealed partial class FoundationSettingsManagementService(
         };
 
         _dbContext.TaxSchemes.Add(scheme);
-        AddAudit(scope, scope.BranchId, "TAX_SCHEME_CREATED", nameof(TaxScheme), scheme.Id,
-            new { scheme.Code, scheme.CountryCode, scheme.PricesIncludeTax });
-        await SaveAsync(cancellationToken);
+        await SaveCreatedEntityWithAuditAsync(
+            () => AddAudit(scope, scope.BranchId, "TAX_SCHEME_CREATED", nameof(TaxScheme), scheme.Id,
+                new { scheme.Code, scheme.CountryCode, scheme.PricesIncludeTax }),
+            cancellationToken);
         return MapTaxScheme(scheme);
     }
 
@@ -234,9 +236,10 @@ public sealed partial class FoundationSettingsManagementService(
             CreatedByUserId = scope.UserId
         };
         _dbContext.TaxComponents.Add(component);
-        AddAudit(scope, scope.BranchId, "TAX_COMPONENT_CREATED", nameof(TaxComponent), component.Id,
-            new { SchemeId = scheme.Id, component.Code, component.CalculationOrder });
-        await SaveAsync(cancellationToken);
+        await SaveCreatedEntityWithAuditAsync(
+            () => AddAudit(scope, scope.BranchId, "TAX_COMPONENT_CREATED", nameof(TaxComponent), component.Id,
+                new { SchemeId = scheme.Id, component.Code, component.CalculationOrder }),
+            cancellationToken);
         return MapTaxComponent(component);
     }
 
@@ -337,9 +340,10 @@ public sealed partial class FoundationSettingsManagementService(
             CreatedByUserId = scope.UserId
         };
         _dbContext.TaxRates.Add(rate);
-        AddAudit(scope, resolved.BranchId ?? scope.BranchId, "TAX_RATE_CREATED", nameof(TaxRate), rate.Id,
-            new { component.Code, rate.ScopeType, rate.ScopeId, rate.Percentage, rate.EffectiveFrom, rate.EffectiveTo });
-        await SaveAsync(cancellationToken);
+        await SaveCreatedEntityWithAuditAsync(
+            () => AddAudit(scope, resolved.BranchId ?? scope.BranchId, "TAX_RATE_CREATED", nameof(TaxRate), rate.Id,
+                new { component.Code, rate.ScopeType, rate.ScopeId, rate.Percentage, rate.EffectiveFrom, rate.EffectiveTo }),
+            cancellationToken);
         return MapTaxRate(rate);
     }
 
@@ -409,10 +413,11 @@ public sealed partial class FoundationSettingsManagementService(
             CreatedByUserId = scope.UserId
         };
         _dbContext.NotificationTemplates.Add(template);
-        AddAudit(scope, resolved.BranchId ?? scope.BranchId,
-            "NOTIFICATION_TEMPLATE_CREATED", nameof(NotificationTemplate), template.Id,
-            new { template.Code, template.Channel, template.ScopeType, template.ScopeId, Language = language.Code });
-        await SaveAsync(cancellationToken);
+        await SaveCreatedEntityWithAuditAsync(
+            () => AddAudit(scope, resolved.BranchId ?? scope.BranchId,
+                "NOTIFICATION_TEMPLATE_CREATED", nameof(NotificationTemplate), template.Id,
+                new { template.Code, template.Channel, template.ScopeType, template.ScopeId, Language = language.Code }),
+            cancellationToken);
         template.Language = language;
         return MapNotificationTemplate(template);
     }
@@ -646,6 +651,34 @@ public sealed partial class FoundationSettingsManagementService(
             throw new FoundationSettingsConflictException(
                 "A settings record with the same code, scope, channel, language or effective date already exists.");
         }
+    }
+
+    private async Task SaveCreatedEntityWithAuditAsync(
+        Action addAudit,
+        CancellationToken cancellationToken)
+    {
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.ReadCommitted,
+                cancellationToken);
+            try
+            {
+                // The first save obtains the SQL Server identity. The audit is then
+                // persisted with that ID in the same transaction.
+                await SaveAsync(cancellationToken);
+                addAudit();
+                await SaveAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                try { await transaction.RollbackAsync(CancellationToken.None); } catch { }
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
+        });
     }
 
     private void SetOriginalVersion(Entity entity, long versionNumber) =>

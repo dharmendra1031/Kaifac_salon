@@ -126,6 +126,8 @@ public sealed class ProductManagementService(
                 CreatedByUserId = scope.UserId
             };
             _dbContext.Products.Add(product);
+            await SaveWithWriteHandlingAsync($"A product with code '{code}' already exists.", token);
+
             AddAudit(scope, null, "PRODUCT_CREATED", nameof(Product), product.Id,
                 new { product.Code, product.NameEnglish, product.RetailPrice, product.TrackStock });
             await SaveWithWriteHandlingAsync($"A product with code '{code}' already exists.", token);
@@ -214,6 +216,8 @@ public sealed class ProductManagementService(
                 CreatedByUserId = scope.UserId
             };
             _dbContext.ProductBarcodes.Add(barcode);
+            await SaveWithWriteHandlingAsync($"Barcode '{barcodeValue}' is already assigned to another product.", token);
+
             AddAudit(scope, null, "PRODUCT_BARCODE_CREATED", nameof(ProductBarcode), barcode.Id,
                 new { barcode.ProductId, barcode.Barcode, barcode.BarcodeType, barcode.IsPrimary });
             await SaveWithWriteHandlingAsync($"Barcode '{barcodeValue}' is already assigned to another product.", token);

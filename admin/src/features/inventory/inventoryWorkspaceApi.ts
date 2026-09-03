@@ -1,8 +1,5 @@
 import { apiRequest } from '../../core/apiClient';
-import type {
-  InventoryBranchOption,
-  InventoryPurchaseOptions,
-} from './inventoryTypes';
+import type { InventoryBranchOption, InventoryPurchaseOptions } from './inventoryTypes';
 
 export interface InventoryWorkspaceBranchOption extends InventoryBranchOption {
   canViewProducts: boolean;

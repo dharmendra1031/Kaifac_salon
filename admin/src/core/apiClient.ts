@@ -124,9 +124,7 @@ function throwResponseError(
     window.dispatchEvent(new Event(unauthorizedSessionEvent));
   }
 
-  const problem = (payload && typeof payload === 'object'
-    ? payload
-    : {}) as ProblemDetails;
+  const problem = (payload && typeof payload === 'object' ? payload : {}) as ProblemDetails;
   const fieldErrors = problem.errors || {};
 
   throw new ApiError(
@@ -137,10 +135,7 @@ function throwResponseError(
   );
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: ApiRequestOptions = {},
-): Promise<T> {
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { response, token } = await sendRequest(
     path,
     options,
@@ -158,10 +153,7 @@ export async function apiRequest<T>(
   return payload as T;
 }
 
-export async function apiBlobRequest(
-  path: string,
-  options: ApiRequestOptions = {},
-): Promise<Blob> {
+export async function apiBlobRequest(path: string, options: ApiRequestOptions = {}): Promise<Blob> {
   const { response, token } = await sendRequest(
     path,
     options,

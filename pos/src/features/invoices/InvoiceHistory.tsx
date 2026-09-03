@@ -38,9 +38,8 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
   useEffect(() => {
     if (!invoice.isOpen) return;
 
-    const previouslyFocused = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : launcherRef.current;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : launcherRef.current;
     const previousBodyOverflow = document.body.style.overflow;
     const focusFrame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
 
@@ -65,7 +64,10 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
       }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !overlayRef.current?.contains(document.activeElement))) {
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || !overlayRef.current?.contains(document.activeElement))
+      ) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -92,19 +94,22 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
     if (!loaded || !window.matchMedia('(max-width: 1050px)').matches) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.requestAnimationFrame(() => {
-      detailRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      detailRef.current?.scrollIntoView({
+        behavior: reducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
       detailRef.current?.focus({ preventScroll: true });
     });
   }
 
   return (
-    <div className="phase-four-shell invoice-history-shell">
+    <div className="invoice-history-shell">
       <button
         aria-controls="pos-invoice-history-dialog"
         aria-expanded={invoice.isOpen}
         aria-haspopup="dialog"
         aria-label={copy.invoices}
-        className="phase-four-launcher invoice-history-launcher"
+        className="invoice-history-launcher"
         disabled={!invoice.workspace}
         onClick={invoice.openHistory}
         ref={launcherRef}
@@ -112,8 +117,22 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
         type="button"
       >
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20">
-          <path d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.3V3Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
-          <path d="M9 8h6M9 12h6M9 16h3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+          <path
+            d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.3V3Z"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.8"
+          />
+          <path
+            d="M9 8h6M9 12h6M9 16h3"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.8"
+          />
         </svg>
         {copy.invoices}
       </button>
@@ -122,17 +141,18 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
         <div
           aria-label={copy.invoiceHistory}
           aria-modal="true"
-          className="phase-four-overlay invoice-history-overlay"
+          className="invoice-history-overlay"
           id="pos-invoice-history-dialog"
           onMouseDown={(event) => {
-            if (!invoice.isProcessing && event.target === event.currentTarget) invoice.setIsOpen(false);
+            if (!invoice.isProcessing && event.target === event.currentTarget)
+              invoice.setIsOpen(false);
           }}
           ref={overlayRef}
           role="dialog"
           tabIndex={-1}
         >
-          <section className="phase-four-workspace invoice-history-workspace">
-            <header className="phase-four-header invoice-history-header">
+          <section className="invoice-history-workspace">
+            <header className="invoice-history-header">
               <div>
                 <small>{invoice.workspace?.branch.name}</small>
                 <h2>{copy.invoiceHistory}</h2>
@@ -150,37 +170,77 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
             </header>
 
             <form
-              className="phase-four-filters invoice-history-filters"
+              className="invoice-history-filters"
               onSubmit={(event) => {
                 event.preventDefault();
                 invoice.setPage(1);
                 void invoice.loadInvoices(1);
               }}
             >
-              <label><span>{copy.from}</span><input type="date" value={invoice.fromDate} onChange={(event) => invoice.setFromDate(event.target.value)} /></label>
-              <label><span>{copy.to}</span><input type="date" value={invoice.toDate} onChange={(event) => invoice.setToDate(event.target.value)} /></label>
-              <label className="phase-four-search"><span>{copy.search}</span><input value={invoice.search} onChange={(event) => invoice.setSearch(event.target.value)} /></label>
-              <button className="button-primary" disabled={invoice.isLoadingList} type="submit">{copy.refresh}</button>
+              <label>
+                <span>{copy.from}</span>
+                <input
+                  type="date"
+                  value={invoice.fromDate}
+                  onChange={(event) => invoice.setFromDate(event.target.value)}
+                />
+              </label>
+              <label>
+                <span>{copy.to}</span>
+                <input
+                  type="date"
+                  value={invoice.toDate}
+                  onChange={(event) => invoice.setToDate(event.target.value)}
+                />
+              </label>
+              <label className="invoice-history-search">
+                <span>{copy.search}</span>
+                <input
+                  value={invoice.search}
+                  onChange={(event) => invoice.setSearch(event.target.value)}
+                />
+              </label>
+              <button className="button-primary" disabled={invoice.isLoadingList} type="submit">
+                {copy.refresh}
+              </button>
             </form>
 
-            {invoice.error && <div className="global-alert" role="alert">{invoice.error}</div>}
-            {invoice.notice && <div className="phase-four-notice" role="status">{invoice.notice}</div>}
+            {invoice.error && (
+              <div className="global-alert" role="alert">
+                {invoice.error}
+              </div>
+            )}
+            {invoice.notice && (
+              <div className="invoice-history-notice" role="status">
+                {invoice.notice}
+              </div>
+            )}
 
-            <div className="phase-four-content invoice-history-content">
-              <section className="phase-four-list workspace-panel invoice-history-list">
+            <div className="invoice-history-content">
+              <section className="workspace-panel invoice-history-list">
                 {invoice.isLoadingList ? (
                   <p className="empty-state">{copy.loading}</p>
                 ) : !invoice.invoicePage?.items.length ? (
                   <p className="empty-state">{copy.noInvoices}</p>
                 ) : (
-                  <div className="phase-four-table-wrap">
-                    <table className="phase-four-table">
-                      <thead><tr><th>{copy.invoice}</th><th>{copy.customer}</th><th>{copy.date}</th><th>{copy.status}</th><th>{copy.total}</th></tr></thead>
+                  <div className="invoice-history-table-wrap">
+                    <table className="invoice-history-table">
+                      <thead>
+                        <tr>
+                          <th>{copy.invoice}</th>
+                          <th>{copy.customer}</th>
+                          <th>{copy.date}</th>
+                          <th>{copy.status}</th>
+                          <th>{copy.total}</th>
+                        </tr>
+                      </thead>
                       <tbody>
                         {invoice.invoicePage.items.map((item) => (
                           <tr
                             aria-label={`${copy.invoice} ${item.invoiceNumber}, ${item.customerDisplayName}, ${formatMoney(item.grandTotalAmount, item.currencyCode, locale)}`}
-                            className={invoice.selectedInvoice?.invoice.id === item.id ? 'is-selected' : ''}
+                            className={
+                              invoice.selectedInvoice?.invoice.id === item.id ? 'is-selected' : ''
+                            }
                             key={item.id}
                             onClick={() => void selectInvoice(item.id)}
                             onKeyDown={(event) => {
@@ -190,28 +250,68 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
                             }}
                             tabIndex={0}
                           >
-                            <td><strong>{item.invoiceNumber}</strong><small>{item.settlementStatus}</small></td>
+                            <td>
+                              <strong>{item.invoiceNumber}</strong>
+                              <small>{item.settlementStatus}</small>
+                            </td>
                             <td>{item.customerDisplayName}</td>
                             <td>{item.localBusinessDate}</td>
-                            <td><span className="phase-four-status">{item.status}</span></td>
-                            <td><strong>{formatMoney(item.grandTotalAmount, item.currencyCode, locale)}</strong>{item.refundedAmount > 0 && <small>{copy.refunded}: {formatMoney(item.refundedAmount, item.currencyCode, locale)}</small>}</td>
+                            <td>
+                              <span className="invoice-status">{item.status}</span>
+                            </td>
+                            <td>
+                              <strong>
+                                {formatMoney(item.grandTotalAmount, item.currencyCode, locale)}
+                              </strong>
+                              {item.refundedAmount > 0 && (
+                                <small>
+                                  {copy.refunded}:{' '}
+                                  {formatMoney(item.refundedAmount, item.currencyCode, locale)}
+                                </small>
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 )}
-                <footer className="phase-four-pagination">
-                  <button className="button-secondary" disabled={!invoice.invoicePage || invoice.page <= 1 || invoice.isLoadingList} onClick={() => invoice.setPage((current) => current - 1)} type="button">{copy.previous}</button>
-                  <span>{copy.page} {invoice.invoicePage?.page ?? 0} / {invoice.invoicePage?.totalPages ?? 0}</span>
-                  <button className="button-secondary" disabled={!invoice.invoicePage || invoice.page >= invoice.invoicePage.totalPages || invoice.isLoadingList} onClick={() => invoice.setPage((current) => current + 1)} type="button">{copy.next}</button>
+                <footer className="invoice-history-pagination">
+                  <button
+                    className="button-secondary"
+                    disabled={!invoice.invoicePage || invoice.page <= 1 || invoice.isLoadingList}
+                    onClick={() => invoice.setPage((current) => current - 1)}
+                    type="button"
+                  >
+                    {copy.previous}
+                  </button>
+                  <span>
+                    {copy.page} {invoice.invoicePage?.page ?? 0} /{' '}
+                    {invoice.invoicePage?.totalPages ?? 0}
+                  </span>
+                  <button
+                    className="button-secondary"
+                    disabled={
+                      !invoice.invoicePage ||
+                      invoice.page >= invoice.invoicePage.totalPages ||
+                      invoice.isLoadingList
+                    }
+                    onClick={() => invoice.setPage((current) => current + 1)}
+                    type="button"
+                  >
+                    {copy.next}
+                  </button>
                 </footer>
               </section>
 
               <section
                 aria-busy={invoice.isLoadingDetail}
-                aria-label={invoice.selectedInvoice ? `${copy.invoice} ${invoice.selectedInvoice.invoice.invoiceNumber}` : copy.selectInvoice}
-                className="phase-four-detail workspace-panel invoice-history-detail"
+                aria-label={
+                  invoice.selectedInvoice
+                    ? `${copy.invoice} ${invoice.selectedInvoice.invoice.invoiceNumber}`
+                    : copy.selectInvoice
+                }
+                className="workspace-panel invoice-history-detail"
                 ref={detailRef}
                 tabIndex={-1}
               >

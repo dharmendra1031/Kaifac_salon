@@ -115,15 +115,26 @@
  * Directory rows also need a visual anchor. Real uploaded photos should replace
  * these fallbacks when the row component exposes the media field.
  */
-.services-page .admin-split-grid > .admin-index:last-child .admin-index__row .admin-index__cell:first-child,
+.services-page
+  .admin-split-grid
+  > .admin-index:last-child
+  .admin-index__row
+  .admin-index__cell:first-child,
 .products-page .admin-resource-editor__index .admin-index__row .admin-index__cell:first-child {
   position: relative;
   min-height: 52px;
   padding-inline-start: 56px;
 }
 
-.services-page .admin-split-grid > .admin-index:last-child .admin-index__row .admin-index__cell:first-child::before,
-.products-page .admin-resource-editor__index .admin-index__row .admin-index__cell:first-child::before {
+.services-page
+  .admin-split-grid
+  > .admin-index:last-child
+  .admin-index__row
+  .admin-index__cell:first-child::before,
+.products-page
+  .admin-resource-editor__index
+  .admin-index__row
+  .admin-index__cell:first-child::before {
   position: absolute;
   inset-inline-start: 4px;
   top: 50%;
@@ -139,11 +150,18 @@
   line-height: 1;
 }
 
-.services-page .admin-split-grid > .admin-index:last-child .admin-index__row .admin-index__cell:first-child::before {
+.services-page
+  .admin-split-grid
+  > .admin-index:last-child
+  .admin-index__row
+  .admin-index__cell:first-child::before {
   content: '✂';
 }
 
-.products-page .admin-resource-editor__index .admin-index__row .admin-index__cell:first-child::before {
+.products-page
+  .admin-resource-editor__index
+  .admin-index__row
+  .admin-index__cell:first-child::before {
   content: '📦';
 }
 

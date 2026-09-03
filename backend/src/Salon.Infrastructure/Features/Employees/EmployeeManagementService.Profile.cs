@@ -188,6 +188,10 @@ public sealed partial class EmployeeManagementService
             SynchronizeBranches(employee, command.Branches, scope.UserId);
             SynchronizeSkills(employee, command.Skills, scope.UserId);
             _dbContext.Employees.Add(employee);
+            await SaveWithWriteHandlingAsync(
+                "An employee with the same code, mobile number or email already exists.",
+                token);
+
             AddAudit(
                 scope,
                 null,

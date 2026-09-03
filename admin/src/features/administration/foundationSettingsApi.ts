@@ -17,11 +17,14 @@ export function getFoundationSettingsOverview(token: string) {
 }
 
 export function updateBookingPolicy(token: string, policy: BookingPolicySettings) {
-  return apiRequest<BookingPolicySettings>(`${basePath}/branches/${policy.branchId}/booking-policy`, {
-    token,
-    method: 'PUT',
-    body: JSON.stringify(policy),
-  });
+  return apiRequest<BookingPolicySettings>(
+    `${basePath}/branches/${policy.branchId}/booking-policy`,
+    {
+      token,
+      method: 'PUT',
+      body: JSON.stringify(policy),
+    },
+  );
 }
 
 export function getCustomerSignupSettings(token: string) {
@@ -36,10 +39,7 @@ export function updateCustomerSignupSettings(token: string, settings: CustomerSi
   });
 }
 
-export function updateBranchSettingsOverride(
-  token: string,
-  settings: BranchSettingsOverride,
-) {
+export function updateBranchSettingsOverride(token: string, settings: BranchSettingsOverride) {
   return apiRequest<BranchSettingsOverride>(`${basePath}/branches/${settings.branchId}`, {
     token,
     method: 'PUT',
@@ -156,7 +156,10 @@ export function updateTaxRate(token: string, rate: TaxRateSetting) {
 
 export function createNotificationTemplate(
   token: string,
-  payload: Omit<NotificationTemplateSetting, 'id' | 'scopeId' | 'languageCode' | 'languageName' | 'isActive' | 'versionNumber'>,
+  payload: Omit<
+    NotificationTemplateSetting,
+    'id' | 'scopeId' | 'languageCode' | 'languageName' | 'isActive' | 'versionNumber'
+  >,
 ) {
   return apiRequest<NotificationTemplateSetting>(`${basePath}/notifications`, {
     token,
@@ -165,10 +168,7 @@ export function createNotificationTemplate(
   });
 }
 
-export function updateNotificationTemplate(
-  token: string,
-  template: NotificationTemplateSetting,
-) {
+export function updateNotificationTemplate(token: string, template: NotificationTemplateSetting) {
   return apiRequest<NotificationTemplateSetting>(`${basePath}/notifications/${template.id}`, {
     token,
     method: 'PUT',
@@ -190,12 +190,15 @@ export function changeNotificationTemplateStatus(
   token: string,
   template: NotificationTemplateSetting,
 ) {
-  return apiRequest<NotificationTemplateSetting>(`${basePath}/notifications/${template.id}/status`, {
-    token,
-    method: 'PATCH',
-    body: JSON.stringify({
-      isActive: !template.isActive,
-      versionNumber: template.versionNumber,
-    }),
-  });
+  return apiRequest<NotificationTemplateSetting>(
+    `${basePath}/notifications/${template.id}/status`,
+    {
+      token,
+      method: 'PATCH',
+      body: JSON.stringify({
+        isActive: !template.isActive,
+        versionNumber: template.versionNumber,
+      }),
+    },
+  );
 }

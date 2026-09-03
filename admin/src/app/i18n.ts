@@ -24,6 +24,6 @@ export function translateAdminText(
   source: string,
   values?: AdminTranslationValues,
 ): string {
-  const template = locale === 'en' ? source : dictionaries[locale].get(source) ?? source;
+  const template = locale === 'en' ? source : (dictionaries[locale].get(source) ?? source);
   return interpolate(template, values);
 }

@@ -23,7 +23,8 @@ export function useCheckoutUiState(draft: Pick<PosSaleDraft, 'discount' | 'notes
   const [mobileView, setMobileView] = useState<MobileView>('catalog');
   const [isNewCustomerOpen, setIsNewCustomerOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
-  const [pendingCustomerRequiredItem, setPendingCustomerRequiredItem] = useState<PosCatalogItem | null>(null);
+  const [pendingCustomerRequiredItem, setPendingCustomerRequiredItem] =
+    useState<PosCatalogItem | null>(null);
 
   useEffect(() => {
     const updateOnlineState = () => setIsOnline(navigator.onLine);
@@ -53,9 +54,11 @@ export function useCheckoutUiState(draft: Pick<PosSaleDraft, 'discount' | 'notes
         return;
       }
       if (event.key !== 'Tab' || !billOptionsDialogRef.current) return;
-      const focusable = Array.from(billOptionsDialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
-      ));
+      const focusable = Array.from(
+        billOptionsDialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];

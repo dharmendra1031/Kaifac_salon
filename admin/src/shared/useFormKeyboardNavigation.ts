@@ -1,12 +1,29 @@
 import { useEffect } from 'react';
 
 const controlSelector = 'input, select, textarea, button, [contenteditable="true"], [tabindex]';
-const nativeArrowInputTypes = new Set(['checkbox', 'radio', 'range', 'number', 'date', 'datetime-local', 'time', 'month', 'week', 'color', 'file']);
+const nativeArrowInputTypes = new Set([
+  'checkbox',
+  'radio',
+  'range',
+  'number',
+  'date',
+  'datetime-local',
+  'time',
+  'month',
+  'week',
+  'color',
+  'file',
+]);
 
 function controlsIn(form: HTMLFormElement): HTMLElement[] {
   return Array.from(form.querySelectorAll<HTMLElement>(controlSelector)).filter((control) => {
     const rect = control.getBoundingClientRect();
-    return !control.hasAttribute('disabled') && control.tabIndex !== -1 && rect.width > 0 && rect.height > 0;
+    return (
+      !control.hasAttribute('disabled') &&
+      control.tabIndex !== -1 &&
+      rect.width > 0 &&
+      rect.height > 0
+    );
   });
 }
 
@@ -31,19 +48,41 @@ function textCursorAllowsMove(input: HTMLInputElement, key: string): boolean {
 export function useFormKeyboardNavigation(): void {
   useEffect(() => {
     const navigate = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.isComposing
+      )
+        return;
       const target = event.target;
       if (!(target instanceof HTMLElement) || !target.closest('form')) return;
 
       if (event.key === 'Enter') {
-        if (target instanceof HTMLTextAreaElement || target instanceof HTMLButtonElement || target.isContentEditable) return;
-        if (target instanceof HTMLInputElement && ['checkbox', 'radio', 'submit', 'button'].includes(target.type)) return;
+        if (
+          target instanceof HTMLTextAreaElement ||
+          target instanceof HTMLButtonElement ||
+          target.isContentEditable
+        )
+          return;
+        if (
+          target instanceof HTMLInputElement &&
+          ['checkbox', 'radio', 'submit', 'button'].includes(target.type)
+        )
+          return;
         if (focusSequential(target, 1)) event.preventDefault();
         return;
       }
 
       if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-      if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable) return;
+      if (
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target.isContentEditable
+      )
+        return;
       if (target instanceof HTMLInputElement) {
         if (nativeArrowInputTypes.has(target.type)) return;
         if (!textCursorAllowsMove(target, event.key)) return;
