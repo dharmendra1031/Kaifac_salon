@@ -19,12 +19,13 @@
   }
 
   .modern-pos-header {
-    grid-template-columns: minmax(220px, 1fr) auto;
+    grid-template-columns: minmax(220px, 1fr) auto auto;
   }
 
   .figma-pos-title,
   .figma-pos-sync,
-  .enterprise-profile__trigger div {
+  .enterprise-profile__trigger div,
+  .pos-header-actions button span {
     display: none;
   }
 
@@ -92,7 +93,7 @@
   }
 
   .modern-pos-header {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     padding-inline: 12px;
   }
 
@@ -119,8 +120,6 @@
     display: grid;
   }
 
-  .pos-tools-launcher,
-  .invoice-history-launcher,
   .keifac-attribution {
     display: none;
   }
@@ -128,7 +127,18 @@
 
 @media (max-width: 600px) {
   .modern-pos-header {
-    gap: 8px;
+    gap: 6px;
+  }
+
+  .pos-header-actions {
+    gap: 4px;
+  }
+
+  .pos-header-actions button {
+    width: 36px;
+    min-width: 36px;
+    padding: 6px;
+    justify-content: center;
   }
 
   .modern-pos-search kbd,
