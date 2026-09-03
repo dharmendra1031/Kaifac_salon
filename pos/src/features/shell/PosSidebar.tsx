@@ -1,6 +1,7 @@
 import type { PosSession, PosWorkspace } from '../../core/types';
 import {
   BarcodeIcon,
+  CartIcon,
   CustomerIcon,
   PauseIcon,
   PaymentIcon,
@@ -11,6 +12,8 @@ import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy
 export interface PosSidebarProps {
   copy: CheckoutCopy;
   isOnline: boolean;
+  mobileView: 'catalog' | 'cart';
+  onCart: () => void;
   onCatalog: () => void;
   onNewCustomer: () => void;
   onOpenInvoices: () => void;
@@ -23,6 +26,8 @@ export interface PosSidebarProps {
 export function PosSidebar({
   copy,
   isOnline,
+  mobileView,
+  onCart,
   onCatalog,
   onNewCustomer,
   onOpenInvoices,
@@ -52,9 +57,23 @@ export function PosSidebar({
         <small>{workspace.branch.todayLocalDate}</small>
       </div>
       <nav>
-        <button className="is-active" onClick={onCatalog} type="button">
+        <button
+          aria-current={mobileView === 'catalog' ? 'page' : undefined}
+          className={mobileView === 'catalog' ? 'is-active' : undefined}
+          onClick={onCatalog}
+          type="button"
+        >
           <PaymentIcon />
           {copy.checkout}
+        </button>
+        <button
+          aria-current={mobileView === 'cart' ? 'page' : undefined}
+          className={`pos-sidebar__mobile-cart ${mobileView === 'cart' ? 'is-active' : ''}`}
+          onClick={onCart}
+          type="button"
+        >
+          <CartIcon />
+          {copy.cart}
         </button>
         <button onClick={onOpenInvoices} type="button">
           <SplitIcon />
@@ -68,7 +87,7 @@ export function PosSidebar({
           <BarcodeIcon />
           {copy.barcode}
         </button>
-        <button onClick={onNewCustomer} type="button">
+        <button className="pos-sidebar__customers" onClick={onNewCustomer} type="button">
           <CustomerIcon />
           {copy.customers}
         </button>
