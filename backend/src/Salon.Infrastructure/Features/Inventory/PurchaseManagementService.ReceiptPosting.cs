@@ -73,6 +73,21 @@ public sealed partial class PurchaseManagementService
                     item.Id)).ToArray(),
                 token);
 
+            receipt.ReceiptNumber ??= await _stockLedger.AllocateNumberAsync(
+                scope,
+                runtime,
+                "GOODS_RECEIPT",
+                "GRN",
+                token);
+            transaction.SourceReferenceNumber = receipt.ReceiptNumber;
+
+            // Stock transaction ka BIGINT identity SaveChanges ke baad milta hai.
+            // GoodsReceipt.PostedStockTransactionId ek real FK hai, isliye transaction.Id
+            // ko save se pehle copy karna RolePermission wali same failure class create karta tha.
+            await SaveWithWriteHandlingAsync(
+                "Goods receipt number or stock transaction conflict occurred.",
+                token);
+
             var previousOrderStatus = order.Status;
             foreach (var line in receipt.Lines)
             {
@@ -95,13 +110,6 @@ public sealed partial class PurchaseManagementService
 
             var previous = receipt.Status;
             var now = DateTime.UtcNow;
-            receipt.ReceiptNumber ??= await _stockLedger.AllocateNumberAsync(
-                scope,
-                runtime,
-                "GOODS_RECEIPT",
-                "GRN",
-                token);
-            transaction.SourceReferenceNumber = receipt.ReceiptNumber;
             receipt.Status = GoodsReceiptStatuses.Posted;
             receipt.PostedAtUtc = now;
             receipt.PostedStockTransactionId = transaction.Id;
@@ -132,7 +140,7 @@ public sealed partial class PurchaseManagementService
                 StockTransactionId = transaction.Id
             });
             await SaveWithWriteHandlingAsync(
-                "Goods receipt number, stock transaction or received quantity conflict occurred.",
+                "Goods receipt stock link or received quantity conflict occurred.",
                 token);
             return await ReloadGoodsReceiptAsync(scope.SalonId, receipt.Id, token);
         }, cancellationToken);
