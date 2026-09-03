@@ -214,7 +214,20 @@ export function UserAdministrationPanel({
     if (!firstRole) return;
 
     setDraft((current) => {
-      const branchId = current.defaultBranchId ?? current.selectedBranchIds[0];
+      const hasSalonRole = current.roleAssignments.some(
+        (assignment) => assignment.scopeType === 'SALON',
+      );
+      const coveredBranchIds = new Set(
+        current.roleAssignments
+          .filter(
+            (assignment) => assignment.scopeType === 'BRANCH' && assignment.branchId !== null,
+          )
+          .map((assignment) => assignment.branchId as number),
+      );
+      const branchId =
+        (!hasSalonRole && current.selectedBranchIds.find((id) => !coveredBranchIds.has(id))) ??
+        current.defaultBranchId ??
+        current.selectedBranchIds[0];
       if (!branchId) return current;
       return {
         ...current,
@@ -266,13 +279,17 @@ export function UserAdministrationPanel({
       (assignment.scopeType === 'BRANCH' &&
         (!assignment.branchId || !draft.selectedBranchIds.includes(assignment.branchId))),
   );
-  const defaultBranchHasRole =
-    draft.defaultBranchId !== null &&
-    draft.roleAssignments.some(
-      (assignment) =>
-        assignment.scopeType === 'SALON' ||
-        (assignment.scopeType === 'BRANCH' && assignment.branchId === draft.defaultBranchId),
-    );
+  const hasSalonRole = draft.roleAssignments.some(
+    (assignment) => assignment.scopeType === 'SALON',
+  );
+  const coveredBranchIds = new Set(
+    draft.roleAssignments
+      .filter((assignment) => assignment.scopeType === 'BRANCH' && assignment.branchId !== null)
+      .map((assignment) => assignment.branchId as number),
+  );
+  const uncoveredBranchIds = hasSalonRole
+    ? []
+    : draft.selectedBranchIds.filter((branchId) => !coveredBranchIds.has(branchId));
   const hasValidPassword = isEditing
     ? draft.newPassword.length === 0 || draft.newPassword.length >= 10
     : draft.password.length >= 10;
@@ -285,7 +302,7 @@ export function UserAdministrationPanel({
     draft.defaultBranchId !== null &&
     draft.selectedBranchIds.includes(draft.defaultBranchId) &&
     draft.roleAssignments.length > 0 &&
-    defaultBranchHasRole &&
+    uncoveredBranchIds.length === 0 &&
     !duplicateRoleAssignment &&
     !hasInvalidRoleAssignment &&
     hasValidPassword;
@@ -451,16 +468,14 @@ export function UserAdministrationPanel({
               message={t('Each branch-scoped role must use one of the selected active branches.')}
             />
           )}
-          {draft.defaultBranchId !== null &&
-            draft.roleAssignments.length > 0 &&
-            !defaultBranchHasRole && (
-              <InlineAlert
-                title={t('Default branch needs a role')}
-                message={t(
-                  'Assign a salon-scoped role or a branch-scoped role for the default branch before saving this user.',
-                )}
-              />
-            )}
+          {draft.roleAssignments.length > 0 && uncoveredBranchIds.length > 0 && (
+            <InlineAlert
+              title={t('Branch access needs a role')}
+              message={t(
+                'Assign a branch-scoped role for every selected branch or use a salon-scoped role before saving this user.',
+              )}
+            />
+          )}
           {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
           {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
