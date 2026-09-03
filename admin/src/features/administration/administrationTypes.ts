@@ -94,6 +94,18 @@ export interface AdministrationPaymentMethod {
   versionNumber: number;
 }
 
+export interface AdministrationModule {
+  id: number;
+  code: string;
+  name: string;
+  description?: string | null;
+  isCore: boolean;
+  isAllowed: boolean;
+  isEnabled: boolean;
+  requiredModuleCodes: string[];
+  versionNumber: number;
+}
+
 export interface AdministrationSalonSettings {
   logoUrl?: string | null;
   countryCode: string;
