@@ -17,7 +17,7 @@ public sealed class AuthenticationService(
     : IAuthenticationService
 {
     private const string InvalidCredentialHash =
-        "PBKDF2-SHA256$210000$S2FpZmFjU2Fsb25BdXRoIQ==$lDAG6qwkOiJxNLhmOaTqsEuEuGm6VWUmTQzP6dbsRrk=";
+        "PBKDF2-SHA256$210000$S2FpZmFjU2Fsb25BdXRoIQ==$lDAG6qwkOiJcNLhmOaTqsEuEuGm6VWUmTQzP6dbsRrk=";
 
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly IPasswordHasher _passwordHasher = passwordHasher;
