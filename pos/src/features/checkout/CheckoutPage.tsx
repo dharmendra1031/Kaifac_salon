@@ -34,10 +34,23 @@ export function CheckoutPage(props: CheckoutPageProps) {
   return <CheckoutScreen {...props} />;
 }
 
-function CheckoutScreen({ languageControl, session, onLogout, onOpenInvoices, onOpenTools, onSwitchBranch }: CheckoutPageProps) {
+function CheckoutScreen({
+  languageControl,
+  session,
+  onLogout,
+  onOpenInvoices,
+  onOpenTools,
+  onSwitchBranch,
+}: CheckoutPageProps) {
   const { locale, t } = usePosLocale();
   const sale = usePosSale();
-  const checkout = useCheckout({ session, onLogout, onOpenInvoices, onOpenTools, onSwitchBranch });
+  const checkout = useCheckout({
+    session,
+    onLogout,
+    onOpenInvoices,
+    onOpenTools,
+    onSwitchBranch,
+  });
 
   if (checkout.isLoading) return <LoadingWorkspace />;
   if (!checkout.workspace) {
@@ -145,7 +158,7 @@ function CheckoutScreen({ languageControl, session, onLogout, onOpenInvoices, on
         />
 
         <CartPanel
-          activeLineId={checkout.cart.activeLineId}
+          activeLineKey={checkout.cart.activeLineKey}
           billOptionsLauncherRef={checkout.refs.billOptionsLauncherRef}
           billTotal={checkout.totals.billTotal}
           canAdjust={checkout.canAdjust}
@@ -156,7 +169,7 @@ function CheckoutScreen({ languageControl, session, onLogout, onOpenInvoices, on
           digits={checkout.totals.digits}
           draft={checkout.draft}
           employees={checkout.employees}
-        hasDraftData={checkout.hasDraftData}
+          hasDraftData={checkout.hasDraftData}
           isCartOptionsOpen={checkout.billOptions.isOpen}
           isLoadingEmployees={checkout.isLoadingEmployees}
           isQuoting={checkout.isQuoting}
@@ -170,7 +183,7 @@ function CheckoutScreen({ languageControl, session, onLogout, onOpenInvoices, on
           onNewCustomer={() => checkout.customer.setIsNewCustomerOpen(true)}
           onOpenBillOptions={checkout.billOptions.open}
           onOpenBarcode={() => checkout.shell.openTools('barcode')}
-          onOpenLineOptions={checkout.cart.setActiveLineId}
+          onOpenLineOptions={checkout.cart.setActiveLineKey}
           onPay={checkout.payment.open}
           onQuantityChange={checkout.actions.changeLineQuantity}
           onRemoveLine={checkout.cart.removeCartLine}
@@ -230,8 +243,22 @@ function CheckoutScreen({ languageControl, session, onLogout, onOpenInvoices, on
       )}
 
       <nav className="modern-mobile-tabs" aria-label={checkout.copy.mobileView}>
-        <button aria-current={checkout.mobileView === 'catalog' ? 'page' : undefined} onClick={() => checkout.shell.setMobileView('catalog')} type="button"><SearchIcon /><span>{checkout.copy.catalog}</span></button>
-        <button aria-current={checkout.mobileView === 'cart' ? 'page' : undefined} onClick={() => checkout.shell.setMobileView('cart')} type="button"><CartIcon /><span>{checkout.copy.cart}</span>{checkout.draft.lines.length > 0 && <small>{checkout.draft.lines.length}</small>}</button>
+        <button
+          aria-current={checkout.mobileView === 'catalog' ? 'page' : undefined}
+          onClick={() => checkout.shell.setMobileView('catalog')}
+          type="button"
+        >
+          <SearchIcon /><span>{checkout.copy.catalog}</span>
+        </button>
+        <button
+          aria-current={checkout.mobileView === 'cart' ? 'page' : undefined}
+          onClick={() => checkout.shell.setMobileView('cart')}
+          type="button"
+        >
+          <CartIcon />
+          <span>{checkout.copy.cart}</span>
+          {checkout.draft.lines.length > 0 && <small>{checkout.draft.lines.length}</small>}
+        </button>
       </nav>
 
       {checkout.customer.isNewCustomerOpen && (
@@ -253,12 +280,26 @@ function CheckoutScreen({ languageControl, session, onLogout, onOpenInvoices, on
 
 function LoadingWorkspace() {
   const { t } = usePosLocale();
-  return <main className="loading-page pos-loading-state" aria-busy="true"><div className="loading-spinner" /><strong>{t('loadingWorkspace')}</strong></main>;
+  return (
+    <main className="loading-page pos-loading-state" aria-busy="true">
+      <div className="loading-spinner" />
+      <strong>{t('loadingWorkspace')}</strong>
+    </main>
+  );
 }
 
 function WorkspaceUnavailable({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { t } = usePosLocale();
-  return <main className="loading-page"><section className="workspace-error workspace-panel" role="alert"><span>!</span><h2>{t('workspaceUnavailable')}</h2><p>{message}</p><button className="button-primary" onClick={onRetry} type="button">{t('retry')}</button></section></main>;
+  return (
+    <main className="loading-page">
+      <section className="workspace-error workspace-panel" role="alert">
+        <span>!</span>
+        <h2>{t('workspaceUnavailable')}</h2>
+        <p>{message}</p>
+        <button className="button-primary" onClick={onRetry} type="button">{t('retry')}</button>
+      </section>
+    </main>
+  );
 }
 
 function CompletedSale({ invoice, onNewBilling, session, workspace }: {
@@ -270,9 +311,20 @@ function CompletedSale({ invoice, onNewBilling, session, workspace }: {
   const { locale, t } = usePosLocale();
   return (
     <main className="completed-sale workspace-panel">
-      <div className="completed-sale__header"><span className="completed-sale__check">✓</span><div><small>{t('saleCompleted')}</small><h2>{invoice.invoice.invoiceNumber}</h2></div></div>
-      <PrintableReceipt cashierName={session.user.fullName} invoice={invoice} locale={locale} workspace={workspace} />
-      <div className="completed-actions"><button className="button-secondary" onClick={() => window.print()} type="button">{t('print')}</button><button onClick={onNewBilling} type="button">{t('newBilling')}</button></div>
+      <div className="completed-sale__header">
+        <span className="completed-sale__check">✓</span>
+        <div><small>{t('saleCompleted')}</small><h2>{invoice.invoice.invoiceNumber}</h2></div>
+      </div>
+      <PrintableReceipt
+        cashierName={session.user.fullName}
+        invoice={invoice}
+        locale={locale}
+        workspace={workspace}
+      />
+      <div className="completed-actions">
+        <button className="button-secondary" onClick={() => window.print()} type="button">{t('print')}</button>
+        <button onClick={onNewBilling} type="button">{t('newBilling')}</button>
+      </div>
     </main>
   );
 }
