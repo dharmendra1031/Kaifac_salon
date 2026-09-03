@@ -1,13 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosEmployeeSummary, PosSaleDraft, PosSaleQuote } from '../../core/types';
-import {
-  ArrowIcon,
-  BarcodeIcon,
-  CartIcon,
-  CustomerIcon,
-  PlusIcon,
-} from '../../shared/components/PosIcons';
+import { ArrowIcon, CartIcon, PlusIcon } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import { formatMoney } from '../../shared/utils/formatters';
 import { posItemKey } from '../../shared/utils/itemTypes';
@@ -37,9 +31,7 @@ export interface CartPanelProps {
   onLineDiscountChange: (lineKey: string, value: LineDiscountDraft) => void;
   onLineEmployeeChange: (lineKey: string, employeeId: number | null) => void;
   onLineOverrideChange: (lineKey: string, value: LineOverrideDraft) => void;
-  onNewCustomer: () => void;
   onOpenBillOptions: () => void;
-  onOpenBarcode: () => void;
   onOpenLineOptions: (lineKey: string | null) => void;
   onPay: () => void;
   onQuantityChange: (line: PosSaleDraft['lines'][number], next: number) => void;
@@ -74,9 +66,7 @@ export function CartPanel(props: CartPanelProps) {
     onLineDiscountChange,
     onLineEmployeeChange,
     onLineOverrideChange,
-    onNewCustomer,
     onOpenBillOptions,
-    onOpenBarcode,
     onOpenLineOptions,
     onPay,
     onQuantityChange,
@@ -115,16 +105,6 @@ export function CartPanel(props: CartPanelProps) {
             <CartIcon />
             <strong>{t('emptyCart')}</strong>
             <span>{copy.barcode} · Ctrl B</span>
-            <div>
-              <button onClick={onOpenBarcode} type="button">
-                <BarcodeIcon />
-                {copy.barcode}
-              </button>
-              <button onClick={onNewCustomer} type="button">
-                <CustomerIcon />
-                {copy.newCustomer}
-              </button>
-            </div>
           </div>
         ) : (
           draft.lines.map((line, lineIndex) => {
