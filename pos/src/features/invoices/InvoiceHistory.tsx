@@ -22,7 +22,6 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
   const { locale } = usePosLocale();
   const copy = posTranslations[locale];
   const invoice = useInvoiceHistory({ copy, locale, session });
-  const launcherRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const detailRef = useRef<HTMLElement>(null);
@@ -39,7 +38,7 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
     if (!invoice.isOpen) return;
 
     const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : launcherRef.current;
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousBodyOverflow = document.body.style.overflow;
     const focusFrame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
 
@@ -84,7 +83,6 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
       document.body.style.overflow = previousBodyOverflow;
       window.setTimeout(() => {
         if (previouslyFocused?.isConnected) previouslyFocused.focus();
-        else launcherRef.current?.focus();
       }, 0);
     };
   }, [invoice.isOpen]);
@@ -104,39 +102,6 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
 
   return (
     <div className="invoice-history-shell">
-      <button
-        aria-controls="pos-invoice-history-dialog"
-        aria-expanded={invoice.isOpen}
-        aria-haspopup="dialog"
-        aria-label={copy.invoices}
-        className="invoice-history-launcher"
-        disabled={!invoice.workspace}
-        onClick={invoice.openHistory}
-        ref={launcherRef}
-        title={copy.invoiceHistory}
-        type="button"
-      >
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20">
-          <path
-            d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.3V3Z"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.8"
-          />
-          <path
-            d="M9 8h6M9 12h6M9 16h3"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.8"
-          />
-        </svg>
-        {copy.invoices}
-      </button>
-
       {invoice.isOpen && (
         <div
           aria-label={copy.invoiceHistory}
