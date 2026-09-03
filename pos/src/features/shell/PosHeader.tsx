@@ -111,7 +111,7 @@ export function PosHeader({
           aria-controls="pos-invoice-history-dialog"
           aria-haspopup="dialog"
           onClick={onOpenInvoices}
-          title={copy.invoiceHistory}
+          title={t('invoiceHistory')}
           type="button"
         >
           <InvoiceIcon />
