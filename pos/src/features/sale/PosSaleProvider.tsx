@@ -22,6 +22,7 @@ import {
 
 interface CheckoutSessionAdapter {
   capture: () => HeldCheckoutContext;
+  reset: () => void;
   restore: (context: HeldCheckoutContext) => void;
 }
 
@@ -308,6 +309,7 @@ export function PosSaleProvider({
 
   const reset = useCallback(() => {
     dispatch({ type: 'reset', branchId: draft.branchId });
+    checkoutSessionAdapterRef.current?.reset();
   }, [draft.branchId]);
 
   const registerCheckoutSessionAdapter = useCallback((adapter: CheckoutSessionAdapter | null) => {
