@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import logoUrl from '../../assets/logo.png';
 import { posToolsTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
 import type { PosSession, PosWorkspace } from '../../core/types';
@@ -25,8 +24,8 @@ export interface PosHeaderProps {
 }
 
 /**
- * POS ke top header ka single owner.
- * Header actions, profile dropdown aur outside-click state yahin rehta hai taaki checkout orchestration me UI-only state mix na ho.
+ * POS top header ka single visual owner.
+ * Search, quick actions aur profile-only settings yahin compose hote hain.
  */
 export function PosHeader({
   copy,
@@ -58,11 +57,13 @@ export function PosHeader({
 
   useEffect(() => {
     if (!isProfileOpen) return;
+
     const closeProfile = (event: MouseEvent | KeyboardEvent) => {
       if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
       if (event instanceof MouseEvent && profileRef.current?.contains(event.target as Node)) return;
       setIsProfileOpen(false);
     };
+
     document.addEventListener('mousedown', closeProfile);
     document.addEventListener('keydown', closeProfile);
     return () => {
@@ -78,15 +79,6 @@ export function PosHeader({
       <div className="figma-pos-title">
         <small>{copy.checkout}</small>
         <strong>{copy.mainCheckoutWorkspace}</strong>
-      </div>
-      <div className="modern-pos-brand enterprise-brand">
-        <span className="enterprise-brand__mark">
-          <img src={logoUrl} alt="SALON" />
-        </span>
-        <div>
-          <strong>SALON</strong>
-          <small>Salon POS · {workspace.branch.code}</small>
-        </div>
       </div>
 
       <label className="modern-pos-search">
@@ -137,6 +129,7 @@ export function PosHeader({
           <i aria-hidden="true" />
           {isOnline ? copy.synced : copy.offline}
         </span>
+
         <div className="enterprise-profile" ref={profileRef}>
           <button
             aria-controls="enterprise-profile-menu"
@@ -156,6 +149,7 @@ export function PosHeader({
             </div>
             <ChevronIcon />
           </button>
+
           {isProfileOpen && (
             <section
               aria-label={t('cashierProfile')}
@@ -167,6 +161,7 @@ export function PosHeader({
                 <strong>{session.user.fullName}</strong>
                 <span>{session.user.email}</span>
               </div>
+
               <div className="enterprise-profile__settings">
                 <div
                   className={`enterprise-profile__network ${isOnline ? 'is-online' : 'is-offline'}`}
@@ -176,6 +171,7 @@ export function PosHeader({
                   <strong>{isOnline ? copy.online : copy.offline}</strong>
                   <small>{workspace.branch.todayLocalDate}</small>
                 </div>
+
                 <label>
                   <span>{t('branch')}</span>
                   <select
@@ -190,8 +186,10 @@ export function PosHeader({
                     ))}
                   </select>
                 </label>
+
                 <div className="enterprise-profile__language">{languageControl}</div>
               </div>
+
               <button onClick={onLogout} type="button">
                 {t('logout')}
               </button>
