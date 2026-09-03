@@ -131,6 +131,22 @@ internal sealed partial class PosManagementService
                 "A selected payment method is unavailable for this POS branch.");
         }
 
+        if (methods.Values.Any(method => method.Code == "CASH"))
+        {
+            var hasOpenRegister = await _dbContext.CashRegisterSessions.AsNoTracking().AnyAsync(
+                item =>
+                    item.SalonId == scope.SalonId &&
+                    item.BranchId == runtime.BranchId &&
+                    item.CashierUserId == scope.UserId &&
+                    item.Status == CashRegisterStatuses.Open,
+                cancellationToken);
+            if (!hasOpenRegister)
+            {
+                throw new PosConflictException(
+                    "Open the cash register before recording a CASH payment.");
+            }
+        }
+
         var index = 0;
         foreach (var input in inputs)
         {
