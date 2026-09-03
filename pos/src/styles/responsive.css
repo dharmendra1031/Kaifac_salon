@@ -22,6 +22,7 @@
     grid-template-columns: minmax(220px, 1fr) auto;
   }
 
+  .figma-pos-title,
   .figma-pos-sync,
   .enterprise-profile__trigger div {
     display: none;
