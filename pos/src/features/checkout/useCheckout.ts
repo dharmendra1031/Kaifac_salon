@@ -128,7 +128,6 @@ export function useCheckout({
     isLoading,
     isLoadingEmployees,
     loadWorkspace,
-    resetWorkspaceContext,
     setContextNotice,
     workspace,
   } = workspaceState;
@@ -277,6 +276,7 @@ export function useCheckout({
     lineOverrides: cart.lineOverrides,
     payments: paymentFlow.payments,
     registerAdapter: sale.registerCheckoutSessionAdapter,
+    resetCheckoutContext,
     resetCustomer: customerSelection.reset,
     restorePayments: paymentFlow.restoreHeldPayments,
     selectedCustomer,
@@ -288,7 +288,7 @@ export function useCheckout({
   });
 
   useEffect(() => {
-    resetContextState();
+    resetCheckoutContext();
   }, [draft.branchId]);
 
   useEffect(() => {
@@ -332,15 +332,20 @@ export function useCheckout({
     return () => window.removeEventListener('keydown', focusCatalogSearch);
   }, []);
 
-  function resetContextState() {
-    resetWorkspaceContext();
+  function resetCheckoutContext() {
     customerSelection.reset();
-    appointments.resetAppointments();
+    appointments.cancelDetailsRequests();
+    appointments.setSelectedAppointmentId(null);
     cart.resetCartContext();
+    paymentFlow.resetPaymentFlow();
     setPendingCustomerRequiredItem(null);
     catalog.setCatalogSearchResults(null);
     setIsCustomerPanelOpen(false);
+    setIsNewCustomerOpen(false);
     setIsCartOptionsOpen(false);
+    setContextNotice(null);
+    setValidationAttempted(false);
+    setError(null);
   }
 
   function openAppointmentPicker() {
@@ -372,12 +377,6 @@ export function useCheckout({
 
   function resetSale() {
     reset();
-    resetContextState();
-    paymentFlow.resetPaymentFlow();
-    setValidationAttempted(false);
-    setIsPaymentReviewOpen(false);
-    setIsPaymentOpen(false);
-    setError(null);
     catalog.resetCatalogUi();
     setMobileView('catalog');
   }
