@@ -37,6 +37,17 @@ export interface AdministrationRole {
   versionNumber: number;
 }
 
+export interface AdministrationEmployeeOption {
+  id: number;
+  code: string;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  isActive: boolean;
+  branchIds: number[];
+  linkedUserId?: number | null;
+}
+
 export interface AdministrationUserBranch {
   branchId: number;
   branchCode: string;
@@ -64,6 +75,7 @@ export interface AdministrationUser {
   email?: string | null;
   phone?: string | null;
   userType: string;
+  employeeId?: number | null;
   isCurrentUser: boolean;
   isActive: boolean;
   versionNumber: number;
@@ -134,6 +146,7 @@ export interface AdministrationOverview {
   salonSettings: AdministrationSalonSettings;
   languages: AdministrationLanguage[];
   paymentMethods: AdministrationPaymentMethod[];
+  employees: AdministrationEmployeeOption[];
 }
 
 export interface AdministrationUserBranchInput {
@@ -153,6 +166,7 @@ export interface AdministrationUserPayload {
   email: string | null;
   phone: string | null;
   userType: string;
+  employeeId?: number | null;
   password?: string;
   newPassword?: string | null;
   branches: AdministrationUserBranchInput[];
