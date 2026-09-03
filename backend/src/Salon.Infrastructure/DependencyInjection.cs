@@ -75,14 +75,8 @@ public static class DependencyInjection
         services.AddScoped<MultiBranchSmokeSeeder>();
         services.AddScoped<IInitialSetupService, InitialSetupService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
-        services.AddScoped<AdministrationManagementService>();
         services.AddScoped<AdministrationOverviewReader>();
-        services.AddScoped<BranchLifecycleAdministrationService>();
-        services.AddScoped<AdministrationIntegrityService>();
-        services.AddScoped<SalonSettingsPermissionAdministrationService>();
-        services.AddScoped<AdministrationSelfLockoutService>();
-        services.AddScoped<IAdministrationManagementService>(provider =>
-            provider.GetRequiredService<AdministrationSelfLockoutService>());
+        services.AddScoped<IAdministrationManagementService, AdministrationManagementService>();
         services.AddScoped<FoundationSettingsManagementService>();
         services.AddScoped<SafeFoundationSettingsManagementService>();
         services.AddScoped<FoundationSettingsIntegrityService>();
