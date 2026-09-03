@@ -29,18 +29,18 @@ interface RoleAdministrationPanelProps {
 }
 
 interface RoleDraft {
-  id: string;
+  id: number | null;
   code: string;
   name: string;
   description: string;
-  permissionIds: string[];
+  permissionIds: number[];
   versionNumber: number;
   isSystemOwnerRole: boolean;
   isActive: boolean;
 }
 
 const emptyDraft: RoleDraft = {
-  id: '',
+  id: null,
   code: '',
   name: '',
   description: '',
@@ -57,7 +57,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
   const [notice, setNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
-  const isEditing = draft.id.length > 0;
+  const isEditing = draft.id !== null;
 
   const permissionGroups = useMemo(() => {
     const groups = new Map<string, AdministrationPermission[]>();
@@ -98,7 +98,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
     setNotice(null);
   }
 
-  function togglePermission(permissionId: string) {
+  function togglePermission(permissionId: number) {
     setDraft((current) => ({
       ...current,
       permissionIds: current.permissionIds.includes(permissionId)
@@ -115,7 +115,7 @@ export function RoleAdministrationPanel({ token, roles, permissions, onChanged }
     setError(null);
     setNotice(null);
     try {
-      if (isEditing) {
+      if (draft.id !== null) {
         await updateAdministrationRole(token, {
           id: draft.id,
           code: draft.code.trim(),
