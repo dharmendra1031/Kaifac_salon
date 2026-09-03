@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PosSaleDraft, PosSession } from '../../core/types';
-import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
+import type { PosOperationsCopy } from '../../shared/types/posOperations';
+import { posItemKey } from '../../shared/utils/itemTypes';
 import { usePosSale } from '../sale/PosSaleProvider';
 
 export type HeldBill = {
@@ -14,7 +15,7 @@ export type HeldBill = {
   context?: HeldCheckoutContext;
 };
 
-const HELD_BILL_SCHEMA_VERSION = 3;
+const HELD_BILL_SCHEMA_VERSION = 4;
 const HELD_BILLS_STORAGE_PREFIX = 'SALON:pos:held-bills:';
 
 export function useHeldBills(session: PosSession, branchId: number, copy: PosOperationsCopy) {
@@ -125,15 +126,58 @@ function readHeldBills(storageKey: string, branchId: number): HeldBill[] {
         !Array.isArray(bill.draft.lines)
       ) return [];
 
+      const schemaVersion = typeof bill.schemaVersion === 'number' ? bill.schemaVersion : 1;
+      const context = isHeldCheckoutContext(bill.context)
+        ? normalizeHeldCheckoutContext(bill.context, bill.draft)
+        : undefined;
       return [{
         ...bill,
-        schemaVersion: typeof bill.schemaVersion === 'number' ? bill.schemaVersion : 1,
-        context: isHeldCheckoutContext(bill.context) ? bill.context : undefined,
+        schemaVersion: Math.max(schemaVersion, context ? HELD_BILL_SCHEMA_VERSION : schemaVersion),
+        context,
       } as HeldBill];
     }).slice(0, 25);
   } catch {
     return [];
   }
+}
+
+function normalizeHeldCheckoutContext(
+  context: HeldCheckoutContext,
+  draft: PosSaleDraft,
+): HeldCheckoutContext {
+  return {
+    ...context,
+    lineEmployeeIds: normalizeLineRecord(context.lineEmployeeIds, draft),
+    lineDiscounts: normalizeLineRecord(context.lineDiscounts, draft),
+    lineOverrides: normalizeLineRecord(context.lineOverrides, draft),
+  };
+}
+
+function normalizeLineRecord<T>(
+  record: Record<string, T>,
+  draft: PosSaleDraft,
+): Record<string, T> {
+  const next: Record<string, T> = {};
+  const idCounts = new Map<number, number>();
+  draft.lines.forEach((line) => idCounts.set(line.id, (idCounts.get(line.id) ?? 0) + 1));
+
+  draft.lines.forEach((line) => {
+    const typedKey = posItemKey(line);
+    if (Object.prototype.hasOwnProperty.call(record, typedKey)) {
+      next[typedKey] = record[typedKey];
+      return;
+    }
+
+    // Schema <= 3 stored numeric-only keys. Map only when the ID is unambiguous.
+    const legacyKey = String(line.id);
+    if (
+      idCounts.get(line.id) === 1 &&
+      Object.prototype.hasOwnProperty.call(record, legacyKey)
+    ) {
+      next[typedKey] = record[legacyKey];
+    }
+  });
+  return next;
 }
 
 function isHeldCheckoutContext(value: unknown): value is HeldCheckoutContext {
