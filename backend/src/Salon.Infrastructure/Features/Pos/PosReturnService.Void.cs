@@ -73,7 +73,7 @@ internal sealed partial class PosReturnService
                     scope,
                     invoice,
                     null,
-                    fullyRefunded: true,
+                    true,
                     new HashSet<long>(),
                     cancellationToken);
 
