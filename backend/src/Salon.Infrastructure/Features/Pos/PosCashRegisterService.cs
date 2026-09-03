@@ -83,9 +83,10 @@ public sealed class PosCashRegisterService(
             session.DeclaredCashAmount = command.DeclaredCashAmount;
             session.VarianceAmount = variance;
             session.ApprovalStatus = variance == 0 ? CashRegisterApprovalStatuses.NotRequired : CashRegisterApprovalStatuses.Pending;
-            session.UpdatedAtUtc = closedAtUtc;
             session.UpdatedByUserId = scope.UserId;
-            session.VersionNumber++;
+
+            // SalonDbContext modified entities ka UpdatedAtUtc aur VersionNumber centrally
+            // maintain karta hai. Manual increment se har close par version +2 ho raha tha.
             await _dbContext.SaveChangesAsync(token);
             return Map(session);
         }, token);
@@ -106,9 +107,7 @@ public sealed class PosCashRegisterService(
         session.ApprovedByUserId = scope.UserId;
         session.ApprovedAtUtc = DateTime.UtcNow;
         session.ApprovalReason = command.Reason.Trim();
-        session.UpdatedAtUtc = session.ApprovedAtUtc;
         session.UpdatedByUserId = scope.UserId;
-        session.VersionNumber++;
         await _dbContext.SaveChangesAsync(token);
         return Map(session);
     }
