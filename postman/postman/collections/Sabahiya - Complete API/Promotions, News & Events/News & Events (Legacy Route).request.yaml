@@ -1,5 +1,0 @@
-$kind: http-request
-description: Legacy route for news and events.
-url: "{{baseUrl}}/api/New&Event"
-method: GET
-order: 3000

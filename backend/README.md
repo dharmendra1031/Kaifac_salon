@@ -63,6 +63,14 @@ Apply committed migrations and seed foundation catalogs:
 
 The command applies pending migrations, synchronizes shared catalogs and verifies seed integrity. It does not create a fake salon, branch or owner.
 
+If an older local developer database still uses GUID (`uniqueidentifier`) entity IDs, the scripts stop without changing data. After taking any required backup, recreate that disposable local database explicitly:
+
+```powershell
+.\scripts\setup-project.ps1 -RecreateLegacyGuidDatabase -ConfirmDatabaseRecreation
+```
+
+This destructive option is restricted to local SQL Server connections and refuses SQL Server system databases. Never use it for shared or production data.
+
 Never delete, rename or edit a committed migration after it has been applied to a shared database.
 
 Create a new migration only for an intentional reviewed model change:

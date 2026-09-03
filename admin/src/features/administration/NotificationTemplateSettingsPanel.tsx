@@ -35,10 +35,10 @@ interface NotificationTemplateSettingsPanelProps {
 }
 
 interface TemplateDraft {
-  id: string;
+  id: number | null;
   scopeType: 'SALON' | 'BRANCH';
-  branchId: string;
-  languageId: string;
+  branchId: number | null;
+  languageId: number | null;
   code: string;
   channel: 'WHATSAPP' | 'SMS' | 'PUSH';
   subject: string;
@@ -48,10 +48,10 @@ interface TemplateDraft {
 }
 
 const emptyDraft: TemplateDraft = {
-  id: '',
+  id: null,
   scopeType: 'SALON',
-  branchId: '',
-  languageId: '',
+  branchId: null,
+  languageId: null,
   code: '',
   channel: 'WHATSAPP',
   subject: '',
@@ -68,24 +68,24 @@ export function NotificationTemplateSettingsPanel({
   onChanged,
 }: NotificationTemplateSettingsPanelProps) {
   const { t } = useLocale();
-  const [draft, setDraft] = useState<TemplateDraft>({ ...emptyDraft, languageId: languages[0]?.id ?? '' });
+  const [draft, setDraft] = useState<TemplateDraft>({ ...emptyDraft, languageId: languages[0]?.id ?? null });
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
-  const isEditing = draft.id.length > 0;
+  const isEditing = draft.id !== null;
   const activeBranches = useMemo(() => branchSettings.filter((branch) => branch.branchIsActive), [branchSettings]);
-  const languageIsAvailable = languages.some((language) => language.id === draft.languageId);
-  const branchIsAvailable = draft.scopeType === 'SALON' || activeBranches.some((branch) => branch.branchId === draft.branchId);
+  const languageIsAvailable = draft.languageId !== null && languages.some((language) => language.id === draft.languageId);
+  const branchIsAvailable = draft.scopeType === 'SALON' || (draft.branchId !== null && activeBranches.some((branch) => branch.branchId === draft.branchId));
 
   useEffect(() => {
-    if (!draft.id && !languages.some((language) => language.id === draft.languageId)) {
-      setDraft((current) => ({ ...current, languageId: languages[0]?.id ?? '' }));
+    if (draft.id === null && !languages.some((language) => language.id === draft.languageId)) {
+      setDraft((current) => ({ ...current, languageId: languages[0]?.id ?? null }));
     }
   }, [draft.id, draft.languageId, languages]);
 
   function resetDraft(clearMessages = true) {
-    setDraft({ ...emptyDraft, languageId: languages[0]?.id ?? '' });
+    setDraft({ ...emptyDraft, languageId: languages[0]?.id ?? null });
     if (clearMessages) {
       setError(null);
       setNotice(null);
@@ -99,7 +99,7 @@ export function NotificationTemplateSettingsPanel({
     setDraft({
       id: template.id,
       scopeType: template.scopeType,
-      branchId: template.branchId ?? '',
+      branchId: template.branchId ?? null,
       languageId: template.languageId,
       code: template.code,
       channel: template.channel,
@@ -133,7 +133,7 @@ export function NotificationTemplateSettingsPanel({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!languageIsAvailable || !branchIsAvailable) return;
+    if (!languageIsAvailable || !branchIsAvailable || draft.languageId === null) return;
     if (isEditing) {
       const existing = templates.find((template) => template.id === draft.id);
       if (!existing) {
@@ -221,9 +221,9 @@ export function NotificationTemplateSettingsPanel({
               <div className="administration-form__grid">
                 <Field htmlFor="notification-code" label={t('Template code')}><TextInput id="notification-code" maxLength={100} required value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} /></Field>
                 <Field htmlFor="notification-channel" label={t('Channel')}><SelectInput id="notification-channel" value={draft.channel} onChange={(event) => setDraft({ ...draft, channel: event.target.value as TemplateDraft['channel'] })}><option value="WHATSAPP">{t('WhatsApp')}</option><option value="SMS">{t('SMS')}</option><option value="PUSH">{t('Push notification')}</option></SelectInput></Field>
-                <Field htmlFor="notification-language" label={t('Language')}><SelectInput id="notification-language" required value={languageIsAvailable ? draft.languageId : ''} onChange={(event) => setDraft({ ...draft, languageId: event.target.value })}><option value="">{t('Select enabled language')}</option>{languages.map((language) => <option key={language.id} value={language.id}>{language.name} · {language.nativeName}</option>)}</SelectInput></Field>
-                <Field htmlFor="notification-scope" label={t('Scope')}><SelectInput id="notification-scope" value={draft.scopeType} onChange={(event) => setDraft({ ...draft, scopeType: event.target.value as 'SALON' | 'BRANCH', branchId: event.target.value === 'SALON' ? '' : draft.branchId })}><option value="SALON">{t('Salon')}</option><option value="BRANCH">{t('Branch')}</option></SelectInput></Field>
-                {draft.scopeType === 'BRANCH' && <Field htmlFor="notification-branch" label={t('Branch')}><SelectInput id="notification-branch" required value={branchIsAvailable ? draft.branchId : ''} onChange={(event) => setDraft({ ...draft, branchId: event.target.value })}><option value="">{t('Select active branch')}</option>{activeBranches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}</option>)}</SelectInput></Field>}
+                <Field htmlFor="notification-language" label={t('Language')}><SelectInput id="notification-language" required value={languageIsAvailable ? draft.languageId ?? '' : ''} onChange={(event) => setDraft({ ...draft, languageId: event.target.value ? Number(event.target.value) : null })}><option value="">{t('Select enabled language')}</option>{languages.map((language) => <option key={language.id} value={language.id}>{language.name} · {language.nativeName}</option>)}</SelectInput></Field>
+                <Field htmlFor="notification-scope" label={t('Scope')}><SelectInput id="notification-scope" value={draft.scopeType} onChange={(event) => setDraft({ ...draft, scopeType: event.target.value as 'SALON' | 'BRANCH', branchId: event.target.value === 'SALON' ? null : draft.branchId })}><option value="SALON">{t('Salon')}</option><option value="BRANCH">{t('Branch')}</option></SelectInput></Field>
+                {draft.scopeType === 'BRANCH' && <Field htmlFor="notification-branch" label={t('Branch')}><SelectInput id="notification-branch" required value={branchIsAvailable ? draft.branchId ?? '' : ''} onChange={(event) => setDraft({ ...draft, branchId: event.target.value ? Number(event.target.value) : null })}><option value="">{t('Select active branch')}</option>{activeBranches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.branchName}</option>)}</SelectInput></Field>}
               </div>
               <Field htmlFor="notification-subject" label={t('Subject')} optional hint={t('Useful for push notifications; SMS and WhatsApp may leave it empty.')}><TextInput id="notification-subject" maxLength={250} value={draft.subject} onChange={(event) => setDraft({ ...draft, subject: event.target.value })} /></Field>
               <Field htmlFor="notification-body" label={t('Message body')} hint={t('Use stable placeholders agreed with the future notification dispatcher.')}><TextAreaInput className="textarea-input" id="notification-body" maxLength={10000} required rows={8} value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} /></Field>

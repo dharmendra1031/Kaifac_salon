@@ -17,7 +17,9 @@ public sealed class PosCashRegisterService(
 
     public async Task<CashRegisterSessionResult?> GetCurrentAsync(long branchId, CancellationToken token = default)
     {
-        var scope = await RequireAccessAsync(branchId, requireManager: false, token);
+        var scope = _accessService.GetScope();
+        var access = await _accessService.GetAccessAsync(scope, token);
+        PosAccessService.EnsureReadable(access, branchId);
         var session = await _dbContext.CashRegisterSessions.AsNoTracking()
             .SingleOrDefaultAsync(item => item.SalonId == scope.SalonId && item.BranchId == branchId &&
                 item.CashierUserId == scope.UserId && item.Status == CashRegisterStatuses.Open, token);
@@ -81,9 +83,10 @@ public sealed class PosCashRegisterService(
             session.DeclaredCashAmount = command.DeclaredCashAmount;
             session.VarianceAmount = variance;
             session.ApprovalStatus = variance == 0 ? CashRegisterApprovalStatuses.NotRequired : CashRegisterApprovalStatuses.Pending;
-            session.UpdatedAtUtc = closedAtUtc;
             session.UpdatedByUserId = scope.UserId;
-            session.VersionNumber++;
+
+            // SalonDbContext modified entities ka UpdatedAtUtc aur VersionNumber centrally
+            // maintain karta hai. Manual increment se har close par version +2 ho raha tha.
             await _dbContext.SaveChangesAsync(token);
             return Map(session);
         }, token);
@@ -104,9 +107,7 @@ public sealed class PosCashRegisterService(
         session.ApprovedByUserId = scope.UserId;
         session.ApprovedAtUtc = DateTime.UtcNow;
         session.ApprovalReason = command.Reason.Trim();
-        session.UpdatedAtUtc = session.ApprovedAtUtc;
         session.UpdatedByUserId = scope.UserId;
-        session.VersionNumber++;
         await _dbContext.SaveChangesAsync(token);
         return Map(session);
     }

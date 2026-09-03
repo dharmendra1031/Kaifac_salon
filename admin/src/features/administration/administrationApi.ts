@@ -142,7 +142,7 @@ export function createAdministrationUser(token: string, payload: AdministrationU
 
 export function updateAdministrationUser(
   token: string,
-  id: string,
+  id: number,
   payload: AdministrationUserPayload,
 ) {
   return apiRequest<AdministrationUser>(`/api/administration/users/${id}`, {

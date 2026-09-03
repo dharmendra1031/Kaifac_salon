@@ -229,6 +229,21 @@ public static partial class AdministrationValidators
                 errors[nameof(roles)] = ["SALON roles cannot have a branch and BRANCH roles require one."];
         }
 
+        if (!errors.ContainsKey(nameof(branches)) && !errors.ContainsKey(nameof(roles)))
+        {
+            var defaultBranchId = branchItems.Single(item => item.IsDefault).BranchId;
+            var defaultBranchHasRole = roleItems.Any(item =>
+                string.Equals(item.ScopeType, AdministrationScopeTypes.Salon, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(item.ScopeType, AdministrationScopeTypes.Branch, StringComparison.OrdinalIgnoreCase) &&
+                item.BranchId == defaultBranchId);
+
+            if (!defaultBranchHasRole)
+            {
+                errors[nameof(CreateAdministrationUserCommand.Roles)] =
+                ["Assign a salon-scoped role or a branch-scoped role for the default branch."];
+            }
+        }
+
         return errors;
     }
 

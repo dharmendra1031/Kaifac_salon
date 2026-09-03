@@ -130,4 +130,8 @@
   .admin-save-bar button,
   .editor-actions button,
   .inventory-form-actions button { width: 100%; }
+
+  /* The desktop attribution chip is decorative. Hiding it on phones keeps sticky
+   * Save/Cancel actions fully visible and prevents a high-z-index overlay. */
+  .keifac-attribution { display: none; }
 }

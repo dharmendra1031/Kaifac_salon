@@ -7,6 +7,8 @@ param(
     [switch]$SkipDependencyInstall,
     [switch]$SkipVerification,
     [switch]$SkipHttpsTrust,
+    [switch]$RecreateLegacyGuidDatabase,
+    [switch]$ConfirmDatabaseRecreation,
     [switch]$StartServers
 )
 
@@ -23,6 +25,8 @@ $posEnvironmentFile = Join-Path $posPath ".env"
 $testProject = Join-Path $repoRoot "backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj"
 $seedScript = Join-Path $PSScriptRoot "seed-foundation-data.ps1"
 $startScript = Join-Path $PSScriptRoot "start-development.ps1"
+$databaseSchemaScript = Join-Path $PSScriptRoot "database-schema.ps1"
+. $databaseSchemaScript
 
 function Write-Step {
     param([Parameter(Mandatory = $true)][string]$Message)
@@ -170,6 +174,10 @@ function Install-NodeDependencies {
 Write-Host "Salon guided installation" -ForegroundColor White
 Write-Host "Repository: $repoRoot"
 
+if ($RecreateLegacyGuidDatabase -xor $ConfirmDatabaseRecreation) {
+    throw "Legacy database recreation requires both -RecreateLegacyGuidDatabase and -ConfirmDatabaseRecreation."
+}
+
 Assert-Command -Name "dotnet"
 Assert-Command -Name "node"
 Assert-Command -Name "npm"
@@ -218,6 +226,31 @@ Set-EnvironmentValue -Path $rootEnvironmentFile -Key "ConnectionStrings__Default
 Set-EnvironmentValue -Path $rootEnvironmentFile -Key "Cors__AllowedOrigins__0" -Value $AdminOrigin.TrimEnd('/')
 Set-EnvironmentValue -Path $rootEnvironmentFile -Key "Cors__AllowedOrigins__2" -Value $PosOrigin.TrimEnd('/')
 Set-EnvironmentValue -Path $rootEnvironmentFile -Key "ASPNETCORE_ENVIRONMENT" -Value "Development"
+
+$schemaState = Get-SalonDatabaseSchemaState -ConnectionString $ConnectionString
+switch ($schemaState.State) {
+    "LegacyGuid" {
+        if (-not ($RecreateLegacyGuidDatabase -and $ConfirmDatabaseRecreation)) {
+            throw @"
+Database '$($schemaState.DatabaseName)' uses legacy GUID IDs. This codebase requires BIGINT IDs.
+No data was changed. Back up any required local data, then rerun with both:
+  -RecreateLegacyGuidDatabase -ConfirmDatabaseRecreation
+Automatic recreation is restricted to a local SQL Server connection.
+"@
+        }
+        Write-Warning "Deleting confirmed LOCAL legacy GUID database '$($schemaState.DatabaseName)'. All data in that database will be lost."
+        Remove-LegacyGuidDatabase `
+            -ConnectionString $ConnectionString `
+            -ExpectedDatabaseName $schemaState.DatabaseName
+        Write-Host "Removed legacy GUID database. The numeric BIGINT database will be created from committed migrations." -ForegroundColor Green
+    }
+    "Unsupported" {
+        throw "Database '$($schemaState.DatabaseName)' has unsupported salons.id type '$($schemaState.IdDataType)'. Expected bigint."
+    }
+    "Numeric" { Write-Host "Verified numeric BIGINT database schema: $($schemaState.DatabaseName)" -ForegroundColor Green }
+    "Missing" { Write-Host "Database '$($schemaState.DatabaseName)' does not exist yet and will be created with numeric BIGINT IDs." -ForegroundColor Yellow }
+    "Empty" { Write-Host "Database '$($schemaState.DatabaseName)' is empty and will be initialized with numeric BIGINT IDs." -ForegroundColor Yellow }
+}
 
 $environmentValues = Get-EnvironmentValues -Path $rootEnvironmentFile
 $jwtKey = if ($environmentValues.ContainsKey("Jwt__Key")) { [string]$environmentValues["Jwt__Key"] } else { "" }

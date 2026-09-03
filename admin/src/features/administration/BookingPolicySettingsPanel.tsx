@@ -14,7 +14,7 @@ interface Props {
 
 export function BookingPolicySettingsPanel({ token, policies, onChanged }: Props) {
   const { t } = useLocale();
-  const [branchId, setBranchId] = useState(policies[0]?.branchId ?? '');
+  const [branchId, setBranchId] = useState<number | null>(policies[0]?.branchId ?? null);
   const selected = useMemo(
     () => policies.find((item) => item.branchId === branchId) ?? policies[0] ?? null,
     [branchId, policies],
@@ -70,7 +70,7 @@ export function BookingPolicySettingsPanel({ token, policies, onChanged }: Props
     <form className="foundation-settings-panel" onSubmit={submit}>
       <FilterBar summary={draft.onlineBookingEnabled ? t('Online booking enabled') : t('Online booking disabled')}>
         <Field htmlFor="booking-policy-branch" label={t('Branch')}>
-          <SelectInput id="booking-policy-branch" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
+          <SelectInput id="booking-policy-branch" value={branchId ?? ''} onChange={(event) => setBranchId(event.target.value ? Number(event.target.value) : null)}>
             {policies.map((item) => <option key={item.branchId} value={item.branchId}>{item.branchName} · {item.branchCode}</option>)}
           </SelectInput>
         </Field>

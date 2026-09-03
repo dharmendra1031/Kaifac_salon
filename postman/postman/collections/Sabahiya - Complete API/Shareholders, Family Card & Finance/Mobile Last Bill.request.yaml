@@ -1,8 +1,0 @@
-$kind: http-request
-description: Returns the latest bill by parsed bill date, with row ID as the tie-breaker.
-url: "{{baseUrl}}/api/MobileApiLastBill?customerNumber={{customerNumber}}&civilId={{civilId}}"
-method: GET
-queryParams:
-  customerNumber: "{{customerNumber}}"
-  civilId: "{{civilId}}"
-order: 7000

@@ -69,6 +69,8 @@ After the servers are running:
 
 ## Daily Development
 
+New contributors should first read [`docs/CODEBASE_GUIDE.md`](docs/CODEBASE_GUIDE.md) for application boundaries, feature navigation, naming rules, and the pull-request definition of done.
+
 Start the Backend, Admin and POS:
 
 ```powershell

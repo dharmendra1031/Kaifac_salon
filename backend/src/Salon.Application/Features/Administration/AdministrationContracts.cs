@@ -286,9 +286,17 @@ public sealed class AdministrationNotFoundException(string message)
 {
 }
 
-public sealed class AdministrationConflictException(string message)
-    : InvalidOperationException(message)
+public sealed class AdministrationConflictException : InvalidOperationException
 {
+    public AdministrationConflictException(string message)
+        : base(message)
+    {
+    }
+
+    public AdministrationConflictException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
 }
 
 public sealed class AdministrationConcurrencyException()

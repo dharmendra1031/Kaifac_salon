@@ -10,6 +10,31 @@ public sealed class AdministrationOverviewReader(
     SalonDbContext dbContext,
     ICurrentUserContext currentUserContext)
 {
+    private static readonly string[] ConsolePermissions =
+    [
+        AdministrationPermissionCodes.UsersView,
+        AdministrationPermissionCodes.UsersManage,
+        AdministrationPermissionCodes.RolesManage,
+        AdministrationPermissionCodes.BranchesView,
+        AdministrationPermissionCodes.BranchesManage,
+        AdministrationPermissionCodes.CurrencyManage,
+        AdministrationPermissionCodes.TaxManage,
+        AdministrationPermissionCodes.PaymentsManage,
+        AdministrationPermissionCodes.LanguagesManage,
+        AdministrationPermissionCodes.BranchSettingsManage,
+        FoundationSettingsPermissionCodes.NotificationTemplatesManage
+    ];
+
+    private static readonly string[] SettingsPermissions =
+    [
+        AdministrationPermissionCodes.CurrencyManage,
+        AdministrationPermissionCodes.TaxManage,
+        AdministrationPermissionCodes.PaymentsManage,
+        AdministrationPermissionCodes.LanguagesManage,
+        AdministrationPermissionCodes.BranchSettingsManage,
+        FoundationSettingsPermissionCodes.NotificationTemplatesManage
+    ];
+
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly ICurrentUserContext _currentUserContext = currentUserContext;
 
@@ -17,112 +42,134 @@ public sealed class AdministrationOverviewReader(
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
-        await RequireSalonPermissionAsync(
-            scope,
-            AdministrationPermissionCodes.UsersView,
-            cancellationToken);
+        var grantedPermissions = await GetSalonPermissionCodesAsync(scope, cancellationToken);
+        if (!grantedPermissions.Overlaps(ConsolePermissions))
+        {
+            throw new AdministrationAuthorizationException(
+                "A salon-level Administration Console permission is required.");
+        }
 
-        var branches = await _dbContext.Branches
-            .AsNoTracking()
-            .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
-            .OrderBy(item => item.Name)
-            .Select(item => new AdministrationBranchResult(
-                item.Id,
-                item.Code,
-                item.Name,
-                item.CoverImageUrl,
-                item.GalleryImageUrlsJson,
-                item.Phone,
-                item.Email,
-                item.AddressLine1,
-                item.AddressLine2,
-                item.Locality,
-                item.AdministrativeArea,
-                item.PostalCode,
-                item.CountryCode,
-                item.TimeZoneId,
-                item.IsActive,
-                item.VersionNumber))
-            .ToListAsync(cancellationToken);
+        var canViewUsers = grantedPermissions.Contains(AdministrationPermissionCodes.UsersView);
+        var canManageRoles = grantedPermissions.Contains(AdministrationPermissionCodes.RolesManage);
+        var canViewBranches =
+            grantedPermissions.Contains(AdministrationPermissionCodes.BranchesView) ||
+            grantedPermissions.Contains(AdministrationPermissionCodes.BranchesManage) ||
+            canViewUsers;
+        var canViewSettings = grantedPermissions.Overlaps(SettingsPermissions);
 
-        var roles = await _dbContext.Roles
-            .AsNoTracking()
-            .Include(item => item.Permissions)
-            .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
-            .OrderBy(item => item.Name)
-            .ToListAsync(cancellationToken);
+        IReadOnlyCollection<AdministrationBranchResult> branches = canViewBranches
+            ? await _dbContext.Branches
+                .AsNoTracking()
+                .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
+                .OrderBy(item => item.Name)
+                .Select(item => new AdministrationBranchResult(
+                    item.Id,
+                    item.Code,
+                    item.Name,
+                    item.CoverImageUrl,
+                    item.GalleryImageUrlsJson,
+                    item.Phone,
+                    item.Email,
+                    item.AddressLine1,
+                    item.AddressLine2,
+                    item.Locality,
+                    item.AdministrativeArea,
+                    item.PostalCode,
+                    item.CountryCode,
+                    item.TimeZoneId,
+                    item.IsActive,
+                    item.VersionNumber))
+                .ToListAsync(cancellationToken)
+            : Array.Empty<AdministrationBranchResult>();
 
-        var permissions = await _dbContext.Permissions
-            .AsNoTracking()
-            .Where(item => item.IsActive && item.DeletedAtUtc == null)
-            .OrderBy(item => item.ModuleCode)
-            .ThenBy(item => item.Code)
-            .Select(item => new AdministrationPermissionResult(
-                item.Id,
-                item.Code,
-                item.Name,
-                item.ModuleCode,
-                item.Description))
-            .ToListAsync(cancellationToken);
+        IReadOnlyCollection<Role> roles = canManageRoles || canViewUsers
+            ? await _dbContext.Roles
+                .AsNoTracking()
+                .Include(item => item.Permissions)
+                .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
+                .OrderBy(item => item.Name)
+                .ToListAsync(cancellationToken)
+            : Array.Empty<Role>();
 
-        var users = await _dbContext.AppUsers
-            .AsNoTracking()
-            .Include(item => item.BranchAccess)
-                .ThenInclude(item => item.Branch)
-            .Include(item => item.RoleAssignments)
-                .ThenInclude(item => item.Role)
-            .Include(item => item.RoleAssignments)
-                .ThenInclude(item => item.Branch)
-            .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
-            .OrderBy(item => item.FullName)
-            .ToListAsync(cancellationToken);
+        IReadOnlyCollection<AdministrationPermissionResult> permissions = canManageRoles
+            ? await _dbContext.Permissions
+                .AsNoTracking()
+                .Where(item => item.IsActive && item.DeletedAtUtc == null)
+                .OrderBy(item => item.ModuleCode)
+                .ThenBy(item => item.Code)
+                .Select(item => new AdministrationPermissionResult(
+                    item.Id,
+                    item.Code,
+                    item.Name,
+                    item.ModuleCode,
+                    item.Description))
+                .ToListAsync(cancellationToken)
+            : Array.Empty<AdministrationPermissionResult>();
+
+        IReadOnlyCollection<AppUser> users = canViewUsers
+            ? await _dbContext.AppUsers
+                .AsNoTracking()
+                .Include(item => item.BranchAccess)
+                    .ThenInclude(item => item.Branch)
+                .Include(item => item.RoleAssignments)
+                    .ThenInclude(item => item.Role)
+                .Include(item => item.RoleAssignments)
+                    .ThenInclude(item => item.Branch)
+                .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
+                .OrderBy(item => item.FullName)
+                .ToListAsync(cancellationToken)
+            : Array.Empty<AppUser>();
 
         var salonSettings = await _dbContext.SalonSettings
             .AsNoTracking()
             .SingleOrDefaultAsync(item => item.SalonId == scope.SalonId, cancellationToken)
             ?? throw new AdministrationConflictException("Salon settings are not configured.");
 
-        var languages = await _dbContext.Languages
-            .AsNoTracking()
-            .Where(item => item.IsActive && item.DeletedAtUtc == null)
-            .GroupJoin(
-                _dbContext.SalonLanguages.AsNoTracking()
-                    .Where(item => item.SalonId == scope.SalonId),
-                language => language.Id,
-                salonLanguage => salonLanguage.LanguageId,
-                (language, selections) => new
-                {
-                    Language = language,
-                    Selection = selections.FirstOrDefault()
-                })
-            .OrderBy(item => item.Language.Name)
-            .Select(item => new AdministrationLanguageResult(
-                item.Language.Id,
-                item.Language.Code,
-                item.Language.Name,
-                item.Language.NativeName,
-                item.Language.IsRightToLeft,
-                item.Selection != null && item.Selection.IsEnabled,
-                item.Selection != null && item.Selection.IsDefault,
-                item.Selection != null && item.Selection.IsRequired))
-            .ToListAsync(cancellationToken);
+        IReadOnlyCollection<AdministrationLanguageResult> languages = canViewSettings
+            ? await _dbContext.Languages
+                .AsNoTracking()
+                .Where(item => item.IsActive && item.DeletedAtUtc == null)
+                .GroupJoin(
+                    _dbContext.SalonLanguages.AsNoTracking()
+                        .Where(item => item.SalonId == scope.SalonId),
+                    language => language.Id,
+                    salonLanguage => salonLanguage.LanguageId,
+                    (language, selections) => new
+                    {
+                        Language = language,
+                        Selection = selections.FirstOrDefault()
+                    })
+                .OrderBy(item => item.Language.Name)
+                .Select(item => new AdministrationLanguageResult(
+                    item.Language.Id,
+                    item.Language.Code,
+                    item.Language.Name,
+                    item.Language.NativeName,
+                    item.Language.IsRightToLeft,
+                    item.Selection != null && item.Selection.IsEnabled,
+                    item.Selection != null && item.Selection.IsDefault,
+                    item.Selection != null && item.Selection.IsRequired))
+                .ToListAsync(cancellationToken)
+            : Array.Empty<AdministrationLanguageResult>();
 
-        var paymentMethods = await _dbContext.SalonPaymentMethods
-            .AsNoTracking()
-            .Where(item => item.SalonId == scope.SalonId)
-            .OrderBy(item => item.DisplayOrder)
-            .ThenBy(item => item.DisplayName)
-            .Select(item => new AdministrationPaymentMethodResult(
-                item.PaymentMethodId,
-                item.PaymentMethod.Code,
-                item.PaymentMethod.Name,
-                item.DisplayName,
-                item.DisplayOrder,
-                item.IsEnabled,
-                item.ProviderCode,
-                item.SecretReference,
-                item.VersionNumber))
-            .ToListAsync(cancellationToken);
+        IReadOnlyCollection<AdministrationPaymentMethodResult> paymentMethods = canViewSettings
+            ? await _dbContext.SalonPaymentMethods
+                .AsNoTracking()
+                .Where(item => item.SalonId == scope.SalonId)
+                .OrderBy(item => item.DisplayOrder)
+                .ThenBy(item => item.DisplayName)
+                .Select(item => new AdministrationPaymentMethodResult(
+                    item.PaymentMethodId,
+                    item.PaymentMethod.Code,
+                    item.PaymentMethod.Name,
+                    item.DisplayName,
+                    item.DisplayOrder,
+                    item.IsEnabled,
+                    item.ProviderCode,
+                    item.SecretReference,
+                    item.VersionNumber))
+                .ToListAsync(cancellationToken)
+            : Array.Empty<AdministrationPaymentMethodResult>();
 
         return new AdministrationOverviewResult(
             branches,
@@ -134,12 +181,10 @@ public sealed class AdministrationOverviewReader(
             paymentMethods);
     }
 
-    private async Task RequireSalonPermissionAsync(
+    private async Task<HashSet<string>> GetSalonPermissionCodesAsync(
         AdministrationScope scope,
-        string permissionCode,
-        CancellationToken cancellationToken)
-    {
-        var allowed = await (
+        CancellationToken cancellationToken) =>
+        (await (
             from assignment in _dbContext.UserRoleAssignments.AsNoTracking()
             join role in _dbContext.Roles.AsNoTracking()
                 on assignment.RoleId equals role.Id
@@ -155,18 +200,12 @@ public sealed class AdministrationOverviewReader(
                   role.SalonId == scope.SalonId &&
                   role.IsActive &&
                   role.DeletedAtUtc == null &&
-                  permission.Code == permissionCode &&
                   permission.IsActive &&
                   permission.DeletedAtUtc == null
-            select permission.Id)
-            .AnyAsync(cancellationToken);
-
-        if (!allowed)
-        {
-            throw new AdministrationAuthorizationException(
-                $"Salon-level permission '{permissionCode}' is required.");
-        }
-    }
+            select permission.Code)
+            .Distinct()
+            .ToListAsync(cancellationToken))
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private AdministrationScope GetScope()
     {

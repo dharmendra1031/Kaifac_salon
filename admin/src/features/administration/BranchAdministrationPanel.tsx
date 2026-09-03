@@ -29,10 +29,12 @@ interface BranchAdministrationPanelProps {
   onChanged: () => void;
 }
 
-type BranchDraft = Omit<AdministrationBranch, 'countryCode'>;
+type BranchDraft = Omit<AdministrationBranch, 'id' | 'countryCode'> & {
+  id: number | null;
+};
 
 const emptyDraft: BranchDraft = {
-  id: '',
+  id: null,
   code: '',
   name: '',
   coverImageUrl: '',
@@ -63,7 +65,7 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
   const [notice, setNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
-  const isEditing = draft.id.length > 0;
+  const isEditing = draft.id !== null;
   const activeCount = useMemo(() => branches.filter((branch) => branch.isActive).length, [branches]);
   const canSubmit = draft.code.trim().length > 0 && draft.name.trim().length > 0 && draft.timeZoneId.trim().length > 0;
 
@@ -126,7 +128,7 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
     };
 
     try {
-      if (isEditing) {
+      if (draft.id !== null) {
         await updateAdministrationBranch(token, {
           ...normalized,
           id: draft.id,
@@ -159,7 +161,8 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
     setNotice(null);
     try {
       await changeAdministrationBranchStatus(token, branch);
-      const deactivatedCurrentBranch = branch.isActive && branch.id === (session?.user.currentBranchId ?? session?.user.defaultBranchId);
+      const currentBranchId = session?.user.currentBranchId ?? session?.user.defaultBranchId ?? null;
+      const deactivatedCurrentBranch = branch.isActive && branch.id === currentBranchId;
       if (deactivatedCurrentBranch) {
         signOut();
         navigate('/login', { replace: true });

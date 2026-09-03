@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ApiError, apiRequest, forbiddenSessionEvent, unauthorizedSessionEvent } from '../core/apiClient';
+import { ApiError, apiRequest, forbiddenSessionEvent, unauthorizedSessionEvent } from '../shared/api/apiClient';
 import { usePosLocale, type PosLocale } from '../core/locale';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, LoginResponse, PosSession } from '../core/types';

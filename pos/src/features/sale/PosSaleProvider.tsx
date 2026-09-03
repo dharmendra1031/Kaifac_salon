@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   type ReactNode,
 } from 'react';
 import type {
@@ -13,33 +14,47 @@ import type {
   PosItemType,
   PosSaleDraft,
 } from '../../core/types';
+import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
+import {
+  samePosItem,
+  type PosItemIdentity,
+} from '../../shared/utils/itemTypes';
 
-export const POS_ADD_ITEM_EVENT = 'SALON:pos:add-item';
-export const POS_DRAFT_CHANGED_EVENT = 'SALON:pos:draft-changed';
+interface CheckoutSessionAdapter {
+  capture: () => HeldCheckoutContext;
+  reset: () => void;
+  restore: (context: HeldCheckoutContext) => void;
+}
+
 const ACTIVE_DRAFT_STORAGE_PREFIX = 'SALON:pos:active-draft:';
 
 interface PosSaleContextValue {
   draft: PosSaleDraft;
   addItem: (item: PosCatalogItem) => void;
-  changeQuantity: (itemId: number, quantity: number) => void;
-  removeItem: (itemId: number) => void;
+  changeQuantity: (item: PosItemIdentity, quantity: number) => void;
+  removeItem: (item: PosItemIdentity) => void;
   setGuestName: (value: string) => void;
   setGuestMobile: (value: string) => void;
   setNotes: (value: string) => void;
   setDiscount: (value: PosDiscountDraft) => void;
+  replaceDraft: (draft: PosSaleDraft) => void;
   reset: () => void;
   reconcileCatalog: (items: PosCatalogItem[]) => void;
+  captureCheckoutContext: () => HeldCheckoutContext | null;
+  restoreCheckoutContext: (context: HeldCheckoutContext) => void;
+  registerCheckoutSessionAdapter: (adapter: CheckoutSessionAdapter | null) => void;
 }
 
 type Action =
   | { type: 'branch'; branchId: number }
   | { type: 'add'; item: PosCatalogItem }
-  | { type: 'quantity'; itemId: number; quantity: number }
-  | { type: 'remove'; itemId: number }
+  | { type: 'quantity'; item: PosItemIdentity; quantity: number }
+  | { type: 'remove'; item: PosItemIdentity }
   | { type: 'guestName'; value: string }
   | { type: 'guestMobile'; value: string }
   | { type: 'notes'; value: string }
   | { type: 'discount'; value: PosDiscountDraft }
+  | { type: 'replace'; draft: PosSaleDraft }
   | { type: 'catalog'; items: PosCatalogItem[] }
   | { type: 'reset'; branchId: number };
 
@@ -181,7 +196,7 @@ function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
     return null;
   }
 
-  // Held bill restore me service/membership/package ki display-benefit metadata drop nahi honi chahiye.
+  // Preserve display and benefit metadata when a stored or held sale is restored.
   return {
     id,
     type: item.type as PosItemType,
@@ -212,13 +227,13 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
     case 'branch':
       return state.branchId === action.branchId ? state : createDraft(action.branchId);
     case 'add': {
-      const existing = state.lines.find((line) => line.id === action.item.id);
+      const existing = state.lines.find((line) => samePosItem(line, action.item));
       if (!existing) {
         return { ...state, lines: [...state.lines, { ...action.item, quantity: 1 }] };
       }
       return {
         ...state,
-        lines: state.lines.map((line) => line.id === action.item.id
+        lines: state.lines.map((line) => samePosItem(line, action.item)
           ? { ...line, quantity: clampQuantity(line, line.quantity + 1) }
           : line),
       };
@@ -226,12 +241,12 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
     case 'quantity':
       return {
         ...state,
-        lines: state.lines.map((line) => line.id === action.itemId
+        lines: state.lines.map((line) => samePosItem(line, action.item)
           ? { ...line, quantity: clampQuantity(line, action.quantity) }
           : line),
       };
     case 'remove':
-      return { ...state, lines: state.lines.filter((line) => line.id !== action.itemId) };
+      return { ...state, lines: state.lines.filter((line) => !samePosItem(line, action.item)) };
     case 'guestName':
       return { ...state, guestName: action.value };
     case 'guestMobile':
@@ -240,6 +255,8 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
       return { ...state, notes: action.value };
     case 'discount':
       return { ...state, discount: action.value };
+    case 'replace':
+      return sanitizeDraft(action.draft, state.branchId) ?? state;
     case 'catalog': {
       const latest = new Map(action.items.map((item) => [`${item.type}:${item.id}`, item]));
       const lines = state.lines.flatMap((line) => {
@@ -263,6 +280,7 @@ export function PosSaleProvider({
   children: ReactNode;
 }) {
   const [draft, dispatch] = useReducer(reducer, branchId, createDraft);
+  const checkoutSessionAdapterRef = useRef<CheckoutSessionAdapter | null>(null);
 
   useEffect(() => {
     dispatch({ type: 'branch', branchId });
@@ -275,26 +293,14 @@ export function PosSaleProvider({
 
   useEffect(() => {
     writeStoredPosDraft(draft);
-    window.dispatchEvent(new CustomEvent<PosSaleDraft>(POS_DRAFT_CHANGED_EVENT, {
-      detail: draft,
-    }));
   }, [draft]);
 
-  useEffect(() => {
-    const handleAddItem = (event: Event) => {
-      const item = sanitizeCatalogItem((event as CustomEvent<unknown>).detail);
-      if (item) addItem(item);
-    };
-    window.addEventListener(POS_ADD_ITEM_EVENT, handleAddItem);
-    return () => window.removeEventListener(POS_ADD_ITEM_EVENT, handleAddItem);
-  }, [addItem]);
-
-  const changeQuantity = useCallback((itemId: number, quantity: number) => {
-    dispatch({ type: 'quantity', itemId, quantity });
+  const changeQuantity = useCallback((item: PosItemIdentity, quantity: number) => {
+    dispatch({ type: 'quantity', item, quantity });
   }, []);
 
-  const removeItem = useCallback((itemId: number) => {
-    dispatch({ type: 'remove', itemId });
+  const removeItem = useCallback((item: PosItemIdentity) => {
+    dispatch({ type: 'remove', item });
   }, []);
 
   const reconcileCatalog = useCallback((items: PosCatalogItem[]) => {
@@ -303,20 +309,48 @@ export function PosSaleProvider({
 
   const reset = useCallback(() => {
     dispatch({ type: 'reset', branchId: draft.branchId });
+    checkoutSessionAdapterRef.current?.reset();
   }, [draft.branchId]);
+
+  const registerCheckoutSessionAdapter = useCallback((adapter: CheckoutSessionAdapter | null) => {
+    checkoutSessionAdapterRef.current = adapter;
+  }, []);
+
+  const captureCheckoutContext = useCallback(
+    () => checkoutSessionAdapterRef.current?.capture() ?? null,
+    [],
+  );
+
+  const restoreCheckoutContext = useCallback((context: HeldCheckoutContext) => {
+    checkoutSessionAdapterRef.current?.restore(context);
+  }, []);
 
   const value = useMemo<PosSaleContextValue>(() => ({
     draft,
     addItem,
     changeQuantity,
+    captureCheckoutContext,
     removeItem,
     reconcileCatalog,
+    registerCheckoutSessionAdapter,
+    replaceDraft: (next) => dispatch({ type: 'replace', draft: next }),
     setGuestName: (next) => dispatch({ type: 'guestName', value: next }),
     setGuestMobile: (next) => dispatch({ type: 'guestMobile', value: next }),
     setNotes: (next) => dispatch({ type: 'notes', value: next }),
     setDiscount: (next) => dispatch({ type: 'discount', value: next }),
     reset,
-  }), [addItem, changeQuantity, draft, reconcileCatalog, removeItem, reset]);
+    restoreCheckoutContext,
+  }), [
+    addItem,
+    captureCheckoutContext,
+    changeQuantity,
+    draft,
+    reconcileCatalog,
+    registerCheckoutSessionAdapter,
+    removeItem,
+    reset,
+    restoreCheckoutContext,
+  ]);
 
   return <PosSaleContext.Provider value={value}>{children}</PosSaleContext.Provider>;
 }

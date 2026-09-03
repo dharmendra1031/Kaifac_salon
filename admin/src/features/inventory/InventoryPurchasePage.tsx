@@ -40,14 +40,14 @@ export function InventoryPurchasePage() {
     [granted],
   );
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => grantedTabs[0]?.id ?? 'stock');
-  const currentBranchId = session?.user.currentBranchId ?? session?.user.defaultBranchId ?? '';
-  const [branchId, setBranchId] = useState(currentBranchId);
+  const currentBranchId = String(session?.user.currentBranchId ?? session?.user.defaultBranchId ?? '');
+  const [branchId, setBranchId] = useState<string>(currentBranchId);
   const [options, setOptions] = useState<InventoryWorkspaceOptions | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const branch = options?.branches.find((item) => item.id === branchId) ?? null;
+  const branch = options?.branches.find((item) => String(item.id) === branchId) ?? null;
   const visibleTabs = useMemo(
     () => branch
       ? grantedTabs.filter((tab) => isTabAllowedForBranch(tab.id, branch))
@@ -70,10 +70,10 @@ export function InventoryPurchasePage() {
       .then((result) => {
         if (!mounted) return;
         setOptions(result);
-        if (!result.branches.some((item) => item.id === branchId)) {
-          const nextBranch = result.branches.find((item) => item.id === currentBranchId)
+        if (!result.branches.some((item) => String(item.id) === branchId)) {
+          const nextBranch = result.branches.find((item) => String(item.id) === currentBranchId)
             ?? result.branches[0];
-          if (nextBranch) setBranchId(nextBranch.id);
+          if (nextBranch) setBranchId(String(nextBranch.id));
         }
       })
       .catch((requestError: unknown) => {

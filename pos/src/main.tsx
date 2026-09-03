@@ -3,9 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { startBrandingRuntime } from './core/branding';
 import { PosLocaleProvider } from './core/locale';
-import { startPosToolsLauncherGuard } from './core/posToolsLauncherGuard';
 import './styles/pos.css';
-import './styles/responsive-layout.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -13,12 +11,15 @@ if (!rootElement) {
 }
 
 startBrandingRuntime();
-startPosToolsLauncherGuard();
 
 createRoot(rootElement).render(
   <StrictMode>
     <PosLocaleProvider>
       <App />
+      <div className="keifac-attribution" aria-label="Powered by Keifac">
+        <span>POWERED BY</span>
+        <img src="/keifac-logo.png" alt="Keifac" />
+      </div>
     </PosLocaleProvider>
   </StrictMode>,
 );

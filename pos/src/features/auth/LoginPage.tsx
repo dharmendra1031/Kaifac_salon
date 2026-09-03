@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError, apiRequest } from '../../core/apiClient';
+import { ApiError, apiRequest } from '../../shared/api/apiClient';
 import { usePosLocale } from '../../core/locale';
 import { saveSession } from '../../core/session';
 import type { LoginResponse, PosSession } from '../../core/types';
 
-const fallbackLogoUrl = '/salon-logo.svg';
+const fallbackLogoUrl = '/salon-logo.png';
 
 export function LoginPage({
   languageControl,
@@ -113,6 +113,12 @@ export function LoginPage({
             {isSubmitting ? t('signingIn') : t('openPos')}
           </button>
         </form>
+
+        <div className="pos-login-powered-by" aria-label="Powered by Keifac">
+          <span>POWERED BY</span>
+          <img src="/keifac-logo.png" alt="Keifac" />
+        </div>
+
       </section>
     </main>
   );

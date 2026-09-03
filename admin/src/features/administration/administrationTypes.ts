@@ -1,5 +1,5 @@
 export interface AdministrationPermission {
-  id: string;
+  id: number;
   code: string;
   name: string;
   moduleCode?: string | null;
@@ -7,7 +7,7 @@ export interface AdministrationPermission {
 }
 
 export interface AdministrationBranch {
-  id: string;
+  id: number;
   code: string;
   name: string;
   coverImageUrl?: string | null;
@@ -26,18 +26,18 @@ export interface AdministrationBranch {
 }
 
 export interface AdministrationRole {
-  id: string;
+  id: number;
   code: string;
   name: string;
   description?: string | null;
-  permissionIds: string[];
+  permissionIds: number[];
   isSystemOwnerRole: boolean;
   isActive: boolean;
   versionNumber: number;
 }
 
 export interface AdministrationUserBranch {
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
   isDefault: boolean;
@@ -45,19 +45,19 @@ export interface AdministrationUserBranch {
 }
 
 export interface AdministrationUserRole {
-  assignmentId: string;
-  roleId: string;
+  assignmentId: number;
+  roleId: number;
   roleCode: string;
   roleName: string;
   scopeType: 'SALON' | 'BRANCH';
-  scopeId: string;
-  branchId?: string | null;
+  scopeId: number;
+  branchId?: number | null;
   branchName?: string | null;
   isActive: boolean;
 }
 
 export interface AdministrationUser {
-  id: string;
+  id: number;
   fullName: string;
   avatarUrl?: string | null;
   email?: string | null;
@@ -71,7 +71,7 @@ export interface AdministrationUser {
 }
 
 export interface AdministrationLanguage {
-  id: string;
+  id: number;
   code: string;
   name: string;
   nativeName: string;
@@ -82,7 +82,7 @@ export interface AdministrationLanguage {
 }
 
 export interface AdministrationPaymentMethod {
-  id: string;
+  id: number;
   code: string;
   catalogName: string;
   displayName: string;
@@ -124,14 +124,14 @@ export interface AdministrationOverview {
 }
 
 export interface AdministrationUserBranchInput {
-  branchId: string;
+  branchId: number;
   isDefault: boolean;
 }
 
 export interface AdministrationUserRoleInput {
-  roleId: string;
+  roleId: number;
   scopeType: 'SALON' | 'BRANCH';
-  branchId?: string | null;
+  branchId?: number | null;
 }
 
 export interface AdministrationUserPayload {

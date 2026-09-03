@@ -10,14 +10,14 @@ export type AppointmentStatus =
 export type AppointmentSource = 'ADMIN' | 'WALK_IN' | 'CUSTOMER_APP' | 'ONLINE_BOOKING';
 
 export interface AppointmentBranchOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   canManage: boolean;
 }
 
 export interface AppointmentServiceOption {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -26,11 +26,11 @@ export interface AppointmentServiceOption {
 }
 
 export interface AppointmentEmployeeOption {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
-  serviceIds: string[];
+  serviceIds: number[];
 }
 
 export interface AppointmentOptions {
@@ -46,12 +46,12 @@ export interface AppointmentOptions {
 }
 
 interface AppointmentIdentity {
-  id: string;
+  id: number;
   appointmentNumber: string;
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
-  customerId: string | null;
+  customerId: number | null;
   customerDisplayName: string;
   customerMobile: string | null;
   source: AppointmentSource;
@@ -78,8 +78,8 @@ export interface AppointmentPageResponse {
 }
 
 export interface AppointmentServiceEmployee {
-  id: string;
-  employeeId: string;
+  id: number;
+  employeeId: number;
   employeeCode: string;
   employeeNameEnglish: string;
   employeeNameArabic: string;
@@ -93,8 +93,8 @@ export interface AppointmentServiceEmployee {
 }
 
 export interface AppointmentServiceLine {
-  id: string;
-  serviceId: string;
+  id: number;
+  serviceId: number;
   serviceCode: string;
   serviceNameEnglish: string;
   serviceNameArabic: string;
@@ -111,13 +111,13 @@ export interface AppointmentServiceLine {
 }
 
 export interface AppointmentStatusHistory {
-  id: string;
+  id: number;
   fromStatus: AppointmentStatus | null;
   toStatus: AppointmentStatus;
   reason: string | null;
   changedAtUtc: string;
-  changedByUserId: string | null;
-  branchIdSnapshot: string;
+  changedByUserId: number | null;
+  branchIdSnapshot: number;
   metadataJson: string | null;
 }
 
@@ -139,7 +139,7 @@ export interface AppointmentDetails extends AppointmentIdentity {
 }
 
 export interface AppointmentServiceEmployeePayload {
-  employeeId: string;
+  employeeId: number;
   isPrimary: boolean;
   roleCode: string | null;
   contributionMethod: string;
@@ -147,14 +147,14 @@ export interface AppointmentServiceEmployeePayload {
 }
 
 export interface AppointmentServicePayload {
-  serviceId: string;
+  serviceId: number;
   notes: string | null;
   employees: AppointmentServiceEmployeePayload[];
 }
 
 export interface SaveAppointmentPayload {
-  branchId: string;
-  customerId: string | null;
+  branchId: number;
+  customerId: number | null;
   guestName: string | null;
   guestMobile: string | null;
   source: AppointmentSource;
@@ -168,16 +168,16 @@ export interface SaveAppointmentPayload {
 }
 
 export interface AppointmentSlotServicePayload {
-  serviceId: string;
-  preferredEmployeeId: string | null;
+  serviceId: number;
+  preferredEmployeeId: number | null;
 }
 
 export interface AppointmentSlotAssignment {
-  serviceId: string;
+  serviceId: number;
   serviceCode: string;
   serviceNameEnglish: string;
   serviceNameArabic: string;
-  employeeId: string;
+  employeeId: number;
   employeeCode: string;
   employeeNameEnglish: string;
   employeeNameArabic: string;
@@ -202,7 +202,7 @@ export interface AppointmentAvailableSlot {
 }
 
 export interface AppointmentSlotSearchResponse {
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
   timeZoneId: string;
@@ -213,6 +213,10 @@ export interface AppointmentSlotSearchResponse {
   slots: AppointmentAvailableSlot[];
 }
 
+/**
+ * Filter values are intentionally strings because they are controlled by HTML
+ * selects/query-string inputs. Convert numeric IDs at the HTTP boundary.
+ */
 export interface AppointmentFilters {
   branchId: string;
   from: string;

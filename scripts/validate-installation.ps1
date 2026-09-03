@@ -16,6 +16,8 @@ $adminEnvironmentFile = Join-Path $repoRoot "admin/.env"
 $posEnvironmentFile = Join-Path $repoRoot "pos/.env"
 $seedScript = Join-Path $PSScriptRoot "seed-foundation-data.ps1"
 $verificationScript = Join-Path $PSScriptRoot "verify-development.ps1"
+$databaseSchemaScript = Join-Path $PSScriptRoot "database-schema.ps1"
+. $databaseSchemaScript
 $failures = [System.Collections.Generic.List[string]]::new()
 $warnings = [System.Collections.Generic.List[string]]::new()
 
@@ -118,7 +120,8 @@ foreach ($requiredFile in @(
     $adminEnvironmentFile,
     $posEnvironmentFile,
     $seedScript,
-    $verificationScript
+    $verificationScript,
+    $databaseSchemaScript
 )) {
     if (Test-Path $requiredFile) { Write-Pass "Found $requiredFile" }
     else { Add-Failure "Missing required file: $requiredFile" }
@@ -159,7 +162,22 @@ if (Test-Path $rootEnvironmentFile) {
                 $connectionString -notmatch '(?i)(Database|Initial Catalog)\s*=') {
             Add-Failure "The database connection string must contain Server/Data Source and Database/Initial Catalog"
         }
-        else { Write-Pass "Database connection string structure is valid" }
+        else {
+            Write-Pass "Database connection string structure is valid"
+            if (-not $SkipDatabaseCheck) {
+                try {
+                    $schemaState = Get-SalonDatabaseSchemaState -ConnectionString $connectionString
+                    switch ($schemaState.State) {
+                        "Numeric" { Write-Pass "Database uses numeric BIGINT entity IDs" }
+                        "Missing" { Add-Warning "Database '$($schemaState.DatabaseName)' does not exist yet; setup will create the numeric schema" }
+                        "Empty" { Add-Warning "Database '$($schemaState.DatabaseName)' is empty; setup will create the numeric schema" }
+                        "LegacyGuid" { Add-Failure "Database '$($schemaState.DatabaseName)' still uses legacy GUID IDs; back it up and use setup-project.ps1 explicit local recreation switches" }
+                        default { Add-Failure "Database '$($schemaState.DatabaseName)' has unsupported salons.id type '$($schemaState.IdDataType)'" }
+                    }
+                }
+                catch { Add-Failure "Database schema compatibility check failed: $($_.Exception.Message)" }
+            }
+        }
     }
 
     $jwtKey = if ($values.ContainsKey("Jwt__Key")) { [string]$values["Jwt__Key"] } else { "" }
