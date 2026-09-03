@@ -2,6 +2,7 @@ import { apiRequest } from '../../core/apiClient';
 import type {
   AdministrationBranch,
   AdministrationLanguage,
+  AdministrationModule,
   AdministrationOverview,
   AdministrationPaymentMethod,
   AdministrationRole,
@@ -17,6 +18,24 @@ type CreateBranchPayload = Omit<
 
 export function getAdministrationOverview(token: string) {
   return apiRequest<AdministrationOverview>('/api/administration/overview', { token });
+}
+
+export function getAdministrationModules(token: string) {
+  return apiRequest<AdministrationModule[]>('/api/administration/modules', { token });
+}
+
+export function updateAdministrationModules(token: string, modules: AdministrationModule[]) {
+  return apiRequest<AdministrationModule[]>('/api/administration/modules', {
+    token,
+    method: 'PUT',
+    body: JSON.stringify({
+      modules: modules.map((module) => ({
+        moduleId: module.id,
+        isEnabled: module.isEnabled,
+        versionNumber: module.versionNumber,
+      })),
+    }),
+  });
 }
 
 export function createAdministrationBranch(token: string, payload: CreateBranchPayload) {
