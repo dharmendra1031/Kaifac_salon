@@ -54,10 +54,9 @@
   .modern-pos-cart { height: calc(100dvh - 216px) !important; }
 }
 
-/* Launcher visibility and shared sizing */
+/* Launcher visibility and shared sizing. There is only one real Tools launcher. */
 .phase-four-launcher,
-.phase-five-launcher,
-.pos-tools-launcher-guard {
+.phase-five-launcher {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -66,8 +65,6 @@
   opacity: 1 !important;
   pointer-events: auto !important;
 }
-
-.pos-tools-launcher-guard span { display: inline; }
 
 /* Customer dialog */
 @media (min-width: 721px) {
@@ -103,42 +100,48 @@
     visibility: visible !important;
     opacity: 1 !important;
   }
-}
 
-/* 1280px workstation: branch/language collapse, so launchers must reserve the profile slot. */
-@media (min-width: 1025px) and (max-width: 1280px) {
-  .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
-  .enterprise-pos-header > .modern-pos-session > .locale-control { display: none !important; }
-
-  .phase-four-launcher {
-    inset-inline-end: 212px !important;
-    width: 94px !important;
-  }
-
-  .phase-five-launcher,
-  .pos-tools-launcher-guard {
-    inset-inline-end: 100px !important;
-    width: 100px !important;
+  .phase-four-launcher,
+  .phase-five-launcher {
+    top: 16px !important;
+    bottom: auto !important;
     transform: none !important;
   }
 }
 
-/* Tablet header */
-@media (min-width: 721px) and (max-width: 1024px) {
+/* Workstation/tablet header: launchers stay in one horizontal row beside profile. */
+@media (min-width: 941px) and (max-width: 1280px) {
   .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
   .enterprise-pos-header > .modern-pos-session > .locale-control { display: none !important; }
 
-  .phase-five-launcher,
-  .pos-tools-launcher-guard { transform: translateX(-28px) !important; }
+  .phase-four-launcher,
+  .phase-five-launcher {
+    top: 16px !important;
+    bottom: auto !important;
+    transform: none !important;
+  }
+
+  .phase-four-launcher {
+    inset-inline-start: auto !important;
+    inset-inline-end: 212px !important;
+    width: 94px !important;
+  }
+
+  .phase-five-launcher {
+    inset-inline-start: auto !important;
+    inset-inline-end: 100px !important;
+    width: 100px !important;
+  }
 }
 
-/* Mobile header */
-@media (max-width: 720px) {
+/* Compact POS: invoice already exists in bottom navigation, so do not duplicate it in the header. */
+@media (max-width: 940px) {
   .enterprise-pos-header > .modern-pos-session > .enterprise-branch-control,
   .enterprise-pos-header > .modern-pos-session > .locale-control { display: none !important; }
 
-  .phase-five-launcher,
-  .pos-tools-launcher-guard {
+  .phase-four-launcher { display: none !important; }
+
+  .phase-five-launcher {
     top: auto !important;
     inset-inline: auto auto !important;
     bottom: calc(148px + env(safe-area-inset-bottom)) !important;
