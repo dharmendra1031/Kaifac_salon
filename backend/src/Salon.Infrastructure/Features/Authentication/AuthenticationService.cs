@@ -3,6 +3,7 @@ using Salon.Application.Common.Security;
 using Salon.Application.Features.Authentication;
 using Salon.Application.Features.Customers;
 using Salon.Domain.Entities;
+using Salon.Infrastructure.Features.Configuration;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,15 +12,17 @@ namespace Salon.Infrastructure.Features.Authentication;
 public sealed class AuthenticationService(
     SalonDbContext dbContext,
     IPasswordHasher passwordHasher,
-    IAccessTokenGenerator accessTokenGenerator)
+    IAccessTokenGenerator accessTokenGenerator,
+    ModuleAccessResolver moduleAccessResolver)
     : IAuthenticationService
 {
     private const string InvalidCredentialHash =
-        "PBKDF2-SHA256$210000$S2FpZmFjU2Fsb25BdXRoIQ==$lDAG6qwkOiJcNLhmOaTqsEuEuGm6VWUmTQzP6dbsRrk=";
+        "PBKDF2-SHA256$210000$S2FpZmFjU2Fsb25BdXRoIQ==$lDAG6qwkOiJxNLhmOaTqsEuEuGm6VWUmTQzP6dbsRrk=";
 
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly IPasswordHasher _passwordHasher = passwordHasher;
     private readonly IAccessTokenGenerator _accessTokenGenerator = accessTokenGenerator;
+    private readonly ModuleAccessResolver _moduleAccessResolver = moduleAccessResolver;
 
     public async Task<LoginResult> LoginAsync(
         LoginCommand command,
@@ -298,13 +301,19 @@ public sealed class AuthenticationService(
         // compilers, long[].Contains can bind to a ReadOnlySpan<long> overload,
         // which EF Core 8 cannot evaluate while extracting query parameters.
         var roleIds = roleGrants.Select(item => item.RoleId).ToList();
+        var enabledModuleCodes = (await _moduleAccessResolver.GetEnabledModuleCodesAsync(
+            user.SalonId,
+            branch.BranchId,
+            cancellationToken)).ToList();
         var permissions = await _dbContext.RolePermissions
             .AsNoTracking()
             .Where(item =>
                 roleIds.Contains(item.RoleId) &&
                 item.Role.SalonId == user.SalonId &&
                 item.Permission.IsActive &&
-                item.Permission.DeletedAtUtc == null)
+                item.Permission.DeletedAtUtc == null &&
+                (item.Permission.ModuleCode == null ||
+                 enabledModuleCodes.Contains(item.Permission.ModuleCode)))
             .Select(item => item.Permission.Code)
             .Distinct()
             .OrderBy(code => code)
