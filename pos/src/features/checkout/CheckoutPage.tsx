@@ -161,7 +161,6 @@ function CheckoutScreen({
           onRefresh={() => void checkout.actions.loadWorkspace()}
           onSearchChange={checkout.catalog.setSearch}
           onTypeFilterChange={checkout.catalog.setTypeFilter}
-          search={checkout.catalog.search}
           typeFilter={checkout.catalog.typeFilter}
           workspace={checkout.workspace}
         />
