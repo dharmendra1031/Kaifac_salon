@@ -13,35 +13,75 @@ App
     └── PosFullStateBridge
 ```
 
-Public screen names are now semantic. Old `PosCheckout` and `InvoiceManagement` files are compatibility bridges only.
+`CheckoutPage.tsx` is the active checkout composition root.
+Old `PosCheckout.tsx` and `InvoiceManagement.tsx` are compatibility bridges only.
+`checkout/CheckoutWorkspace.tsx` is a legacy reference snapshot from before the modular split; do not add new logic there.
 
-## Target feature ownership
+## Current checkout ownership
 
 ```text
 features/
-  checkout/       CheckoutPage + checkout draft orchestration
-  catalog/        catalog load/search/filter/cards
-  cart/           bill lines, quantity, employee and line adjustments
-  customers/      customer search/create/select
-  appointments/   appointment selection and bill hydration
-  payments/       quote, split payment and sale completion
-  invoices/       invoice history, refund and void
-  register/       cash register lifecycle
-  held-bills/     hold/restore/delete bills
-  shell/          POS header/sidebar/application shell
+  checkout/
+    CheckoutPage.tsx       screen composition only
+    useCheckout.ts         cross-feature rules + API orchestration
+    checkoutTypes.ts       checkout-specific contracts
+    checkoutUtils.ts       pure checkout helpers
+
+  catalog/
+    CatalogPanel.tsx       catalog rendering
+    useCatalog.ts          catalog search/filter state
+
+  cart/
+    CartPanel.tsx          current bill composition
+    CartLine.tsx           one bill line
+    LineOptionsDrawer.tsx  employee/discount/price override UI
+    BillOptionsDialog.tsx  invoice discount + notes
+    useCart.ts             line adjustment state
+
+  customers/
+    CustomerPanel.tsx      customer section composition
+    CustomerSearch.tsx     customer lookup UI
+    NewCustomerModal.tsx   customer creation UI
+
+  appointments/
+    AppointmentSelector.tsx
+    useAppointments.ts
+
+  payments/
+    PaymentDialog.tsx
+    SplitPaymentList.tsx
+    usePayments.ts
+
+  shell/
+    PosHeader.tsx
+    PosSidebar.tsx
+
+  invoices/                invoice history, refund and void
+  register/                cash register lifecycle
+  held-bills/              hold/restore/delete bills
 ```
+
+## Reading a checkout change
+
+Use this order instead of opening the legacy workspace file:
+
+1. Start at `checkout/CheckoutPage.tsx` to see which feature owns the UI.
+2. Open that feature's component (`CatalogPanel`, `CartPanel`, `CustomerPanel`, `PaymentDialog`, etc.).
+3. Open the feature hook (`useCatalog`, `useCart`, `useAppointments`, `usePayments`) for local state.
+4. Open `checkout/useCheckout.ts` only for rules that coordinate multiple features or call checkout APIs.
+5. Open `shared/api/apiClient.ts` only for HTTP transport behavior.
 
 ## Shared code
 
 ```text
 shared/
   api/            HTTP client and transport concerns
-  components/     reusable presentation only
+  components/     reusable presentation only (including POS icons)
   hooks/          cross-feature UI/browser hooks
-  utils/          pure helpers
+  utils/          pure shared helpers
 ```
 
-`core/apiClient.ts` is now a compatibility bridge. New code imports `shared/api/apiClient`.
+`core/apiClient.ts` is a compatibility bridge. New code imports `shared/api/apiClient`.
 
 ## CSS rule
 
@@ -59,7 +99,9 @@ legacy.css
 ## Non-negotiable rules
 
 1. No new `phase-*`, `premium-*`, `v2/v3` feature names.
-2. Components render UI; API and reusable state should be extracted into hooks/services.
-3. A feature must not reach into another feature's internal implementation file.
-4. Compatibility bridge files contain no business logic.
-5. Delete a legacy selector/module after its final consumer is migrated.
+2. Do not add business logic to `CheckoutWorkspace.tsx` or compatibility bridge files.
+3. Components render UI; feature hooks own local state; `useCheckout` coordinates cross-feature rules.
+4. A feature must not reach into another feature's internal implementation file.
+5. Compatibility bridge files contain no business logic.
+6. Delete a legacy selector/module after its final consumer is migrated.
+7. Before changing checkout behavior, trace UI → feature hook → controller/API → backend instead of patching CSS or DOM globally.
