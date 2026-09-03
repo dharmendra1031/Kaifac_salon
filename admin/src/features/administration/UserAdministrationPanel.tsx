@@ -607,7 +607,10 @@ export function UserAdministrationPanel({
               </div>
               <div className="role-assignment-list">
                 {draft.roleAssignments.map((assignment) => {
-                  const showScope = hasMultipleSelectedBranches || assignment.scopeType === 'SALON';
+                  const showScope =
+                    hasMultipleSelectedBranches ||
+                    assignment.scopeType === 'SALON' ||
+                    draft.userType === 'ADMIN';
                   return (
                     <div className="role-assignment-row" key={assignment.key}>
                       <SelectInput
