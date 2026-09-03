@@ -6,12 +6,16 @@ type CheckoutCopy = (typeof checkoutTranslations)['en'];
 
 type CheckoutMobileView = 'catalog' | 'cart';
 
+export const APPOINTMENT_SERVICE_LOCK_MESSAGE =
+  'Detach the appointment before changing its service lines or employee assignments.';
+
 interface CheckoutCatalogActionsOptions {
   addItem: (item: PosCatalogItem) => void;
   canManageCustomers: boolean;
   changeQuantity: (item: PosItemIdentity, quantity: number) => void;
   copy: CheckoutCopy;
   draftLines: PosSaleDraft['lines'];
+  hasAppointment: boolean;
   hasSelectedCustomer: boolean;
   markCatalogItemAdded: (item: PosCatalogItem) => void;
   mergeIntoCatalog: (items: PosCatalogItem[]) => void;
@@ -30,6 +34,7 @@ export function createCheckoutCatalogActions({
   changeQuantity,
   copy,
   draftLines,
+  hasAppointment,
   hasSelectedCustomer,
   markCatalogItemAdded,
   mergeIntoCatalog,
@@ -40,6 +45,12 @@ export function createCheckoutCatalogActions({
   setMobileView,
   setPendingCustomerRequiredItem,
 }: CheckoutCatalogActionsOptions) {
+  function appointmentLocks(item: PosItemIdentity): boolean {
+    if (!hasAppointment || item.type !== 'SERVICE') return false;
+    setError(APPOINTMENT_SERVICE_LOCK_MESSAGE);
+    return true;
+  }
+
   function commit(item: PosCatalogItem) {
     const existingLine = draftLines.find((line) => line.id === item.id && line.type === item.type);
     const stockMaximum =
@@ -61,6 +72,7 @@ export function createCheckoutCatalogActions({
   }
 
   function add(item: PosCatalogItem) {
+    if (appointmentLocks(item)) return;
     if ((item.type === 'MEMBERSHIP' || item.type === 'PACKAGE') && !hasSelectedCustomer) {
       setError(copy.customerRequiredForBenefits);
       setPendingCustomerRequiredItem(item);
@@ -76,7 +88,7 @@ export function createCheckoutCatalogActions({
   }
 
   function changeLineQuantity(item: PosCatalogItem, next: number) {
-    if (!Number.isFinite(next)) return;
+    if (appointmentLocks(item) || !Number.isFinite(next)) return;
     if (next <= 0) {
       removeCartLine(item);
       return;
@@ -101,5 +113,11 @@ export function createCheckoutCatalogActions({
     changeQuantity(item, next);
   }
 
-  return { add, changeLineQuantity, commit };
+  function removeLine(item: PosItemIdentity) {
+    if (appointmentLocks(item)) return;
+    setError(null);
+    removeCartLine(item);
+  }
+
+  return { add, changeLineQuantity, commit, removeLine };
 }
