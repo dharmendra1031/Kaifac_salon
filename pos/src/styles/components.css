@@ -1,0 +1,5 @@
+/*
+ * Shared POS component styles migration target.
+ * New semantic components should use readable names such as pos-header, catalog-card, cart-line.
+ * Do not create another phase/premium/visual-first override layer.
+ */

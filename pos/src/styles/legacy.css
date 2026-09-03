@@ -1,0 +1,14 @@
+/* POS stylesheet entry point. Keep imports ordered: later layers intentionally refine earlier ones. */
+@import './modules/pos-system.css';
+@import './modules/phase-one-polish.css';
+@import './modules/phase-one-ux.css';
+@import './modules/phase-two.css';
+@import './modules/phase-three.css';
+@import './modules/phase-four.css';
+@import './modules/phase-five.css';
+@import './modules/premium-pos-ui.css';
+@import './modules/premium-pos-phase-five.css';
+@import './modules/modern-pos.css';
+@import './modules/modern-pos-v3.css';
+@import './modules/modern-pos-enterprise.css';
+@import './modules/visual-first.css';

@@ -1,0 +1,5 @@
+/*
+ * Design tokens migration target.
+ * Existing token values still live inside legacy modules until each selector family is migrated.
+ * Do not add page-specific selectors here.
+ */
