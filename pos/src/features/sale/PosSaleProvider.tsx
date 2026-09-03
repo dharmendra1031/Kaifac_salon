@@ -15,6 +15,10 @@ import type {
   PosSaleDraft,
 } from '../../core/types';
 import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
+import {
+  samePosItem,
+  type PosItemIdentity,
+} from '../../shared/utils/itemTypes';
 
 interface CheckoutSessionAdapter {
   capture: () => HeldCheckoutContext;
@@ -26,8 +30,8 @@ const ACTIVE_DRAFT_STORAGE_PREFIX = 'SALON:pos:active-draft:';
 interface PosSaleContextValue {
   draft: PosSaleDraft;
   addItem: (item: PosCatalogItem) => void;
-  changeQuantity: (itemId: number, quantity: number) => void;
-  removeItem: (itemId: number) => void;
+  changeQuantity: (item: PosItemIdentity, quantity: number) => void;
+  removeItem: (item: PosItemIdentity) => void;
   setGuestName: (value: string) => void;
   setGuestMobile: (value: string) => void;
   setNotes: (value: string) => void;
@@ -43,8 +47,8 @@ interface PosSaleContextValue {
 type Action =
   | { type: 'branch'; branchId: number }
   | { type: 'add'; item: PosCatalogItem }
-  | { type: 'quantity'; itemId: number; quantity: number }
-  | { type: 'remove'; itemId: number }
+  | { type: 'quantity'; item: PosItemIdentity; quantity: number }
+  | { type: 'remove'; item: PosItemIdentity }
   | { type: 'guestName'; value: string }
   | { type: 'guestMobile'; value: string }
   | { type: 'notes'; value: string }
@@ -222,13 +226,13 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
     case 'branch':
       return state.branchId === action.branchId ? state : createDraft(action.branchId);
     case 'add': {
-      const existing = state.lines.find((line) => line.id === action.item.id);
+      const existing = state.lines.find((line) => samePosItem(line, action.item));
       if (!existing) {
         return { ...state, lines: [...state.lines, { ...action.item, quantity: 1 }] };
       }
       return {
         ...state,
-        lines: state.lines.map((line) => line.id === action.item.id
+        lines: state.lines.map((line) => samePosItem(line, action.item)
           ? { ...line, quantity: clampQuantity(line, line.quantity + 1) }
           : line),
       };
@@ -236,12 +240,12 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
     case 'quantity':
       return {
         ...state,
-        lines: state.lines.map((line) => line.id === action.itemId
+        lines: state.lines.map((line) => samePosItem(line, action.item)
           ? { ...line, quantity: clampQuantity(line, action.quantity) }
           : line),
       };
     case 'remove':
-      return { ...state, lines: state.lines.filter((line) => line.id !== action.itemId) };
+      return { ...state, lines: state.lines.filter((line) => !samePosItem(line, action.item)) };
     case 'guestName':
       return { ...state, guestName: action.value };
     case 'guestMobile':
@@ -290,12 +294,12 @@ export function PosSaleProvider({
     writeStoredPosDraft(draft);
   }, [draft]);
 
-  const changeQuantity = useCallback((itemId: number, quantity: number) => {
-    dispatch({ type: 'quantity', itemId, quantity });
+  const changeQuantity = useCallback((item: PosItemIdentity, quantity: number) => {
+    dispatch({ type: 'quantity', item, quantity });
   }, []);
 
-  const removeItem = useCallback((itemId: number) => {
-    dispatch({ type: 'remove', itemId });
+  const removeItem = useCallback((item: PosItemIdentity) => {
+    dispatch({ type: 'remove', item });
   }, []);
 
   const reconcileCatalog = useCallback((items: PosCatalogItem[]) => {
