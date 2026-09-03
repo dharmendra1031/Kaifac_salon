@@ -213,7 +213,7 @@ public sealed class AdministrationOverviewReader(
                     .Distinct()
                     .Order()
                     .ToArray(),
-                linkedUsers.GetValueOrDefault(item.Id)))
+                linkedUsers.TryGetValue(item.Id, out var linkedUserId) ? linkedUserId : null))
             .ToArray();
 
         return new AdministrationOverviewResult(
