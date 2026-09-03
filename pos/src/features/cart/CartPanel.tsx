@@ -3,12 +3,13 @@ import { usePosLocale } from '../../core/locale';
 import type { PosEmployeeSummary, PosSaleDraft, PosSaleQuote } from '../../core/types';
 import { ArrowIcon, BarcodeIcon, CartIcon, CustomerIcon, PlusIcon } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
-import type { LineDiscountDraft, LineOverrideDraft } from './cartTypes';
 import { formatMoney } from '../../shared/utils/formatters';
+import { posItemKey } from '../../shared/utils/itemTypes';
 import { CartLine } from './CartLine';
+import type { LineDiscountDraft, LineOverrideDraft } from './cartTypes';
 
 export interface CartPanelProps {
-  activeLineId: number | null;
+  activeLineKey: string | null;
   billOptionsLauncherRef: RefObject<HTMLButtonElement | null>;
   billTotal: number;
   canAdjust: boolean;
@@ -26,17 +27,17 @@ export interface CartPanelProps {
   lineDiscounts: Record<string, LineDiscountDraft>;
   lineEmployeeIds: Record<string, number>;
   lineOverrides: Record<string, LineOverrideDraft>;
-  onClearLineOptions: (lineId: number) => void;
-  onLineDiscountChange: (lineId: number, value: LineDiscountDraft) => void;
-  onLineEmployeeChange: (lineId: number, employeeId: number | null) => void;
-  onLineOverrideChange: (lineId: number, value: LineOverrideDraft) => void;
+  onClearLineOptions: (lineKey: string) => void;
+  onLineDiscountChange: (lineKey: string, value: LineDiscountDraft) => void;
+  onLineEmployeeChange: (lineKey: string, employeeId: number | null) => void;
+  onLineOverrideChange: (lineKey: string, value: LineOverrideDraft) => void;
   onNewCustomer: () => void;
   onOpenBillOptions: () => void;
   onOpenBarcode: () => void;
-  onOpenLineOptions: (lineId: number | null) => void;
+  onOpenLineOptions: (lineKey: string | null) => void;
   onPay: () => void;
   onQuantityChange: (line: PosSaleDraft['lines'][number], next: number) => void;
-  onRemoveLine: (lineId: number) => void;
+  onRemoveLine: (line: PosSaleDraft['lines'][number]) => void;
   onReset: () => void;
   quote: PosSaleQuote | null;
   todayLocalDate: string;
@@ -45,7 +46,7 @@ export interface CartPanelProps {
 export function CartPanel(props: CartPanelProps) {
   const { t } = usePosLocale();
   const {
-    activeLineId,
+    activeLineKey,
     billOptionsLauncherRef,
     billTotal,
     canAdjust,
@@ -99,31 +100,34 @@ export function CartPanel(props: CartPanelProps) {
               <button onClick={onNewCustomer} type="button"><CustomerIcon />{copy.newCustomer}</button>
             </div>
           </div>
-        ) : draft.lines.map((line, lineIndex) => (
-          <CartLine
-            canAdjust={canAdjust}
-            copy={copy}
-            currency={currency}
-            digits={digits}
-            employeeId={lineEmployeeIds[line.id] ?? null}
-            employees={employees}
-            isLoadingEmployees={isLoadingEmployees}
-            key={`${line.type}-${line.id}`}
-            line={line}
-            lineDiscount={lineDiscounts[line.id]}
-            lineOverride={lineOverrides[line.id]}
-            onClearOptions={() => onClearLineOptions(line.id)}
-            onCloseOptions={() => onOpenLineOptions(null)}
-            onDiscountChange={(value) => onLineDiscountChange(line.id, value)}
-            onEmployeeChange={(employeeId) => onLineEmployeeChange(line.id, employeeId)}
-            onOpenOptions={() => onOpenLineOptions(line.id)}
-            onOverrideChange={(value) => onLineOverrideChange(line.id, value)}
-            onQuantityChange={(next) => onQuantityChange(line, next)}
-            onRemove={() => onRemoveLine(line.id)}
-            optionsOpen={activeLineId === line.id}
-            quotedLine={quote?.lines[lineIndex]}
-          />
-        ))}
+        ) : draft.lines.map((line, lineIndex) => {
+          const lineKey = posItemKey(line);
+          return (
+            <CartLine
+              canAdjust={canAdjust}
+              copy={copy}
+              currency={currency}
+              digits={digits}
+              employeeId={lineEmployeeIds[lineKey] ?? null}
+              employees={employees}
+              isLoadingEmployees={isLoadingEmployees}
+              key={lineKey}
+              line={line}
+              lineDiscount={lineDiscounts[lineKey]}
+              lineOverride={lineOverrides[lineKey]}
+              onClearOptions={() => onClearLineOptions(lineKey)}
+              onCloseOptions={() => onOpenLineOptions(null)}
+              onDiscountChange={(value) => onLineDiscountChange(lineKey, value)}
+              onEmployeeChange={(employeeId) => onLineEmployeeChange(lineKey, employeeId)}
+              onOpenOptions={() => onOpenLineOptions(lineKey)}
+              onOverrideChange={(value) => onLineOverrideChange(lineKey, value)}
+              onQuantityChange={(next) => onQuantityChange(line, next)}
+              onRemove={() => onRemoveLine(line)}
+              optionsOpen={activeLineKey === lineKey}
+              quotedLine={quote?.lines[lineIndex]}
+            />
+          );
+        })}
       </div>
 
       <div className="enterprise-cart-toolbar">
