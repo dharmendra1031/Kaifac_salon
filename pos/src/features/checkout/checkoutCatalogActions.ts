@@ -1,5 +1,6 @@
 import { checkoutTranslations } from '../../core/i18n';
 import type { PosCatalogItem, PosSaleDraft } from '../../core/types';
+import type { PosItemIdentity } from '../../shared/utils/itemTypes';
 
 type CheckoutCopy = (typeof checkoutTranslations)['en'];
 
@@ -8,13 +9,13 @@ type CheckoutMobileView = 'catalog' | 'cart';
 interface CheckoutCatalogActionsOptions {
   addItem: (item: PosCatalogItem) => void;
   canManageCustomers: boolean;
-  changeQuantity: (itemId: number, quantity: number) => void;
+  changeQuantity: (item: PosItemIdentity, quantity: number) => void;
   copy: CheckoutCopy;
   draftLines: PosSaleDraft['lines'];
   hasSelectedCustomer: boolean;
   markCatalogItemAdded: (item: PosCatalogItem) => void;
   mergeIntoCatalog: (items: PosCatalogItem[]) => void;
-  removeCartLine: (itemId: number) => void;
+  removeCartLine: (item: PosItemIdentity) => void;
   setError: (value: string | null) => void;
   setIsCustomerPanelOpen: (value: boolean) => void;
   setIsNewCustomerOpen: (value: boolean) => void;
@@ -78,7 +79,7 @@ export function createCheckoutCatalogActions({
   function changeLineQuantity(item: PosCatalogItem, next: number) {
     if (!Number.isFinite(next)) return;
     if (next <= 0) {
-      removeCartLine(item.id);
+      removeCartLine(item);
       return;
     }
 
@@ -86,18 +87,18 @@ export function createCheckoutCatalogActions({
       ? Math.max(Math.floor(item.availableQuantity), 0)
       : null;
     if (stockMaximum === 0) {
-      removeCartLine(item.id);
+      removeCartLine(item);
       setError(copy.stockLimitReached.replace('{quantity}', '0'));
       return;
     }
     if (stockMaximum != null && next > stockMaximum) {
-      changeQuantity(item.id, stockMaximum);
+      changeQuantity(item, stockMaximum);
       setError(copy.stockLimitReached.replace('{quantity}', String(stockMaximum)));
       return;
     }
 
     setError(null);
-    changeQuantity(item.id, next);
+    changeQuantity(item, next);
   }
 
   return { add, changeLineQuantity, commit };
