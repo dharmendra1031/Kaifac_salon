@@ -1,4 +1,4 @@
-/* POS stylesheet entry point. Keep imports ordered: later layers intentionally refine earlier ones. */
+/* Historical POS styling. New selectors must not be added here. */
 @import './modules/pos-system.css';
 @import './modules/phase-one-polish.css';
 @import './modules/phase-one-ux.css';
@@ -12,3 +12,4 @@
 @import './modules/modern-pos-v3.css';
 @import './modules/modern-pos-enterprise.css';
 @import './modules/visual-first.css';
+@import './responsive-layout.css';
