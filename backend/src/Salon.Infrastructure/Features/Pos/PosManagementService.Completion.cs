@@ -87,6 +87,13 @@ internal sealed partial class PosManagementService
                     cancellationToken);
 
                 _dbContext.SalonInvoices.Add(invoice);
+
+                // Invoice, lines, payments aur adjustments sab SQL BIGINT identity use karte
+                // hain. Stock references, membership/package purchase FKs aur outbox JSON
+                // scalar IDs copy karte hain; EF un scalar/serialized values ko temporary key
+                // se real key me fix-up nahi kar sakta. Parent graph ko pehle save karo.
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
                 await PostStockAsync(
                     scope,
                     runtime,
