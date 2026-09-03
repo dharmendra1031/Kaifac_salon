@@ -22,7 +22,7 @@ export interface PosSidebarProps {
   workspace: PosWorkspace;
 }
 
-/** Left navigation aur shift summary ka single visual owner. */
+/** Left navigation, branch context aur cashier summary ka visual owner. */
 export function PosSidebar({
   copy,
   isOnline,
@@ -52,10 +52,12 @@ export function PosSidebar({
           <small>{workspace.branch.code}</small>
         </div>
       </div>
+
       <div className="figma-pos-rail__branch">
         <strong>{workspace.branch.name}</strong>
         <small>{workspace.branch.todayLocalDate}</small>
       </div>
+
       <nav>
         <button
           aria-current={mobileView === 'catalog' ? 'page' : undefined}
@@ -92,16 +94,15 @@ export function PosSidebar({
           {copy.customers}
         </button>
       </nav>
+
       <div className="figma-pos-rail__shift">
         <small>{copy.currentShift}</small>
         <strong>{workspace.branch.todayLocalDate}</strong>
         <span>
           {workspace.branch.code} · {workspace.branch.currencyCode}
         </span>
-        <i>
-          <span />
-        </i>
       </div>
+
       <div className="figma-pos-rail__user">
         <span>{cashierInitials || 'K'}</span>
         <div>
