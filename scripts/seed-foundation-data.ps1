@@ -2,6 +2,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $apiProject = "backend/src/Salon.Api/Salon.Api.csproj"
 $databaseSchemaScript = Join-Path $PSScriptRoot "database-schema.ps1"
+$sdkCheckScript = Join-Path $PSScriptRoot "assert-dotnet-sdk.ps1"
 . $databaseSchemaScript
 
 function Invoke-DotNet {
@@ -35,17 +36,10 @@ try {
         Write-Host "Verified numeric BIGINT database schema: $($schemaState.DatabaseName)"
     }
 
-    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        throw ".NET SDK 8 or newer is not installed, or dotnet is not available in PATH."
+    if (-not (Test-Path $sdkCheckScript)) {
+        throw "Missing SDK prerequisite checker: $sdkCheckScript"
     }
-
-    $sdkVersion = (dotnet --version).Trim()
-    $sdkMajorText = ($sdkVersion -split '\.')[0]
-    $sdkMajor = 0
-    if (-not [int]::TryParse($sdkMajorText, [ref]$sdkMajor) -or $sdkMajor -lt 8) {
-        throw "This project requires .NET SDK 8 or newer. Detected SDK version: $sdkVersion"
-    }
-
+    $sdkVersion = & $sdkCheckScript -RepositoryRoot $repoRoot.Path | Select-Object -Last 1
     Write-Host "Using .NET SDK $sdkVersion to seed the net8.0 project."
 
     Write-Host "Restoring backend packages..."
