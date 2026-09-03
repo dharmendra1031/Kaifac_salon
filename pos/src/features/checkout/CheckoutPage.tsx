@@ -157,7 +157,6 @@ function CheckoutScreen({
           onAddItem={checkout.catalog.addItem}
           onAttachAppointment={checkout.customer.openAppointmentPicker}
           onNewCustomer={() => checkout.customer.setIsNewCustomerOpen(true)}
-          onOpenTools={checkout.shell.openTools}
           onRefresh={() => void checkout.actions.loadWorkspace()}
           onSearchChange={checkout.catalog.setSearch}
           onTypeFilterChange={checkout.catalog.setTypeFilter}
@@ -188,9 +187,7 @@ function CheckoutScreen({
           onLineDiscountChange={checkout.cart.setLineDiscount}
           onLineEmployeeChange={checkout.cart.setLineEmployee}
           onLineOverrideChange={checkout.cart.setLineOverride}
-          onNewCustomer={() => checkout.customer.setIsNewCustomerOpen(true)}
           onOpenBillOptions={checkout.billOptions.open}
-          onOpenBarcode={() => checkout.shell.openTools('barcode')}
           onOpenLineOptions={checkout.cart.setActiveLineKey}
           onPay={checkout.payment.open}
           onQuantityChange={checkout.actions.changeLineQuantity}
