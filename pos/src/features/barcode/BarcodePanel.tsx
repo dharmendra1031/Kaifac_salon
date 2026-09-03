@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import type { PosLocale } from '../../core/locale';
 import type { PosCatalogItem } from '../../core/types';
-import type { PosToolsCopy } from '../tools/posToolsTypes';
+import type { PosOperationsCopy } from '../../shared/types/posOperations';
 
 export function BarcodePanel({
   copy,
@@ -14,7 +14,7 @@ export function BarcodePanel({
   onValueChange,
   value,
 }: {
-  copy: PosToolsCopy;
+  copy: PosOperationsCopy;
   inputRef: RefObject<HTMLInputElement | null>;
   isScanning: boolean;
   locale: PosLocale;
