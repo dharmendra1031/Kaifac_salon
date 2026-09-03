@@ -101,11 +101,6 @@
     display: none;
   }
 
-  .enterprise-profile__mobile-controls {
-    display: grid;
-    gap: 10px;
-  }
-
   .modern-pos-workspace {
     grid-template-columns: 1fr;
     padding: 10px;
