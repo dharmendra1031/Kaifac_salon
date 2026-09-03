@@ -95,29 +95,6 @@ export function RoleAdministrationPanel({
     return message ? t(message) : undefined;
   }
 
-  function edit(role: AdministrationRole) {
-    if (isSubmitting) return;
-    setError(null);
-    setNotice(null);
-    setDraft({
-      id: role.id,
-      code: role.code,
-      name: role.name,
-      description: role.description ?? '',
-      permissionIds: [...role.permissionIds],
-      versionNumber: role.versionNumber,
-      isSystemOwnerRole: role.isSystemOwnerRole,
-      isActive: role.isActive,
-    });
-  }
-
-  function reset() {
-    if (isSubmitting) return;
-    setDraft(emptyDraft);
-    setError(null);
-    setNotice(null);
-  }
-
   function addPermission(permissionId: number, selected: Set<number>) {
     const permission = permissionsById.get(permissionId);
     if (!permission || selected.has(permissionId)) return;
@@ -144,6 +121,31 @@ export function RoleAdministrationPanel({
         changed = true;
       }
     }
+  }
+
+  function edit(role: AdministrationRole) {
+    if (isSubmitting) return;
+    const selected = new Set<number>();
+    role.permissionIds.forEach((permissionId) => addPermission(permissionId, selected));
+    setError(null);
+    setNotice(null);
+    setDraft({
+      id: role.id,
+      code: role.code,
+      name: role.name,
+      description: role.description ?? '',
+      permissionIds: [...selected],
+      versionNumber: role.versionNumber,
+      isSystemOwnerRole: role.isSystemOwnerRole,
+      isActive: role.isActive,
+    });
+  }
+
+  function reset() {
+    if (isSubmitting) return;
+    setDraft(emptyDraft);
+    setError(null);
+    setNotice(null);
   }
 
   function togglePermission(permissionId: number) {
