@@ -132,6 +132,7 @@ export function UserAdministrationPanel({
     () => new Set(assignableRoles.map((role) => role.id)),
     [assignableRoles],
   );
+  const hasMultipleSelectedBranches = draft.selectedBranchIds.length > 1;
 
   function fieldError(fieldName: string): string | undefined {
     const message = getFieldError(error?.fieldErrors ?? {}, fieldName);
@@ -194,9 +195,11 @@ export function UserAdministrationPanel({
         ? current.selectedBranchIds.filter((id) => id !== branchId)
         : [...current.selectedBranchIds, branchId];
       const defaultBranchId =
-        selected && current.defaultBranchId === branchId
-          ? (nextIds[0] ?? null)
-          : (current.defaultBranchId ?? branchId);
+        nextIds.length === 1
+          ? nextIds[0]
+          : selected && current.defaultBranchId === branchId
+            ? (nextIds[0] ?? null)
+            : (current.defaultBranchId ?? branchId);
       const roleAssignments = selected
         ? current.roleAssignments.filter(
             (assignment) => assignment.scopeType !== 'BRANCH' || assignment.branchId !== branchId,
@@ -366,9 +369,7 @@ export function UserAdministrationPanel({
         <div className="administration-panel-heading">
           <div>
             <h2>{t('{count} users', { count: users.length })}</h2>
-            <p>
-              {t('Each staff account requires one default branch and at least one scoped role.')}
-            </p>
+            <p>{t('Each staff account needs branch access and at least one role.')}</p>
           </div>
           {canManage && (
             <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">
@@ -487,11 +488,7 @@ export function UserAdministrationPanel({
                   onChange={(event) => setDraft({ ...draft, fullName: event.target.value })}
                 />
               </Field>
-              <Field
-                htmlFor="admin-user-type"
-                label={t('User type')}
-                error={fieldError('userType')}
-              >
+              <Field htmlFor="admin-user-type" label={t('Account type')} error={fieldError('userType')}>
                 <SelectInput
                   id="admin-user-type"
                   value={draft.userType}
@@ -579,7 +576,7 @@ export function UserAdministrationPanel({
                         <strong>{branch.name}</strong>
                         <small>{branch.code}</small>
                       </span>
-                      {selected && (
+                      {selected && hasMultipleSelectedBranches && (
                         <InputControl
                           aria-label={t('Make {name} default', { name: branch.name })}
                           checked={draft.defaultBranchId === branch.id}
@@ -596,7 +593,7 @@ export function UserAdministrationPanel({
 
             <fieldset className="administration-fieldset">
               <div className="administration-fieldset__header">
-                <legend>{t('Role assignments')}</legend>
+                <legend>{t('Role')}</legend>
                 {canManage && (
                   <ActionButton
                     disabled={assignableRoles.length === 0 || draft.selectedBranchIds.length === 0}
@@ -604,67 +601,72 @@ export function UserAdministrationPanel({
                     type="button"
                     variant="secondary"
                   >
-                    {t('Add role')}
+                    {t(draft.roleAssignments.length === 0 ? 'Add role' : 'Add another role')}
                   </ActionButton>
                 )}
               </div>
               <div className="role-assignment-list">
-                {draft.roleAssignments.map((assignment) => (
-                  <div className="role-assignment-row" key={assignment.key}>
-                    <SelectInput
-                      value={assignment.roleId}
-                      onChange={(event) =>
-                        updateRoleAssignment(assignment.key, { roleId: Number(event.target.value) })
-                      }
-                    >
-                      {assignableRoles.map((role) => (
-                        <option key={role.id} value={role.id}>
-                          {role.name}
-                        </option>
-                      ))}
-                    </SelectInput>
-                    <SelectInput
-                      value={assignment.scopeType}
-                      onChange={(event) =>
-                        updateRoleAssignment(assignment.key, {
-                          scopeType: event.target.value as 'SALON' | 'BRANCH',
-                        })
-                      }
-                    >
-                      <option value="BRANCH">{t('Branch scope')}</option>
-                      <option value="SALON">{t('Salon scope')}</option>
-                    </SelectInput>
-                    {assignment.scopeType === 'BRANCH' && (
+                {draft.roleAssignments.map((assignment) => {
+                  const showScope = hasMultipleSelectedBranches || assignment.scopeType === 'SALON';
+                  return (
+                    <div className="role-assignment-row" key={assignment.key}>
                       <SelectInput
-                        required
-                        value={assignment.branchId ?? ''}
+                        value={assignment.roleId}
                         onChange={(event) =>
-                          updateRoleAssignment(assignment.key, {
-                            branchId: event.target.value ? Number(event.target.value) : null,
-                          })
+                          updateRoleAssignment(assignment.key, { roleId: Number(event.target.value) })
                         }
                       >
-                        <option value="">{t('Select branch')}</option>
-                        {assignableBranches
-                          .filter((branch) => draft.selectedBranchIds.includes(branch.id))
-                          .map((branch) => (
-                            <option key={branch.id} value={branch.id}>
-                              {branch.name}
-                            </option>
-                          ))}
+                        {assignableRoles.map((role) => (
+                          <option key={role.id} value={role.id}>
+                            {role.name}
+                          </option>
+                        ))}
                       </SelectInput>
-                    )}
-                    <ActionButton
-                      onClick={() => removeRoleAssignment(assignment.key)}
-                      type="button"
-                      variant="ghost"
-                    >
-                      {t('Remove')}
-                    </ActionButton>
-                  </div>
-                ))}
+                      {showScope && (
+                        <SelectInput
+                          value={assignment.scopeType}
+                          onChange={(event) =>
+                            updateRoleAssignment(assignment.key, {
+                              scopeType: event.target.value as 'SALON' | 'BRANCH',
+                            })
+                          }
+                        >
+                          <option value="BRANCH">{t('Branch scope')}</option>
+                          <option value="SALON">{t('Salon scope')}</option>
+                        </SelectInput>
+                      )}
+                      {assignment.scopeType === 'BRANCH' && hasMultipleSelectedBranches && (
+                        <SelectInput
+                          required
+                          value={assignment.branchId ?? ''}
+                          onChange={(event) =>
+                            updateRoleAssignment(assignment.key, {
+                              branchId: event.target.value ? Number(event.target.value) : null,
+                            })
+                          }
+                        >
+                          <option value="">{t('Select branch')}</option>
+                          {assignableBranches
+                            .filter((branch) => draft.selectedBranchIds.includes(branch.id))
+                            .map((branch) => (
+                              <option key={branch.id} value={branch.id}>
+                                {branch.name}
+                              </option>
+                            ))}
+                        </SelectInput>
+                      )}
+                      <ActionButton
+                        onClick={() => removeRoleAssignment(assignment.key)}
+                        type="button"
+                        variant="ghost"
+                      >
+                        {t('Remove')}
+                      </ActionButton>
+                    </div>
+                  );
+                })}
                 {draft.roleAssignments.length === 0 && (
-                  <p className="administration-empty">{t('Add at least one scoped role.')}</p>
+                  <p className="administration-empty">{t('Select a branch, then add a role.')}</p>
                 )}
               </div>
             </fieldset>
