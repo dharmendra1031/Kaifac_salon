@@ -65,7 +65,7 @@ export function App() {
           <Route path="/inventory" element={<PermissionRoute anyOf={['inventory.view', 'purchase.view', 'products.view']}><InventoryPurchasePage /></PermissionRoute>} />
           <Route path="/appointments" element={<PermissionRoute required={['appointments.view']}><AppointmentsPage /></PermissionRoute>} />
           <Route path="/reports" element={<PermissionRoute required={['reports.view']}><ReportsPage /></PermissionRoute>} />
-          <Route path="/administration" element={<PermissionRoute required={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
+          <Route path="/administration" element={<PermissionRoute anyOf={administrationConsolePermissions}><AdministrationPage /></PermissionRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes></Suspense>
