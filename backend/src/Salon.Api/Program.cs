@@ -321,6 +321,7 @@ app.MapProductManagementEndpoints();
 app.MapInventoryWorkspaceOptionsEndpoints();
 app.MapInventoryPurchaseEndpoints();
 app.MapPosEndpoints();
+app.MapPosCashRegisterVarianceEndpoints();
 app.MapPosHeldBillEndpoints();
 app.MapPosAppointmentPagingEndpoints();
 app.MapReportEndpoints();
