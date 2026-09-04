@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PosSession } from '../../core/types';
+import { ApiError } from '../../shared/api/apiClient';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import { errorMessage } from '../../shared/utils/errors';
+import { createKey } from '../../shared/utils/keys';
 import { usePosSale } from '../sale/PosSaleProvider';
 import {
   createHeldBill,
@@ -9,8 +11,14 @@ import {
   loadHeldBills,
   restoreHeldBill,
   updateHeldBill,
+  type HeldBillPayload,
   type HeldBillSummary,
 } from './heldBillsApi';
+import {
+  legacyHeldBillIdempotencyKey,
+  readLegacyHeldBills,
+  writeLegacyHeldBills,
+} from './legacyHeldBills';
 
 export type HeldBill = HeldBillSummary;
 
@@ -30,6 +38,7 @@ export function useHeldBills(
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const loadSequenceRef = useRef(0);
+  const createIdempotencyKeyRef = useRef<string | null>(null);
 
   const activeHasData = Boolean(
     sale.draft.lines.length ||
@@ -43,12 +52,64 @@ export function useHeldBills(
     setHoldLabel('');
     setError(null);
     setNotice(null);
-    void refreshHeldBills(true);
-  }, [branchId, session.accessToken]);
+    createIdempotencyKeyRef.current = null;
+    void initializeHeldBills();
+  }, [branchId, session.accessToken, session.user.salonId]);
 
   useEffect(() => {
     if (active) void refreshHeldBills(false);
   }, [active]);
+
+  useEffect(() => {
+    if (!sale.heldBillOrigin && sale.draft.lines.length === 0) setHoldLabel('');
+  }, [sale.heldBillOrigin?.id, sale.draft.lines.length]);
+
+  async function initializeHeldBills() {
+    const sequence = ++loadSequenceRef.current;
+    setIsLoading(true);
+    let migrationError: string | null = null;
+
+    try {
+      migrationError = await migrateLegacyHeldBills();
+      const result = await loadHeldBills(session.accessToken, branchId);
+      if (sequence !== loadSequenceRef.current) return;
+      setHeldBills(result);
+      setError(migrationError);
+    } catch (caught: unknown) {
+      if (sequence !== loadSequenceRef.current) return;
+      setError(errorMessage(caught, 'Unable to load held bills from the server.'));
+    } finally {
+      if (sequence === loadSequenceRef.current) setIsLoading(false);
+    }
+  }
+
+  async function migrateLegacyHeldBills(): Promise<string | null> {
+    let remaining = readLegacyHeldBills(session.user.salonId, branchId);
+    if (remaining.length === 0) return null;
+
+    for (const legacyBill of [...remaining]) {
+      const payload: HeldBillPayload = {
+        branchId,
+        label: legacyBill.label,
+        schemaVersion: HELD_BILL_SCHEMA_VERSION,
+        draft: legacyBill.draft,
+        context: legacyBill.context,
+      };
+      try {
+        await createHeldBill(
+          session.accessToken,
+          payload,
+          legacyHeldBillIdempotencyKey(session.user.salonId, branchId, legacyBill.id),
+        );
+        remaining = remaining.filter((item) => item.id !== legacyBill.id);
+        writeLegacyHeldBills(session.user.salonId, branchId, remaining);
+      } catch (caught: unknown) {
+        return errorMessage(caught, 'Some older held bills could not be moved to the server.');
+      }
+    }
+
+    return null;
+  }
 
   async function refreshHeldBills(showLoading: boolean) {
     const sequence = ++loadSequenceRef.current;
@@ -80,7 +141,7 @@ export function useHeldBills(
 
     const label =
       holdLabel.trim() || draft.guestName.trim() || `${copy.currentBill} ${heldBills.length + 1}`;
-    const payload = {
+    const payload: HeldBillPayload = {
       branchId,
       label,
       schemaVersion: HELD_BILL_SCHEMA_VERSION,
@@ -88,6 +149,8 @@ export function useHeldBills(
       context: sale.captureCheckoutContext(),
     };
 
+    // Any GET started before this mutation is stale as soon as the write begins.
+    loadSequenceRef.current += 1;
     setIsSaving(true);
     setError(null);
     setNotice(null);
@@ -99,16 +162,18 @@ export function useHeldBills(
             sale.heldBillOrigin.versionNumber,
             payload,
           )
-        : await createHeldBill(session.accessToken, payload);
+        : await createNewHeldBill(payload);
 
       setHeldBills((current) => [
         result.summary,
         ...current.filter((item) => item.id !== result.summary.id),
       ]);
+      createIdempotencyKeyRef.current = null;
       setHoldLabel('');
       sale.reset();
       setNotice(copy.heldSuccess);
     } catch (caught: unknown) {
+      if (!isUncertainWriteError(caught)) createIdempotencyKeyRef.current = null;
       setError(errorMessage(caught, 'Unable to save the held bill on the server.'));
       void refreshHeldBills(false);
     } finally {
@@ -116,17 +181,28 @@ export function useHeldBills(
     }
   }
 
+  function createNewHeldBill(payload: HeldBillPayload) {
+    const key = createIdempotencyKeyRef.current ?? createKey('held-create');
+    createIdempotencyKeyRef.current = key;
+    return createHeldBill(session.accessToken, payload, key);
+  }
+
   async function restoreHeldBillToCheckout(bill: HeldBill): Promise<boolean> {
     if (isSaving) return false;
     if (activeHasData && !window.confirm(copy.replaceBill)) return false;
 
+    loadSequenceRef.current += 1;
     setIsSaving(true);
     setError(null);
     setNotice(null);
     try {
       const result = await restoreHeldBill(session.accessToken, bill.id);
-      if (result.summary.branchId !== branchId || result.draft.branchId !== branchId) {
-        throw new Error('The held bill belongs to a different POS branch.');
+      if (
+        result.schemaVersion !== HELD_BILL_SCHEMA_VERSION ||
+        result.summary.branchId !== branchId ||
+        result.draft.branchId !== branchId
+      ) {
+        throw new Error('The held bill is not compatible with this POS checkout.');
       }
 
       sale.replaceDraft(result.draft);
@@ -154,13 +230,17 @@ export function useHeldBills(
   async function deleteHeldBill(bill: HeldBill) {
     if (isSaving || !window.confirm(copy.deleteBill)) return;
 
+    loadSequenceRef.current += 1;
     setIsSaving(true);
     setError(null);
     setNotice(null);
     try {
       await discardHeldBill(session.accessToken, bill.id, bill.versionNumber);
       setHeldBills((current) => current.filter((item) => item.id !== bill.id));
-      if (sale.heldBillOrigin?.id === bill.id) sale.clearHeldBillOrigin();
+      if (sale.heldBillOrigin?.id === bill.id) {
+        sale.clearHeldBillOrigin();
+        setHoldLabel('');
+      }
     } catch (caught: unknown) {
       setError(errorMessage(caught, 'Unable to discard the held bill on the server.'));
       void refreshHeldBills(false);
@@ -182,4 +262,8 @@ export function useHeldBills(
     restoreHeldBill: restoreHeldBillToCheckout,
     setHoldLabel,
   };
+}
+
+function isUncertainWriteError(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 0 || error.status === 408 || error.status >= 500);
 }
