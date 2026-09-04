@@ -22,6 +22,7 @@ export function PosTools({
   const { locale } = usePosLocale();
   const copy = posToolsTranslations[locale];
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;
+  const canManageRegister = session.user.permissions.includes('pos.create_sale');
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<PosToolTab>('held');
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -42,6 +43,7 @@ export function PosTools({
     branchId,
     session,
   });
+  const canUseRegister = canManageRegister || register.canApproveVariance;
 
   useEffect(() => {
     setIsOpen(false);
@@ -191,11 +193,13 @@ export function PosTools({
                 label={copy.benefits}
                 onClick={() => setActiveTab('benefits')}
               />
-              <ToolTab
-                active={activeTab === 'register'}
-                label="Cash register"
-                onClick={() => setActiveTab('register')}
-              />
+              {canUseRegister && (
+                <ToolTab
+                  active={activeTab === 'register'}
+                  label="Cash register"
+                  onClick={() => setActiveTab('register')}
+                />
+              )}
             </nav>
 
             {activeError && (
@@ -262,6 +266,7 @@ export function PosTools({
                 <RegisterPanel
                   amount={register.amount}
                   canApproveVariance={register.canApproveVariance}
+                  canManageRegister={canManageRegister}
                   copy={copy}
                   isBusy={register.isBusy}
                   locale={locale}
