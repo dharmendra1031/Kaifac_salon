@@ -70,6 +70,12 @@ public sealed partial class InventoryManagementService
             transfer.StatusHistory.Add(
                 NewTransferHistory(transfer, null, transfer.Status, null, scope.UserId));
             _dbContext.InventoryTransfers.Add(transfer);
+
+            // Audit EntityId JSON me serialize hota hai, relationship fix-up se update nahi hota.
+            // Transfer graph ko pehle persist karke real identity lo; transaction abhi commit nahi hui hai.
+            await SaveWithWriteHandlingAsync(
+                "Inventory transfer line or idempotency relation already exists.",
+                token);
             AddAudit(
                 scope,
                 transfer.SourceBranchId,
@@ -83,7 +89,7 @@ public sealed partial class InventoryManagementService
                     Lines = lines.Count
                 });
             await SaveWithWriteHandlingAsync(
-                "Inventory transfer line or idempotency relation already exists.",
+                "Inventory transfer audit relation conflict occurred.",
                 token);
             return await ReloadTransferAsync(scope.SalonId, transfer.Id, token);
         }, cancellationToken);
