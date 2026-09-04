@@ -145,11 +145,10 @@ export function CatalogPanel({
                     (employee) =>
                       employee.isActive &&
                       employee.isBookable &&
-                      (employee.skills.length === 0 ||
-                        employee.skills.some(
-                          (skill) =>
-                            skill.isActive && skill.isBookable && skill.serviceId === item.id,
-                        )),
+                      employee.skills.some(
+                        (skill) =>
+                          skill.isActive && skill.isBookable && skill.serviceId === item.id,
+                      ),
                   ).length
                 : 0;
 
