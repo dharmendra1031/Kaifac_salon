@@ -145,6 +145,7 @@ export function GoodsReceiptsTab({
   }, [loadList]);
 
   async function selectReceipt(id: number) {
+    if (isSaving) return;
     setError(null);
     try {
       const result = await getGoodsReceipt(token, id);
@@ -157,6 +158,7 @@ export function GoodsReceiptsTab({
   }
 
   async function selectPurchaseOrder(purchaseOrderId: number | null) {
+    if (isSaving) return;
     if (!purchaseOrderId) {
       setDraft(emptyReceipt(options.todayLocalDate));
       return;
@@ -190,6 +192,7 @@ export function GoodsReceiptsTab({
   }
 
   function updateLine(index: number, patch: Partial<ReceiptLineDraft>) {
+    if (isSaving) return;
     setDraft((value) => ({
       ...value,
       lines: value.lines.map((line, lineIndex) =>
@@ -242,8 +245,10 @@ export function GoodsReceiptsTab({
     }
   }
 
+  const hasUnsavedChanges = selected?.status === 'DRAFT' && receiptDraftIsDirty(draft, selected);
+
   async function postReceipt() {
-    if (!selected || selected.status !== 'DRAFT' || isSaving) return;
+    if (!selected || selected.status !== 'DRAFT' || isSaving || hasUnsavedChanges) return;
     setIsSaving(true);
     setError(null);
     try {
@@ -283,6 +288,7 @@ export function GoodsReceiptsTab({
   }
 
   function startNewReceipt() {
+    if (isSaving) return;
     setSelected(null);
     setDraft(emptyReceipt(options.todayLocalDate));
     setNotice('');
@@ -308,18 +314,23 @@ export function GoodsReceiptsTab({
       >
         <TextInput
           aria-label={t('Search goods receipts')}
+          disabled={isSaving}
           onChange={(event) => setSearch(event.target.value)}
           placeholder={t('Receipt, PO or supplier invoice')}
           value={search}
         />
-        <SelectInput value={status} onChange={(event) => setStatus(event.target.value)}>
+        <SelectInput
+          disabled={isSaving}
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+        >
           <option value="">{t('All statuses')}</option>
           <option value="DRAFT">{t('DRAFT')}</option>
           <option value="POSTED">{t('POSTED')}</option>
           <option value="VOIDED">{t('VOIDED')}</option>
         </SelectInput>
         {canReceive && (
-          <ActionButton onClick={startNewReceipt} variant="secondary">
+          <ActionButton disabled={isSaving} onClick={startNewReceipt} variant="secondary">
             {t('New receipt')}
           </ActionButton>
         )}
@@ -340,7 +351,9 @@ export function GoodsReceiptsTab({
             <IndexRow
               className={selected?.id === item.id ? 'is-selected' : ''}
               key={item.id}
-              onClick={() => void selectReceipt(item.id)}
+              onClick={() => {
+                if (!isSaving) void selectReceipt(item.id);
+              }}
             >
               <IndexCell>
                 <strong>{item.receiptNumber || t('Draft receipt')}</strong>
@@ -376,7 +389,7 @@ export function GoodsReceiptsTab({
                   <label>
                     {t('Purchase order')}
                     <SelectInput
-                      disabled={!canReceive || !editable || Boolean(draft.id)}
+                      disabled={isSaving || !canReceive || !editable || Boolean(draft.id)}
                       required
                       value={draft.purchaseOrderId ?? ''}
                       onChange={(event) =>
@@ -397,7 +410,7 @@ export function GoodsReceiptsTab({
                   <label>
                     {t('Receipt date')}
                     <InputControl
-                      disabled={!canReceive || !editable}
+                      disabled={isSaving || !canReceive || !editable}
                       required
                       type="date"
                       value={draft.localReceiptDate}
@@ -409,7 +422,7 @@ export function GoodsReceiptsTab({
                   <label>
                     {t('Supplier invoice number')}
                     <InputControl
-                      disabled={!canReceive || !editable}
+                      disabled={isSaving || !canReceive || !editable}
                       value={draft.supplierInvoiceNumber}
                       onChange={(event) =>
                         setDraft((value) => ({
@@ -422,7 +435,7 @@ export function GoodsReceiptsTab({
                   <label>
                     {t('Supplier invoice date')}
                     <InputControl
-                      disabled={!canReceive || !editable}
+                      disabled={isSaving || !canReceive || !editable}
                       type="date"
                       value={draft.supplierInvoiceDate}
                       onChange={(event) =>
@@ -433,7 +446,7 @@ export function GoodsReceiptsTab({
                   <label className="inventory-span-2">
                     {t('Notes')}
                     <TextAreaInput
-                      disabled={!canReceive || !editable}
+                      disabled={isSaving || !canReceive || !editable}
                       value={draft.notes}
                       onChange={(event) =>
                         setDraft((value) => ({ ...value, notes: event.target.value }))
@@ -465,7 +478,7 @@ export function GoodsReceiptsTab({
                       <label>
                         {t('Accepted')}
                         <InputControl
-                          disabled={!canReceive || !editable}
+                          disabled={isSaving || !canReceive || !editable}
                           min="0"
                           max={Math.max(0, line.remainingQuantity - line.rejectedQuantity)}
                           step="0.0001"
@@ -479,7 +492,7 @@ export function GoodsReceiptsTab({
                       <label>
                         {t('Rejected')}
                         <InputControl
-                          disabled={!canReceive || !editable}
+                          disabled={isSaving || !canReceive || !editable}
                           min="0"
                           max={Math.max(0, line.remainingQuantity - line.acceptedQuantity)}
                           step="0.0001"
@@ -493,7 +506,7 @@ export function GoodsReceiptsTab({
                       <label>
                         {t('Unit cost')}
                         <InputControl
-                          disabled={!canReceive || !editable}
+                          disabled={isSaving || !canReceive || !editable}
                           min="0"
                           step="0.0001"
                           type="number"
@@ -506,7 +519,7 @@ export function GoodsReceiptsTab({
                       <label>
                         {t('Tax')}
                         <InputControl
-                          disabled={!canReceive || !editable}
+                          disabled={isSaving || !canReceive || !editable}
                           min="0"
                           step="0.0001"
                           type="number"
@@ -519,7 +532,7 @@ export function GoodsReceiptsTab({
                       <label>
                         {t('Rejection reason')}
                         <InputControl
-                          disabled={!canReceive || !editable}
+                          disabled={isSaving || !canReceive || !editable}
                           required={line.rejectedQuantity > 0}
                           value={line.rejectionReason}
                           onChange={(event) =>
@@ -571,12 +584,16 @@ export function GoodsReceiptsTab({
           {selected && canReceive && (
             <FormCard
               title={t('Receipt actions')}
-              description={t('Posting updates stock. Voiding creates a reversal.')}
+              description={t(
+                hasUnsavedChanges
+                  ? 'Save receipt changes before posting stock.'
+                  : 'Posting updates stock. Voiding creates a reversal.',
+              )}
             >
               <div className="inventory-form-actions">
                 {selected.status === 'DRAFT' && (
                   <ActionButton
-                    disabled={isSaving || !hasAcceptedQuantity}
+                    disabled={isSaving || !hasAcceptedQuantity || hasUnsavedChanges}
                     onClick={() => void postReceipt()}
                     type="button"
                   >
@@ -636,6 +653,34 @@ function toDraft(
     idempotencyKey: '',
     versionNumber: receipt.versionNumber,
   };
+}
+
+function receiptDraftIsDirty(draft: ReceiptDraft, receipt: GoodsReceiptDetails): boolean {
+  if (
+    draft.localReceiptDate !== receipt.localReceiptDate ||
+    normalizeDraftText(draft.supplierInvoiceNumber) !== (receipt.supplierInvoiceNumber ?? '') ||
+    (draft.supplierInvoiceDate || '') !== (receipt.supplierInvoiceDate ?? '') ||
+    normalizeDraftText(draft.notes) !== (receipt.notes ?? '') ||
+    draft.lines.length !== receipt.lines.length
+  ) {
+    return true;
+  }
+
+  const savedLines = new Map(receipt.lines.map((line) => [line.purchaseOrderLineId, line]));
+  return draft.lines.some((line) => {
+    const saved = savedLines.get(line.purchaseOrderLineId);
+    return !saved ||
+      line.acceptedQuantity !== saved.acceptedQuantity ||
+      line.rejectedQuantity !== saved.rejectedQuantity ||
+      line.unitCost !== saved.unitCost ||
+      line.taxAmount !== saved.taxAmount ||
+      normalizeDraftText(line.rejectionReason) !== (saved.rejectionReason ?? '') ||
+      normalizeDraftText(line.notes) !== (saved.notes ?? '');
+  });
+}
+
+function normalizeDraftText(value: string): string {
+  return value.trim();
 }
 
 function receiptTone(status: string): 'neutral' | 'success' | 'critical' | 'warning' {
