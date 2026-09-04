@@ -8,10 +8,11 @@ public sealed record CreatePosHeldBillRequest(
     string Label,
     int SchemaVersion,
     JsonElement Draft,
-    JsonElement? Context)
+    JsonElement? Context,
+    string IdempotencyKey)
 {
     public CreatePosHeldBillCommand ToCommand() =>
-        new(BranchId, Label, SchemaVersion, Draft, Context);
+        new(BranchId, Label, SchemaVersion, Draft, Context, IdempotencyKey);
 }
 
 public sealed record UpdatePosHeldBillRequest(
