@@ -74,6 +74,7 @@ export function CartLine({
   );
   const assignedEmployee = employees.find((employee) => employee.id === employeeId);
   const lineName = locale === 'ar' && line.nameArabic.trim() ? line.nameArabic : line.nameEnglish;
+  const displayUnitPrice = quotedLine?.unitPrice ?? line.unitPrice;
   const stockMaximum =
     line.type === 'PRODUCT' && line.trackStock
       ? Math.max(Math.floor(line.availableQuantity), 0)
@@ -86,7 +87,7 @@ export function CartLine({
         <div>
           <strong title={lineName}>{lineName}</strong>
           <small>
-            {formatMoney(line.unitPrice, currency, digits)}
+            {formatMoney(displayUnitPrice, currency, digits)}
             {quotedLine ? ` · ${formatMoney(quotedLine.totalAmount, currency, digits)}` : ''}
           </small>
           {line.type === 'SERVICE' && (
