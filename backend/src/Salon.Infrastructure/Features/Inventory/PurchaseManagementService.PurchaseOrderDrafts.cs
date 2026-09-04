@@ -80,6 +80,12 @@ public sealed partial class PurchaseManagementService
             if (idempotency.Record is not null)
                 _dbContext.IdempotencyRecords.Add(idempotency.Record);
 
+            // Audit JSON database-generated identity ko automatically fix up nahi karta.
+            // Order graph aur idempotency row ko pehle persist karke real order.Id lo;
+            // outer serializable transaction ke andar ye abhi bhi ek atomic create hai.
+            await SaveWithWriteHandlingAsync(
+                "Purchase order relation or idempotency key already exists.",
+                token);
             AddAudit(
                 scope,
                 runtime.BranchId,
@@ -94,8 +100,9 @@ public sealed partial class PurchaseManagementService
                     order.TotalAmount
                 });
             await SaveWithWriteHandlingAsync(
-                "Purchase order relation or idempotency key already exists.",
+                "Purchase order audit relation conflict occurred.",
                 token);
+
             var result = await ReloadPurchaseOrderAsync(scope.SalonId, order.Id, token);
             if (idempotency.Record is not null)
             {
