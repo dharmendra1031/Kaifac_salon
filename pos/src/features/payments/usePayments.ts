@@ -57,6 +57,7 @@ export function usePayments() {
       current.map((payment) => {
         if (payment.key !== key) return payment;
         const method = paymentMethod(methods, payment.salonPaymentMethodId);
+        const amountChanged = safeNumber(amountText) !== safeNumber(payment.amountText);
         const followsAmount =
           method?.isCash &&
           (!payment.cashTenderedText.trim() ||
@@ -65,6 +66,8 @@ export function usePayments() {
           ...payment,
           amountText,
           cashTenderedText: followsAmount ? amountText : payment.cashTenderedText,
+          externalReference:
+            !method?.isCash && amountChanged ? '' : payment.externalReference,
         };
       }),
     );
@@ -99,6 +102,7 @@ export function usePayments() {
     setPayments((current) =>
       current.map((payment) => {
         if (payment.key !== key) return payment;
+        const amountChanged = safeNumber(remaining) !== safeNumber(payment.amountText);
         const cashTenderFollowsAmount =
           payment.cashTenderedText.trim() !== '' &&
           safeNumber(payment.cashTenderedText) === safeNumber(payment.amountText);
@@ -106,6 +110,9 @@ export function usePayments() {
           ...payment,
           amountText: remaining,
           cashTenderedText: cashTenderFollowsAmount ? remaining : payment.cashTenderedText,
+          // Cash rows never carry an external reference. For non-cash rows, changing
+          // the amount invalidates the previously entered provider transaction reference.
+          externalReference: amountChanged ? '' : payment.externalReference,
         };
       }),
     );
