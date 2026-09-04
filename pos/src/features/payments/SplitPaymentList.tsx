@@ -8,6 +8,7 @@ export interface SplitPaymentListProps {
   copy: PaymentCopy;
   currency: string;
   digits: number;
+  disabled: boolean;
   isSplitPaymentOpen: boolean;
   methods: PosPaymentMethod[];
   onAmountChange: (key: string, amount: string) => void;
@@ -25,6 +26,7 @@ export function SplitPaymentList({
   copy,
   currency,
   digits,
+  disabled,
   isSplitPaymentOpen,
   methods,
   onAmountChange,
@@ -58,7 +60,7 @@ export function SplitPaymentList({
               <strong>#{index + 1}</strong>
               {isSplitPaymentOpen && (
                 <button
-                  disabled={payments.length <= 1}
+                  disabled={disabled || payments.length <= 1}
                   onClick={() => onRemove(payment.key)}
                   type="button"
                 >
@@ -69,6 +71,7 @@ export function SplitPaymentList({
             <label>
               <span>{copy.paymentMethod}</span>
               <select
+                disabled={disabled}
                 onChange={(event) => onMethodChange(payment.key, Number(event.target.value))}
                 value={payment.salonPaymentMethodId}
               >
@@ -83,6 +86,7 @@ export function SplitPaymentList({
               <span>{copy.paymentAmount}</span>
               <div className="modern-payment-amount">
                 <input
+                  disabled={disabled}
                   min="0"
                   onChange={(event) => onAmountChange(payment.key, event.target.value)}
                   step={10 ** -digits}
@@ -90,7 +94,7 @@ export function SplitPaymentList({
                   value={payment.amountText}
                 />
                 {isSplitPaymentOpen && (
-                  <button onClick={() => onUseRemaining(payment.key)} type="button">
+                  <button disabled={disabled} onClick={() => onUseRemaining(payment.key)} type="button">
                     {copy.useRemaining}
                   </button>
                 )}
@@ -100,6 +104,7 @@ export function SplitPaymentList({
               <label>
                 <span>{t('cashTendered')}</span>
                 <input
+                  disabled={disabled}
                   min={amount}
                   onChange={(event) =>
                     onPaymentChange(payment.key, { cashTenderedText: event.target.value })
@@ -116,6 +121,7 @@ export function SplitPaymentList({
               <label>
                 <span>{t('externalReference')}</span>
                 <input
+                  disabled={disabled}
                   onChange={(event) =>
                     onPaymentChange(payment.key, { externalReference: event.target.value })
                   }
