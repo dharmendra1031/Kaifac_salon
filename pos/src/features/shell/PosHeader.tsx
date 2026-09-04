@@ -127,7 +127,7 @@ export function PosHeader({
           role="status"
         >
           <i aria-hidden="true" />
-          {isOnline ? copy.synced : copy.offline}
+          {isOnline ? copy.online : copy.offline}
         </span>
 
         <div className="enterprise-profile" ref={profileRef}>
@@ -190,7 +190,7 @@ export function PosHeader({
                 <div className="enterprise-profile__language">{languageControl}</div>
               </div>
 
-              <button onClick={onLogout} type="button">
+              <button disabled={isCompleting} onClick={onLogout} type="button">
                 {t('logout')}
               </button>
             </section>
