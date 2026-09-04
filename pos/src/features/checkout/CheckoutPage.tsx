@@ -146,6 +146,7 @@ function CheckoutScreen({
 
       <main className="modern-pos-workspace enterprise-pos-workspace">
         <CatalogPanel
+          canManageCustomers={checkout.canManageCustomers}
           copy={checkout.copy}
           displayCatalog={checkout.catalog.displayCatalog}
           draftLines={checkout.draft.lines}
