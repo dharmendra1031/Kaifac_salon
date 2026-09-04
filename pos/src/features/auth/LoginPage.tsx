@@ -20,6 +20,36 @@ export function LoginPage({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
 
+  async function resolvePosSession(initialResponse: LoginResponse): Promise<LoginResponse> {
+    if (initialResponse.user.permissions.includes('pos.view')) return initialResponse;
+
+    // Authentication ka default branch Admin use-case ke liye valid ho sakta hai,
+    // lekin cashier ki POS permission kisi doosri assigned branch par ho sakti hai.
+    // Backend se signed branch session lekar hi permission decide karte hain.
+    for (const branch of initialResponse.user.branches) {
+      if (branch.branchId === initialResponse.user.currentBranchId) continue;
+
+      try {
+        const switchedResponse = await apiRequest<LoginResponse>(
+          '/api/auth/switch-branch',
+          {
+            method: 'POST',
+            body: JSON.stringify({ branchId: branch.branchId }),
+          },
+          initialResponse.accessToken,
+        );
+        if (switchedResponse.user.permissions.includes('pos.view')) return switchedResponse;
+      } catch (switchError) {
+        // Branch assignment can change between login and branch resolution. A branch
+        // specific 403 is safe to skip; auth/network/server failures must surface.
+        if (switchError instanceof ApiError && switchError.status === 403) continue;
+        throw switchError;
+      }
+    }
+
+    throw new ApiError(403, t('permissionRequired'), t('permissionRequiredDetail'));
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -35,14 +65,15 @@ export function LoginPage({
         method: 'POST',
         body: JSON.stringify({ login: normalizedLogin, password: submittedPassword }),
       });
-      if (!response.user.defaultBranchId || !response.user.permissions.includes('pos.view')) {
+      if (!response.user.defaultBranchId) {
         throw new ApiError(403, t('permissionRequired'), t('permissionRequiredDetail'));
       }
 
+      const posResponse = await resolvePosSession(response);
       const session: PosSession = {
-        accessToken: response.accessToken,
-        expiresAtUtc: response.expiresAtUtc,
-        user: response.user,
+        accessToken: posResponse.accessToken,
+        expiresAtUtc: posResponse.expiresAtUtc,
+        user: posResponse.user,
       };
       saveSession(session);
       onAuthenticated(session);
