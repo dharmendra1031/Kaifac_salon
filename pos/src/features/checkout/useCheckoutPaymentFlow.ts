@@ -8,6 +8,7 @@ import { roundCurrency } from '../../shared/utils/numbers';
 import type { LineDiscountDraft, LineOverrideDraft } from '../cart/cartTypes';
 import type { PaymentDraft } from '../payments/paymentTypes';
 import { usePayments } from '../payments/usePayments';
+import { isUncertainSaleCompletionError } from './completionState';
 import { getCheckoutPaymentSummary } from './checkoutDerivedState';
 import { postCheckoutSale, requestCheckoutQuote } from './checkoutApi';
 import type { CheckoutSaleRequest } from './checkoutTypes';
@@ -36,12 +37,29 @@ interface CheckoutPaymentFlowOptions {
   workspace: PosWorkspace | null;
 }
 
+interface PendingSaleCompletion {
+  accessToken: string;
+  heldBillId: number | null;
+  heldBillVersionNumber: number | null;
+  idempotencyKey: string;
+  operationOwner: string;
+  payments: Array<{
+    salonPaymentMethodId: number;
+    amount: number;
+    cashTenderedAmount: number | null;
+    externalReference: string | null;
+    maskedDisplayData: null;
+  }>;
+  sale: CheckoutSaleRequest;
+}
+
 /** Owns quoting, payment editing/review, and idempotent sale completion. */
 export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const payments = usePayments();
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
   const sessionIdentityRef = useRef(options.sessionIdentity);
+  const pendingCompletionRef = useRef<PendingSaleCompletion | null>(null);
   const pendingHeldPaymentStateRef = useRef<Pick<
     HeldCheckoutContext,
     'payments' | 'isSplitPaymentOpen'
@@ -49,9 +67,11 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const [quote, setQuote] = useState<Awaited<ReturnType<typeof requestCheckoutQuote>> | null>(null);
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
+  const [isCompletionUncertain, setIsCompletionUncertain] = useState(false);
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
   sessionIdentityRef.current = options.sessionIdentity;
 
+  const isCompletionLocked = isCompleting || isCompletionUncertain;
   const digits =
     quote?.totals.currencyDecimalDigits ?? options.workspace?.branch.currencyDecimalDigits ?? 2;
   const { billTotal, paymentDifference, paymentTotal } = getCheckoutPaymentSummary(
@@ -61,6 +81,9 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   );
 
   useEffect(() => {
+    // Unknown payment outcome ko edit/requote karke nayi financial request me convert nahi karte.
+    if (pendingCompletionRef.current) return;
+
     quoteRequestSequenceRef.current += 1;
     setIsQuoting(false);
     setQuote(null);
@@ -86,6 +109,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   ]);
 
   async function calculateQuote(silent = false) {
+    if (pendingCompletionRef.current) return;
+
     const requestSequence = ++quoteRequestSequenceRef.current;
     if (!silent) options.setValidationAttempted(true);
     const errors = options.validateAdjustments();
@@ -140,6 +165,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   );
 
   function requestPaymentReview() {
+    if (isCompletionLocked) return;
+
     options.setValidationAttempted(true);
     if (!allPaymentsValid) {
       options.setError(
@@ -154,52 +181,79 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     options.setIsPaymentReviewOpen(true);
   }
 
-  async function completeSale() {
-    if (
-      !options.workspace ||
-      !quote ||
-      !allPaymentsValid ||
-      !options.workspace.branch.canCreateSale ||
-      isCompleting
-    )
-      return;
+  function buildPendingCompletion(): PendingSaleCompletion | null {
+    if (!options.workspace || !quote || !allPaymentsValid || !options.workspace.branch.canCreateSale) {
+      return null;
+    }
 
     const idempotencyKey = saleIdempotencyKeyRef.current ?? createKey('pos');
     saleIdempotencyKeyRef.current = idempotencyKey;
-    const operationOwner = options.sessionIdentity;
+    const paymentRows = payments.payments.map((payment) => {
+      const method = paymentMethod(payment.salonPaymentMethodId)!;
+      return {
+        salonPaymentMethodId: payment.salonPaymentMethodId,
+        amount: Number(payment.amountText),
+        cashTenderedAmount: method.isCash ? Number(payment.cashTenderedText) : null,
+        externalReference: method.isCash ? null : payment.externalReference.trim(),
+        maskedDisplayData: null as null,
+      };
+    });
+
+    return {
+      accessToken: options.accessToken,
+      heldBillId: options.heldBillId,
+      heldBillVersionNumber: options.heldBillVersionNumber,
+      idempotencyKey,
+      operationOwner: options.sessionIdentity,
+      payments: paymentRows,
+      sale: options.buildSaleRequest(),
+    };
+  }
+
+  async function completeSale() {
+    if (isCompleting) return;
+
+    const attempt = pendingCompletionRef.current ?? buildPendingCompletion();
+    if (!attempt) return;
+    if (attempt.operationOwner !== options.sessionIdentity) {
+      pendingCompletionRef.current = null;
+      setIsCompletionUncertain(false);
+      return;
+    }
+
+    pendingCompletionRef.current = attempt;
     setIsCompleting(true);
+    setIsCompletionUncertain(false);
     options.setError(null);
 
     try {
-      const paymentRows = payments.payments.map((payment) => {
-        const method = paymentMethod(payment.salonPaymentMethodId)!;
-        return {
-          salonPaymentMethodId: payment.salonPaymentMethodId,
-          amount: Number(payment.amountText),
-          cashTenderedAmount: method.isCash ? Number(payment.cashTenderedText) : null,
-          externalReference: method.isCash ? null : payment.externalReference.trim(),
-          maskedDisplayData: null as null,
-        };
-      });
       const result = await postCheckoutSale(
-        options.accessToken,
-        options.buildSaleRequest(),
-        paymentRows,
-        idempotencyKey,
-        options.heldBillId,
-        options.heldBillVersionNumber,
+        attempt.accessToken,
+        attempt.sale,
+        attempt.payments,
+        attempt.idempotencyKey,
+        attempt.heldBillId,
+        attempt.heldBillVersionNumber,
       );
-      if (sessionIdentityRef.current !== operationOwner) return;
+      if (sessionIdentityRef.current !== attempt.operationOwner) return;
 
-      // Successful commit ke baad local active checkout turant clear hota hai. Invoice
-      // result memory me rehta hai, isliye receipt screen safe hai aur page refresh par
-      // wahi cart accidentally dobara charge nahi ho sakta.
+      pendingCompletionRef.current = null;
+      setIsCompletionUncertain(false);
+      saleIdempotencyKeyRef.current = null;
+
+      // Server commit confirm hone ke baad hi local checkout clear hota hai.
       options.onSaleCommitted();
       setCompletedInvoice(result);
       options.setIsPaymentReviewOpen(false);
       options.setIsPaymentOpen(false);
-      saleIdempotencyKeyRef.current = null;
     } catch (caught: unknown) {
+      if (isUncertainSaleCompletionError(caught)) {
+        // Same exact payload aur idempotency key next Confirm par replay hoga.
+        setIsCompletionUncertain(true);
+      } else {
+        pendingCompletionRef.current = null;
+        setIsCompletionUncertain(false);
+      }
       options.setError(errorMessage(caught, options.saleFailedMessage));
     } finally {
       setIsCompleting(false);
@@ -207,17 +261,21 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   }
 
   function resetPaymentFlow() {
+    if (pendingCompletionRef.current) return;
+
     pendingHeldPaymentStateRef.current = null;
     quoteRequestSequenceRef.current += 1;
     setQuote(null);
     payments.resetPayments();
     setCompletedInvoice(null);
     setIsQuoting(false);
+    setIsCompletionUncertain(false);
     options.setIsPaymentReviewOpen(false);
     options.setIsPaymentOpen(false);
   }
 
   function restoreHeldPayments(context: HeldCheckoutContext) {
+    if (pendingCompletionRef.current) return;
     pendingHeldPaymentStateRef.current = {
       payments: context.payments,
       isSplitPaymentOpen: context.isSplitPaymentOpen,
@@ -226,8 +284,10 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
 
   return {
     ...payments,
-    addPayment: () =>
-      payments.addPayment(options.workspace?.paymentMethods ?? [], paymentDifference, digits),
+    addPayment: () => {
+      if (isCompletionLocked) return;
+      payments.addPayment(options.workspace?.paymentMethods ?? [], paymentDifference, digits);
+    },
     allPaymentsValid,
     billTotal,
     calculateQuote,
@@ -235,6 +295,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     completedInvoice,
     digits,
     isCompleting,
+    isCompletionLocked,
+    isCompletionUncertain,
     isQuoting,
     paymentDifference,
     paymentError,
@@ -244,9 +306,25 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     requestPaymentReview,
     resetPaymentFlow,
     restoreHeldPayments,
-    updatePayment: (key: string, patch: Partial<PaymentDraft>) =>
-      payments.updatePayment(options.workspace?.paymentMethods ?? [], key, patch),
-    updatePaymentAmount: (key: string, amountText: string) =>
-      payments.updatePaymentAmount(options.workspace?.paymentMethods ?? [], key, amountText),
+    updatePayment: (key: string, patch: Partial<PaymentDraft>) => {
+      if (isCompletionLocked) return;
+      payments.updatePayment(options.workspace?.paymentMethods ?? [], key, patch);
+    },
+    updatePaymentAmount: (key: string, amountText: string) => {
+      if (isCompletionLocked) return;
+      payments.updatePaymentAmount(options.workspace?.paymentMethods ?? [], key, amountText);
+    },
+    useRemaining: (key: string, total: number, currencyDigits: number) => {
+      if (isCompletionLocked) return;
+      payments.useRemaining(key, total, currencyDigits);
+    },
+    removePayment: (key: string) => {
+      if (isCompletionLocked) return;
+      payments.removePayment(key);
+    },
+    setIsSplitPaymentOpen: (open: boolean) => {
+      if (isCompletionLocked) return;
+      payments.setIsSplitPaymentOpen(open);
+    },
   };
 }
