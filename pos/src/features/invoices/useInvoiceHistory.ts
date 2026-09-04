@@ -253,9 +253,17 @@ export function useInvoiceHistory({
     change();
   }
 
+  function mutateRefundAmountDraft(change: () => void) {
+    clearCurrentOperationKey();
+    // Non-cash provider reference ek specific refund amount ko prove karta hai.
+    // Amount/allocation badle to purana reference reuse nahi hona chahiye.
+    setRefundReference('');
+    change();
+  }
+
   function selectAllReturnLines() {
     if (!selectedInvoice) return;
-    mutateFinancialDraft(() =>
+    mutateRefundAmountDraft(() =>
       setReturnQuantities(
         Object.fromEntries(
           selectedInvoice.lines
@@ -342,11 +350,11 @@ export function useInvoiceHistory({
       });
       const result = await returnInvoice(
         {
-            invoiceId: selectedInvoice.invoice.id,
-            reason: reason.trim(),
-            lines,
-            refunds,
-            idempotencyKey,
+          invoiceId: selectedInvoice.invoice.id,
+          reason: reason.trim(),
+          lines,
+          refunds,
+          idempotencyKey,
         },
         session.accessToken,
       );
@@ -472,7 +480,7 @@ export function useInvoiceHistory({
         setReturnDispositions((current) => ({ ...current, [lineId]: value })),
       ),
     setReturnQuantity: (lineId: number, value: string) =>
-      mutateFinancialDraft(() =>
+      mutateRefundAmountDraft(() =>
         setReturnQuantities((current) => ({ ...current, [lineId]: value })),
       ),
     setSearch,
@@ -482,6 +490,6 @@ export function useInvoiceHistory({
     submitVoid,
     toDate,
     workspace,
-    clearReturnSelection: () => mutateFinancialDraft(() => setReturnQuantities({})),
+    clearReturnSelection: () => mutateRefundAmountDraft(() => setReturnQuantities({})),
   };
 }
