@@ -58,6 +58,7 @@ export function CatalogPanel({
 }: CatalogPanelProps) {
   const { locale, t } = usePosLocale();
   const digits = workspace.branch.currencyDecimalDigits ?? 2;
+  const hasConfiguredCatalog = displayCatalog.length > 0;
 
   return (
     <section className="modern-pos-catalog enterprise-pos-catalog">
@@ -96,15 +97,28 @@ export function CatalogPanel({
       <div className="modern-pos-catalog-grid enterprise-catalog-grid">
         {filteredCatalog.length === 0 ? (
           <div className="modern-pos-empty">
-            <strong>{copy.noItems}</strong>
+            <strong>
+              {hasConfiguredCatalog ? copy.noItems : t('No sellable items are configured yet.')}
+            </strong>
+            {!hasConfiguredCatalog && (
+              <p>
+                {t(
+                  'Create and activate a service or product in the Admin portal, then refresh this POS catalog.',
+                )}
+              </p>
+            )}
             <button
               onClick={() => {
-                onSearchChange('');
-                onTypeFilterChange('ALL');
+                if (hasConfiguredCatalog) {
+                  onSearchChange('');
+                  onTypeFilterChange('ALL');
+                } else {
+                  onRefresh();
+                }
               }}
               type="button"
             >
-              {copy.clear}
+              {hasConfiguredCatalog ? copy.clear : copy.refresh}
             </button>
           </div>
         ) : (
