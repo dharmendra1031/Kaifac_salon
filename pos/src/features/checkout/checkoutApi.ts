@@ -1,6 +1,7 @@
 import type {
   PosCatalogItem,
   PosCustomerList,
+  PosCustomerSummary,
   PosEmployeeSummary,
   PosInvoice,
   PosSaleQuote,
@@ -38,12 +39,17 @@ export function loadCheckoutEmployees(accessToken: string, branchId: number, sig
   );
 }
 
-export function searchCheckoutCustomers(accessToken: string, query: string, signal: AbortSignal) {
-  return apiRequest<PosCustomerList>(
+export async function searchCheckoutCustomers(
+  accessToken: string,
+  query: string,
+  signal: AbortSignal,
+): Promise<PosCustomerList> {
+  const items = await apiRequest<PosCustomerSummary[]>(
     `/api/pos/customers?search=${encodeURIComponent(query)}&limit=10`,
     { signal },
     accessToken,
   );
+  return customerList(items);
 }
 
 export function requestCheckoutQuote(accessToken: string, sale: CheckoutSaleRequest) {
@@ -82,4 +88,14 @@ export function postCheckoutSale(
     },
     accessToken,
   );
+}
+
+function customerList(items: PosCustomerSummary[]): PosCustomerList {
+  return {
+    items,
+    page: 1,
+    pageSize: items.length,
+    totalCount: items.length,
+    totalPages: items.length === 0 ? 0 : 1,
+  };
 }
