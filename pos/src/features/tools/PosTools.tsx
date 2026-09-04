@@ -261,11 +261,14 @@ export function PosTools({
               {activeTab === 'register' && (
                 <RegisterPanel
                   amount={register.amount}
+                  canApproveVariance={register.canApproveVariance}
                   copy={copy}
                   isBusy={register.isBusy}
                   locale={locale}
                   onAmountChange={register.setAmount}
+                  onApproveVariance={register.approveVariance}
                   onSubmit={() => void register.submit()}
+                  pendingVariances={register.pendingVariances}
                   registerSession={register.registerSession}
                 />
               )}
