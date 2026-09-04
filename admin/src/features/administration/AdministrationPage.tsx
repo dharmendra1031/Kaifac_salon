@@ -20,13 +20,13 @@ const tabs: Array<{
   icon: 'user' | 'shield' | 'branch' | 'settings';
   permissions: readonly string[];
 }> = [
+  { id: 'users', label: 'Users', icon: 'user', permissions: ['users.view'] },
   {
     id: 'branches',
     label: 'Branches',
     icon: 'branch',
     permissions: ['branches.view', 'branches.manage'],
   },
-  { id: 'users', label: 'Users', icon: 'user', permissions: ['users.view'] },
   { id: 'roles', label: 'Roles & permissions', icon: 'shield', permissions: ['roles.manage'] },
   {
     id: 'modules',
@@ -65,7 +65,7 @@ export function AdministrationPage() {
     [grantedPermissions],
   );
   const needsOverview = availableTabs.some((item) => item.id !== 'modules');
-  const [tab, setTab] = useState<AdministrationTab>('branches');
+  const [tab, setTab] = useState<AdministrationTab>('users');
   const [overview, setOverview] = useState<AdministrationOverview | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [isLoading, setIsLoading] = useState(needsOverview);
