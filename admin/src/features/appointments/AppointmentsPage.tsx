@@ -340,7 +340,7 @@ export function AppointmentsPage() {
       customerSearch: appointment.customerId ? appointment.customerDisplayName : '',
       guestName: appointment.guestName ?? '',
       guestMobile: appointment.guestMobileNormalized ?? '',
-      source: appointment.source === 'WALK_IN' ? 'WALK_IN' : 'ADMIN',
+      source: appointment.source,
       date: appointment.localAppointmentDate,
       startTime: trimTime(appointment.localStartTime),
       notes: appointment.notes ?? '',
