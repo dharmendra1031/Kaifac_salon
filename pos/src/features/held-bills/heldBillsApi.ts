@@ -21,7 +21,7 @@ export interface HeldBillDetails {
   context: HeldCheckoutContext | null;
 }
 
-interface HeldBillPayload {
+export interface HeldBillPayload {
   branchId: number;
   label: string;
   schemaVersion: number;
@@ -40,10 +40,14 @@ export function loadHeldBills(accessToken: string, branchId: number) {
 export function createHeldBill(
   accessToken: string,
   payload: HeldBillPayload,
+  idempotencyKey: string,
 ) {
   return apiRequest<HeldBillDetails>(
     '/api/pos/held-bills',
-    { method: 'POST', body: JSON.stringify(payload) },
+    {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, idempotencyKey }),
+    },
     accessToken,
   );
 }
