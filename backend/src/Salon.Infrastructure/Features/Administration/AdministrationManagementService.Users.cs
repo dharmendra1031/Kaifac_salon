@@ -85,7 +85,7 @@ public sealed partial class AdministrationManagementService
             command.Id,
             cancellationToken);
 
-        var result = await ExecuteSerializableAsync(async () =>
+        return await ExecuteSerializableAsync(async () =>
         {
             var user = await UserQuery(asTracking: true).SingleOrDefaultAsync(
                 item => item.Id == command.Id &&
@@ -122,6 +122,17 @@ public sealed partial class AdministrationManagementService
                 user.PasswordHash = _passwordHasher.Hash(command.NewPassword);
             user.UpdatedByUserId = scope.UserId;
             SynchronizeUserAssignments(user, scope, prepared);
+
+            // Inactive account ki access rows edit ke dauran reactivate ho sakti hain.
+            // Parent + assignments ko ek hi serializable transaction me consistent rakhte hain.
+            if (!user.IsActive)
+            {
+                foreach (var access in user.BranchAccess)
+                    access.IsActive = false;
+                foreach (var assignment in user.RoleAssignments)
+                    assignment.IsActive = false;
+            }
+
             AddAudit(scope, prepared.DefaultBranchId, "USER_UPDATED", nameof(AppUser), user.Id,
                 new
                 {
@@ -133,21 +144,6 @@ public sealed partial class AdministrationManagementService
             await SaveWithHandlingAsync(cancellationToken);
             return await GetUserResultAsync(scope, user.Id, cancellationToken);
         }, cancellationToken);
-
-        if (result.IsActive)
-            return result;
-
-        var inactiveUser = await UserQuery(asTracking: true).SingleAsync(
-            item => item.Id == command.Id &&
-                    item.SalonId == scope.SalonId &&
-                    item.DeletedAtUtc == null,
-            cancellationToken);
-        foreach (var access in inactiveUser.BranchAccess)
-            access.IsActive = false;
-        foreach (var assignment in inactiveUser.RoleAssignments)
-            assignment.IsActive = false;
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return MapUser(inactiveUser, scope.UserId);
     }
 
     public async Task<AdministrationUserResult> ChangeUserStatusAsync(
