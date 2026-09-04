@@ -23,6 +23,7 @@ public sealed record CashRegisterSessionResult(
 public interface IPosCashRegisterService
 {
     Task<CashRegisterSessionResult?> GetCurrentAsync(long branchId, CancellationToken token = default);
+    Task<IReadOnlyCollection<PendingCashRegisterVarianceResult>> GetPendingVariancesAsync(long branchId, CancellationToken token = default);
     Task<CashRegisterSessionResult> OpenAsync(OpenCashRegisterCommand command, CancellationToken token = default);
     Task<CashRegisterSessionResult> CloseAsync(CloseCashRegisterCommand command, CancellationToken token = default);
     Task<CashRegisterSessionResult> ApproveVarianceAsync(ApproveCashRegisterVarianceCommand command, CancellationToken token = default);
