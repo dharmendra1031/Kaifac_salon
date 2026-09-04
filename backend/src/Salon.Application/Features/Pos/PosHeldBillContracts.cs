@@ -7,7 +7,8 @@ public sealed record CreatePosHeldBillCommand(
     string Label,
     int SchemaVersion,
     JsonElement Draft,
-    JsonElement? Context);
+    JsonElement? Context,
+    string IdempotencyKey);
 
 public sealed record UpdatePosHeldBillCommand(
     long Id,
