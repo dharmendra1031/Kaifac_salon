@@ -370,7 +370,11 @@ export function AdminShell() {
         <b aria-hidden="true">›</b>
         <strong>{t(activeNavigationLabel)}</strong>
         <small>
-          <span className="status-dot" /> {t('All systems normal')}
+          {isSwitchingBranch
+            ? t('Switching branch')
+            : currentBranch
+              ? `${currentBranch.code} · ${t('Active branch')}`
+              : t('Branch context')}
         </small>
       </div>
 
