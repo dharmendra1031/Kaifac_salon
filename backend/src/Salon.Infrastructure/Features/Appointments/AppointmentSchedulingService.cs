@@ -226,6 +226,14 @@ public sealed class AppointmentSchedulingService(
                 && (!item.BranchId.HasValue || item.BranchId == runtime.BranchId)
             )
             .ToListAsync(cancellationToken);
+        var approvedTimeOff = await AppointmentTimeOffPolicy.LoadApprovedAsync(
+            _dbContext,
+            scope.SalonId,
+            employeeIds,
+            runtime.BranchId,
+            localDate,
+            localDate,
+            cancellationToken);
 
         var plannedLines = new List<AppointmentPlannedService>(requestedServices.Count);
         var localCursor = localDate.ToDateTime(localStartTime);
@@ -298,10 +306,12 @@ public sealed class AppointmentSchedulingService(
                 EnsureWorkingWindow(
                     plannedEmployee.Employee,
                     runtime.BranchId,
+                    localDate,
                     lineStartTime,
                     lineEndTime,
                     activeShifts,
                     activeRules,
+                    approvedTimeOff,
                     fieldPrefix
                 );
             }
@@ -377,13 +387,29 @@ public sealed class AppointmentSchedulingService(
     private static void EnsureWorkingWindow(
         EmployeeProfile employee,
         long branchId,
+        DateOnly localDate,
         TimeOnly startTime,
         TimeOnly endTime,
         IReadOnlyCollection<EmployeeShift> shifts,
         IReadOnlyCollection<EmployeeAvailabilityRule> rules,
+        IReadOnlyCollection<EmployeeTimeOff> approvedTimeOff,
         string fieldPrefix
     )
     {
+        if (AppointmentTimeOffPolicy.Blocks(
+                employee.Id,
+                branchId,
+                localDate,
+                startTime,
+                endTime,
+                approvedTimeOff))
+        {
+            throw Validation(
+                $"{fieldPrefix}.employees",
+                $"Employee '{employee.Code}' has approved time off during this service time."
+            );
+        }
+
         var employeeShifts = shifts.Where(item => item.EmployeeId == employee.Id).ToArray();
         if (employeeShifts.Length > 0)
         {
