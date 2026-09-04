@@ -1,0 +1,182 @@
+import type { PosSaleDraft } from '../../core/types';
+import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
+import { posItemKey } from '../../shared/utils/itemTypes';
+
+export interface LegacyHeldBill {
+  id: string;
+  label: string;
+  draft: PosSaleDraft;
+  context: HeldCheckoutContext | null;
+}
+
+function storageKey(salonId: number, branchId: number): string {
+  return `SALON:pos:held-bills:${salonId}:${branchId}`;
+}
+
+export function readLegacyHeldBills(salonId: number, branchId: number): LegacyHeldBill[] {
+  try {
+    const raw = window.localStorage.getItem(storageKey(salonId, branchId));
+    if (!raw) return [];
+    const value = JSON.parse(raw) as unknown;
+    if (!Array.isArray(value)) return [];
+
+    return value.flatMap((candidate) => {
+      if (!candidate || typeof candidate !== 'object') return [];
+      const bill = candidate as {
+        id?: unknown;
+        branchId?: unknown;
+        label?: unknown;
+        draft?: unknown;
+        context?: unknown;
+      };
+      if (
+        typeof bill.id !== 'string' ||
+        bill.branchId !== branchId ||
+        typeof bill.label !== 'string' ||
+        !isPosSaleDraft(bill.draft, branchId)
+      ) {
+        return [];
+      }
+
+      return [
+        {
+          id: bill.id,
+          label: bill.label.trim() || 'Held bill',
+          draft: bill.draft,
+          context: isHeldCheckoutContext(bill.context)
+            ? normalizeHeldCheckoutContext(bill.context, bill.draft)
+            : null,
+        },
+      ];
+    });
+  } catch {
+    return [];
+  }
+}
+
+export function writeLegacyHeldBills(
+  salonId: number,
+  branchId: number,
+  bills: LegacyHeldBill[],
+): void {
+  try {
+    const key = storageKey(salonId, branchId);
+    if (bills.length === 0) {
+      window.localStorage.removeItem(key);
+      return;
+    }
+
+    window.localStorage.setItem(
+      key,
+      JSON.stringify(
+        bills.map((bill) => ({
+          schemaVersion: 4,
+          id: bill.id,
+          branchId,
+          label: bill.label,
+          createdAtUtc: new Date().toISOString(),
+          draft: bill.draft,
+          context: bill.context ?? undefined,
+        })),
+      ),
+    );
+  } catch {
+    // Server import retry next launch par ho sakta hai; browser-storage error POS ko block nahi karega.
+  }
+}
+
+export function legacyHeldBillIdempotencyKey(
+  salonId: number,
+  branchId: number,
+  legacyId: string,
+): string {
+  return `legacy-held:${salonId}:${branchId}:${legacyId.slice(0, 96)}`;
+}
+
+function isPosSaleDraft(value: unknown, branchId: number): value is PosSaleDraft {
+  if (!value || typeof value !== 'object') return false;
+  const draft = value as Partial<PosSaleDraft>;
+  if (draft.branchId !== branchId || !Array.isArray(draft.lines) || draft.lines.length === 0) {
+    return false;
+  }
+  if (
+    typeof draft.guestName !== 'string' ||
+    typeof draft.guestMobile !== 'string' ||
+    typeof draft.notes !== 'string' ||
+    !draft.discount ||
+    typeof draft.discount !== 'object'
+  ) {
+    return false;
+  }
+
+  return draft.lines.every((line) =>
+    Boolean(
+      line &&
+        typeof line === 'object' &&
+        typeof line.id === 'number' &&
+        line.id > 0 &&
+        ['SERVICE', 'PRODUCT', 'MEMBERSHIP', 'PACKAGE'].includes(line.type) &&
+        typeof line.quantity === 'number' &&
+        line.quantity > 0,
+    ),
+  );
+}
+
+function normalizeHeldCheckoutContext(
+  context: HeldCheckoutContext,
+  draft: PosSaleDraft,
+): HeldCheckoutContext {
+  return {
+    ...context,
+    lineEmployeeIds: normalizeLineRecord(context.lineEmployeeIds, draft),
+    lineDiscounts: normalizeLineRecord(context.lineDiscounts, draft),
+    lineOverrides: normalizeLineRecord(context.lineOverrides, draft),
+  };
+}
+
+function normalizeLineRecord<T>(record: Record<string, T>, draft: PosSaleDraft): Record<string, T> {
+  const next: Record<string, T> = {};
+  const idCounts = new Map<number, number>();
+  draft.lines.forEach((line) => idCounts.set(line.id, (idCounts.get(line.id) ?? 0) + 1));
+
+  draft.lines.forEach((line) => {
+    const typedKey = posItemKey(line);
+    if (Object.prototype.hasOwnProperty.call(record, typedKey)) {
+      next[typedKey] = record[typedKey];
+      return;
+    }
+
+    // Schema <= 3 numeric-only keys ko sirf unambiguous item IDs par migrate karte hain.
+    const legacyKey = String(line.id);
+    if (idCounts.get(line.id) === 1 && Object.prototype.hasOwnProperty.call(record, legacyKey)) {
+      next[typedKey] = record[legacyKey];
+    }
+  });
+  return next;
+}
+
+function isHeldCheckoutContext(value: unknown): value is HeldCheckoutContext {
+  if (!value || typeof value !== 'object') return false;
+  const context = value as Partial<HeldCheckoutContext>;
+  return (
+    (context.customer === null ||
+      (typeof context.customer === 'object' &&
+        typeof context.customer?.id === 'number' &&
+        context.customer.id > 0 &&
+        typeof context.customer?.code === 'string' &&
+        typeof context.customer?.fullName === 'string' &&
+        typeof context.customer?.mobile === 'string')) &&
+    (context.appointmentId === null ||
+      (typeof context.appointmentId === 'number' && context.appointmentId > 0)) &&
+    isRecord(context.lineEmployeeIds) &&
+    isRecord(context.lineDiscounts) &&
+    isRecord(context.lineOverrides) &&
+    Array.isArray(context.payments) &&
+    context.payments.length <= 10 &&
+    typeof context.isSplitPaymentOpen === 'boolean'
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, never> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
