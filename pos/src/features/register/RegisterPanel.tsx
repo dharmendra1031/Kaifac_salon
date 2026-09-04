@@ -85,7 +85,7 @@ export function RegisterPanel({
                 inputMode="decimal"
                 min="0"
                 onChange={(event) => onAmountChange(event.target.value)}
-                step="0.001"
+                step="any"
                 type="number"
                 value={amount}
               />
