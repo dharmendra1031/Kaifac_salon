@@ -124,7 +124,9 @@ public sealed record QuotePosSaleCommand(PosSaleInput Sale);
 public sealed record CompletePosSaleCommand(
     PosSaleInput Sale,
     IReadOnlyCollection<PosPaymentInput> Payments,
-    string IdempotencyKey);
+    string IdempotencyKey,
+    long? HeldBillId = null,
+    long? HeldBillVersionNumber = null);
 
 public sealed record PosSaleLineResult(
     long? Id,
@@ -250,7 +252,7 @@ public sealed record VoidPosInvoiceCommand(
     IReadOnlyCollection<PosRefundInput> Refunds,
     string IdempotencyKey);
 
-public interface IPosManagementService
+public partial interface IPosManagementService
 {
     Task<PosWorkspaceResult> GetWorkspaceAsync(long branchId, CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<PosCatalogItemResult>> GetCatalogAsync(PosCatalogQuery query, CancellationToken cancellationToken = default);

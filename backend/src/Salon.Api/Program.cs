@@ -38,6 +38,7 @@ EnvironmentFileLoader.LoadFromCurrentDirectory();
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddExceptionHandler<PosExceptionHandler>();
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
@@ -320,6 +321,7 @@ app.MapProductManagementEndpoints();
 app.MapInventoryWorkspaceOptionsEndpoints();
 app.MapInventoryPurchaseEndpoints();
 app.MapPosEndpoints();
+app.MapPosHeldBillEndpoints();
 app.MapPosAppointmentPagingEndpoints();
 app.MapReportEndpoints();
 

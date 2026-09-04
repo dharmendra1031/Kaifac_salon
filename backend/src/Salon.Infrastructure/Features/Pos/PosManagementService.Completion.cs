@@ -51,6 +51,15 @@ internal sealed partial class PosManagementService
                     return retry.Id;
                 }
 
+                // Restored held bill ko isi financial transaction me lock karte hain. Isse
+                // do terminals same hold ko ek saath final invoice me consume nahi kar sakte.
+                var heldBill = await LoadHeldBillForCompletionAsync(
+                    scope,
+                    command.Sale.BranchId,
+                    command.HeldBillId,
+                    command.HeldBillVersionNumber,
+                    cancellationToken);
+
                 var runtime = await _runtimeResolver.ResolveAsync(
                     scope.SalonId,
                     command.Sale.BranchId,
@@ -112,6 +121,7 @@ internal sealed partial class PosManagementService
                 CompleteAppointment(priced.Appointment, scope, runtime);
                 await UpdateCustomerVisitAsync(priced.Customer, scope, cancellationToken);
                 AddAuditAndOutbox(invoice, scope, runtime);
+                ConsumeHeldBill(heldBill, invoice, scope);
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);

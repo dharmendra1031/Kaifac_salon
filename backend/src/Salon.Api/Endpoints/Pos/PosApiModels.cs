@@ -86,12 +86,16 @@ public sealed record QuotePosSaleRequest(PosSaleRequest Sale)
 public sealed record CompletePosSaleRequest(
     PosSaleRequest Sale,
     IReadOnlyCollection<PosPaymentRequest>? Payments,
-    string IdempotencyKey)
+    string IdempotencyKey,
+    long? HeldBillId = null,
+    long? HeldBillVersionNumber = null)
 {
     public CompletePosSaleCommand ToCommand() => new(
         Sale.ToInput(),
         Payments?.Select(item => item.ToInput()).ToArray() ?? [],
-        IdempotencyKey);
+        IdempotencyKey,
+        HeldBillId,
+        HeldBillVersionNumber);
 }
 
 public sealed record PosReturnLineRequest(
