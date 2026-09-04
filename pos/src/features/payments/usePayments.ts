@@ -6,12 +6,12 @@ import { roundCurrency, safeNumber } from '../../shared/utils/numbers';
 
 export function usePayments() {
   const [payments, setPayments] = useState<PaymentDraft[]>([]);
-  const [isSplitPaymentOpen, setIsSplitPaymentOpen] = useState(false);
+  const [isSplitPaymentOpen, setSplitPaymentState] = useState(false);
 
   function initializePayments(quote: PosSaleQuote, methods: PosPaymentMethod[]) {
     if (quote.totals.grandTotalAmount === 0 || methods.length === 0) {
       setPayments([]);
-      setIsSplitPaymentOpen(false);
+      setSplitPaymentState(false);
       return;
     }
     const method = methods[0];
@@ -25,12 +25,12 @@ export function usePayments() {
         externalReference: '',
       },
     ]);
-    setIsSplitPaymentOpen(false);
+    setSplitPaymentState(false);
   }
 
   function resetPayments() {
     setPayments([]);
-    setIsSplitPaymentOpen(false);
+    setSplitPaymentState(false);
   }
 
   function paymentMethod(methods: PosPaymentMethod[], id: number): PosPaymentMethod | null {
@@ -84,7 +84,7 @@ export function usePayments() {
         externalReference: '',
       },
     ]);
-    setIsSplitPaymentOpen(true);
+    setSplitPaymentState(true);
   }
 
   function removePayment(key: string) {
@@ -111,40 +111,33 @@ export function usePayments() {
     );
   }
 
-  function setSplitPaymentOpen(
-    open: boolean,
-    methods: PosPaymentMethod[],
-    billTotal: number,
-    digits: number,
-  ) {
+  function setIsSplitPaymentOpen(open: boolean) {
     if (open) {
-      setIsSplitPaymentOpen(true);
+      setSplitPaymentState(true);
       return;
     }
 
-    // Simple-payment mode must never hide active split rows. Collapse the draft to
-    // one visible payment and make that row authoritative for the complete bill.
+    // Simple mode must not merely hide active split rows. Preserve the current
+    // collected total in the first row so every submitted payment remains visible.
     setPayments((current) => {
+      if (current.length <= 1) return current;
       const first = current[0];
-      if (!first) return current;
-
-      const amountText = roundCurrency(billTotal, digits).toFixed(digits);
-      const method = paymentMethod(methods, first.salonPaymentMethodId);
-      const existingTender = safeNumber(first.cashTenderedText);
+      const total = roundCurrency(
+        current.reduce((sum, payment) => sum + safeNumber(payment.amountText), 0),
+        4,
+      );
+      const amountText = String(total);
+      const tender = safeNumber(first.cashTenderedText);
       return [
         {
           ...first,
           amountText,
-          cashTenderedText: method?.isCash
-            ? existingTender >= billTotal
-              ? first.cashTenderedText
-              : amountText
-            : '',
-          externalReference: method?.isCash ? '' : first.externalReference,
+          cashTenderedText:
+            first.cashTenderedText.trim() && tender < total ? amountText : first.cashTenderedText,
         },
       ];
     });
-    setIsSplitPaymentOpen(false);
+    setSplitPaymentState(false);
   }
 
   function paymentError(
@@ -183,7 +176,6 @@ export function usePayments() {
     resetPayments,
     setIsSplitPaymentOpen,
     setPayments,
-    setSplitPaymentOpen,
     updatePayment,
     updatePaymentAmount,
     useRemaining,
