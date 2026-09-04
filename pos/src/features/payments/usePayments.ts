@@ -97,10 +97,54 @@ export function usePayments() {
       .reduce((total, payment) => total + safeNumber(payment.amountText), 0);
     const remaining = Math.max(roundCurrency(billTotal - otherTotal, digits), 0).toFixed(digits);
     setPayments((current) =>
-      current.map((payment) =>
-        payment.key === key ? { ...payment, amountText: remaining } : payment,
-      ),
+      current.map((payment) => {
+        if (payment.key !== key) return payment;
+        const cashTenderFollowsAmount =
+          payment.cashTenderedText.trim() !== '' &&
+          safeNumber(payment.cashTenderedText) === safeNumber(payment.amountText);
+        return {
+          ...payment,
+          amountText: remaining,
+          cashTenderedText: cashTenderFollowsAmount ? remaining : payment.cashTenderedText,
+        };
+      }),
     );
+  }
+
+  function setSplitPaymentOpen(
+    open: boolean,
+    methods: PosPaymentMethod[],
+    billTotal: number,
+    digits: number,
+  ) {
+    if (open) {
+      setIsSplitPaymentOpen(true);
+      return;
+    }
+
+    // Simple-payment mode must never hide active split rows. Collapse the draft to
+    // one visible payment and make that row authoritative for the complete bill.
+    setPayments((current) => {
+      const first = current[0];
+      if (!first) return current;
+
+      const amountText = roundCurrency(billTotal, digits).toFixed(digits);
+      const method = paymentMethod(methods, first.salonPaymentMethodId);
+      const existingTender = safeNumber(first.cashTenderedText);
+      return [
+        {
+          ...first,
+          amountText,
+          cashTenderedText: method?.isCash
+            ? existingTender >= billTotal
+              ? first.cashTenderedText
+              : amountText
+            : '',
+          externalReference: method?.isCash ? '' : first.externalReference,
+        },
+      ];
+    });
+    setIsSplitPaymentOpen(false);
   }
 
   function paymentError(
@@ -139,6 +183,7 @@ export function usePayments() {
     resetPayments,
     setIsSplitPaymentOpen,
     setPayments,
+    setSplitPaymentOpen,
     updatePayment,
     updatePaymentAmount,
     useRemaining,
