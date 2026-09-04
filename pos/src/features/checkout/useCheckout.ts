@@ -256,6 +256,7 @@ export function useCheckout({
     completedInvoice,
     digits,
     isCompleting,
+    isCompletionLocked,
     isQuoting,
     paymentDifference,
     paymentTotal,
@@ -265,7 +266,7 @@ export function useCheckout({
   const shellActions = useCheckoutShellActions({
     currentBranchId: session.user.currentBranchId,
     hasDraftData,
-    isCompleting,
+    isCompletionLocked,
     logoutDraftConfirm: t('logoutDraftConfirm'),
     onLogout,
     onSwitchBranch,
@@ -316,6 +317,8 @@ export function useCheckout({
 
   useEffect(() => {
     function focusCatalogSearch(event: KeyboardEvent) {
+      if (isCompletionLocked || isPaymentOpen || isCartOptionsOpen || isNewCustomerOpen) return;
+
       const target = event.target as HTMLElement | null;
       const typing =
         target?.tagName === 'INPUT' ||
@@ -332,7 +335,7 @@ export function useCheckout({
     }
     window.addEventListener('keydown', focusCatalogSearch);
     return () => window.removeEventListener('keydown', focusCatalogSearch);
-  }, []);
+  }, [isCartOptionsOpen, isCompletionLocked, isNewCustomerOpen, isPaymentOpen, searchInputRef]);
 
   function resetCheckoutContext() {
     customerSelection.reset();
@@ -351,6 +354,7 @@ export function useCheckout({
   }
 
   function openAppointmentPicker() {
+    if (isCompletionLocked) return;
     setIsCustomerPanelOpen(true);
     setMobileView('cart');
     window.setTimeout(() => appointmentSelectRef.current?.focus(), 0);
@@ -373,6 +377,7 @@ export function useCheckout({
   }
 
   function setLineEmployee(lineKey: string, employeeId: number | null) {
+    if (isCompletionLocked) return;
     const line = draft.lines.find((item) => posItemKey(item) === lineKey);
     if (appointments.selectedAppointmentId !== null && line?.type === 'SERVICE') {
       setError(APPOINTMENT_SERVICE_LOCK_MESSAGE);
@@ -383,12 +388,14 @@ export function useCheckout({
   }
 
   function resetSale() {
+    if (isCompletionLocked) return;
     reset();
     catalog.resetCatalogUi();
     setMobileView('catalog');
   }
 
   function handleReset() {
+    if (isCompletionLocked) return;
     if (!hasDraftData || window.confirm(t('clearDraftConfirm'))) resetSale();
   }
 
@@ -443,6 +450,7 @@ export function useCheckout({
     error,
     hasDraftData,
     isCompleting,
+    isCompletionLocked,
     isLoading,
     isLoadingEmployees,
     isOnline,
@@ -452,16 +460,23 @@ export function useCheckout({
     payment: {
       add: paymentFlow.addPayment,
       billTotal,
-      close: () => setIsPaymentOpen(false),
+      close: () => {
+        if (!isCompletionLocked) setIsPaymentOpen(false);
+      },
       confirm: paymentFlow.completeSale,
       difference: paymentDifference,
       error: paymentFlow.paymentError,
+      isLocked: isCompletionLocked,
       isOpen: isPaymentOpen,
       isReviewOpen: isPaymentReviewOpen,
       method: paymentFlow.paymentMethod,
-      open: () => setIsPaymentOpen(true),
+      open: () => {
+        if (!isCompletionLocked) setIsPaymentOpen(true);
+      },
       requestReview: paymentFlow.requestPaymentReview,
-      reviewBack: () => setIsPaymentReviewOpen(false),
+      reviewBack: () => {
+        if (!isCompletionLocked) setIsPaymentReviewOpen(false);
+      },
       setSplitOpen: paymentFlow.setIsSplitPaymentOpen,
       splitOpen: paymentFlow.isSplitPaymentOpen,
       total: paymentTotal,
