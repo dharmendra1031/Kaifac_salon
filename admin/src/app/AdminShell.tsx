@@ -205,6 +205,16 @@ export function AdminShell() {
       isSwitchingBranch
     )
       return;
+
+    const targetBranch = accessibleBranches.find((branch) => branch.branchId === branchId);
+    const targetName = targetBranch?.name ?? t('selected branch');
+    const confirmed = window.confirm(
+      `${t('Switch branch')} — ${targetName}\n\n${t(
+        'Switching branch reloads branch-scoped data. Save any changes on this screen first; unsaved changes will be discarded.',
+      )}`,
+    );
+    if (!confirmed) return;
+
     setIsSwitchingBranch(true);
     try {
       await switchBranch(branchId);
