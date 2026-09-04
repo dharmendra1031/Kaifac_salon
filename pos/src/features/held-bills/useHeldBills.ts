@@ -43,6 +43,7 @@ export function useHeldBills(
 
   const activeHasData = Boolean(
     sale.draft.lines.length ||
+      sale.draft.guestName.trim() ||
       sale.draft.guestMobile.trim() ||
       sale.draft.notes.trim() ||
       sale.draft.discount.valueText.trim(),
