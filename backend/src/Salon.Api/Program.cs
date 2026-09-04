@@ -267,6 +267,7 @@ if (
     var seeder = scope.ServiceProvider.GetRequiredService<FoundationDataSeeder>();
     var result = await seeder.SeedAsync();
     var ownerPermissionsAdded = await OwnerPermissionSynchronizer.SynchronizeAsync(dbContext);
+    var starterRolesAdded = await StarterRoleSynchronizer.SynchronizeAsync(dbContext);
     await FoundationSeedIntegrityVerifier.VerifyAsync(dbContext, result);
 
     Console.WriteLine(
@@ -274,7 +275,8 @@ if (
             + $"countries: {result.Countries}; languages: {result.Languages}; modules: {result.Modules}; "
             + $"dependencies: {result.ModuleDependencies}; payment methods: {result.PaymentMethods}; "
             + $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}; "
-            + $"owner permission assignments added: {ownerPermissionsAdded}."
+            + $"owner permission assignments added: {ownerPermissionsAdded}; "
+            + $"starter roles added: {starterRolesAdded}."
     );
     return;
 }
