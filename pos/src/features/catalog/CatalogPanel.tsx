@@ -20,6 +20,7 @@ import { formatMoney } from '../../shared/utils/formatters';
 import { itemTypeLabel } from '../../shared/utils/itemTypes';
 
 export interface CatalogPanelProps {
+  canManageCustomers: boolean;
   copy: CheckoutCopy;
   displayCatalog: PosCatalogItem[];
   draftLines: PosSaleDraft['lines'];
@@ -39,6 +40,7 @@ export interface CatalogPanelProps {
 }
 
 export function CatalogPanel({
+  canManageCustomers,
   copy,
   displayCatalog,
   draftLines,
@@ -249,10 +251,12 @@ export function CatalogPanel({
           <strong>{isOnline ? copy.online : copy.offline}</strong>
           <small>{workspace.branch.todayLocalDate}</small>
         </div>
-        <button onClick={onNewCustomer} type="button">
-          <CustomerIcon />
-          {copy.newCustomer}
-        </button>
+        {canManageCustomers && (
+          <button onClick={onNewCustomer} type="button">
+            <CustomerIcon />
+            {copy.newCustomer}
+          </button>
+        )}
         <button onClick={onAttachAppointment} type="button">
           <CalendarIcon />
           {copy.attachAppointment}
