@@ -1,7 +1,7 @@
 @media (max-width: 1180px) {
   :root {
-    --pos-sidebar-width: 76px;
-    --pos-cart-width: 350px;
+    --pos-sidebar-width: 72px;
+    --pos-cart-width: 360px;
   }
 
   .figma-pos-rail__brand div,
@@ -227,6 +227,16 @@
   .completed-actions {
     align-items: stretch;
     flex-direction: column;
+  }
+}
+
+@media (max-width: 420px) {
+  .modern-pos-catalog-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .modern-catalog-card {
+    min-height: 0;
   }
 }
 
