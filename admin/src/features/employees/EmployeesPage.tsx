@@ -412,7 +412,10 @@ export function EmployeesPage() {
     try {
       if (shiftDraft.id) await updateShift(token, shiftDraft.id, payload);
       else await createShift(token, payload);
-      const from = options?.todayLocalDate ?? shiftDraft.shiftDate;
+
+      // Backend multi-year future shifts allow karta hai. Save ke baad list ko saved
+      // date se anchor karo, warna today + 30 days reload valid future shift ko chhupa deta hai.
+      const from = shiftDraft.shiftDate;
       setShifts(
         await getEmployeeShifts(token, {
           employeeId: String(selected.id),
@@ -422,7 +425,7 @@ export function EmployeesPage() {
           includeInactive: true,
         }),
       );
-      setShiftDraft(emptyShift(options?.todayLocalDate));
+      setShiftDraft(emptyShift(from));
       setNotice(t(shiftDraft.id ? 'Shift updated.' : 'Shift created.'));
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to save shift')));
@@ -437,7 +440,7 @@ export function EmployeesPage() {
     setError(null);
     try {
       await changeShiftStatus(token, shift);
-      const from = options?.todayLocalDate ?? shift.shiftDate;
+      const from = shift.shiftDate;
       setShifts(
         await getEmployeeShifts(token, {
           employeeId: String(selected.id),
@@ -1434,7 +1437,7 @@ export function EmployeesPage() {
                     </ActionButton>
                     {shifts.length === 0 && (
                       <div className="employee-empty-state">
-                        {t('No shifts scheduled for the next 30 days.')}
+                        {t('No shifts scheduled in this 30-day window.')}
                       </div>
                     )}
                     <div className="phase2-record-list">
