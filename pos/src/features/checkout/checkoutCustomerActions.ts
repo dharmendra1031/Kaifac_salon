@@ -76,7 +76,12 @@ export function createCheckoutCustomerActions({
   }
 
   function created(customer: CreatedCustomer) {
+    // New customer selection follows the same rule as selecting an existing customer:
+    // any attached appointment belongs to the previous identity and must be detached first.
+    cancelAppointmentDetails();
+    setSelectedAppointmentId(null);
     applyIdentity(customer.id, customer.code, customer.fullName, customer.mobile);
+    setError(null);
     setIsNewCustomerOpen(false);
     setIsCustomerPanelOpen(false);
     setContextNotice(copy.customerCreated);
