@@ -162,18 +162,7 @@ export function ServicesPage() {
   }
 
   function openServiceEditor(service: SalonService) {
-    if (isBusy) return;
-    const category = categoriesById.get(service.categoryId);
-    if (!category?.isActive) {
-      setError(
-        new ApiError(
-          409,
-          t('Category is inactive'),
-          t('Activate this service category before editing or activating its services.'),
-        ),
-      );
-      return;
-    }
+    if (isBusy || activeCategories.length === 0) return;
     setError(null);
     setServiceEditor(service);
   }
@@ -421,7 +410,7 @@ export function ServicesPage() {
                   {canManage ? (
                     <>
                       <ActionButton
-                        disabled={isBusy}
+                        disabled={isBusy || activeCategories.length === 0}
                         onClick={() => openServiceEditor(service)}
                         type="button"
                       >
