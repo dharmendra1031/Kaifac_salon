@@ -45,11 +45,11 @@ Static source proof is not called runtime proof. Anything requiring a running br
 
 | # | Feature | UI/UX | Frontend | API/backend | DB/scope | Status |
 |---|---|---|---|---|---|---|
-| 11 | Services + categories | Pending | Pending | Pending | Pending | NOT CHECKED |
-| 12 | Customers + profile lifecycle | Pending | Pending | Pending | Pending | NOT CHECKED |
-| 13 | Employee availability + shifts | Pending | Pending | Pending | Pending | NOT CHECKED |
-| 14 | Attendance | Pending | Pending | Pending | Pending | NOT CHECKED |
-| 15 | Appointment create/edit/status | Pending | Pending | Pending | Pending | NOT CHECKED |
+| 11 | Services + categories | Checked + fixed | Checked | Checked | Salon scope/concurrency checked | SOURCE VERIFIED · RUNTIME VERIFY |
+| 12 | Customers + profile lifecycle | Checked | Checked | Checked | Salon scope/concurrency checked | SOURCE VERIFIED · RUNTIME VERIFY |
+| 13 | Employee availability + shifts | P2 open | P2 open | Checked | Branch scope/overlap checked | P2 OPEN · RUNTIME VERIFY |
+| 14 | Attendance + time off | Checked | Checked | Race + appointment conflict fixed | Unique/concurrency/scope checked | SOURCE VERIFIED · RUNTIME VERIFY |
+| 15 | Appointment create/edit/status | UI audit in progress | API contract checked | P1 time-off gap fixed | Serializable/scope checked | IN PROGRESS · RUNTIME VERIFY |
 | 16 | Products | Pending | Pending | Pending | Pending | NOT CHECKED |
 | 17 | Inventory + purchase flow | Pending | Pending | Pending | Pending | NOT CHECKED |
 | 18 | Membership plans/subscriptions | Pending | Pending | Pending | Pending | NOT CHECKED |
@@ -116,6 +116,44 @@ Static source proof is not called runtime proof. Anything requiring a running br
 - Fixed in: `a6bb90d3418a6c861b34646163fbe97170ffb683`
 - Status: `FIXED · SOURCE VERIFIED`
 
+### PR-007 — Inactive-category services could not be moved directly to an active category
+
+- Severity: `P2 catalog UX`
+- Area: Services
+- Root cause: ServicesPage blocked opening the editor whenever the service's current category was inactive, even though the backend correctly allows updating the service into an active category.
+- Fix: inactive services can now open in the editor; their inactive current category is not offered as a valid save target, so the operator can migrate the service directly to an active category without reactivating the old category.
+- Fixed in: `aae36ba004643e909a0f952a8c6bbf2c243406e6`
+- Status: `FIXED · SOURCE VERIFIED · RUNTIME VERIFY`
+
+### PR-008 — Valid future employee shifts can disappear from the UI immediately after save
+
+- Severity: `P2 scheduling UX`
+- Area: Employee shifts
+- Root cause: backend supports shift dates up to three years in the future, but EmployeesPage reloads only `today → +30 days` after save/edit. A valid shift outside that window persists successfully but looks missing immediately after save.
+- Fix direction: make the visible shift window focus-date aware so the just-saved shift is included without reducing the backend scheduling window.
+- Status: `OPEN — UI refactor required`
+
+### PR-009 — Attendance simultaneous edit/create database races could surface as HTTP 500
+
+- Severity: `P1/P2 concurrency`
+- Area: Attendance
+- Root cause: attendance records use an EF concurrency token and a unique `(salon, employee, branch, local date)` key, but the endpoint previously handled only domain conflicts. A real EF concurrency race or duplicate-create unique race could escape as 500.
+- Fix: Attendance endpoint maps EF concurrency and SQL duplicate-key races to retryable HTTP 409 while leaving unrelated database integrity errors unmasked.
+- Fixed in: `c17a5fc144a826c3d2e420e308b2a7b5fbad4ffb`
+- Status: `FIXED · SOURCE VERIFIED · RUNTIME VERIFY`
+
+### PR-010 — Approved employee time off was not enforced by appointment scheduling
+
+- Severity: `P1 scheduling/business integrity`
+- Areas: Attendance/time off + Appointment create/update + available slots
+- Root cause: appointment working-window logic checked shifts, recurring availability and existing reservations but never approved `EmployeeTimeOff`. The reverse path also allowed a pending leave request to be approved after an overlapping appointment had been booked.
+- Fixes:
+  - Shared branch-aware/full-day/partial-day time-off policy added: `152f1f1527a39c024ec0fb3555900fe75059223a`.
+  - Appointment create/update now rejects an employee whose approved time off overlaps that service time: `0deee34a059b4342664ad2ed3a0f0045a969b96e`.
+  - Available-slot search removes combinations blocked by approved time off: `803c6d13c1c01cabe9a25b1d9c042055c7c6b78a`.
+  - Time-off create/decision paths are serializable; approval checks exact active appointment employee assignments before changing status: `f66287cc4cf247924973063f1e554067d8c225cd`.
+- Status: `FIXED · SOURCE VERIFIED · RUNTIME VERIFY`
+
 ## Foundation checks that passed
 
 - One-time setup is server-authoritative; `/initialize` rechecks setup status and returns conflict after initialization.
@@ -135,6 +173,19 @@ Static source proof is not called runtime proof. Anything requiring a running br
 - POS appointment paging is mapped and returns authoritative `totalCount/totalPages`, avoiding 100-row truncation.
 - Held Bill remains server-backed, branch-scoped, versioned, audited and consumed atomically with final invoice posting.
 
+## Batch 02 source checks that passed so far
+
+- Service category/service writes are salon-scoped, duplicate-code protected, currency-precision validated and optimistic-concurrency protected.
+- Active service cannot be activated under an inactive category, and active child services block category deactivation.
+- Customer CRUD is salon-scoped; mobile is normalized/unique, preferred language must be enabled, DOB uses configured local timezone and updates use version conflicts.
+- Customer deactivation is blocked while an active appointment exists.
+- Employee availability and shifts enforce active employee/branch assignments and overlapping rules; dated shifts block employee overlap across branches.
+- Attendance records are unique per salon/employee/branch/business-date and payroll-invalid minute combinations are rejected.
+- Time-off requests validate ranges/types, prevent overlapping non-terminal requests and now serialize create/approval races.
+- Appointment create is idempotent + serializable, server-prices services, validates active customers/services/employees/skills, checks working windows and existing employee reservations.
+- Appointment lifecycle uses explicit transition rules, separate complete/cancel permissions, version conflicts, status history, audit and outbox events.
+- Approved employee time off is now enforced consistently by slot discovery, appointment create/update and leave approval.
+
 ## Runtime verification queue — Batch 01
 
 - Setup from a brand-new DB, then verify exactly one salon/main branch/owner and rollback on forced failure.
@@ -145,6 +196,17 @@ Static source proof is not called runtime proof. Anything requiring a running br
 - Administration user link to employee with subset/superset branch assignments, duplicate employee link, role scope mismatch, deactivate/reactivate.
 - POS login where default branch has POS access, default branch lacks POS access but another branch has it, and no branch has `pos.view`.
 - POS customer search, >100 eligible checked-in appointments, appointment detail restore into cart, Hold → restore → payment → consumed state.
+
+## Runtime verification queue — Batch 02 (current)
+
+- Move an inactive service from an inactive category directly into an active category and save.
+- Customer duplicate mobile, future DOB, active-appointment deactivation conflict and stale-version update.
+- Employee availability/shift overlap across same and different branches; save a shift >30 days ahead and verify UI focus-window fix once PR-008 closes.
+- Concurrent attendance create/update for the same employee/branch/date must return one success + retryable 409, never 500.
+- Create full-day and partial-day approved leave, verify slot search excludes it and direct appointment create/update rejects it.
+- Book an appointment while leave is pending, then approve leave; approval must return 409 and preserve PENDING state.
+- Race appointment creation against leave approval; system must not persist both overlapping active appointment and approved leave.
+- Appointment lifecycle BOOKED → CONFIRMED → CHECKED_IN → IN_SERVICE → COMPLETED plus cancel/no-show invalid transition tests.
 
 ## Execution rule
 
