@@ -336,6 +336,10 @@ public sealed class ProductManagementService(
                     CreatedByUserId = scope.UserId
                 });
             }
+
+            // New branch settings need their real database identity before the audit row is built.
+            // The outer serializable transaction still keeps the setting, zero balance and audit atomic.
+            await SaveWithWriteHandlingAsync("A branch product setting already exists for this product and branch.", token);
             AddAudit(scope, branch.Id, "BRANCH_PRODUCT_SETTING_SAVED", nameof(BranchProductSetting), setting.Id,
                 new { setting.ProductId, setting.BranchId, setting.OverridePrice, setting.ReorderLevel, setting.IsAvailableForSale, setting.IsActive });
             await SaveWithWriteHandlingAsync("A branch product setting already exists for this product and branch.", token);
