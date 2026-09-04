@@ -159,24 +159,90 @@ function isHeldCheckoutContext(value: unknown): value is HeldCheckoutContext {
   if (!value || typeof value !== 'object') return false;
   const context = value as Partial<HeldCheckoutContext>;
   return (
-    (context.customer === null ||
-      (typeof context.customer === 'object' &&
-        typeof context.customer?.id === 'number' &&
-        context.customer.id > 0 &&
-        typeof context.customer?.code === 'string' &&
-        typeof context.customer?.fullName === 'string' &&
-        typeof context.customer?.mobile === 'string')) &&
+    isCustomerContext(context.customer) &&
     (context.appointmentId === null ||
       (typeof context.appointmentId === 'number' && context.appointmentId > 0)) &&
-    isRecord(context.lineEmployeeIds) &&
-    isRecord(context.lineDiscounts) &&
-    isRecord(context.lineOverrides) &&
+    isEmployeeRecord(context.lineEmployeeIds) &&
+    isDiscountRecord(context.lineDiscounts) &&
+    isOverrideRecord(context.lineOverrides) &&
     Array.isArray(context.payments) &&
     context.payments.length <= 10 &&
+    context.payments.every(isPaymentDraft) &&
     typeof context.isSplitPaymentOpen === 'boolean'
   );
 }
 
-function isRecord(value: unknown): value is Record<string, never> {
+function isCustomerContext(value: unknown): boolean {
+  if (value === null) return true;
+  if (!value || typeof value !== 'object') return false;
+  const customer = value as Record<string, unknown>;
+  return (
+    typeof customer.id === 'number' &&
+    customer.id > 0 &&
+    typeof customer.code === 'string' &&
+    customer.code.trim().length > 0 &&
+    typeof customer.fullName === 'string' &&
+    customer.fullName.trim().length > 0 &&
+    typeof customer.mobile === 'string'
+  );
+}
+
+function isEmployeeRecord(value: unknown): value is Record<string, number> {
+  return isRecord(value) &&
+    Object.entries(value).every(
+      ([key, employeeId]) =>
+        key.length <= 160 && typeof employeeId === 'number' && Number.isFinite(employeeId) && employeeId > 0,
+    );
+}
+
+function isDiscountRecord(value: unknown): value is HeldCheckoutContext['lineDiscounts'] {
+  return isRecord(value) &&
+    Object.entries(value).every(([key, raw]) => {
+      if (key.length > 160 || !raw || typeof raw !== 'object') return false;
+      const discount = raw as Record<string, unknown>;
+      return (
+        (discount.calculationMethod === 'AMOUNT' || discount.calculationMethod === 'PERCENTAGE') &&
+        typeof discount.valueText === 'string' &&
+        discount.valueText.length <= 50 &&
+        typeof discount.reason === 'string' &&
+        discount.reason.length <= 1000
+      );
+    });
+}
+
+function isOverrideRecord(value: unknown): value is HeldCheckoutContext['lineOverrides'] {
+  return isRecord(value) &&
+    Object.entries(value).every(([key, raw]) => {
+      if (key.length > 160 || !raw || typeof raw !== 'object') return false;
+      const override = raw as Record<string, unknown>;
+      return (
+        typeof override.priceText === 'string' &&
+        override.priceText.length <= 50 &&
+        typeof override.reason === 'string' &&
+        override.reason.length <= 1000
+      );
+    });
+}
+
+function isPaymentDraft(value: unknown): value is HeldCheckoutContext['payments'][number] {
+  if (!value || typeof value !== 'object') return false;
+  const payment = value as Record<string, unknown>;
+  return (
+    typeof payment.key === 'string' &&
+    payment.key.trim().length > 0 &&
+    payment.key.length <= 120 &&
+    typeof payment.salonPaymentMethodId === 'number' &&
+    Number.isFinite(payment.salonPaymentMethodId) &&
+    payment.salonPaymentMethodId > 0 &&
+    typeof payment.amountText === 'string' &&
+    payment.amountText.length <= 50 &&
+    typeof payment.cashTenderedText === 'string' &&
+    payment.cashTenderedText.length <= 50 &&
+    typeof payment.externalReference === 'string' &&
+    payment.externalReference.length <= 200
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
