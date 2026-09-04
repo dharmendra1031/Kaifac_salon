@@ -90,8 +90,15 @@ export function createCheckoutCustomerActions({
   }
 
   function toggle() {
-    if (isCustomerPanelOpen) setPendingItem(null);
-    setIsCustomerPanelOpen(!isCustomerPanelOpen);
+    if (isCustomerPanelOpen) {
+      setPendingItem(null);
+      setIsCustomerPanelOpen(false);
+      return;
+    }
+
+    // Sidebar/checkout customer action mobile par bhi actual customer drawer dikhaye.
+    setMobileView('cart');
+    setIsCustomerPanelOpen(true);
   }
 
   return { clear, created, select, toggle };
