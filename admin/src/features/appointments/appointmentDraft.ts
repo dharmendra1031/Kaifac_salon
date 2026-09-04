@@ -1,3 +1,5 @@
+import type { AppointmentSource } from './appointmentTypes';
+
 export interface AppointmentServiceDraft {
   key: string;
   serviceId: string;
@@ -13,7 +15,7 @@ export interface AppointmentDraft {
   customerSearch: string;
   guestName: string;
   guestMobile: string;
-  source: 'ADMIN' | 'WALK_IN';
+  source: AppointmentSource;
   date: string;
   startTime: string;
   notes: string;
