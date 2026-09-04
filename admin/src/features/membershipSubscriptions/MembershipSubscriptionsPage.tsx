@@ -14,7 +14,6 @@ import {
 } from '../../shared/AdminSystem';
 import { Icon, InlineAlert, TextInput, ActionButton, SelectInput } from '../../shared/ui';
 import { MembershipSubscriptionCancelDialog } from './MembershipSubscriptionCancelDialog';
-import { MembershipSubscriptionForm } from './MembershipSubscriptionForm';
 import {
   getMembershipSubscription,
   getMembershipSubscriptionOptions,
@@ -52,7 +51,6 @@ export function MembershipSubscriptionsPage() {
   const [list, setList] = useState<MembershipSubscriptionListResponse | null>(null);
   const [filters, setFilters] = useState(initialFilters);
   const [searchInput, setSearchInput] = useState('');
-  const [editor, setEditor] = useState<MembershipSubscription | null | undefined>(undefined);
   const [cancellation, setCancellation] = useState<MembershipSubscription | undefined>();
   const [isLoading, setIsLoading] = useState(true);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
@@ -67,15 +65,6 @@ export function MembershipSubscriptionsPage() {
   const hasManagePermission = permissions.includes('membership.manage');
   const manageableBranches =
     options?.branches.filter((branch) => branch.isActive && branch.canManage) ?? [];
-  const canCreate =
-    hasManagePermission &&
-    manageableBranches.length > 0 &&
-    (options?.plans.some((plan) =>
-      plan.branches.some((planBranch) =>
-        manageableBranches.some((manageable) => manageable.id === planBranch.branchId),
-      ),
-    ) ??
-      false);
   const isBusy = isLoading || isDetailLoading;
 
   useEffect(() => {
@@ -203,11 +192,6 @@ export function MembershipSubscriptionsPage() {
     }
   }
 
-  async function openRenewal(value: MembershipSubscription) {
-    const detail = await loadCurrentSubscription(value);
-    if (detail) setEditor(detail);
-  }
-
   async function openCancellation(value: MembershipSubscription) {
     const detail = await loadCurrentSubscription(value);
     if (detail) setCancellation(detail);
@@ -223,15 +207,8 @@ export function MembershipSubscriptionsPage() {
       badge={t('{count} subscriptions', { count: totalCount })}
       breadcrumbs={[t('Customer benefits')]}
       className="membership-subscriptions-page"
-      primaryAction={
-        canCreate && options ? (
-          <ActionButton disabled={isBusy} onClick={() => setEditor(null)}>
-            {t('New subscription')}
-          </ActionButton>
-        ) : undefined
-      }
       subtitle={t(
-        'Sell memberships, preserve purchase snapshots, renew history and control cancellation by branch permission.',
+        'Review membership purchase history and control cancellation by branch permission. New sales and renewals are completed in POS.',
       )}
       title={t('Membership Subscriptions')}
     >
@@ -243,6 +220,13 @@ export function MembershipSubscriptionsPage() {
       </PageTabs>
 
       {error && <InlineAlert title={error.title} message={error.message} />}
+      <InlineAlert
+        message={t(
+          'Sell or renew memberships through POS checkout so every paid subscription is linked to its invoice and payment. Admin keeps the subscription history and cancellation controls.',
+        )}
+        title={t('Membership sales use POS')}
+        tone="info"
+      />
       {hasManagePermission && options && manageableBranches.length === 0 && (
         <InlineAlert
           message={t(
@@ -330,20 +314,9 @@ export function MembershipSubscriptionsPage() {
         ]}
       >
         {list?.items.map((value) => {
-          const canManageSource = canManageBranch(value.purchaseBranchId);
-          const renewalPlan = options?.plans.find((plan) => plan.id === value.membershipPlanId);
-          const canRenewInManagedBranch =
-            renewalPlan?.branches.some((planBranch) =>
-              manageableBranches.some((branch) => branch.id === planBranch.branchId),
-            ) === true;
-          const canRenew =
-            hasManagePermission &&
-            canRenewInManagedBranch &&
-            (value.status === 'ACTIVE' || value.status === 'EXPIRED') &&
-            value.renewalSubscriptionId === null;
           const canCancel =
             hasManagePermission &&
-            canManageSource &&
+            canManageBranch(value.purchaseBranchId) &&
             (value.status === 'ACTIVE' || value.status === 'SCHEDULED');
           return (
             <IndexRow key={value.id}>
@@ -387,16 +360,7 @@ export function MembershipSubscriptionsPage() {
                 {value.cancellationReason && <small>{value.cancellationReason}</small>}
               </IndexCell>
               <IndexCell className="resource-index__actions">
-                {canRenew && (
-                  <ActionButton
-                    disabled={isBusy}
-                    onClick={() => void openRenewal(value)}
-                    type="button"
-                  >
-                    {t('Renew')}
-                  </ActionButton>
-                )}
-                {canCancel && (
+                {canCancel ? (
                   <ActionButton
                     disabled={isBusy}
                     onClick={() => void openCancellation(value)}
@@ -404,8 +368,7 @@ export function MembershipSubscriptionsPage() {
                   >
                     {t('Cancel')}
                   </ActionButton>
-                )}
-                {!canRenew && !canCancel && (
+                ) : (
                   <small className="read-only-label">{t('History only')}</small>
                 )}
               </IndexCell>
@@ -432,19 +395,6 @@ export function MembershipSubscriptionsPage() {
             {t('Next')}
           </ActionButton>
         </nav>
-      )}
-
-      {editor !== undefined && token && options && (
-        <MembershipSubscriptionForm
-          onClose={() => setEditor(undefined)}
-          onSaved={() => {
-            setEditor(undefined);
-            refresh();
-          }}
-          options={options}
-          token={token}
-          value={editor}
-        />
       )}
 
       {cancellation && token && (
