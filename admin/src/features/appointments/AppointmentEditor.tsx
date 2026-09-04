@@ -14,6 +14,7 @@ import type {
   AppointmentAvailableSlot,
   AppointmentOptions,
   AppointmentSlotCombination,
+  AppointmentSource,
 } from './appointmentTypes';
 
 type Translate = (key: string) => string;
@@ -83,10 +84,13 @@ export function AppointmentEditor({
   return (
     <div
       className="appointment-overlay"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+      onMouseDown={(event) => {
+        if (!saving && event.target === event.currentTarget) onClose();
+      }}
       role="presentation"
     >
       <form
+        aria-busy={saving}
         aria-modal="true"
         className="appointment-modal appointment-editor"
         onSubmit={onSubmit}
@@ -97,7 +101,7 @@ export function AppointmentEditor({
             <span className="eyebrow">{t(eyebrow)}</span>
             <h2>{t(heading)}</h2>
           </div>
-          <ActionButton aria-label={t('Close')} onClick={onClose} type="button">
+          <ActionButton aria-label={t('Close')} disabled={saving} onClick={onClose} type="button">
             <Icon name="close" size={20} />
           </ActionButton>
         </header>
@@ -171,7 +175,7 @@ export function AppointmentEditor({
                 : 'Book this appointment.',
           )}
           primaryAction={
-            <ActionButton disabled={optionsLoading} isLoading={saving} type="submit">
+            <ActionButton disabled={optionsLoading || saving} isLoading={saving} type="submit">
               {t(
                 draft.id
                   ? 'Save changes'
@@ -241,18 +245,27 @@ function VisitDetails({
             value={draft.startTime}
           />
         </label>
-        <label>
-          <span>{t('Visit type')}</span>
-          <SelectInput
-            onChange={(event) =>
-              onSourceChange(event.target.value === 'WALK_IN' ? 'WALK_IN' : 'ADMIN')
-            }
-            value={draft.source}
-          >
-            <option value="ADMIN">{t('Scheduled')}</option>
-            {options.allowWalkIn && <option value="WALK_IN">{t('Walk-in')}</option>}
-          </SelectInput>
-        </label>
+        {draft.id ? (
+          <label>
+            <span>{t('Booking source')}</span>
+            <InputControl disabled value={t(sourceLabel(draft.source))} />
+            <small>{t('Booking source is preserved after the appointment is created.')}</small>
+          </label>
+        ) : (
+          <label>
+            <span>{t('Visit type')}</span>
+            <SelectInput
+              disabled={optionsLoading}
+              onChange={(event) =>
+                onSourceChange(event.target.value === 'WALK_IN' ? 'WALK_IN' : 'ADMIN')
+              }
+              value={draft.source}
+            >
+              <option value="ADMIN">{t('Scheduled')}</option>
+              {options.allowWalkIn && <option value="WALK_IN">{t('Walk-in')}</option>}
+            </SelectInput>
+          </label>
+        )}
       </div>
     </FormCard>
   );
@@ -420,7 +433,7 @@ function ServicesSection({
                   required
                   value={line.employeeId}
                 >
-                  <option value="">{t('Any available employee')}</option>
+                  <option value="">{t('Select employee')}</option>
                   {employees.map((employee) => (
                     <option key={employee.id} value={employee.id}>
                       {localizedName(employee, locale)} ({employee.code})
@@ -515,6 +528,19 @@ function AvailableSlots({
       </div>
     </FormCard>
   );
+}
+
+function sourceLabel(source: AppointmentSource): string {
+  switch (source) {
+    case 'WALK_IN':
+      return 'Walk-in';
+    case 'CUSTOMER_APP':
+      return 'Customer app';
+    case 'ONLINE_BOOKING':
+      return 'Online booking';
+    default:
+      return 'Scheduled';
+  }
 }
 
 function localizedName(value: { nameEnglish: string; nameArabic: string }, locale: string): string {
