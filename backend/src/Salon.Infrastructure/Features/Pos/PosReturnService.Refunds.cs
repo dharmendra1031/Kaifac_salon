@@ -1,5 +1,6 @@
 using Salon.Application.Features.Pos;
 using Salon.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Features.Pos;
 
@@ -84,6 +85,28 @@ internal sealed partial class PosReturnService
                 .Sum(item => item.Amount);
             if (requested > parent.Amount - refunded)
                 throw new PosConflictException("Refund amount exceeds the remaining parent-payment value.");
+        }
+
+        var hasCashRefund = inputs.Any(input =>
+            parentById.TryGetValue(input.ParentPaymentId, out var parent) &&
+            parent.MethodCodeSnapshot == "CASH");
+        if (hasCashRefund)
+        {
+            // Cash refund physical drawer se nikalta hai. Current operator ka open register
+            // required rakho, taki close-time reconciliation isi user ke refund outflow ko
+            // reliably include kare. Sale aur refund dono ka drawer ownership same rule use kare.
+            var hasOpenRegister = await _dbContext.CashRegisterSessions.AsNoTracking().AnyAsync(
+                item =>
+                    item.SalonId == scope.SalonId &&
+                    item.BranchId == runtime.BranchId &&
+                    item.CashierUserId == scope.UserId &&
+                    item.Status == CashRegisterStatuses.Open,
+                cancellationToken);
+            if (!hasOpenRegister)
+            {
+                throw new PosConflictException(
+                    "Open the cash register before recording a CASH refund.");
+            }
         }
 
         var index = 0;
