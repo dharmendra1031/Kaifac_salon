@@ -66,7 +66,9 @@ export function postLoyaltyMovement(
       reason: draft.reason.trim(),
       idempotencyKey,
       referenceType: draft.referenceType.trim() || null,
-      referenceId: draft.referenceId.trim() ? Number(draft.referenceId) : null,
+      // References are business identifiers (case/ticket/import IDs), not entity PKs.
+      // Keep the exact text so audit traceability is never silently lost.
+      referenceId: draft.referenceId.trim() || null,
     }),
   });
 }
