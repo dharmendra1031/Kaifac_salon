@@ -223,6 +223,7 @@ function CheckoutScreen({
           copy={checkout.copy}
           currency={checkout.totals.currency}
           digits={checkout.totals.digits}
+          error={checkout.error}
           isCompleting={checkout.isCompleting}
           isLocked={checkout.payment.isLocked}
           isPaymentReviewOpen={checkout.payment.isReviewOpen}
@@ -234,6 +235,10 @@ function CheckoutScreen({
           onMethodChange={(key, methodId) =>
             checkout.payment.update(key, { salonPaymentMethodId: methodId })
           }
+          onOpenRegister={() => {
+            checkout.payment.close();
+            checkout.shell.openTools('register');
+          }}
           onPaymentChange={checkout.payment.update}
           onRemovePayment={checkout.payment.remove}
           onRequestReview={checkout.payment.requestReview}
