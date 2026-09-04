@@ -389,9 +389,11 @@ export function useCheckout({
 
   function resetSale() {
     if (isCompletionLocked) return;
+    const refreshWorkspace = completedInvoice !== null;
     reset();
     catalog.resetCatalogUi();
     setMobileView('catalog');
+    if (refreshWorkspace) void loadWorkspace();
   }
 
   function handleReset() {
