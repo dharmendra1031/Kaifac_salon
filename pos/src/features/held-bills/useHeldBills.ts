@@ -38,6 +38,7 @@ export function useHeldBills(
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const loadSequenceRef = useRef(0);
+  const initializedRef = useRef(false);
   const createIdempotencyKeyRef = useRef<string | null>(null);
 
   const activeHasData = Boolean(
@@ -48,6 +49,7 @@ export function useHeldBills(
   );
 
   useEffect(() => {
+    initializedRef.current = false;
     setHeldBills([]);
     setHoldLabel('');
     setError(null);
@@ -57,7 +59,7 @@ export function useHeldBills(
   }, [branchId, session.accessToken, session.user.salonId]);
 
   useEffect(() => {
-    if (active) void refreshHeldBills(false);
+    if (active && initializedRef.current) void refreshHeldBills(false);
   }, [active]);
 
   useEffect(() => {
@@ -79,7 +81,10 @@ export function useHeldBills(
       if (sequence !== loadSequenceRef.current) return;
       setError(errorMessage(caught, 'Unable to load held bills from the server.'));
     } finally {
-      if (sequence === loadSequenceRef.current) setIsLoading(false);
+      if (sequence === loadSequenceRef.current) {
+        initializedRef.current = true;
+        setIsLoading(false);
+      }
     }
   }
 
