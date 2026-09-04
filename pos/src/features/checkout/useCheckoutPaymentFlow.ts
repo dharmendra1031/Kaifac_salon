@@ -151,7 +151,12 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   }
 
   function paymentError(payment: PaymentDraft) {
-    return payments.paymentError(options.workspace?.paymentMethods ?? [], payment, options.copy);
+    return payments.paymentError(
+      options.workspace?.paymentMethods ?? [],
+      payment,
+      options.copy,
+      digits,
+    );
   }
 
   const allPaymentsValid = Boolean(
