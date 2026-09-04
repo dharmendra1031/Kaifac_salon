@@ -45,10 +45,10 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
     options.setContextNotice(null);
     if (!appointmentId) {
       options.setSelectedAppointmentId(null);
+      options.setIsLoadingAppointmentDetails(false);
       return;
     }
 
-    const previousAppointmentId = options.selectedAppointmentId;
     const numericAppointmentId = parseEntityId(appointmentId);
     if (numericAppointmentId === null) {
       options.setError(options.copy.appointmentDetailsFailed);
@@ -83,7 +83,6 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
       if (!window.confirm(confirmation)) return;
     }
 
-    options.setSelectedAppointmentId(numericAppointmentId);
     options.setIsLoadingAppointmentDetails(true);
     try {
       const details = await loadAppointmentDetails(options.accessToken, numericAppointmentId);
@@ -172,12 +171,15 @@ export function useAppointmentCheckoutFlow(options: AppointmentCheckoutFlowOptio
         });
         return next;
       });
+
+      // Appointment link ko tabhi commit karo jab details, identity aur service mapping
+      // successfully reconcile ho chuke hon. Isse quote engine half-applied context nahi dekhta.
+      options.setSelectedAppointmentId(numericAppointmentId);
       options.setError(null);
       options.setContextNotice(options.copy.appointmentServicesAdded);
       options.setIsCustomerPanelOpen(false);
     } catch (caught: unknown) {
       if (options.isDetailsRequestCurrent(requestSequence)) {
-        options.setSelectedAppointmentId(previousAppointmentId);
         options.setContextNotice(errorMessage(caught, options.copy.appointmentDetailsFailed));
       }
     } finally {
