@@ -133,11 +133,13 @@ export function ProductsPage() {
   const [notice, setNotice] = useState('');
   const requestSequence = useRef(0);
   const detailRequestSequence = useRef(0);
+  const mutationLock = useRef(false);
 
   useEffect(
     () => () => {
       requestSequence.current += 1;
       detailRequestSequence.current += 1;
+      mutationLock.current = false;
     },
     [],
   );
@@ -179,12 +181,12 @@ export function ProductsPage() {
 
   const loadSelected = useCallback(
     async (productId: number) => {
-      if (!token) return;
+      if (!token || mutationLock.current) return;
       const requestId = ++detailRequestSequence.current;
       setError(null);
       try {
         const result = await getProduct(token, productId);
-        if (detailRequestSequence.current !== requestId) return;
+        if (detailRequestSequence.current !== requestId || mutationLock.current) return;
         setSelected(result);
         setProductDraft(toProductDraft(result));
         setBarcodeDraft(emptyBarcode);
@@ -200,11 +202,56 @@ export function ProductsPage() {
 
   async function refreshSelected(productId = selected?.id) {
     if (!productId) return;
-    await loadSelected(productId);
+    // Current mutation owns the refresh, isliye direct detail reload mutationLock se block nahi hona chahiye.
+    const requestId = ++detailRequestSequence.current;
+    const result = await getProduct(token ?? '', productId);
+    if (detailRequestSequence.current === requestId) {
+      setSelected(result);
+      setProductDraft(toProductDraft(result));
+      setBarcodeDraft(emptyBarcode);
+      setBranchDraft(emptyBranchSetting);
+    }
     await loadList();
   }
 
+  function beginMutation(): boolean {
+    if (mutationLock.current) return false;
+    mutationLock.current = true;
+    setIsSaving(true);
+    return true;
+  }
+
+  function endMutation() {
+    mutationLock.current = false;
+    setIsSaving(false);
+  }
+
+  function confirmDiscardWorkspaceChanges(): boolean {
+    return (
+      !hasUnsavedWorkspaceChanges ||
+      window.confirm(t('Discard unsaved product, barcode and branch-setting changes?'))
+    );
+  }
+
+  function requireSiblingDraftsSaved(scope: 'PRODUCT' | 'BARCODE' | 'BRANCH'): boolean {
+    const blocked =
+      (scope !== 'PRODUCT' && productMasterDirty) ||
+      (scope !== 'BARCODE' && barcodeDirty) ||
+      (scope !== 'BRANCH' && branchSettingDirty);
+    if (!blocked) return true;
+
+    setError(
+      new ApiError(
+        409,
+        t('Unsaved product changes'),
+        t('Save or discard the other product editor changes before this action.'),
+      ),
+    );
+    return false;
+  }
+
   function startNewProduct() {
+    if (mutationLock.current || !confirmDiscardWorkspaceChanges()) return;
     detailRequestSequence.current += 1;
     setSelected(null);
     setProductDraft(emptyProduct);
@@ -215,14 +262,17 @@ export function ProductsPage() {
   }
 
   function discardProductChanges() {
+    if (mutationLock.current) return;
     setProductDraft(selected ? toProductDraft(selected) : emptyProduct);
+    setBarcodeDraft(emptyBarcode);
+    setBranchDraft(emptyBranchSetting);
     setNotice('');
     setError(null);
   }
 
   async function submitProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || isSaving) return;
+    if (!token || !requireSiblingDraftsSaved('PRODUCT') || !beginMutation()) return;
     const payload: SaveProductPayload = {
       code: productDraft.code.trim(),
       nameEnglish: productDraft.nameEnglish.trim(),
@@ -241,27 +291,33 @@ export function ProductsPage() {
       trackStock: productDraft.trackStock,
       ...(productDraft.id ? { versionNumber: productDraft.versionNumber } : {}),
     };
-    setIsSaving(true);
     setError(null);
     setNotice('');
     try {
-      const saved = productDraft.id
-        ? await updateProduct(token, productDraft.id, payload)
+      const wasUpdate = Boolean(productDraft.id);
+      const saved = wasUpdate
+        ? await updateProduct(token, productDraft.id ?? 0, payload)
         : await createProduct(token, payload);
       setSelected(saved);
       setProductDraft(toProductDraft(saved));
-      setNotice(t(productDraft.id ? 'Product updated.' : 'Product created.'));
+      setNotice(t(wasUpdate ? 'Product updated.' : 'Product created.'));
       await refreshSelected(saved.id);
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to save product')));
     } finally {
-      setIsSaving(false);
+      endMutation();
     }
   }
 
   async function toggleProduct() {
-    if (!token || !selected || isSaving) return;
-    setIsSaving(true);
+    if (
+      !token ||
+      !selected ||
+      !requireSiblingDraftsSaved('PRODUCT') ||
+      productMasterDirty ||
+      !beginMutation()
+    )
+      return;
     setError(null);
     try {
       const saved = await changeProductStatus(token, selected);
@@ -272,37 +328,41 @@ export function ProductsPage() {
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to change product status')));
     } finally {
-      setIsSaving(false);
+      endMutation();
     }
   }
 
   async function submitBarcode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || !selected || isSaving) return;
+    if (!token || !selected || !requireSiblingDraftsSaved('BARCODE') || !beginMutation()) return;
     const payload: SaveBarcodePayload = {
       barcode: barcodeDraft.barcode.trim(),
       barcodeType: barcodeDraft.barcodeType.trim(),
       isPrimary: barcodeDraft.isPrimary,
       ...(barcodeDraft.id ? { versionNumber: barcodeDraft.versionNumber } : {}),
     };
-    setIsSaving(true);
     setError(null);
     try {
-      if (barcodeDraft.id) await updateProductBarcode(token, selected.id, barcodeDraft.id, payload);
-      else await createProductBarcode(token, selected.id, payload);
+      const wasUpdate = Boolean(barcodeDraft.id);
+      if (wasUpdate) {
+        await updateProductBarcode(token, selected.id, barcodeDraft.id ?? 0, payload);
+      } else {
+        await createProductBarcode(token, selected.id, payload);
+      }
       setBarcodeDraft(emptyBarcode);
-      setNotice(t(barcodeDraft.id ? 'Barcode updated.' : 'Barcode created.'));
+      setNotice(t(wasUpdate ? 'Barcode updated.' : 'Barcode created.'));
       await refreshSelected();
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to save barcode')));
     } finally {
-      setIsSaving(false);
+      endMutation();
     }
   }
 
   async function toggleBarcode(barcode: ProductBarcode) {
-    if (!token || !selected || isSaving) return;
-    setIsSaving(true);
+    if (!token || !selected || !requireSiblingDraftsSaved('BARCODE') || barcodeDirty || !beginMutation()) {
+      return;
+    }
     setError(null);
     try {
       await changeProductBarcodeStatus(token, selected.id, barcode);
@@ -310,13 +370,20 @@ export function ProductsPage() {
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to change barcode status')));
     } finally {
-      setIsSaving(false);
+      endMutation();
     }
   }
 
   async function submitBranchSetting(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || !selected || !branchDraft.branchId || isSaving) return;
+    if (
+      !token ||
+      !selected ||
+      !branchDraft.branchId ||
+      !requireSiblingDraftsSaved('BRANCH') ||
+      !beginMutation()
+    )
+      return;
     const payload: SaveBranchProductSettingPayload = {
       overridePrice: branchDraft.overridePrice === '' ? null : Number(branchDraft.overridePrice),
       reorderLevel: branchDraft.reorderLevel,
@@ -324,7 +391,6 @@ export function ProductsPage() {
       isActive: branchDraft.isActive,
       ...(branchDraft.versionNumber ? { versionNumber: branchDraft.versionNumber } : {}),
     };
-    setIsSaving(true);
     setError(null);
     try {
       await saveBranchProductSetting(token, selected.id, Number(branchDraft.branchId), payload);
@@ -334,20 +400,33 @@ export function ProductsPage() {
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to save branch product setting')));
     } finally {
-      setIsSaving(false);
+      endMutation();
     }
   }
 
   function editBranchSetting(setting: BranchProductSetting) {
-    setBranchDraft({
-      branchId: String(setting.branchId),
-      overridePrice: setting.overridePrice?.toString() ?? '',
-      reorderLevel: setting.reorderLevel,
-      isAvailableForSale: setting.isAvailableForSale,
-      isActive: setting.isActive,
-      versionNumber: setting.versionNumber,
-    });
+    if (mutationLock.current || !requireSiblingDraftsSaved('BRANCH')) return;
+    setBranchDraft(toBranchDraft(setting));
   }
+
+  const productMasterBaseline = selected ? toProductDraft(selected) : emptyProduct;
+  const barcodeBaseline = barcodeDraft.id
+    ? selected?.barcodes.find((item) => item.id === barcodeDraft.id)
+      ? toBarcodeDraft(selected.barcodes.find((item) => item.id === barcodeDraft.id)!)
+      : emptyBarcode
+    : emptyBarcode;
+  const selectedBranchSetting = branchDraft.branchId
+    ? selected?.branchSettings.find((item) => item.branchId === Number(branchDraft.branchId))
+    : undefined;
+  const branchBaseline = branchDraft.branchId
+    ? selectedBranchSetting
+      ? toBranchDraft(selectedBranchSetting)
+      : { ...emptyBranchSetting, branchId: branchDraft.branchId }
+    : emptyBranchSetting;
+  const productMasterDirty = JSON.stringify(productDraft) !== JSON.stringify(productMasterBaseline);
+  const barcodeDirty = JSON.stringify(barcodeDraft) !== JSON.stringify(barcodeBaseline);
+  const branchSettingDirty = JSON.stringify(branchDraft) !== JSON.stringify(branchBaseline);
+  const hasUnsavedWorkspaceChanges = productMasterDirty || barcodeDirty || branchSettingDirty;
 
   const money = (value: number) =>
     `${options?.currencySymbol ?? ''}${value.toFixed(options?.currencyDecimalDigits ?? 2)}`;
@@ -359,7 +438,7 @@ export function ProductsPage() {
       className="products-page"
       primaryAction={
         canManage && options?.canManageMaster ? (
-          <ActionButton leadingIcon="services" onClick={startNewProduct}>
+          <ActionButton disabled={isSaving} leadingIcon="services" onClick={startNewProduct}>
             {t('Add product')}
           </ActionButton>
         ) : undefined
@@ -374,6 +453,7 @@ export function ProductsPage() {
         <ActionButton
           aria-selected={!includeInactive}
           className={!includeInactive ? 'is-active' : ''}
+          disabled={isSaving}
           onClick={() => setIncludeInactive(false)}
           type="button"
         >
@@ -382,6 +462,7 @@ export function ProductsPage() {
         <ActionButton
           aria-selected={includeInactive}
           className={includeInactive ? 'is-active' : ''}
+          disabled={isSaving}
           onClick={() => setIncludeInactive(true)}
           type="button"
         >
@@ -392,6 +473,7 @@ export function ProductsPage() {
       <FilterBar summary={isLoading ? t('Loading…') : `${products.length} ${t('products')}`}>
         <TextInput
           aria-label={t('Search products')}
+          disabled={isSaving}
           icon="services"
           onChange={(event) => setSearch(event.target.value)}
           placeholder={t('Search code, name, brand or barcode')}
@@ -399,6 +481,7 @@ export function ProductsPage() {
         />
         <SelectInput
           aria-label={t('Branch')}
+          disabled={isSaving}
           onChange={(event) => setBranchId(event.target.value)}
           value={branchId}
         >
@@ -423,7 +506,15 @@ export function ProductsPage() {
             <IndexRow
               className={selected?.id === product.id ? 'is-selected' : ''}
               key={product.id}
-              onClick={() => void loadSelected(product.id)}
+              onClick={() => {
+                if (
+                  mutationLock.current ||
+                  product.id === selected?.id ||
+                  !confirmDiscardWorkspaceChanges()
+                )
+                  return;
+                void loadSelected(product.id);
+              }}
             >
               <IndexCell>
                 <strong>{locale === 'ar' ? product.nameArabic : product.nameEnglish}</strong>
@@ -475,6 +566,7 @@ export function ProductsPage() {
                       <label>
                         {t('Product code')}
                         <InputControl
+                          disabled={isSaving}
                           required
                           value={productDraft.code}
                           onChange={(event) =>
@@ -485,6 +577,7 @@ export function ProductsPage() {
                       <label>
                         {t('Brand')}
                         <InputControl
+                          disabled={isSaving}
                           value={productDraft.brand}
                           onChange={(event) =>
                             setProductDraft((draft) => ({ ...draft, brand: event.target.value }))
@@ -494,6 +587,7 @@ export function ProductsPage() {
                       <label>
                         {t('English name')}
                         <InputControl
+                          disabled={isSaving}
                           required
                           value={productDraft.nameEnglish}
                           onChange={(event) =>
@@ -508,6 +602,7 @@ export function ProductsPage() {
                         {t('Arabic name')}
                         <InputControl
                           dir="rtl"
+                          disabled={isSaving}
                           required
                           value={productDraft.nameArabic}
                           onChange={(event) =>
@@ -521,6 +616,7 @@ export function ProductsPage() {
                       <label>
                         {t('Unit of measure')}
                         <SelectInput
+                          disabled={isSaving}
                           value={productDraft.unitOfMeasure}
                           onChange={(event) =>
                             setProductDraft((draft) => ({
@@ -537,6 +633,7 @@ export function ProductsPage() {
                       <label>
                         {t('Display order')}
                         <InputControl
+                          disabled={isSaving}
                           min={0}
                           type="number"
                           value={productDraft.displayOrder}
@@ -551,6 +648,7 @@ export function ProductsPage() {
                       <label>
                         {t('Cost price')}
                         <InputControl
+                          disabled={isSaving}
                           min={0}
                           step="0.001"
                           type="number"
@@ -566,6 +664,7 @@ export function ProductsPage() {
                       <label>
                         {t('Retail price')}
                         <InputControl
+                          disabled={isSaving}
                           min={0}
                           step="0.001"
                           type="number"
@@ -583,6 +682,7 @@ export function ProductsPage() {
                       <label>
                         {t('English description')}
                         <TextAreaInput
+                          disabled={isSaving}
                           rows={3}
                           value={productDraft.descriptionEnglish}
                           onChange={(event) =>
@@ -597,6 +697,7 @@ export function ProductsPage() {
                         {t('Arabic description')}
                         <TextAreaInput
                           dir="rtl"
+                          disabled={isSaving}
                           rows={3}
                           value={productDraft.descriptionArabic}
                           onChange={(event) =>
@@ -615,6 +716,7 @@ export function ProductsPage() {
                     <label className="phase2-check">
                       <InputControl
                         checked={productDraft.trackStock}
+                        disabled={isSaving}
                         onChange={(event) =>
                           setProductDraft((draft) => ({
                             ...draft,
@@ -627,7 +729,7 @@ export function ProductsPage() {
                     </label>
                     {selected && (
                       <ActionButton
-                        disabled={isSaving}
+                        disabled={isSaving || productMasterDirty || barcodeDirty || branchSettingDirty}
                         onClick={toggleProduct}
                         type="button"
                         variant="secondary"
@@ -645,7 +747,11 @@ export function ProductsPage() {
                     : 'Create the product to continue with barcodes and branch settings.',
                 )}
                 primaryAction={
-                  <ActionButton disabled={isSaving} isLoading={isSaving} type="submit">
+                  <ActionButton
+                    disabled={isSaving || barcodeDirty || branchSettingDirty}
+                    isLoading={isSaving}
+                    type="submit"
+                  >
                     {t(productDraft.id ? 'Save product' : 'Create product')}
                   </ActionButton>
                 }
@@ -656,7 +762,7 @@ export function ProductsPage() {
                     type="button"
                     variant="secondary"
                   >
-                    {t('Discard')}
+                    {t('Discard all draft changes')}
                   </ActionButton>
                 }
               />
@@ -673,6 +779,7 @@ export function ProductsPage() {
                   <label>
                     {t('Barcode')}
                     <InputControl
+                      disabled={isSaving}
                       required
                       value={barcodeDraft.barcode}
                       onChange={(event) =>
@@ -683,6 +790,7 @@ export function ProductsPage() {
                   <label>
                     {t('Barcode type')}
                     <SelectInput
+                      disabled={isSaving}
                       value={barcodeDraft.barcodeType}
                       onChange={(event) =>
                         setBarcodeDraft((draft) => ({ ...draft, barcodeType: event.target.value }))
@@ -697,6 +805,7 @@ export function ProductsPage() {
                 <label className="phase2-check">
                   <InputControl
                     checked={barcodeDraft.isPrimary}
+                    disabled={isSaving}
                     onChange={(event) =>
                       setBarcodeDraft((draft) => ({ ...draft, isPrimary: event.target.checked }))
                     }
@@ -704,7 +813,10 @@ export function ProductsPage() {
                   />
                   {t('Primary barcode')}
                 </label>
-                <ActionButton disabled={isSaving} type="submit">
+                <ActionButton
+                  disabled={isSaving || productMasterDirty || branchSettingDirty}
+                  type="submit"
+                >
                   {t(barcodeDraft.id ? 'Update barcode' : 'Add barcode')}
                 </ActionButton>
                 <div className="phase2-record-list">
@@ -719,20 +831,17 @@ export function ProductsPage() {
                       </span>
                       <div>
                         <ActionButton
-                          onClick={() =>
-                            setBarcodeDraft({
-                              id: barcode.id,
-                              barcode: barcode.barcode,
-                              barcodeType: barcode.barcodeType,
-                              isPrimary: barcode.isPrimary,
-                              versionNumber: barcode.versionNumber,
-                            })
-                          }
+                          disabled={isSaving || productMasterDirty || branchSettingDirty}
+                          onClick={() => setBarcodeDraft(toBarcodeDraft(barcode))}
                           type="button"
                         >
                           {t('Edit')}
                         </ActionButton>
-                        <ActionButton onClick={() => void toggleBarcode(barcode)} type="button">
+                        <ActionButton
+                          disabled={isSaving || productMasterDirty || branchSettingDirty || barcodeDirty}
+                          onClick={() => void toggleBarcode(barcode)}
+                          type="button"
+                        >
                           {t(barcode.isActive ? 'Disable' : 'Enable')}
                         </ActionButton>
                       </div>
@@ -753,6 +862,7 @@ export function ProductsPage() {
                   <label>
                     {t('Branch')}
                     <SelectInput
+                      disabled={isSaving || productMasterDirty || barcodeDirty}
                       required
                       value={branchDraft.branchId}
                       onChange={(event) => {
@@ -762,14 +872,7 @@ export function ProductsPage() {
                         );
                         setBranchDraft(
                           existing
-                            ? {
-                                branchId: String(existing.branchId),
-                                overridePrice: existing.overridePrice?.toString() ?? '',
-                                reorderLevel: existing.reorderLevel,
-                                isAvailableForSale: existing.isAvailableForSale,
-                                isActive: existing.isActive,
-                                versionNumber: existing.versionNumber,
-                              }
+                            ? toBranchDraft(existing)
                             : { ...emptyBranchSetting, branchId: nextBranchId },
                         );
                       }}
@@ -787,6 +890,7 @@ export function ProductsPage() {
                   <label>
                     {t('Branch price override')}
                     <InputControl
+                      disabled={isSaving}
                       min={0}
                       placeholder={money(selected.retailPrice)}
                       step="0.001"
@@ -800,6 +904,7 @@ export function ProductsPage() {
                   <label>
                     {t('Low-stock reorder level')}
                     <InputControl
+                      disabled={isSaving}
                       min={0}
                       step="0.001"
                       type="number"
@@ -817,6 +922,7 @@ export function ProductsPage() {
                   <label className="phase2-check">
                     <InputControl
                       checked={branchDraft.isAvailableForSale}
+                      disabled={isSaving}
                       onChange={(event) =>
                         setBranchDraft((draft) => ({
                           ...draft,
@@ -830,6 +936,7 @@ export function ProductsPage() {
                   <label className="phase2-check">
                     <InputControl
                       checked={branchDraft.isActive}
+                      disabled={isSaving}
                       onChange={(event) =>
                         setBranchDraft((draft) => ({ ...draft, isActive: event.target.checked }))
                       }
@@ -838,7 +945,12 @@ export function ProductsPage() {
                     {t('Branch setting active')}
                   </label>
                 </div>
-                <ActionButton disabled={isSaving || !branchDraft.branchId} type="submit">
+                <ActionButton
+                  disabled={
+                    isSaving || !branchDraft.branchId || productMasterDirty || barcodeDirty
+                  }
+                  type="submit"
+                >
                   {t('Save branch setting')}
                 </ActionButton>
                 <div className="phase2-record-list">
@@ -855,7 +967,11 @@ export function ProductsPage() {
                         </small>
                       </span>
                       <div>
-                        <ActionButton onClick={() => editBranchSetting(setting)} type="button">
+                        <ActionButton
+                          disabled={isSaving || productMasterDirty || barcodeDirty}
+                          onClick={() => editBranchSetting(setting)}
+                          type="button"
+                        >
                           {t('Edit')}
                         </ActionButton>
                       </div>
@@ -921,6 +1037,27 @@ function toProductDraft(product: ProductDetails): ProductDraft {
     displayOrder: product.displayOrder,
     trackStock: product.trackStock,
     versionNumber: product.versionNumber,
+  };
+}
+
+function toBarcodeDraft(barcode: ProductBarcode): BarcodeDraft {
+  return {
+    id: barcode.id,
+    barcode: barcode.barcode,
+    barcodeType: barcode.barcodeType,
+    isPrimary: barcode.isPrimary,
+    versionNumber: barcode.versionNumber,
+  };
+}
+
+function toBranchDraft(setting: BranchProductSetting): BranchSettingDraft {
+  return {
+    branchId: String(setting.branchId),
+    overridePrice: setting.overridePrice?.toString() ?? '',
+    reorderLevel: setting.reorderLevel,
+    isAvailableForSale: setting.isAvailableForSale,
+    isActive: setting.isActive,
+    versionNumber: setting.versionNumber,
   };
 }
 
