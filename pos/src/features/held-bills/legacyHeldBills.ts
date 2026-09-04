@@ -54,34 +54,23 @@ export function readLegacyHeldBills(salonId: number, branchId: number): LegacyHe
   }
 }
 
-export function writeLegacyHeldBills(
-  salonId: number,
-  branchId: number,
-  bills: LegacyHeldBill[],
-): void {
+/** Remove only the server-confirmed legacy record; untouched records keep their original JSON. */
+export function removeLegacyHeldBill(salonId: number, branchId: number, legacyId: string): void {
   try {
     const key = storageKey(salonId, branchId);
-    if (bills.length === 0) {
-      window.localStorage.removeItem(key);
-      return;
-    }
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return;
+    const value = JSON.parse(raw) as unknown;
+    if (!Array.isArray(value)) return;
 
-    window.localStorage.setItem(
-      key,
-      JSON.stringify(
-        bills.map((bill) => ({
-          schemaVersion: 4,
-          id: bill.id,
-          branchId,
-          label: bill.label,
-          createdAtUtc: new Date().toISOString(),
-          draft: bill.draft,
-          context: bill.context ?? undefined,
-        })),
-      ),
-    );
+    const remaining = value.filter((candidate) => {
+      if (!candidate || typeof candidate !== 'object') return true;
+      return (candidate as { id?: unknown }).id !== legacyId;
+    });
+    if (remaining.length === 0) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(remaining));
   } catch {
-    // Server import retry next launch par ho sakta hai; browser-storage error POS ko block nahi karega.
+    // Server create is idempotent, so failed local cleanup is safe to retry next launch.
   }
 }
 
