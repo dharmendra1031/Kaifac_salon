@@ -66,8 +66,7 @@ export function usePayments() {
           ...payment,
           amountText,
           cashTenderedText: followsAmount ? amountText : payment.cashTenderedText,
-          externalReference:
-            !method?.isCash && amountChanged ? '' : payment.externalReference,
+          externalReference: !method?.isCash && amountChanged ? '' : payment.externalReference,
         };
       }),
     );
@@ -154,13 +153,27 @@ export function usePayments() {
     methods: PosPaymentMethod[],
     payment: PaymentDraft,
     copy: PaymentCopy,
+    digits: number,
   ): string | null {
     const amount = Number(payment.amountText);
     const method = paymentMethod(methods, payment.salonPaymentMethodId);
-    if (!method || !Number.isFinite(amount) || amount <= 0) return copy.paymentAmountRequired;
+    if (
+      !method ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      roundCurrency(amount, digits) !== amount
+    ) {
+      return copy.paymentAmountRequired;
+    }
     if (method.isCash) {
       const tender = Number(payment.cashTenderedText);
-      if (!Number.isFinite(tender) || tender < amount) return copy.cashTenderRequired;
+      if (
+        !Number.isFinite(tender) ||
+        tender < amount ||
+        roundCurrency(tender, digits) !== tender
+      ) {
+        return copy.cashTenderRequired;
+      }
     } else if (!payment.externalReference.trim()) {
       return copy.paymentReferenceRequired;
     }
