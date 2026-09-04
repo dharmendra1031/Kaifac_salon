@@ -90,6 +90,19 @@ public sealed class InitialSetupService(
                         "Permission catalog is empty. Run the foundation seed before initial setup.");
                 }
 
+                var permissionsByCode = permissions.ToDictionary(
+                    item => item.Code,
+                    StringComparer.OrdinalIgnoreCase);
+                var cashierPermissionCodes = new[] { "pos.view", "pos.create_sale" };
+                var missingCashierPermissions = cashierPermissionCodes
+                    .Where(code => !permissionsByCode.ContainsKey(code))
+                    .ToArray();
+                if (missingCashierPermissions.Length > 0)
+                {
+                    throw new InitialSetupConfigurationException(
+                        $"Required cashier permission(s) are missing: {string.Join(", ", missingCashierPermissions)}. Run the foundation seed before initial setup.");
+                }
+
                 var paymentMethods = await _dbContext.PaymentMethodCatalog
                     .AsNoTracking()
                     .Where(item => item.IsActive && item.DeletedAtUtc == null)
@@ -191,7 +204,15 @@ public sealed class InitialSetupService(
                     Description = "Full salon-level access for the business owner.",
                     CreatedByUserId = ownerUser.Id
                 };
-                _dbContext.Roles.Add(ownerRole);
+                var cashierRole = new Role
+                {
+                    SalonId = salon.Id,
+                    Code = "CASHIER",
+                    Name = "Cashier",
+                    Description = "Safe starter role for branch POS billing. Refund, void and manual discount permissions are not included by default.",
+                    CreatedByUserId = ownerUser.Id
+                };
+                _dbContext.Roles.AddRange(ownerRole, cashierRole);
                 await _dbContext.SaveChangesAsync(cancellationToken);
 
                 _dbContext.SalonSettings.Add(salonSettings);
@@ -248,6 +269,12 @@ public sealed class InitialSetupService(
                         RoleId = ownerRole.Id,
                         PermissionId = permission.Id
                     }));
+                _dbContext.RolePermissions.AddRange(
+                    cashierPermissionCodes.Select(code => new RolePermission
+                    {
+                        RoleId = cashierRole.Id,
+                        PermissionId = permissionsByCode[code].Id
+                    }));
 
                 _dbContext.UserBranchAccess.Add(new UserBranchAccess
                 {
@@ -286,7 +313,8 @@ public sealed class InitialSetupService(
                         BranchCode = branch.Code,
                         CountryCode = country.CountryCode,
                         EnabledLanguages = enabledLanguages.Select(item => item.Code).ToArray(),
-                        EnabledCoreModules = modules.Where(item => item.IsCore).Select(item => item.Code).ToArray()
+                        EnabledCoreModules = modules.Where(item => item.IsCore).Select(item => item.Code).ToArray(),
+                        StarterRoles = new[] { ownerRole.Code, cashierRole.Code }
                     })
                 });
 
