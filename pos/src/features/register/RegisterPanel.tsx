@@ -6,6 +6,7 @@ import type { CashRegisterSession, PendingCashRegisterVariance } from './useRegi
 export function RegisterPanel({
   amount,
   canApproveVariance,
+  canManageRegister,
   copy,
   isBusy,
   locale,
@@ -17,6 +18,7 @@ export function RegisterPanel({
 }: {
   amount: string;
   canApproveVariance: boolean;
+  canManageRegister: boolean;
   copy: PosOperationsCopy;
   isBusy: boolean;
   locale: PosLocale;
@@ -50,44 +52,56 @@ export function RegisterPanel({
     <section className="pos-tool-panel">
       <div className="pos-tool-heading">
         <div>
-          <h3>{registerSession ? 'Open cash register' : 'Start cash register'}</h3>
+          <h3>
+            {canManageRegister
+              ? registerSession
+                ? 'Open cash register'
+                : 'Start cash register'
+              : 'Cash register'}
+          </h3>
           <small>
-            {registerSession
-              ? `Opened ${formatDateTime(registerSession.openedAtUtc, locale)} · Float ${registerSession.openingFloatAmount}`
-              : 'One open register is allowed per cashier and branch.'}
+            {canManageRegister
+              ? registerSession
+                ? `Opened ${formatDateTime(registerSession.openedAtUtc, locale)} · Float ${registerSession.openingFloatAmount}`
+                : 'One open register is allowed per cashier and branch.'
+              : 'Register opening and closing requires sale permission.'}
           </small>
         </div>
       </div>
 
-      <form
-        className="barcode-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit();
-        }}
-      >
-        <label>
-          <span>{registerSession ? 'Declared cash at close' : 'Opening float'}</span>
-          <input
-            disabled={isBusy}
-            inputMode="decimal"
-            min="0"
-            onChange={(event) => onAmountChange(event.target.value)}
-            step="0.001"
-            type="number"
-            value={amount}
-          />
-        </label>
-        <button className="button-primary" disabled={isBusy || !amount} type="submit">
-          {isBusy ? copy.loading : registerSession ? 'Close register' : 'Open register'}
-        </button>
-      </form>
+      {canManageRegister && (
+        <>
+          <form
+            className="barcode-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSubmit();
+            }}
+          >
+            <label>
+              <span>{registerSession ? 'Declared cash at close' : 'Opening float'}</span>
+              <input
+                disabled={isBusy}
+                inputMode="decimal"
+                min="0"
+                onChange={(event) => onAmountChange(event.target.value)}
+                step="0.001"
+                type="number"
+                value={amount}
+              />
+            </label>
+            <button className="button-primary" disabled={isBusy || !amount} type="submit">
+              {isBusy ? copy.loading : registerSession ? 'Close register' : 'Open register'}
+            </button>
+          </form>
 
-      {registerSession && (
-        <small className="pos-tool-help">
-          Expected cash = opening float + cash received − cash change − cash refunds. Any variance
-          must be approved by a manager.
-        </small>
+          {registerSession && (
+            <small className="pos-tool-help">
+              Expected cash = opening float + cash received − cash change − cash refunds. Any variance
+              must be approved by a manager.
+            </small>
+          )}
+        </>
       )}
 
       {canApproveVariance && (
