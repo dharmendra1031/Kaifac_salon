@@ -2,12 +2,15 @@ using System.Data;
 using System.Text.Json;
 using Salon.Application.Features.Pos;
 using Salon.Domain.Entities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Features.Pos;
 
 internal sealed partial class PosManagementService
 {
+    private const string HeldBillCreateIdempotencyScope = "POS_HELD_BILL_CREATE";
+
     public async Task<IReadOnlyCollection<PosHeldBillSummaryResult>> GetHeldBillsAsync(
         long branchId,
         CancellationToken cancellationToken = default)
@@ -45,46 +48,101 @@ internal sealed partial class PosManagementService
         CancellationToken cancellationToken = default)
     {
         var metadata = PosHeldBillValidators.ValidateAndThrow(command);
+        var key = command.IdempotencyKey.Trim();
+        var requestHash = Hash(new
+        {
+            command.BranchId,
+            Label = command.Label.Trim(),
+            command.SchemaVersion,
+            Draft = command.Draft.GetRawText(),
+            Context = JsonOrNull(command.Context)
+        });
         var (scope, access) = await GetAccessAsync(cancellationToken);
         PosAccessService.EnsureSaleCreatable(access, command.BranchId);
+        var idempotencyScope = $"{HeldBillCreateIdempotencyScope}:{scope.SalonId}";
 
-        var strategy = _dbContext.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync(async () =>
+        var replay = await TryReplayHeldBillCreateAsync(
+            idempotencyScope,
+            key,
+            requestHash,
+            cancellationToken);
+        if (replay is not null) return replay;
+
+        try
         {
-            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
-                cancellationToken);
-
-            var activeCount = await _dbContext.Set<PosHeldBill>().CountAsync(item =>
-                item.SalonId == scope.SalonId &&
-                item.BranchId == command.BranchId &&
-                item.Status == PosHeldBillStatuses.Active,
-                cancellationToken);
-            if (activeCount >= 25)
-                throw new PosConflictException("A maximum of 25 active held bills is allowed per branch.");
-
-            var heldBill = new PosHeldBill
+            var strategy = _dbContext.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
             {
-                SalonId = scope.SalonId,
-                BranchId = command.BranchId,
-                Label = command.Label.Trim(),
-                SchemaVersion = command.SchemaVersion,
-                DraftJson = command.Draft.GetRawText(),
-                ContextJson = JsonOrNull(command.Context),
-                ItemCount = metadata.ItemCount,
-                GuestNameSnapshot = metadata.GuestName,
-                GuestMobileSnapshot = metadata.GuestMobile,
-                Status = PosHeldBillStatuses.Active,
-                CreatedByUserId = scope.UserId
-            };
+                await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable,
+                    cancellationToken);
 
-            _dbContext.Set<PosHeldBill>().Add(heldBill);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            AddHeldBillAudit("POS_HELD_BILL_CREATED", heldBill, scope);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return MapHeldBill(heldBill);
-        });
+                var existing = await _dbContext.IdempotencyRecords.SingleOrDefaultAsync(item =>
+                    item.Scope == idempotencyScope &&
+                    item.IdempotencyKey == key,
+                    cancellationToken);
+                if (existing is not null)
+                {
+                    var existingResult = ReplayHeldBillCreate(existing, requestHash);
+                    await transaction.CommitAsync(cancellationToken);
+                    return existingResult;
+                }
+
+                var activeCount = await _dbContext.Set<PosHeldBill>().CountAsync(item =>
+                    item.SalonId == scope.SalonId &&
+                    item.BranchId == command.BranchId &&
+                    item.Status == PosHeldBillStatuses.Active,
+                    cancellationToken);
+                if (activeCount >= 25)
+                    throw new PosConflictException("A maximum of 25 active held bills is allowed per branch.");
+
+                var heldBill = new PosHeldBill
+                {
+                    SalonId = scope.SalonId,
+                    BranchId = command.BranchId,
+                    Label = command.Label.Trim(),
+                    SchemaVersion = command.SchemaVersion,
+                    DraftJson = command.Draft.GetRawText(),
+                    ContextJson = JsonOrNull(command.Context),
+                    ItemCount = metadata.ItemCount,
+                    GuestNameSnapshot = metadata.GuestName,
+                    GuestMobileSnapshot = metadata.GuestMobile,
+                    Status = PosHeldBillStatuses.Active,
+                    CreatedByUserId = scope.UserId
+                };
+                var idempotency = new IdempotencyRecord
+                {
+                    Scope = idempotencyScope,
+                    IdempotencyKey = key,
+                    RequestHash = requestHash,
+                    ExpiresAtUtc = DateTime.UtcNow.AddDays(7)
+                };
+
+                _dbContext.Set<PosHeldBill>().Add(heldBill);
+                _dbContext.IdempotencyRecords.Add(idempotency);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                AddHeldBillAudit("POS_HELD_BILL_CREATED", heldBill, scope);
+                var result = MapHeldBill(heldBill);
+                idempotency.ResponseStatusCode = StatusCodes.Status201Created;
+                idempotency.ResponseBodyJson = JsonSerializer.Serialize(result);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return result;
+            });
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            _dbContext.ChangeTracker.Clear();
+            replay = await TryReplayHeldBillCreateAsync(
+                idempotencyScope,
+                key,
+                requestHash,
+                cancellationToken);
+            if (replay is not null) return replay;
+            throw new PosConflictException("The held bill create request is already being processed.");
+        }
     }
 
     public async Task<PosHeldBillResult> UpdateHeldBillAsync(
@@ -144,6 +202,8 @@ internal sealed partial class PosManagementService
         PosAccessService.EnsureSaleCreatable(access, heldBill.BranchId);
         if (heldBill.Status != PosHeldBillStatuses.Active)
             throw new PosConflictException("This held bill is no longer active.");
+        if (heldBill.SchemaVersion != PosHeldBillValidators.CurrentSchemaVersion)
+            throw new PosConflictException("This held bill uses an unsupported checkout schema.");
 
         _dbContext.AuditLogs.Add(new AuditLog
         {
@@ -214,6 +274,8 @@ internal sealed partial class PosManagementService
             throw new PosConflictException("The held bill belongs to a different POS branch.");
         if (heldBill.Status != PosHeldBillStatuses.Active)
             throw new PosConflictException("This held bill has already been consumed or discarded.");
+        if (heldBill.SchemaVersion != PosHeldBillValidators.CurrentSchemaVersion)
+            throw new PosConflictException("This held bill uses an unsupported checkout schema.");
         if (heldBill.VersionNumber != heldBillVersionNumber.Value)
             throw new PosConcurrencyException();
         return heldBill;
@@ -228,6 +290,41 @@ internal sealed partial class PosManagementService
         heldBill.ConsumedInvoiceId = invoice.Id;
         heldBill.UpdatedByUserId = scope.UserId;
         AddHeldBillAudit("POS_HELD_BILL_CONSUMED", heldBill, scope, invoice.Id);
+    }
+
+    private async Task<PosHeldBillResult?> TryReplayHeldBillCreateAsync(
+        string idempotencyScope,
+        string key,
+        string requestHash,
+        CancellationToken cancellationToken)
+    {
+        var existing = await _dbContext.IdempotencyRecords
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.Scope == idempotencyScope &&
+                item.IdempotencyKey == key,
+                cancellationToken);
+        return existing is null ? null : ReplayHeldBillCreate(existing, requestHash);
+    }
+
+    private static PosHeldBillResult ReplayHeldBillCreate(
+        IdempotencyRecord record,
+        string requestHash)
+    {
+        if (!string.Equals(record.RequestHash, requestHash, StringComparison.Ordinal))
+            throw new PosConflictException("The idempotency key was used for a different held bill.");
+        if (string.IsNullOrWhiteSpace(record.ResponseBodyJson))
+            throw new PosConflictException("The held bill create request is still being processed.");
+
+        try
+        {
+            return JsonSerializer.Deserialize<PosHeldBillResult>(record.ResponseBodyJson)
+                ?? throw new JsonException("Stored held bill response was empty.");
+        }
+        catch (JsonException)
+        {
+            throw new PosConflictException("The stored held bill create response is invalid.");
+        }
     }
 
     private void AddHeldBillAudit(
