@@ -70,6 +70,7 @@ export function CustomerPanel(props: CustomerPanelProps) {
     selectedCustomer,
     validationAttempted,
   } = props;
+  const guestIdentityLocked = Boolean(selectedCustomer || selectedAppointmentId);
 
   return (
     <>
@@ -142,7 +143,7 @@ export function CustomerPanel(props: CustomerPanelProps) {
               <label className={validationAttempted && !hasCustomerIdentity ? 'field-invalid' : ''}>
                 <span>{t('guestName')}</span>
                 <input
-                  disabled={Boolean(selectedCustomer)}
+                  disabled={guestIdentityLocked}
                   onChange={(event) => onGuestNameChange(event.target.value)}
                   value={guestName}
                 />
@@ -152,7 +153,7 @@ export function CustomerPanel(props: CustomerPanelProps) {
                   {t('guestMobile')} · {t('optional')}
                 </span>
                 <input
-                  disabled={Boolean(selectedCustomer)}
+                  disabled={guestIdentityLocked}
                   inputMode="tel"
                   onChange={(event) => onGuestMobileChange(event.target.value)}
                   value={guestMobile}
