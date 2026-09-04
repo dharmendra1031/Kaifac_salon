@@ -180,22 +180,24 @@ export function PaymentDialog({
           {methods.length === 0 ? (
             <small className="field-error">{copy.noPaymentMethods}</small>
           ) : (
-            <div className="modern-payment-methods">
-              {methods.map((method) => (
-                <button
-                  aria-pressed={payments[0]?.salonPaymentMethodId === method.salonPaymentMethodId}
-                  disabled={isLocked}
-                  key={method.salonPaymentMethodId}
-                  onClick={() =>
-                    payments[0] && onMethodChange(payments[0].key, method.salonPaymentMethodId)
-                  }
-                  type="button"
-                >
-                  <PaymentIcon />
-                  <span>{method.name}</span>
-                </button>
-              ))}
-            </div>
+            !isSplitPaymentOpen && (
+              <div className="modern-payment-methods">
+                {methods.map((method) => (
+                  <button
+                    aria-pressed={payments[0]?.salonPaymentMethodId === method.salonPaymentMethodId}
+                    disabled={isLocked}
+                    key={method.salonPaymentMethodId}
+                    onClick={() =>
+                      payments[0] && onMethodChange(payments[0].key, method.salonPaymentMethodId)
+                    }
+                    type="button"
+                  >
+                    <PaymentIcon />
+                    <span>{method.name}</span>
+                  </button>
+                ))}
+              </div>
+            )
           )}
 
           <button
