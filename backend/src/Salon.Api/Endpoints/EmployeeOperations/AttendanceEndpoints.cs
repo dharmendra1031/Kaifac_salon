@@ -1,4 +1,6 @@
 using Salon.Application.Features.EmployeeOperations;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Api.Endpoints.EmployeeOperations;
 
@@ -180,6 +182,26 @@ public static class AttendanceEndpoints
                 statusCode: 409,
                 title: "Attendance conflict",
                 detail: e.Message
+            );
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Request version query ke baad bhi doosra terminal row update kar sakta hai.
+            // EF concurrency token ka race operator ko retryable 409 ke roop me dikhna chahiye.
+            return Results.Problem(
+                statusCode: 409,
+                title: "Attendance changed",
+                detail: "Attendance data changed while this request was being saved. Refresh and retry."
+            );
+        }
+        catch (DbUpdateException e) when (e.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            // Same employee/branch/date ko do terminals ek saath create karein to unique
+            // constraint data bachata hai; HTTP response 500 nahi, conflict hona chahiye.
+            return Results.Problem(
+                statusCode: 409,
+                title: "Attendance conflict",
+                detail: "A conflicting attendance or time-off record was saved by another request. Refresh and retry."
             );
         }
         catch (AttendanceAuthenticationException e)
