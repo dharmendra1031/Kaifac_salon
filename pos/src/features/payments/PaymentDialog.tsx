@@ -12,6 +12,7 @@ export interface PaymentDialogProps {
   copy: PaymentCopy;
   currency: string;
   digits: number;
+  error: string | null;
   isCompleting: boolean;
   isLocked: boolean;
   isPaymentReviewOpen: boolean;
@@ -21,6 +22,7 @@ export interface PaymentDialogProps {
   onClose: () => void;
   onConfirm: () => void;
   onMethodChange: (key: string, methodId: number) => void;
+  onOpenRegister: () => void;
   onPaymentChange: (key: string, patch: Partial<PaymentDraft>) => void;
   onRemovePayment: (key: string) => void;
   onRequestReview: () => void;
@@ -42,6 +44,7 @@ export function PaymentDialog({
   copy,
   currency,
   digits,
+  error,
   isCompleting,
   isLocked,
   isPaymentReviewOpen,
@@ -51,6 +54,7 @@ export function PaymentDialog({
   onClose,
   onConfirm,
   onMethodChange,
+  onOpenRegister,
   onPaymentChange,
   onRemovePayment,
   onRequestReview,
@@ -72,6 +76,7 @@ export function PaymentDialog({
   const closeRef = useRef(onClose);
   lockedRef.current = isLocked;
   closeRef.current = onClose;
+  const needsCashRegister = error?.toLowerCase().includes('cash register') ?? false;
 
   useEffect(() => {
     const previousActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -161,6 +166,17 @@ export function PaymentDialog({
         </header>
 
         <div className="modern-payment-body">
+          {error && (
+            <div className="alert" role="alert">
+              <span>{error}</span>
+              {needsCashRegister && (
+                <button disabled={isLocked} onClick={onOpenRegister} type="button">
+                  {t('Open cash register')}
+                </button>
+              )}
+            </div>
+          )}
+
           {methods.length === 0 ? (
             <small className="field-error">{copy.noPaymentMethods}</small>
           ) : (
