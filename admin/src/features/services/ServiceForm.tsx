@@ -41,7 +41,15 @@ export function ServiceForm({
 }: ServiceFormProps) {
   const { t } = useLocale();
   const [draft, setDraft] = useState<SalonServiceDraft>(() => {
-    if (service) return serviceToDraft(service);
+    if (service) {
+      const serviceDraft = serviceToDraft(service);
+      const currentCategoryIsActive = categories.some(
+        (category) => category.id === service.categoryId,
+      );
+      // Inactive category ko backend update target ke roop me accept nahi karta. Editor
+      // phir bhi open hota hai taaki service ko seedha kisi active category me move kar sakein.
+      return currentCategoryIsActive ? serviceDraft : { ...serviceDraft, categoryId: '' };
+    }
     return {
       ...emptyServiceDraft,
       categoryId: categories[0] ? String(categories[0].id) : '',
