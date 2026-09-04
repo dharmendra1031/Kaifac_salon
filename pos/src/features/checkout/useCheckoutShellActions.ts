@@ -4,7 +4,7 @@ import { errorMessage } from '../../shared/utils/errors';
 interface UseCheckoutShellActionsOptions {
   currentBranchId: number;
   hasDraftData: boolean;
-  isCompleting: boolean;
+  isCompletionLocked: boolean;
   logoutDraftConfirm: string;
   onLogout: () => void;
   onSwitchBranch: (branchId: string) => Promise<void>;
@@ -17,7 +17,7 @@ interface UseCheckoutShellActionsOptions {
 export function useCheckoutShellActions({
   currentBranchId,
   hasDraftData,
-  isCompleting,
+  isCompletionLocked,
   logoutDraftConfirm,
   onLogout,
   onSwitchBranch,
@@ -28,7 +28,12 @@ export function useCheckoutShellActions({
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
 
   async function changeBranch(branchId: string) {
-    if (!branchId || Number(branchId) === currentBranchId || isSwitchingBranch || isCompleting) {
+    if (
+      !branchId ||
+      Number(branchId) === currentBranchId ||
+      isSwitchingBranch ||
+      isCompletionLocked
+    ) {
       return;
     }
     if (hasDraftData && !window.confirm(switchBranchDraftConfirm)) return;
@@ -45,6 +50,9 @@ export function useCheckoutShellActions({
   }
 
   function logout() {
+    // Financial request ka result uncertain ho to session unmount nahi karte. Same
+    // idempotent request resolve hone ke baad hi cashier session change ho sakta hai.
+    if (isCompletionLocked) return;
     if (hasDraftData && !window.confirm(logoutDraftConfirm)) return;
     onLogout();
   }
