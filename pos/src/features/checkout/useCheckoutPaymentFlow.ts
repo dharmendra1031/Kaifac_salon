@@ -18,9 +18,12 @@ interface CheckoutPaymentFlowOptions {
   buildSaleRequest: () => CheckoutSaleRequest;
   copy: PosCheckoutCopy;
   draft: PosSaleDraft;
+  heldBillId: number | null;
+  heldBillVersionNumber: number | null;
   lineDiscounts: Record<string, LineDiscountDraft>;
   lineEmployeeIds: Record<string, number>;
   lineOverrides: Record<string, LineOverrideDraft>;
+  onSaleCommitted: () => void;
   quoteFailedMessage: string;
   saleFailedMessage: string;
   selectedCustomerId: number | null;
@@ -75,6 +78,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     options.draft,
     options.selectedCustomerId,
     options.appointmentId,
+    options.heldBillId,
+    options.heldBillVersionNumber,
     options.lineEmployeeIds,
     options.lineDiscounts,
     options.lineOverrides,
@@ -181,9 +186,15 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
         options.buildSaleRequest(),
         paymentRows,
         idempotencyKey,
+        options.heldBillId,
+        options.heldBillVersionNumber,
       );
       if (sessionIdentityRef.current !== operationOwner) return;
 
+      // Successful commit ke baad local active checkout turant clear hota hai. Invoice
+      // result memory me rehta hai, isliye receipt screen safe hai aur page refresh par
+      // wahi cart accidentally dobara charge nahi ho sakta.
+      options.onSaleCommitted();
       setCompletedInvoice(result);
       options.setIsPaymentReviewOpen(false);
       options.setIsPaymentOpen(false);

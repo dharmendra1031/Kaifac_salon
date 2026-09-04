@@ -65,12 +65,20 @@ export function postCheckoutSale(
     maskedDisplayData: null;
   }>,
   idempotencyKey: string,
+  heldBillId: number | null,
+  heldBillVersionNumber: number | null,
 ) {
   return apiRequest<PosInvoice>(
     '/api/pos/sales',
     {
       method: 'POST',
-      body: JSON.stringify({ sale, payments, idempotencyKey }),
+      body: JSON.stringify({
+        sale,
+        payments,
+        idempotencyKey,
+        heldBillId,
+        heldBillVersionNumber,
+      }),
     },
     accessToken,
   );

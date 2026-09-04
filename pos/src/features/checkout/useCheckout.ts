@@ -143,9 +143,7 @@ export function useCheckout({
     Object.values(checkoutTranslations).some(
       (translation) => draft.guestName.trim() === translation.walkInCustomer,
     );
-  const hasCustomerIdentity = Boolean(
-    selectedCustomer?.id || draft.guestName.trim() || copy.walkInCustomer,
-  );
+  const hasCustomerIdentity = Boolean(selectedCustomer?.id || draft.guestName.trim());
   const hasDraftData = hasCheckoutDraftData(draft, {
     appointmentId: appointments.selectedAppointmentId,
     hasSelectedCustomer: Boolean(selectedCustomer),
@@ -236,9 +234,12 @@ export function useCheckout({
     buildSaleRequest,
     copy,
     draft,
+    heldBillId: sale.heldBillOrigin?.id ?? null,
+    heldBillVersionNumber: sale.heldBillOrigin?.versionNumber ?? null,
     lineDiscounts: cart.lineDiscounts,
     lineEmployeeIds: cart.lineEmployeeIds,
     lineOverrides: cart.lineOverrides,
+    onSaleCommitted: reset,
     quoteFailedMessage: t('quoteFailed'),
     saleFailedMessage: t('saleFailed'),
     selectedCustomerId: selectedCustomer?.id ?? null,

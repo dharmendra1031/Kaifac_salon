@@ -6,6 +6,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
   type ReactNode,
 } from 'react';
 import type { PosCatalogItem, PosDiscountDraft, PosItemType, PosSaleDraft } from '../../core/types';
@@ -19,10 +20,17 @@ interface CheckoutSessionAdapter {
   restore: (context: HeldCheckoutContext) => void;
 }
 
+export interface HeldBillOrigin {
+  id: number;
+  versionNumber: number;
+}
+
 const ACTIVE_DRAFT_STORAGE_PREFIX = 'SALON:pos:active-draft:';
+const ACTIVE_HELD_BILL_STORAGE_PREFIX = 'SALON:pos:active-held-bill:';
 
 interface PosSaleContextValue {
   draft: PosSaleDraft;
+  heldBillOrigin: HeldBillOrigin | null;
   addItem: (item: PosCatalogItem) => void;
   changeQuantity: (item: PosItemIdentity, quantity: number) => void;
   removeItem: (item: PosItemIdentity) => void;
@@ -30,6 +38,8 @@ interface PosSaleContextValue {
   setGuestMobile: (value: string) => void;
   setNotes: (value: string) => void;
   setDiscount: (value: PosDiscountDraft) => void;
+  setHeldBillOrigin: (origin: HeldBillOrigin) => void;
+  clearHeldBillOrigin: () => void;
   replaceDraft: (draft: PosSaleDraft) => void;
   reset: () => void;
   reconcileCatalog: (items: PosCatalogItem[]) => void;
@@ -71,6 +81,10 @@ export function activeDraftStorageKey(branchId: number): string {
   return `${ACTIVE_DRAFT_STORAGE_PREFIX}${branchId}`;
 }
 
+function activeHeldBillStorageKey(branchId: number): string {
+  return `${ACTIVE_HELD_BILL_STORAGE_PREFIX}${branchId}`;
+}
+
 export function readStoredPosDraft(branchId: number): PosSaleDraft | null {
   const normalized = parseEntityId(branchId);
   if (normalized === null || typeof window === 'undefined') return null;
@@ -79,6 +93,23 @@ export function readStoredPosDraft(branchId: number): PosSaleDraft | null {
     const stored = window.localStorage.getItem(activeDraftStorageKey(normalized));
     if (!stored) return null;
     return sanitizeDraft(JSON.parse(stored) as unknown, normalized);
+  } catch {
+    return null;
+  }
+}
+
+function readStoredHeldBillOrigin(branchId: number): HeldBillOrigin | null {
+  const normalized = parseEntityId(branchId);
+  if (normalized === null || typeof window === 'undefined') return null;
+
+  try {
+    const stored = window.localStorage.getItem(activeHeldBillStorageKey(normalized));
+    if (!stored) return null;
+    const value = JSON.parse(stored) as Partial<HeldBillOrigin>;
+    const id = parseEntityId(value.id);
+    const versionNumber = Number(value.versionNumber);
+    if (id === null || !Number.isInteger(versionNumber) || versionNumber < 1) return null;
+    return { id, versionNumber };
   } catch {
     return null;
   }
@@ -97,6 +128,24 @@ export function clearStoredPosDraft(branchId: number): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(activeDraftStorageKey(branchId));
+  } catch {
+    // POS remains usable when browser storage is disabled.
+  }
+}
+
+function writeStoredHeldBillOrigin(branchId: number, origin: HeldBillOrigin): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(activeHeldBillStorageKey(branchId), JSON.stringify(origin));
+  } catch {
+    // Server remains authoritative; this cache only preserves restore linkage across refreshes.
+  }
+}
+
+function clearStoredHeldBillOrigin(branchId: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(activeHeldBillStorageKey(branchId));
   } catch {
     // POS remains usable when browser storage is disabled.
   }
@@ -267,10 +316,14 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
 
 export function PosSaleProvider({ branchId, children }: { branchId: number; children: ReactNode }) {
   const [draft, dispatch] = useReducer(reducer, branchId, createDraft);
+  const [heldBillOrigin, setHeldBillOriginState] = useState<HeldBillOrigin | null>(() =>
+    readStoredHeldBillOrigin(branchId),
+  );
   const checkoutSessionAdapterRef = useRef<CheckoutSessionAdapter | null>(null);
 
   useEffect(() => {
     dispatch({ type: 'branch', branchId });
+    setHeldBillOriginState(readStoredHeldBillOrigin(branchId));
   }, [branchId]);
 
   const addItem = useCallback((item: PosCatalogItem) => {
@@ -294,7 +347,22 @@ export function PosSaleProvider({ branchId, children }: { branchId: number; chil
     dispatch({ type: 'catalog', items });
   }, []);
 
+  const clearHeldBillOrigin = useCallback(() => {
+    clearStoredHeldBillOrigin(draft.branchId);
+    setHeldBillOriginState(null);
+  }, [draft.branchId]);
+
+  const setHeldBillOrigin = useCallback(
+    (origin: HeldBillOrigin) => {
+      writeStoredHeldBillOrigin(draft.branchId, origin);
+      setHeldBillOriginState(origin);
+    },
+    [draft.branchId],
+  );
+
   const reset = useCallback(() => {
+    clearStoredHeldBillOrigin(draft.branchId);
+    setHeldBillOriginState(null);
     dispatch({ type: 'reset', branchId: draft.branchId });
     checkoutSessionAdapterRef.current?.reset();
   }, [draft.branchId]);
@@ -319,9 +387,11 @@ export function PosSaleProvider({ branchId, children }: { branchId: number; chil
   const value = useMemo<PosSaleContextValue>(
     () => ({
       draft,
+      heldBillOrigin,
       addItem,
       changeQuantity,
       captureCheckoutContext,
+      clearHeldBillOrigin,
       removeItem,
       reconcileCatalog,
       registerCheckoutSessionAdapter,
@@ -331,6 +401,7 @@ export function PosSaleProvider({ branchId, children }: { branchId: number; chil
       setGuestMobile: (next) => dispatch({ type: 'guestMobile', value: next }),
       setNotes: (next) => dispatch({ type: 'notes', value: next }),
       setDiscount: (next) => dispatch({ type: 'discount', value: next }),
+      setHeldBillOrigin,
       reset,
       restoreCheckoutContext,
     }),
@@ -338,13 +409,16 @@ export function PosSaleProvider({ branchId, children }: { branchId: number; chil
       addItem,
       captureCheckoutContext,
       changeQuantity,
+      clearHeldBillOrigin,
       draft,
+      heldBillOrigin,
       reconcileCatalog,
       registerCheckoutSessionAdapter,
       removeItem,
       reset,
       resetCheckoutContext,
       restoreCheckoutContext,
+      setHeldBillOrigin,
     ],
   );
 

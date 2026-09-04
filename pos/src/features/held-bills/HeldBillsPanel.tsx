@@ -1,3 +1,4 @@
+import type { PosSaleDraft } from '../../core/types';
 import type { PosLocale } from '../../core/locale';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import type { HeldBill } from './useHeldBills';
@@ -7,24 +8,28 @@ export function HeldBillsPanel({
   copy,
   heldBills,
   holdLabel,
+  isLoading,
+  isSaving,
   locale,
   onDelete,
   onHold,
   onHoldLabelChange,
   onRestore,
 }: {
-  activeDraft: HeldBill['draft'] | null;
+  activeDraft: PosSaleDraft | null;
   copy: PosOperationsCopy;
   heldBills: HeldBill[];
   holdLabel: string;
+  isLoading: boolean;
+  isSaving: boolean;
   locale: PosLocale;
-  onDelete: (bill: HeldBill) => void;
-  onHold: () => void;
+  onDelete: (bill: HeldBill) => Promise<void>;
+  onHold: () => Promise<void>;
   onHoldLabelChange: (value: string) => void;
-  onRestore: (bill: HeldBill) => boolean;
+  onRestore: (bill: HeldBill) => Promise<boolean>;
 }) {
   return (
-    <section className="held-bills-panel pos-tool-panel">
+    <section className="held-bills-panel pos-tool-panel" aria-busy={isLoading || isSaving}>
       <div className="pos-tool-heading">
         <div>
           <h3>{copy.currentBill}</h3>
@@ -39,6 +44,7 @@ export function HeldBillsPanel({
         <label>
           <span>{copy.holdName}</span>
           <input
+            disabled={isSaving}
             onChange={(event) => onHoldLabelChange(event.target.value)}
             placeholder={copy.holdNamePlaceholder}
             value={holdLabel}
@@ -46,8 +52,8 @@ export function HeldBillsPanel({
         </label>
         <button
           className="button-primary"
-          disabled={!activeDraft?.lines.length}
-          onClick={onHold}
+          disabled={!activeDraft?.lines.length || isSaving}
+          onClick={() => void onHold()}
           type="button"
         >
           {copy.holdBill}
@@ -59,7 +65,7 @@ export function HeldBillsPanel({
       <div className="held-bill-list">
         {heldBills.length === 0 ? (
           <div className="empty-state">
-            <strong>{copy.noHeldBills}</strong>
+            <strong>{isLoading ? '…' : copy.noHeldBills}</strong>
           </div>
         ) : (
           heldBills.map((bill) => (
@@ -67,16 +73,26 @@ export function HeldBillsPanel({
               <div>
                 <strong>{bill.label}</strong>
                 <small>
-                  {bill.draft.lines.length} {copy.items}
-                  {bill.draft.guestMobile ? ` · ${bill.draft.guestMobile}` : ''}
+                  {bill.itemCount} {copy.items}
+                  {bill.guestMobile ? ` · ${bill.guestMobile}` : ''}
                 </small>
                 <small>{formatDateTime(bill.createdAtUtc, locale)}</small>
               </div>
               <div>
-                <button className="button-primary" onClick={() => onRestore(bill)} type="button">
+                <button
+                  className="button-primary"
+                  disabled={isSaving}
+                  onClick={() => void onRestore(bill)}
+                  type="button"
+                >
                   {copy.restore}
                 </button>
-                <button className="button-secondary" onClick={() => onDelete(bill)} type="button">
+                <button
+                  className="button-secondary"
+                  disabled={isSaving}
+                  onClick={() => void onDelete(bill)}
+                  type="button"
+                >
                   {copy.delete}
                 </button>
               </div>

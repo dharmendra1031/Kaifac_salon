@@ -1,33 +1,35 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { PosSaleDraft, PosSession } from '../../core/types';
-import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
+import { useEffect, useRef, useState } from 'react';
+import type { PosSession } from '../../core/types';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
-import { posItemKey } from '../../shared/utils/itemTypes';
+import { errorMessage } from '../../shared/utils/errors';
 import { usePosSale } from '../sale/PosSaleProvider';
+import {
+  createHeldBill,
+  discardHeldBill,
+  loadHeldBills,
+  restoreHeldBill,
+  updateHeldBill,
+  type HeldBillSummary,
+} from './heldBillsApi';
 
-export type HeldBill = {
-  schemaVersion: number;
-  id: string;
-  branchId: number;
-  label: string;
-  createdAtUtc: string;
-  draft: PosSaleDraft;
-  context?: HeldCheckoutContext;
-};
+export type HeldBill = HeldBillSummary;
 
 const HELD_BILL_SCHEMA_VERSION = 4;
-const HELD_BILLS_STORAGE_PREFIX = 'SALON:pos:held-bills:';
 
-export function useHeldBills(session: PosSession, branchId: number, copy: PosOperationsCopy) {
+export function useHeldBills(
+  session: PosSession,
+  branchId: number,
+  copy: PosOperationsCopy,
+  active = false,
+) {
   const sale = usePosSale();
-  const storageKey = useMemo(
-    () => `${HELD_BILLS_STORAGE_PREFIX}${session.user.salonId}:${branchId}`,
-    [branchId, session.user.salonId],
-  );
-  const [heldBills, setHeldBills] = useState<HeldBill[]>(() => readHeldBills(storageKey, branchId));
+  const [heldBills, setHeldBills] = useState<HeldBill[]>([]);
   const [holdLabel, setHoldLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const loadSequenceRef = useRef(0);
 
   const activeHasData = Boolean(
     sale.draft.lines.length ||
@@ -37,67 +39,134 @@ export function useHeldBills(session: PosSession, branchId: number, copy: PosOpe
   );
 
   useEffect(() => {
-    setHeldBills(readHeldBills(storageKey, branchId));
+    setHeldBills([]);
     setHoldLabel('');
     setError(null);
     setNotice(null);
-  }, [branchId, storageKey]);
+    void refreshHeldBills(true);
+  }, [branchId, session.accessToken]);
 
-  function save(next: HeldBill[]): boolean {
+  useEffect(() => {
+    if (active) void refreshHeldBills(false);
+  }, [active]);
+
+  async function refreshHeldBills(showLoading: boolean) {
+    const sequence = ++loadSequenceRef.current;
+    if (showLoading) setIsLoading(true);
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(next));
-      setHeldBills(next);
-      return true;
-    } catch {
-      setError(copy.holdStorageFailed);
-      return false;
+      const result = await loadHeldBills(session.accessToken, branchId);
+      if (sequence !== loadSequenceRef.current) return;
+      setHeldBills(result);
+      setError(null);
+    } catch (caught: unknown) {
+      if (sequence !== loadSequenceRef.current) return;
+      setError(errorMessage(caught, 'Unable to load held bills from the server.'));
+    } finally {
+      if (showLoading && sequence === loadSequenceRef.current) setIsLoading(false);
     }
   }
 
-  function holdCurrentBill() {
+  async function holdCurrentBill() {
+    if (isSaving) return;
     const draft = sale.draft;
     if (!draft || draft.lines.length === 0) {
       setError(copy.noActiveBill);
       return;
     }
-    if (heldBills.length >= 25) {
+    if (!sale.heldBillOrigin && heldBills.length >= 25) {
       setError(copy.holdLimit);
       return;
     }
 
-    const nextBill: HeldBill = {
-      schemaVersion: HELD_BILL_SCHEMA_VERSION,
-      id: createKey('held'),
+    const label =
+      holdLabel.trim() || draft.guestName.trim() || `${copy.currentBill} ${heldBills.length + 1}`;
+    const payload = {
       branchId,
-      label:
-        holdLabel.trim() || draft.guestName.trim() || `${copy.currentBill} ${heldBills.length + 1}`,
-      createdAtUtc: new Date().toISOString(),
+      label,
+      schemaVersion: HELD_BILL_SCHEMA_VERSION,
       draft,
-      context: sale.captureCheckoutContext() ?? undefined,
+      context: sale.captureCheckoutContext(),
     };
-    if (!save([nextBill, ...heldBills])) return;
 
-    sale.reset();
-    setNotice(copy.heldSuccess);
-  }
+    setIsSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = sale.heldBillOrigin
+        ? await updateHeldBill(
+            session.accessToken,
+            sale.heldBillOrigin.id,
+            sale.heldBillOrigin.versionNumber,
+            payload,
+          )
+        : await createHeldBill(session.accessToken, payload);
 
-  function restoreHeldBill(bill: HeldBill): boolean {
-    if (activeHasData && !window.confirm(copy.replaceBill)) return false;
-    if (!save(heldBills.filter((item) => item.id !== bill.id))) return false;
-
-    sale.replaceDraft(bill.draft);
-    if (bill.context) {
-      sale.restoreCheckoutContext(bill.context);
-    } else {
-      sale.resetCheckoutContext();
+      setHeldBills((current) => [
+        result.summary,
+        ...current.filter((item) => item.id !== result.summary.id),
+      ]);
+      setHoldLabel('');
+      sale.reset();
+      setNotice(copy.heldSuccess);
+    } catch (caught: unknown) {
+      setError(errorMessage(caught, 'Unable to save the held bill on the server.'));
+      void refreshHeldBills(false);
+    } finally {
+      setIsSaving(false);
     }
-    setNotice(copy.heldSuccess);
-    return true;
   }
 
-  function deleteHeldBill(bill: HeldBill) {
-    if (!window.confirm(copy.deleteBill)) return;
-    save(heldBills.filter((item) => item.id !== bill.id));
+  async function restoreHeldBillToCheckout(bill: HeldBill): Promise<boolean> {
+    if (isSaving) return false;
+    if (activeHasData && !window.confirm(copy.replaceBill)) return false;
+
+    setIsSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await restoreHeldBill(session.accessToken, bill.id);
+      if (result.summary.branchId !== branchId || result.draft.branchId !== branchId) {
+        throw new Error('The held bill belongs to a different POS branch.');
+      }
+
+      sale.replaceDraft(result.draft);
+      if (result.context) sale.restoreCheckoutContext(result.context);
+      else sale.resetCheckoutContext();
+      sale.setHeldBillOrigin({
+        id: result.summary.id,
+        versionNumber: result.summary.versionNumber,
+      });
+      setHoldLabel(result.summary.label);
+      setHeldBills((current) =>
+        current.map((item) => (item.id === result.summary.id ? result.summary : item)),
+      );
+      setNotice(copy.heldSuccess);
+      return true;
+    } catch (caught: unknown) {
+      setError(errorMessage(caught, 'Unable to restore the held bill from the server.'));
+      void refreshHeldBills(false);
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function deleteHeldBill(bill: HeldBill) {
+    if (isSaving || !window.confirm(copy.deleteBill)) return;
+
+    setIsSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await discardHeldBill(session.accessToken, bill.id, bill.versionNumber);
+      setHeldBills((current) => current.filter((item) => item.id !== bill.id));
+      if (sale.heldBillOrigin?.id === bill.id) sale.clearHeldBillOrigin();
+    } catch (caught: unknown) {
+      setError(errorMessage(caught, 'Unable to discard the held bill on the server.'));
+      void refreshHeldBills(false);
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return {
@@ -107,114 +176,10 @@ export function useHeldBills(session: PosSession, branchId: number, copy: PosOpe
     heldBills,
     holdCurrentBill,
     holdLabel,
+    isLoading,
+    isSaving,
     notice,
-    restoreHeldBill,
+    restoreHeldBill: restoreHeldBillToCheckout,
     setHoldLabel,
   };
-}
-
-function readHeldBills(storageKey: string, branchId: number): HeldBill[] {
-  try {
-    const raw = window.localStorage.getItem(storageKey);
-    if (!raw) return [];
-    const value = JSON.parse(raw) as unknown;
-    if (!Array.isArray(value)) return [];
-
-    return value
-      .flatMap((candidate) => {
-        if (!candidate || typeof candidate !== 'object') return [];
-        const bill = candidate as Partial<HeldBill>;
-        if (
-          typeof bill.id !== 'string' ||
-          bill.branchId !== branchId ||
-          typeof bill.label !== 'string' ||
-          typeof bill.createdAtUtc !== 'string' ||
-          !bill.draft ||
-          bill.draft.branchId !== branchId ||
-          !Array.isArray(bill.draft.lines)
-        )
-          return [];
-
-        const schemaVersion = typeof bill.schemaVersion === 'number' ? bill.schemaVersion : 1;
-        const context = isHeldCheckoutContext(bill.context)
-          ? normalizeHeldCheckoutContext(bill.context, bill.draft)
-          : undefined;
-        return [
-          {
-            ...bill,
-            schemaVersion: Math.max(
-              schemaVersion,
-              context ? HELD_BILL_SCHEMA_VERSION : schemaVersion,
-            ),
-            context,
-          } as HeldBill,
-        ];
-      })
-      .slice(0, 25);
-  } catch {
-    return [];
-  }
-}
-
-function normalizeHeldCheckoutContext(
-  context: HeldCheckoutContext,
-  draft: PosSaleDraft,
-): HeldCheckoutContext {
-  return {
-    ...context,
-    lineEmployeeIds: normalizeLineRecord(context.lineEmployeeIds, draft),
-    lineDiscounts: normalizeLineRecord(context.lineDiscounts, draft),
-    lineOverrides: normalizeLineRecord(context.lineOverrides, draft),
-  };
-}
-
-function normalizeLineRecord<T>(record: Record<string, T>, draft: PosSaleDraft): Record<string, T> {
-  const next: Record<string, T> = {};
-  const idCounts = new Map<number, number>();
-  draft.lines.forEach((line) => idCounts.set(line.id, (idCounts.get(line.id) ?? 0) + 1));
-
-  draft.lines.forEach((line) => {
-    const typedKey = posItemKey(line);
-    if (Object.prototype.hasOwnProperty.call(record, typedKey)) {
-      next[typedKey] = record[typedKey];
-      return;
-    }
-
-    // Schema <= 3 stored numeric-only keys. Map only when the ID is unambiguous.
-    const legacyKey = String(line.id);
-    if (idCounts.get(line.id) === 1 && Object.prototype.hasOwnProperty.call(record, legacyKey)) {
-      next[typedKey] = record[legacyKey];
-    }
-  });
-  return next;
-}
-
-function isHeldCheckoutContext(value: unknown): value is HeldCheckoutContext {
-  if (!value || typeof value !== 'object') return false;
-  const context = value as Partial<HeldCheckoutContext>;
-  return (
-    (context.customer === null ||
-      (typeof context.customer === 'object' &&
-        typeof context.customer?.id === 'number' &&
-        typeof context.customer?.code === 'string' &&
-        typeof context.customer?.fullName === 'string' &&
-        typeof context.customer?.mobile === 'string')) &&
-    (context.appointmentId === null || typeof context.appointmentId === 'number') &&
-    isRecord(context.lineEmployeeIds) &&
-    isRecord(context.lineDiscounts) &&
-    isRecord(context.lineOverrides) &&
-    Array.isArray(context.payments) &&
-    typeof context.isSplitPaymentOpen === 'boolean'
-  );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-function createKey(prefix: string): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }

@@ -29,7 +29,7 @@ export function PosTools({
   const activeTabRef = useRef<PosToolTab>(activeTab);
   activeTabRef.current = activeTab;
 
-  const heldBills = useHeldBills(session, branchId, copy);
+  const heldBills = useHeldBills(session, branchId, copy, isOpen && activeTab === 'held');
   const barcode = useBarcode(session, branchId, locale, copy);
   const benefits = useCustomerBenefits({
     branchId,
@@ -216,12 +216,14 @@ export function PosTools({
                   copy={copy}
                   heldBills={heldBills.heldBills}
                   holdLabel={heldBills.holdLabel}
+                  isLoading={heldBills.isLoading}
+                  isSaving={heldBills.isSaving}
                   locale={locale}
                   onDelete={heldBills.deleteHeldBill}
                   onHold={heldBills.holdCurrentBill}
                   onHoldLabelChange={heldBills.setHoldLabel}
-                  onRestore={(bill) => {
-                    const restored = heldBills.restoreHeldBill(bill);
+                  onRestore={async (bill) => {
+                    const restored = await heldBills.restoreHeldBill(bill);
                     if (restored) setIsOpen(false);
                     return restored;
                   }}
