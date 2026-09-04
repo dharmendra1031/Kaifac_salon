@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
+import { administrationConsolePermissions } from '../../core/permissions';
 import { adminLocaleTag } from '../../app/localeFormatting';
 import { useLocale } from '../../app/LocaleProvider';
 import { AdminPage, StatusBadge, type StatusTone } from '../../shared/AdminSystem';
@@ -155,9 +156,7 @@ export function DashboardPage() {
                 <span>2 · {t('Employees')}</span>
               </button>
             )}
-            {Array.from(permissions).some((permission) =>
-              permission.startsWith('administration.'),
-            ) && (
+            {administrationConsolePermissions.some((permission) => permissions.has(permission)) && (
               <button onClick={() => navigate('/administration')} type="button">
                 <Icon name="shield" size={17} />
                 <span>3 · {t('POS user access')}</span>
