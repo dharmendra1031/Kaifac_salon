@@ -1,5 +1,6 @@
 const privateStoragePrefixes = [
   'SALON:pos:active-draft:',
+  'SALON:pos:active-held-bill:',
   'SALON:pos:pending-hold-ui:',
   'SALON:pos:pending-restore-ui:',
 ] as const;
@@ -16,8 +17,8 @@ export function clearPosPrivateData(): void {
       }
     }
 
-    // Held bills business records hain, temporary session draft nahi.
-    // Isliye logout/session expiry par held-bills aur held-ui ko preserve karte hain.
+    // Server-side held bills business records hain; logout par sirf active checkout
+    // linkage/draft clear hota hai. Legacy held-bill storage migration tak preserve hota hai.
   } catch {
     // Logout must continue when browser storage is unavailable.
   }
