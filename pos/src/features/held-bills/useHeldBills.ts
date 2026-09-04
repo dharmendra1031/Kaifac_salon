@@ -17,7 +17,7 @@ import {
 import {
   legacyHeldBillIdempotencyKey,
   readLegacyHeldBills,
-  writeLegacyHeldBills,
+  removeLegacyHeldBill,
 } from './legacyHeldBills';
 
 export type HeldBill = HeldBillSummary;
@@ -89,10 +89,10 @@ export function useHeldBills(
   }
 
   async function migrateLegacyHeldBills(): Promise<string | null> {
-    let remaining = readLegacyHeldBills(session.user.salonId, branchId);
-    if (remaining.length === 0) return null;
+    const legacyBills = readLegacyHeldBills(session.user.salonId, branchId);
+    if (legacyBills.length === 0) return null;
 
-    for (const legacyBill of [...remaining]) {
+    for (const legacyBill of legacyBills) {
       const payload: HeldBillPayload = {
         branchId,
         label: legacyBill.label,
@@ -106,8 +106,7 @@ export function useHeldBills(
           payload,
           legacyHeldBillIdempotencyKey(session.user.salonId, branchId, legacyBill.id),
         );
-        remaining = remaining.filter((item) => item.id !== legacyBill.id);
-        writeLegacyHeldBills(session.user.salonId, branchId, remaining);
+        removeLegacyHeldBill(session.user.salonId, branchId, legacyBill.id);
       } catch (caught: unknown) {
         return errorMessage(caught, 'Some older held bills could not be moved to the server.');
       }
