@@ -124,7 +124,7 @@ internal sealed partial class PosManagementService
 
                 AddHeldBillAudit("POS_HELD_BILL_CREATED", heldBill, scope);
                 var result = MapHeldBill(heldBill);
-                idempotency.ResponseStatusCode = StatusCodes.Status201Created;
+                idempotency.ResponseStatusCode = 201;
                 idempotency.ResponseBodyJson = JsonSerializer.Serialize(result);
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
@@ -205,6 +205,16 @@ internal sealed partial class PosManagementService
         if (heldBill.SchemaVersion != PosHeldBillValidators.CurrentSchemaVersion)
             throw new PosConflictException("This held bill uses an unsupported checkout schema.");
 
+        var result = MapHeldBill(heldBill);
+        PosHeldBillValidators.ValidateAndThrow(new UpdatePosHeldBillCommand(
+            heldBill.Id,
+            heldBill.BranchId,
+            Math.Max(heldBill.VersionNumber, 1),
+            heldBill.Label,
+            heldBill.SchemaVersion,
+            result.Draft,
+            result.Context));
+
         _dbContext.AuditLogs.Add(new AuditLog
         {
             SalonId = scope.SalonId,
@@ -216,7 +226,7 @@ internal sealed partial class PosManagementService
             MetadataJson = JsonSerializer.Serialize(new { heldBill.Label, heldBill.ItemCount })
         });
         await _dbContext.SaveChangesAsync(cancellationToken);
-        return MapHeldBill(heldBill);
+        return result;
     }
 
     public async Task DiscardHeldBillAsync(
@@ -353,28 +363,35 @@ internal sealed partial class PosManagementService
 
     private static PosHeldBillResult MapHeldBill(PosHeldBill heldBill)
     {
-        using var draftDocument = JsonDocument.Parse(heldBill.DraftJson);
-        JsonElement? context = null;
-        if (!string.IsNullOrWhiteSpace(heldBill.ContextJson))
+        try
         {
-            using var contextDocument = JsonDocument.Parse(heldBill.ContextJson);
-            context = contextDocument.RootElement.Clone();
-        }
+            using var draftDocument = JsonDocument.Parse(heldBill.DraftJson);
+            JsonElement? context = null;
+            if (!string.IsNullOrWhiteSpace(heldBill.ContextJson))
+            {
+                using var contextDocument = JsonDocument.Parse(heldBill.ContextJson);
+                context = contextDocument.RootElement.Clone();
+            }
 
-        return new PosHeldBillResult(
-            new PosHeldBillSummaryResult(
-                heldBill.Id,
-                heldBill.BranchId,
-                heldBill.Label,
-                heldBill.ItemCount,
-                heldBill.GuestNameSnapshot,
-                heldBill.GuestMobileSnapshot,
-                heldBill.CreatedAtUtc,
-                heldBill.CreatedByUserId,
-                heldBill.VersionNumber),
-            heldBill.SchemaVersion,
-            draftDocument.RootElement.Clone(),
-            context);
+            return new PosHeldBillResult(
+                new PosHeldBillSummaryResult(
+                    heldBill.Id,
+                    heldBill.BranchId,
+                    heldBill.Label,
+                    heldBill.ItemCount,
+                    heldBill.GuestNameSnapshot,
+                    heldBill.GuestMobileSnapshot,
+                    heldBill.CreatedAtUtc,
+                    heldBill.CreatedByUserId,
+                    heldBill.VersionNumber),
+                heldBill.SchemaVersion,
+                draftDocument.RootElement.Clone(),
+                context);
+        }
+        catch (JsonException)
+        {
+            throw new PosConflictException("The stored held bill payload is invalid.");
+        }
     }
 
     private static string? JsonOrNull(JsonElement? value) =>
