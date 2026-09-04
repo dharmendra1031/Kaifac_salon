@@ -123,7 +123,7 @@ function CheckoutScreen({
 
       <PosHeader
         copy={checkout.copy}
-        isCompleting={checkout.isCompleting}
+        isCompleting={checkout.isCompletionLocked}
         isOnline={checkout.isOnline}
         isSwitchingBranch={checkout.isSwitchingBranch}
         languageControl={languageControl}
@@ -224,6 +224,7 @@ function CheckoutScreen({
           currency={checkout.totals.currency}
           digits={checkout.totals.digits}
           isCompleting={checkout.isCompleting}
+          isLocked={checkout.payment.isLocked}
           isPaymentReviewOpen={checkout.payment.isReviewOpen}
           isSplitPaymentOpen={checkout.payment.splitOpen}
           onAddPayment={checkout.payment.add}
