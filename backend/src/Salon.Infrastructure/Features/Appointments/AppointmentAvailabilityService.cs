@@ -75,6 +75,14 @@ public sealed class AppointmentAvailabilityService(
             command.From,
             command.To,
             cancellationToken);
+        var approvedTimeOff = await AppointmentTimeOffPolicy.LoadApprovedAsync(
+            _dbContext,
+            scope.SalonId,
+            employeeIds,
+            runtime.BranchId,
+            command.From,
+            command.To,
+            cancellationToken);
         var reservations = await LoadReservationsAsync(
             scope.SalonId,
             employeeIds,
@@ -121,6 +129,7 @@ public sealed class AppointmentAvailabilityService(
                         combination,
                         shifts,
                         rules,
+                        approvedTimeOff,
                         reservations))
                     .Where(item => item is not null)
                     .Select(item => item!)
@@ -363,6 +372,7 @@ public sealed class AppointmentAvailabilityService(
         SlotCandidateCombination combination,
         IReadOnlyCollection<EmployeeShift> shifts,
         IReadOnlyCollection<EmployeeAvailabilityRule> rules,
+        IReadOnlyCollection<EmployeeTimeOff> approvedTimeOff,
         IReadOnlyCollection<ExistingReservation> reservations)
     {
         var cursor = localStart;
@@ -370,13 +380,22 @@ public sealed class AppointmentAvailabilityService(
         foreach (var candidate in combination.Employees)
         {
             var end = cursor.AddMinutes(candidate.DurationMinutes);
+            var localStartTime = TimeOnly.FromDateTime(cursor);
+            var localEndTime = TimeOnly.FromDateTime(end);
             if (DateOnly.FromDateTime(end) != date ||
+                AppointmentTimeOffPolicy.Blocks(
+                    candidate.Employee.Id,
+                    runtime.BranchId,
+                    date,
+                    localStartTime,
+                    localEndTime,
+                    approvedTimeOff) ||
                 !IsWithinWorkingWindow(
                     candidate.Employee.Id,
                     runtime.BranchId,
                     date,
-                    TimeOnly.FromDateTime(cursor),
-                    TimeOnly.FromDateTime(end),
+                    localStartTime,
+                    localEndTime,
                     shifts,
                     rules) ||
                 !TryConvertLocalToUtc(runtime, cursor, out var startAtUtc) ||
@@ -399,8 +418,8 @@ public sealed class AppointmentAvailabilityService(
                 candidate.Employee.NameEnglish,
                 candidate.Employee.NameArabic,
                 candidate.DurationMinutes,
-                TimeOnly.FromDateTime(cursor),
-                TimeOnly.FromDateTime(end),
+                localStartTime,
+                localEndTime,
                 startAtUtc,
                 endAtUtc));
             cursor = end;
