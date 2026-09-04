@@ -50,7 +50,7 @@ Static source proof is not runtime proof. Anything requiring a running browser/A
 | 13 | Employee availability + shifts | Future-shift post-save visibility fixed | Branch/overlap/concurrency checked | SOURCE VERIFIED · RUNTIME VERIFY |
 | 14 | Attendance + time off | Checked | DB race + appointment conflict fixed | SOURCE VERIFIED · RUNTIME VERIFY |
 | 15 | Appointment create/edit/status | Immutable source display + editor contract fixed | Scheduling/lifecycle/time-off checked | SOURCE VERIFIED · RUNTIME VERIFY |
-| 16 | Products | Main workspace checked; unsaved/in-flight UI guard follow-up open | Scope/concurrency/barcode/branch setting checked | SOURCE PASS WITH P2 UI FOLLOW-UP · RUNTIME VERIFY |
+| 16 | Products | Dirty-draft/sibling-refresh/hard mutation guards fixed | Scope/concurrency/barcode/branch setting checked | SOURCE VERIFIED · RUNTIME VERIFY |
 | 17 | Inventory + purchase flow | Goods-receipt stale-draft posting fixed | Posting/void/transfer/adjustment core checked | SOURCE VERIFIED · RUNTIME VERIFY |
 | 18 | Membership plans/subscriptions | Admin history/cancellation; paid sale kept in POS | POS purchase invoice linkage + subscription rules checked | SOURCE VERIFIED · RUNTIME VERIFY |
 | 19 | Loyalty | Admin immutable manual ledger checked; POS benefit view is read-only | Serial/idempotent/non-negative/reversal rules checked | SOURCE PASS · AUTO POS EARN/REDEEM BUSINESS RULE NOT IMPLEMENTED |
@@ -195,12 +195,13 @@ Static source proof is not runtime proof. Anything requiring a running browser/A
 - Decision: do not invent points-per-currency or redemption value rules in code. Production auto earn/redeem requires an explicit salon-configurable business rule before implementation.
 - Status: `OPEN BUSINESS REQUIREMENT · NOT A SAFE GUESS`
 
-### PR-020 — Product workspace can discard unsaved sub-form changes during internal navigation
+### PR-020 — Product workspace could discard unsaved sub-form changes during internal navigation
 - Severity: `P2 data-entry UX`
 - Area: product master/barcode/branch setting editors.
-- Evidence: API/backend writes are concurrency protected, but current page uses React `isSaving` only for mutation gating and does not yet have a shared dirty-draft guard when switching product/new-product context.
-- Fix direction: hard mutation ref plus dirty-state guard covering product, barcode and branch-setting drafts; stale mutation responses must not replace a newer selected product context.
-- Status: `OPEN — FRONTEND HARDENING`
+- Root cause: product selection/New Product and subresource refreshes could replace another unsaved draft; React `isSaving` alone also left rapid same-frame duplicate mutation exposure.
+- Fix: one workspace dirty guard covers product/barcode/branch-setting drafts, sibling subresource actions refuse to refresh over another dirty editor, product-context switching requires explicit discard confirmation, and a ref-based mutation lock gates every product/barcode/branch write. Mutation-time controls are disabled and the current mutation owns its authoritative detail refresh.
+- Fixed in: `5e42a22bd961ac19b8c227c52c2ea26b25cefc13`
+- Status: `FIXED · SOURCE VERIFIED · RUNTIME VERIFY`
 
 ## Source checks passed so far
 
@@ -217,7 +218,7 @@ Static source proof is not runtime proof. Anything requiring a running browser/A
 - Employees: branch assignment, service skills, availability/dated-shift overlap and concurrency checked; post-save future shift visibility now follows saved date.
 - Attendance: unique employee/branch/business-date, payroll-safe minute combinations, time-off overlap/status/version rules checked.
 - Appointments: serializable/idempotent create, immutable source, branch access, server pricing, active service/employee/skill checks, shift/availability/time-off/reservation checks, lifecycle transition matrix, audit/outbox checked.
-- Products: master/branch access, product/barcode uniqueness, barcode invariant, currency precision, optimistic concurrency and branch zero-stock initialization checked.
+- Products: master/branch access, product/barcode uniqueness, barcode invariant, currency precision, optimistic concurrency and branch zero-stock initialization checked; frontend context switching and sibling editor refreshes preserve dirty drafts until explicit discard/save.
 - Memberships: server validates active customer/plan/branch, effective price, overlap, renewal chain and version; paid purchase/renew is POS-invoice linked only.
 - Loyalty Admin ledger: append-only transaction rows, serializable writes, request-hash idempotency, non-negative balance and exactly-once linked reversal checked.
 
@@ -259,7 +260,8 @@ Static source proof is not runtime proof. Anything requiring a running browser/A
 - Race appointment create against leave approval; both overlapping states must never commit together.
 - Edit CUSTOMER_APP/ONLINE_BOOKING appointment; source must display read-only and save unchanged.
 - Appointment lifecycle happy path + invalid transitions.
-- Product create/barcode/branch setting + audit EntityId verification; verify dirty/in-flight guard after PR-020 closes.
+- Product master/barcode/branch-setting dirty draft switching; cancelled context switch must preserve drafts, sibling mutation must be blocked until other draft is saved/discarded, rapid double-submit must create one write.
+- Product create/barcode/branch setting + audit EntityId verification.
 - PO create/submit/approve/partial receive/full receive/close.
 - Concurrent receipts must never exceed ordered quantity.
 - Edit a saved receipt without saving again: Post must remain blocked until the draft is persisted.
