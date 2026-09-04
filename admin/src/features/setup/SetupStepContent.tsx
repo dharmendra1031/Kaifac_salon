@@ -359,7 +359,9 @@ function OwnerStep({
         <Field
           htmlFor="setupKey"
           label={t('Deployment setup key')}
-          hint={t('Never stored by the browser.')}
+          hint={t(
+            'Use the one-time key printed by setup-project.ps1 or the InitialSetup__Key value from the local .env file. The browser never stores it.',
+          )}
           error={fieldError('SetupKey')}
         >
           <TextInput
