@@ -36,6 +36,13 @@ export function LoginPage() {
     apiRequest<InitialSetupStatus>('/api/setup/status')
       .then((status) => {
         if (!isMounted) return;
+        if (!isInitialSetupStatus(status)) {
+          throw new ApiError(
+            502,
+            t('Invalid server response'),
+            t('The server returned an invalid salon setup status.'),
+          );
+        }
         if (!status.isSetupCompleted) {
           navigate('/setup', { replace: true });
           return;
@@ -234,4 +241,9 @@ export function LoginPage() {
       </div>
     </AuthLayout>
   );
+}
+
+function isInitialSetupStatus(value: unknown): value is InitialSetupStatus {
+  if (!value || typeof value !== 'object') return false;
+  return typeof (value as { isSetupCompleted?: unknown }).isSetupCompleted === 'boolean';
 }
