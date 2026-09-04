@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PosSession } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
 
@@ -13,6 +13,19 @@ export type CashRegisterSession = {
   approvalStatus: string;
 };
 
+export type PendingCashRegisterVariance = {
+  id: number;
+  branchId: number;
+  cashierUserId: number;
+  cashierName: string;
+  businessDate: string;
+  openedAtUtc: string;
+  closedAtUtc: string;
+  expectedCashAmount: number;
+  declaredCashAmount: number;
+  varianceAmount: number;
+};
+
 export function useRegister({
   active,
   branchId,
@@ -22,49 +35,78 @@ export function useRegister({
   branchId: number;
   session: PosSession;
 }) {
+  const canApproveVariance = session.user.permissions.includes('pos.void');
   const [registerSession, setRegisterSession] = useState<CashRegisterSession | null>(null);
+  const [pendingVariances, setPendingVariances] = useState<PendingCashRegisterVariance[]>([]);
   const [amount, setAmount] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const contextVersion = useRef(0);
+  const mutationLock = useRef(false);
 
   useEffect(() => {
+    contextVersion.current += 1;
+    mutationLock.current = false;
     setRegisterSession(null);
+    setPendingVariances([]);
     setAmount('');
     setError(null);
     setNotice(null);
-  }, [branchId]);
+    setIsBusy(false);
+  }, [branchId, session.accessToken]);
 
   useEffect(() => {
     if (!active) return;
+
+    const version = contextVersion.current;
     let mounted = true;
     setIsBusy(true);
-    apiRequest<CashRegisterSession | null>(
-      `/api/pos/register/current?branchId=${encodeURIComponent(branchId)}`,
-      {},
-      session.accessToken,
-    )
-      .then((result) => {
-        if (mounted) setRegisterSession(result);
+    setError(null);
+
+    Promise.all([
+      apiRequest<CashRegisterSession | null>(
+        `/api/pos/register/current?branchId=${encodeURIComponent(branchId)}`,
+        {},
+        session.accessToken,
+      ),
+      canApproveVariance
+        ? apiRequest<PendingCashRegisterVariance[]>(
+            `/api/pos/register/variance/pending?branchId=${encodeURIComponent(branchId)}`,
+            {},
+            session.accessToken,
+          )
+        : Promise.resolve([]),
+    ])
+      .then(([current, pending]) => {
+        if (!mounted || contextVersion.current !== version) return;
+        setRegisterSession(current);
+        setPendingVariances(pending);
       })
       .catch((caught: unknown) => {
-        if (mounted) setError(errorMessage(caught, 'Unable to load cash register.'));
+        if (!mounted || contextVersion.current !== version) return;
+        setError(errorMessage(caught, 'Unable to load cash register.'));
       })
       .finally(() => {
-        if (mounted) setIsBusy(false);
+        if (mounted && contextVersion.current === version) setIsBusy(false);
       });
+
     return () => {
       mounted = false;
     };
-  }, [active, branchId, session.accessToken]);
+  }, [active, branchId, canApproveVariance, session.accessToken]);
 
   async function submit() {
+    if (mutationLock.current) return;
+
     const parsedAmount = Number(amount);
     if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
       setError('Enter a valid non-negative cash amount.');
       return;
     }
 
+    mutationLock.current = true;
+    const version = contextVersion.current;
     setIsBusy(true);
     setError(null);
     setNotice(null);
@@ -81,6 +123,8 @@ export function useRegister({
         },
         session.accessToken,
       );
+      if (contextVersion.current !== version) return;
+
       setRegisterSession(result.status === 'OPEN' ? result : null);
       setAmount('');
       setNotice(
@@ -91,13 +135,65 @@ export function useRegister({
             : 'Cash register closed and reconciled.',
       );
     } catch (caught: unknown) {
-      setError(errorMessage(caught, 'Unable to update cash register.'));
+      if (contextVersion.current === version) {
+        setError(errorMessage(caught, 'Unable to update cash register.'));
+      }
     } finally {
-      setIsBusy(false);
+      mutationLock.current = false;
+      if (contextVersion.current === version) setIsBusy(false);
     }
   }
 
-  return { amount, error, isBusy, notice, registerSession, setAmount, submit };
+  async function approveVariance(sessionId: number, reason: string) {
+    if (!canApproveVariance || mutationLock.current) return false;
+    const normalizedReason = reason.trim();
+    if (!normalizedReason) {
+      setError('Enter an approval reason.');
+      return false;
+    }
+
+    mutationLock.current = true;
+    const version = contextVersion.current;
+    setIsBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiRequest<CashRegisterSession>(
+        '/api/pos/register/variance/approve',
+        {
+          method: 'POST',
+          body: JSON.stringify({ sessionId, reason: normalizedReason }),
+        },
+        session.accessToken,
+      );
+      if (contextVersion.current !== version) return false;
+
+      setPendingVariances((current) => current.filter((item) => item.id !== sessionId));
+      setNotice('Register variance approved.');
+      return true;
+    } catch (caught: unknown) {
+      if (contextVersion.current === version) {
+        setError(errorMessage(caught, 'Unable to approve register variance.'));
+      }
+      return false;
+    } finally {
+      mutationLock.current = false;
+      if (contextVersion.current === version) setIsBusy(false);
+    }
+  }
+
+  return {
+    amount,
+    approveVariance,
+    canApproveVariance,
+    error,
+    isBusy,
+    notice,
+    pendingVariances,
+    registerSession,
+    setAmount,
+    submit,
+  };
 }
 
 function errorMessage(error: unknown, fallback: string): string {
