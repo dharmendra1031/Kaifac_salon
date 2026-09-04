@@ -134,6 +134,9 @@ export function usePayments() {
           amountText,
           cashTenderedText:
             first.cashTenderedText.trim() && tender < total ? amountText : first.cashTenderedText,
+          // A reference captured for a partial non-cash payment cannot prove the new
+          // consolidated amount. Force a fresh reference before completion.
+          externalReference: '',
         },
       ];
     });
