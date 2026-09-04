@@ -32,7 +32,7 @@ export async function loadCheckoutWorkspace(
 
 export function loadCheckoutEmployees(accessToken: string, branchId: number, signal?: AbortSignal) {
   return apiRequest<PosEmployeeSummary[]>(
-    `/api/employees/?branchId=${encodeURIComponent(branchId)}&includeInactive=false`,
+    `/api/pos/employees?branchId=${encodeURIComponent(branchId)}`,
     { signal },
     accessToken,
   );
@@ -40,7 +40,7 @@ export function loadCheckoutEmployees(accessToken: string, branchId: number, sig
 
 export function searchCheckoutCustomers(accessToken: string, query: string, signal: AbortSignal) {
   return apiRequest<PosCustomerList>(
-    `/api/customers/?page=1&pageSize=10&search=${encodeURIComponent(query)}`,
+    `/api/pos/customers?search=${encodeURIComponent(query)}&limit=10`,
     { signal },
     accessToken,
   );
