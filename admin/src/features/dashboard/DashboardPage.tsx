@@ -135,6 +135,44 @@ export function DashboardPage() {
         />
       )}
 
+      {user.userType === 'OWNER' && (
+        <DashboardSection
+          subtitle={t(
+            'For the first POS sale, complete these core records in order, then sign in to the POS with an account that has branch POS access.',
+          )}
+          title={t('Initial operating setup')}
+        >
+          <div className="dashboard-command-bar" aria-label={t('Initial operating setup')}>
+            {permissions.has('services.view') && (
+              <button onClick={() => navigate('/services')} type="button">
+                <Icon name="services" size={17} />
+                <span>1 · {t('Services')}</span>
+              </button>
+            )}
+            {permissions.has('employees.view') && (
+              <button onClick={() => navigate('/employees')} type="button">
+                <Icon name="user" size={17} />
+                <span>2 · {t('Employees')}</span>
+              </button>
+            )}
+            {Array.from(permissions).some((permission) =>
+              permission.startsWith('administration.'),
+            ) && (
+              <button onClick={() => navigate('/administration')} type="button">
+                <Icon name="shield" size={17} />
+                <span>3 · {t('POS user access')}</span>
+              </button>
+            )}
+            {permissions.has('customers.view') && (
+              <button onClick={() => navigate('/customers')} type="button">
+                <Icon name="customers" size={17} />
+                <span>4 · {t('Customers')}</span>
+              </button>
+            )}
+          </div>
+        </DashboardSection>
+      )}
+
       <section aria-label={t('Today at a glance')} className="dashboard-kpis">
         <DashboardKpi
           icon="reports"
