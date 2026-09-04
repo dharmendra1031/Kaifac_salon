@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosPaymentMethod, PosWorkspace } from '../../core/types';
 import { PaymentIcon, SplitIcon } from '../../shared/components/PosIcons';
@@ -12,6 +13,7 @@ export interface PaymentDialogProps {
   currency: string;
   digits: number;
   isCompleting: boolean;
+  isLocked: boolean;
   isPaymentReviewOpen: boolean;
   isSplitPaymentOpen: boolean;
   onAddPayment: () => void;
@@ -41,6 +43,7 @@ export function PaymentDialog({
   currency,
   digits,
   isCompleting,
+  isLocked,
   isPaymentReviewOpen,
   isSplitPaymentOpen,
   onAddPayment,
@@ -64,27 +67,95 @@ export function PaymentDialog({
 }: PaymentDialogProps) {
   const { t } = usePosLocale();
   const methods = workspace.paymentMethods;
+  const modalRef = useRef<HTMLElement>(null);
+  const lockedRef = useRef(isLocked);
+  const closeRef = useRef(onClose);
+  lockedRef.current = isLocked;
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const previousActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const frame = window.requestAnimationFrame(() => {
+      const first = focusableElements(modalRef.current)[0];
+      (first ?? modalRef.current)?.focus();
+    });
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (event.key === '/') {
+        // Checkout ka global '/' shortcut modal ke peeche search ko focus na kare.
+        event.stopPropagation();
+      }
+      if (event.key === 'Escape') {
+        if (lockedRef.current) {
+          event.preventDefault();
+          return;
+        }
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusable = focusableElements(modalRef.current);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        modalRef.current?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousActive?.focus();
+    };
+  }, []);
 
   return (
     <div
+      aria-label={copy.collectPayment}
+      aria-modal="true"
       className="modern-payment-overlay"
       role="dialog"
-      aria-modal="true"
-      aria-label={copy.collectPayment}
     >
       <button
-        className="modern-payment-backdrop"
         aria-label={copy.close}
+        className="modern-payment-backdrop"
+        disabled={isLocked}
         onClick={onClose}
         type="button"
       />
-      <section className="modern-payment-modal">
+      <section
+        aria-busy={isCompleting}
+        className="modern-payment-modal"
+        ref={modalRef}
+        tabIndex={-1}
+      >
         <header>
           <div>
             <small>{copy.collectPayment}</small>
             <h2>{formatMoney(billTotal, currency, digits)}</h2>
           </div>
-          <button aria-label={copy.close} onClick={onClose} type="button">
+          <button aria-label={copy.close} disabled={isLocked} onClick={onClose} type="button">
             ×
           </button>
         </header>
@@ -97,6 +168,7 @@ export function PaymentDialog({
               {methods.map((method) => (
                 <button
                   aria-pressed={payments[0]?.salonPaymentMethodId === method.salonPaymentMethodId}
+                  disabled={isLocked}
                   key={method.salonPaymentMethodId}
                   onClick={() =>
                     payments[0] && onMethodChange(payments[0].key, method.salonPaymentMethodId)
@@ -110,7 +182,12 @@ export function PaymentDialog({
             </div>
           )}
 
-          <button className="modern-split-toggle" onClick={onSplitToggle} type="button">
+          <button
+            className="modern-split-toggle"
+            disabled={isLocked}
+            onClick={onSplitToggle}
+            type="button"
+          >
             <SplitIcon />
             <span>{isSplitPaymentOpen ? copy.simplePayment : copy.splitPayment}</span>
           </button>
@@ -119,6 +196,7 @@ export function PaymentDialog({
             copy={copy}
             currency={currency}
             digits={digits}
+            disabled={isLocked}
             isSplitPaymentOpen={isSplitPaymentOpen}
             methods={methods}
             onAmountChange={onAmountChange}
@@ -135,7 +213,7 @@ export function PaymentDialog({
           {isSplitPaymentOpen && (
             <button
               className="modern-add-payment"
-              disabled={payments.length >= 10}
+              disabled={isLocked || payments.length >= 10}
               onClick={onAddPayment}
               type="button"
             >
@@ -160,7 +238,7 @@ export function PaymentDialog({
             <div className="modern-payment-confirm">
               <p>{t('paymentReview')}</p>
               <div>
-                <button onClick={onReviewBack} type="button">
+                <button disabled={isLocked} onClick={onReviewBack} type="button">
                   {copy.cancel}
                 </button>
                 <button
@@ -175,7 +253,7 @@ export function PaymentDialog({
           ) : (
             <button
               className="modern-confirm-payment"
-              disabled={billTotal > 0 && payments.length === 0}
+              disabled={isLocked || (billTotal > 0 && payments.length === 0)}
               onClick={onRequestReview}
               type="button"
             >
@@ -186,5 +264,20 @@ export function PaymentDialog({
         </footer>
       </section>
     </div>
+  );
+}
+
+function focusableElements(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  const selector = [
+    'button:not(:disabled)',
+    'input:not(:disabled)',
+    'select:not(:disabled)',
+    'textarea:not(:disabled)',
+    'a[href]',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(',');
+  return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
+    (element) => element.getClientRects().length > 0,
   );
 }
