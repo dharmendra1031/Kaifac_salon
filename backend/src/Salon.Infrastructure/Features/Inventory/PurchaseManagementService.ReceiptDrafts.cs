@@ -106,6 +106,12 @@ public sealed partial class PurchaseManagementService
             receipt.StatusHistory.Add(
                 NewReceiptHistory(receipt, null, GoodsReceiptStatuses.Draft, null, scope.UserId));
             _dbContext.GoodsReceipts.Add(receipt);
+
+            // Audit metadata relationship fix-up ka part nahi hota. Receipt graph ko
+            // pehle persist karke real receipt.Id lo, phir audit ko same transaction me save karo.
+            await SaveWithWriteHandlingAsync(
+                "Goods receipt supplier invoice, line relation or idempotency key already exists.",
+                token);
             AddAudit(
                 scope,
                 receipt.BranchId,
@@ -120,7 +126,7 @@ public sealed partial class PurchaseManagementService
                     receipt.TotalAmount
                 });
             await SaveWithWriteHandlingAsync(
-                "Goods receipt supplier invoice, line relation or idempotency key already exists.",
+                "Goods receipt audit relation conflict occurred.",
                 token);
             return await ReloadGoodsReceiptAsync(scope.SalonId, receipt.Id, token);
         }, cancellationToken);
