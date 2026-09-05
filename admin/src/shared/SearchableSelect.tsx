@@ -40,6 +40,7 @@ export function SearchableSelect({
 
   const selectedOption = options.find((option) => option.value === value) ?? null;
   const menuId = `${id}-menu`;
+  const optionOffset = required ? 0 : 1;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -126,7 +127,7 @@ export function SearchableSelect({
               onKeyDown={(event) => {
                 if (event.key === 'ArrowDown') {
                   event.preventDefault();
-                  focusOption(0);
+                  focusOption(visibleOptions.length > 0 ? optionOffset : 0);
                 } else if (event.key === 'Escape') {
                   event.preventDefault();
                   closeMenu();
@@ -146,27 +147,13 @@ export function SearchableSelect({
                 aria-selected={value === ''}
                 className={`searchable-select__option${value === '' ? ' is-selected' : ''}`}
                 onClick={() => selectOption('')}
-                role="option"
-                type="button"
-              >
-                {placeholder}
-              </button>
-            )}
-
-            {visibleOptions.map((option, index) => (
-              <button
-                aria-selected={option.value === value}
-                className={`searchable-select__option${option.value === value ? ' is-selected' : ''}`}
-                key={option.value}
-                onClick={() => selectOption(option.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'ArrowDown') {
+                  if (event.key === 'ArrowDown' && visibleOptions.length > 0) {
                     event.preventDefault();
-                    focusOption(index + 1);
+                    focusOption(1);
                   } else if (event.key === 'ArrowUp') {
                     event.preventDefault();
-                    if (index === 0) searchRef.current?.focus();
-                    else focusOption(index - 1);
+                    searchRef.current?.focus();
                   } else if (event.key === 'Escape') {
                     event.preventDefault();
                     closeMenu();
@@ -176,14 +163,44 @@ export function SearchableSelect({
                 role="option"
                 type="button"
               >
-                <span>{option.label}</span>
-                {option.value === value && (
-                  <span aria-hidden="true" className="searchable-select__check">
-                    ✓
-                  </span>
-                )}
+                {placeholder}
               </button>
-            ))}
+            )}
+
+            {visibleOptions.map((option, index) => {
+              const domIndex = index + optionOffset;
+              return (
+                <button
+                  aria-selected={option.value === value}
+                  className={`searchable-select__option${option.value === value ? ' is-selected' : ''}`}
+                  key={option.value}
+                  onClick={() => selectOption(option.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowDown') {
+                      event.preventDefault();
+                      focusOption(domIndex + 1);
+                    } else if (event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      if (index === 0) searchRef.current?.focus();
+                      else focusOption(domIndex - 1);
+                    } else if (event.key === 'Escape') {
+                      event.preventDefault();
+                      closeMenu();
+                      document.getElementById(id)?.focus();
+                    }
+                  }}
+                  role="option"
+                  type="button"
+                >
+                  <span>{option.label}</span>
+                  {option.value === value && (
+                    <span aria-hidden="true" className="searchable-select__check">
+                      ✓
+                    </span>
+                  )}
+                </button>
+              );
+            })}
 
             {visibleOptions.length === 0 && (
               <div className="searchable-select__empty">No matching options</div>
