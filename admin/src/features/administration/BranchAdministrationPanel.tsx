@@ -11,6 +11,7 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
+import { focusField, focusFirstErrorField } from '../../shared/formFocus';
 import { Field, InlineAlert, TextInput, ActionButton } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
 import { ImageGalleryUploadField } from '../../shared/ImageGalleryUploadField';
@@ -50,9 +51,26 @@ const emptyDraft: BranchDraft = {
   versionNumber: 0,
 };
 
+const branchFieldIds = {
+  code: 'branch-code',
+  name: 'branch-name',
+  phone: 'branch-phone',
+  email: 'branch-email',
+  timeZoneId: 'branch-timezone',
+  postalCode: 'branch-postal',
+  addressLine1: 'branch-address-1',
+  addressLine2: 'branch-address-2',
+  locality: 'branch-locality',
+  administrativeArea: 'branch-area',
+} satisfies Record<string, string>;
+
 function optionalText(value: string | null | undefined): string | null {
   const normalized = value?.trim() ?? '';
   return normalized.length > 0 ? normalized : null;
+}
+
+function digitsOnly(value: string, maximumLength: number): string {
+  return value.replace(/\D/g, '').slice(0, maximumLength);
 }
 
 export function BranchAdministrationPanel({
@@ -74,11 +92,13 @@ export function BranchAdministrationPanel({
     () => branches.filter((branch) => branch.isActive).length,
     [branches],
   );
+  const normalizedPhone = draft.phone?.trim() ?? '';
   const canSubmit =
     canManage &&
-    draft.code.trim().length > 0 &&
+    /^\d+$/.test(draft.code.trim()) &&
     draft.name.trim().length > 0 &&
-    draft.timeZoneId.trim().length > 0;
+    draft.timeZoneId.trim().length > 0 &&
+    (normalizedPhone.length === 0 || /^\d{8}$/.test(normalizedPhone));
 
   function fieldError(fieldName: string): string | undefined {
     const message = getFieldError(error?.fieldErrors ?? {}, fieldName);
@@ -108,11 +128,12 @@ export function BranchAdministrationPanel({
     });
   }
 
-  function reset() {
+  function reset(focusCode = false) {
     if (isSubmitting) return;
     setDraft(emptyDraft);
     setError(null);
     setNotice(null);
+    if (focusCode) focusField('branch-code');
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -155,11 +176,12 @@ export function BranchAdministrationPanel({
       setDraft(emptyDraft);
       onChanged();
     } catch (requestError) {
-      setError(
+      const apiError =
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, t('Unable to save branch')),
-      );
+          : new ApiError(0, t('Unable to save branch'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, branchFieldIds);
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -214,7 +236,12 @@ export function BranchAdministrationPanel({
             </p>
           </div>
           {canManage && (
-            <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">
+            <ActionButton
+              disabled={isSubmitting}
+              onClick={() => reset(true)}
+              type="button"
+              variant="secondary"
+            >
               {t('New branch')}
             </ActionButton>
           )}
@@ -300,10 +327,14 @@ export function BranchAdministrationPanel({
               <Field htmlFor="branch-code" label={t('Branch code')} error={fieldError('code')}>
                 <TextInput
                   id="branch-code"
+                  inputMode="numeric"
                   maxLength={50}
+                  pattern="[0-9]+"
                   required
                   value={draft.code}
-                  onChange={(event) => setDraft({ ...draft, code: event.target.value })}
+                  onChange={(event) =>
+                    setDraft({ ...draft, code: digitsOnly(event.target.value, 50) })
+                  }
                 />
               </Field>
               <Field htmlFor="branch-name" label={t('Branch name')} error={fieldError('name')}>
@@ -317,9 +348,15 @@ export function BranchAdministrationPanel({
               </Field>
               <Field htmlFor="branch-phone" label={t('Phone')} optional error={fieldError('phone')}>
                 <TextInput
+                  autoComplete="off"
                   id="branch-phone"
+                  inputMode="numeric"
+                  maxLength={8}
+                  pattern="[0-9]{8}"
                   value={draft.phone ?? ''}
-                  onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
+                  onChange={(event) =>
+                    setDraft({ ...draft, phone: digitsOnly(event.target.value, 8) })
+                  }
                 />
               </Field>
               <Field htmlFor="branch-email" label={t('Email')} optional error={fieldError('email')}>
@@ -427,7 +464,7 @@ export function BranchAdministrationPanel({
                 <>
                   <ActionButton
                     disabled={isSubmitting}
-                    onClick={reset}
+                    onClick={() => reset()}
                     type="button"
                     variant="secondary"
                   >
