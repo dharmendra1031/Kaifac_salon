@@ -50,6 +50,7 @@ import './styles/form-controls.css';
 import './styles/auth-login-polish.css';
 import './styles/visual-first.css';
 import './styles/responsive-forms.css';
+import './styles/field-labels.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
