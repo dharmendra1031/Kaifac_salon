@@ -162,7 +162,7 @@ export function ServicesPage() {
   }
 
   function openServiceEditor(service: SalonService) {
-    if (isBusy || activeCategories.length === 0) return;
+    if (isBusy || activeCategories.length === 0 || (catalog?.branches.length ?? 0) === 0) return;
     setError(null);
     setServiceEditor(service);
   }
@@ -235,6 +235,8 @@ export function ServicesPage() {
   const currencyCode = catalog?.currencyCode ?? 'KWD';
   const currencySymbol = catalog?.currencySymbol ?? 'د.ك';
   const currencyDecimalDigits = catalog?.currencyDecimalDigits ?? 3;
+  const serviceBranches = catalog?.branches ?? [];
+  const branchNamesById = new Map(serviceBranches.map((branch) => [branch.id, branch.name]));
 
   return (
     <AdminPage
@@ -248,7 +250,9 @@ export function ServicesPage() {
       primaryAction={
         canManage ? (
           <ActionButton
-            disabled={isBusy || !catalog || activeCategories.length === 0}
+            disabled={
+              isBusy || !catalog || activeCategories.length === 0 || serviceBranches.length === 0
+            }
             onClick={() => setServiceEditor(null)}
           >
             {t('Add service')}
@@ -267,11 +271,18 @@ export function ServicesPage() {
         ) : undefined
       }
       subtitle={t(
-        'Manage service categories, duration, bilingual names, pricing and availability.',
+        'Manage service categories, duration, bilingual names, pricing and branch availability.',
       )}
       title={t('Services')}
     >
       {error && <InlineAlert title={error.title} message={error.message} />}
+      {catalog && serviceBranches.length === 0 && canManage && (
+        <InlineAlert
+          title={t('No active branch available')}
+          message={t('Create or activate a branch before creating services.')}
+          tone="info"
+        />
+      )}
 
       <PageTabs label={t('Service views')}>
         <ActionButton
@@ -391,6 +402,12 @@ export function ServicesPage() {
                 <IndexCell>
                   <strong>{service.nameEnglish}</strong>
                   <small>{service.code}</small>
+                  <small>
+                    {service.branchIds
+                      .map((branchId) => branchNamesById.get(branchId))
+                      .filter(Boolean)
+                      .join(', ') || t('No active branch')}
+                  </small>
                 </IndexCell>
                 <IndexCell>
                   <strong>{service.categoryNameEnglish}</strong>
@@ -410,7 +427,7 @@ export function ServicesPage() {
                   {canManage ? (
                     <>
                       <ActionButton
-                        disabled={isBusy || activeCategories.length === 0}
+                        disabled={isBusy || activeCategories.length === 0 || serviceBranches.length === 0}
                         onClick={() => openServiceEditor(service)}
                         type="button"
                       >
@@ -447,21 +464,25 @@ export function ServicesPage() {
         />
       )}
 
-      {serviceEditor !== undefined && token && activeCategories.length > 0 && (
-        <ServiceForm
-          categories={activeCategories}
-          currencyCode={currencyCode}
-          currencyDecimalDigits={currencyDecimalDigits}
-          key={serviceEditor?.id ?? 'new-service'}
-          onClose={() => setServiceEditor(undefined)}
-          onSaved={() => {
-            setServiceEditor(undefined);
-            refresh();
-          }}
-          service={serviceEditor}
-          token={token}
-        />
-      )}
+      {serviceEditor !== undefined &&
+        token &&
+        activeCategories.length > 0 &&
+        serviceBranches.length > 0 && (
+          <ServiceForm
+            branches={serviceBranches}
+            categories={activeCategories}
+            currencyCode={currencyCode}
+            currencyDecimalDigits={currencyDecimalDigits}
+            key={serviceEditor?.id ?? 'new-service'}
+            onClose={() => setServiceEditor(undefined)}
+            onSaved={() => {
+              setServiceEditor(undefined);
+              refresh();
+            }}
+            service={serviceEditor}
+            token={token}
+          />
+        )}
     </AdminPage>
   );
 }
