@@ -25,6 +25,7 @@ export interface SaveServicePayload {
   durationMinutes: number;
   price: number;
   displayOrder: number;
+  branchIds: number[];
   versionNumber?: number;
 }
 
