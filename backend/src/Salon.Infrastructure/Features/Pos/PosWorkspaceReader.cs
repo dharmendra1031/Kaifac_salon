@@ -104,9 +104,13 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
             item.SalonId == scope.SalonId &&
             item.IsActive &&
             item.DeletedAtUtc == null &&
-            // POS me inactive category ki service kabhi sell nahi honi chahiye.
+            // POS me sirf current branch ke liye enabled active-category services dikhni chahiye.
             item.Category.IsActive &&
-            item.Category.DeletedAtUtc == null);
+            item.Category.DeletedAtUtc == null &&
+            item.BranchAvailability.Any(availability =>
+                availability.BranchId == runtime.BranchId &&
+                availability.IsActive &&
+                availability.DeletedAtUtc == null));
         var productsQuery = _dbContext.Products.AsNoTracking().Where(item =>
             item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
         var membershipsQuery = _dbContext.MembershipPlans.AsNoTracking().Where(item =>
