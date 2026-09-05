@@ -487,8 +487,7 @@
   padding: var(--pos-space-4);
 }
 
-.invoice-history-list,
-.invoice-history-detail {
+:is(.invoice-history-list, .invoice-history-detail) {
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--pos-border);
@@ -612,10 +611,7 @@
   gap: var(--pos-space-3);
 }
 
-.invoice-actions,
-.invoice-form-actions,
-.invoice-select-actions,
-.invoice-action-heading {
+:is(.invoice-actions, .invoice-form-actions, .invoice-select-actions, .invoice-action-heading) {
   display: flex;
   align-items: center;
   justify-content: space-between;

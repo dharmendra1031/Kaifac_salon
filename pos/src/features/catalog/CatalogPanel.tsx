@@ -100,13 +100,11 @@ export function CatalogPanel({
         {filteredCatalog.length === 0 ? (
           <div className="modern-pos-empty">
             <strong>
-              {hasConfiguredCatalog ? copy.noItems : t('No sellable items are configured yet.')}
+              {hasConfiguredCatalog ? copy.noItems : t('noSellableItems')}
             </strong>
             {!hasConfiguredCatalog && (
               <p>
-                {t(
-                  'Create and activate a service or product in the Admin portal, then refresh this POS catalog.',
-                )}
+                {t('configureSellableItems')}
               </p>
             )}
             <button

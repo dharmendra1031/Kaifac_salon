@@ -222,12 +222,12 @@
   margin: 3px 0;
 }
 
-.modern-pos-cart__header small,
-.enterprise-bill-status {
+.modern-pos-cart__header small {
   color: var(--pos-text-muted);
 }
 
 .enterprise-bill-status {
+  color: var(--pos-text-muted);
   font-weight: 700;
 }
 
@@ -388,9 +388,7 @@
   align-items: center;
 }
 
-.modern-quantity button,
-.modern-remove,
-.enterprise-line-more {
+:is(.modern-quantity button, .modern-remove, .enterprise-line-more) {
   min-height: 30px;
   border: 1px solid var(--pos-border);
   background: var(--pos-surface);

@@ -4,6 +4,15 @@ const fallbackApiBaseUrl = 'https://localhost:7001';
 const defaultTimeoutMilliseconds = 30_000;
 
 export const unauthorizedSessionEvent = 'SALON:unauthorized-session';
+export const apiMutationFeedbackEvent = 'SALON:api-mutation-feedback';
+
+export type ApiMutationFeedback = {
+  id: number;
+  phase: 'pending' | 'success' | 'error';
+  message?: string;
+};
+
+let mutationRequestId = 0;
 
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() ?? '';
 
@@ -136,21 +145,50 @@ function throwResponseError(
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { response, token } = await sendRequest(
-    path,
-    options,
-    'application/json, application/problem+json',
-  );
+  const method = (options.method ?? 'GET').toUpperCase();
+  const showsMutationFeedback =
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) &&
+    !path.startsWith('/api/auth/') &&
+    !path.startsWith('/api/setup/');
+  const feedbackId = showsMutationFeedback ? ++mutationRequestId : 0;
 
-  if (response.status === 204) return undefined as T;
+  if (showsMutationFeedback) dispatchMutationFeedback({ id: feedbackId, phase: 'pending' });
 
-  const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
-  const responseText = await response.text().catch(() => '');
-  const payload = parsePayload(responseText, contentType);
+  try {
+    const { response, token } = await sendRequest(
+      path,
+      options,
+      'application/json, application/problem+json',
+    );
 
-  if (!response.ok) throwResponseError(response, token, payload);
-  if (responseText.trim().length === 0) return undefined as T;
-  return payload as T;
+    if (response.status === 204) {
+      dispatchMutationFeedback({ id: feedbackId, phase: 'success' });
+      return undefined as T;
+    }
+
+    const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
+    const responseText = await response.text().catch(() => '');
+    const payload = parsePayload(responseText, contentType);
+
+    if (!response.ok) throwResponseError(response, token, payload);
+    dispatchMutationFeedback({ id: feedbackId, phase: 'success' });
+    if (responseText.trim().length === 0) return undefined as T;
+    return payload as T;
+  } catch (error) {
+    if (showsMutationFeedback) {
+      dispatchMutationFeedback({
+        id: feedbackId,
+        phase: 'error',
+        message: error instanceof Error ? error.message : undefined,
+      });
+    }
+    throw error;
+  }
+}
+
+function dispatchMutationFeedback(detail: ApiMutationFeedback) {
+  if (detail.id === 0) return;
+  window.dispatchEvent(new CustomEvent<ApiMutationFeedback>(apiMutationFeedbackEvent, { detail }));
 }
 
 export async function apiBlobRequest(path: string, options: ApiRequestOptions = {}): Promise<Blob> {

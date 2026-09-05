@@ -83,12 +83,7 @@ small {
   font-size: var(--pos-font-sm);
 }
 
-h1,
-h2,
-h3,
-p,
-dl,
-dd {
+:is(h1, h2, h3, p, dl, dd) {
   margin: 0;
 }
 

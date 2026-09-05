@@ -171,7 +171,7 @@ export function PaymentDialog({
               <span>{error}</span>
               {needsCashRegister && (
                 <button disabled={isLocked} onClick={onOpenRegister} type="button">
-                  {t('Open cash register')}
+                  {t('openCashRegister')}
                 </button>
               )}
             </div>

@@ -135,6 +135,274 @@
   display: contents;
 }
 
+/* Immediate, consistent feedback for actions across every Admin module. */
+.button {
+  position: relative;
+  overflow: hidden;
+}
+
+.button::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.82);
+}
+
+.button:not(:disabled):active::after {
+  opacity: 0.12;
+  transform: scale(1);
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+.button--loading {
+  cursor: wait;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-action) 18%, transparent) !important;
+}
+
+.button--loading .spinner {
+  flex: 0 0 auto;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+}
+
+.action-feedback-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+  background: rgb(15 23 42 / 0.38);
+  backdrop-filter: blur(3px);
+  animation: editor-backdrop-in 140ms ease-out;
+}
+
+.action-feedback {
+  position: relative;
+  width: min(440px, calc(100vw - 28px));
+  min-height: 260px;
+  padding: 30px 28px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  align-content: center;
+  gap: 16px;
+  border: 2px solid var(--ui-border-strong);
+  border-radius: 18px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  text-align: center;
+  box-shadow: 0 28px 90px rgb(15 23 42 / 0.32);
+  animation: action-feedback-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.action-feedback--pending {
+  border-color: color-mix(in srgb, var(--ui-action) 38%, var(--ui-border));
+}
+
+.action-feedback--success {
+  border-color: color-mix(in srgb, #18875d 42%, var(--ui-border));
+}
+
+.action-feedback--error {
+  border-color: color-mix(in srgb, var(--ui-danger, #b42318) 42%, var(--ui-border));
+}
+
+.action-feedback__icon {
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ui-surface-subdued);
+  color: var(--ui-action);
+}
+
+.action-feedback--success .action-feedback__icon {
+  background: #e4f7ef;
+  color: #14704d;
+}
+
+.action-feedback--error .action-feedback__icon {
+  background: #fff0ef;
+  color: var(--ui-danger, #b42318);
+}
+
+.action-feedback__copy {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+}
+
+.action-feedback__copy strong {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.action-feedback__copy small {
+  max-width: 340px;
+  color: var(--ui-text-subdued);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.action-feedback__close {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-text-subdued);
+  cursor: pointer;
+}
+
+.action-feedback__close:hover {
+  background: var(--ui-surface-hover);
+  color: var(--ui-text);
+}
+
+.action-feedback__confirm {
+  min-width: 130px;
+  min-height: 42px;
+  padding: 8px 22px;
+  border: 1px solid var(--ui-action);
+  border-radius: 9px;
+  background: var(--ui-action);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.action-feedback__confirm:hover {
+  filter: brightness(0.94);
+}
+
+.action-feedback__confirm:focus-visible,
+.action-feedback__close:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ui-action) 30%, transparent);
+  outline-offset: 2px;
+}
+
+.action-feedback--error .action-feedback__confirm {
+  border-color: var(--ui-danger, #b42318);
+  background: var(--ui-danger, #b42318);
+}
+
+.action-feedback__progress {
+  width: min(260px, 80%);
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-surface-subdued);
+}
+
+.action-feedback__progress::after {
+  width: 45%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: var(--ui-action);
+  content: '';
+  animation: action-feedback-progress 1s ease-in-out infinite;
+}
+
+.editor-backdrop,
+.customer-editor-backdrop,
+.customer-details-backdrop,
+.appointment-overlay {
+  animation: editor-backdrop-in 160ms ease-out;
+}
+
+.editor-panel,
+.customer-editor,
+.customer-details-panel,
+.appointment-modal {
+  animation: editor-panel-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes action-feedback-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes action-feedback-progress {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(225%);
+  }
+}
+
+@keyframes editor-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes editor-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 600px) {
+  .action-feedback {
+    width: 100%;
+    min-height: 240px;
+    padding: 28px 20px 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-feedback,
+  .action-feedback-layer,
+  .editor-backdrop,
+  .customer-editor-backdrop,
+  .customer-details-backdrop,
+  .appointment-overlay,
+  .editor-panel,
+  .customer-editor,
+  .customer-details-panel,
+  .appointment-modal {
+    animation: none;
+  }
+
+  .action-feedback__progress::after {
+    animation: none;
+  }
+}
+
 /* Final Admin form and responsive layout guards. */
 .input-shell > .input-shell__input,
 .input-shell > input {

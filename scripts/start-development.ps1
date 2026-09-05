@@ -1,8 +1,10 @@
+Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
 $backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
+$infrastructureProject = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Salon.Infrastructure.csproj"
 $sdkCheckScript = Join-Path $PSScriptRoot "assert-dotnet-sdk.ps1"
 $backendHealthUrl = "http://localhost:5001/health/ready"
 $adminUrl = "http://localhost:5173"
@@ -74,9 +76,12 @@ $escapedRepoRoot = $repoRoot.Path.Replace("'", "''")
 $escapedAdminPath = $adminPath.Replace("'", "''")
 $escapedPosPath = $posPath.Replace("'", "''")
 $escapedBackendProject = $backendProject.Replace("'", "''")
+$escapedInfrastructureProject = $infrastructureProject.Replace("'", "''")
 
 $backendCommand = @"
 Set-Location '$escapedRepoRoot'
+dotnet ef database update --project '$escapedInfrastructureProject' --startup-project '$escapedBackendProject'
+if (`$LASTEXITCODE -ne 0) { throw 'Database migration failed.' }
 dotnet run --project '$escapedBackendProject' --launch-profile https
 if (`$LASTEXITCODE -ne 0) { throw 'Backend startup failed.' }
 "@
@@ -102,7 +107,6 @@ if (Test-UrlReady -Url $backendHealthUrl) {
 }
 else {
     Start-Process $powerShellExecutable -ArgumentList @("-NoExit", "-Command", $backendCommand)
-    Wait-ForUrl -Url $backendHealthUrl -Name "Backend/API"
 }
 
 if (Test-UrlReady -Url $adminUrl) {
@@ -119,6 +123,7 @@ else {
     Start-Process $powerShellExecutable -ArgumentList @("-NoExit", "-Command", $posCommand)
 }
 
+Wait-ForUrl -Url $backendHealthUrl -Name "Backend/API"
 Wait-ForUrl -Url $adminUrl -Name "Admin"
 Wait-ForUrl -Url $posUrl -Name "POS"
 

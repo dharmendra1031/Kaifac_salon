@@ -3,6 +3,7 @@ param(
     [switch]$ApplyDatabase
 )
 
+Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $apiProject = "backend/src/Salon.Api/Salon.Api.csproj"
@@ -26,6 +27,9 @@ function Invoke-DotNet {
 
 Push-Location $repoRoot
 try {
+    if ($MigrationName -notmatch '^[A-Za-z][A-Za-z0-9_]*$') {
+        throw "MigrationName must start with a letter and contain only letters, numbers and underscores."
+    }
     if (-not (Test-Path ".env")) {
         throw "Missing .env file. Copy .env.example to .env and configure the SQL Server connection and JWT secret before running this script."
     }

@@ -274,7 +274,7 @@ export function UserAdministrationPanel({
         : [...current.selectedBranchIds, branchId];
       const defaultBranchId =
         nextIds.length === 1
-          ? nextIds[0]
+          ? (nextIds[0] ?? null)
           : selected && current.defaultBranchId === branchId
             ? (nextIds[0] ?? null)
             : (current.defaultBranchId ?? branchId);

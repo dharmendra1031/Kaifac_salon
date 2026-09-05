@@ -255,7 +255,8 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={`button button--${variant} ${className}`}
+      aria-busy={isLoading || undefined}
+      className={`button button--${variant} ${isLoading ? 'button--loading' : ''} ${className}`}
       disabled={disabled || isLoading}
       type={type}
       {...props}

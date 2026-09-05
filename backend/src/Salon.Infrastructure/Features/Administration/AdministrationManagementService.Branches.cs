@@ -23,6 +23,17 @@ public sealed partial class AdministrationManagementService
 
         return await ExecuteSerializableAsync(async () =>
         {
+            var branchCode = NormalizeCode(command.Code);
+            var codeAlreadyExists = await _dbContext.Branches
+                .AnyAsync(
+                    item => item.SalonId == scope.SalonId &&
+                            item.Code == branchCode &&
+                            item.DeletedAtUtc == null,
+                    cancellationToken);
+            if (codeAlreadyExists)
+                throw new AdministrationConflictException(
+                    $"Branch code '{branchCode}' is already in use. Choose a different code.");
+
             var salon = await _dbContext.Salons
                 .Include(item => item.Settings)
                 .SingleOrDefaultAsync(
@@ -35,7 +46,7 @@ public sealed partial class AdministrationManagementService
             var branch = new Branch
             {
                 SalonId = scope.SalonId,
-                Code = NormalizeCode(command.Code),
+                Code = branchCode,
                 Name = NormalizeRequired(command.Name),
                 CoverImageUrl = NormalizeOptional(command.CoverImageUrl),
                 GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson),

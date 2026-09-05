@@ -95,12 +95,26 @@ The installer asks for a complete SQL Server connection string and then:
 - applies committed Entity Framework migrations
 - creates the database when the SQL login has permission
 - seeds and verifies shared foundation catalogs
-- runs Backend application tests
+- runs the Backend Release build (the repository currently has no Backend test project)
 - runs Admin lint, CSS audit and production build
 - runs POS lint and production build
 - prints the one-time salon setup key
 
 The script is repeat-safe. Existing valid secrets are preserved, migrations are not duplicated and foundation seeding is idempotent.
+
+### What happens when the database already exists?
+
+The configured database is inspected before any schema operation:
+
+| Detected state | Setup behavior |
+|---|---|
+| Database missing | EF creates it from committed migrations. |
+| Database exists but is empty | EF creates the application schema in that database. |
+| Compatible `BIGINT` application database | EF reads `__EFMigrationsHistory` and applies only pending forward migrations. Existing application data is retained. |
+| Legacy `uniqueidentifier` database | Setup stops without changing it. Local recreation is allowed only with both explicit recreation switches after backup. |
+| Unsupported schema | Setup stops without changing it; prepare a reviewed migration plan. |
+
+Running `setup-project.ps1` again does not create a second compatible database, rerun applied migrations, regenerate valid secrets or recreate the salon. The database named in the supplied/current connection string remains the target.
 
 ### Pass the connection string directly
 
@@ -384,7 +398,7 @@ This checks:
 - non-placeholder secrets
 - Admin/POS API URLs
 - migrations and foundation seed
-- Backend tests
+- Backend Release build
 - Admin checks and build
 - POS checks and build
 
@@ -417,21 +431,20 @@ Do not skip database or build checks during final handover.
 
 ## 11. Browser and Flutter Verification
 
-Install Playwright Chromium:
-
-```powershell
-cd admin
-npx playwright install chromium
-cd ../pos
-npx playwright install chromium
-cd ..
-```
-
-Browser tests:
+Admin and POS do not currently contain a committed automated Playwright suite. The compatibility switch below is accepted, but prints a warning and does not claim browser coverage:
 
 ```powershell
 .\scripts\verify-development.ps1 -IncludeBrowserTests
 ```
+
+Until browser tests are committed, start the stack and manually verify at minimum:
+
+- Admin login, branch selection and navigation;
+- create/edit/save validation plus success/error popup behavior;
+- appointment creation and update;
+- POS login, cart, held bill, payment and receipt flows;
+- another branch cannot read or mutate scoped records; and
+- desktop and narrow/mobile layouts do not overflow.
 
 Flutter analysis, tests and web builds:
 
@@ -439,7 +452,7 @@ Flutter analysis, tests and web builds:
 .\scripts\verify-development.ps1 -IncludeFlutter
 ```
 
-All optional checks:
+Browser-suite warning plus Flutter checks:
 
 ```powershell
 .\scripts\verify-development.ps1 -IncludeBrowserTests -IncludeFlutter
@@ -462,6 +475,10 @@ Before pushing:
 git status
 git diff
 ```
+
+The verification script uses locked `npm ci` installation on a clean checkout. If `node_modules` already exists, it uses a non-destructive dependency check so Windows does not try to unlink a native Vite/Rolldown module held by a running frontend process.
+
+`npm run format:check` is available in each frontend for formatting cleanup, but is not part of the required production gate while existing formatting debt is resolved. Lint, CSS audit and production build remain required.
 
 Do not commit:
 
@@ -493,6 +510,8 @@ Apply committed migrations and synchronize foundation catalogs:
 .\scripts\seed-foundation-data.ps1
 ```
 
+Use that command for an existing compatible database after pulling new code. It builds the Backend, runs EF Core's forward migration update, synchronizes foundation catalogs and verifies catalog integrity. EF uses `__EFMigrationsHistory`, so migrations already recorded there are skipped. Salon, branch, employee, customer, appointment, inventory, invoice and POS business rows are not recreated by this workflow.
+
 Create a reviewed development migration:
 
 ```powershell
@@ -500,6 +519,26 @@ Create a reviewed development migration:
 ```
 
 The script filename is historical. Technical EF project and namespace names are intentionally preserved.
+
+After generating a migration:
+
+1. inspect its `Up` and `Down` methods;
+2. inspect the designer and `SalonDbContextModelSnapshot.cs`;
+3. check nullability/defaults, indexes, constraints, foreign keys and data backfills;
+4. build and run `dotnet ef migrations has-pending-model-changes`;
+5. back up any shared or production database;
+6. apply using a migration-authorized identity; and
+7. run installation validation and feature smoke checks.
+
+Do not use `setup-project.ps1` recreation switches for an ordinary existing database. They exist only for a confirmed local legacy GUID database and require both:
+
+```powershell
+.\scripts\setup-project.ps1 `
+  -RecreateLegacyGuidDatabase `
+  -ConfirmDatabaseRecreation
+```
+
+This destructive path is rejected for remote SQL Server targets and system databases.
 
 ---
 
@@ -709,6 +748,17 @@ pos/.env   -> VITE_API_BASE_URL
 
 Restart frontend processes after changing these files.
 
+### `Invalid object name` after pulling code
+
+The running code expects a migration that the configured database has not applied. Stop the old Backend, then run:
+
+```powershell
+.\scripts\seed-foundation-data.ps1
+.\scripts\start-development.ps1
+```
+
+Do not manually create the missing table and do not edit the committed migration.
+
 ### Branding still shows Salon
 
 This means public branding has not loaded. Check:
@@ -751,7 +801,7 @@ Before delivery confirm:
 - no real secrets committed
 - database connection verified
 - migrations and seed passed
-- Backend tests passed
+- Backend Release build passed
 - Admin checks/build passed
 - POS checks/build passed
 - optional browser/Flutter checks completed when included in scope

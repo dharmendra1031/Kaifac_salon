@@ -220,6 +220,7 @@ export const hindi = {
       switchBranchDraftConfirm: 'ब्रांच बदलकर वर्तमान बिल हटाना है?', switchBranchFailed: 'ब्रांच बदली नहीं जा सकी।', connected: 'कनेक्टेड', refresh: 'रिफ्रेश', loadingWorkspace: 'POS वर्कस्पेस लोड हो रहा है…',
       retry: 'फिर कोशिश करें', workspaceUnavailable: 'POS वर्कस्पेस उपलब्ध नहीं है', searchCatalog: 'सेवा, प्रोडक्ट, मेंबरशिप या पैकेज खोजें', searchShortcut: 'Ctrl K', clearSearch: 'खोज साफ़ करें',
       clearFilters: 'फ़िल्टर साफ़ करें', all: 'सभी', service: 'सेवाएँ', product: 'प्रोडक्ट', membership: 'मेंबरशिप', package: 'पैकेज', noItems: 'इस खोज से कोई कैटलॉग आइटम नहीं मिला।',
+      noSellableItems: 'अभी कोई बिक्री योग्य आइटम कॉन्फ़िगर नहीं है।', configureSellableItems: 'Admin पोर्टल में किसी सेवा या प्रोडक्ट को बनाकर सक्रिय करें, फिर POS कैटलॉग रीफ़्रेश करें।', openCashRegister: 'कैश रजिस्टर खोलें',
       available: '{quantity} उपलब्ध', outOfStock: 'स्टॉक समाप्त', add: 'जोड़ें', customerAndAppointment: 'ग्राहक और अपॉइंटमेंट', searchCustomer: 'ग्राहक खोजें', customerSearchHint: 'नाम, मोबाइल या ग्राहक कोड से खोजें।',
       searchingCustomers: 'ग्राहक खोजे जा रहे हैं…', noCustomersFound: 'कोई मिलता-जुलता ग्राहक नहीं मिला।', selectedCustomer: 'चुना गया ग्राहक', removeCustomer: 'ग्राहक हटाएँ', useWalkIn: 'वॉक-इन ग्राहक चुनें',
       todayAppointment: 'आज का अपॉइंटमेंट', noAppointment: 'कोई अपॉइंटमेंट नहीं / वॉक-इन', loadingAppointments: 'अपॉइंटमेंट लोड हो रहे हैं…', customerSearchFailed: 'ग्राहक खोजे नहीं जा सके।',

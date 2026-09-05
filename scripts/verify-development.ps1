@@ -1,5 +1,8 @@
 [CmdletBinding()]
-param([switch]$IncludeFlutter)
+param(
+    [switch]$IncludeBrowserTests,
+    [switch]$IncludeFlutter
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -30,9 +33,29 @@ function Invoke-CheckedCommand {
 
     Write-Host ""
     Write-Host "==> $Description" -ForegroundColor Cyan
-    & $Executable @Arguments
-    if ($LASTEXITCODE -ne 0) {
-        throw "$Description failed with exit code $LASTEXITCODE."
+    # Native tools such as npm can write non-fatal warnings to stderr. Their exit
+    # code, rather than the output stream used, determines whether the step failed.
+    $nativeErrorPreferenceWasSet = Test-Path variable:PSNativeCommandUseErrorActionPreference
+    $previousErrorPreference = $ErrorActionPreference
+    if ($nativeErrorPreferenceWasSet) {
+        $previousNativeErrorPreference = $PSNativeCommandUseErrorActionPreference
+        $PSNativeCommandUseErrorActionPreference = $false
+    }
+
+    try {
+        $ErrorActionPreference = "Continue"
+        & $Executable @Arguments
+        $nativeExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorPreference
+        if ($nativeErrorPreferenceWasSet) {
+            $PSNativeCommandUseErrorActionPreference = $previousNativeErrorPreference
+        }
+    }
+
+    if ($nativeExitCode -ne 0) {
+        throw "$Description failed with exit code $nativeExitCode."
     }
 
     Write-Host "PASS: $Description" -ForegroundColor Green
@@ -46,7 +69,12 @@ function Invoke-FrontendVerification {
 
     Push-Location $Path
     try {
-        if (Test-Path "package-lock.json") {
+        if (Test-Path "node_modules") {
+            Invoke-CheckedCommand -Executable "npm" -Arguments @(
+                "install", "--prefer-offline", "--no-audit", "--no-fund"
+            ) -Description "$Name dependency check"
+        }
+        elseif (Test-Path "package-lock.json") {
             Invoke-CheckedCommand -Executable "npm" -Arguments @("ci") -Description "$Name dependency install"
         }
         else {
@@ -98,6 +126,11 @@ try {
     ) -Description "Backend Release build"
     Invoke-FrontendVerification -Path $adminPath -Name "Admin"
     Invoke-FrontendVerification -Path $posPath -Name "POS"
+
+    if ($IncludeBrowserTests) {
+        Write-Host ""
+        Write-Warning "Automated Playwright suites are not configured in Admin or POS yet. Run the documented manual browser smoke checklist after starting the stack."
+    }
 
     if ($IncludeFlutter) {
         Invoke-FlutterVerification

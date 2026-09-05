@@ -6,6 +6,7 @@ import type { InitialSetupStatus } from '../core/types';
 import { LoginPage } from '../features/auth/LoginPage';
 import { SetupPage } from '../features/setup/SetupPage';
 import { BrandMark, Icon, PageLoader, ActionButton } from '../shared/ui';
+import { ActionFeedback } from '../shared/ActionFeedback';
 import { useFormKeyboardNavigation } from '../shared/useFormKeyboardNavigation';
 import { AdminShell } from './AdminShell';
 import { useAuth } from './AuthProvider';
@@ -86,6 +87,7 @@ export function App() {
   useFormKeyboardNavigation();
   return (
     <BrowserRouter>
+      <ActionFeedback />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<StartupGate />} />
