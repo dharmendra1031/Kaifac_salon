@@ -3,6 +3,7 @@ import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { requireEntityId } from '../../shared/entityIds';
+import { phoneLengthError } from '../../shared/phone';
 import { AdminPage, FilterBar, FormCard, PageTabs } from '../../shared/AdminSystem';
 import {
   ActionButton,
@@ -475,6 +476,11 @@ export function AppointmentsPage() {
     const validationMessage = validateAppointmentDraft(editor);
     if (validationMessage) {
       setError(new ApiError(400, t('Appointment details required'), t(validationMessage)));
+      return;
+    }
+    const guestMobileError = phoneLengthError(editor.guestMobile, editorOptions);
+    if (editor.customerMode === 'guest' && guestMobileError) {
+      setError(new ApiError(400, t('Invalid mobile number'), t(guestMobileError)));
       return;
     }
 

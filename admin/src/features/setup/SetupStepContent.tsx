@@ -22,6 +22,16 @@ export function SetupStepContent(props: SetupStepContentProps) {
   return <OwnerStep {...props} />;
 }
 
+function localPhone(value: string, countryCode: CountryCode): string {
+  const rules = setupCountryRules[countryCode];
+  let digits = value.replace(/\D/g, '');
+  const prefix = rules.phoneCountryCode.replace(/\D/g, '');
+  if (digits.startsWith(prefix) && digits.length > rules.phoneDigits) {
+    digits = digits.slice(prefix.length);
+  }
+  return digits.slice(0, rules.phoneDigits);
+}
+
 function BusinessStep({
   form,
   fieldError,
@@ -87,10 +97,11 @@ function BusinessStep({
           <TextInput
             id="businessPhone"
             icon="phone"
-            inputMode="tel"
-            maxLength={30}
+            inputMode="numeric"
+            maxLength={setupCountryRules[form.countryCode].phoneDigits}
+            pattern="[0-9]*"
             value={form.businessPhone}
-            onChange={(event) => onFieldChange('businessPhone', event.target.value)}
+            onChange={(event) => onFieldChange('businessPhone', localPhone(event.target.value, form.countryCode))}
           />
         </Field>
         <Field
@@ -183,10 +194,11 @@ function BranchStep({ form, fieldError, onFieldChange }: SetupStepContentProps) 
           <TextInput
             id="branchPhone"
             icon="phone"
-            inputMode="tel"
-            maxLength={30}
+            inputMode="numeric"
+            maxLength={setupCountryRules[form.countryCode].phoneDigits}
+            pattern="[0-9]*"
             value={form.branchPhone}
-            onChange={(event) => onFieldChange('branchPhone', event.target.value)}
+            onChange={(event) => onFieldChange('branchPhone', localPhone(event.target.value, form.countryCode))}
           />
         </Field>
         <Field
@@ -323,10 +335,11 @@ function OwnerStep({
           <TextInput
             id="ownerPhone"
             icon="phone"
-            inputMode="tel"
-            maxLength={30}
+            inputMode="numeric"
+            maxLength={setupCountryRules[form.countryCode].phoneDigits}
+            pattern="[0-9]*"
             value={form.ownerPhone}
-            onChange={(event) => onFieldChange('ownerPhone', event.target.value)}
+            onChange={(event) => onFieldChange('ownerPhone', localPhone(event.target.value, form.countryCode))}
           />
         </Field>
         <Field

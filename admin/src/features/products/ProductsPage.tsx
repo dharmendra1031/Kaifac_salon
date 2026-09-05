@@ -23,6 +23,7 @@ import {
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
 import { ImageGalleryUploadField } from '../../shared/ImageGalleryUploadField';
+import { revealEditor } from '../../shared/revealEditor';
 import {
   changeProductBarcodeStatus,
   changeProductStatus,
@@ -191,6 +192,7 @@ export function ProductsPage() {
         setProductDraft(toProductDraft(result));
         setBarcodeDraft(emptyBarcode);
         setBranchDraft(emptyBranchSetting);
+        revealEditor('product-editor-workspace', 'product-code');
       } catch (requestError) {
         if (detailRequestSequence.current === requestId) {
           setError(asApiError(requestError, t('Unable to load product details')));
@@ -259,6 +261,7 @@ export function ProductsPage() {
     setBranchDraft(emptyBranchSetting);
     setNotice('');
     setError(null);
+    revealEditor('product-editor-workspace', 'product-code');
   }
 
   function discardProductChanges() {
@@ -535,7 +538,7 @@ export function ProductsPage() {
           ))}
         </IndexTable>
 
-        <div className="admin-resource-editor__workspace">
+        <div className="admin-resource-editor__workspace" id="product-editor-workspace">
           {canManage && options?.canManageMaster && (
             <form onSubmit={submitProduct}>
               <FormLayout

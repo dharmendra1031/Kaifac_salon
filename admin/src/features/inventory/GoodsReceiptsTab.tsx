@@ -17,6 +17,7 @@ import {
   SelectInput,
   TextAreaInput,
 } from '../../shared/ui';
+import { revealEditor } from '../../shared/revealEditor';
 import {
   createGoodsReceipt,
   getGoodsReceipt,
@@ -151,6 +152,7 @@ export function GoodsReceiptsTab({
       const result = await getGoodsReceipt(token, id);
       const order = await getPurchaseOrder(token, result.purchaseOrderId);
       setSelected(result);
+      revealEditor('goods-receipt-editor-workspace');
       setDraft(toDraft(result, order, locale));
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to load goods receipt')));
@@ -290,6 +292,7 @@ export function GoodsReceiptsTab({
   function startNewReceipt() {
     if (isSaving) return;
     setSelected(null);
+    revealEditor('goods-receipt-editor-workspace');
     setDraft(emptyReceipt(options.todayLocalDate));
     setNotice('');
     setError(null);
@@ -371,7 +374,7 @@ export function GoodsReceiptsTab({
           ))}
         </IndexTable>
 
-        <div className="admin-resource-editor__workspace">
+        <div className="admin-resource-editor__workspace" id="goods-receipt-editor-workspace">
           {(canReceive || selected) && (
             <form onSubmit={submitReceipt}>
               <FormCard

@@ -37,6 +37,9 @@ public sealed record AppointmentOptionsResult(
     bool AllowWalkIn,
     int MaximumEmployeesPerService,
     string DefaultContributionMethod,
+    string PhoneCountryCode,
+    int? PhoneMinLength,
+    int? PhoneMaxLength,
     IReadOnlyCollection<AppointmentBranchOptionResult> Branches,
     IReadOnlyCollection<AppointmentServiceOptionResult> Services,
     IReadOnlyCollection<AppointmentEmployeeOptionResult> Employees);

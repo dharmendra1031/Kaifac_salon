@@ -16,6 +16,10 @@ public sealed partial class AppointmentManagementService
             scope.SalonId,
             branchId,
             cancellationToken);
+        var phoneRules = await _dbContext.Salons.AsNoTracking()
+            .Where(item => item.Id == scope.SalonId)
+            .Select(item => new { item.CountryProfile.PhoneCountryCode, item.CountryProfile.PhoneMinLength, item.CountryProfile.PhoneMaxLength })
+            .SingleAsync(cancellationToken);
 
         var branches = await _dbContext.Branches
             .AsNoTracking()
@@ -48,6 +52,9 @@ public sealed partial class AppointmentManagementService
             runtime.AllowWalkIn,
             runtime.MaximumEmployeesPerService,
             runtime.DefaultContributionMethod,
+            phoneRules.PhoneCountryCode,
+            phoneRules.PhoneMinLength,
+            phoneRules.PhoneMaxLength,
             branches,
             services,
             employees);

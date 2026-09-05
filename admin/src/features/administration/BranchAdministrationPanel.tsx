@@ -12,6 +12,8 @@ import {
   StatusBadge,
 } from '../../shared/AdminSystem';
 import { focusField, focusFirstErrorField } from '../../shared/formFocus';
+import { normalizePhoneInput, phoneLengthError, type PhoneRules } from '../../shared/phone';
+import { revealEditor } from '../../shared/revealEditor';
 import { Field, InlineAlert, TextInput, ActionButton } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
 import { ImageGalleryUploadField } from '../../shared/ImageGalleryUploadField';
@@ -27,6 +29,7 @@ interface BranchAdministrationPanelProps {
   branches: AdministrationBranch[];
   canManage: boolean;
   onChanged: () => void;
+  phoneRules: PhoneRules;
 }
 
 type BranchDraft = Omit<AdministrationBranch, 'id' | 'countryCode'> & {
@@ -78,6 +81,7 @@ export function BranchAdministrationPanel({
   branches,
   canManage,
   onChanged,
+  phoneRules,
 }: BranchAdministrationPanelProps) {
   const navigate = useNavigate();
   const { session, signOut } = useAuth();
@@ -98,7 +102,7 @@ export function BranchAdministrationPanel({
     /^\d+$/.test(draft.code.trim()) &&
     draft.name.trim().length > 0 &&
     draft.timeZoneId.trim().length > 0 &&
-    (normalizedPhone.length === 0 || /^\d{8}$/.test(normalizedPhone));
+    phoneLengthError(normalizedPhone, phoneRules) === null;
 
   function fieldError(fieldName: string): string | undefined {
     const message = getFieldError(error?.fieldErrors ?? {}, fieldName);
@@ -126,6 +130,7 @@ export function BranchAdministrationPanel({
       isActive: branch.isActive,
       versionNumber: branch.versionNumber,
     });
+    revealEditor('branch-editor-workspace', 'branch-code');
   }
 
   function reset(focusCode = false) {
@@ -133,7 +138,10 @@ export function BranchAdministrationPanel({
     setDraft(emptyDraft);
     setError(null);
     setNotice(null);
-    if (focusCode) focusField('branch-code');
+    if (focusCode) {
+      focusField('branch-code');
+      revealEditor('branch-editor-workspace', 'branch-code');
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -280,7 +288,7 @@ export function BranchAdministrationPanel({
         </IndexTable>
       </div>
 
-      <form className="admin-resource-editor__workspace" onSubmit={submit}>
+      <form className="admin-resource-editor__workspace" id="branch-editor-workspace" onSubmit={submit}>
         <FormCard
           title={isEditing ? draft.name || t('Branch details') : t('New salon branch')}
           description={t(
@@ -351,11 +359,11 @@ export function BranchAdministrationPanel({
                   autoComplete="off"
                   id="branch-phone"
                   inputMode="numeric"
-                  maxLength={8}
-                  pattern="[0-9]{8}"
+                  maxLength={phoneRules.phoneMaxLength ?? 30}
+                  pattern="[0-9]*"
                   value={draft.phone ?? ''}
                   onChange={(event) =>
-                    setDraft({ ...draft, phone: digitsOnly(event.target.value, 8) })
+                    setDraft({ ...draft, phone: normalizePhoneInput(event.target.value, phoneRules) })
                   }
                 />
               </Field>

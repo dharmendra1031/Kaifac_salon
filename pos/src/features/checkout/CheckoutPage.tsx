@@ -84,6 +84,7 @@ function CheckoutScreen({
       customerSearchResults={checkout.customer.customerResults}
       guestMobile={checkout.draft.guestMobile}
       guestName={checkout.draft.guestName}
+      phoneMaxLength={checkout.workspace.branch.countryCode === 'IN' ? 10 : 8}
       hasCustomerIdentity={checkout.customer.hasCustomerIdentity}
       isLoadingAppointmentDetails={checkout.appointments.isLoadingAppointmentDetails}
       isLoadingAppointments={checkout.appointments.isLoadingAppointments}

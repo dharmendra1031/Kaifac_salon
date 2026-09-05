@@ -509,3 +509,16 @@
   border-color: var(--ui-focus) !important;
   box-shadow: 0 0 0 1px var(--ui-focus);
 }
+@keyframes editor-transition-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 139, 230, 0.32); }
+  100% { box-shadow: 0 0 0 8px rgba(34, 139, 230, 0); }
+}
+
+.editor-transition-highlight {
+  animation: editor-transition-pulse 700ms ease-out;
+  scroll-margin-top: 88px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-transition-highlight { animation: none; }
+}

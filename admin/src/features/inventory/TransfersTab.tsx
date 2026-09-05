@@ -17,6 +17,7 @@ import {
   SelectInput,
   TextAreaInput,
 } from '../../shared/ui';
+import { revealEditor } from '../../shared/revealEditor';
 import {
   changeTransferStatus,
   createTransfer,
@@ -114,6 +115,7 @@ export function TransfersTab({
     try {
       const result = await getTransfer(token, id);
       setSelected(result);
+      revealEditor('transfer-editor-workspace');
       setDraft(toDraft(result));
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to load inventory transfer')));
@@ -211,6 +213,7 @@ export function TransfersTab({
   function startNewTransfer() {
     setSelected(null);
     setDraft(emptyDraft(options.todayLocalDate));
+    revealEditor('transfer-editor-workspace');
     setNotice('');
     setError(null);
   }
@@ -297,7 +300,7 @@ export function TransfersTab({
           ))}
         </IndexTable>
 
-        <div className="admin-resource-editor__workspace">
+        <div className="admin-resource-editor__workspace" id="transfer-editor-workspace">
           {(canCreate || selected) && (
             <form onSubmit={submitTransfer}>
               <FormCard

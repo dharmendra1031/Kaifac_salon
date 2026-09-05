@@ -18,6 +18,7 @@ import {
   TextAreaInput,
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
+import { revealEditor } from '../../shared/revealEditor';
 import {
   changeNotificationTemplateStatus,
   createNotificationTemplate,
@@ -103,6 +104,7 @@ export function NotificationTemplateSettingsPanel({
       setError(null);
       setNotice(null);
     }
+    revealEditor('notification-template-editor-workspace', 'notification-code');
   }
 
   function edit(template: NotificationTemplateSetting) {
@@ -121,6 +123,7 @@ export function NotificationTemplateSettingsPanel({
       body: template.body,
       versionNumber: template.versionNumber,
     });
+    revealEditor('notification-template-editor-workspace', 'notification-code');
   }
 
   async function run(
@@ -292,7 +295,7 @@ export function NotificationTemplateSettingsPanel({
           </IndexTable>
         </div>
 
-        <form className="admin-resource-editor__workspace" onSubmit={submit}>
+        <form className="admin-resource-editor__workspace" id="notification-template-editor-workspace" onSubmit={submit}>
           <FormCard
             title={t(isEditing ? 'Edit template' : 'Create template')}
             description={t('Message template, language, channel and scope.')}

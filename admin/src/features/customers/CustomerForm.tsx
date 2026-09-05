@@ -11,6 +11,7 @@ import {
   TextAreaInput,
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
+import { normalizePhoneInput, phoneLengthError } from '../../shared/phone';
 import { createCustomer, updateCustomer } from './customersApi';
 import {
   customerToDraft,
@@ -38,6 +39,8 @@ export function CustomerForm({ token, customer, options, onClose, onSaved }: Cus
   const submitLock = useRef(false);
   const isEditing = Boolean(customer);
   const today = options.todayLocalDate || localDateInputValue(new Date());
+  const mobileError = phoneLengthError(draft.mobile, options);
+  const whatsAppError = phoneLengthError(draft.whatsApp, options);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -72,6 +75,7 @@ export function CustomerForm({ token, customer, options, onClose, onSaved }: Cus
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitLock.current) return;
+    if (mobileError || whatsAppError) return;
 
     submitLock.current = true;
     setError(null);
@@ -250,7 +254,7 @@ export function CustomerForm({ token, customer, options, onClose, onSaved }: Cus
 
             <div className="form-grid form-grid--two">
               <Field
-                error={getFieldError(error?.fieldErrors ?? {}, 'mobile')}
+                error={getFieldError(error?.fieldErrors ?? {}, 'mobile') ?? (mobileError ? t(mobileError) : undefined)}
                 htmlFor="customer-mobile"
                 label={t('Mobile number')}
               >
@@ -259,9 +263,10 @@ export function CustomerForm({ token, customer, options, onClose, onSaved }: Cus
                   <TextInput
                     disabled={isSubmitting}
                     id="customer-mobile"
-                    inputMode="tel"
-                    maxLength={40}
-                    onChange={(event) => updateDraft('mobile', event.target.value)}
+                    inputMode="numeric"
+                    maxLength={options.phoneMaxLength ?? 30}
+                    pattern="[0-9]*"
+                    onChange={(event) => updateDraft('mobile', normalizePhoneInput(event.target.value, options))}
                     placeholder={t('Mobile number')}
                     required
                     value={draft.mobile}
@@ -270,7 +275,7 @@ export function CustomerForm({ token, customer, options, onClose, onSaved }: Cus
               </Field>
 
               <Field
-                error={getFieldError(error?.fieldErrors ?? {}, 'whatsApp')}
+                error={getFieldError(error?.fieldErrors ?? {}, 'whatsApp') ?? (whatsAppError ? t(whatsAppError) : undefined)}
                 htmlFor="customer-whatsapp"
                 label={t('WhatsApp number')}
                 optional
@@ -280,9 +285,10 @@ export function CustomerForm({ token, customer, options, onClose, onSaved }: Cus
                   <TextInput
                     disabled={isSubmitting}
                     id="customer-whatsapp"
-                    inputMode="tel"
-                    maxLength={40}
-                    onChange={(event) => updateDraft('whatsApp', event.target.value)}
+                    inputMode="numeric"
+                    maxLength={options.phoneMaxLength ?? 30}
+                    pattern="[0-9]*"
+                    onChange={(event) => updateDraft('whatsApp', normalizePhoneInput(event.target.value, options))}
                     placeholder={t('Leave blank if not provided')}
                     value={draft.whatsApp}
                   />

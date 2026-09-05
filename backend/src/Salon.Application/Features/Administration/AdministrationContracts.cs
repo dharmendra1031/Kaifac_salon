@@ -146,7 +146,10 @@ public sealed record AdministrationOverviewResult(
     AdministrationSalonSettingsResult SalonSettings,
     IReadOnlyCollection<AdministrationLanguageResult> Languages,
     IReadOnlyCollection<AdministrationPaymentMethodResult> PaymentMethods,
-    IReadOnlyCollection<AdministrationEmployeeOptionResult> Employees);
+    IReadOnlyCollection<AdministrationEmployeeOptionResult> Employees,
+    string PhoneCountryCode,
+    int? PhoneMinLength,
+    int? PhoneMaxLength);
 
 public sealed record CreateAdministrationBranchCommand(
     string Code,

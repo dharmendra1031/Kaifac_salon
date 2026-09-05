@@ -18,6 +18,7 @@ export interface CustomerPanelProps {
   customerSearchResults: PosCustomerSummary[];
   guestMobile: string;
   guestName: string;
+  phoneMaxLength: number;
   hasCustomerIdentity: boolean;
   isLoadingAppointmentDetails: boolean;
   isLoadingAppointments: boolean;
@@ -51,6 +52,7 @@ export function CustomerPanel(props: CustomerPanelProps) {
     customerSearchResults,
     guestMobile,
     guestName,
+    phoneMaxLength,
     hasCustomerIdentity,
     isLoadingAppointmentDetails,
     isLoadingAppointments,
@@ -154,8 +156,10 @@ export function CustomerPanel(props: CustomerPanelProps) {
                 </span>
                 <input
                   disabled={guestIdentityLocked}
-                  inputMode="tel"
-                  onChange={(event) => onGuestMobileChange(event.target.value)}
+                  inputMode="numeric"
+                  maxLength={phoneMaxLength}
+                  pattern="[0-9]*"
+                  onChange={(event) => onGuestMobileChange(event.target.value.replace(/\D/g, '').slice(0, phoneMaxLength))}
                   value={guestMobile}
                 />
               </label>

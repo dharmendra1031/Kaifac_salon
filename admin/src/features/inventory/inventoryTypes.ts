@@ -42,6 +42,9 @@ export interface SupplierOption {
 
 export interface InventoryPurchaseOptions {
   todayLocalDate: string;
+  phoneCountryCode: string;
+  phoneMinLength: number | null;
+  phoneMaxLength: number | null;
   branches: InventoryBranchOption[];
   products: InventoryProductOption[];
   suppliers: SupplierOption[];

@@ -17,6 +17,7 @@ import {
   SelectInput,
   TextAreaInput,
 } from '../../shared/ui';
+import { revealEditor } from '../../shared/revealEditor';
 import {
   changePurchaseOrderStatus,
   createPurchaseOrder,
@@ -120,6 +121,7 @@ export function PurchaseOrdersTab({
     try {
       const result = await getPurchaseOrder(token, id);
       setSelected(result);
+      revealEditor('purchase-order-editor-workspace');
       setDraft(toDraft(result));
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to load purchase order')));
@@ -128,6 +130,7 @@ export function PurchaseOrdersTab({
 
   function beginNewOrder() {
     setSelected(null);
+    revealEditor('purchase-order-editor-workspace');
     setDraft(emptyDraft(options.todayLocalDate));
     setNotice('');
     setError(null);
@@ -288,7 +291,7 @@ export function PurchaseOrdersTab({
           ))}
         </IndexTable>
 
-        <div className="admin-resource-editor__workspace">
+        <div className="admin-resource-editor__workspace" id="purchase-order-editor-workspace">
           {(canManage || selected) && (
             <form onSubmit={submitOrder}>
               <FormCard

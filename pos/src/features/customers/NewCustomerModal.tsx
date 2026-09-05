@@ -22,6 +22,15 @@ const emptyDraft: Draft = {
   dateOfBirth: '',
   notes: '',
 };
+type PhoneRules = { phoneCountryCode: string; phoneMinLength: number | null; phoneMaxLength: number | null };
+
+function normalizePhone(value: string, rules: PhoneRules | null): string {
+  let digits = value.replace(/\D/g, '');
+  const maximum = rules?.phoneMaxLength ?? 30;
+  const prefix = rules?.phoneCountryCode.replace(/\D/g, '') ?? '';
+  if (prefix && digits.startsWith(prefix) && digits.length > maximum) digits = digits.slice(prefix.length);
+  return digits.slice(0, maximum);
+}
 
 export function NewCustomerModal({
   accessToken,
@@ -43,6 +52,7 @@ export function NewCustomerModal({
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [phoneRules, setPhoneRules] = useState<PhoneRules | null>(null);
   const submitLock = useRef(false);
 
   useEffect(() => {
@@ -57,6 +67,16 @@ export function NewCustomerModal({
       window.removeEventListener('keydown', closeOnEscape);
     };
   }, [onClose]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<PhoneRules>('/api/customers/options', {}, accessToken)
+      .then((result) => { if (active) setPhoneRules(result); })
+      .catch((caught: unknown) => {
+        if (active) setError(caught instanceof ApiError ? caught : new ApiError(0, labels.createFailed, labels.tryAgain));
+      });
+    return () => { active = false; };
+  }, [accessToken, labels.createFailed, labels.tryAgain]);
 
   function update(field: keyof Draft, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -77,6 +97,15 @@ export function NewCustomerModal({
     if (!fullName || !mobile) {
       setError(new ApiError(0, labels.requiredContact, labels.requiredContact));
       return;
+    }
+    if (phoneRules) {
+      const minimum = phoneRules.phoneMinLength ?? 1;
+      const maximum = phoneRules.phoneMaxLength ?? 30;
+      if (mobile.length < minimum || mobile.length > maximum) {
+        const message = `Enter ${minimum === maximum ? minimum : `${minimum}-${maximum}`} local mobile digits.`;
+        setError(new ApiError(0, message, message));
+        return;
+      }
     }
 
     submitLock.current = true;
@@ -187,9 +216,10 @@ export function NewCustomerModal({
               <Field error={fieldError('mobile')} label={labels.mobile} required>
                 <input
                   disabled={!canManage || isSubmitting}
-                  inputMode="tel"
-                  maxLength={24}
-                  onChange={(event) => update('mobile', event.target.value)}
+                  inputMode="numeric"
+                  maxLength={phoneRules?.phoneMaxLength ?? 30}
+                  onChange={(event) => update('mobile', normalizePhone(event.target.value, phoneRules))}
+                  pattern="[0-9]*"
                   required
                   value={draft.mobile}
                 />
@@ -197,9 +227,10 @@ export function NewCustomerModal({
               <Field error={fieldError('whatsApp')} label={labels.whatsApp}>
                 <input
                   disabled={!canManage || isSubmitting}
-                  inputMode="tel"
-                  maxLength={24}
-                  onChange={(event) => update('whatsApp', event.target.value)}
+                  inputMode="numeric"
+                  maxLength={phoneRules?.phoneMaxLength ?? 30}
+                  onChange={(event) => update('whatsApp', normalizePhone(event.target.value, phoneRules))}
+                  pattern="[0-9]*"
                   value={draft.whatsApp}
                 />
               </Field>

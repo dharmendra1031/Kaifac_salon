@@ -28,6 +28,7 @@ import {
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
 import { mediaUrl } from '../../shared/mediaApi';
+import { revealEditor } from '../../shared/revealEditor';
 import {
   changeAvailabilityStatus,
   changeEmployeeStatus,
@@ -210,6 +211,7 @@ export function EmployeesPage() {
         setEmployeeDraft(toEmployeeDraft(details));
         setAvailabilityDraft(emptyAvailability(options.todayLocalDate));
         setShiftDraft(emptyShift(options.todayLocalDate));
+        revealEditor('employee-editor-workspace', 'employee-code');
       } catch (requestError) {
         if (detailRequestSequence.current === requestId) {
           setError(asApiError(requestError, t('Unable to load employee details')));
@@ -293,6 +295,7 @@ export function EmployeesPage() {
     setShiftDraft(emptyShift(options?.todayLocalDate));
     setNotice('');
     setError(null);
+    revealEditor('employee-editor-workspace', 'employee-code');
     setMobileTouched(false);
     focusField('employee-code');
   }
@@ -655,7 +658,7 @@ export function EmployeesPage() {
           </ActionButton>
         </nav>
 
-        <div className={`admin-resource-editor__workspace ${isDetailsLoading ? 'is-loading' : ''}`}>
+        <div className={`admin-resource-editor__workspace ${isDetailsLoading ? 'is-loading' : ''}`} id="employee-editor-workspace">
           {isDetailsLoading && (
             <div aria-live="polite" className="employee-workspace-loading">
               {t('Loading employee details…')}

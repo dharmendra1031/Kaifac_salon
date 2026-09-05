@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
+import { ApiError } from '../../core/apiClient';
 import {
   FilterBar,
   FormCard,
@@ -11,6 +12,8 @@ import {
   StatusBadge,
 } from '../../shared/AdminSystem';
 import { InlineAlert, TextInput, InputControl, ActionButton, TextAreaInput } from '../../shared/ui';
+import { revealEditor } from '../../shared/revealEditor';
+import { normalizePhoneInput, phoneLengthError } from '../../shared/phone';
 import {
   createSupplier,
   getSupplier,
@@ -102,6 +105,7 @@ export function SuppliersTab({
       const result = await getSupplier(token, id);
       setSelected(result);
       setDraft(toDraft(result));
+      revealEditor('supplier-editor-workspace');
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to load supplier details')));
     }
@@ -110,6 +114,11 @@ export function SuppliersTab({
   async function submitSupplier(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canManage || isSaving) return;
+    const mobileError = phoneLengthError(draft.mobile, options);
+    if (mobileError) {
+      setError(new ApiError(0, t('Invalid mobile number'), t(mobileError)));
+      return;
+    }
     setIsSaving(true);
     setError(null);
     setNotice('');
@@ -165,6 +174,7 @@ export function SuppliersTab({
   function startNewSupplier() {
     setSelected(null);
     setDraft({ ...emptySupplier });
+    revealEditor('supplier-editor-workspace');
     setNotice('');
     setError(null);
   }
@@ -237,7 +247,7 @@ export function SuppliersTab({
           ))}
         </IndexTable>
 
-        <div className="admin-resource-editor__workspace">
+        <div className="admin-resource-editor__workspace" id="supplier-editor-workspace">
           {!canManage && !selected ? (
             <FormCard
               title={t('Select a supplier')}
@@ -303,9 +313,12 @@ export function SuppliersTab({
                         {t('Mobile')}
                         <InputControl
                           disabled={!canManage}
+                          inputMode="numeric"
+                          maxLength={options.phoneMaxLength ?? 30}
+                          pattern="[0-9]*"
                           value={draft.mobile}
                           onChange={(event) =>
-                            setDraft((value) => ({ ...value, mobile: event.target.value }))
+                            setDraft((value) => ({ ...value, mobile: normalizePhoneInput(event.target.value, options) }))
                           }
                         />
                       </label>

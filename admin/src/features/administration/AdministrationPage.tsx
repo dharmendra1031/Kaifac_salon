@@ -173,6 +173,7 @@ export function AdministrationPage() {
               roles={overview.roles}
               token={token}
               users={overview.users}
+              phoneRules={overview}
               onChanged={() => setRefreshKey((value) => value + 1)}
             />
           )}
@@ -188,6 +189,7 @@ export function AdministrationPage() {
             <BranchAdministrationPanel
               branches={overview.branches}
               canManage={canManageBranches}
+              phoneRules={overview}
               token={token}
               onChanged={() => setRefreshKey((value) => value + 1)}
             />

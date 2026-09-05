@@ -147,6 +147,9 @@ export interface AdministrationOverview {
   languages: AdministrationLanguage[];
   paymentMethods: AdministrationPaymentMethod[];
   employees: AdministrationEmployeeOption[];
+  phoneCountryCode: string;
+  phoneMinLength: number | null;
+  phoneMaxLength: number | null;
 }
 
 export interface AdministrationUserBranchInput {

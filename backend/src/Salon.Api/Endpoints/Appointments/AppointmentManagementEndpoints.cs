@@ -170,6 +170,10 @@ public static class AppointmentManagementEndpoints
                 scope.SalonId,
                 branchId,
                 token);
+            var phoneRules = await dbContext.Salons.AsNoTracking()
+                .Where(item => item.Id == scope.SalonId)
+                .Select(item => new { item.CountryProfile.PhoneCountryCode, item.CountryProfile.PhoneMinLength, item.CountryProfile.PhoneMaxLength })
+                .SingleAsync(token);
 
             return Results.Ok(new AppointmentOptionsResult(
                 runtime.TodayLocalDate,
@@ -178,6 +182,9 @@ public static class AppointmentManagementEndpoints
                 runtime.AllowWalkIn,
                 runtime.MaximumEmployeesPerService,
                 runtime.DefaultContributionMethod,
+                phoneRules.PhoneCountryCode,
+                phoneRules.PhoneMinLength,
+                phoneRules.PhoneMaxLength,
                 branches,
                 services,
                 employees));

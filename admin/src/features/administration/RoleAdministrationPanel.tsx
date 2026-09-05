@@ -10,6 +10,7 @@ import {
   StatusBadge,
 } from '../../shared/AdminSystem';
 import { focusField, focusFirstErrorField } from '../../shared/formFocus';
+import { revealEditor } from '../../shared/revealEditor';
 import {
   Field,
   InlineAlert,
@@ -150,6 +151,7 @@ export function RoleAdministrationPanel({
       isSystemOwnerRole: role.isSystemOwnerRole,
       isActive: role.isActive,
     });
+    revealEditor('role-editor-workspace', 'role-code');
   }
 
   function reset(focusCode = false) {
@@ -157,7 +159,10 @@ export function RoleAdministrationPanel({
     setDraft(emptyDraft);
     setError(null);
     setNotice(null);
-    if (focusCode) focusField('role-code');
+    if (focusCode) {
+      focusField('role-code');
+      revealEditor('role-editor-workspace', 'role-code');
+    }
   }
 
   function togglePermission(permissionId: number) {
@@ -300,7 +305,7 @@ export function RoleAdministrationPanel({
         </IndexTable>
       </div>
 
-      <form className="admin-resource-editor__workspace" onSubmit={submit}>
+      <form className="admin-resource-editor__workspace" id="role-editor-workspace" onSubmit={submit}>
         <FormCard
           title={
             draft.isSystemOwnerRole

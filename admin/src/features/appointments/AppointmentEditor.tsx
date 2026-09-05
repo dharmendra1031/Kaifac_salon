@@ -9,6 +9,7 @@ import {
   TextInput,
 } from '../../shared/ui';
 import type { CustomerSummary } from '../customers/customerTypes';
+import { normalizePhoneInput, phoneLengthError } from '../../shared/phone';
 import type { AppointmentDraft, AppointmentServiceDraft } from './appointmentDraft';
 import type {
   AppointmentAvailableSlot,
@@ -122,6 +123,7 @@ export function AppointmentEditor({
             draft={draft}
             onCustomerSelect={onCustomerSelect}
             onUpdate={onUpdate}
+            options={options}
             t={t}
           />
           <ServicesSection
@@ -277,10 +279,11 @@ function CustomerSection({
   draft,
   onCustomerSelect,
   onUpdate,
+  options,
   t,
 }: Pick<
   AppointmentEditorProps,
-  'customerResults' | 'draft' | 'onCustomerSelect' | 'onUpdate' | 't'
+  'customerResults' | 'draft' | 'onCustomerSelect' | 'onUpdate' | 'options' | 't'
 > & { canUseGuest: boolean }) {
   return (
     <FormCard title={t('Customer')}>
@@ -338,9 +341,12 @@ function CustomerSection({
           </label>
           <label>
             <span>{t('Guest mobile')}</span>
+            {phoneLengthError(draft.guestMobile, options) && <small>{t(phoneLengthError(draft.guestMobile, options) ?? '')}</small>}
             <InputControl
-              maxLength={30}
-              onChange={(event) => onUpdate({ guestMobile: event.target.value })}
+              inputMode="numeric"
+              maxLength={options.phoneMaxLength ?? 30}
+              pattern="[0-9]*"
+              onChange={(event) => onUpdate({ guestMobile: normalizePhoneInput(event.target.value, options) })}
               value={draft.guestMobile}
             />
           </label>

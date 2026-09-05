@@ -16,6 +16,11 @@ public sealed partial class PurchaseManagementService
             scope.SalonId,
             branchId,
             cancellationToken);
+        var phoneRules = await _dbContext.Salons
+            .AsNoTracking()
+            .Where(item => item.Id == scope.SalonId)
+            .Select(item => new { item.CountryProfile.PhoneCountryCode, item.CountryProfile.PhoneMinLength, item.CountryProfile.PhoneMaxLength })
+            .SingleAsync(cancellationToken);
 
         var branches = await _dbContext.Branches
             .AsNoTracking()
@@ -106,6 +111,9 @@ public sealed partial class PurchaseManagementService
             runtime.TodayLocalDate,
             branches,
             productOptions,
-            suppliers);
+            suppliers,
+            phoneRules.PhoneCountryCode,
+            phoneRules.PhoneMinLength,
+            phoneRules.PhoneMaxLength);
     }
 }

@@ -10,6 +10,8 @@ import {
   StatusBadge,
 } from '../../shared/AdminSystem';
 import { focusField, focusFirstErrorField } from '../../shared/formFocus';
+import { normalizePhoneInput, phoneLengthError, type PhoneRules } from '../../shared/phone';
+import { revealEditor } from '../../shared/revealEditor';
 import { SearchableSelect } from '../../shared/SearchableSelect';
 import {
   Field,
@@ -41,6 +43,7 @@ interface UserAdministrationPanelProps {
   roles: AdministrationRole[];
   canManage: boolean;
   onChanged: () => void;
+  phoneRules: PhoneRules;
 }
 
 interface RoleAssignmentDraft extends AdministrationUserRoleInput {
@@ -124,6 +127,7 @@ export function UserAdministrationPanel({
   roles,
   canManage,
   onChanged,
+  phoneRules,
 }: UserAdministrationPanelProps) {
   const { t } = useLocale();
   const [draft, setDraft] = useState<UserDraft>(emptyDraft);
@@ -173,7 +177,10 @@ export function UserAdministrationPanel({
     setDraft(emptyDraft);
     setError(null);
     setNotice(null);
-    if (focusName) focusField('admin-user-name');
+    if (focusName) {
+      focusField('admin-user-name');
+      revealEditor('user-editor-workspace', 'admin-user-name');
+    }
   }
 
   function edit(user: AdministrationUser) {
@@ -225,6 +232,7 @@ export function UserAdministrationPanel({
       versionNumber: user.versionNumber,
       isProtected: user.isCurrentUser || user.userType.toUpperCase() === 'OWNER',
     });
+    revealEditor('user-editor-workspace', 'admin-user-name');
   }
 
   function selectEmployee(rawEmployeeId: string) {
@@ -371,6 +379,7 @@ export function UserAdministrationPanel({
   const hasValidPassword = isEditing
     ? draft.newPassword.length === 0 || draft.newPassword.length >= 10
     : draft.password.length >= 10;
+  const phoneError = phoneLengthError(draft.phone.trim(), phoneRules);
   const canSubmit =
     canManage &&
     !draft.isProtected &&
@@ -384,7 +393,8 @@ export function UserAdministrationPanel({
     uncoveredBranchIds.length === 0 &&
     !duplicateRoleAssignment &&
     !hasInvalidRoleAssignment &&
-    hasValidPassword;
+    hasValidPassword &&
+    phoneError === null;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -532,7 +542,7 @@ export function UserAdministrationPanel({
         </IndexTable>
       </div>
 
-      <form autoComplete="off" className="admin-resource-editor__workspace" onSubmit={submit}>
+      <form autoComplete="off" className="admin-resource-editor__workspace" id="user-editor-workspace" onSubmit={submit}>
         <FormCard
           title={isEditing ? draft.fullName || t('User account') : t('New secure account')}
           description={t(isEditing ? 'User details' : 'Create staff user')}
@@ -651,15 +661,18 @@ export function UserAdministrationPanel({
                 htmlFor="admin-user-phone"
                 label={t('Phone')}
                 optional
-                error={fieldError('phone')}
+                error={fieldError('phone') ?? (phoneError ? t(phoneError) : undefined)}
               >
                 <TextInput
                   autoComplete="off"
                   id="admin-user-phone"
+                  inputMode="numeric"
+                  maxLength={phoneRules.phoneMaxLength ?? 30}
                   name="staff-phone"
+                  pattern="[0-9]*"
                   type="tel"
                   value={draft.phone}
-                  onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
+                  onChange={(event) => setDraft({ ...draft, phone: normalizePhoneInput(event.target.value, phoneRules) })}
                 />
               </Field>
             </div>

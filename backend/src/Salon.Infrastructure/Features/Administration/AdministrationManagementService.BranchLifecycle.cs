@@ -1,4 +1,5 @@
 using Salon.Application.Features.Administration;
+using Salon.Application.Features.Customers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Features.Administration;
@@ -51,18 +52,30 @@ public sealed partial class AdministrationManagementService
             errors["name"] = ["Branch name already exists."];
         }
 
-        var countryCode = await _dbContext.SalonSettings.AsNoTracking()
-            .Where(item => item.SalonId == salonId)
-            .Select(item => item.CountryCode)
+        var phoneRules = await (
+            from settings in _dbContext.SalonSettings.AsNoTracking()
+            join country in _dbContext.CountryProfiles.AsNoTracking()
+                on settings.CountryCode equals country.CountryCode
+            where settings.SalonId == salonId && country.IsActive
+            select new
+            {
+                country.PhoneCountryCode,
+                country.PhoneMinLength,
+                country.PhoneMaxLength
+            })
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (string.Equals(countryCode, "KW", StringComparison.OrdinalIgnoreCase) &&
-            !string.IsNullOrWhiteSpace(phone))
+        if (!string.IsNullOrWhiteSpace(phone) && phoneRules is not null)
         {
-            var normalizedPhone = phone.Trim();
-            if (normalizedPhone.Length != 8 || !normalizedPhone.All(char.IsDigit))
+            var maximum = phoneRules.PhoneMaxLength ?? 30;
+            var minimum = phoneRules.PhoneMinLength ?? 1;
+            var normalizedPhone = CustomerPhoneText.NormalizeSearchDigits(
+                phone,
+                phoneRules.PhoneCountryCode,
+                maximum);
+            if (normalizedPhone.Length < minimum || normalizedPhone.Length > maximum)
             {
-                errors["phone"] = ["Kuwait branch phone must contain exactly 8 digits."];
+                errors["phone"] = [$"Branch phone must contain {minimum}-{maximum} local digits."];
             }
         }
 

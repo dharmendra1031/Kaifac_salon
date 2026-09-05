@@ -40,6 +40,9 @@ export interface AppointmentOptions {
   allowWalkIn: boolean;
   maximumEmployeesPerService: number;
   defaultContributionMethod: string;
+  phoneCountryCode: string;
+  phoneMinLength: number | null;
+  phoneMaxLength: number | null;
   branches: AppointmentBranchOption[];
   services: AppointmentServiceOption[];
   employees: AppointmentEmployeeOption[];

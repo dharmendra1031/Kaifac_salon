@@ -55,7 +55,10 @@ public sealed record InventoryPurchaseOptionsResult(
     DateOnly TodayLocalDate,
     IReadOnlyCollection<InventoryBranchOptionResult> Branches,
     IReadOnlyCollection<InventoryProductOptionResult> Products,
-    IReadOnlyCollection<SupplierOptionResult> Suppliers);
+    IReadOnlyCollection<SupplierOptionResult> Suppliers,
+    string PhoneCountryCode,
+    int? PhoneMinLength,
+    int? PhoneMaxLength);
 
 public sealed record SupplierListQuery(
     string? Search,
