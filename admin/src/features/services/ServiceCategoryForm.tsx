@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
+import { focusField, focusFirstErrorField } from '../../shared/formFocus';
 import { Field, Icon, InlineAlert, TextInput, ActionButton } from '../../shared/ui';
 import { createServiceCategory, updateServiceCategory } from './servicesApi';
 import {
@@ -16,6 +17,13 @@ interface ServiceCategoryFormProps {
   onClose: () => void;
   onSaved: (category: ServiceCategory) => void;
 }
+
+const categoryFieldIds = {
+  code: 'category-code',
+  nameEnglish: 'category-name-en',
+  nameArabic: 'category-name-ar',
+  displayOrder: 'category-display-order',
+} satisfies Record<string, string>;
 
 export function ServiceCategoryForm({
   token,
@@ -73,6 +81,7 @@ export function ServiceCategoryForm({
           displayOrder: [displayOrderError],
         }),
       );
+      focusField('category-display-order');
       return;
     }
 
@@ -93,11 +102,12 @@ export function ServiceCategoryForm({
 
       onSaved(savedCategory);
     } catch (requestError) {
-      setError(
+      const apiError =
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, t('Unable to save category')),
-      );
+          : new ApiError(0, t('Unable to save category'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, categoryFieldIds);
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -143,9 +153,11 @@ export function ServiceCategoryForm({
               autoFocus
               disabled={isSubmitting}
               id="category-code"
+              inputMode="numeric"
               maxLength={50}
-              onChange={(event) => updateDraft('code', event.target.value)}
-              placeholder="HAIR"
+              onChange={(event) => updateDraft('code', event.target.value.replace(/\D/g, '').slice(0, 50))}
+              pattern="[0-9]+"
+              placeholder="100"
               required
               value={draft.code}
             />
