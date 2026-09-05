@@ -53,7 +53,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const payments = usePayments();
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
-  const sessionIdentityRef = useRef(options.sessionIdentity);
+  const operationOwner = financialOperationOwner(options.sessionIdentity);
+  const sessionIdentityRef = useRef(operationOwner);
   const pendingCompletionRef = useRef<PendingSaleCompletion | null>(null);
   const pendingHeldPaymentStateRef = useRef<Pick<
     HeldCheckoutContext,
@@ -64,7 +65,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const [isCompleting, setIsCompleting] = useState(false);
   const [isCompletionUncertain, setIsCompletionUncertain] = useState(false);
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
-  sessionIdentityRef.current = options.sessionIdentity;
+  sessionIdentityRef.current = operationOwner;
 
   const isCompletionLocked = isCompleting || isCompletionUncertain;
   const digits =
@@ -78,20 +79,20 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   useEffect(() => {
     if (pendingCompletionRef.current) return;
 
-    const recovered = readPendingSaleCompletion(options.sessionIdentity);
+    const recovered = readPendingSaleCompletion(operationOwner);
     if (!recovered) return;
 
     pendingCompletionRef.current = {
       ...recovered,
       accessToken: options.accessToken,
-      operationOwner: options.sessionIdentity,
+      operationOwner,
     };
     saleIdempotencyKeyRef.current = recovered.idempotencyKey;
     setIsCompletionUncertain(true);
 
     // Refresh/crash ke baad naya sale banane ke bajay exact same idempotent request replay hota hai.
     void completeSale();
-  }, [options.accessToken, options.sessionIdentity]);
+  }, [options.accessToken, operationOwner]);
 
   useEffect(() => {
     // Unknown payment outcome ko edit/requote karke nayi financial request me convert nahi karte.
@@ -222,7 +223,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       heldBillId: options.heldBillId,
       heldBillVersionNumber: options.heldBillVersionNumber,
       idempotencyKey,
-      operationOwner: options.sessionIdentity,
+      operationOwner,
       payments: paymentRows,
       sale: options.buildSaleRequest(),
     };
@@ -233,7 +234,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
 
     const attempt = pendingCompletionRef.current ?? buildPendingCompletion();
     if (!attempt) return;
-    if (attempt.operationOwner !== options.sessionIdentity) {
+    if (attempt.operationOwner !== operationOwner) {
       pendingCompletionRef.current = null;
       setIsCompletionUncertain(false);
       return;
@@ -358,4 +359,9 @@ function storedAttempt(attempt: PendingSaleCompletion): StoredPendingSaleComplet
     payments: attempt.payments,
     sale: attempt.sale,
   };
+}
+
+function financialOperationOwner(sessionIdentity: string): string {
+  const [salonId = '', userId = '', branchId = ''] = sessionIdentity.split(':');
+  return `${salonId}:${userId}:${branchId}`;
 }
