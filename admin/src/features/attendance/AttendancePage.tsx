@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
-import { ApiError } from '../../core/apiClient';
+import { ApiError, getFieldError } from '../../core/apiClient';
 import {
   AdminPage,
   FilterBar,
@@ -21,6 +21,8 @@ import {
   PageTabs,
   SaveBar,
 } from '../../shared/AdminSystem';
+import { focusFirstErrorField } from '../../shared/formFocus';
+import { SearchableSelect } from '../../shared/SearchableSelect';
 import {
   Field,
   InlineAlert,
@@ -56,6 +58,7 @@ interface AttendanceFormProps {
   branches: AttendanceBranchOption[];
   employees: AttendanceEmployeeOption[];
   saving: boolean;
+  error: ApiError | null;
   onSubmit: (event: FormEvent) => Promise<void>;
   t: Translate;
 }
@@ -66,6 +69,7 @@ interface LeaveFormProps {
   branches: AttendanceBranchOption[];
   employees: AttendanceEmployeeOption[];
   saving: boolean;
+  error: ApiError | null;
   onSubmit: (event: FormEvent) => Promise<void>;
   t: Translate;
 }
@@ -86,6 +90,31 @@ interface LeaveTableProps {
   onDecide: (row: TimeOffRecord, status: string) => Promise<void>;
   t: Translate;
 }
+
+const attendanceFieldIds = {
+  branchId: 'record-branch',
+  employeeId: 'record-employee',
+  date: 'record-date',
+  status: 'record-status',
+  scheduledMinutes: 'record-scheduledMinutes',
+  workedMinutes: 'record-workedMinutes',
+  breakMinutes: 'record-breakMinutes',
+  lateMinutes: 'record-lateMinutes',
+  overtimeMinutes: 'record-overtimeMinutes',
+  checkInAtUtc: 'record-in',
+  checkOutAtUtc: 'record-out',
+} satisfies Record<string, string>;
+
+const leaveFieldIds = {
+  branchId: 'leave-branch',
+  employeeId: 'leave-employee',
+  type: 'leave-type',
+  startDate: 'leave-start',
+  endDate: 'leave-end',
+  startTime: 'leave-start-time',
+  endTime: 'leave-end-time',
+  reason: 'leave-reason',
+} satisfies Record<string, string>;
 
 const emptyAttendance = (date = ''): SaveAttendancePayload => ({
   branchId: 0,
@@ -113,6 +142,11 @@ const emptyLeave = (date = ''): CreateTimeOffPayload => ({
   type: 'ANNUAL_LEAVE',
   reason: '',
 });
+
+function displayDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
 
 export function AttendancePage() {
   const { session } = useAuth();
@@ -246,7 +280,10 @@ export function AttendancePage() {
       setAttendanceDraft(emptyAttendance(options?.todayLocalDate));
       await loadRows('attendance');
     } catch (value) {
-      setError(value as ApiError);
+      const apiError =
+        value instanceof ApiError ? value : new ApiError(0, t('Unable to save attendance'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, attendanceFieldIds);
     } finally {
       setSaving(false);
     }
@@ -263,7 +300,10 @@ export function AttendancePage() {
       setLeaveDraft(emptyLeave(options?.todayLocalDate));
       await loadRows('time-off');
     } catch (value) {
-      setError(value as ApiError);
+      const apiError =
+        value instanceof ApiError ? value : new ApiError(0, t('Unable to create time-off request'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, leaveFieldIds);
     } finally {
       setSaving(false);
     }
@@ -277,7 +317,7 @@ export function AttendancePage() {
       setNotice(t('Time-off request {status}.', { status: t(status.toLowerCase()) }));
       await loadRows('time-off');
     } catch (value) {
-      setError(value as ApiError);
+      setError(value instanceof ApiError ? value : new ApiError(0, t('Unable to update request')));
     } finally {
       setSaving(false);
     }
@@ -297,7 +337,7 @@ export function AttendancePage() {
       )}
       title={t('Attendance & time off')}
     >
-      {error && <InlineAlert title={t('Request failed')} message={t(error.message)} />}
+      {error && <InlineAlert title={t(error.title || 'Request failed')} message={t(error.message)} />}
       {notice && <InlineAlert title={t('Success')} message={notice} tone="success" />}
 
       <PageTabs label={t('Attendance workspace')}>
@@ -321,35 +361,33 @@ export function AttendancePage() {
 
       <FilterBar summary={`${rowCount} ${tab === 'attendance' ? t('records') : t('requests')}`}>
         <Field label={t('Branch')} htmlFor="attendance-branch">
-          <SelectInput
+          <SearchableSelect
             id="attendance-branch"
-            value={branchId}
-            onChange={(event) => {
-              setBranchId(event.target.value);
+            onChange={(value) => {
+              setBranchId(value);
               setEmployeeId('');
             }}
-          >
-            <option value="">{t('All accessible branches')}</option>
-            {options?.branches.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.code} · {item.name}
-              </option>
-            ))}
-          </SelectInput>
+            options={(options?.branches ?? []).map((item) => ({
+              value: String(item.id),
+              label: `${item.code} · ${item.name}`,
+            }))}
+            placeholder={t('All accessible branches')}
+            searchPlaceholder={t('Search branches')}
+            value={branchId}
+          />
         </Field>
         <Field label={t('Employee')} htmlFor="attendance-employee">
-          <SelectInput
+          <SearchableSelect
             id="attendance-employee"
+            onChange={setEmployeeId}
+            options={employees.map((item) => ({
+              value: String(item.id),
+              label: `${item.code} · ${item.name}`,
+            }))}
+            placeholder={t('All employees')}
+            searchPlaceholder={t('Search employees')}
             value={employeeId}
-            onChange={(event) => setEmployeeId(event.target.value)}
-          >
-            <option value="">{t('All employees')}</option>
-            {employees.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.code} · {item.name}
-              </option>
-            ))}
-          </SelectInput>
+          />
         </Field>
         <Field label={t('From')} htmlFor="attendance-from">
           <TextInput
@@ -376,6 +414,7 @@ export function AttendancePage() {
           branches={manageableBranches}
           employees={options?.employees ?? []}
           saving={saving}
+          error={error}
           onSubmit={submitAttendance}
           t={t}
         />
@@ -388,6 +427,7 @@ export function AttendancePage() {
           branches={manageableBranches}
           employees={options?.employees ?? []}
           saving={saving}
+          error={error}
           onSubmit={submitLeave}
           t={t}
         />
@@ -423,12 +463,14 @@ function AttendanceForm({
   branches,
   employees,
   saving,
+  error,
   onSubmit,
   t,
 }: AttendanceFormProps) {
   const scopedEmployees = employees.filter(
     (item) => !draft.branchId || item.branchIds.includes(draft.branchId),
   );
+  const fieldError = (name: string) => getFieldError(error?.fieldErrors ?? {}, name);
   return (
     <form onSubmit={onSubmit}>
       <FormCard
@@ -436,39 +478,34 @@ function AttendanceForm({
         description={t('Save one employee attendance record for the selected business date.')}
       >
         <div className="attendance-grid">
-          <Field label={t('Branch')} htmlFor="record-branch">
-            <SelectInput
+          <Field error={fieldError('branchId')} label={t('Branch')} htmlFor="record-branch">
+            <SearchableSelect
               id="record-branch"
               required
-              value={draft.branchId || ''}
-              onChange={(event) =>
-                setDraft({ ...draft, branchId: Number(event.target.value), employeeId: 0 })
+              value={draft.branchId ? String(draft.branchId) : ''}
+              onChange={(value) =>
+                setDraft({ ...draft, branchId: Number(value), employeeId: 0 })
               }
-            >
-              <option value="">{t('Select branch')}</option>
-              {branches.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </SelectInput>
+              options={branches.map((item) => ({ value: String(item.id), label: item.name }))}
+              placeholder={t('Select branch')}
+              searchPlaceholder={t('Search branches')}
+            />
           </Field>
-          <Field label={t('Employee')} htmlFor="record-employee">
-            <SelectInput
+          <Field error={fieldError('employeeId')} label={t('Employee')} htmlFor="record-employee">
+            <SearchableSelect
               id="record-employee"
               required
-              value={draft.employeeId || ''}
-              onChange={(event) => setDraft({ ...draft, employeeId: Number(event.target.value) })}
-            >
-              <option value="">{t('Select employee')}</option>
-              {scopedEmployees.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} · {item.name}
-                </option>
-              ))}
-            </SelectInput>
+              value={draft.employeeId ? String(draft.employeeId) : ''}
+              onChange={(value) => setDraft({ ...draft, employeeId: Number(value) })}
+              options={scopedEmployees.map((item) => ({
+                value: String(item.id),
+                label: `${item.code} · ${item.name}`,
+              }))}
+              placeholder={t('Select employee')}
+              searchPlaceholder={t('Search employees')}
+            />
           </Field>
-          <Field label={t('Date')} htmlFor="record-date">
+          <Field error={fieldError('date')} label={t('Date')} htmlFor="record-date">
             <TextInput
               id="record-date"
               required
@@ -477,7 +514,7 @@ function AttendanceForm({
               onChange={(event) => setDraft({ ...draft, date: event.target.value })}
             />
           </Field>
-          <Field label={t('Status')} htmlFor="record-status">
+          <Field error={fieldError('status')} label={t('Status')} htmlFor="record-status">
             <SelectInput
               id="record-status"
               value={draft.status}
@@ -499,7 +536,7 @@ function AttendanceForm({
               ['Overtime', 'overtimeMinutes'],
             ] as const
           ).map(([label, key]) => (
-            <Field key={key} label={t(`${label} minutes`)} htmlFor={`record-${key}`}>
+            <Field error={fieldError(key)} key={key} label={t(`${label} minutes`)} htmlFor={`record-${key}`}>
               <TextInput
                 id={`record-${key}`}
                 type="number"
@@ -510,7 +547,7 @@ function AttendanceForm({
               />
             </Field>
           ))}
-          <Field label={t('Check in')} htmlFor="record-in" optional>
+          <Field error={fieldError('checkInAtUtc')} label={t('Check in')} htmlFor="record-in" optional>
             <TextInput
               id="record-in"
               type="datetime-local"
@@ -518,7 +555,7 @@ function AttendanceForm({
               onChange={(event) => setDraft({ ...draft, checkInAtUtc: event.target.value || null })}
             />
           </Field>
-          <Field label={t('Check out')} htmlFor="record-out" optional>
+          <Field error={fieldError('checkOutAtUtc')} label={t('Check out')} htmlFor="record-out" optional>
             <TextInput
               id="record-out"
               type="datetime-local"
@@ -553,10 +590,11 @@ function AttendanceForm({
   );
 }
 
-function LeaveForm({ draft, setDraft, branches, employees, saving, onSubmit, t }: LeaveFormProps) {
+function LeaveForm({ draft, setDraft, branches, employees, saving, error, onSubmit, t }: LeaveFormProps) {
   const scopedEmployees = employees.filter(
     (employee) => !draft.branchId || employee.branchIds.includes(draft.branchId),
   );
+  const fieldError = (name: string) => getFieldError(error?.fieldErrors ?? {}, name);
   return (
     <form onSubmit={onSubmit}>
       <FormCard
@@ -564,42 +602,37 @@ function LeaveForm({ draft, setDraft, branches, employees, saving, onSubmit, t }
         description={t('Create a branch-scoped or employee-wide leave request.')}
       >
         <div className="attendance-grid">
-          <Field label={t('Branch')} htmlFor="leave-branch" optional>
-            <SelectInput
+          <Field error={fieldError('branchId')} label={t('Branch')} htmlFor="leave-branch" optional>
+            <SearchableSelect
               id="leave-branch"
-              value={draft.branchId ?? ''}
-              onChange={(event) =>
+              value={draft.branchId ? String(draft.branchId) : ''}
+              onChange={(value) =>
                 setDraft({
                   ...draft,
-                  branchId: event.target.value ? Number(event.target.value) : null,
+                  branchId: value ? Number(value) : null,
                   employeeId: 0,
                 })
               }
-            >
-              <option value="">{t('All assigned branches')}</option>
-              {branches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </SelectInput>
+              options={branches.map((branch) => ({ value: String(branch.id), label: branch.name }))}
+              placeholder={t('All assigned branches')}
+              searchPlaceholder={t('Search branches')}
+            />
           </Field>
-          <Field label={t('Employee')} htmlFor="leave-employee">
-            <SelectInput
+          <Field error={fieldError('employeeId')} label={t('Employee')} htmlFor="leave-employee">
+            <SearchableSelect
               id="leave-employee"
               required
-              value={draft.employeeId || ''}
-              onChange={(event) => setDraft({ ...draft, employeeId: Number(event.target.value) })}
-            >
-              <option value="">{t('Select employee')}</option>
-              {scopedEmployees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.code} · {employee.name}
-                </option>
-              ))}
-            </SelectInput>
+              value={draft.employeeId ? String(draft.employeeId) : ''}
+              onChange={(value) => setDraft({ ...draft, employeeId: Number(value) })}
+              options={scopedEmployees.map((employee) => ({
+                value: String(employee.id),
+                label: `${employee.code} · ${employee.name}`,
+              }))}
+              placeholder={t('Select employee')}
+              searchPlaceholder={t('Search employees')}
+            />
           </Field>
-          <Field label={t('Type')} htmlFor="leave-type">
+          <Field error={fieldError('type')} label={t('Type')} htmlFor="leave-type">
             <SelectInput
               id="leave-type"
               value={draft.type}
@@ -612,7 +645,7 @@ function LeaveForm({ draft, setDraft, branches, employees, saving, onSubmit, t }
               ))}
             </SelectInput>
           </Field>
-          <Field label={t('Start date')} htmlFor="leave-start">
+          <Field error={fieldError('startDate')} label={t('Start date')} htmlFor="leave-start">
             <TextInput
               id="leave-start"
               required
@@ -621,7 +654,7 @@ function LeaveForm({ draft, setDraft, branches, employees, saving, onSubmit, t }
               onChange={(event) => setDraft({ ...draft, startDate: event.target.value })}
             />
           </Field>
-          <Field label={t('End date')} htmlFor="leave-end">
+          <Field error={fieldError('endDate')} label={t('End date')} htmlFor="leave-end">
             <TextInput
               id="leave-end"
               required
@@ -631,7 +664,7 @@ function LeaveForm({ draft, setDraft, branches, employees, saving, onSubmit, t }
               onChange={(event) => setDraft({ ...draft, endDate: event.target.value })}
             />
           </Field>
-          <Field label={t('Start time')} htmlFor="leave-start-time" optional>
+          <Field error={fieldError('startTime')} label={t('Start time')} htmlFor="leave-start-time" optional>
             <TextInput
               id="leave-start-time"
               type="time"
@@ -639,7 +672,7 @@ function LeaveForm({ draft, setDraft, branches, employees, saving, onSubmit, t }
               onChange={(event) => setDraft({ ...draft, startTime: event.target.value || null })}
             />
           </Field>
-          <Field label={t('End time')} htmlFor="leave-end-time" optional>
+          <Field error={fieldError('endTime')} label={t('End time')} htmlFor="leave-end-time" optional>
             <TextInput
               id="leave-end-time"
               type="time"
@@ -647,7 +680,7 @@ function LeaveForm({ draft, setDraft, branches, employees, saving, onSubmit, t }
               onChange={(event) => setDraft({ ...draft, endTime: event.target.value || null })}
             />
           </Field>
-          <Field label={t('Reason')} htmlFor="leave-reason">
+          <Field error={fieldError('reason')} label={t('Reason')} htmlFor="leave-reason">
             <TextInput
               id="leave-reason"
               required
@@ -692,7 +725,7 @@ function AttendanceTable({ rows, branches, canManage, onEdit, t }: AttendanceTab
     >
       {rows.map((row) => (
         <IndexRow key={row.id}>
-          <IndexCell>{row.date}</IndexCell>
+          <IndexCell>{displayDate(row.date)}</IndexCell>
           <IndexCell>
             <strong>{row.employeeName}</strong>
             <small>{row.employeeCode}</small>
@@ -734,7 +767,7 @@ function LeaveTable({ rows, branches, canManage, saving, onDecide, t }: LeaveTab
             <small>{t(item.type.replaceAll('_', ' '))}</small>
           </IndexCell>
           <IndexCell>
-            {item.startDate} → {item.endDate}
+            {displayDate(item.startDate)} → {displayDate(item.endDate)}
           </IndexCell>
           <IndexCell>
             {(item.branchId ? names.get(item.branchId) : null) || t('All assigned branches')}
