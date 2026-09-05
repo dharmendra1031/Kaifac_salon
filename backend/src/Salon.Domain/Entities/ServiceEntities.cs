@@ -26,8 +26,18 @@ public sealed class SalonService : MasterEntity
     public int DisplayOrder { get; set; }
     public Salon Salon { get; set; } = null!;
     public ServiceCategory Category { get; set; } = null!;
+    public ICollection<BranchServiceAvailability> BranchAvailability { get; set; } = new List<BranchServiceAvailability>();
     public ICollection<ServicePackageItem> PackageItems { get; set; } = new List<ServicePackageItem>();
     public ICollection<BranchServicePriceOverride> BranchPriceOverrides { get; set; } = new List<BranchServicePriceOverride>();
+}
+
+public sealed class BranchServiceAvailability : MasterEntity
+{
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long ServiceId { get; set; }
+    public Branch Branch { get; set; } = null!;
+    public SalonService Service { get; set; } = null!;
 }
 
 public sealed class ServicePackage : MasterEntity
