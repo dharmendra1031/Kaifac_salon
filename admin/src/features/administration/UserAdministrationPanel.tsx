@@ -9,6 +9,8 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
+import { focusField, focusFirstErrorField } from '../../shared/formFocus';
+import { SearchableSelect } from '../../shared/SearchableSelect';
 import {
   Field,
   InlineAlert,
@@ -78,6 +80,16 @@ const emptyDraft: UserDraft = {
   versionNumber: 0,
   isProtected: false,
 };
+
+const userFieldIds = {
+  fullName: 'admin-user-name',
+  userType: 'admin-user-type',
+  employeeId: 'admin-user-employee',
+  email: 'admin-user-email',
+  phone: 'admin-user-phone',
+  password: 'admin-user-password',
+  newPassword: 'admin-user-new-password',
+} satisfies Record<string, string>;
 
 function uniqueKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
@@ -156,11 +168,12 @@ export function UserAdministrationPanel({
     return message ? t(message) : undefined;
   }
 
-  function reset() {
+  function reset(focusName = false) {
     if (isSubmitting) return;
     setDraft(emptyDraft);
     setError(null);
     setNotice(null);
+    if (focusName) focusField('admin-user-name');
   }
 
   function edit(user: AdministrationUser) {
@@ -413,9 +426,10 @@ export function UserAdministrationPanel({
       setDraft(emptyDraft);
       onChanged();
     } catch (requestError) {
-      setError(
-        requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to save user')),
-      );
+      const apiError =
+        requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to save user'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, userFieldIds);
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -456,7 +470,12 @@ export function UserAdministrationPanel({
             <p>{t('Each staff account needs branch access and at least one role.')}</p>
           </div>
           {canManage && (
-            <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">
+            <ActionButton
+              disabled={isSubmitting}
+              onClick={() => reset(true)}
+              type="button"
+              variant="secondary"
+            >
               {t('New user')}
             </ActionButton>
           )}
@@ -513,7 +532,7 @@ export function UserAdministrationPanel({
         </IndexTable>
       </div>
 
-      <form className="admin-resource-editor__workspace" onSubmit={submit}>
+      <form autoComplete="off" className="admin-resource-editor__workspace" onSubmit={submit}>
         <FormCard
           title={isEditing ? draft.fullName || t('User account') : t('New secure account')}
           description={t(isEditing ? 'User details' : 'Create staff user')}
@@ -573,8 +592,10 @@ export function UserAdministrationPanel({
                 error={fieldError('fullName')}
               >
                 <TextInput
+                  autoComplete="off"
                   id="admin-user-name"
                   maxLength={160}
+                  name="staff-full-name"
                   required
                   value={draft.fullName}
                   onChange={(event) => setDraft({ ...draft, fullName: event.target.value })}
@@ -599,19 +620,17 @@ export function UserAdministrationPanel({
                 hint={t('Link this login to an employee profile to keep branch access aligned.')}
                 error={fieldError('employeeId')}
               >
-                <SelectInput
+                <SearchableSelect
                   id="admin-user-employee"
-                  value={draft.employeeId ?? ''}
-                  onChange={(event) => selectEmployee(event.target.value)}
-                >
-                  <option value="">{t('No employee link')}</option>
-                  {linkableEmployees.map((employee) => (
-                    <option key={employee.id} value={employee.id}>
-                      {employee.code} · {employee.name}
-                      {employee.isActive ? '' : ` (${t('Inactive')})`}
-                    </option>
-                  ))}
-                </SelectInput>
+                  onChange={selectEmployee}
+                  options={linkableEmployees.map((employee) => ({
+                    value: String(employee.id),
+                    label: `${employee.code} · ${employee.name}${employee.isActive ? '' : ` (${t('Inactive')})`}`,
+                  }))}
+                  placeholder={t('No employee link')}
+                  searchPlaceholder={t('Search employees')}
+                  value={draft.employeeId ? String(draft.employeeId) : ''}
+                />
               </Field>
               <Field
                 htmlFor="admin-user-email"
@@ -620,7 +639,9 @@ export function UserAdministrationPanel({
                 error={fieldError('email')}
               >
                 <TextInput
+                  autoComplete="off"
                   id="admin-user-email"
+                  name="staff-email"
                   type="email"
                   value={draft.email}
                   onChange={(event) => setDraft({ ...draft, email: event.target.value })}
@@ -633,7 +654,10 @@ export function UserAdministrationPanel({
                 error={fieldError('phone')}
               >
                 <TextInput
+                  autoComplete="off"
                   id="admin-user-phone"
+                  name="staff-phone"
+                  type="tel"
                   value={draft.phone}
                   onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
                 />
@@ -647,8 +671,10 @@ export function UserAdministrationPanel({
                 error={fieldError('password')}
               >
                 <TextInput
+                  autoComplete="new-password"
                   id="admin-user-password"
                   minLength={10}
+                  name="staff-new-password"
                   required
                   type="password"
                   value={draft.password}
@@ -664,8 +690,10 @@ export function UserAdministrationPanel({
                 error={fieldError('newPassword')}
               >
                 <TextInput
+                  autoComplete="new-password"
                   id="admin-user-new-password"
                   minLength={10}
+                  name="staff-replacement-password"
                   type="password"
                   value={draft.newPassword}
                   onChange={(event) => setDraft({ ...draft, newPassword: event.target.value })}
@@ -732,18 +760,19 @@ export function UserAdministrationPanel({
                     draft.userType === 'ADMIN';
                   return (
                     <div className="role-assignment-row" key={assignment.key}>
-                      <SelectInput
-                        value={assignment.roleId}
-                        onChange={(event) =>
-                          updateRoleAssignment(assignment.key, { roleId: Number(event.target.value) })
+                      <SearchableSelect
+                        id={`admin-user-role-${assignment.key}`}
+                        onChange={(value) =>
+                          updateRoleAssignment(assignment.key, { roleId: Number(value) })
                         }
-                      >
-                        {assignableRoles.map((role) => (
-                          <option key={role.id} value={role.id}>
-                            {role.name}
-                          </option>
-                        ))}
-                      </SelectInput>
+                        options={assignableRoles.map((role) => ({
+                          value: String(role.id),
+                          label: `${role.code} · ${role.name}`,
+                        }))}
+                        placeholder={t('Select role')}
+                        searchPlaceholder={t('Search roles')}
+                        value={String(assignment.roleId)}
+                      />
                       {showScope && (
                         <SelectInput
                           value={assignment.scopeType}
@@ -816,7 +845,7 @@ export function UserAdministrationPanel({
                 <>
                   <ActionButton
                     disabled={isSubmitting}
-                    onClick={reset}
+                    onClick={() => reset()}
                     type="button"
                     variant="secondary"
                   >
