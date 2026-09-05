@@ -41,6 +41,7 @@ public static partial class ServiceManagementValidators
             command.DurationMinutes,
             command.Price,
             command.DisplayOrder,
+            command.BranchIds,
             versionNumber: null));
 
     public static void ValidateAndThrow(UpdateSalonServiceCommand command) =>
@@ -54,6 +55,7 @@ public static partial class ServiceManagementValidators
             command.DurationMinutes,
             command.Price,
             command.DisplayOrder,
+            command.BranchIds,
             command.VersionNumber));
 
     public static void ValidateAndThrow(ChangeSalonServiceStatusCommand command)
@@ -71,7 +73,7 @@ public static partial class ServiceManagementValidators
         long? versionNumber)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        ValidateCode(code, errors);
+        ValidateCategoryCode(code, errors);
         ValidateRequiredText(nameEnglish, nameof(nameEnglish), "English name", MaximumNameLength, errors);
         ValidateRequiredText(nameArabic, nameof(nameArabic), "Arabic name", MaximumNameLength, errors);
         ValidateDisplayOrder(displayOrder, errors);
@@ -93,15 +95,16 @@ public static partial class ServiceManagementValidators
         int durationMinutes,
         decimal price,
         int displayOrder,
+        IReadOnlyCollection<long>? branchIds,
         long? versionNumber)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (categoryId == 0)
+        if (categoryId <= 0)
         {
             errors[nameof(categoryId)] = ["Category is required."];
         }
 
-        ValidateCode(code, errors);
+        ValidateServiceCode(code, errors);
         ValidateRequiredText(nameEnglish, nameof(nameEnglish), "English name", MaximumNameLength, errors);
         ValidateRequiredText(nameArabic, nameof(nameArabic), "Arabic name", MaximumNameLength, errors);
         ValidateOptionalText(descriptionEnglish, nameof(descriptionEnglish), "English description", MaximumDescriptionLength, errors);
@@ -122,6 +125,7 @@ public static partial class ServiceManagementValidators
         }
 
         ValidateDisplayOrder(displayOrder, errors);
+        ValidateBranchIds(branchIds, errors);
         if (versionNumber is long version)
         {
             ValidateVersion(version, errors);
@@ -130,7 +134,26 @@ public static partial class ServiceManagementValidators
         return errors;
     }
 
-    private static void ValidateCode(
+    private static void ValidateCategoryCode(
+        string code,
+        IDictionary<string, string[]> errors)
+    {
+        var normalized = code?.Trim() ?? string.Empty;
+        if (normalized.Length == 0)
+        {
+            errors[nameof(code)] = ["Category code is required."];
+        }
+        else if (normalized.Length > 50)
+        {
+            errors[nameof(code)] = ["Category code cannot exceed 50 characters."];
+        }
+        else if (!NumericCodePattern().IsMatch(normalized))
+        {
+            errors[nameof(code)] = ["Category code must contain digits only."];
+        }
+    }
+
+    private static void ValidateServiceCode(
         string code,
         IDictionary<string, string[]> errors)
     {
@@ -143,9 +166,25 @@ public static partial class ServiceManagementValidators
         {
             errors[nameof(code)] = ["Code cannot exceed 50 characters."];
         }
-        else if (!CodePattern().IsMatch(normalized))
+        else if (!ServiceCodePattern().IsMatch(normalized))
         {
             errors[nameof(code)] = ["Code can contain letters, numbers, hyphens and underscores only."];
+        }
+    }
+
+    private static void ValidateBranchIds(
+        IReadOnlyCollection<long>? branchIds,
+        IDictionary<string, string[]> errors)
+    {
+        if (branchIds is null || branchIds.Count == 0)
+        {
+            errors[nameof(branchIds)] = ["Select at least one branch for this service."];
+            return;
+        }
+
+        if (branchIds.Any(id => id <= 0) || branchIds.Distinct().Count() != branchIds.Count)
+        {
+            errors[nameof(branchIds)] = ["Service branches must be unique valid identifiers."];
         }
     }
 
@@ -208,6 +247,9 @@ public static partial class ServiceManagementValidators
         }
     }
 
+    [GeneratedRegex("^[0-9]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex NumericCodePattern();
+
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_-]*$", RegexOptions.CultureInvariant)]
-    private static partial Regex CodePattern();
+    private static partial Regex ServiceCodePattern();
 }
