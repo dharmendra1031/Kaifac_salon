@@ -34,6 +34,7 @@ internal sealed class SalonServiceConfiguration
     public void Configure(EntityTypeBuilder<SalonService> builder)
     {
         builder.ConfigureMasterEntity();
+        builder.HasAlternateKey(item => new { item.Id, item.SalonId });
         builder.HasIndex(item => new { item.SalonId, item.Code })
             .IsUnique()
             .HasFilter("[deleted_at_utc] IS NULL");
@@ -72,5 +73,28 @@ internal sealed class SalonServiceConfiguration
                 "ck_services_display_order",
                 "[display_order] BETWEEN 0 AND 9999");
         });
+    }
+}
+
+internal sealed class BranchServiceAvailabilityConfiguration
+    : IEntityTypeConfiguration<BranchServiceAvailability>
+{
+    public void Configure(EntityTypeBuilder<BranchServiceAvailability> builder)
+    {
+        builder.ConfigureMasterEntity();
+        builder.HasIndex(item => new { item.SalonId, item.BranchId, item.ServiceId })
+            .IsUnique()
+            .HasFilter("[deleted_at_utc] IS NULL");
+
+        builder.HasOne(item => item.Branch)
+            .WithMany()
+            .HasForeignKey(item => new { item.BranchId, item.SalonId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.Service)
+            .WithMany(item => item.BranchAvailability)
+            .HasForeignKey(item => new { item.ServiceId, item.SalonId })
+            .HasPrincipalKey(item => new { item.Id, item.SalonId })
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
