@@ -15,6 +15,11 @@ public sealed record ServiceCategoryResult(
     bool IsActive,
     long VersionNumber);
 
+public sealed record ServiceBranchOptionResult(
+    long Id,
+    string Code,
+    string Name);
+
 public sealed record SalonServiceResult(
     long Id,
     long CategoryId,
@@ -29,6 +34,7 @@ public sealed record SalonServiceResult(
     int DurationMinutes,
     decimal Price,
     int DisplayOrder,
+    IReadOnlyCollection<long> BranchIds,
     bool IsActive,
     long VersionNumber);
 
@@ -36,6 +42,7 @@ public sealed record ServiceListResult(
     string CurrencyCode,
     string CurrencySymbol,
     int CurrencyDecimalDigits,
+    IReadOnlyCollection<ServiceBranchOptionResult> Branches,
     IReadOnlyCollection<SalonServiceResult> Items);
 
 public sealed record CreateServiceCategoryCommand(
@@ -67,7 +74,8 @@ public sealed record CreateSalonServiceCommand(
     string? DescriptionArabic,
     int DurationMinutes,
     decimal Price,
-    int DisplayOrder);
+    int DisplayOrder,
+    IReadOnlyCollection<long> BranchIds);
 
 public sealed record UpdateSalonServiceCommand(
     long Id,
@@ -81,6 +89,7 @@ public sealed record UpdateSalonServiceCommand(
     int DurationMinutes,
     decimal Price,
     int DisplayOrder,
+    IReadOnlyCollection<long> BranchIds,
     long VersionNumber);
 
 public sealed record ChangeSalonServiceStatusCommand(
