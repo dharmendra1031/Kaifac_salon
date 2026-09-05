@@ -57,6 +57,7 @@ export interface EmployeeSummary {
   jobTitleEnglish?: string | null;
   jobTitleArabic?: string | null;
   hireDate: string;
+  target: number;
   isBookable: boolean;
   isActive: boolean;
   branches: EmployeeBranchAssignment[];
@@ -108,6 +109,7 @@ export interface SaveEmployeePayload {
   jobTitleEnglish: string | null;
   jobTitleArabic: string | null;
   hireDate: string;
+  target: number;
   isBookable: boolean;
   notes: string | null;
   branches: Array<{ branchId: number; isPrimary: boolean }>;
