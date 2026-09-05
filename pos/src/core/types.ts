@@ -2,6 +2,7 @@ export interface AuthenticatedBranch {
   branchId: number;
   code: string;
   name: string;
+  posNo: number;
   timeZoneId: string;
   isDefault: boolean;
 }
@@ -37,6 +38,7 @@ export interface PosBranch {
   id: number;
   code: string;
   name: string;
+  posNo: number;
   salonName?: string;
   phone?: string | null;
   email?: string | null;

@@ -66,6 +66,7 @@ public sealed class AdministrationOverviewReader(
                     item.Id,
                     item.Code,
                     item.Name,
+                    item.PosNo,
                     item.CoverImageUrl,
                     item.GalleryImageUrlsJson,
                     item.Phone,
@@ -151,13 +152,6 @@ public sealed class AdministrationOverviewReader(
             .SingleOrDefaultAsync(item => item.SalonId == scope.SalonId, cancellationToken)
             ?? throw new AdministrationConflictException("Salon settings are not configured.");
 
-        var phoneRules = await _dbContext.CountryProfiles
-            .AsNoTracking()
-            .Where(item => item.CountryCode == salonSettings.CountryCode && item.IsActive)
-            .Select(item => new { item.PhoneCountryCode, item.PhoneMinLength, item.PhoneMaxLength })
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new AdministrationConflictException("Salon country phone rules are not configured.");
-
         IReadOnlyCollection<AdministrationLanguageResult> languages = canViewSettings
             ? await _dbContext.Languages
                 .AsNoTracking()
@@ -231,10 +225,7 @@ public sealed class AdministrationOverviewReader(
             MapSalonSettings(salonSettings),
             languages,
             paymentMethods,
-            employeeOptions,
-            phoneRules.PhoneCountryCode,
-            phoneRules.PhoneMinLength,
-            phoneRules.PhoneMaxLength);
+            employeeOptions);
     }
 
     private async Task<HashSet<string>> GetSalonPermissionCodesAsync(

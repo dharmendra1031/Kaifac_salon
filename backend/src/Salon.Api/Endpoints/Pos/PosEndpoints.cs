@@ -18,6 +18,12 @@ public static class PosEndpoints
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapGet("/catalog", GetCatalogAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapGet("/temp-invoice-lines", GetTempInvoiceLinesAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        pos.MapPut("/temp-invoice-lines", SaveTempInvoiceLinesAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.CreateSale));
+        pos.MapDelete("/temp-invoice-lines", DeleteTempInvoiceLinesAsync)
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.CreateSale));
         pos.MapGet("/customers", SearchCustomersAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapGet("/employees", GetEmployeesAsync)
@@ -143,6 +149,85 @@ public static class PosEndpoints
 
             return Results.Ok(customers);
         });
+    }
+
+    private static async Task<IResult> GetTempInvoiceLinesAsync(
+        long branchId,
+        int posNo,
+        PosAccessService accessService,
+        SalonDbContext dbContext,
+        CancellationToken token)
+    {
+        var scope = accessService.GetScope();
+        var access = await accessService.GetAccessAsync(scope, token);
+        PosAccessService.EnsureReadable(access, branchId);
+        if (posNo < 1) return await ValidationProblemAsync("posNo", "A valid POS number is required.");
+        var validPos = await dbContext.Branches.AsNoTracking().AnyAsync(item =>
+            item.Id == branchId && item.SalonId == scope.SalonId && item.PosNo == posNo && item.IsActive && item.DeletedAtUtc == null, token);
+        if (!validPos) return Results.Problem(statusCode: 409, title: "Conflict", detail: "Branch POS number does not match.");
+        var rows = await dbContext.InvoiceLinesTemp.AsNoTracking()
+            .Where(item => item.SalonId == scope.SalonId && item.BranchId == branchId && item.PosNo == posNo && item.UserId == scope.UserId)
+            .OrderBy(item => item.DisplayOrder)
+            .ToListAsync(token);
+        return Results.Ok(new InvoiceLinesTempResponse(
+            branchId, posNo, rows.FirstOrDefault()?.DraftContextJson ?? "{}",
+            rows.Select(item => new InvoiceLineTempRequest(item.LineKey, item.LineJson)).ToArray()));
+    }
+
+    private static async Task<IResult> SaveTempInvoiceLinesAsync(
+        SaveInvoiceLinesTempRequest request,
+        PosAccessService accessService,
+        SalonDbContext dbContext,
+        CancellationToken token)
+    {
+        var scope = accessService.GetScope();
+        var access = await accessService.GetAccessAsync(scope, token);
+        PosAccessService.EnsureSaleCreatable(access, request.BranchId);
+        if (request.PosNo < 1) return await ValidationProblemAsync("posNo", "A valid POS number is required.");
+        var validPos = await dbContext.Branches.AsNoTracking().AnyAsync(item =>
+            item.Id == request.BranchId && item.SalonId == scope.SalonId && item.PosNo == request.PosNo && item.IsActive && item.DeletedAtUtc == null, token);
+        if (!validPos) return Results.Problem(statusCode: 409, title: "Conflict", detail: "Branch POS number does not match.");
+        var lines = request.Lines?.ToArray() ?? [];
+        if (lines.Length > 200 || lines.Any(item => string.IsNullOrWhiteSpace(item.LineKey) || item.LineKey.Length > 160 || string.IsNullOrWhiteSpace(item.LineJson)) || lines.Select(item => item.LineKey).Distinct(StringComparer.Ordinal).Count() != lines.Length)
+            return await ValidationProblemAsync("lines", "Temporary invoice lines are invalid.");
+        if (string.IsNullOrWhiteSpace(request.DraftContextJson))
+            return await ValidationProblemAsync("draftContextJson", "Temporary invoice context is required.");
+
+        var existing = await dbContext.InvoiceLinesTemp.Where(item =>
+            item.SalonId == scope.SalonId && item.BranchId == request.BranchId && item.PosNo == request.PosNo && item.UserId == scope.UserId).ToListAsync(token);
+        dbContext.InvoiceLinesTemp.RemoveRange(existing);
+        for (var index = 0; index < lines.Length; index++)
+        {
+            dbContext.InvoiceLinesTemp.Add(new InvoiceLineTemp
+            {
+                SalonId = scope.SalonId,
+                BranchId = request.BranchId,
+                PosNo = request.PosNo,
+                UserId = scope.UserId,
+                LineKey = lines[index].LineKey,
+                DisplayOrder = index,
+                LineJson = lines[index].LineJson,
+                DraftContextJson = request.DraftContextJson,
+                CreatedByUserId = scope.UserId
+            });
+        }
+        await dbContext.SaveChangesAsync(token);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> DeleteTempInvoiceLinesAsync(
+        long branchId,
+        int posNo,
+        PosAccessService accessService,
+        SalonDbContext dbContext,
+        CancellationToken token)
+    {
+        var scope = accessService.GetScope();
+        var access = await accessService.GetAccessAsync(scope, token);
+        PosAccessService.EnsureSaleCreatable(access, branchId);
+        await dbContext.InvoiceLinesTemp.Where(item =>
+            item.SalonId == scope.SalonId && item.BranchId == branchId && item.PosNo == posNo && item.UserId == scope.UserId).ExecuteDeleteAsync(token);
+        return Results.NoContent();
     }
 
     private static Task<IResult> GetEmployeesAsync(

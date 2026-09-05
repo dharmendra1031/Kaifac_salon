@@ -14,14 +14,18 @@ internal sealed class PosDocumentNumberService(SalonDbContext dbContext)
         PosBranchRuntime runtime,
         string documentType,
         string prefix,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? posNo = null)
     {
+        var sequenceDocumentType = posNo.HasValue
+            ? $"{documentType}:POS:{posNo.Value}"
+            : documentType;
         var sequence = await _dbContext.DocumentSequences.SingleOrDefaultAsync(item =>
             item.SalonId == scope.SalonId &&
             item.BranchId == runtime.BranchId &&
             item.ScopeType == "BRANCH" &&
             item.ScopeId == runtime.BranchId &&
-            item.DocumentType == documentType,
+            item.DocumentType == sequenceDocumentType,
             cancellationToken);
 
         if (sequence is null)
@@ -32,7 +36,7 @@ internal sealed class PosDocumentNumberService(SalonDbContext dbContext)
                 BranchId = runtime.BranchId,
                 ScopeType = "BRANCH",
                 ScopeId = runtime.BranchId,
-                DocumentType = documentType,
+                DocumentType = sequenceDocumentType,
                 Prefix = prefix,
                 CurrentValue = 0,
                 ResetPolicy = "NEVER",
@@ -46,7 +50,8 @@ internal sealed class PosDocumentNumberService(SalonDbContext dbContext)
 
         sequence.CurrentValue += 1;
         sequence.UpdatedByUserId = scope.UserId;
-        return $"{Segment(sequence.Prefix, 20)}-{Segment(runtime.BranchCode, 8)}-{sequence.CurrentValue:D8}";
+        var posSegment = posNo.HasValue ? $"-P{posNo.Value}" : string.Empty;
+        return $"{Segment(sequence.Prefix, 20)}-{Segment(runtime.BranchCode, 8)}{posSegment}-{sequence.CurrentValue:D8}";
     }
 
     private static string Segment(string value, int maximumLength)

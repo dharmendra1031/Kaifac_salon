@@ -94,7 +94,11 @@ export function SplitPaymentList({
                   value={payment.amountText}
                 />
                 {isSplitPaymentOpen && (
-                  <button disabled={disabled} onClick={() => onUseRemaining(payment.key)} type="button">
+                  <button
+                    disabled={disabled}
+                    onClick={() => onUseRemaining(payment.key)}
+                    type="button"
+                  >
                     {copy.useRemaining}
                   </button>
                 )}

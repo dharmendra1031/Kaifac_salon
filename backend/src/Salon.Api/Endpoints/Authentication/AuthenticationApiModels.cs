@@ -15,6 +15,7 @@ public sealed record AuthenticatedBranchResponse(
     long BranchId,
     string Code,
     string Name,
+    int PosNo,
     string TimeZoneId,
     bool IsDefault)
 {
@@ -23,6 +24,7 @@ public sealed record AuthenticatedBranchResponse(
             result.BranchId,
             result.Code,
             result.Name,
+            result.PosNo,
             result.TimeZoneId,
             result.IsDefault);
 }

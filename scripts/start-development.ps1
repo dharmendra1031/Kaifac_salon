@@ -4,9 +4,7 @@ $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
 $backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
-$infrastructureProject = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Salon.Infrastructure.csproj"
 $sdkCheckScript = Join-Path $PSScriptRoot "assert-dotnet-sdk.ps1"
-$setupScript = Join-Path $PSScriptRoot "setup-project.ps1"
 $backendHealthUrl = "http://localhost:5001/health/ready"
 $adminUrl = "http://localhost:5173"
 $posUrl = "http://localhost:5174"
@@ -109,6 +107,7 @@ if (Test-UrlReady -Url $backendHealthUrl) {
 }
 else {
     Start-Process $powerShellExecutable -ArgumentList @("-NoExit", "-Command", $backendCommand)
+    Wait-ForUrl -Url $backendHealthUrl -Name "Backend/API"
 }
 
 if (Test-UrlReady -Url $adminUrl) {
@@ -125,7 +124,6 @@ else {
     Start-Process $powerShellExecutable -ArgumentList @("-NoExit", "-Command", $posCommand)
 }
 
-Wait-ForUrl -Url $backendHealthUrl -Name "Backend/API"
 Wait-ForUrl -Url $adminUrl -Name "Admin"
 Wait-ForUrl -Url $posUrl -Name "POS"
 

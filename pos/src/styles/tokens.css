@@ -15,9 +15,9 @@
   --pos-brand-strong: #115e59;
   --pos-brand-soft: #e7f6f3;
   --pos-accent: #d89b45;
-  --pos-canvas: #f5f7f6;
+  --pos-canvas: #f3f6f5;
   --pos-surface: #ffffff;
-  --pos-surface-soft: #f8faf9;
+  --pos-surface-soft: #f7faf9;
   --pos-surface-muted: #edf2f0;
   --pos-text: #172321;
   --pos-text-soft: #53615e;
@@ -31,9 +31,9 @@
   --pos-focus: #2563eb;
 
   --pos-font-sm: 12px;
-  --pos-font-base: 14px;
-  --pos-font-md: 16px;
-  --pos-font-lg: 20px;
+  --pos-font-base: 13px;
+  --pos-font-md: 15px;
+  --pos-font-lg: 18px;
   --pos-line-height: 1.45;
 
   --pos-space-1: 4px;
@@ -44,18 +44,18 @@
   --pos-space-6: 24px;
 
   --pos-control-height-sm: 36px;
-  --pos-control-height: 42px;
-  --pos-control-height-lg: 52px;
+  --pos-control-height: 40px;
+  --pos-control-height-lg: 48px;
   --pos-control-padding-x: 12px;
 
-  --pos-radius-sm: 9px;
-  --pos-radius: 13px;
+  --pos-radius-sm: 8px;
+  --pos-radius: 12px;
   --pos-radius-lg: 18px;
   --pos-shadow-sm: 0 2px 10px rgb(21 48 42 / 7%);
   --pos-shadow: 0 14px 40px rgb(21 48 42 / 12%);
 
   --pos-header-height: 72px;
-  --pos-sidebar-width: 208px;
-  --pos-cart-width: 408px;
+  --pos-sidebar-width: 220px;
+  --pos-cart-width: 390px;
   --pos-transition: 160ms ease;
 }

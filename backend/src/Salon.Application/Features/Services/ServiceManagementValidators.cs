@@ -99,7 +99,7 @@ public static partial class ServiceManagementValidators
         long? versionNumber)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (categoryId <= 0)
+        if (categoryId == 0)
         {
             errors[nameof(categoryId)] = ["Category is required."];
         }

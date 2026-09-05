@@ -1,5 +1,4 @@
 using Salon.Application.Features.Inventory;
-using Salon.Application.Features.Customers;
 using Salon.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -82,7 +81,6 @@ public sealed partial class PurchaseManagementService
             var scope = _accessService.GetScope();
             var access = await _accessService.GetAccessAsync(scope, token);
             InventoryAccessService.EnsureSupplierMasterManageable(access);
-            var mobile = await NormalizeSupplierMobileAsync(scope.SalonId, command.Mobile, token);
             var supplier = new Supplier
             {
                 SalonId = scope.SalonId,
@@ -90,7 +88,7 @@ public sealed partial class PurchaseManagementService
                 NameEnglish = command.NameEnglish.Trim(),
                 NameArabic = command.NameArabic.Trim(),
                 ContactPerson = NormalizeOptional(command.ContactPerson),
-                MobileNormalized = mobile,
+                MobileNormalized = NormalizeOptional(command.Mobile),
                 EmailNormalized = NormalizeEmail(command.Email),
                 TaxRegistrationNumber = NormalizeOptional(command.TaxRegistrationNumber),
                 AddressEnglish = NormalizeOptional(command.AddressEnglish),
@@ -126,7 +124,6 @@ public sealed partial class PurchaseManagementService
             var scope = _accessService.GetScope();
             var access = await _accessService.GetAccessAsync(scope, token);
             InventoryAccessService.EnsureSupplierMasterManageable(access);
-            var mobile = await NormalizeSupplierMobileAsync(scope.SalonId, command.Mobile, token);
             var supplier = await GetSupplierEntityAsync(
                 scope.SalonId,
                 command.Id,
@@ -138,7 +135,7 @@ public sealed partial class PurchaseManagementService
             supplier.NameEnglish = command.NameEnglish.Trim();
             supplier.NameArabic = command.NameArabic.Trim();
             supplier.ContactPerson = NormalizeOptional(command.ContactPerson);
-            supplier.MobileNormalized = mobile;
+            supplier.MobileNormalized = NormalizeOptional(command.Mobile);
             supplier.EmailNormalized = NormalizeEmail(command.Email);
             supplier.TaxRegistrationNumber = NormalizeOptional(command.TaxRegistrationNumber);
             supplier.AddressEnglish = NormalizeOptional(command.AddressEnglish);
@@ -202,36 +199,4 @@ public sealed partial class PurchaseManagementService
             await SaveWithConcurrencyHandlingAsync(token);
             return MapSupplier(supplier);
         }, cancellationToken);
-
-    private async Task<string?> NormalizeSupplierMobileAsync(
-        long salonId,
-        string? value,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-
-        var rules = await _dbContext.Salons
-            .AsNoTracking()
-            .Where(item => item.Id == salonId)
-            .Select(item => new
-            {
-                item.CountryProfile.PhoneCountryCode,
-                item.CountryProfile.PhoneMinLength,
-                item.CountryProfile.PhoneMaxLength
-            })
-            .SingleAsync(cancellationToken);
-        var maximum = rules.PhoneMaxLength ?? 30;
-        var digits = CustomerPhoneText.NormalizeSearchDigits(value, rules.PhoneCountryCode, maximum);
-        var minimum = rules.PhoneMinLength ?? 1;
-        if (digits.Length < minimum || digits.Length > maximum)
-        {
-            throw new InventoryPurchaseValidationException(
-                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["mobile"] = [$"Enter {minimum}-{maximum} local digits for the salon country."]
-                });
-        }
-
-        return digits;
-    }
 }

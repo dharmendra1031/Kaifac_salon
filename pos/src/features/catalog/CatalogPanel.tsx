@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type {
   PosCatalogItem,
@@ -20,7 +21,6 @@ import { formatMoney } from '../../shared/utils/formatters';
 import { itemTypeLabel } from '../../shared/utils/itemTypes';
 
 export interface CatalogPanelProps {
-  canManageCustomers: boolean;
   copy: CheckoutCopy;
   displayCatalog: PosCatalogItem[];
   draftLines: PosSaleDraft['lines'];
@@ -29,7 +29,7 @@ export interface CatalogPanelProps {
   isOnline: boolean;
   isSearchingCatalog: boolean;
   lastAddedItemKey: string | null;
-  onAddItem: (item: PosCatalogItem) => void;
+  onAddItem: (item: PosCatalogItem, employeeId?: number) => void;
   onAttachAppointment: () => void;
   onNewCustomer: () => void;
   onRefresh: () => void;
@@ -40,7 +40,6 @@ export interface CatalogPanelProps {
 }
 
 export function CatalogPanel({
-  canManageCustomers,
   copy,
   displayCatalog,
   draftLines,
@@ -61,6 +60,42 @@ export function CatalogPanel({
   const { locale, t } = usePosLocale();
   const digits = workspace.branch.currencyDecimalDigits ?? 2;
   const hasConfiguredCatalog = displayCatalog.length > 0;
+  const [pendingService, setPendingService] = useState<PosCatalogItem | null>(null);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
+
+  const eligibleEmployees = pendingService
+    ? employees.filter(
+        (employee) =>
+          employee.isActive &&
+          employee.isBookable &&
+          (employee.skills.length === 0 ||
+            employee.skills.some(
+              (skill) =>
+                skill.isActive && skill.isBookable && skill.serviceId === pendingService.id,
+            )),
+      )
+    : [];
+
+  function requestAdd(item: PosCatalogItem) {
+    if (item.type !== 'SERVICE') {
+      onAddItem(item);
+      return;
+    }
+    setPendingService(item);
+    setSelectedEmployeeId('');
+  }
+
+  function closeEmployeePicker() {
+    setPendingService(null);
+    setSelectedEmployeeId('');
+  }
+
+  function confirmService() {
+    const employeeId = Number(selectedEmployeeId);
+    if (!pendingService || !Number.isSafeInteger(employeeId) || employeeId <= 0) return;
+    onAddItem(pendingService, employeeId);
+    closeEmployeePicker();
+  }
 
   return (
     <section className="modern-pos-catalog enterprise-pos-catalog">
@@ -100,11 +135,12 @@ export function CatalogPanel({
         {filteredCatalog.length === 0 ? (
           <div className="modern-pos-empty">
             <strong>
-              {hasConfiguredCatalog ? copy.noItems : t('noSellableItems')}
+              {hasConfiguredCatalog ? copy.noItems : 'No sellable items are configured yet.'}
             </strong>
             {!hasConfiguredCatalog && (
               <p>
-                {t('configureSellableItems')}
+                Create and activate a service or product in the Admin portal, then refresh this POS
+                catalog.
               </p>
             )}
             <button
@@ -143,10 +179,11 @@ export function CatalogPanel({
                     (employee) =>
                       employee.isActive &&
                       employee.isBookable &&
-                      employee.skills.some(
-                        (skill) =>
-                          skill.isActive && skill.isBookable && skill.serviceId === item.id,
-                      ),
+                      (employee.skills.length === 0 ||
+                        employee.skills.some(
+                          (skill) =>
+                            skill.isActive && skill.isBookable && skill.serviceId === item.id,
+                        )),
                   ).length
                 : 0;
 
@@ -220,7 +257,7 @@ export function CatalogPanel({
                   <button
                     aria-label={`${copy.add}: ${itemName}`}
                     disabled={unavailable || atStockLimit}
-                    onClick={() => onAddItem(item)}
+                    onClick={() => requestAdd(item)}
                     title={
                       atStockLimit
                         ? copy.stockLimitReached.replace('{quantity}', String(stockMaximum))
@@ -248,17 +285,74 @@ export function CatalogPanel({
           <strong>{isOnline ? copy.online : copy.offline}</strong>
           <small>{workspace.branch.todayLocalDate}</small>
         </div>
-        {canManageCustomers && (
-          <button onClick={onNewCustomer} type="button">
-            <CustomerIcon />
-            {copy.newCustomer}
-          </button>
-        )}
+        <button onClick={onNewCustomer} type="button">
+          <CustomerIcon />
+          {copy.newCustomer}
+        </button>
         <button onClick={onAttachAppointment} type="button">
           <CalendarIcon />
           {copy.attachAppointment}
         </button>
       </section>
+
+      {pendingService && (
+        <div
+          aria-label="Assign employee"
+          aria-modal="true"
+          className="modern-payment-overlay"
+          role="dialog"
+        >
+          <button
+            aria-label={copy.close}
+            className="modern-payment-backdrop"
+            onClick={closeEmployeePicker}
+            type="button"
+          />
+          <section className="modern-payment-modal service-employee-picker">
+            <header>
+              <div>
+                <small>Service employee</small>
+                <h2>Please select an employee for this service</h2>
+              </div>
+              <button aria-label={copy.close} onClick={closeEmployeePicker} type="button">
+                ×
+              </button>
+            </header>
+            <div className="modern-payment-body service-employee-picker__body">
+              <strong>{pendingService.nameEnglish}</strong>
+              <label htmlFor="service-employee-select">Employee</label>
+              <select
+                autoFocus
+                id="service-employee-select"
+                onChange={(event) => setSelectedEmployeeId(event.target.value)}
+                required
+                value={selectedEmployeeId}
+              >
+                <option value="">Please select an employee</option>
+                {eligibleEmployees.map((employee) => (
+                  <option key={employee.id} value={employee.id}>
+                    {employee.code} ·{' '}
+                    {locale === 'ar' && employee.nameArabic.trim()
+                      ? employee.nameArabic
+                      : employee.nameEnglish}
+                  </option>
+                ))}
+              </select>
+              {eligibleEmployees.length === 0 && (
+                <p className="field-error">Please assign an employee for this service.</p>
+              )}
+            </div>
+            <footer className="service-employee-picker__actions">
+              <button onClick={closeEmployeePicker} type="button">
+                Cancel
+              </button>
+              <button disabled={!selectedEmployeeId} onClick={confirmService} type="button">
+                Assign and add
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
     </section>
   );
 }

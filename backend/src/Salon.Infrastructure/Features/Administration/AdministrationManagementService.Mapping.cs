@@ -15,6 +15,7 @@ public sealed partial class AdministrationManagementService
         item.Id,
         item.Code,
         item.Name,
+        item.PosNo,
         item.CoverImageUrl,
         item.GalleryImageUrlsJson,
         item.Phone,

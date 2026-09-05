@@ -13,7 +13,7 @@
     "format": "prettier --write src scripts *.json *.md",
     "format:check": "prettier --check src scripts *.json *.md",
     "audit:css": "node scripts/audit-css.mjs",
-    "check": "npm run lint && npm run audit:css && npm run build",
+    "check": "npm run format:check && npm run lint && npm run audit:css && npm run build",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
@@ -26,8 +26,8 @@
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.3",
     "oxlint": "1.73.0",
-    "postcss": "8.5.28",
     "prettier": "3.6.2",
+    "postcss": "8.5.6",
     "typescript": "6.0.3",
     "vite": "8.1.4"
   }

@@ -76,11 +76,7 @@ export function restoreHeldBill(accessToken: string, id: number) {
   );
 }
 
-export function discardHeldBill(
-  accessToken: string,
-  id: number,
-  versionNumber: number,
-) {
+export function discardHeldBill(accessToken: string, id: number, versionNumber: number) {
   return apiRequest<void>(
     `/api/pos/held-bills/${encodeURIComponent(id)}?versionNumber=${encodeURIComponent(versionNumber)}`,
     { method: 'DELETE' },

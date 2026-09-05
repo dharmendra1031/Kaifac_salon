@@ -66,6 +66,7 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options)
     public DbSet<InventoryTransferStatusHistory> InventoryTransferStatusHistory => Set<InventoryTransferStatusHistory>();
     public DbSet<SalonInvoice> SalonInvoices => Set<SalonInvoice>();
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<InvoiceLineTemp> InvoiceLinesTemp => Set<InvoiceLineTemp>();
     public DbSet<InvoiceAdjustment> InvoiceAdjustments => Set<InvoiceAdjustment>();
     public DbSet<InvoiceAdjustmentAllocation> InvoiceAdjustmentAllocations => Set<InvoiceAdjustmentAllocation>();
     public DbSet<InvoiceLineEmployee> InvoiceLineEmployees => Set<InvoiceLineEmployee>();

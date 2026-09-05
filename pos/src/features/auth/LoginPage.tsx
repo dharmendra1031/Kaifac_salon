@@ -92,12 +92,7 @@ export function LoginPage({
     const formData = new FormData(event.currentTarget);
     const normalizedLogin = String(formData.get('login') ?? login).trim();
     const submittedPassword = String(formData.get('password') ?? password);
-    if (
-      setupState !== 'ready' ||
-      submitLock.current ||
-      !normalizedLogin ||
-      !submittedPassword
-    )
+    if (setupState !== 'ready' || submitLock.current || !normalizedLogin || !submittedPassword)
       return;
 
     submitLock.current = true;

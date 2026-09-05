@@ -70,6 +70,7 @@ public sealed class Branch : MasterEntity
     public long SalonId { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
+    public int PosNo { get; set; } = 1;
     public string? CoverImageUrl { get; set; }
     public string? GalleryImageUrlsJson { get; set; }
     public string? Phone { get; set; }

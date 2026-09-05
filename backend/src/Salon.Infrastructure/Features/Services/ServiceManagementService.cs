@@ -297,36 +297,21 @@ public sealed class ServiceManagementService(
         _dbContext.Services.Add(service);
         await SaveCreatedEntityWithAuditAsync(
             $"A service with code '{code}' already exists.",
-            () =>
-            {
-                foreach (var branchId in branchIds)
+            () => AddAudit(
+                scope,
+                "SERVICE_CREATED",
+                nameof(SalonService),
+                service.Id,
+                new
                 {
-                    service.BranchAvailability.Add(new BranchServiceAvailability
-                    {
-                        SalonId = scope.SalonId,
-                        BranchId = branchId,
-                        ServiceId = service.Id,
-                        CreatedByUserId = scope.UserId
-                    });
-                }
-
-                AddAudit(
-                    scope,
-                    "SERVICE_CREATED",
-                    nameof(SalonService),
-                    service.Id,
-                    new
-                    {
-                        service.Code,
-                        service.ServiceCategoryId,
-                        service.NameEnglish,
-                        service.NameArabic,
-                        service.DurationMinutes,
-                        service.Price,
-                        service.DisplayOrder,
-                        BranchIds = branchIds
-                    });
-            },
+                    service.Code,
+                    service.ServiceCategoryId,
+                    service.NameEnglish,
+                    service.NameArabic,
+                    service.DurationMinutes,
+                    service.Price,
+                    service.DisplayOrder
+                }),
             cancellationToken);
         return MapService(service);
     }

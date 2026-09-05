@@ -1,10 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
-import {
-  readActiveCheckoutContext,
-  writeActiveCheckoutContext,
-} from '../sale/activeCheckoutContext';
-import { usePosSale } from '../sale/PosSaleProvider';
 
 interface CheckoutSessionAdapter {
   capture: () => HeldCheckoutContext;
@@ -37,7 +32,7 @@ interface UseCheckoutHeldSessionOptions {
   setLineOverrides: (value: HeldCheckoutContext['lineOverrides']) => void;
 }
 
-/** Registers and persists the extra checkout context used by held bills and refresh recovery. */
+/** Registers the extra checkout context used when a bill is held/restored. */
 export function useCheckoutHeldSession({
   appointmentId,
   applyCustomerIdentity,
@@ -57,75 +52,36 @@ export function useCheckoutHeldSession({
   setLineEmployeeIds,
   setLineOverrides,
 }: UseCheckoutHeldSessionOptions) {
-  const sale = usePosSale();
-  const branchId = sale.draft.branchId;
-  const [recoveredBranchId, setRecoveredBranchId] = useState<number | null>(null);
-
-  function currentContext(): HeldCheckoutContext {
-    return {
-      customer: selectedCustomer,
-      appointmentId,
-      lineEmployeeIds,
-      lineDiscounts,
-      lineOverrides,
-      payments,
-      isSplitPaymentOpen,
-    };
-  }
-
-  function restoreContext(context: HeldCheckoutContext) {
-    if (context.customer) {
-      applyCustomerIdentity(
-        context.customer.id,
-        context.customer.code,
-        context.customer.fullName,
-        context.customer.mobile,
-      );
-    } else {
-      resetCustomer();
-    }
-    setAppointmentId(context.appointmentId);
-    setLineEmployeeIds(context.lineEmployeeIds);
-    setLineDiscounts(context.lineDiscounts);
-    setLineOverrides(context.lineOverrides);
-    restorePayments(context);
-    setError(null);
-  }
-
-  useEffect(() => {
-    setRecoveredBranchId(null);
-    const stored = readActiveCheckoutContext(branchId);
-
-    // Parent checkout branch-reset effect isi commit me run hota hai. Recovery ko next task
-    // me apply karo taki reset stored customer/staff/payment context ko dobara wipe na kare.
-    const timer = window.setTimeout(() => {
-      if (stored) restoreContext(stored);
-      setRecoveredBranchId(branchId);
-    }, 0);
-
-    return () => window.clearTimeout(timer);
-  }, [branchId]);
-
-  useEffect(() => {
-    if (recoveredBranchId !== branchId) return;
-    writeActiveCheckoutContext(branchId, currentContext());
-  }, [
-    appointmentId,
-    branchId,
-    isSplitPaymentOpen,
-    lineDiscounts,
-    lineEmployeeIds,
-    lineOverrides,
-    payments,
-    recoveredBranchId,
-    selectedCustomer,
-  ]);
-
   useEffect(() => {
     registerAdapter({
-      capture: currentContext,
+      capture: () => ({
+        customer: selectedCustomer,
+        appointmentId,
+        lineEmployeeIds,
+        lineDiscounts,
+        lineOverrides,
+        payments,
+        isSplitPaymentOpen,
+      }),
       reset: resetCheckoutContext,
-      restore: restoreContext,
+      restore: (context) => {
+        if (context.customer) {
+          applyCustomerIdentity(
+            context.customer.id,
+            context.customer.code,
+            context.customer.fullName,
+            context.customer.mobile,
+          );
+        } else {
+          resetCustomer();
+        }
+        setAppointmentId(context.appointmentId);
+        setLineEmployeeIds(context.lineEmployeeIds);
+        setLineDiscounts(context.lineDiscounts);
+        setLineOverrides(context.lineOverrides);
+        restorePayments(context);
+        setError(null);
+      },
     });
 
     return () => registerAdapter(null);

@@ -6,6 +6,7 @@ public sealed class SalonInvoice : AuditableEntity
 {
     public long SalonId { get; set; }
     public long BranchId { get; set; }
+    public int PosNo { get; set; } = 1;
     public long? AppointmentId { get; set; }
     public long? CustomerId { get; set; }
     public string? InvoiceNumber { get; set; }

@@ -122,10 +122,7 @@ export function PosHeader({
       </div>
 
       <div className="modern-pos-session">
-        <span
-          className={`figma-pos-sync ${isOnline ? 'is-online' : 'is-offline'}`}
-          role="status"
-        >
+        <span className={`figma-pos-sync ${isOnline ? 'is-online' : 'is-offline'}`} role="status">
           <i aria-hidden="true" />
           {isOnline ? copy.online : copy.offline}
         </span>
@@ -181,7 +178,7 @@ export function PosHeader({
                   >
                     {session.user.branches.map((branch) => (
                       <option key={branch.branchId} value={branch.branchId}>
-                        {branch.code} · {branch.name}
+                        {branch.code} · {branch.name} · POS No. {branch.posNo}
                       </option>
                     ))}
                   </select>

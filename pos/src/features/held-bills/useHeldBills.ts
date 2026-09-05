@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { checkoutTranslations } from '../../core/i18n';
 import type { PosSession } from '../../core/types';
 import { ApiError } from '../../shared/api/apiClient';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
@@ -42,23 +41,11 @@ export function useHeldBills(
   const initializedRef = useRef(false);
   const createIdempotencyKeyRef = useRef<string | null>(null);
 
-  const draft = sale.draft;
-  const activeContext = sale.captureCheckoutContext();
-  const isDefaultWalkIn = Object.values(checkoutTranslations).some(
-    (translation) => draft.guestName.trim() === translation.walkInCustomer,
-  );
   const activeHasData = Boolean(
-    draft.lines.length ||
-      (!isDefaultWalkIn && draft.guestName.trim()) ||
-      draft.guestMobile.trim() ||
-      draft.notes.trim() ||
-      draft.discount.valueText.trim() ||
-      activeContext?.customer ||
-      activeContext?.appointmentId ||
-      Object.keys(activeContext?.lineEmployeeIds ?? {}).length ||
-      Object.keys(activeContext?.lineDiscounts ?? {}).length ||
-      Object.keys(activeContext?.lineOverrides ?? {}).length ||
-      activeContext?.payments.length,
+    sale.draft.lines.length ||
+      sale.draft.guestMobile.trim() ||
+      sale.draft.notes.trim() ||
+      sale.draft.discount.valueText.trim(),
   );
 
   useEffect(() => {
@@ -282,5 +269,7 @@ export function useHeldBills(
 }
 
 function isUncertainWriteError(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === 0 || error.status === 408 || error.status >= 500);
+  return (
+    error instanceof ApiError && (error.status === 0 || error.status === 408 || error.status >= 500)
+  );
 }

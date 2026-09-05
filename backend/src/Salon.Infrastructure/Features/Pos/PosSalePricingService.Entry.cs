@@ -69,18 +69,11 @@ internal sealed partial class PosSalePricingService
         if (grandTotal < 0)
             throw new PosConflictException("POS grand total cannot be negative.");
 
-        var guestName = customer is null
-            ? appointment?.GuestName?.Trim() ?? sale.GuestName?.Trim()
-            : null;
-        var guestMobile = customer is null
-            ? appointment?.GuestMobileNormalized ?? NormalizeOptional(sale.GuestMobile)
-            : null;
-
         return new PricedPosSale(
             businessDate,
             customer,
-            guestName,
-            guestMobile,
+            customer is null ? sale.GuestName?.Trim() : null,
+            customer is null ? NormalizeOptional(sale.GuestMobile) : null,
             appointment,
             lines,
             adjustments,

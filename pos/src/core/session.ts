@@ -21,6 +21,7 @@ function hasValidBranches(value: unknown): boolean {
         isEntityId(item.branchId) &&
         typeof item.code === 'string' &&
         typeof item.name === 'string' &&
+        isEntityId(item.posNo) &&
         typeof item.timeZoneId === 'string' &&
         typeof item.isDefault === 'boolean'
       );

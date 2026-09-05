@@ -1,6 +1,6 @@
 import { checkoutTranslations } from '../../core/i18n';
 import type { PosCatalogItem, PosSaleDraft } from '../../core/types';
-import type { PosItemIdentity } from '../../shared/utils/itemTypes';
+import { posItemKey, type PosItemIdentity } from '../../shared/utils/itemTypes';
 
 type CheckoutCopy = (typeof checkoutTranslations)['en'];
 
@@ -25,6 +25,7 @@ interface CheckoutCatalogActionsOptions {
   setIsNewCustomerOpen: (value: boolean) => void;
   setMobileView: (value: CheckoutMobileView) => void;
   setPendingCustomerRequiredItem: (value: PosCatalogItem | null) => void;
+  setLineEmployee: (lineKey: string, employeeId: number | null) => void;
 }
 
 /** Cross-feature actions for adding catalog items to the active sale. */
@@ -44,6 +45,7 @@ export function createCheckoutCatalogActions({
   setIsNewCustomerOpen,
   setMobileView,
   setPendingCustomerRequiredItem,
+  setLineEmployee,
 }: CheckoutCatalogActionsOptions) {
   function appointmentLocks(item: PosItemIdentity): boolean {
     if (!hasAppointment || item.type !== 'SERVICE') return false;
@@ -51,7 +53,7 @@ export function createCheckoutCatalogActions({
     return true;
   }
 
-  function commit(item: PosCatalogItem) {
+  function commit(item: PosCatalogItem, employeeId?: number) {
     const existingLine = draftLines.find((line) => line.id === item.id && line.type === item.type);
     const stockMaximum =
       item.type === 'PRODUCT' && item.trackStock
@@ -68,11 +70,16 @@ export function createCheckoutCatalogActions({
     mergeIntoCatalog([item]);
     setError(null);
     addItem(item);
+    if (item.type === 'SERVICE' && employeeId) setLineEmployee(posItemKey(item), employeeId);
     markCatalogItemAdded(item);
   }
 
-  function add(item: PosCatalogItem) {
+  function add(item: PosCatalogItem, employeeId?: number) {
     if (appointmentLocks(item)) return;
+    if (item.type === 'SERVICE' && !employeeId) {
+      setError('Please select an employee for this service.');
+      return;
+    }
     if ((item.type === 'MEMBERSHIP' || item.type === 'PACKAGE') && !hasSelectedCustomer) {
       setError(copy.customerRequiredForBenefits);
       setPendingCustomerRequiredItem(item);
@@ -84,7 +91,7 @@ export function createCheckoutCatalogActions({
       }
       return;
     }
-    commit(item);
+    commit(item, employeeId);
   }
 
   function changeLineQuantity(item: PosCatalogItem, next: number) {

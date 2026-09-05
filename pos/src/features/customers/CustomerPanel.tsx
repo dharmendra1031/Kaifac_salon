@@ -18,7 +18,6 @@ export interface CustomerPanelProps {
   customerSearchResults: PosCustomerSummary[];
   guestMobile: string;
   guestName: string;
-  phoneMaxLength: number;
   hasCustomerIdentity: boolean;
   isLoadingAppointmentDetails: boolean;
   isLoadingAppointments: boolean;
@@ -52,7 +51,6 @@ export function CustomerPanel(props: CustomerPanelProps) {
     customerSearchResults,
     guestMobile,
     guestName,
-    phoneMaxLength,
     hasCustomerIdentity,
     isLoadingAppointmentDetails,
     isLoadingAppointments,
@@ -72,7 +70,6 @@ export function CustomerPanel(props: CustomerPanelProps) {
     selectedCustomer,
     validationAttempted,
   } = props;
-  const guestIdentityLocked = Boolean(selectedCustomer || selectedAppointmentId);
 
   return (
     <>
@@ -145,7 +142,7 @@ export function CustomerPanel(props: CustomerPanelProps) {
               <label className={validationAttempted && !hasCustomerIdentity ? 'field-invalid' : ''}>
                 <span>{t('guestName')}</span>
                 <input
-                  disabled={guestIdentityLocked}
+                  disabled={Boolean(selectedCustomer)}
                   onChange={(event) => onGuestNameChange(event.target.value)}
                   value={guestName}
                 />
@@ -155,11 +152,9 @@ export function CustomerPanel(props: CustomerPanelProps) {
                   {t('guestMobile')} · {t('optional')}
                 </span>
                 <input
-                  disabled={guestIdentityLocked}
-                  inputMode="numeric"
-                  maxLength={phoneMaxLength}
-                  pattern="[0-9]*"
-                  onChange={(event) => onGuestMobileChange(event.target.value.replace(/\D/g, '').slice(0, phoneMaxLength))}
+                  disabled={Boolean(selectedCustomer)}
+                  inputMode="tel"
+                  onChange={(event) => onGuestMobileChange(event.target.value)}
                   value={guestMobile}
                 />
               </label>

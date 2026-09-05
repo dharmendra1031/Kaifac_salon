@@ -46,6 +46,7 @@ export interface AuthenticatedBranch {
   branchId: number;
   code: string;
   name: string;
+  posNo: number;
   timeZoneId: string;
   isDefault: boolean;
 }

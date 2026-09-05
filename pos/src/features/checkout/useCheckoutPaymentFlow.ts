@@ -12,12 +12,6 @@ import { isUncertainSaleCompletionError } from './completionState';
 import { getCheckoutPaymentSummary } from './checkoutDerivedState';
 import { postCheckoutSale, requestCheckoutQuote } from './checkoutApi';
 import type { CheckoutSaleRequest } from './checkoutTypes';
-import {
-  clearPendingSaleCompletion,
-  readPendingSaleCompletion,
-  type StoredPendingSaleCompletion,
-  writePendingSaleCompletion,
-} from './pendingSaleRecovery';
 
 interface CheckoutPaymentFlowOptions {
   accessToken: string;
@@ -43,9 +37,20 @@ interface CheckoutPaymentFlowOptions {
   workspace: PosWorkspace | null;
 }
 
-interface PendingSaleCompletion extends StoredPendingSaleCompletion {
+interface PendingSaleCompletion {
   accessToken: string;
+  heldBillId: number | null;
+  heldBillVersionNumber: number | null;
+  idempotencyKey: string;
   operationOwner: string;
+  payments: Array<{
+    salonPaymentMethodId: number;
+    amount: number;
+    cashTenderedAmount: number | null;
+    externalReference: string | null;
+    maskedDisplayData: null;
+  }>;
+  sale: CheckoutSaleRequest;
 }
 
 /** Owns quoting, payment editing/review, and idempotent sale completion. */
@@ -53,8 +58,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const payments = usePayments();
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
-  const operationOwner = financialOperationOwner(options.sessionIdentity);
-  const sessionIdentityRef = useRef(operationOwner);
+  const sessionIdentityRef = useRef(options.sessionIdentity);
   const pendingCompletionRef = useRef<PendingSaleCompletion | null>(null);
   const pendingHeldPaymentStateRef = useRef<Pick<
     HeldCheckoutContext,
@@ -65,7 +69,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const [isCompleting, setIsCompleting] = useState(false);
   const [isCompletionUncertain, setIsCompletionUncertain] = useState(false);
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
-  sessionIdentityRef.current = operationOwner;
+  sessionIdentityRef.current = options.sessionIdentity;
 
   const isCompletionLocked = isCompleting || isCompletionUncertain;
   const digits =
@@ -75,24 +79,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     payments.payments,
     digits,
   );
-
-  useEffect(() => {
-    if (pendingCompletionRef.current) return;
-
-    const recovered = readPendingSaleCompletion(operationOwner);
-    if (!recovered) return;
-
-    pendingCompletionRef.current = {
-      ...recovered,
-      accessToken: options.accessToken,
-      operationOwner,
-    };
-    saleIdempotencyKeyRef.current = recovered.idempotencyKey;
-    setIsCompletionUncertain(true);
-
-    // Refresh/crash ke baad naya sale banane ke bajay exact same idempotent request replay hota hai.
-    void completeSale();
-  }, [options.accessToken, operationOwner]);
 
   useEffect(() => {
     // Unknown payment outcome ko edit/requote karke nayi financial request me convert nahi karte.
@@ -165,12 +151,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   }
 
   function paymentError(payment: PaymentDraft) {
-    return payments.paymentError(
-      options.workspace?.paymentMethods ?? [],
-      payment,
-      options.copy,
-      digits,
-    );
+    return payments.paymentError(options.workspace?.paymentMethods ?? [], payment, options.copy);
   }
 
   const allPaymentsValid = Boolean(
@@ -201,7 +182,12 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   }
 
   function buildPendingCompletion(): PendingSaleCompletion | null {
-    if (!options.workspace || !quote || !allPaymentsValid || !options.workspace.branch.canCreateSale) {
+    if (
+      !options.workspace ||
+      !quote ||
+      !allPaymentsValid ||
+      !options.workspace.branch.canCreateSale
+    ) {
       return null;
     }
 
@@ -223,7 +209,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       heldBillId: options.heldBillId,
       heldBillVersionNumber: options.heldBillVersionNumber,
       idempotencyKey,
-      operationOwner,
+      operationOwner: options.sessionIdentity,
       payments: paymentRows,
       sale: options.buildSaleRequest(),
     };
@@ -234,14 +220,13 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
 
     const attempt = pendingCompletionRef.current ?? buildPendingCompletion();
     if (!attempt) return;
-    if (attempt.operationOwner !== operationOwner) {
+    if (attempt.operationOwner !== options.sessionIdentity) {
       pendingCompletionRef.current = null;
       setIsCompletionUncertain(false);
       return;
     }
 
     pendingCompletionRef.current = attempt;
-    writePendingSaleCompletion(attempt.operationOwner, storedAttempt(attempt));
     setIsCompleting(true);
     setIsCompletionUncertain(false);
     options.setError(null);
@@ -257,7 +242,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       );
       if (sessionIdentityRef.current !== attempt.operationOwner) return;
 
-      clearPendingSaleCompletion(attempt.operationOwner);
       pendingCompletionRef.current = null;
       setIsCompletionUncertain(false);
       saleIdempotencyKeyRef.current = null;
@@ -269,10 +253,9 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       options.setIsPaymentOpen(false);
     } catch (caught: unknown) {
       if (isUncertainSaleCompletionError(caught)) {
-        // Same exact payload aur idempotency key next Confirm ya refresh par replay hoga.
+        // Same exact payload aur idempotency key next Confirm par replay hoga.
         setIsCompletionUncertain(true);
       } else {
-        clearPendingSaleCompletion(attempt.operationOwner);
         pendingCompletionRef.current = null;
         setIsCompletionUncertain(false);
       }
@@ -349,19 +332,4 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       payments.setIsSplitPaymentOpen(open);
     },
   };
-}
-
-function storedAttempt(attempt: PendingSaleCompletion): StoredPendingSaleCompletion {
-  return {
-    heldBillId: attempt.heldBillId,
-    heldBillVersionNumber: attempt.heldBillVersionNumber,
-    idempotencyKey: attempt.idempotencyKey,
-    payments: attempt.payments,
-    sale: attempt.sale,
-  };
-}
-
-function financialOperationOwner(sessionIdentity: string): string {
-  const [salonId = '', userId = '', branchId = ''] = sessionIdentity.split(':');
-  return `${salonId}:${userId}:${branchId}`;
 }

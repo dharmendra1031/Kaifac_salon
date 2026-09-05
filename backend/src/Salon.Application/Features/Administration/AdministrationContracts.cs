@@ -32,6 +32,7 @@ public sealed record AdministrationBranchResult(
     long Id,
     string Code,
     string Name,
+    int PosNo,
     string? CoverImageUrl,
     string? GalleryImageUrlsJson,
     string? Phone,
@@ -146,14 +147,12 @@ public sealed record AdministrationOverviewResult(
     AdministrationSalonSettingsResult SalonSettings,
     IReadOnlyCollection<AdministrationLanguageResult> Languages,
     IReadOnlyCollection<AdministrationPaymentMethodResult> PaymentMethods,
-    IReadOnlyCollection<AdministrationEmployeeOptionResult> Employees,
-    string PhoneCountryCode,
-    int? PhoneMinLength,
-    int? PhoneMaxLength);
+    IReadOnlyCollection<AdministrationEmployeeOptionResult> Employees);
 
 public sealed record CreateAdministrationBranchCommand(
     string Code,
     string Name,
+    int PosNo,
     string? CoverImageUrl,
     string? GalleryImageUrlsJson,
     string? Phone,
@@ -169,6 +168,7 @@ public sealed record UpdateAdministrationBranchCommand(
     long Id,
     string Code,
     string Name,
+    int PosNo,
     string? CoverImageUrl,
     string? GalleryImageUrlsJson,
     string? Phone,

@@ -76,12 +76,7 @@ export function createCheckoutCustomerActions({
   }
 
   function created(customer: CreatedCustomer) {
-    // New customer selection follows the same rule as selecting an existing customer:
-    // any attached appointment belongs to the previous identity and must be detached first.
-    cancelAppointmentDetails();
-    setSelectedAppointmentId(null);
     applyIdentity(customer.id, customer.code, customer.fullName, customer.mobile);
-    setError(null);
     setIsNewCustomerOpen(false);
     setIsCustomerPanelOpen(false);
     setContextNotice(copy.customerCreated);
@@ -95,15 +90,8 @@ export function createCheckoutCustomerActions({
   }
 
   function toggle() {
-    if (isCustomerPanelOpen) {
-      setPendingItem(null);
-      setIsCustomerPanelOpen(false);
-      return;
-    }
-
-    // Sidebar/checkout customer action mobile par bhi actual customer drawer dikhaye.
-    setMobileView('cart');
-    setIsCustomerPanelOpen(true);
+    if (isCustomerPanelOpen) setPendingItem(null);
+    setIsCustomerPanelOpen(!isCustomerPanelOpen);
   }
 
   return { clear, created, select, toggle };

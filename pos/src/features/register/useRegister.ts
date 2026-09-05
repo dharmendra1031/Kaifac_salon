@@ -99,12 +99,7 @@ export function useRegister({
   async function submit() {
     if (mutationLock.current) return;
 
-    const normalizedAmount = amount.trim();
-    if (!normalizedAmount) {
-      setError('Enter a cash amount.');
-      return;
-    }
-    const parsedAmount = Number(normalizedAmount);
+    const parsedAmount = Number(amount);
     if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
       setError('Enter a valid non-negative cash amount.');
       return;

@@ -6,12 +6,12 @@ import { roundCurrency, safeNumber } from '../../shared/utils/numbers';
 
 export function usePayments() {
   const [payments, setPayments] = useState<PaymentDraft[]>([]);
-  const [isSplitPaymentOpen, setSplitPaymentState] = useState(false);
+  const [isSplitPaymentOpen, setIsSplitPaymentOpen] = useState(false);
 
   function initializePayments(quote: PosSaleQuote, methods: PosPaymentMethod[]) {
     if (quote.totals.grandTotalAmount === 0 || methods.length === 0) {
       setPayments([]);
-      setSplitPaymentState(false);
+      setIsSplitPaymentOpen(false);
       return;
     }
     const method = methods[0];
@@ -25,12 +25,12 @@ export function usePayments() {
         externalReference: '',
       },
     ]);
-    setSplitPaymentState(false);
+    setIsSplitPaymentOpen(false);
   }
 
   function resetPayments() {
     setPayments([]);
-    setSplitPaymentState(false);
+    setIsSplitPaymentOpen(false);
   }
 
   function paymentMethod(methods: PosPaymentMethod[], id: number): PosPaymentMethod | null {
@@ -57,7 +57,6 @@ export function usePayments() {
       current.map((payment) => {
         if (payment.key !== key) return payment;
         const method = paymentMethod(methods, payment.salonPaymentMethodId);
-        const amountChanged = safeNumber(amountText) !== safeNumber(payment.amountText);
         const followsAmount =
           method?.isCash &&
           (!payment.cashTenderedText.trim() ||
@@ -66,7 +65,6 @@ export function usePayments() {
           ...payment,
           amountText,
           cashTenderedText: followsAmount ? amountText : payment.cashTenderedText,
-          externalReference: !method?.isCash && amountChanged ? '' : payment.externalReference,
         };
       }),
     );
@@ -86,7 +84,7 @@ export function usePayments() {
         externalReference: '',
       },
     ]);
-    setSplitPaymentState(true);
+    setIsSplitPaymentOpen(true);
   }
 
   function removePayment(key: string) {
@@ -99,81 +97,23 @@ export function usePayments() {
       .reduce((total, payment) => total + safeNumber(payment.amountText), 0);
     const remaining = Math.max(roundCurrency(billTotal - otherTotal, digits), 0).toFixed(digits);
     setPayments((current) =>
-      current.map((payment) => {
-        if (payment.key !== key) return payment;
-        const amountChanged = safeNumber(remaining) !== safeNumber(payment.amountText);
-        const cashTenderFollowsAmount =
-          payment.cashTenderedText.trim() !== '' &&
-          safeNumber(payment.cashTenderedText) === safeNumber(payment.amountText);
-        return {
-          ...payment,
-          amountText: remaining,
-          cashTenderedText: cashTenderFollowsAmount ? remaining : payment.cashTenderedText,
-          // Cash rows never carry an external reference. For non-cash rows, changing
-          // the amount invalidates the previously entered provider transaction reference.
-          externalReference: amountChanged ? '' : payment.externalReference,
-        };
-      }),
+      current.map((payment) =>
+        payment.key === key ? { ...payment, amountText: remaining } : payment,
+      ),
     );
-  }
-
-  function setIsSplitPaymentOpen(open: boolean) {
-    if (open) {
-      setSplitPaymentState(true);
-      return;
-    }
-
-    // Simple mode must not merely hide active split rows. Preserve the current
-    // collected total in the first row so every submitted payment remains visible.
-    setPayments((current) => {
-      if (current.length <= 1) return current;
-      const first = current[0];
-      const total = roundCurrency(
-        current.reduce((sum, payment) => sum + safeNumber(payment.amountText), 0),
-        4,
-      );
-      const amountText = String(total);
-      const tender = safeNumber(first.cashTenderedText);
-      return [
-        {
-          ...first,
-          amountText,
-          cashTenderedText:
-            first.cashTenderedText.trim() && tender < total ? amountText : first.cashTenderedText,
-          // A reference captured for a partial non-cash payment cannot prove the new
-          // consolidated amount. Force a fresh reference before completion.
-          externalReference: '',
-        },
-      ];
-    });
-    setSplitPaymentState(false);
   }
 
   function paymentError(
     methods: PosPaymentMethod[],
     payment: PaymentDraft,
     copy: PaymentCopy,
-    digits: number,
   ): string | null {
     const amount = Number(payment.amountText);
     const method = paymentMethod(methods, payment.salonPaymentMethodId);
-    if (
-      !method ||
-      !Number.isFinite(amount) ||
-      amount <= 0 ||
-      roundCurrency(amount, digits) !== amount
-    ) {
-      return copy.paymentAmountRequired;
-    }
+    if (!method || !Number.isFinite(amount) || amount <= 0) return copy.paymentAmountRequired;
     if (method.isCash) {
       const tender = Number(payment.cashTenderedText);
-      if (
-        !Number.isFinite(tender) ||
-        tender < amount ||
-        roundCurrency(tender, digits) !== tender
-      ) {
-        return copy.cashTenderRequired;
-      }
+      if (!Number.isFinite(tender) || tender < amount) return copy.cashTenderRequired;
     } else if (!payment.externalReference.trim()) {
       return copy.paymentReferenceRequired;
     }

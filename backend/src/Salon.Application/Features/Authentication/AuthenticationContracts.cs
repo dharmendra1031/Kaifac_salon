@@ -8,6 +8,7 @@ public sealed record AuthenticatedBranchResult(
     long BranchId,
     string Code,
     string Name,
+    int PosNo,
     string TimeZoneId,
     bool IsDefault);
 

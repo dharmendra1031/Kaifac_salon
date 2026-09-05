@@ -82,6 +82,42 @@
   width: min(680px, 100%);
 }
 
+.service-employee-picker {
+  width: min(520px, 100%);
+}
+.service-employee-picker__body {
+  display: grid;
+  gap: var(--pos-space-3);
+  padding: var(--pos-space-5);
+}
+.service-employee-picker__body select {
+  min-height: var(--pos-control-height);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-surface);
+  color: var(--pos-text);
+  padding: 0 var(--pos-space-3);
+}
+.service-employee-picker__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--pos-space-3);
+  border-top: 1px solid var(--pos-border);
+  padding: var(--pos-space-4);
+}
+.service-employee-picker__actions button {
+  min-height: var(--pos-control-height);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-sm);
+  padding: 0 var(--pos-space-4);
+  font-weight: 750;
+}
+.service-employee-picker__actions button:last-child {
+  border-color: var(--pos-accent);
+  background: var(--pos-accent);
+  color: white;
+}
+
 .pos-customer-modal {
   width: min(780px, 100%);
 }
@@ -119,12 +155,12 @@
 }
 
 :is(
-  .modern-payment-modal > header button,
-  .pos-customer-modal > header button,
-  .enterprise-drawer-panel > header button,
-  .invoice-history-header button,
-  .pos-tools-header button
-):hover:not(:disabled) {
+    .modern-payment-modal > header button,
+    .pos-customer-modal > header button,
+    .enterprise-drawer-panel > header button,
+    .invoice-history-header button,
+    .pos-tools-header button
+  ):hover:not(:disabled) {
   background: var(--pos-surface-soft);
   color: var(--pos-text);
 }

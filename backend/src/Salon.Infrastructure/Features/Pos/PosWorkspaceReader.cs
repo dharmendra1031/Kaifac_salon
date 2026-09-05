@@ -72,6 +72,7 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
             runtime.BranchId,
             runtime.BranchCode,
             runtime.BranchName,
+            runtime.PosNo,
             identity.SalonName,
             identity.Phone,
             identity.Email,

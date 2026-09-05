@@ -271,6 +271,7 @@ public sealed class AuthenticationService(
                 item.BranchId,
                 item.Branch.Code,
                 item.Branch.Name,
+                item.Branch.PosNo,
                 item.Branch.TimeZoneId,
                 item.IsDefault))
             .ToListAsync(cancellationToken);

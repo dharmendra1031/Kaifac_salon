@@ -11,6 +11,7 @@ export interface AdministrationBranch {
   id: number;
   code: string;
   name: string;
+  posNo?: number;
   coverImageUrl?: string | null;
   galleryImageUrlsJson?: string | null;
   phone?: string | null;

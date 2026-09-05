@@ -13,6 +13,7 @@ import type { PosCatalogItem, PosDiscountDraft, PosItemType, PosSaleDraft } from
 import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
 import { parseEntityId } from '../../shared/utils/entityIds';
 import { samePosItem, type PosItemIdentity } from '../../shared/utils/itemTypes';
+import { loadTempInvoice, saveTempInvoice } from './tempInvoiceApi';
 
 interface CheckoutSessionAdapter {
   capture: () => HeldCheckoutContext;
@@ -24,9 +25,6 @@ export interface HeldBillOrigin {
   id: number;
   versionNumber: number;
 }
-
-const ACTIVE_DRAFT_STORAGE_PREFIX = 'SALON:pos:active-draft:';
-const ACTIVE_HELD_BILL_STORAGE_PREFIX = 'SALON:pos:active-held-bill:';
 
 interface PosSaleContextValue {
   draft: PosSaleDraft;
@@ -47,6 +45,7 @@ interface PosSaleContextValue {
   resetCheckoutContext: () => void;
   restoreCheckoutContext: (context: HeldCheckoutContext) => void;
   registerCheckoutSessionAdapter: (adapter: CheckoutSessionAdapter | null) => void;
+  persistNow: () => Promise<void>;
 }
 
 type Action =
@@ -77,80 +76,6 @@ const itemTypes: ReadonlySet<PosItemType> = new Set([
 
 const PosSaleContext = createContext<PosSaleContextValue | null>(null);
 
-export function activeDraftStorageKey(branchId: number): string {
-  return `${ACTIVE_DRAFT_STORAGE_PREFIX}${branchId}`;
-}
-
-function activeHeldBillStorageKey(branchId: number): string {
-  return `${ACTIVE_HELD_BILL_STORAGE_PREFIX}${branchId}`;
-}
-
-export function readStoredPosDraft(branchId: number): PosSaleDraft | null {
-  const normalized = parseEntityId(branchId);
-  if (normalized === null || typeof window === 'undefined') return null;
-
-  try {
-    const stored = window.localStorage.getItem(activeDraftStorageKey(normalized));
-    if (!stored) return null;
-    return sanitizeDraft(JSON.parse(stored) as unknown, normalized);
-  } catch {
-    return null;
-  }
-}
-
-function readStoredHeldBillOrigin(branchId: number): HeldBillOrigin | null {
-  const normalized = parseEntityId(branchId);
-  if (normalized === null || typeof window === 'undefined') return null;
-
-  try {
-    const stored = window.localStorage.getItem(activeHeldBillStorageKey(normalized));
-    if (!stored) return null;
-    const value = JSON.parse(stored) as Partial<HeldBillOrigin>;
-    const id = parseEntityId(value.id);
-    const versionNumber = Number(value.versionNumber);
-    if (id === null || !Number.isInteger(versionNumber) || versionNumber < 1) return null;
-    return { id, versionNumber };
-  } catch {
-    return null;
-  }
-}
-
-export function writeStoredPosDraft(draft: PosSaleDraft): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(activeDraftStorageKey(draft.branchId), JSON.stringify(draft));
-  } catch {
-    // POS remains usable when browser storage is disabled or full.
-  }
-}
-
-export function clearStoredPosDraft(branchId: number): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(activeDraftStorageKey(branchId));
-  } catch {
-    // POS remains usable when browser storage is disabled.
-  }
-}
-
-function writeStoredHeldBillOrigin(branchId: number, origin: HeldBillOrigin): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(activeHeldBillStorageKey(branchId), JSON.stringify(origin));
-  } catch {
-    // Server remains authoritative; this cache only preserves restore linkage across refreshes.
-  }
-}
-
-function clearStoredHeldBillOrigin(branchId: number): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(activeHeldBillStorageKey(branchId));
-  } catch {
-    // POS remains usable when browser storage is disabled.
-  }
-}
-
 function createEmptyDraft(branchId: number): PosSaleDraft {
   const normalized = parseEntityId(branchId);
   if (normalized === null) throw new Error('A branch is required for the POS sale.');
@@ -167,7 +92,7 @@ function createEmptyDraft(branchId: number): PosSaleDraft {
 function createDraft(branchId: number): PosSaleDraft {
   const normalized = parseEntityId(branchId);
   if (normalized === null) throw new Error('A branch is required for the POS sale.');
-  return readStoredPosDraft(normalized) ?? createEmptyDraft(normalized);
+  return createEmptyDraft(normalized);
 }
 
 function sanitizeDraft(value: unknown, branchId: number): PosSaleDraft | null {
@@ -314,17 +239,57 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
   }
 }
 
-export function PosSaleProvider({ branchId, children }: { branchId: number; children: ReactNode }) {
+export function PosSaleProvider({
+  accessToken,
+  branchId,
+  posNo,
+  children,
+}: {
+  accessToken: string;
+  branchId: number;
+  posNo: number;
+  children: ReactNode;
+}) {
   const [draft, dispatch] = useReducer(reducer, branchId, createDraft);
-  const [heldBillOrigin, setHeldBillOriginState] = useState<HeldBillOrigin | null>(() =>
-    readStoredHeldBillOrigin(branchId),
-  );
+  const [heldBillOrigin, setHeldBillOriginState] = useState<HeldBillOrigin | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const pendingCheckoutContextRef = useRef<HeldCheckoutContext | null>(null);
+  const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const checkoutSessionAdapterRef = useRef<CheckoutSessionAdapter | null>(null);
+
+  const queueSave = useCallback(
+    (currentDraft: PosSaleDraft, checkout: HeldCheckoutContext | null) => {
+      saveQueueRef.current = saveQueueRef.current
+        .catch(() => undefined)
+        .then(() => saveTempInvoice(accessToken, branchId, posNo, currentDraft, checkout));
+      return saveQueueRef.current.then(() => undefined);
+    },
+    [accessToken, branchId, posNo],
+  );
 
   useEffect(() => {
     dispatch({ type: 'branch', branchId });
-    setHeldBillOriginState(readStoredHeldBillOrigin(branchId));
-  }, [branchId]);
+    setHeldBillOriginState(null);
+    setIsHydrated(false);
+    let active = true;
+    loadTempInvoice(accessToken, branchId, posNo)
+      .then((stored) => {
+        if (!active || !stored) return;
+        dispatch({ type: 'replace', draft: stored.draft });
+        pendingCheckoutContextRef.current = stored.checkout;
+        if (stored.checkout && checkoutSessionAdapterRef.current) {
+          checkoutSessionAdapterRef.current.restore(stored.checkout);
+          pendingCheckoutContextRef.current = null;
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setIsHydrated(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [accessToken, branchId, posNo]);
 
   const addItem = useCallback((item: PosCatalogItem) => {
     if (item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0) return;
@@ -332,8 +297,12 @@ export function PosSaleProvider({ branchId, children }: { branchId: number; chil
   }, []);
 
   useEffect(() => {
-    writeStoredPosDraft(draft);
-  }, [draft]);
+    if (!isHydrated) return;
+    const timer = window.setTimeout(() => {
+      queueSave(draft, checkoutSessionAdapterRef.current?.capture() ?? null);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [draft, isHydrated, queueSave]);
 
   const changeQuantity = useCallback((item: PosItemIdentity, quantity: number) => {
     dispatch({ type: 'quantity', item, quantity });
@@ -348,28 +317,31 @@ export function PosSaleProvider({ branchId, children }: { branchId: number; chil
   }, []);
 
   const clearHeldBillOrigin = useCallback(() => {
-    clearStoredHeldBillOrigin(draft.branchId);
     setHeldBillOriginState(null);
-  }, [draft.branchId]);
+  }, []);
 
   const setHeldBillOrigin = useCallback(
-    (origin: HeldBillOrigin) => {
-      writeStoredHeldBillOrigin(draft.branchId, origin);
-      setHeldBillOriginState(origin);
-    },
-    [draft.branchId],
+    (origin: HeldBillOrigin) => setHeldBillOriginState(origin),
+    [],
   );
 
   const reset = useCallback(() => {
-    clearStoredHeldBillOrigin(draft.branchId);
     setHeldBillOriginState(null);
     dispatch({ type: 'reset', branchId: draft.branchId });
     checkoutSessionAdapterRef.current?.reset();
   }, [draft.branchId]);
 
-  const registerCheckoutSessionAdapter = useCallback((adapter: CheckoutSessionAdapter | null) => {
-    checkoutSessionAdapterRef.current = adapter;
-  }, []);
+  const registerCheckoutSessionAdapter = useCallback(
+    (adapter: CheckoutSessionAdapter | null) => {
+      checkoutSessionAdapterRef.current = adapter;
+      if (adapter && pendingCheckoutContextRef.current) {
+        adapter.restore(pendingCheckoutContextRef.current);
+        pendingCheckoutContextRef.current = null;
+      }
+      if (adapter && isHydrated) queueSave(draft, adapter.capture());
+    },
+    [draft, isHydrated, queueSave],
+  );
 
   const captureCheckoutContext = useCallback(
     () => checkoutSessionAdapterRef.current?.capture() ?? null,
@@ -388,6 +360,7 @@ export function PosSaleProvider({ branchId, children }: { branchId: number; chil
     () => ({
       draft,
       heldBillOrigin,
+      persistNow: () => queueSave(draft, checkoutSessionAdapterRef.current?.capture() ?? null),
       addItem,
       changeQuantity,
       captureCheckoutContext,
@@ -412,6 +385,7 @@ export function PosSaleProvider({ branchId, children }: { branchId: number; chil
       clearHeldBillOrigin,
       draft,
       heldBillOrigin,
+      queueSave,
       reconcileCatalog,
       registerCheckoutSessionAdapter,
       removeItem,

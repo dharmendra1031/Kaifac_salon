@@ -177,15 +177,21 @@ function isCustomerContext(value: unknown): boolean {
 }
 
 function isEmployeeRecord(value: unknown): value is Record<string, number> {
-  return isRecord(value) &&
+  return (
+    isRecord(value) &&
     Object.entries(value).every(
       ([key, employeeId]) =>
-        key.length <= 160 && typeof employeeId === 'number' && Number.isFinite(employeeId) && employeeId > 0,
-    );
+        key.length <= 160 &&
+        typeof employeeId === 'number' &&
+        Number.isFinite(employeeId) &&
+        employeeId > 0,
+    )
+  );
 }
 
 function isDiscountRecord(value: unknown): value is HeldCheckoutContext['lineDiscounts'] {
-  return isRecord(value) &&
+  return (
+    isRecord(value) &&
     Object.entries(value).every(([key, raw]) => {
       if (key.length > 160 || !raw || typeof raw !== 'object') return false;
       const discount = raw as Record<string, unknown>;
@@ -196,11 +202,13 @@ function isDiscountRecord(value: unknown): value is HeldCheckoutContext['lineDis
         typeof discount.reason === 'string' &&
         discount.reason.length <= 1000
       );
-    });
+    })
+  );
 }
 
 function isOverrideRecord(value: unknown): value is HeldCheckoutContext['lineOverrides'] {
-  return isRecord(value) &&
+  return (
+    isRecord(value) &&
     Object.entries(value).every(([key, raw]) => {
       if (key.length > 160 || !raw || typeof raw !== 'object') return false;
       const override = raw as Record<string, unknown>;
@@ -210,7 +218,8 @@ function isOverrideRecord(value: unknown): value is HeldCheckoutContext['lineOve
         typeof override.reason === 'string' &&
         override.reason.length <= 1000
       );
-    });
+    })
+  );
 }
 
 function isPaymentDraft(value: unknown): value is HeldCheckoutContext['payments'][number] {

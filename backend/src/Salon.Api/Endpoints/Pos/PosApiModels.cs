@@ -2,6 +2,20 @@ using Salon.Application.Features.Pos;
 
 namespace Salon.Api.Endpoints.Pos;
 
+public sealed record InvoiceLineTempRequest(string LineKey, string LineJson);
+
+public sealed record SaveInvoiceLinesTempRequest(
+    long BranchId,
+    int PosNo,
+    string DraftContextJson,
+    IReadOnlyCollection<InvoiceLineTempRequest>? Lines);
+
+public sealed record InvoiceLinesTempResponse(
+    long BranchId,
+    int PosNo,
+    string DraftContextJson,
+    IReadOnlyCollection<InvoiceLineTempRequest> Lines);
+
 public sealed record PosEmployeeRequest(
     long EmployeeId,
     bool IsPrimary,

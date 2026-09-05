@@ -79,7 +79,8 @@ export function PaymentDialog({
   const needsCashRegister = error?.toLowerCase().includes('cash register') ?? false;
 
   useEffect(() => {
-    const previousActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousActive =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -171,7 +172,7 @@ export function PaymentDialog({
               <span>{error}</span>
               {needsCashRegister && (
                 <button disabled={isLocked} onClick={onOpenRegister} type="button">
-                  {t('openCashRegister')}
+                  Open cash register
                 </button>
               )}
             </div>
@@ -180,24 +181,22 @@ export function PaymentDialog({
           {methods.length === 0 ? (
             <small className="field-error">{copy.noPaymentMethods}</small>
           ) : (
-            !isSplitPaymentOpen && (
-              <div className="modern-payment-methods">
-                {methods.map((method) => (
-                  <button
-                    aria-pressed={payments[0]?.salonPaymentMethodId === method.salonPaymentMethodId}
-                    disabled={isLocked}
-                    key={method.salonPaymentMethodId}
-                    onClick={() =>
-                      payments[0] && onMethodChange(payments[0].key, method.salonPaymentMethodId)
-                    }
-                    type="button"
-                  >
-                    <PaymentIcon />
-                    <span>{method.name}</span>
-                  </button>
-                ))}
-              </div>
-            )
+            <div className="modern-payment-methods">
+              {methods.map((method) => (
+                <button
+                  aria-pressed={payments[0]?.salonPaymentMethodId === method.salonPaymentMethodId}
+                  disabled={isLocked}
+                  key={method.salonPaymentMethodId}
+                  onClick={() =>
+                    payments[0] && onMethodChange(payments[0].key, method.salonPaymentMethodId)
+                  }
+                  type="button"
+                >
+                  <PaymentIcon />
+                  <span>{method.name}</span>
+                </button>
+              ))}
+            </div>
           )}
 
           <button
@@ -259,11 +258,7 @@ export function PaymentDialog({
                 <button disabled={isLocked} onClick={onReviewBack} type="button">
                   {copy.cancel}
                 </button>
-                <button
-                  disabled={isCompleting || !canCreateSale}
-                  onClick={onConfirm}
-                  type="button"
-                >
+                <button disabled={isCompleting || !canCreateSale} onClick={onConfirm} type="button">
                   {isCompleting ? t('completingSale') : copy.confirmPayment}
                 </button>
               </div>

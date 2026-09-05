@@ -151,7 +151,17 @@ After services are running:
 .\scripts\validate-installation.ps1 -CheckRunningServices -AllowUntrustedCertificate
 ```
 
-Normal repository gate:
+## Daily Development
+
+New contributors should first read [`docs/CODEBASE_GUIDE.md`](docs/CODEBASE_GUIDE.md) for application boundaries, feature navigation, naming rules, and the pull-request definition of done.
+
+Start the Backend, Admin and POS:
+
+```powershell
+.\scripts\start-development.ps1
+```
+
+Run the normal development gate:
 
 ```powershell
 .\scripts\verify-development.ps1
@@ -188,25 +198,10 @@ Run public scripts from the repository root.
 | `verify-phase3.ps1` | Historical Phase 3 wrapper | Its companion appointment smoke script is not present; use the normal gate/manual smoke instead. |
 | `verify-phase4.ps1` | Historical Phase 4 wrapper | Its companion inventory smoke script is not present; use the normal gate/manual smoke instead. |
 
-## Common setup errors
-
-| Error | Meaning and fix |
-|---|---|
-| `Missing repository .env file` | Run `.\scripts\setup-project.ps1`. |
-| `Invalid object name ...` | Database is behind the code. Stop the old Backend and run `.\scripts\seed-foundation-data.ps1`, then restart. |
-| `Legacy GUID IDs` | Back up the database and follow the legacy guide; it is never recreated by default. |
-| `Setup already completed` | Expected for an existing configured DB. Sign in instead of submitting setup again. |
-| HTTPS certificate warning | Run `dotnet dev-certs https --trust`, then restart Backend/browser. |
-| Port already in use | Stop the older process or keep it if it is the intended healthy service. |
-| Admin/POS cannot reach API | Check `VITE_API_BASE_URL`, root CORS origins and Backend health. Restart frontend after `.env` changes. |
-
-See [INSTALLATION.md](INSTALLATION.md) for connection-string examples, environment variables, backup/restore, production deployment and detailed troubleshooting. See [backend/README.md](backend/README.md) for Backend-only commands.
-
-## Development rules
-
-- Work on the existing `development` branch unless explicitly directed otherwise.
-- Never commit `.env` files, SQL passwords, JWT/setup keys or real customer data.
-- Never edit/delete an applied migration; add a new migration.
-- Back up shared/production databases before forward updates.
-- Keep trusted totals, tax, stock, loyalty, package, payment and commission logic on the Backend.
-- Keep salon branding data-driven through `/api/public/branding`.
+- Audit existing entities, migrations, routes, permissions and UI modules before adding a new feature.
+- Keep trusted totals, tax, stock, loyalty, packages, payments and commission rules on the Backend.
+- Reuse the existing API clients, authentication providers, route guards and design systems.
+- Keep generated build outputs, local environment files, logs, screenshots and Playwright artifacts out of Git.
+- Never edit or delete committed migrations after they have been applied to a shared database.
+- Never commit SQL passwords, JWT keys, setup keys or real customer data.
+- Do not hardcode a customer salon name/code in UI or API requests; load public branding from `/api/public/branding`.

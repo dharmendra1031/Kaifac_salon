@@ -67,14 +67,14 @@ export function CartLine({
               employee.isBookable &&
               (employee.skills?.some(
                 (skill) => skill.isActive && skill.isBookable && skill.serviceId === line.id,
-              ) ?? false),
+              ) ??
+                false),
           )
         : [],
     [employees, line.id, line.type],
   );
   const assignedEmployee = employees.find((employee) => employee.id === employeeId);
   const lineName = locale === 'ar' && line.nameArabic.trim() ? line.nameArabic : line.nameEnglish;
-  const displayUnitPrice = quotedLine?.unitPrice ?? line.unitPrice;
   const stockMaximum =
     line.type === 'PRODUCT' && line.trackStock
       ? Math.max(Math.floor(line.availableQuantity), 0)
@@ -87,7 +87,7 @@ export function CartLine({
         <div>
           <strong title={lineName}>{lineName}</strong>
           <small>
-            {formatMoney(displayUnitPrice, currency, digits)}
+            {formatMoney(line.unitPrice, currency, digits)}
             {quotedLine ? ` · ${formatMoney(quotedLine.totalAmount, currency, digits)}` : ''}
           </small>
           {line.type === 'SERVICE' && (

@@ -13,27 +13,9 @@ public sealed partial class AdministrationManagementService
         AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
         await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.BranchesManage, cancellationToken);
-        await ValidateBranchIdentityAsync(
-            scope.SalonId,
-            excludedBranchId: null,
-            command.Code,
-            command.Name,
-            command.Phone,
-            cancellationToken);
 
         return await ExecuteSerializableAsync(async () =>
         {
-            var branchCode = NormalizeCode(command.Code);
-            var codeAlreadyExists = await _dbContext.Branches
-                .AnyAsync(
-                    item => item.SalonId == scope.SalonId &&
-                            item.Code == branchCode &&
-                            item.DeletedAtUtc == null,
-                    cancellationToken);
-            if (codeAlreadyExists)
-                throw new AdministrationConflictException(
-                    $"Branch code '{branchCode}' is already in use. Choose a different code.");
-
             var salon = await _dbContext.Salons
                 .Include(item => item.Settings)
                 .SingleOrDefaultAsync(
@@ -46,8 +28,9 @@ public sealed partial class AdministrationManagementService
             var branch = new Branch
             {
                 SalonId = scope.SalonId,
-                Code = branchCode,
+                Code = NormalizeCode(command.Code),
                 Name = NormalizeRequired(command.Name),
+                PosNo = command.PosNo,
                 CoverImageUrl = NormalizeOptional(command.CoverImageUrl),
                 GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson),
                 Phone = NormalizeOptional(command.Phone),
@@ -97,19 +80,13 @@ public sealed partial class AdministrationManagementService
         await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.BranchesManage, cancellationToken);
         var branch = await GetBranchAsync(scope.SalonId, command.Id, true, cancellationToken);
         EnsureVersion(branch.VersionNumber, command.VersionNumber);
-        await ValidateBranchIdentityAsync(
-            scope.SalonId,
-            branch.Id,
-            command.Code,
-            command.Name,
-            command.Phone,
-            cancellationToken);
         SetOriginalVersion(branch, command.VersionNumber);
 
         var timeZoneId = NormalizeOptional(command.TimeZoneId) ?? branch.TimeZoneId;
         ValidateTimeZone(timeZoneId);
         branch.Code = NormalizeCode(command.Code);
         branch.Name = NormalizeRequired(command.Name);
+        branch.PosNo = command.PosNo;
         branch.CoverImageUrl = NormalizeOptional(command.CoverImageUrl);
         branch.GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson);
         branch.Phone = NormalizeOptional(command.Phone);

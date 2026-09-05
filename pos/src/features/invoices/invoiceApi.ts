@@ -52,11 +52,7 @@ export function getInvoices(query: InvoiceListQuery, token: string) {
 }
 
 export function getInvoice(invoiceId: number, token: string) {
-  return apiRequest<PosInvoice>(
-    `/api/pos/invoices/${encodeURIComponent(invoiceId)}`,
-    {},
-    token,
-  );
+  return apiRequest<PosInvoice>(`/api/pos/invoices/${encodeURIComponent(invoiceId)}`, {}, token);
 }
 
 export function returnInvoice(request: ReturnInvoiceRequest, token: string) {

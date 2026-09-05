@@ -35,9 +35,6 @@ export function PosSidebar({
   session,
   workspace,
 }: PosSidebarProps) {
-  const canManageCustomers =
-    session.user.permissions.includes('customers.view') &&
-    session.user.permissions.includes('customers.manage');
   const cashierInitials = session.user.fullName
     .split(/\s+/)
     .filter(Boolean)
@@ -58,6 +55,7 @@ export function PosSidebar({
 
       <div className="figma-pos-rail__branch">
         <strong>{workspace.branch.name}</strong>
+        <small>POS No. {workspace.branch.posNo}</small>
         <small>{workspace.branch.todayLocalDate}</small>
       </div>
 
@@ -92,19 +90,18 @@ export function PosSidebar({
           <BarcodeIcon />
           <span>{copy.barcode}</span>
         </button>
-        {canManageCustomers && (
-          <button className="pos-sidebar__customers" onClick={onNewCustomer} type="button">
-            <CustomerIcon />
-            <span>{copy.customers}</span>
-          </button>
-        )}
+        <button className="pos-sidebar__customers" onClick={onNewCustomer} type="button">
+          <CustomerIcon />
+          <span>{copy.customers}</span>
+        </button>
       </nav>
 
       <div className="figma-pos-rail__shift">
         <small>{copy.currentShift}</small>
         <strong>{workspace.branch.todayLocalDate}</strong>
         <span>
-          {workspace.branch.code} · {workspace.branch.currencyCode}
+          {workspace.branch.code} · POS No. {workspace.branch.posNo} ·{' '}
+          {workspace.branch.currencyCode}
         </span>
       </div>
 

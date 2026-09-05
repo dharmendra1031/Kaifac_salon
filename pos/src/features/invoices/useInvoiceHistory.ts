@@ -253,17 +253,9 @@ export function useInvoiceHistory({
     change();
   }
 
-  function mutateRefundAmountDraft(change: () => void) {
-    clearCurrentOperationKey();
-    // Non-cash provider reference ek specific refund amount ko prove karta hai.
-    // Amount/allocation badle to purana reference reuse nahi hona chahiye.
-    setRefundReference('');
-    change();
-  }
-
   function selectAllReturnLines() {
     if (!selectedInvoice) return;
-    mutateRefundAmountDraft(() =>
+    mutateFinancialDraft(() =>
       setReturnQuantities(
         Object.fromEntries(
           selectedInvoice.lines
@@ -480,7 +472,7 @@ export function useInvoiceHistory({
         setReturnDispositions((current) => ({ ...current, [lineId]: value })),
       ),
     setReturnQuantity: (lineId: number, value: string) =>
-      mutateRefundAmountDraft(() =>
+      mutateFinancialDraft(() =>
         setReturnQuantities((current) => ({ ...current, [lineId]: value })),
       ),
     setSearch,
@@ -490,6 +482,6 @@ export function useInvoiceHistory({
     submitVoid,
     toDate,
     workspace,
-    clearReturnSelection: () => mutateRefundAmountDraft(() => setReturnQuantities({})),
+    clearReturnSelection: () => mutateFinancialDraft(() => setReturnQuantities({})),
   };
 }

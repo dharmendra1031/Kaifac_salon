@@ -33,6 +33,7 @@ public sealed record PosBranchResult(
     long Id,
     string Code,
     string Name,
+    int PosNo,
     string SalonName,
     string? Phone,
     string? Email,

@@ -19,10 +19,7 @@ export function readActiveCheckoutContext(branchId: number): HeldCheckoutContext
   }
 }
 
-export function writeActiveCheckoutContext(
-  branchId: number,
-  context: HeldCheckoutContext,
-): void {
+export function writeActiveCheckoutContext(branchId: number, context: HeldCheckoutContext): void {
   if (typeof window === 'undefined' || branchId <= 0) return;
   try {
     window.localStorage.setItem(storageKey(branchId), JSON.stringify(context));

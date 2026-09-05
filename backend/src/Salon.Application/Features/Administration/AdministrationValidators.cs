@@ -11,12 +11,12 @@ public static partial class AdministrationValidators
         StringComparer.OrdinalIgnoreCase);
 
     public static void ValidateAndThrow(CreateAdministrationBranchCommand command) =>
-        ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.Phone, command.Email,
+        ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.PosNo, command.Phone, command.Email,
             command.AddressLine1, command.AddressLine2, command.Locality,
             command.AdministrativeArea, command.PostalCode, command.TimeZoneId, null));
 
     public static void ValidateAndThrow(UpdateAdministrationBranchCommand command) =>
-        ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.Phone, command.Email,
+        ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.PosNo, command.Phone, command.Email,
             command.AddressLine1, command.AddressLine2, command.Locality,
             command.AdministrativeArea, command.PostalCode, command.TimeZoneId, command.VersionNumber));
 
@@ -122,7 +122,7 @@ public static partial class AdministrationValidators
     }
 
     private static Dictionary<string, string[]> ValidateBranch(
-        string? code, string? name, string? phone, string? email, string? addressLine1,
+        string? code, string? name, int posNo, string? phone, string? email, string? addressLine1,
         string? addressLine2, string? locality, string? administrativeArea,
         string? postalCode, string? timeZoneId, long? version)
     {
@@ -131,6 +131,8 @@ public static partial class AdministrationValidators
         if (!string.IsNullOrWhiteSpace(code) && !NumericCodePattern().IsMatch(code.Trim()))
             errors[nameof(code)] = ["Branch code must contain digits only."];
         Required(name, nameof(name), "Branch name", 160, errors);
+        if (posNo < 1 || posNo > 999999)
+            errors[nameof(posNo)] = ["POS number must be between 1 and 999999."];
         Optional(phone, nameof(phone), "Phone", 40, errors);
         ValidatePhone(phone, nameof(phone), errors);
         ValidateEmail(email, nameof(email), errors);

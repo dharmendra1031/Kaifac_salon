@@ -737,6 +737,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("phone");
 
+                    b.Property<int>("PosNo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1)
+                        .HasColumnName("pos_no");
+
                     b.Property<string>("PostalCode")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
@@ -773,7 +779,10 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "Code")
                         .IsUnique();
 
-                    b.ToTable("branches");
+                    b.ToTable("branches", t =>
+                        {
+                            t.HasCheckConstraint("ck_branches_pos_no", "[pos_no] > 0");
+                        });
                 });
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchMembershipPlan", b =>
@@ -5717,6 +5726,94 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Salon.Domain.Entities.InvoiceLineTemp", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
+
+                    b.Property<string>("DraftContextJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("draft_context_json");
+
+                    b.Property<string>("LineJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("line_json");
+
+                    b.Property<string>("LineKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("line_key");
+
+                    b.Property<int>("PosNo")
+                        .HasColumnType("int")
+                        .HasColumnName("pos_no");
+
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("SalonId", "BranchId", "PosNo", "UserId", "DisplayOrder")
+                        .IsUnique();
+
+                    b.HasIndex("SalonId", "BranchId", "PosNo", "UserId", "LineKey")
+                        .IsUnique();
+
+                    b.ToTable("invoice_lines_temp", t =>
+                        {
+                            t.HasCheckConstraint("ck_invoice_lines_temp_display_order", "[display_order] >= 0");
+
+                            t.HasCheckConstraint("ck_invoice_lines_temp_pos_no", "[pos_no] > 0");
+                        });
+                });
+
             modelBuilder.Entity("Salon.Domain.Entities.InvoicePayment", b =>
                 {
                     b.Property<long>("Id")
@@ -9059,6 +9156,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("paid_amount");
 
+                    b.Property<int>("PosNo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1)
+                        .HasColumnName("pos_no");
+
                     b.Property<DateTime?>("PostedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
@@ -9184,6 +9287,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_salon_invoices_identity", "[commercial_status] = 'DRAFT' OR [customer_id] IS NOT NULL OR ([guest_name] IS NOT NULL AND LEN(LTRIM(RTRIM([guest_name]))) > 0)");
 
                             t.HasCheckConstraint("ck_salon_invoices_payment_totals", "[refunded_amount] <= [paid_amount] AND [balance_due_amount] = [grand_total_amount] - [paid_amount]");
+
+                            t.HasCheckConstraint("ck_salon_invoices_pos_no", "[pos_no] > 0");
 
                             t.HasCheckConstraint("ck_salon_invoices_posted_state", "[commercial_status] = 'DRAFT' OR ([invoice_number] IS NOT NULL AND [posted_at_utc] IS NOT NULL AND [balance_due_amount] = 0)");
 
@@ -12066,6 +12171,21 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.Navigation("SourceTaxComponent");
 
                     b.Navigation("SourceTaxScheme");
+                });
+
+            modelBuilder.Entity("Salon.Domain.Entities.InvoiceLineTemp", b =>
+                {
+                    b.HasOne("Salon.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salon.Domain.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Salon.Domain.Entities.InvoicePayment", b =>

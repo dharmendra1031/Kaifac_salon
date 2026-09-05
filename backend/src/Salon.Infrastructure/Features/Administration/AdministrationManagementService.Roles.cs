@@ -17,21 +17,10 @@ public sealed partial class AdministrationManagementService
 
         return await ExecuteSerializableAsync(async () =>
         {
-            var roleCode = NormalizeCode(command.Code);
-            var codeAlreadyExists = await _dbContext.Roles
-                .AnyAsync(
-                    item => item.SalonId == scope.SalonId &&
-                            item.Code == roleCode &&
-                            item.DeletedAtUtc == null,
-                    cancellationToken);
-            if (codeAlreadyExists)
-                throw new AdministrationConflictException(
-                    $"Role code '{roleCode}' is already in use. Choose a different code.");
-
             var role = new Role
             {
                 SalonId = scope.SalonId,
-                Code = roleCode,
+                Code = NormalizeCode(command.Code),
                 Name = NormalizeRequired(command.Name),
                 Description = NormalizeOptional(command.Description),
                 CreatedByUserId = scope.UserId

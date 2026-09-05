@@ -1,7 +1,7 @@
 @media (max-width: 1180px) {
   :root {
-    --pos-sidebar-width: 72px;
-    --pos-cart-width: 360px;
+    --pos-sidebar-width: 76px;
+    --pos-cart-width: 350px;
   }
 
   .figma-pos-rail__brand div,
@@ -144,6 +144,40 @@
 }
 
 @media (max-width: 600px) {
+  .login-page,
+  .access-page {
+    place-items: start center;
+    padding: 18px 14px;
+  }
+
+  .login-card {
+    width: 100%;
+    gap: 12px;
+    border-radius: 18px;
+    padding: 22px 20px;
+  }
+
+  .login-card .brand-mark {
+    width: 64px;
+    height: 64px;
+    max-width: 64px;
+    max-height: 64px;
+    border-radius: 14px;
+  }
+
+  .login-card > h1 {
+    font-size: 25px;
+  }
+
+  .login-card form {
+    gap: 14px;
+  }
+
+  .login-card form input,
+  .login-card form > button {
+    min-height: 48px;
+  }
+
   .modern-pos-header {
     gap: var(--pos-space-1);
   }
@@ -227,16 +261,6 @@
   .completed-actions {
     align-items: stretch;
     flex-direction: column;
-  }
-}
-
-@media (max-width: 420px) {
-  .modern-pos-catalog-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .modern-catalog-card {
-    min-height: 0;
   }
 }
 

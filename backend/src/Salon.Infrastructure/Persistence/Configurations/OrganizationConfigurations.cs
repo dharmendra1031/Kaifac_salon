@@ -92,6 +92,8 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         builder.HasIndex(x => new { x.SalonId, x.Code }).IsUnique();
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.PosNo).HasDefaultValue(1).IsRequired();
+        builder.ToTable(table => table.HasCheckConstraint("ck_branches_pos_no", "[pos_no] > 0"));
         builder.Property(x => x.CoverImageUrl).HasMaxLength(500);
         builder.Property(x => x.GalleryImageUrlsJson).HasMaxLength(4000);
         builder.Property(x => x.Phone).HasMaxLength(30);

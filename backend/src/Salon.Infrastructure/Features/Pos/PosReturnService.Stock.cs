@@ -16,53 +16,24 @@ internal sealed partial class PosReturnService
         string key,
         CancellationToken cancellationToken)
     {
-        var restockLines = postedReturn.Lines
-            .Where(item => item.RestockQuantity > 0)
-            .ToArray();
-        if (restockLines.Length == 0)
-            return;
-
-        // Return ke waqt current Product.TrackStock flag historical sale ko redefine nahi kar sakta.
-        // Original POS stock movement hi authoritative proof hai ki invoice line ne stock reduce kiya tha.
-        var originalSaleStock = await _dbContext.StockTransactions
-            .AsNoTracking()
-            .Include(item => item.Movements)
-            .SingleOrDefaultAsync(item =>
-                item.SalonId == scope.SalonId &&
-                item.BranchId == invoice.BranchId &&
-                item.TransactionType == StockTransactionTypes.PosSale &&
-                item.SourceReferenceType == StockReferenceTypes.Invoice &&
-                item.SourceReferenceId == invoice.Id,
-                cancellationToken);
-
-        if (originalSaleStock is null)
-        {
-            throw new PosConflictException(
-                "This invoice has no historical POS stock movement to restock.");
-        }
-
         var originalById = invoice.Lines.ToDictionary(item => item.Id);
-        var movementBySourceLineId = originalSaleStock.Movements
-            .Where(item => item.SourceLineId.HasValue)
-            .ToDictionary(item => item.SourceLineId!.Value);
-
-        var lines = restockLines.Select(item =>
-        {
-            var original = originalById[item.InvoiceLineId];
-            if (original.ProductId is null ||
-                !movementBySourceLineId.TryGetValue(original.Id, out var movement) ||
-                movement.ProductId != original.ProductId.Value)
+        var lines = postedReturn.Lines
+            .Where(item => item.RestockQuantity > 0)
+            .Select(item =>
             {
-                throw new PosConflictException(
-                    "Only product lines that reduced stock on the original sale can be restocked.");
-            }
+                var original = originalById[item.InvoiceLineId];
+                if (original.ProductId is null || original.ProductUnitCostSnapshot is null)
+                    throw new PosConflictException("Only stock-tracked product lines can be restocked.");
 
-            return new StockPostingLine(
-                movement.ProductId,
-                item.RestockQuantity,
-                movement.UnitCostSnapshot,
-                item.Id);
-        }).ToArray();
+                return new StockPostingLine(
+                    original.ProductId.Value,
+                    item.RestockQuantity,
+                    original.ProductUnitCostSnapshot,
+                    item.Id);
+            })
+            .ToArray();
+        if (lines.Length == 0)
+            return;
 
         await _stockLedgerService.PostAsync(
             InventoryScope(scope),

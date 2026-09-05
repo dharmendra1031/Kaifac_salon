@@ -34,7 +34,11 @@ export function PosApplicationShell({
   };
 
   return (
-    <PosSaleProvider branchId={branchId}>
+    <PosSaleProvider
+      accessToken={session.accessToken}
+      branchId={branchId}
+      posNo={session.user.branches.find((branch) => branch.branchId === branchId)?.posNo ?? 1}
+    >
       <CheckoutPage
         languageControl={languageControl}
         session={session}

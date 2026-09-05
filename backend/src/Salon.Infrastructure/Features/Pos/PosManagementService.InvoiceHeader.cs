@@ -59,6 +59,7 @@ internal sealed partial class PosManagementService
         {
             SalonId = scope.SalonId,
             BranchId = runtime.BranchId,
+            PosNo = runtime.PosNo,
             AppointmentId = sale.Appointment?.Id,
             CustomerId = sale.Customer?.Id,
             InvoiceNumber = await _numberService.AllocateAsync(
@@ -66,7 +67,8 @@ internal sealed partial class PosManagementService
                 runtime,
                 "INVOICE",
                 "INV",
-                cancellationToken),
+                cancellationToken,
+                runtime.PosNo),
             Source = sale.Appointment is null ? InvoiceSources.Pos : InvoiceSources.Appointment,
             CompletionIdempotencyKey = key,
             CompletionRequestHash = requestHash,

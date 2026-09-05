@@ -5,6 +5,7 @@ namespace Salon.Api.Endpoints.Administration;
 public sealed record CreateAdministrationBranchRequest(
     string? Code,
     string? Name,
+    int PosNo,
     string? CoverImageUrl,
     string? GalleryImageUrlsJson,
     string? Phone,
@@ -19,6 +20,7 @@ public sealed record CreateAdministrationBranchRequest(
     public CreateAdministrationBranchCommand ToCommand() => new(
         Code ?? string.Empty,
         Name ?? string.Empty,
+        PosNo,
         CoverImageUrl,
         GalleryImageUrlsJson,
         Phone,
@@ -34,6 +36,7 @@ public sealed record CreateAdministrationBranchRequest(
 public sealed record UpdateAdministrationBranchRequest(
     string? Code,
     string? Name,
+    int PosNo,
     string? CoverImageUrl,
     string? GalleryImageUrlsJson,
     string? Phone,
@@ -50,6 +53,7 @@ public sealed record UpdateAdministrationBranchRequest(
         id,
         Code ?? string.Empty,
         Name ?? string.Empty,
+        PosNo,
         CoverImageUrl,
         GalleryImageUrlsJson,
         Phone,

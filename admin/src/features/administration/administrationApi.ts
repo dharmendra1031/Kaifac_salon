@@ -45,6 +45,7 @@ export function createAdministrationBranch(token: string, payload: CreateBranchP
     body: JSON.stringify({
       code: payload.code,
       name: payload.name,
+      posNo: payload.posNo,
       coverImageUrl: payload.coverImageUrl ?? null,
       galleryImageUrlsJson: payload.galleryImageUrlsJson ?? null,
       phone: payload.phone ?? null,
@@ -66,6 +67,7 @@ export function updateAdministrationBranch(token: string, branch: Administration
     body: JSON.stringify({
       code: branch.code,
       name: branch.name,
+      posNo: branch.posNo,
       coverImageUrl: branch.coverImageUrl ?? null,
       galleryImageUrlsJson: branch.galleryImageUrlsJson ?? null,
       phone: branch.phone ?? null,
