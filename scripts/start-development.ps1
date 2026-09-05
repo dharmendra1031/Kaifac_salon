@@ -6,6 +6,7 @@ $posPath = Join-Path $repoRoot "pos"
 $backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
 $infrastructureProject = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Salon.Infrastructure.csproj"
 $sdkCheckScript = Join-Path $PSScriptRoot "assert-dotnet-sdk.ps1"
+$setupScript = Join-Path $PSScriptRoot "setup-project.ps1"
 $backendHealthUrl = "http://localhost:5001/health/ready"
 $adminUrl = "http://localhost:5173"
 $posUrl = "http://localhost:5174"
@@ -48,7 +49,8 @@ function Wait-ForUrl {
 }
 
 if (-not (Test-Path (Join-Path $repoRoot ".env"))) {
-    throw "Missing repository .env file. Run .\scripts\setup-project.ps1 first."
+    Write-Host "Fresh checkout detected. Running the one-time developer setup first." -ForegroundColor Cyan
+    & $setupScript
 }
 if (-not (Test-Path $sdkCheckScript)) {
     throw "Missing SDK prerequisite checker: $sdkCheckScript"

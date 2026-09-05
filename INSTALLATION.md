@@ -31,7 +31,7 @@ Install:
 - .NET SDK 8 or newer
 - Node.js `20.19+` or `22.12+`
 - npm
-- Microsoft SQL Server Database Engine
+- Microsoft SQL Server LocalDB (zero-configuration default), SQL Express or SQL Server Database Engine
 - SQL Server Management Studio, Azure Data Studio or another SQL client
 - Flutter SDK only for mobile application work
 
@@ -79,7 +79,7 @@ From the repository root:
 .\scripts\setup-project.ps1
 ```
 
-The installer asks for a complete SQL Server connection string and then:
+The installer uses the tracked LocalDB development default (or an existing/explicit connection string) and then:
 
 - checks .NET, Node.js and npm
 - creates `.env` from `.env.example` when missing
@@ -123,7 +123,7 @@ Running `setup-project.ps1` again does not create a second compatible database, 
   -ConnectionString "Server=localhost;Database=Salon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
 ```
 
-On a shared computer, avoid placing a SQL password in terminal history. Run the installer without `-ConnectionString` and paste it into the prompt.
+On a shared computer, avoid placing a SQL password in terminal history. Use `-PromptForConnectionString` and paste it into the prompt.
 
 ### Install and start immediately
 
@@ -142,6 +142,9 @@ On a shared computer, avoid placing a SQL password in terminal history. Run the 
 
 # Skip development HTTPS trust.
 .\scripts\setup-project.ps1 -SkipHttpsTrust
+
+# Prompt for a custom SQL Server connection without storing it in shell history.
+.\scripts\setup-project.ps1 -PromptForConnectionString
 ```
 
 ---
@@ -208,6 +211,8 @@ Local secret files:
 admin/.env
 pos/.env
 ```
+
+These files are generated automatically and remain gitignored. The corresponding `.env.example` files are committed, so a developer does not need to create environment files manually. Real database passwords and generated JWT/setup keys are never committed.
 
 Committed templates:
 

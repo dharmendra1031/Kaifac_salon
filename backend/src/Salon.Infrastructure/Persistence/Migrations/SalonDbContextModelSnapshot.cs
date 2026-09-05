@@ -1055,6 +1055,74 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Salon.Domain.Entities.BranchServiceAvailability", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("salon_id");
+
+                    b.Property<long>("ServiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("service_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId", "SalonId");
+
+                    b.HasIndex("IsActive", "DeletedAtUtc");
+
+                    b.HasIndex("ServiceId", "SalonId");
+
+                    b.HasIndex("SalonId", "BranchId", "ServiceId")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.ToTable("branch_service_availability");
+                });
+
             modelBuilder.Entity("Salon.Domain.Entities.BranchServicePackage", b =>
                 {
                     b.Property<long>("Id")
@@ -3837,6 +3905,10 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
+                    b.Property<int>("Target")
+                        .HasColumnType("int")
+                        .HasColumnName("target");
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
@@ -3869,7 +3941,10 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalonId", "NameEnglish");
 
-                    b.ToTable("employees");
+                    b.ToTable("employees", t =>
+                        {
+                            t.HasCheckConstraint("ck_employee_profiles_target", "[target] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Salon.Domain.Entities.EmployeeShift", b =>
@@ -7331,6 +7406,126 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
                     b.ToTable("permissions");
+                });
+
+            modelBuilder.Entity("Salon.Domain.Entities.PosHeldBill", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("consumed_at_utc");
+
+                    b.Property<long?>("ConsumedInvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("consumed_invoice_id");
+
+                    b.Property<string>("ContextJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("context_json");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DiscardedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("discarded_at_utc");
+
+                    b.Property<long?>("DiscardedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("discarded_by_user_id");
+
+                    b.Property<string>("DraftJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("draft_json");
+
+                    b.Property<string>("GuestMobileSnapshot")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("guest_mobile_snapshot");
+
+                    b.Property<string>("GuestNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("guest_name_snapshot");
+
+                    b.Property<int>("ItemCount")
+                        .HasColumnType("int")
+                        .HasColumnName("item_count");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("label");
+
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("salon_id");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("schema_version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("ConsumedInvoiceId")
+                        .IsUnique()
+                        .HasFilter("[consumed_invoice_id] IS NOT NULL");
+
+                    b.HasIndex("SalonId", "BranchId", "CreatedAtUtc")
+                        .HasFilter("[status] = 'ACTIVE'");
+
+                    b.ToTable("pos_held_bills", null, t =>
+                        {
+                            t.ExcludeFromMigrations();
+
+                            t.HasCheckConstraint("ck_pos_held_bills_item_count", "[item_count] BETWEEN 1 AND 200");
+
+                            t.HasCheckConstraint("ck_pos_held_bills_schema_version", "[schema_version] BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_pos_held_bills_status", "[status] IN ('ACTIVE','CONSUMED','DISCARDED')");
+                        });
                 });
 
             modelBuilder.Entity("Salon.Domain.Entities.Product", b =>
@@ -10861,6 +11056,27 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Salon.Domain.Entities.BranchServiceAvailability", b =>
+                {
+                    b.HasOne("Salon.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salon.Domain.Entities.SalonService", "Service")
+                        .WithMany("BranchAvailability")
+                        .HasForeignKey("ServiceId", "SalonId")
+                        .HasPrincipalKey("Id", "SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Service");
+                });
+
             modelBuilder.Entity("Salon.Domain.Entities.BranchServicePackage", b =>
                 {
                     b.HasOne("Salon.Domain.Entities.Branch", "Branch")
@@ -12136,6 +12352,26 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.Navigation("PayrollPeriod");
                 });
 
+            modelBuilder.Entity("Salon.Domain.Entities.PosHeldBill", b =>
+                {
+                    b.HasOne("Salon.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salon.Domain.Entities.SalonInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("ConsumedInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Salon.Domain.Entities.Salon", null)
+                        .WithMany()
+                        .HasForeignKey("SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Salon.Domain.Entities.Product", b =>
                 {
                     b.HasOne("Salon.Domain.Entities.Salon", "Salon")
@@ -12913,6 +13149,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonService", b =>
                 {
+                    b.Navigation("BranchAvailability");
+
                     b.Navigation("BranchPriceOverrides");
 
                     b.Navigation("PackageItems");

@@ -19,7 +19,7 @@ The normal development scope is Backend + Admin + POS. Flutter is optional.
 - Git and PowerShell (PowerShell 7 recommended; Windows PowerShell supported)
 - .NET SDK compatible with `global.json` (`8.0.100` baseline, `latestFeature` roll-forward)
 - Node.js `20.19+` or `22.12+` and npm
-- Microsoft SQL Server Database Engine
+- Microsoft SQL Server LocalDB (zero-configuration default), SQL Express or SQL Server Database Engine
 - Flutter SDK only for mobile development
 
 From the repository root, confirm the basic tools:
@@ -53,7 +53,7 @@ The guided setup:
 
 1. validates required tools and the selected .NET SDK;
 2. creates missing local `.env` files without overwriting existing files;
-3. asks for or accepts the SQL Server connection string;
+3. uses the safe tracked LocalDB default, an existing local value, or an explicitly supplied SQL Server connection string;
 4. validates whether the target database is missing, empty, compatible BIGINT, legacy GUID or unsupported;
 5. preserves valid existing JWT/setup secrets and generates only missing/placeholder secrets;
 6. restores packages and local .NET tools;
@@ -67,6 +67,12 @@ To supply a connection string directly:
 ```powershell
 .\scripts\setup-project.ps1 `
   -ConnectionString "Server=localhost;Database=Salon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
+```
+
+To enter one interactively instead:
+
+```powershell
+.\scripts\setup-project.ps1 -PromptForConnectionString
 ```
 
 To setup and start immediately:
@@ -104,7 +110,7 @@ After pulling code, stop any old Backend process when the pull contains migratio
 .\scripts\start-development.ps1
 ```
 
-The script opens separate Backend, Admin and POS terminals. A newly started Backend applies pending migrations first. Existing healthy processes are reused. Stop local development with `Ctrl+C` in each opened terminal.
+On a fresh checkout this command automatically runs the one-time setup first. The script opens separate Backend, Admin and POS terminals. A newly started Backend applies pending migrations first. Existing healthy processes are reused. Stop local development with `Ctrl+C` in each opened terminal.
 
 If an older Backend is already running when schema changes were pulled, stop it and rerun the command so migration preflight executes against the new build.
 

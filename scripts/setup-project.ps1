@@ -7,6 +7,7 @@ param(
     [switch]$SkipDependencyInstall,
     [switch]$SkipVerification,
     [switch]$SkipHttpsTrust,
+    [switch]$PromptForConnectionString,
     [switch]$RecreateLegacyGuidDatabase,
     [switch]$ConfirmDatabaseRecreation,
     [switch]$StartServers
@@ -20,6 +21,7 @@ $rootEnvironmentFile = Join-Path $repoRoot ".env"
 $rootEnvironmentExample = Join-Path $repoRoot ".env.example"
 $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
+$backendSolution = Join-Path $repoRoot "backend/Salon.sln"
 $adminEnvironmentFile = Join-Path $adminPath ".env"
 $posEnvironmentFile = Join-Path $posPath ".env"
 $seedScript = Join-Path $PSScriptRoot "seed-foundation-data.ps1"
@@ -197,7 +199,7 @@ if ($environmentValues.ContainsKey("ConnectionStrings__DefaultConnection")) {
         -Values $environmentValues
 }
 
-if ([string]::IsNullOrWhiteSpace($ConnectionString)) {
+if ($PromptForConnectionString) {
     if (-not [string]::IsNullOrWhiteSpace($currentConnectionString)) {
         Write-Host "A connection string already exists in .env. Press Enter to keep it." -ForegroundColor Yellow
     }
@@ -209,9 +211,15 @@ if ([string]::IsNullOrWhiteSpace($ConnectionString)) {
         $enteredConnectionString.Trim()
     }
 }
+elseif ([string]::IsNullOrWhiteSpace($ConnectionString)) {
+    $ConnectionString = $currentConnectionString
+    if (-not [string]::IsNullOrWhiteSpace($ConnectionString)) {
+        Write-Host "Using the SQL Server connection configured in .env." -ForegroundColor Green
+    }
+}
 
 if ([string]::IsNullOrWhiteSpace($ConnectionString)) {
-    throw "A SQL Server connection string is required. See INSTALLATION.md for examples."
+    throw "A SQL Server connection string is required. Pass -ConnectionString or rerun with -PromptForConnectionString."
 }
 if ($ConnectionString -match '\$\{[A-Za-z_][A-Za-z0-9_]*\}') {
     throw "The connection string contains unresolved environment placeholders. Supply a complete connection string."
@@ -292,7 +300,11 @@ if (-not $SkipHttpsTrust) {
     }
 }
 
-Invoke-CheckedCommand -Executable "dotnet" -Arguments @("tool", "restore") -Description "Restore local .NET tools"
+Push-Location $repoRoot
+try {
+    Invoke-CheckedCommand -Executable "dotnet" -Arguments @("tool", "restore") -Description "Restore local .NET tools"
+}
+finally { Pop-Location }
 
 if (-not $SkipDependencyInstall) {
     Install-NodeDependencies -Path $adminPath -Name "Admin"
@@ -310,7 +322,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "PASS: Database migrations and foundation seed" -ForegroundColor Green
 
 if (-not $SkipVerification) {
-    Invoke-CheckedCommand -Executable "dotnet" -Arguments @("build", "backend/Salon.sln", "--configuration", "Release") -Description "Verify Backend production build"
+    Invoke-CheckedCommand -Executable "dotnet" -Arguments @("build", $backendSolution, "--configuration", "Release") -Description "Verify Backend production build"
 
     Push-Location $adminPath
     try {
