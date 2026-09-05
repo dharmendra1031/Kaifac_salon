@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
+import { focusFirstErrorField } from '../../shared/formFocus';
+import { SearchableSelect } from '../../shared/SearchableSelect';
 import {
   Field,
   Icon,
   InlineAlert,
   TextInput,
   ActionButton,
-  SelectInput,
+  InputControl,
   TextAreaInput,
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
@@ -17,6 +19,7 @@ import {
   serviceToDraft,
   type SalonService,
   type SalonServiceDraft,
+  type ServiceBranchOption,
   type ServiceCategory,
 } from './serviceTypes';
 
@@ -24,16 +27,31 @@ interface ServiceFormProps {
   token: string;
   service: SalonService | null;
   categories: ServiceCategory[];
+  branches: ServiceBranchOption[];
   currencyCode: string;
   currencyDecimalDigits: number;
   onClose: () => void;
   onSaved: (service: SalonService) => void;
 }
 
+const serviceFieldIds = {
+  categoryId: 'service-category',
+  code: 'service-code',
+  nameEnglish: 'service-name-en',
+  nameArabic: 'service-name-ar',
+  descriptionEnglish: 'service-description-en',
+  descriptionArabic: 'service-description-ar',
+  durationMinutes: 'service-duration',
+  price: 'service-price',
+  displayOrder: 'service-display-order',
+  branchIds: 'service-branch-search',
+} satisfies Record<string, string>;
+
 export function ServiceForm({
   token,
   service,
   categories,
+  branches,
   currencyCode,
   currencyDecimalDigits,
   onClose,
@@ -54,12 +72,22 @@ export function ServiceForm({
       ...emptyServiceDraft,
       categoryId: categories[0] ? String(categories[0].id) : '',
       price: (0).toFixed(currencyDecimalDigits),
+      branchIds: branches[0] ? [branches[0].id] : [],
     };
   });
+  const [branchSearch, setBranchSearch] = useState('');
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
   const isEditing = Boolean(service);
+
+  const visibleBranches = useMemo(() => {
+    const query = branchSearch.trim().toLocaleLowerCase();
+    if (!query) return branches;
+    return branches.filter((branch) =>
+      `${branch.code} ${branch.name}`.toLocaleLowerCase().includes(query),
+    );
+  }, [branchSearch, branches]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -88,6 +116,16 @@ export function ServiceForm({
     setDraft((current) => ({ ...current, [field]: value }));
   }
 
+  function toggleBranch(branchId: number) {
+    setDraft((current) => ({
+      ...current,
+      branchIds: current.branchIds.includes(branchId)
+        ? current.branchIds.filter((id) => id !== branchId)
+        : [...current.branchIds, branchId],
+    }));
+    setError(null);
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitLock.current) return;
@@ -112,16 +150,19 @@ export function ServiceForm({
     if (!Number.isInteger(displayOrder)) {
       fieldErrors.displayOrder = [t('Display order must be a whole number.')];
     }
+    if (draft.branchIds.length === 0) {
+      fieldErrors.branchIds = [t('Select at least one branch for this service.')];
+    }
 
     if (Object.keys(fieldErrors).length > 0) {
-      setError(
-        new ApiError(
-          400,
-          t('Check the service details'),
-          t('Correct the highlighted fields and try again.'),
-          fieldErrors,
-        ),
+      const validationError = new ApiError(
+        400,
+        t('Check the service details'),
+        t('Correct the highlighted fields and try again.'),
+        fieldErrors,
       );
+      setError(validationError);
+      focusFirstErrorField(validationError.fieldErrors, serviceFieldIds);
       return;
     }
 
@@ -139,6 +180,7 @@ export function ServiceForm({
         durationMinutes,
         price,
         displayOrder,
+        branchIds: draft.branchIds,
         ...(service ? { versionNumber: service.versionNumber } : {}),
       };
 
@@ -148,11 +190,12 @@ export function ServiceForm({
 
       onSaved(savedService);
     } catch (requestError) {
-      setError(
+      const apiError =
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, t('Unable to save service')),
-      );
+          : new ApiError(0, t('Unable to save service'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, serviceFieldIds);
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -168,7 +211,7 @@ export function ServiceForm({
         aria-busy={isSubmitting}
         aria-labelledby="service-editor-title"
         aria-modal="true"
-        className="editor-panel"
+        className="editor-panel editor-panel--wide"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
       >
@@ -176,7 +219,7 @@ export function ServiceForm({
           <div>
             <span className="eyebrow">{t('Service master')}</span>
             <h2 id="service-editor-title">{isEditing ? t('Edit service') : t('Add service')}</h2>
-            <p>{t('Store bilingual names, duration and pricing in one controlled record.')}</p>
+            <p>{t('Store bilingual names, duration, pricing and branch availability in one controlled record.')}</p>
           </div>
           <ActionButton
             aria-label={t('Close service form')}
@@ -205,22 +248,19 @@ export function ServiceForm({
               htmlFor="service-category"
               label={t('Category')}
             >
-              <span className="select-shell">
-                <SelectInput
-                  disabled={isSubmitting}
-                  id="service-category"
-                  onChange={(event) => updateDraft('categoryId', event.target.value)}
-                  required
-                  value={draft.categoryId}
-                >
-                  <option value="">{t('Select category')}</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.nameEnglish} — {category.nameArabic}
-                    </option>
-                  ))}
-                </SelectInput>
-              </span>
+              <SearchableSelect
+                disabled={isSubmitting}
+                id="service-category"
+                onChange={(value) => updateDraft('categoryId', value)}
+                options={categories.map((category) => ({
+                  value: String(category.id),
+                  label: `${category.nameEnglish} — ${category.nameArabic}`,
+                }))}
+                placeholder={t('Select category')}
+                required
+                searchPlaceholder={t('Search categories')}
+                value={draft.categoryId}
+              />
             </Field>
 
             <Field
@@ -345,6 +385,7 @@ export function ServiceForm({
                 inputMode="decimal"
                 min="0"
                 onChange={(event) => updateDraft('price', event.target.value)}
+                onFocus={(event) => event.currentTarget.select()}
                 required
                 step={priceStep}
                 type="number"
@@ -370,6 +411,38 @@ export function ServiceForm({
               />
             </Field>
           </div>
+
+          <Field
+            error={getFieldError(error?.fieldErrors ?? {}, 'branchIds')}
+            htmlFor="service-branch-search"
+            label={t('Available branches')}
+            hint={t('Select one branch or multiple branches where this service can be sold and booked.')}
+          >
+            <TextInput
+              autoComplete="off"
+              disabled={isSubmitting}
+              id="service-branch-search"
+              onChange={(event) => setBranchSearch(event.target.value)}
+              placeholder={t('Search branches')}
+              value={branchSearch}
+            />
+            <div className="administration-check-grid">
+              {visibleBranches.map((branch) => (
+                <label className="administration-check" key={branch.id}>
+                  <InputControl
+                    checked={draft.branchIds.includes(branch.id)}
+                    disabled={isSubmitting}
+                    onChange={() => toggleBranch(branch.id)}
+                    type="checkbox"
+                  />
+                  <span>
+                    <strong>{branch.name}</strong>
+                    <small>{branch.code}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </Field>
 
           <footer className="editor-panel__actions">
             <ActionButton
