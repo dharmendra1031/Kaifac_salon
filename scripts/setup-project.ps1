@@ -1,4 +1,3 @@
-```powershell
 [CmdletBinding()]
 param(
     [string]$ConnectionString,
@@ -8,6 +7,7 @@ param(
     [switch]$SkipDependencyInstall,
     [switch]$SkipVerification,
     [switch]$SkipHttpsTrust,
+    [switch]$PromptForConnectionString,
     [switch]$RecreateLegacyGuidDatabase,
     [switch]$ConfirmDatabaseRecreation,
     [switch]$StartServers
@@ -365,49 +365,6 @@ Set-EnvironmentValue `
     -Value "Development"
 
 $schemaState = Get-SalonDatabaseSchemaState -ConnectionString $ConnectionString
-
-switch ($schemaState.State) {
-    "LegacyGuid" {
-        if (-not ($RecreateLegacyGuidDatabase -and $ConfirmDatabaseRecreation)) {
-            throw @"
-Database '$($schemaState.DatabaseName)' uses legacy GUID IDs. This codebase requires BIGINT IDs.
-No data was changed. Back up any required local data, then rerun with both:
-  -RecreateLegacyGuidDatabase -ConfirmDatabaseRecreation
-Automatic recreation is restricted to a local SQL Server connection.
-"@
-        }
-
-        Write-Warning "Deleting confirmed LOCAL legacy GUID database '$($schemaState.DatabaseName)'. All data in that database will be lost."
-
-        Remove-LegacyGuidDatabase `
-            -ConnectionString $ConnectionString `
-            -ExpectedDatabaseName $schemaState.DatabaseName
-
-        Write-Host "Removed legacy GUID database. The numeric BIGINT database will be created from committed migrations." -ForegroundColor Green
-    }
-
-    "Unsupported" {
-        throw "Database '$($schemaState.DatabaseName)' has unsupported salons.id type '$($schemaState.IdDataType)'. Expected bigint."
-    }
-
-    "Numeric" {
-        Write-Host "Verified numeric BIGINT database schema: $($schemaState.DatabaseName)" -ForegroundColor Green
-    }
-
-    "Missing" {
-        Write-Host "Database '$($schemaState.DatabaseName)' does not exist yet and will be created with numeric BIGINT IDs." -ForegroundColor Yellow
-    }
-
-    "Empty" {
-        Write-Host "Database '$($schemaState.DatabaseName)' is empty and will be initialized with numeric BIGINT IDs." -ForegroundColor Yellow
-    }
-
-    default {
-        throw "Unknown database schema state '$($schemaState.State)'."
-    }
-}
-
-$schemaState = Get-SalonDatabaseSchemaState -ConnectionString $ConnectionString
 switch ($schemaState.State) {
     "LegacyGuid" {
         if (-not ($RecreateLegacyGuidDatabase -and $ConfirmDatabaseRecreation)) {
@@ -523,7 +480,12 @@ if (-not $SkipHttpsTrust) {
 
 Invoke-CheckedCommand `
     -Executable "dotnet" `
-    -Arguments @("tool", "restore") `
+    -Arguments @(
+        "tool",
+        "restore",
+        "--tool-manifest",
+        (Join-Path $repoRoot ".config/dotnet-tools.json")
+    ) `
     -Description "Restore local .NET tools"
 
 if (-not $SkipDependencyInstall) {
@@ -558,7 +520,7 @@ if (-not $SkipVerification) {
         -Executable "dotnet" `
         -Arguments @(
             "build",
-            "backend/Salon.sln",
+            $backendSolution,
             "--configuration",
             "Release"
         ) `
@@ -611,4 +573,3 @@ if ($StartServers) {
     Write-Step "Start development servers"
     & $startScript
 }
-```

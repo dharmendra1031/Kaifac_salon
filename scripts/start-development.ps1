@@ -1,10 +1,17 @@
+[CmdletBinding()]
+param(
+    [switch]$ValidateOnly
+)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
 $backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
+$infrastructureProject = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Salon.Infrastructure.csproj"
 $sdkCheckScript = Join-Path $PSScriptRoot "assert-dotnet-sdk.ps1"
+$setupScript = Join-Path $PSScriptRoot "setup-project.ps1"
 $backendHealthUrl = "http://localhost:5001/health/ready"
 $adminUrl = "http://localhost:5173"
 $posUrl = "http://localhost:5174"
@@ -46,19 +53,36 @@ function Wait-ForUrl {
     throw "$Name did not become ready. Check its terminal for the first startup error."
 }
 
+foreach ($requiredPath in @(
+    $backendProject,
+    $infrastructureProject,
+    $sdkCheckScript,
+    $setupScript,
+    (Join-Path $adminPath "package.json"),
+    (Join-Path $posPath "package.json")
+)) {
+    if (-not (Test-Path $requiredPath)) {
+        throw "Required development file was not found: $requiredPath"
+    }
+}
+
+foreach ($requiredCommand in @("dotnet", "node", "npm")) {
+    if (-not (Get-Command $requiredCommand -ErrorAction SilentlyContinue)) {
+        throw "Required command '$requiredCommand' was not found in PATH."
+    }
+}
+
+& $sdkCheckScript -RepositoryRoot $repoRoot.Path | Out-Null
+
+if ($ValidateOnly) {
+    Write-Host "PASS: Development startup prerequisites are valid." -ForegroundColor Green
+    return
+}
+
 if (-not (Test-Path (Join-Path $repoRoot ".env"))) {
     Write-Host "Fresh checkout detected. Running the one-time developer setup first." -ForegroundColor Cyan
     & $setupScript
 }
-if (-not (Test-Path $sdkCheckScript)) {
-    throw "Missing SDK prerequisite checker: $sdkCheckScript"
-}
-& $sdkCheckScript -RepositoryRoot $repoRoot.Path | Out-Null
-if (-not (Get-Command node -ErrorAction SilentlyContinue) -or
-    -not (Get-Command npm -ErrorAction SilentlyContinue)) {
-    throw "Node.js and npm are required for the Admin and POS frontends."
-}
-
 $adminEnvironmentFile = Join-Path $adminPath ".env"
 if (-not (Test-Path $adminEnvironmentFile)) {
     Copy-Item (Join-Path $adminPath ".env.example") $adminEnvironmentFile
