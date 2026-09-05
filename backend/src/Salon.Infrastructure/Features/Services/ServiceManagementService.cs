@@ -197,6 +197,8 @@ public sealed class ServiceManagementService(
         var query = _dbContext.Services
             .AsNoTracking()
             .Include(item => item.Category)
+            .Include(item => item.BranchAvailability.Where(availability =>
+                availability.IsActive && availability.DeletedAtUtc == null))
             .Where(item =>
                 item.SalonId == scope.SalonId &&
                 item.DeletedAtUtc == null &&
@@ -227,11 +229,13 @@ public sealed class ServiceManagementService(
 
         var items = entities.Select(MapService).ToArray();
         var currency = await GetCurrencySettingsAsync(scope.SalonId, cancellationToken);
+        var branches = await GetServiceBranchesAsync(scope.SalonId, cancellationToken);
 
         return new ServiceListResult(
             currency.CurrencyCode,
             currency.CurrencySymbol,
             currency.DecimalDigits,
+            branches,
             items);
     }
 
@@ -243,6 +247,8 @@ public sealed class ServiceManagementService(
         var service = await _dbContext.Services
             .AsNoTracking()
             .Include(item => item.Category)
+            .Include(item => item.BranchAvailability.Where(availability =>
+                availability.IsActive && availability.DeletedAtUtc == null))
             .SingleOrDefaultAsync(item =>
                 item.Id == id &&
                 item.SalonId == scope.SalonId &&
@@ -262,6 +268,7 @@ public sealed class ServiceManagementService(
         var scope = GetScope();
         await ValidatePricePrecisionAsync(scope.SalonId, command.Price, cancellationToken);
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
+        var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
         var code = NormalizeCode(command.Code);
 
         if (await ServiceCodeExistsAsync(scope.SalonId, code, excludedId: null, cancellationToken))
@@ -290,21 +297,36 @@ public sealed class ServiceManagementService(
         _dbContext.Services.Add(service);
         await SaveCreatedEntityWithAuditAsync(
             $"A service with code '{code}' already exists.",
-            () => AddAudit(
-                scope,
-                "SERVICE_CREATED",
-                nameof(SalonService),
-                service.Id,
-                new
+            () =>
+            {
+                foreach (var branchId in branchIds)
                 {
-                    service.Code,
-                    service.ServiceCategoryId,
-                    service.NameEnglish,
-                    service.NameArabic,
-                    service.DurationMinutes,
-                    service.Price,
-                    service.DisplayOrder
-                }),
+                    service.BranchAvailability.Add(new BranchServiceAvailability
+                    {
+                        SalonId = scope.SalonId,
+                        BranchId = branchId,
+                        ServiceId = service.Id,
+                        CreatedByUserId = scope.UserId
+                    });
+                }
+
+                AddAudit(
+                    scope,
+                    "SERVICE_CREATED",
+                    nameof(SalonService),
+                    service.Id,
+                    new
+                    {
+                        service.Code,
+                        service.ServiceCategoryId,
+                        service.NameEnglish,
+                        service.NameArabic,
+                        service.DurationMinutes,
+                        service.Price,
+                        service.DisplayOrder,
+                        BranchIds = branchIds
+                    });
+            },
             cancellationToken);
         return MapService(service);
     }
@@ -319,6 +341,7 @@ public sealed class ServiceManagementService(
         var service = await GetServiceEntityAsync(scope.SalonId, command.Id, cancellationToken);
         EnsureVersion(service.VersionNumber, command.VersionNumber);
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
+        var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
         var code = NormalizeCode(command.Code);
 
         if (await ServiceCodeExistsAsync(scope.SalonId, code, service.Id, cancellationToken))
@@ -327,6 +350,11 @@ public sealed class ServiceManagementService(
                 $"A service with code '{code}' already exists.");
         }
 
+        var beforeBranchIds = service.BranchAvailability
+            .Where(item => item.IsActive && item.DeletedAtUtc == null)
+            .Select(item => item.BranchId)
+            .OrderBy(id => id)
+            .ToArray();
         var before = new
         {
             service.Code,
@@ -337,7 +365,8 @@ public sealed class ServiceManagementService(
             service.DescriptionArabic,
             service.DurationMinutes,
             service.Price,
-            service.DisplayOrder
+            service.DisplayOrder,
+            BranchIds = beforeBranchIds
         };
 
         SetOriginalVersion(service, command.VersionNumber);
@@ -353,6 +382,7 @@ public sealed class ServiceManagementService(
         service.Price = command.Price;
         service.DisplayOrder = command.DisplayOrder;
         service.UpdatedByUserId = scope.UserId;
+        SynchronizeServiceBranches(service, branchIds, scope.UserId);
 
         AddAudit(
             scope,
@@ -372,7 +402,8 @@ public sealed class ServiceManagementService(
                     service.DescriptionArabic,
                     service.DurationMinutes,
                     service.Price,
-                    service.DisplayOrder
+                    service.DisplayOrder,
+                    BranchIds = branchIds
                 }
             });
 
@@ -400,6 +431,13 @@ public sealed class ServiceManagementService(
         {
             throw new ServiceManagementConflictException(
                 "Activate the service category before activating this service.");
+        }
+
+        if (command.IsActive && !service.BranchAvailability.Any(item =>
+                item.IsActive && item.DeletedAtUtc == null))
+        {
+            throw new ServiceManagementConflictException(
+                "Assign at least one active branch before activating this service.");
         }
 
         SetOriginalVersion(service, command.VersionNumber);
@@ -462,6 +500,8 @@ public sealed class ServiceManagementService(
         CancellationToken cancellationToken) =>
         await _dbContext.Services
             .Include(item => item.Category)
+            .Include(item => item.BranchAvailability.Where(availability =>
+                availability.IsActive && availability.DeletedAtUtc == null))
             .SingleOrDefaultAsync(item =>
                 item.Id == serviceId &&
                 item.SalonId == salonId &&
@@ -469,6 +509,75 @@ public sealed class ServiceManagementService(
                 item.Category.DeletedAtUtc == null,
                 cancellationToken)
         ?? throw new ServiceManagementNotFoundException("Service was not found.");
+
+    private async Task<IReadOnlyCollection<ServiceBranchOptionResult>> GetServiceBranchesAsync(
+        long salonId,
+        CancellationToken cancellationToken) =>
+        await _dbContext.Branches.AsNoTracking()
+            .Where(item =>
+                item.SalonId == salonId &&
+                item.IsActive &&
+                item.DeletedAtUtc == null)
+            .OrderBy(item => item.Name)
+            .ThenBy(item => item.Code)
+            .Select(item => new ServiceBranchOptionResult(item.Id, item.Code, item.Name))
+            .ToArrayAsync(cancellationToken);
+
+    private async Task<long[]> ValidateServiceBranchesAsync(
+        long salonId,
+        IReadOnlyCollection<long> branchIds,
+        CancellationToken cancellationToken)
+    {
+        var requestedIds = branchIds.Distinct().OrderBy(id => id).ToArray();
+        var validIds = await _dbContext.Branches.AsNoTracking()
+            .Where(item =>
+                item.SalonId == salonId &&
+                requestedIds.Contains(item.Id) &&
+                item.IsActive &&
+                item.DeletedAtUtc == null)
+            .Select(item => item.Id)
+            .OrderBy(id => id)
+            .ToArrayAsync(cancellationToken);
+
+        if (!requestedIds.SequenceEqual(validIds))
+        {
+            throw new ServiceManagementValidationException(
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["branchIds"] = ["Select only active branches from this salon."]
+                });
+        }
+
+        return validIds;
+    }
+
+    private void SynchronizeServiceBranches(
+        SalonService service,
+        IReadOnlyCollection<long> branchIds,
+        long userId)
+    {
+        var requested = branchIds.ToHashSet();
+        var current = service.BranchAvailability
+            .Where(item => item.IsActive && item.DeletedAtUtc == null)
+            .ToArray();
+
+        foreach (var assignment in current.Where(item => !requested.Contains(item.BranchId)))
+        {
+            _dbContext.Remove(assignment);
+        }
+
+        var existingIds = current.Select(item => item.BranchId).ToHashSet();
+        foreach (var branchId in requested.Where(id => !existingIds.Contains(id)))
+        {
+            service.BranchAvailability.Add(new BranchServiceAvailability
+            {
+                SalonId = service.SalonId,
+                BranchId = branchId,
+                ServiceId = service.Id,
+                CreatedByUserId = userId
+            });
+        }
+    }
 
     private Task<bool> CategoryCodeExistsAsync(
         long salonId,
@@ -671,6 +780,11 @@ public sealed class ServiceManagementService(
             service.DurationMinutes,
             service.Price,
             service.DisplayOrder,
+            service.BranchAvailability
+                .Where(item => item.IsActive && item.DeletedAtUtc == null)
+                .Select(item => item.BranchId)
+                .OrderBy(id => id)
+                .ToArray(),
             service.IsActive,
             service.VersionNumber);
 
