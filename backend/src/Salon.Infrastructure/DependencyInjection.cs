@@ -18,6 +18,7 @@ using Salon.Application.Features.Services;
 using Salon.Infrastructure.Features.Administration;
 using Salon.Infrastructure.Features.Appointments;
 using Salon.Infrastructure.Features.Authentication;
+using Salon.Infrastructure.Features.Configuration;
 using Salon.Infrastructure.Features.CustomerBenefits;
 using Salon.Infrastructure.Features.Customers;
 using Salon.Infrastructure.Features.CustomerApp;
@@ -74,15 +75,11 @@ public static class DependencyInjection
         services.AddScoped<FoundationDataSeeder>();
         services.AddScoped<MultiBranchSmokeSeeder>();
         services.AddScoped<IInitialSetupService, InitialSetupService>();
+        services.AddScoped<ModuleAccessResolver>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
-        services.AddScoped<AdministrationManagementService>();
         services.AddScoped<AdministrationOverviewReader>();
-        services.AddScoped<BranchLifecycleAdministrationService>();
-        services.AddScoped<AdministrationIntegrityService>();
-        services.AddScoped<SalonSettingsPermissionAdministrationService>();
-        services.AddScoped<AdministrationSelfLockoutService>();
-        services.AddScoped<IAdministrationManagementService>(provider =>
-            provider.GetRequiredService<AdministrationSelfLockoutService>());
+        services.AddScoped<IAdministrationManagementService, AdministrationManagementService>();
+        services.AddScoped<IAdministrationModuleManagementService, AdministrationModuleManagementService>();
         services.AddScoped<FoundationSettingsManagementService>();
         services.AddScoped<SafeFoundationSettingsManagementService>();
         services.AddScoped<FoundationSettingsIntegrityService>();
@@ -117,10 +114,10 @@ public static class DependencyInjection
         services.AddScoped<AppointmentSchedulingService>();
         services.AddScoped<IAppointmentManagementService, AppointmentManagementService>();
         services.AddScoped<IAppointmentAvailabilityService, AppointmentAvailabilityService>();
-        services.AddScoped<EmployeeManagementService>();
-        services.AddScoped<IEmployeeManagementService, GuardedEmployeeManagementService>();
+        services.AddScoped<IEmployeeManagementService, EmployeeManagementService>();
         services.AddScoped<AttendanceAccessService>();
         services.AddScoped<IAttendanceManagementService, AttendanceManagementService>();
+        services.AddScoped<CommissionAccessService>();
         services.AddScoped<ICommissionManagementService, CommissionManagementService>();
         services.AddScoped<IPayrollManagementService, PayrollManagementService>();
         services.AddScoped<ProductManagementService>();
@@ -140,11 +137,8 @@ public static class DependencyInjection
         services.AddScoped<IPosManagementService, PosManagementService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IInventoryWorkspaceOptionsService, InventoryWorkspaceOptionsService>();
-        services.AddScoped<PurchaseManagementService>();
-        services.AddScoped<GuardedPurchaseManagementService>();
-        services.AddScoped<IPurchaseManagementService, StockTrackedPurchaseManagementService>();
-        services.AddScoped<InventoryManagementService>();
-        services.AddScoped<IInventoryManagementService, GuardedInventoryManagementService>();
+        services.AddScoped<IPurchaseManagementService, PurchaseManagementService>();
+        services.AddScoped<IInventoryManagementService, InventoryManagementService>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         return services;

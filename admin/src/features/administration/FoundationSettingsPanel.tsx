@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { FormCard, PageTabs } from '../../shared/AdminSystem';
-import { InlineAlert,
-  ActionButton
-} from '../../shared/ui';
+import { InlineAlert, ActionButton } from '../../shared/ui';
 import { BranchOverrideSettingsPanel } from './BranchOverrideSettingsPanel';
 import { BookingPolicySettingsPanel } from './BookingPolicySettingsPanel';
 import { CustomerSignupSettingsPanel } from './CustomerSignupSettingsPanel';
@@ -45,7 +43,11 @@ export function FoundationSettingsPanel({
       .catch((requestError: unknown) => {
         if (!active) return;
         setOverview(null);
-        setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to load foundation settings')));
+        setError(
+          requestError instanceof ApiError
+            ? requestError
+            : new ApiError(0, t('Unable to load foundation settings')),
+        );
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -57,28 +59,104 @@ export function FoundationSettingsPanel({
   }, [languages, refreshKey, refreshSignal, t, token]);
 
   return (
-    <FormCard title={t('Branch overrides, tax and notification templates')} description={t('These records prepare later operational modules without enabling unfinished transactions.')}>
+    <FormCard
+      title={t('Branch overrides, tax and notification templates')}
+      description={t(
+        'These records prepare later operational modules without enabling unfinished transactions.',
+      )}
+    >
       <div className="administration-panel-heading administration-panel-heading--compact">
         <span />
-        <ActionButton disabled={isLoading} onClick={() => setRefreshKey((value) => value + 1)} type="button" variant="secondary">{t('Refresh foundation')}</ActionButton>
+        <ActionButton
+          disabled={isLoading}
+          onClick={() => setRefreshKey((value) => value + 1)}
+          type="button"
+          variant="secondary"
+        >
+          {t('Refresh foundation')}
+        </ActionButton>
       </div>
 
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
       <PageTabs label={t('Advanced foundation')}>
-        <ActionButton aria-selected={tab === 'branch'} className={tab === 'branch' ? 'is-active' : ''} onClick={() => setTab('branch')} type="button">{t('Branch overrides')}</ActionButton>
-        <ActionButton aria-selected={tab === 'booking'} className={tab === 'booking' ? 'is-active' : ''} onClick={() => setTab('booking')} type="button">{t('Online booking')}</ActionButton>
-        <ActionButton aria-selected={tab === 'signup'} className={tab === 'signup' ? 'is-active' : ''} onClick={() => setTab('signup')} type="button">{t('Customer signup')}</ActionButton>
-        <ActionButton aria-selected={tab === 'tax'} className={tab === 'tax' ? 'is-active' : ''} onClick={() => setTab('tax')} type="button">{t('Tax structure')}</ActionButton>
-        <ActionButton aria-selected={tab === 'notifications'} className={tab === 'notifications' ? 'is-active' : ''} onClick={() => setTab('notifications')} type="button">{t('Notification templates')}</ActionButton>
+        <ActionButton
+          aria-selected={tab === 'branch'}
+          className={tab === 'branch' ? 'is-active' : ''}
+          onClick={() => setTab('branch')}
+          type="button"
+        >
+          {t('Branch overrides')}
+        </ActionButton>
+        <ActionButton
+          aria-selected={tab === 'booking'}
+          className={tab === 'booking' ? 'is-active' : ''}
+          onClick={() => setTab('booking')}
+          type="button"
+        >
+          {t('Online booking')}
+        </ActionButton>
+        <ActionButton
+          aria-selected={tab === 'signup'}
+          className={tab === 'signup' ? 'is-active' : ''}
+          onClick={() => setTab('signup')}
+          type="button"
+        >
+          {t('Customer signup')}
+        </ActionButton>
+        <ActionButton
+          aria-selected={tab === 'tax'}
+          className={tab === 'tax' ? 'is-active' : ''}
+          onClick={() => setTab('tax')}
+          type="button"
+        >
+          {t('Tax structure')}
+        </ActionButton>
+        <ActionButton
+          aria-selected={tab === 'notifications'}
+          className={tab === 'notifications' ? 'is-active' : ''}
+          onClick={() => setTab('notifications')}
+          type="button"
+        >
+          {t('Notification templates')}
+        </ActionButton>
       </PageTabs>
 
-      {isLoading && !overview && <p className="administration-empty">{t('Loading foundation settings…')}</p>}
-      {overview && tab === 'branch' && <BranchOverrideSettingsPanel settings={overview.branchSettings} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
-      {overview && tab === 'booking' && <BookingPolicySettingsPanel policies={overview.bookingPolicies} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
+      {isLoading && !overview && (
+        <p className="administration-empty">{t('Loading foundation settings…')}</p>
+      )}
+      {overview && tab === 'branch' && (
+        <BranchOverrideSettingsPanel
+          settings={overview.branchSettings}
+          token={token}
+          onChanged={() => setRefreshKey((value) => value + 1)}
+        />
+      )}
+      {overview && tab === 'booking' && (
+        <BookingPolicySettingsPanel
+          policies={overview.bookingPolicies}
+          token={token}
+          onChanged={() => setRefreshKey((value) => value + 1)}
+        />
+      )}
       {overview && tab === 'signup' && <CustomerSignupSettingsPanel token={token} />}
-      {overview && tab === 'tax' && <TaxSettingsPanel branchSettings={overview.branchSettings} schemes={overview.taxSchemes} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
-      {overview && tab === 'notifications' && <NotificationTemplateSettingsPanel branchSettings={overview.branchSettings} languages={languages.filter((language) => language.isEnabled)} templates={overview.notificationTemplates} token={token} onChanged={() => setRefreshKey((value) => value + 1)} />}
+      {overview && tab === 'tax' && (
+        <TaxSettingsPanel
+          branchSettings={overview.branchSettings}
+          schemes={overview.taxSchemes}
+          token={token}
+          onChanged={() => setRefreshKey((value) => value + 1)}
+        />
+      )}
+      {overview && tab === 'notifications' && (
+        <NotificationTemplateSettingsPanel
+          branchSettings={overview.branchSettings}
+          languages={languages.filter((language) => language.isEnabled)}
+          templates={overview.notificationTemplates}
+          token={token}
+          onChanged={() => setRefreshKey((value) => value + 1)}
+        />
+      )}
     </FormCard>
   );
 }

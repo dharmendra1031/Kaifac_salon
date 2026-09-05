@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Field, Icon, InlineAlert,
-  ActionButton,
-  TextAreaInput
-} from '../../shared/ui';
+import { Field, Icon, InlineAlert, ActionButton, TextAreaInput } from '../../shared/ui';
 import { cancelMembershipSubscription } from './membershipSubscriptionsApi';
 import type { MembershipSubscription } from './membershipSubscriptionTypes';
 
@@ -84,10 +81,15 @@ export function MembershipSubscriptionCancelDialog({
           <div>
             <span className="eyebrow">{t('Membership lifecycle')}</span>
             <h2 id="membership-cancel-title">{t('Cancel subscription')}</h2>
-            <p>{t('Cancel {customer}’s {plan} membership. The purchase snapshot and audit history will remain available.', {
-              customer: value.customerName,
-              plan: value.planNameEnglish,
-            })}</p>
+            <p>
+              {t(
+                'Cancel {customer}’s {plan} membership. The purchase snapshot and audit history will remain available.',
+                {
+                  customer: value.customerName,
+                  plan: value.planNameEnglish,
+                },
+              )}
+            </p>
           </div>
           <ActionButton
             aria-label={t('Close cancellation dialog')}
@@ -124,7 +126,9 @@ export function MembershipSubscriptionCancelDialog({
           </Field>
 
           <InlineAlert
-            message={t('Expired memberships cannot be cancelled. A cancelled membership cannot be renewed.')}
+            message={t(
+              'Expired memberships cannot be cancelled. A cancelled membership cannot be renewed.',
+            )}
             title={t('Lifecycle rule')}
             tone="info"
           />
@@ -138,11 +142,7 @@ export function MembershipSubscriptionCancelDialog({
             >
               {t('Keep subscription')}
             </ActionButton>
-            <ActionButton
-              disabled={!canSubmit}
-              isLoading={isSubmitting}
-              type="submit"
-            >
+            <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
               {t('Cancel subscription')}
             </ActionButton>
           </footer>

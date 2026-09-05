@@ -12,11 +12,14 @@ export const setupCountryRules = {
     phoneDigits: 10,
     phoneCountryCode: '+91',
   },
-} satisfies Record<CountryCode, {
-  defaultLanguageCode: string;
-  phoneDigits: number;
-  phoneCountryCode: string;
-}>;
+} satisfies Record<
+  CountryCode,
+  {
+    defaultLanguageCode: string;
+    phoneDigits: number;
+    phoneCountryCode: string;
+  }
+>;
 
 export const initialSetupForm: SetupFormState = {
   countryCode: 'KW',

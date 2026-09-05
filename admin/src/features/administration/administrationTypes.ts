@@ -1,15 +1,17 @@
 export interface AdministrationPermission {
-  id: string;
+  id: number;
   code: string;
   name: string;
   moduleCode?: string | null;
   description?: string | null;
+  requiredPermissionCodes: string[];
 }
 
 export interface AdministrationBranch {
-  id: string;
+  id: number;
   code: string;
   name: string;
+  posNo: number;
   coverImageUrl?: string | null;
   galleryImageUrlsJson?: string | null;
   phone?: string | null;
@@ -26,18 +28,29 @@ export interface AdministrationBranch {
 }
 
 export interface AdministrationRole {
-  id: string;
+  id: number;
   code: string;
   name: string;
   description?: string | null;
-  permissionIds: string[];
+  permissionIds: number[];
   isSystemOwnerRole: boolean;
   isActive: boolean;
   versionNumber: number;
 }
 
+export interface AdministrationEmployeeOption {
+  id: number;
+  code: string;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  isActive: boolean;
+  branchIds: number[];
+  linkedUserId?: number | null;
+}
+
 export interface AdministrationUserBranch {
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
   isDefault: boolean;
@@ -45,24 +58,25 @@ export interface AdministrationUserBranch {
 }
 
 export interface AdministrationUserRole {
-  assignmentId: string;
-  roleId: string;
+  assignmentId: number;
+  roleId: number;
   roleCode: string;
   roleName: string;
   scopeType: 'SALON' | 'BRANCH';
-  scopeId: string;
-  branchId?: string | null;
+  scopeId: number;
+  branchId?: number | null;
   branchName?: string | null;
   isActive: boolean;
 }
 
 export interface AdministrationUser {
-  id: string;
+  id: number;
   fullName: string;
   avatarUrl?: string | null;
   email?: string | null;
   phone?: string | null;
   userType: string;
+  employeeId?: number | null;
   isCurrentUser: boolean;
   isActive: boolean;
   versionNumber: number;
@@ -71,7 +85,7 @@ export interface AdministrationUser {
 }
 
 export interface AdministrationLanguage {
-  id: string;
+  id: number;
   code: string;
   name: string;
   nativeName: string;
@@ -82,7 +96,7 @@ export interface AdministrationLanguage {
 }
 
 export interface AdministrationPaymentMethod {
-  id: string;
+  id: number;
   code: string;
   catalogName: string;
   displayName: string;
@@ -90,6 +104,18 @@ export interface AdministrationPaymentMethod {
   isEnabled: boolean;
   providerCode?: string | null;
   secretReference?: string | null;
+  versionNumber: number;
+}
+
+export interface AdministrationModule {
+  id: number;
+  code: string;
+  name: string;
+  description?: string | null;
+  isCore: boolean;
+  isAllowed: boolean;
+  isEnabled: boolean;
+  requiredModuleCodes: string[];
   versionNumber: number;
 }
 
@@ -121,17 +147,18 @@ export interface AdministrationOverview {
   salonSettings: AdministrationSalonSettings;
   languages: AdministrationLanguage[];
   paymentMethods: AdministrationPaymentMethod[];
+  employees: AdministrationEmployeeOption[];
 }
 
 export interface AdministrationUserBranchInput {
-  branchId: string;
+  branchId: number;
   isDefault: boolean;
 }
 
 export interface AdministrationUserRoleInput {
-  roleId: string;
+  roleId: number;
   scopeType: 'SALON' | 'BRANCH';
-  branchId?: string | null;
+  branchId?: number | null;
 }
 
 export interface AdministrationUserPayload {
@@ -140,6 +167,7 @@ export interface AdministrationUserPayload {
   email: string | null;
   phone: string | null;
   userType: string;
+  employeeId?: number | null;
   password?: string;
   newPassword?: string | null;
   branches: AdministrationUserBranchInput[];

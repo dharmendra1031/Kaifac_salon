@@ -107,6 +107,8 @@ async function sendRequest(
 function parsePayload(responseText: string, contentType: string): unknown {
   if (!contentType.includes('json') || responseText.trim().length === 0) return responseText;
   try {
+    // Persisted entity IDs are numeric end-to-end. Do not guess keys ending in
+    // "Id": technical values such as installationId are intentionally strings.
     return JSON.parse(responseText) as unknown;
   } catch {
     return null;
@@ -122,9 +124,7 @@ function throwResponseError(
     window.dispatchEvent(new Event(unauthorizedSessionEvent));
   }
 
-  const problem = (payload && typeof payload === 'object'
-    ? payload
-    : {}) as ProblemDetails;
+  const problem = (payload && typeof payload === 'object' ? payload : {}) as ProblemDetails;
   const fieldErrors = problem.errors || {};
 
   throw new ApiError(
@@ -135,10 +135,7 @@ function throwResponseError(
   );
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: ApiRequestOptions = {},
-): Promise<T> {
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { response, token } = await sendRequest(
     path,
     options,
@@ -156,10 +153,7 @@ export async function apiRequest<T>(
   return payload as T;
 }
 
-export async function apiBlobRequest(
-  path: string,
-  options: ApiRequestOptions = {},
-): Promise<Blob> {
+export async function apiBlobRequest(path: string, options: ApiRequestOptions = {}): Promise<Blob> {
   const { response, token } = await sendRequest(
     path,
     options,

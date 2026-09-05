@@ -27,8 +27,8 @@ public sealed class InventoryAccessService(
     public InventoryScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new InventoryPurchaseAuthenticationException();
         }
@@ -81,7 +81,7 @@ public sealed class InventoryAccessService(
         var userBranches = userBranchIds.ToHashSet();
         var available = salonBranches.Where(userBranches.Contains).ToHashSet();
 
-        HashSet<Guid> Resolve(string permissionCode)
+        HashSet<long> Resolve(string permissionCode)
         {
             var hasSalonScope = permissionRows.Any(item =>
                 item.ScopeType == "SALON" &&
@@ -107,7 +107,7 @@ public sealed class InventoryAccessService(
             Resolve(InventoryPurchasePermissionCodes.PurchaseReceive));
     }
 
-    public static void EnsureWorkspaceReadable(InventoryAccessSnapshot access, Guid branchId)
+    public static void EnsureWorkspaceReadable(InventoryAccessSnapshot access, long branchId)
     {
         if (!access.ProductsReadableBranchIds.Contains(branchId) &&
             !access.InventoryReadableBranchIds.Contains(branchId) &&
@@ -117,19 +117,19 @@ public sealed class InventoryAccessService(
         }
     }
 
-    public static void EnsureProductsReadable(InventoryAccessSnapshot access, Guid branchId) =>
+    public static void EnsureProductsReadable(InventoryAccessSnapshot access, long branchId) =>
         Ensure(access.ProductsReadableBranchIds, branchId, "Product or branch was not found.");
 
-    public static void EnsureInventoryReadable(InventoryAccessSnapshot access, Guid branchId) =>
+    public static void EnsureInventoryReadable(InventoryAccessSnapshot access, long branchId) =>
         Ensure(access.InventoryReadableBranchIds, branchId, "Inventory or branch was not found.");
 
-    public static void EnsureAdjustable(InventoryAccessSnapshot access, Guid branchId)
+    public static void EnsureAdjustable(InventoryAccessSnapshot access, long branchId)
     {
         EnsureInventoryReadable(access, branchId);
         Ensure(access.AdjustableBranchIds, branchId, "Inventory or branch was not found or cannot be adjusted.");
     }
 
-    public static void EnsureTransferable(InventoryAccessSnapshot access, Guid sourceBranchId, Guid destinationBranchId)
+    public static void EnsureTransferable(InventoryAccessSnapshot access, long sourceBranchId, long destinationBranchId)
     {
         EnsureInventoryReadable(access, sourceBranchId);
         EnsureInventoryReadable(access, destinationBranchId);
@@ -137,22 +137,22 @@ public sealed class InventoryAccessService(
         Ensure(access.TransferableBranchIds, destinationBranchId, "Inventory transfer branches were not found or cannot be managed.");
     }
 
-    public static void EnsurePurchaseReadable(InventoryAccessSnapshot access, Guid branchId) =>
+    public static void EnsurePurchaseReadable(InventoryAccessSnapshot access, long branchId) =>
         Ensure(access.PurchaseReadableBranchIds, branchId, "Purchase document or branch was not found.");
 
-    public static void EnsurePurchaseManageable(InventoryAccessSnapshot access, Guid branchId)
+    public static void EnsurePurchaseManageable(InventoryAccessSnapshot access, long branchId)
     {
         EnsurePurchaseReadable(access, branchId);
         Ensure(access.PurchaseManageableBranchIds, branchId, "Purchase document or branch was not found or cannot be managed.");
     }
 
-    public static void EnsurePurchaseApprovable(InventoryAccessSnapshot access, Guid branchId)
+    public static void EnsurePurchaseApprovable(InventoryAccessSnapshot access, long branchId)
     {
         EnsurePurchaseReadable(access, branchId);
         Ensure(access.PurchaseApprovableBranchIds, branchId, "Purchase document or branch was not found or cannot be approved.");
     }
 
-    public static void EnsurePurchaseReceivable(InventoryAccessSnapshot access, Guid branchId)
+    public static void EnsurePurchaseReceivable(InventoryAccessSnapshot access, long branchId)
     {
         EnsurePurchaseReadable(access, branchId);
         Ensure(access.PurchaseReceivableBranchIds, branchId, "Purchase document or branch was not found or cannot be received.");
@@ -173,28 +173,28 @@ public sealed class InventoryAccessService(
             throw new InventoryPurchaseNotFoundException("No readable purchase branch access is available.");
     }
 
-    private static void Ensure(IReadOnlySet<Guid> allowed, Guid branchId, string message)
+    private static void Ensure(IReadOnlySet<long> allowed, long branchId, string message)
     {
-        if (branchId == Guid.Empty || !allowed.Contains(branchId))
+        if (branchId == 0 || !allowed.Contains(branchId))
             throw new InventoryPurchaseNotFoundException(message);
     }
 
-    private sealed record ScopedPermission(string ScopeType, Guid ScopeId, string PermissionCode);
+    private sealed record ScopedPermission(string ScopeType, long ScopeId, string PermissionCode);
 }
 
-public sealed record InventoryScope(Guid UserId, Guid SalonId, Guid? CurrentBranchId);
+public sealed record InventoryScope(long UserId, long SalonId, long? CurrentBranchId);
 
 public sealed record InventoryAccessSnapshot(
-    IReadOnlySet<Guid> SalonBranchIds,
-    IReadOnlySet<Guid> AvailableBranchIds,
-    IReadOnlySet<Guid> ProductsReadableBranchIds,
-    IReadOnlySet<Guid> InventoryReadableBranchIds,
-    IReadOnlySet<Guid> AdjustableBranchIds,
-    IReadOnlySet<Guid> TransferableBranchIds,
-    IReadOnlySet<Guid> PurchaseReadableBranchIds,
-    IReadOnlySet<Guid> PurchaseManageableBranchIds,
-    IReadOnlySet<Guid> PurchaseApprovableBranchIds,
-    IReadOnlySet<Guid> PurchaseReceivableBranchIds)
+    IReadOnlySet<long> SalonBranchIds,
+    IReadOnlySet<long> AvailableBranchIds,
+    IReadOnlySet<long> ProductsReadableBranchIds,
+    IReadOnlySet<long> InventoryReadableBranchIds,
+    IReadOnlySet<long> AdjustableBranchIds,
+    IReadOnlySet<long> TransferableBranchIds,
+    IReadOnlySet<long> PurchaseReadableBranchIds,
+    IReadOnlySet<long> PurchaseManageableBranchIds,
+    IReadOnlySet<long> PurchaseApprovableBranchIds,
+    IReadOnlySet<long> PurchaseReceivableBranchIds)
 {
     public bool CanManageSupplierMaster =>
         SalonBranchIds.Count > 0 &&

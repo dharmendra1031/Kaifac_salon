@@ -24,8 +24,8 @@ public sealed class AppointmentAccessService(
     public AppointmentScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new AppointmentAuthenticationException();
         }
@@ -67,7 +67,7 @@ public sealed class AppointmentAccessService(
                 customerBranches,
                 customerBranches,
                 customerBranches,
-                new HashSet<Guid>(),
+                new HashSet<long>(),
                 customerBranches);
         }
 
@@ -111,7 +111,7 @@ public sealed class AppointmentAccessService(
             .Where(activeUserBranches.Contains)
             .ToHashSet();
 
-        HashSet<Guid> Resolve(string permissionCode)
+        HashSet<long> Resolve(string permissionCode)
         {
             var hasSalonPermission = permissionRows.Any(item =>
                 item.ScopeType == "SALON" &&
@@ -146,7 +146,7 @@ public sealed class AppointmentAccessService(
 
     public static void EnsureReadable(
         AppointmentAccessSnapshot access,
-        Guid branchId)
+        long branchId)
     {
         if (!access.ReadableBranchIds.Contains(branchId))
         {
@@ -156,7 +156,7 @@ public sealed class AppointmentAccessService(
 
     public static void EnsureManageable(
         AppointmentAccessSnapshot access,
-        Guid branchId,
+        long branchId,
         bool employeeAssignmentsChange)
     {
         EnsureReadable(access, branchId);
@@ -170,7 +170,7 @@ public sealed class AppointmentAccessService(
 
     public static void EnsureCompletable(
         AppointmentAccessSnapshot access,
-        Guid branchId)
+        long branchId)
     {
         EnsureReadable(access, branchId);
         if (!access.CompletableBranchIds.Contains(branchId))
@@ -182,7 +182,7 @@ public sealed class AppointmentAccessService(
 
     public static void EnsureCancellable(
         AppointmentAccessSnapshot access,
-        Guid branchId)
+        long branchId)
     {
         EnsureReadable(access, branchId);
         if (!access.CancellableBranchIds.Contains(branchId))
@@ -194,23 +194,23 @@ public sealed class AppointmentAccessService(
 
     private sealed record ScopedPermission(
         string ScopeType,
-        Guid ScopeId,
+        long ScopeId,
         string PermissionCode);
 }
 
 public sealed record AppointmentScope(
-    Guid UserId,
-    Guid SalonId,
-    Guid? CurrentBranchId);
+    long UserId,
+    long SalonId,
+    long? CurrentBranchId);
 
 public sealed record AppointmentAccessSnapshot(
-    IReadOnlySet<Guid> ReadableBranchIds,
-    IReadOnlySet<Guid> ManageableBranchIds,
-    IReadOnlySet<Guid> AssignableBranchIds,
-    IReadOnlySet<Guid> CompletableBranchIds,
-    IReadOnlySet<Guid> CancellableBranchIds)
+    IReadOnlySet<long> ReadableBranchIds,
+    IReadOnlySet<long> ManageableBranchIds,
+    IReadOnlySet<long> AssignableBranchIds,
+    IReadOnlySet<long> CompletableBranchIds,
+    IReadOnlySet<long> CancellableBranchIds)
 {
-    public bool CanManage(Guid branchId) =>
+    public bool CanManage(long branchId) =>
         ManageableBranchIds.Contains(branchId) &&
         AssignableBranchIds.Contains(branchId);
 }

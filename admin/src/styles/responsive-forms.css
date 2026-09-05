@@ -1,15 +1,39 @@
 /* Last-loaded guardrails: forms and dialogs must remain usable at every viewport. */
-*, *::before, *::after { box-sizing: border-box; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
-.admin-page :is(form, fieldset, label, .form-grid, .phase2-grid, .admin-form-card,
-  .admin-form-card__body, .admin-form-layout, .admin-form-layout__main,
-  .admin-form-layout__aside, .resource-editor-form, .administration-form__grid) {
+.admin-page
+  :is(
+    form,
+    fieldset,
+    label,
+    .form-grid,
+    .phase2-grid,
+    .admin-form-card,
+    .admin-form-card__body,
+    .admin-form-layout,
+    .admin-form-layout__main,
+    .admin-form-layout__aside,
+    .resource-editor-form,
+    .administration-form__grid
+  ) {
   min-width: 0;
   max-width: 100%;
 }
 
-.admin-page :is(input, select, textarea, .input-shell, .select-shell,
-  .phone-input-group, .employee-phone-input) {
+.admin-page
+  :is(
+    input,
+    select,
+    textarea,
+    .input-shell,
+    .select-shell,
+    .phone-input-group,
+    .employee-phone-input
+  ) {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -72,9 +96,16 @@
 }
 
 @media (max-width: 900px) {
-  .admin-page :is(.form-grid--three, .form-grid--four, .appointment-form-grid,
-    .service-form-grid, .customer-form-grid, .inventory-form-grid,
-    .administration-form__grid) {
+  .admin-page
+    :is(
+      .form-grid--three,
+      .form-grid--four,
+      .appointment-form-grid,
+      .service-form-grid,
+      .customer-form-grid,
+      .inventory-form-grid,
+      .administration-form__grid
+    ) {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
@@ -83,7 +114,9 @@
   .editor-backdrop,
   .appointment-overlay,
   .dialog-backdrop,
-  .modal-backdrop { padding: 0; }
+  .modal-backdrop {
+    padding: 0;
+  }
 
   .editor-panel,
   .appointment-modal,
@@ -95,29 +128,43 @@
     border-radius: 0 !important;
   }
 
-  .admin-page :is(.form-grid, .form-grid--two, .form-grid--three, .form-grid--four,
-    .phase2-grid, .phase2-schedule-grid, .appointment-form-grid,
-    .service-form-grid, .customer-form-grid, .inventory-form-grid,
-    .administration-form__grid) {
+  .admin-page
+    :is(
+      .form-grid,
+      .form-grid--two,
+      .form-grid--three,
+      .form-grid--four,
+      .phase2-grid,
+      .phase2-schedule-grid,
+      .appointment-form-grid,
+      .service-form-grid,
+      .customer-form-grid,
+      .inventory-form-grid,
+      .administration-form__grid
+    ) {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 
-  .editor-panel__actions,
-  .appointment-modal__footer,
-  .dialog-card__footer,
-  .modal-card__footer,
-  .admin-save-bar,
-  .editor-actions,
-  .inventory-form-actions {
+  :is(
+    .editor-panel__actions,
+    .appointment-modal__footer,
+    .dialog-card__footer,
+    .modal-card__footer,
+    .admin-save-bar,
+    .editor-actions,
+    .inventory-form-actions
+  ) {
     align-items: stretch;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   }
 
-  .editor-panel__actions,
-  .appointment-modal__footer,
-  .dialog-card__footer,
-  .modal-card__footer {
+  :is(
+    .editor-panel__actions,
+    .appointment-modal__footer,
+    .dialog-card__footer,
+    .modal-card__footer
+  ) {
     height: auto !important;
     min-height: 60px;
     max-height: none !important;
@@ -129,5 +176,13 @@
   .modal-card__footer > *,
   .admin-save-bar button,
   .editor-actions button,
-  .inventory-form-actions button { width: 100%; }
+  .inventory-form-actions button {
+    width: 100%;
+  }
+
+  /* The desktop attribution chip is decorative. Hiding it on phones keeps sticky
+   * Save/Cancel actions fully visible and prevents a high-z-index overlay. */
+  .keifac-attribution {
+    display: none;
+  }
 }

@@ -8,9 +8,9 @@ type PublicBranding = {
   businessEmail: string | null;
 };
 
-const fallbackName = 'Salon';
-const fallbackCode = 'SALON';
-const fallbackLogoUrl = new URL('/salon-logo.svg', window.location.origin).toString();
+const fallbackName = 'Saloon Burhan';
+const fallbackCode = 'BURHAN';
+const fallbackLogoUrl = new URL('/salon-logo.png', window.location.origin).toString();
 const brandingSelector = '.brand-mark, .admin-brand, [data-salon-brand]';
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
@@ -34,7 +34,7 @@ async function loadBranding(): Promise<void> {
       cache: 'no-store',
     });
     if (!response.ok) return;
-    const payload = await response.json() as PublicBranding;
+    const payload = (await response.json()) as PublicBranding;
     if (!payload.salonName?.trim()) return;
     currentBranding = payload;
     applyBranding(payload);
@@ -46,13 +46,15 @@ async function loadBranding(): Promise<void> {
 function observeBrandingNodes(): void {
   if (observer) return;
   observer = new MutationObserver(() => {
-    applyBranding(currentBranding ?? {
-      salonCode: fallbackCode,
-      salonName: fallbackName,
-      logoUrl: fallbackLogoUrl,
-      businessPhone: null,
-      businessEmail: null,
-    });
+    applyBranding(
+      currentBranding ?? {
+        salonCode: fallbackCode,
+        salonName: fallbackName,
+        logoUrl: fallbackLogoUrl,
+        businessPhone: null,
+        businessEmail: null,
+      },
+    );
   });
   observer.observe(document.body, { childList: true, subtree: true });
 }
@@ -64,13 +66,16 @@ function applyBranding(branding: PublicBranding): void {
   document.documentElement.dataset.salonName = salonName;
   document.documentElement.dataset.salonCode = salonCode;
 
-  const logoUrl = branding.logoUrl === fallbackLogoUrl
-    ? fallbackLogoUrl
-    : resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl;
+  const logoUrl =
+    branding.logoUrl === fallbackLogoUrl
+      ? fallbackLogoUrl
+      : (resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl);
   document.querySelectorAll<HTMLElement>(brandingSelector).forEach((brand) => {
-    brand.querySelectorAll<HTMLElement>('.brand-mark__text strong, [data-brand-name]')
+    brand
+      .querySelectorAll<HTMLElement>('.brand-mark__text strong, [data-brand-name]')
       .forEach((element) => setText(element, salonName));
-    brand.querySelectorAll<HTMLElement>('.brand-mark__text small, [data-brand-subtitle]')
+    brand
+      .querySelectorAll<HTMLElement>('.brand-mark__text small, [data-brand-subtitle]')
       .forEach((element) => setText(element, 'Salon Admin'));
     brand.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
       if (image.src !== logoUrl) image.src = logoUrl;
@@ -86,9 +91,10 @@ function applyBranding(branding: PublicBranding): void {
     // Do background layers rakhte hain: configured image fail ho to local fallback blank box ko rokta hai.
     setText(token, salonName.charAt(0).toUpperCase() || 'K');
     token.setAttribute('aria-label', salonName);
-    token.style.backgroundImage = logoUrl === fallbackLogoUrl
-      ? `url(${JSON.stringify(fallbackLogoUrl)})`
-      : `url(${JSON.stringify(logoUrl)}), url(${JSON.stringify(fallbackLogoUrl)})`;
+    token.style.backgroundImage =
+      logoUrl === fallbackLogoUrl
+        ? `url(${JSON.stringify(fallbackLogoUrl)})`
+        : `url(${JSON.stringify(logoUrl)}), url(${JSON.stringify(fallbackLogoUrl)})`;
   });
 
   document.querySelectorAll<HTMLElement>('.auth-layout__brand-panel h1').forEach((heading) => {

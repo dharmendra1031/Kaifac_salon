@@ -25,7 +25,7 @@ public static class NotificationChannelCodes
 }
 
 public sealed record BranchSettingsOverrideResult(
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     bool BranchIsActive,
@@ -52,11 +52,11 @@ public sealed record BranchSettingsOverrideResult(
     long VersionNumber);
 
 public sealed record TaxRateResult(
-    Guid Id,
-    Guid TaxComponentId,
-    Guid? BranchId,
+    long Id,
+    long TaxComponentId,
+    long? BranchId,
     string ScopeType,
-    Guid ScopeId,
+    long ScopeId,
     decimal Percentage,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo,
@@ -64,8 +64,8 @@ public sealed record TaxRateResult(
     long VersionNumber);
 
 public sealed record TaxComponentResult(
-    Guid Id,
-    Guid TaxSchemeId,
+    long Id,
+    long TaxSchemeId,
     string Code,
     string Name,
     int CalculationOrder,
@@ -74,7 +74,7 @@ public sealed record TaxComponentResult(
     IReadOnlyCollection<TaxRateResult> Rates);
 
 public sealed record TaxSchemeResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string CountryCode,
@@ -84,11 +84,11 @@ public sealed record TaxSchemeResult(
     IReadOnlyCollection<TaxComponentResult> Components);
 
 public sealed record NotificationTemplateResult(
-    Guid Id,
-    Guid? BranchId,
+    long Id,
+    long? BranchId,
     string ScopeType,
-    Guid ScopeId,
-    Guid LanguageId,
+    long ScopeId,
+    long LanguageId,
     string LanguageCode,
     string LanguageName,
     string Code,
@@ -106,7 +106,7 @@ public sealed record FoundationSettingsOverviewResult(
     IReadOnlyCollection<BookingPolicySettingsResult> BookingPolicies);
 
 public sealed record BookingPolicySettingsResult(
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
     bool OnlineBookingEnabled,
@@ -124,7 +124,7 @@ public sealed record BookingPolicySettingsResult(
     bool LoyaltyEnabled);
 
 public sealed record UpdateBookingPolicySettingsCommand(
-    Guid BranchId,
+    long BranchId,
     bool OnlineBookingEnabled,
     string StaffSelectionMode,
     bool AllowAnyEmployee,
@@ -148,7 +148,7 @@ public sealed record UpdateCustomerSignupSettingsCommand(
     bool ActivationCodeEnabled);
 
 public sealed record UpdateBranchSettingsOverrideCommand(
-    Guid BranchId,
+    long BranchId,
     string? CurrencyCode,
     string? CurrencySymbol,
     int? CurrencyDecimalDigits,
@@ -167,45 +167,45 @@ public sealed record CreateTaxSchemeCommand(
     bool PricesIncludeTax);
 
 public sealed record UpdateTaxSchemeCommand(
-    Guid Id,
+    long Id,
     string Name,
     bool PricesIncludeTax,
     long VersionNumber);
 
 public sealed record ChangeTaxSchemeStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
 public sealed record CreateTaxComponentCommand(
-    Guid TaxSchemeId,
+    long TaxSchemeId,
     string Code,
     string Name,
     int CalculationOrder);
 
 public sealed record UpdateTaxComponentCommand(
-    Guid Id,
+    long Id,
     string Name,
     int CalculationOrder,
     long VersionNumber);
 
 public sealed record ChangeTaxComponentStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
 public sealed record CreateTaxRateCommand(
-    Guid TaxComponentId,
+    long TaxComponentId,
     string ScopeType,
-    Guid? BranchId,
+    long? BranchId,
     decimal Percentage,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo);
 
 public sealed record UpdateTaxRateCommand(
-    Guid Id,
+    long Id,
     string ScopeType,
-    Guid? BranchId,
+    long? BranchId,
     decimal Percentage,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo,
@@ -214,8 +214,8 @@ public sealed record UpdateTaxRateCommand(
 
 public sealed record CreateNotificationTemplateCommand(
     string ScopeType,
-    Guid? BranchId,
-    Guid LanguageId,
+    long? BranchId,
+    long LanguageId,
     string Code,
     string Channel,
     string? Subject,
@@ -223,10 +223,10 @@ public sealed record CreateNotificationTemplateCommand(
     string Body);
 
 public sealed record UpdateNotificationTemplateCommand(
-    Guid Id,
+    long Id,
     string ScopeType,
-    Guid? BranchId,
-    Guid LanguageId,
+    long? BranchId,
+    long LanguageId,
     string Code,
     string Channel,
     string? Subject,
@@ -235,7 +235,7 @@ public sealed record UpdateNotificationTemplateCommand(
     long VersionNumber);
 
 public sealed record ChangeNotificationTemplateStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 

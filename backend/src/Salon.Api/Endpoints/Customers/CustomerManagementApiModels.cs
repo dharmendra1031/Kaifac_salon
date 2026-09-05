@@ -53,7 +53,7 @@ public sealed record UpdateCustomerRequest(
     string? Notes,
     long VersionNumber)
 {
-    public UpdateCustomerCommand ToCommand(Guid id) =>
+    public UpdateCustomerCommand ToCommand(long id) =>
         new(
             id,
             FullName,
@@ -78,7 +78,7 @@ public sealed record ChangeCustomerStatusRequest(
     long VersionNumber);
 
 public sealed record CustomerAppActivationResponse(
-    Guid CustomerId,
+    long CustomerId,
     string CustomerName,
     string ActivationCode,
     DateTime ExpiresAtUtc);
@@ -115,7 +115,7 @@ public sealed record CustomerOptionsResponse(
 }
 
 public sealed record CustomerSummaryResponse(
-    Guid Id,
+    long Id,
     string Code,
     string FullName,
     string? PhotoUrl,
@@ -141,7 +141,7 @@ public sealed record CustomerSummaryResponse(
 }
 
 public sealed record CustomerResponse(
-    Guid Id,
+    long Id,
     string Code,
     string FullName,
     string? PhotoUrl,

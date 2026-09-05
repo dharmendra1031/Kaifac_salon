@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Features.ServicePackages;
 
-public sealed class ServicePackageManagementService(
+public sealed partial class ServicePackageManagementService(
     SalonDbContext dbContext,
     ICurrentUserContext currentUserContext)
     : IServicePackageManagementService
@@ -49,7 +49,7 @@ public sealed class ServicePackageManagementService(
                 item.SalonId == scope.SalonId &&
                 item.DeletedAtUtc == null);
 
-        if (scope.BranchId is Guid restrictedBranchId)
+        if (scope.BranchId is long restrictedBranchId)
         {
             branchQuery = branchQuery.Where(item => item.Id == restrictedBranchId);
         }
@@ -73,7 +73,7 @@ public sealed class ServicePackageManagementService(
     }
 
     public async Task<ServicePackageListResult> GetPackagesAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default)
@@ -89,7 +89,7 @@ public sealed class ServicePackageManagementService(
                 item.DeletedAtUtc == null &&
                 (includeInactive || item.IsActive));
 
-        if (branchId is Guid requestedBranchId)
+        if (branchId is long requestedBranchId)
         {
             query = query.Where(item => item.BranchAvailability.Any(branch =>
                 branch.BranchId == requestedBranchId &&
@@ -122,7 +122,7 @@ public sealed class ServicePackageManagementService(
     }
 
     public async Task<ServicePackageResult> GetPackageAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
@@ -208,6 +208,10 @@ public sealed class ServicePackageManagementService(
         }
 
         _dbContext.ServicePackages.Add(package);
+        await SaveWithWriteHandlingAsync(
+            $"A service package with code '{code}' or duplicate package relation already exists.",
+            cancellationToken);
+
         AddAudit(
             scope,
             "SERVICE_PACKAGE_CREATED",
@@ -344,8 +348,8 @@ public sealed class ServicePackageManagementService(
     }
 
     public async Task<BranchServicePriceOverrideListResult> GetBranchPriceOverridesAsync(
-        Guid? branchId,
-        Guid? serviceId,
+        long? branchId,
+        long? serviceId,
         bool includeInactive,
         CancellationToken cancellationToken = default)
     {
@@ -362,16 +366,16 @@ public sealed class ServicePackageManagementService(
                 item.DeletedAtUtc == null &&
                 (includeInactive || item.IsActive));
 
-        if (scope.BranchId is Guid restrictedBranchId)
+        if (scope.BranchId is long restrictedBranchId)
         {
             query = query.Where(item => item.BranchId == restrictedBranchId);
         }
-        else if (branchId is Guid requestedBranchId)
+        else if (branchId is long requestedBranchId)
         {
             query = query.Where(item => item.BranchId == requestedBranchId);
         }
 
-        if (serviceId is Guid requestedServiceId)
+        if (serviceId is long requestedServiceId)
         {
             query = query.Where(item => item.ServiceId == requestedServiceId);
         }
@@ -428,6 +432,10 @@ public sealed class ServicePackageManagementService(
         };
 
         _dbContext.BranchServicePriceOverrides.Add(priceOverride);
+        await SaveWithWriteHandlingAsync(
+            "A branch service price with the same start date already exists.",
+            cancellationToken);
+
         AddAudit(
             scope,
             "BRANCH_SERVICE_PRICE_CREATED",
@@ -580,8 +588,8 @@ public sealed class ServicePackageManagementService(
     }
 
     private async Task<ServicePackage> GetPackageEntityAsync(
-        Guid salonId,
-        Guid packageId,
+        long salonId,
+        long packageId,
         bool asTracking,
         CancellationToken cancellationToken) =>
         await PackageQuery(asTracking).SingleOrDefaultAsync(item =>
@@ -592,8 +600,8 @@ public sealed class ServicePackageManagementService(
         ?? throw new ServicePackageNotFoundException("Service package was not found.");
 
     private async Task<BranchServicePriceOverride> GetBranchPriceOverrideEntityAsync(
-        Guid salonId,
-        Guid id,
+        long salonId,
+        long id,
         CancellationToken cancellationToken) =>
         await _dbContext.BranchServicePriceOverrides
             .Include(item => item.Branch)
@@ -606,8 +614,8 @@ public sealed class ServicePackageManagementService(
                 cancellationToken)
         ?? throw new ServicePackageNotFoundException("Branch service price was not found.");
 
-    private async Task<IReadOnlyDictionary<Guid, SalonService>> LoadPackageServicesAsync(
-        Guid salonId,
+    private async Task<IReadOnlyDictionary<long, SalonService>> LoadPackageServicesAsync(
+        long salonId,
         IReadOnlyCollection<ServicePackageItemInput> items,
         CancellationToken cancellationToken)
     {
@@ -636,13 +644,13 @@ public sealed class ServicePackageManagementService(
         return services.ToDictionary(item => item.Id);
     }
 
-    private async Task<IReadOnlyDictionary<Guid, Branch>> LoadPackageBranchesAsync(
+    private async Task<IReadOnlyDictionary<long, Branch>> LoadPackageBranchesAsync(
         CurrentScope scope,
         IReadOnlyCollection<ServicePackageBranchInput> branchInputs,
         CancellationToken cancellationToken)
     {
         var ids = branchInputs.Select(item => item.BranchId).Distinct().ToArray();
-        if (scope.BranchId is Guid restrictedBranchId && ids.Any(id => id != restrictedBranchId))
+        if (scope.BranchId is long restrictedBranchId && ids.Any(id => id != restrictedBranchId))
         {
             throw new ServicePackageConflictException(
                 "Your session can manage package availability for its current branch only.");
@@ -672,8 +680,8 @@ public sealed class ServicePackageManagementService(
     }
 
     private async Task<Branch> GetActiveBranchAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         CancellationToken cancellationToken) =>
         await _dbContext.Branches.SingleOrDefaultAsync(item =>
             item.Id == branchId &&
@@ -684,8 +692,8 @@ public sealed class ServicePackageManagementService(
         ?? throw new ServicePackageConflictException("Select an active salon branch.");
 
     private async Task<SalonService> GetActiveServiceAsync(
-        Guid salonId,
-        Guid serviceId,
+        long salonId,
+        long serviceId,
         CancellationToken cancellationToken) =>
         await _dbContext.Services
             .Include(item => item.Category)
@@ -701,9 +709,9 @@ public sealed class ServicePackageManagementService(
             "Select an active service from an active category.");
 
     private Task<bool> PackageCodeExistsAsync(
-        Guid salonId,
+        long salonId,
         string code,
-        Guid? excludedId,
+        long? excludedId,
         CancellationToken cancellationToken) =>
         _dbContext.ServicePackages.AsNoTracking().AnyAsync(item =>
             item.SalonId == salonId &&
@@ -713,12 +721,12 @@ public sealed class ServicePackageManagementService(
             cancellationToken);
 
     private Task<bool> HasOverlappingBranchPriceAsync(
-        Guid salonId,
-        Guid branchId,
-        Guid serviceId,
+        long salonId,
+        long branchId,
+        long serviceId,
         DateOnly effectiveFrom,
         DateOnly? effectiveTo,
-        Guid? excludedId,
+        long? excludedId,
         CancellationToken cancellationToken)
     {
         var requestedEnd = effectiveTo ?? DateOnly.MaxValue;
@@ -737,8 +745,8 @@ public sealed class ServicePackageManagementService(
     private void SynchronizePackageItems(
         ServicePackage package,
         IReadOnlyCollection<ServicePackageItemInput> inputs,
-        IReadOnlyDictionary<Guid, SalonService> services,
-        Guid userId)
+        IReadOnlyDictionary<long, SalonService> services,
+        long userId)
     {
         var inputByServiceId = inputs.ToDictionary(item => item.ServiceId);
         var activeItems = package.Items
@@ -783,8 +791,8 @@ public sealed class ServicePackageManagementService(
     private void SynchronizePackageBranches(
         ServicePackage package,
         IReadOnlyCollection<ServicePackageBranchInput> inputs,
-        IReadOnlyDictionary<Guid, Branch> branches,
-        Guid userId)
+        IReadOnlyDictionary<long, Branch> branches,
+        long userId)
     {
         var inputByBranchId = inputs.ToDictionary(item => item.BranchId);
         var currentBranches = package.BranchAvailability
@@ -852,116 +860,8 @@ public sealed class ServicePackageManagementService(
         }
     }
 
-    private static ServicePackageResult MapPackage(ServicePackage package, DateOnly today)
-    {
-        var items = package.Items
-            .Where(item => item.DeletedAtUtc == null)
-            .OrderBy(item => item.DisplayOrder)
-            .ThenBy(item => item.Service.NameEnglish)
-            .Select(item => new ServicePackageItemResult(
-                item.Id,
-                item.ServiceId,
-                item.Service.Code,
-                item.Service.NameEnglish,
-                item.Service.NameArabic,
-                item.Service.Price,
-                item.AllowedQuantity,
-                item.ValidityDaysOverride,
-                item.DisplayOrder,
-                item.IsActive,
-                item.Service.IsActive && item.Service.Category.IsActive,
-                item.VersionNumber))
-            .ToArray();
-
-        var branches = package.BranchAvailability
-            .Where(item => item.DeletedAtUtc == null)
-            .OrderBy(item => item.Branch.Name)
-            .Select(item => new ServicePackageBranchResult(
-                item.Id,
-                item.BranchId,
-                item.Branch.Code,
-                item.Branch.Name,
-                item.OverridePrice,
-                item.AvailableFrom,
-                item.AvailableTo,
-                item.IsActive,
-                item.Branch.IsActive,
-                item.VersionNumber))
-            .ToArray();
-
-        var blockReason = GetOperationalBlockReason(package, items, branches, today);
-        return new ServicePackageResult(
-            package.Id,
-            package.Code,
-            package.NameEnglish,
-            package.NameArabic,
-            package.BannerImageUrl,
-            package.DescriptionEnglish,
-            package.DescriptionArabic,
-            package.Price,
-            package.ValidityDays,
-            package.DisplayOrder,
-            package.IsActive,
-            blockReason is null,
-            blockReason,
-            package.VersionNumber,
-            items,
-            branches);
-    }
-
-    private static string? GetOperationalBlockReason(
-        ServicePackage package,
-        IReadOnlyCollection<ServicePackageItemResult> items,
-        IReadOnlyCollection<ServicePackageBranchResult> branches,
-        DateOnly today)
-    {
-        if (!package.IsActive)
-        {
-            return "Package is inactive.";
-        }
-
-        var activeItems = items.Where(item => item.IsActive).ToArray();
-        if (activeItems.Length == 0)
-        {
-            return "Package has no active services.";
-        }
-
-        if (activeItems.Any(item => !item.IsServiceActive))
-        {
-            return "One or more package services are inactive.";
-        }
-
-        var availableBranches = branches.Where(item =>
-            item.IsActive &&
-            item.IsBranchActive &&
-            (!item.AvailableFrom.HasValue || item.AvailableFrom.Value <= today) &&
-            (!item.AvailableTo.HasValue || item.AvailableTo.Value >= today));
-
-        return availableBranches.Any()
-            ? null
-            : "Package is not currently available in an active branch.";
-    }
-
-    private static BranchServicePriceOverrideResult MapBranchPriceOverride(
-        BranchServicePriceOverride item) =>
-        new(
-            item.Id,
-            item.BranchId,
-            item.Branch.Code,
-            item.Branch.Name,
-            item.ServiceId,
-            item.Service.Code,
-            item.Service.NameEnglish,
-            item.Service.NameArabic,
-            item.Service.Price,
-            item.Price,
-            item.EffectiveFrom,
-            item.EffectiveTo,
-            item.IsActive,
-            item.VersionNumber);
-
     private async Task ValidateBranchPackagePricesAsync(
-        Guid salonId,
+        long salonId,
         IReadOnlyCollection<ServicePackageBranchInput> branches,
         CancellationToken cancellationToken)
     {
@@ -976,7 +876,7 @@ public sealed class ServicePackageManagementService(
     }
 
     private async Task ValidatePricePrecisionAsync(
-        Guid salonId,
+        long salonId,
         decimal price,
         string fieldName,
         CancellationToken cancellationToken)
@@ -999,7 +899,7 @@ public sealed class ServicePackageManagementService(
     }
 
     private async Task<CurrencySettings> GetCurrencySettingsAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken)
     {
         var settings = await _dbContext.SalonSettings
@@ -1023,7 +923,7 @@ public sealed class ServicePackageManagementService(
     }
 
     private async Task<DateOnly> GetSalonTodayAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken)
     {
         var timeZoneId = await _dbContext.SalonSettings
@@ -1082,8 +982,8 @@ public sealed class ServicePackageManagementService(
     private CurrentScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new ServicePackageAuthenticationException();
         }
@@ -1091,10 +991,10 @@ public sealed class ServicePackageManagementService(
         return new CurrentScope(userId, salonId, _currentUserContext.BranchId);
     }
 
-    private static void ValidateBranchScope(CurrentScope scope, Guid? requestedBranchId)
+    private static void ValidateBranchScope(CurrentScope scope, long? requestedBranchId)
     {
-        if (scope.BranchId is Guid restrictedBranchId &&
-            requestedBranchId is Guid branchId &&
+        if (scope.BranchId is long restrictedBranchId &&
+            requestedBranchId is long branchId &&
             branchId != restrictedBranchId)
         {
             throw new ServicePackageConflictException(
@@ -1106,7 +1006,7 @@ public sealed class ServicePackageManagementService(
         CurrentScope scope,
         ServicePackage package)
     {
-        if (scope.BranchId is not Guid restrictedBranchId)
+        if (scope.BranchId is not long restrictedBranchId)
         {
             return;
         }
@@ -1175,7 +1075,7 @@ public sealed class ServicePackageManagementService(
         CurrentScope scope,
         string action,
         string entityName,
-        Guid entityId,
+        long entityId,
         object metadata)
     {
         _dbContext.AuditLogs.Add(new AuditLog
@@ -1190,15 +1090,7 @@ public sealed class ServicePackageManagementService(
         });
     }
 
-    private static string NormalizeCode(string value) =>
-        value.Trim().ToUpperInvariant();
-
-    private static string NormalizeRequired(string value) => value.Trim();
-
-    private static string? NormalizeOptional(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private sealed record CurrentScope(Guid UserId, Guid SalonId, Guid? BranchId);
+    private sealed record CurrentScope(long UserId, long SalonId, long? BranchId);
 
     private sealed record CurrencySettings(
         string CurrencyCode,

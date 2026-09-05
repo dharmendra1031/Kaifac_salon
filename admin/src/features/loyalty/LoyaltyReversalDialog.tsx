@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Field, Icon, InlineAlert,
+import {
+  Field,
+  Icon,
+  InlineAlert,
   ActionButton,
   SelectInput,
-  TextAreaInput
+  TextAreaInput,
 } from '../../shared/ui';
 import { reverseLoyaltyTransaction } from './loyaltyApi';
 import {
@@ -31,9 +34,7 @@ export function LoyaltyReversalDialog({
   onSaved,
 }: LoyaltyReversalDialogProps) {
   const { t } = useLocale();
-  const [draft, setDraft] = useState<LoyaltyReversalDraft>(() =>
-    createReversalDraft(options),
-  );
+  const [draft, setDraft] = useState<LoyaltyReversalDraft>(() => createReversalDraft(options));
   const [idempotencyKey] = useState(() => createLoyaltyIdempotencyKey('reversal'));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -110,7 +111,11 @@ export function LoyaltyReversalDialog({
           <div>
             <span className="eyebrow">{t('Correct without rewriting history')}</span>
             <h2 id="loyalty-reversal-title">{t('Reverse transaction')}</h2>
-            <p>{t('A new opposite ledger entry will be created. The original entry remains unchanged.')}</p>
+            <p>
+              {t(
+                'A new opposite ledger entry will be created. The original entry remains unchanged.',
+              )}
+            </p>
           </div>
           <ActionButton
             aria-label={t('Close reversal dialog')}
@@ -126,10 +131,26 @@ export function LoyaltyReversalDialog({
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <div className="loyalty-reversal-summary">
-          <span><small>{t('Original type')}</small><strong>{transaction.transactionType}</strong></span>
-          <span><small>{t('Original movement')}</small><strong className={transaction.pointsDelta >= 0 ? 'is-positive' : 'is-negative'}>{formatSignedPoints(transaction.pointsDelta, t('pts'))}</strong></span>
-          <span><small>{t('Reversal movement')}</small><strong className={transaction.pointsDelta <= 0 ? 'is-positive' : 'is-negative'}>{formatSignedPoints(-transaction.pointsDelta, t('pts'))}</strong></span>
-          <span><small>{t('Customer')}</small><strong>{transaction.customerName}</strong></span>
+          <span>
+            <small>{t('Original type')}</small>
+            <strong>{transaction.transactionType}</strong>
+          </span>
+          <span>
+            <small>{t('Original movement')}</small>
+            <strong className={transaction.pointsDelta >= 0 ? 'is-positive' : 'is-negative'}>
+              {formatSignedPoints(transaction.pointsDelta, t('pts'))}
+            </strong>
+          </span>
+          <span>
+            <small>{t('Reversal movement')}</small>
+            <strong className={transaction.pointsDelta <= 0 ? 'is-positive' : 'is-negative'}>
+              {formatSignedPoints(-transaction.pointsDelta, t('pts'))}
+            </strong>
+          </span>
+          <span>
+            <small>{t('Customer')}</small>
+            <strong>{transaction.customerName}</strong>
+          </span>
         </div>
 
         <form className="editor-form loyalty-dialog__form" onSubmit={handleSubmit}>
@@ -177,7 +198,9 @@ export function LoyaltyReversalDialog({
           </Field>
 
           <InlineAlert
-            message={t('A reversal cannot itself be reversed, and each original transaction can have only one reversal.')}
+            message={t(
+              'A reversal cannot itself be reversed, and each original transaction can have only one reversal.',
+            )}
             title={t('Permanent correction record')}
             tone="info"
           />

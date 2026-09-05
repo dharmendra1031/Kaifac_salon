@@ -66,6 +66,7 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options)
     public DbSet<InventoryTransferStatusHistory> InventoryTransferStatusHistory => Set<InventoryTransferStatusHistory>();
     public DbSet<SalonInvoice> SalonInvoices => Set<SalonInvoice>();
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<InvoiceLineTemp> InvoiceLinesTemp => Set<InvoiceLineTemp>();
     public DbSet<InvoiceAdjustment> InvoiceAdjustments => Set<InvoiceAdjustment>();
     public DbSet<InvoiceAdjustmentAllocation> InvoiceAdjustmentAllocations => Set<InvoiceAdjustmentAllocation>();
     public DbSet<InvoiceLineEmployee> InvoiceLineEmployees => Set<InvoiceLineEmployee>();
@@ -345,7 +346,7 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options)
     private static bool IsMutating<TEntity>(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<TEntity> entry)
         where TEntity : class => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted;
 
-    private bool IsTrackedDraftInvoice(Guid invoiceId)
+    private bool IsTrackedDraftInvoice(long invoiceId)
     {
         var entry = ChangeTracker.Entries<SalonInvoice>().FirstOrDefault(x => x.Entity.Id == invoiceId);
         return entry is not null && (entry.State == EntityState.Added ||
@@ -354,7 +355,7 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options)
                 : entry.Entity.Status) == InvoiceStatuses.Draft);
     }
 
-    private bool IsTrackedDraftReturn(Guid salesReturnId)
+    private bool IsTrackedDraftReturn(long salesReturnId)
     {
         var entry = ChangeTracker.Entries<SalesReturn>().FirstOrDefault(x => x.Entity.Id == salesReturnId);
         return entry is not null && (entry.State == EntityState.Added ||
@@ -437,7 +438,7 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options)
 
     private void TouchAffectedServiceCategories()
     {
-        var affectedCategoryIds = new HashSet<Guid>();
+        var affectedCategoryIds = new HashSet<long>();
         foreach (var serviceEntry in ChangeTracker.Entries<SalonService>())
         {
             if (serviceEntry.State is not (EntityState.Added or EntityState.Modified)) continue;

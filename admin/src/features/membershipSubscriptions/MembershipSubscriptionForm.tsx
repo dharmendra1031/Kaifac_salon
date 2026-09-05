@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Field, Icon, InlineAlert, TextInput,
-  ActionButton,
-  SelectInput
-} from '../../shared/ui';
+import { Field, Icon, InlineAlert, TextInput, ActionButton, SelectInput } from '../../shared/ui';
 import {
   createMembershipSubscription,
   renewMembershipSubscription,
@@ -45,7 +42,9 @@ export function MembershipSubscriptionForm({
       : emptyMembershipSubscriptionDraft(options),
   );
   const [customerSearch, setCustomerSearch] = useState('');
-  const [customerResults, setCustomerResults] = useState<MembershipSubscriptionCustomerOption[]>([]);
+  const [customerResults, setCustomerResults] = useState<MembershipSubscriptionCustomerOption[]>(
+    [],
+  );
   const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
   const [customerSearchError, setCustomerSearchError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,10 +56,10 @@ export function MembershipSubscriptionForm({
   const manageableBranches = useMemo(() => {
     const renewalPlanBranchIds = value
       ? new Set(
-        options.plans
-          .find((plan) => plan.id === value.membershipPlanId)
-          ?.branches.map((branch) => branch.branchId) ?? [],
-      )
+          options.plans
+            .find((plan) => plan.id === value.membershipPlanId)
+            ?.branches.map((branch) => branch.branchId) ?? [],
+        )
       : null;
 
     return options.branches.filter(
@@ -71,10 +70,12 @@ export function MembershipSubscriptionForm({
     );
   }, [options.branches, options.plans, value]);
   const availablePlans = useMemo(
-    () => options.plans.filter((plan) =>
-      (!value || plan.id === value.membershipPlanId) &&
-      plan.branches.some((branch) => branch.branchId === draft.purchaseBranchId),
-    ),
+    () =>
+      options.plans.filter(
+        (plan) =>
+          (!value || plan.id === value.membershipPlanId) &&
+          plan.branches.some((branch) => branch.branchId === Number(draft.purchaseBranchId)),
+      ),
     [draft.purchaseBranchId, options.plans, value],
   );
   const selectedPlan = getSelectedPlan(draft, options);
@@ -151,19 +152,20 @@ export function MembershipSubscriptionForm({
       setDraft((current) => ({
         ...current,
         purchaseBranchId: branchId,
-        membershipPlanId: value.membershipPlanId,
+        membershipPlanId: String(value.membershipPlanId),
       }));
       return;
     }
 
-    const nextPlanId = options.plans.some((plan) =>
-      plan.id === draft.membershipPlanId &&
-      plan.branches.some((branch) => branch.branchId === branchId),
+    const nextPlanId = options.plans.some(
+      (plan) =>
+        plan.id === Number(draft.membershipPlanId) &&
+        plan.branches.some((branch) => branch.branchId === Number(branchId)),
     )
       ? draft.membershipPlanId
-      : options.plans.find((plan) =>
-        plan.branches.some((branch) => branch.branchId === branchId),
-      )?.id ?? '';
+      : (options.plans
+          .find((plan) => plan.branches.some((branch) => branch.branchId === Number(branchId)))
+          ?.id.toString() ?? '');
 
     setDraft((current) => ({
       ...current,
@@ -220,9 +222,11 @@ export function MembershipSubscriptionForm({
             <h2 id="membership-subscription-editor-title">
               {isRenewal ? t('Renew membership') : t('Create membership subscription')}
             </h2>
-            <p>{isRenewal
-              ? t('Create a new immutable subscription linked to the current membership.')
-              : t('Select an active customer, plan and authorized purchase branch.')}</p>
+            <p>
+              {isRenewal
+                ? t('Create a new immutable subscription linked to the current membership.')
+                : t('Select an active customer, plan and authorized purchase branch.')}
+            </p>
           </div>
           <ActionButton
             aria-label={t('Close membership subscription editor')}
@@ -249,7 +253,9 @@ export function MembershipSubscriptionForm({
                 <span className="avatar">{initials(draft.customer.fullName)}</span>
                 <span>
                   <strong>{draft.customer.fullName}</strong>
-                  <small>{draft.customer.code} · {draft.customer.mobile}</small>
+                  <small>
+                    {draft.customer.code} · {draft.customer.mobile}
+                  </small>
                 </span>
                 {!isRenewal && (
                   <ActionButton
@@ -283,18 +289,37 @@ export function MembershipSubscriptionForm({
                   />
                 </Field>
 
-                {customerSearchError && <InlineAlert title={customerSearchError.title} message={customerSearchError.message} />}
-                {isSearchingCustomers && <p className="customer-search-state">{t('Searching customers…')}</p>}
-                {!isSearchingCustomers && !customerSearchError && customerSearch.trim().length >= 2 && (
-                  <div className="customer-search-results">
-                    {customerResults.length ? customerResults.map((customer) => (
-                      <ActionButton key={customer.id} onClick={() => selectCustomer(customer)} type="button">
-                        <strong>{customer.fullName}</strong>
-                        <small>{customer.code} · {customer.mobile}</small>
-                      </ActionButton>
-                    )) : <p>{t('No active customers matched this search.')}</p>}
-                  </div>
+                {customerSearchError && (
+                  <InlineAlert
+                    title={customerSearchError.title}
+                    message={customerSearchError.message}
+                  />
                 )}
+                {isSearchingCustomers && (
+                  <p className="customer-search-state">{t('Searching customers…')}</p>
+                )}
+                {!isSearchingCustomers &&
+                  !customerSearchError &&
+                  customerSearch.trim().length >= 2 && (
+                    <div className="customer-search-results">
+                      {customerResults.length ? (
+                        customerResults.map((customer) => (
+                          <ActionButton
+                            key={customer.id}
+                            onClick={() => selectCustomer(customer)}
+                            type="button"
+                          >
+                            <strong>{customer.fullName}</strong>
+                            <small>
+                              {customer.code} · {customer.mobile}
+                            </small>
+                          </ActionButton>
+                        ))
+                      ) : (
+                        <p>{t('No active customers matched this search.')}</p>
+                      )}
+                    </div>
+                  )}
               </div>
             )}
           </section>
@@ -321,7 +346,9 @@ export function MembershipSubscriptionForm({
                   >
                     <option value="">{t('Select branch')}</option>
                     {manageableBranches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>{branch.name} · {branch.code}</option>
+                      <option key={branch.id} value={branch.id}>
+                        {branch.name} · {branch.code}
+                      </option>
                     ))}
                   </SelectInput>
                 </span>
@@ -336,13 +363,17 @@ export function MembershipSubscriptionForm({
                   <SelectInput
                     disabled={isSubmitting || isRenewal}
                     id="subscription-plan"
-                    onChange={(event) => setDraft((current) => ({ ...current, membershipPlanId: event.target.value }))}
+                    onChange={(event) =>
+                      setDraft((current) => ({ ...current, membershipPlanId: event.target.value }))
+                    }
                     required
                     value={draft.membershipPlanId}
                   >
                     <option value="">{t('Select plan')}</option>
                     {availablePlans.map((plan) => (
-                      <option key={plan.id} value={plan.id}>{plan.nameEnglish} · {plan.code}</option>
+                      <option key={plan.id} value={plan.id}>
+                        {plan.nameEnglish} · {plan.code}
+                      </option>
                     ))}
                   </SelectInput>
                 </span>
@@ -358,7 +389,9 @@ export function MembershipSubscriptionForm({
                 disabled={isSubmitting}
                 id="subscription-start-date"
                 min={minimumStartDate}
-                onChange={(event) => setDraft((current) => ({ ...current, startDate: event.target.value }))}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, startDate: event.target.value }))
+                }
                 required
                 type="date"
                 value={draft.startDate}
@@ -367,16 +400,36 @@ export function MembershipSubscriptionForm({
 
             {selectedPlan && effectivePrice !== null ? (
               <div className="subscription-preview">
-                <span><small>{t('Current branch price')}</small><strong>{options.currencySymbol} {effectivePrice.toFixed(options.currencyDecimalDigits)}</strong><small>{options.currencyCode}</small></span>
-                <span><small>{t('Validity')}</small><strong>{selectedPlan.validityDays}</strong><small>{t('days')}</small></span>
-                <span><small>{t('Service discount')}</small><strong>{selectedPlan.discountPercentage.toFixed(2)}%</strong></span>
-                <span><small>{t('Expiry date')}</small><strong>{expiryDate || '—'}</strong></span>
+                <span>
+                  <small>{t('Current branch price')}</small>
+                  <strong>
+                    {options.currencySymbol} {effectivePrice.toFixed(options.currencyDecimalDigits)}
+                  </strong>
+                  <small>{options.currencyCode}</small>
+                </span>
+                <span>
+                  <small>{t('Validity')}</small>
+                  <strong>{selectedPlan.validityDays}</strong>
+                  <small>{t('days')}</small>
+                </span>
+                <span>
+                  <small>{t('Service discount')}</small>
+                  <strong>{selectedPlan.discountPercentage.toFixed(2)}%</strong>
+                </span>
+                <span>
+                  <small>{t('Expiry date')}</small>
+                  <strong>{expiryDate || '—'}</strong>
+                </span>
               </div>
             ) : (
               <InlineAlert
-                message={isRenewal
-                  ? t('The original membership plan is not currently available in a branch you can manage.')
-                  : t('Select a branch and an available membership plan.')}
+                message={
+                  isRenewal
+                    ? t(
+                        'The original membership plan is not currently available in a branch you can manage.',
+                      )
+                    : t('Select a branch and an available membership plan.')
+                }
                 title={t('Plan availability required')}
                 tone="info"
               />
@@ -384,10 +437,13 @@ export function MembershipSubscriptionForm({
 
             {isRenewal && value && (
               <InlineAlert
-                message={t('The new subscription will be linked to {plan} ending {date}. The old record will not be changed.', {
-                  plan: value.planCode,
-                  date: value.expiryDate,
-                })}
+                message={t(
+                  'The new subscription will be linked to {plan} ending {date}. The old record will not be changed.',
+                  {
+                    plan: value.planCode,
+                    date: value.expiryDate,
+                  },
+                )}
                 title={t('Immutable renewal')}
                 tone="info"
               />
@@ -395,7 +451,12 @@ export function MembershipSubscriptionForm({
           </section>
 
           <footer className="editor-panel__actions">
-            <ActionButton disabled={isSubmitting} onClick={requestClose} type="button" variant="ghost">
+            <ActionButton
+              disabled={isSubmitting}
+              onClick={requestClose}
+              type="button"
+              variant="ghost"
+            >
               {t('Cancel')}
             </ActionButton>
             <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">

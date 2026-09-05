@@ -44,7 +44,10 @@
   border: 1px solid var(--color-border);
   border-radius: 14px;
   background: rgb(255 255 255 / 0.7);
-  transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .setup-stepper__item.is-active {
@@ -235,9 +238,11 @@
     overflow: hidden;
   }
 
-  .auth-layout:has(.setup-wizard) .auth-layout__brand-panel,
-  .auth-layout:has(.setup-wizard) .brand-panel__content,
-  .auth-layout:has(.setup-wizard) .auth-layout__form-panel {
+  :is(
+    .auth-layout:has(.setup-wizard) .auth-layout__brand-panel,
+    .auth-layout:has(.setup-wizard) .brand-panel__content,
+    .auth-layout:has(.setup-wizard) .auth-layout__form-panel
+  ) {
     height: 100vh;
     min-height: 720px;
   }

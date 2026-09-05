@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Field, Icon, InlineAlert, TextInput,
+import {
+  Field,
+  Icon,
+  InlineAlert,
+  TextInput,
   ActionButton,
   SelectInput,
-  TextAreaInput
+  TextAreaInput,
 } from '../../shared/ui';
 import { postLoyaltyMovement } from './loyaltyApi';
 import {
@@ -37,9 +41,7 @@ export function LoyaltyMovementDialog({
   const { t } = useLocale();
   // Dialog copy local object me duplicate nahi hoti; sab labels central localization source se resolve hote hain.
   const copy = movementCopy(type, t);
-  const [draft, setDraft] = useState<LoyaltyMovementDraft>(() =>
-    createMovementDraft(options),
-  );
+  const [draft, setDraft] = useState<LoyaltyMovementDraft>(() => createMovementDraft(options));
   const [idempotencyKey] = useState(() => createLoyaltyIdempotencyKey(type));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -55,10 +57,7 @@ export function LoyaltyMovementDialog({
     parsedPoints >= -1_000_000_000 &&
     parsedPoints <= 1_000_000_000 &&
     (type === 'ADJUSTMENT' ? parsedPoints !== 0 : parsedPoints > 0);
-  const canSubmit =
-    draft.branchId.length > 0 &&
-    pointsAreValid &&
-    draft.reason.trim().length >= 3;
+  const canSubmit = draft.branchId.length > 0 && pointsAreValid && draft.reason.trim().length >= 3;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -148,11 +147,15 @@ export function LoyaltyMovementDialog({
           <span className="avatar">{account.customerName.slice(0, 1).toUpperCase()}</span>
           <span>
             <strong>{account.customerName}</strong>
-            <small>{account.customerCode} · {account.customerMobile}</small>
+            <small>
+              {account.customerCode} · {account.customerMobile}
+            </small>
           </span>
           <span>
             <small>{t('Current balance')}</small>
-            <strong>{account.currentPoints.toLocaleString()} {t('pts')}</strong>
+            <strong>
+              {account.currentPoints.toLocaleString()} {t('pts')}
+            </strong>
           </span>
         </div>
 
@@ -254,7 +257,9 @@ export function LoyaltyMovementDialog({
           </div>
 
           <InlineAlert
-            message={t('Saving creates a new immutable ledger row. Existing transactions and balances are never edited directly.')}
+            message={t(
+              'Saving creates a new immutable ledger row. Existing transactions and balances are never edited directly.',
+            )}
             title={t('Ledger protection')}
             tone="info"
           />
@@ -301,7 +306,9 @@ function movementCopy(
       return {
         title: t('Expire loyalty points'),
         action: t('Expire points'),
-        description: t('Record an approved manual expiry. Automatic expiry jobs are not active yet.'),
+        description: t(
+          'Record an approved manual expiry. Automatic expiry jobs are not active yet.',
+        ),
         pointsLabel: t('Points to expire'),
       };
     default:

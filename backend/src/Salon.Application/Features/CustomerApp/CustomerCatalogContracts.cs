@@ -1,13 +1,13 @@
 namespace Salon.Application.Features.CustomerApp;
 
 public sealed record CustomerCatalogBranchResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     string? CoverImageUrl);
 
 public sealed record CustomerCatalogServiceResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -21,14 +21,14 @@ public sealed record CustomerCatalogServiceResult(
     bool IsBookable = false);
 
 public sealed record CustomerCatalogCategoryResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
     IReadOnlyCollection<CustomerCatalogServiceResult> Services);
 
 public sealed record CustomerCatalogResult(
-    Guid SalonId,
+    long SalonId,
     string SalonName,
     string? LogoUrl,
     string CurrencyCode,
@@ -40,14 +40,14 @@ public sealed record CustomerCatalogResult(
     int WeekStartDay,
     bool IsTaxEnabled,
     bool PricesIncludeTax,
-    Guid SelectedBranchId,
+    long SelectedBranchId,
     IReadOnlyCollection<CustomerCatalogBranchResult> Branches,
     IReadOnlyCollection<CustomerCatalogCategoryResult> Categories);
 
 public interface ICustomerCatalogService
 {
     Task<CustomerCatalogResult> GetAsync(
-        Guid? branchId,
+        long? branchId,
         CancellationToken cancellationToken = default);
 }
 

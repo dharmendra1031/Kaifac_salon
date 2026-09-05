@@ -5,43 +5,61 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
+  useState,
   type ReactNode,
 } from 'react';
-import type {
-  PosCatalogItem,
-  PosDiscountDraft,
-  PosItemType,
-  PosSaleDraft,
-} from '../../core/types';
+import type { PosCatalogItem, PosDiscountDraft, PosItemType, PosSaleDraft } from '../../core/types';
+import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
+import { parseEntityId } from '../../shared/utils/entityIds';
+import { samePosItem, type PosItemIdentity } from '../../shared/utils/itemTypes';
+import { loadTempInvoice, saveTempInvoice } from './tempInvoiceApi';
 
-export const POS_ADD_ITEM_EVENT = 'SALON:pos:add-item';
-export const POS_DRAFT_CHANGED_EVENT = 'SALON:pos:draft-changed';
-const ACTIVE_DRAFT_STORAGE_PREFIX = 'SALON:pos:active-draft:';
+interface CheckoutSessionAdapter {
+  capture: () => HeldCheckoutContext;
+  reset: () => void;
+  restore: (context: HeldCheckoutContext) => void;
+}
+
+export interface HeldBillOrigin {
+  id: number;
+  versionNumber: number;
+}
 
 interface PosSaleContextValue {
   draft: PosSaleDraft;
+  heldBillOrigin: HeldBillOrigin | null;
   addItem: (item: PosCatalogItem) => void;
-  changeQuantity: (itemId: string, quantity: number) => void;
-  removeItem: (itemId: string) => void;
+  changeQuantity: (item: PosItemIdentity, quantity: number) => void;
+  removeItem: (item: PosItemIdentity) => void;
   setGuestName: (value: string) => void;
   setGuestMobile: (value: string) => void;
   setNotes: (value: string) => void;
   setDiscount: (value: PosDiscountDraft) => void;
+  setHeldBillOrigin: (origin: HeldBillOrigin) => void;
+  clearHeldBillOrigin: () => void;
+  replaceDraft: (draft: PosSaleDraft) => void;
   reset: () => void;
   reconcileCatalog: (items: PosCatalogItem[]) => void;
+  captureCheckoutContext: () => HeldCheckoutContext | null;
+  resetCheckoutContext: () => void;
+  restoreCheckoutContext: (context: HeldCheckoutContext) => void;
+  registerCheckoutSessionAdapter: (adapter: CheckoutSessionAdapter | null) => void;
+  persistNow: () => Promise<void>;
 }
 
 type Action =
-  | { type: 'branch'; branchId: string }
+  | { type: 'branch'; branchId: number }
   | { type: 'add'; item: PosCatalogItem }
-  | { type: 'quantity'; itemId: string; quantity: number }
-  | { type: 'remove'; itemId: string }
+  | { type: 'quantity'; item: PosItemIdentity; quantity: number }
+  | { type: 'remove'; item: PosItemIdentity }
   | { type: 'guestName'; value: string }
   | { type: 'guestMobile'; value: string }
   | { type: 'notes'; value: string }
   | { type: 'discount'; value: PosDiscountDraft }
+  | { type: 'replace'; draft: PosSaleDraft }
   | { type: 'catalog'; items: PosCatalogItem[] }
-  | { type: 'reset'; branchId: string };
+  | { type: 'reset'; branchId: number };
 
 const emptyDiscount: PosDiscountDraft = {
   calculationMethod: 'AMOUNT',
@@ -58,44 +76,9 @@ const itemTypes: ReadonlySet<PosItemType> = new Set([
 
 const PosSaleContext = createContext<PosSaleContextValue | null>(null);
 
-export function activeDraftStorageKey(branchId: string): string {
-  return `${ACTIVE_DRAFT_STORAGE_PREFIX}${branchId.trim()}`;
-}
-
-export function readStoredPosDraft(branchId: string): PosSaleDraft | null {
-  const normalized = branchId.trim();
-  if (!normalized || typeof window === 'undefined') return null;
-
-  try {
-    const stored = window.localStorage.getItem(activeDraftStorageKey(normalized));
-    if (!stored) return null;
-    return sanitizeDraft(JSON.parse(stored) as unknown, normalized);
-  } catch {
-    return null;
-  }
-}
-
-export function writeStoredPosDraft(draft: PosSaleDraft): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(activeDraftStorageKey(draft.branchId), JSON.stringify(draft));
-  } catch {
-    // POS remains usable when browser storage is disabled or full.
-  }
-}
-
-export function clearStoredPosDraft(branchId: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(activeDraftStorageKey(branchId));
-  } catch {
-    // POS remains usable when browser storage is disabled.
-  }
-}
-
-function createEmptyDraft(branchId: string): PosSaleDraft {
-  const normalized = branchId.trim();
-  if (!normalized) throw new Error('A branch is required for the POS sale.');
+function createEmptyDraft(branchId: number): PosSaleDraft {
+  const normalized = parseEntityId(branchId);
+  if (normalized === null) throw new Error('A branch is required for the POS sale.');
   return {
     branchId: normalized,
     guestName: '',
@@ -106,16 +89,17 @@ function createEmptyDraft(branchId: string): PosSaleDraft {
   };
 }
 
-function createDraft(branchId: string): PosSaleDraft {
-  const normalized = branchId.trim();
-  if (!normalized) throw new Error('A branch is required for the POS sale.');
-  return readStoredPosDraft(normalized) ?? createEmptyDraft(normalized);
+function createDraft(branchId: number): PosSaleDraft {
+  const normalized = parseEntityId(branchId);
+  if (normalized === null) throw new Error('A branch is required for the POS sale.');
+  return createEmptyDraft(normalized);
 }
 
-function sanitizeDraft(value: unknown, branchId: string): PosSaleDraft | null {
+function sanitizeDraft(value: unknown, branchId: number): PosSaleDraft | null {
   if (!value || typeof value !== 'object') return null;
-  const candidate = value as Partial<PosSaleDraft>;
-  if (candidate.branchId !== branchId || !Array.isArray(candidate.lines)) return null;
+  const candidate = value as Partial<PosSaleDraft> & { branchId?: unknown };
+  if (parseEntityId(candidate.branchId) !== branchId || !Array.isArray(candidate.lines))
+    return null;
 
   const lines = candidate.lines.flatMap((line) => {
     const item = sanitizeCatalogItem(line);
@@ -124,19 +108,18 @@ function sanitizeDraft(value: unknown, branchId: string): PosSaleDraft | null {
     return [{ ...item, quantity: clampQuantity(item, quantity) }];
   });
 
-  const discount = candidate.discount && typeof candidate.discount === 'object'
-    ? {
-        calculationMethod: candidate.discount.calculationMethod === 'PERCENTAGE'
-          ? 'PERCENTAGE' as const
-          : 'AMOUNT' as const,
-        valueText: typeof candidate.discount.valueText === 'string'
-          ? candidate.discount.valueText
-          : '',
-        reason: typeof candidate.discount.reason === 'string'
-          ? candidate.discount.reason
-          : '',
-      }
-    : { ...emptyDiscount };
+  const discount =
+    candidate.discount && typeof candidate.discount === 'object'
+      ? {
+          calculationMethod:
+            candidate.discount.calculationMethod === 'PERCENTAGE'
+              ? ('PERCENTAGE' as const)
+              : ('AMOUNT' as const),
+          valueText:
+            typeof candidate.discount.valueText === 'string' ? candidate.discount.valueText : '',
+          reason: typeof candidate.discount.reason === 'string' ? candidate.discount.reason : '',
+        }
+      : { ...emptyDiscount };
 
   return {
     branchId,
@@ -156,9 +139,10 @@ function optionalFiniteNumber(value: unknown): number | null | undefined {
 
 function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
   if (!value || typeof value !== 'object') return null;
-  const item = value as Partial<PosCatalogItem>;
+  const item = value as Partial<PosCatalogItem> & { id?: unknown };
+  const id = parseEntityId(item.id);
   if (
-    typeof item.id !== 'string' ||
+    id === null ||
     typeof item.type !== 'string' ||
     !itemTypes.has(item.type as PosItemType) ||
     typeof item.code !== 'string' ||
@@ -175,9 +159,9 @@ function sanitizeCatalogItem(value: unknown): PosCatalogItem | null {
     return null;
   }
 
-  // Held bill restore me service/membership/package ki display-benefit metadata drop nahi honi chahiye.
+  // Preserve display and benefit metadata when a stored or held sale is restored.
   return {
-    id: item.id,
+    id,
     type: item.type as PosItemType,
     code: item.code,
     nameEnglish: item.nameEnglish,
@@ -206,26 +190,30 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
     case 'branch':
       return state.branchId === action.branchId ? state : createDraft(action.branchId);
     case 'add': {
-      const existing = state.lines.find((line) => line.id === action.item.id);
+      const existing = state.lines.find((line) => samePosItem(line, action.item));
       if (!existing) {
         return { ...state, lines: [...state.lines, { ...action.item, quantity: 1 }] };
       }
       return {
         ...state,
-        lines: state.lines.map((line) => line.id === action.item.id
-          ? { ...line, quantity: clampQuantity(line, line.quantity + 1) }
-          : line),
+        lines: state.lines.map((line) =>
+          samePosItem(line, action.item)
+            ? { ...line, quantity: clampQuantity(line, line.quantity + 1) }
+            : line,
+        ),
       };
     }
     case 'quantity':
       return {
         ...state,
-        lines: state.lines.map((line) => line.id === action.itemId
-          ? { ...line, quantity: clampQuantity(line, action.quantity) }
-          : line),
+        lines: state.lines.map((line) =>
+          samePosItem(line, action.item)
+            ? { ...line, quantity: clampQuantity(line, action.quantity) }
+            : line,
+        ),
       };
     case 'remove':
-      return { ...state, lines: state.lines.filter((line) => line.id !== action.itemId) };
+      return { ...state, lines: state.lines.filter((line) => !samePosItem(line, action.item)) };
     case 'guestName':
       return { ...state, guestName: action.value };
     case 'guestMobile':
@@ -234,6 +222,8 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
       return { ...state, notes: action.value };
     case 'discount':
       return { ...state, discount: action.value };
+    case 'replace':
+      return sanitizeDraft(action.draft, state.branchId) ?? state;
     case 'catalog': {
       const latest = new Map(action.items.map((item) => [`${item.type}:${item.id}`, item]));
       const lines = state.lines.flatMap((line) => {
@@ -249,18 +239,40 @@ function reducer(state: PosSaleDraft, action: Action): PosSaleDraft {
   }
 }
 
-export function PosSaleProvider({
-  branchId,
-  children,
-}: {
-  branchId: string;
-  children: ReactNode;
-}) {
+export function PosSaleProvider({ accessToken, branchId, posNo, children }: { accessToken: string; branchId: number; posNo: number; children: ReactNode }) {
   const [draft, dispatch] = useReducer(reducer, branchId, createDraft);
+  const [heldBillOrigin, setHeldBillOriginState] = useState<HeldBillOrigin | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const pendingCheckoutContextRef = useRef<HeldCheckoutContext | null>(null);
+  const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const checkoutSessionAdapterRef = useRef<CheckoutSessionAdapter | null>(null);
+
+  const queueSave = useCallback((currentDraft: PosSaleDraft, checkout: HeldCheckoutContext | null) => {
+    saveQueueRef.current = saveQueueRef.current
+      .catch(() => undefined)
+      .then(() => saveTempInvoice(accessToken, branchId, posNo, currentDraft, checkout));
+    return saveQueueRef.current.then(() => undefined);
+  }, [accessToken, branchId, posNo]);
 
   useEffect(() => {
     dispatch({ type: 'branch', branchId });
-  }, [branchId]);
+    setHeldBillOriginState(null);
+    setIsHydrated(false);
+    let active = true;
+    loadTempInvoice(accessToken, branchId, posNo)
+      .then((stored) => {
+        if (!active || !stored) return;
+        dispatch({ type: 'replace', draft: stored.draft });
+        pendingCheckoutContextRef.current = stored.checkout;
+        if (stored.checkout && checkoutSessionAdapterRef.current) {
+          checkoutSessionAdapterRef.current.restore(stored.checkout);
+          pendingCheckoutContextRef.current = null;
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => { if (active) setIsHydrated(true); });
+    return () => { active = false; };
+  }, [accessToken, branchId, posNo]);
 
   const addItem = useCallback((item: PosCatalogItem) => {
     if (item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0) return;
@@ -268,49 +280,101 @@ export function PosSaleProvider({
   }, []);
 
   useEffect(() => {
-    writeStoredPosDraft(draft);
-    window.dispatchEvent(new CustomEvent<PosSaleDraft>(POS_DRAFT_CHANGED_EVENT, {
-      detail: draft,
-    }));
-  }, [draft]);
+    if (!isHydrated) return;
+    const timer = window.setTimeout(() => {
+      queueSave(draft, checkoutSessionAdapterRef.current?.capture() ?? null);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [draft, isHydrated, queueSave]);
 
-  useEffect(() => {
-    const handleAddItem = (event: Event) => {
-      const item = sanitizeCatalogItem((event as CustomEvent<unknown>).detail);
-      if (item) addItem(item);
-    };
-    window.addEventListener(POS_ADD_ITEM_EVENT, handleAddItem);
-    return () => window.removeEventListener(POS_ADD_ITEM_EVENT, handleAddItem);
-  }, [addItem]);
-
-  const changeQuantity = useCallback((itemId: string, quantity: number) => {
-    dispatch({ type: 'quantity', itemId, quantity });
+  const changeQuantity = useCallback((item: PosItemIdentity, quantity: number) => {
+    dispatch({ type: 'quantity', item, quantity });
   }, []);
 
-  const removeItem = useCallback((itemId: string) => {
-    dispatch({ type: 'remove', itemId });
+  const removeItem = useCallback((item: PosItemIdentity) => {
+    dispatch({ type: 'remove', item });
   }, []);
 
   const reconcileCatalog = useCallback((items: PosCatalogItem[]) => {
     dispatch({ type: 'catalog', items });
   }, []);
 
+  const clearHeldBillOrigin = useCallback(() => {
+    setHeldBillOriginState(null);
+  }, []);
+
+  const setHeldBillOrigin = useCallback(
+    (origin: HeldBillOrigin) => setHeldBillOriginState(origin),
+    [],
+  );
+
   const reset = useCallback(() => {
+    setHeldBillOriginState(null);
     dispatch({ type: 'reset', branchId: draft.branchId });
+    checkoutSessionAdapterRef.current?.reset();
   }, [draft.branchId]);
 
-  const value = useMemo<PosSaleContextValue>(() => ({
-    draft,
-    addItem,
-    changeQuantity,
-    removeItem,
-    reconcileCatalog,
-    setGuestName: (next) => dispatch({ type: 'guestName', value: next }),
-    setGuestMobile: (next) => dispatch({ type: 'guestMobile', value: next }),
-    setNotes: (next) => dispatch({ type: 'notes', value: next }),
-    setDiscount: (next) => dispatch({ type: 'discount', value: next }),
-    reset,
-  }), [addItem, changeQuantity, draft, reconcileCatalog, removeItem, reset]);
+  const registerCheckoutSessionAdapter = useCallback((adapter: CheckoutSessionAdapter | null) => {
+    checkoutSessionAdapterRef.current = adapter;
+    if (adapter && pendingCheckoutContextRef.current) {
+      adapter.restore(pendingCheckoutContextRef.current);
+      pendingCheckoutContextRef.current = null;
+    }
+    if (adapter && isHydrated) queueSave(draft, adapter.capture());
+  }, [draft, isHydrated, queueSave]);
+
+  const captureCheckoutContext = useCallback(
+    () => checkoutSessionAdapterRef.current?.capture() ?? null,
+    [],
+  );
+
+  const restoreCheckoutContext = useCallback((context: HeldCheckoutContext) => {
+    checkoutSessionAdapterRef.current?.restore(context);
+  }, []);
+
+  const resetCheckoutContext = useCallback(() => {
+    checkoutSessionAdapterRef.current?.reset();
+  }, []);
+
+  const value = useMemo<PosSaleContextValue>(
+    () => ({
+      draft,
+      heldBillOrigin,
+      persistNow: () => queueSave(draft, checkoutSessionAdapterRef.current?.capture() ?? null),
+      addItem,
+      changeQuantity,
+      captureCheckoutContext,
+      clearHeldBillOrigin,
+      removeItem,
+      reconcileCatalog,
+      registerCheckoutSessionAdapter,
+      resetCheckoutContext,
+      replaceDraft: (next) => dispatch({ type: 'replace', draft: next }),
+      setGuestName: (next) => dispatch({ type: 'guestName', value: next }),
+      setGuestMobile: (next) => dispatch({ type: 'guestMobile', value: next }),
+      setNotes: (next) => dispatch({ type: 'notes', value: next }),
+      setDiscount: (next) => dispatch({ type: 'discount', value: next }),
+      setHeldBillOrigin,
+      reset,
+      restoreCheckoutContext,
+    }),
+    [
+      addItem,
+      captureCheckoutContext,
+      changeQuantity,
+      clearHeldBillOrigin,
+      draft,
+      heldBillOrigin,
+      queueSave,
+      reconcileCatalog,
+      registerCheckoutSessionAdapter,
+      removeItem,
+      reset,
+      resetCheckoutContext,
+      restoreCheckoutContext,
+      setHeldBillOrigin,
+    ],
+  );
 
   return <PosSaleContext.Provider value={value}>{children}</PosSaleContext.Provider>;
 }

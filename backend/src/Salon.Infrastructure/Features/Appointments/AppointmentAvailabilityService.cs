@@ -75,6 +75,14 @@ public sealed class AppointmentAvailabilityService(
             command.From,
             command.To,
             cancellationToken);
+        var approvedTimeOff = await AppointmentTimeOffPolicy.LoadApprovedAsync(
+            _dbContext,
+            scope.SalonId,
+            employeeIds,
+            runtime.BranchId,
+            command.From,
+            command.To,
+            cancellationToken);
         var reservations = await LoadReservationsAsync(
             scope.SalonId,
             employeeIds,
@@ -121,6 +129,7 @@ public sealed class AppointmentAvailabilityService(
                         combination,
                         shifts,
                         rules,
+                        approvedTimeOff,
                         reservations))
                     .Where(item => item is not null)
                     .Select(item => item!)
@@ -159,8 +168,8 @@ public sealed class AppointmentAvailabilityService(
     }
 
     private async Task<IReadOnlyCollection<SlotServiceCandidateSet>> LoadCandidateSetsAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         IReadOnlyCollection<AppointmentSlotServiceInput> requests,
         CancellationToken cancellationToken)
     {
@@ -249,8 +258,8 @@ public sealed class AppointmentAvailabilityService(
     }
 
     private async Task<IReadOnlyCollection<EmployeeShift>> LoadShiftsAsync(
-        Guid salonId,
-        IReadOnlyCollection<Guid> employeeIds,
+        long salonId,
+        IReadOnlyCollection<long> employeeIds,
         DateOnly from,
         DateOnly to,
         CancellationToken cancellationToken) =>
@@ -266,9 +275,9 @@ public sealed class AppointmentAvailabilityService(
             .ToListAsync(cancellationToken);
 
     private async Task<IReadOnlyCollection<EmployeeAvailabilityRule>> LoadAvailabilityRulesAsync(
-        Guid salonId,
-        Guid branchId,
-        IReadOnlyCollection<Guid> employeeIds,
+        long salonId,
+        long branchId,
+        IReadOnlyCollection<long> employeeIds,
         DateOnly from,
         DateOnly to,
         CancellationToken cancellationToken) =>
@@ -285,8 +294,8 @@ public sealed class AppointmentAvailabilityService(
             .ToListAsync(cancellationToken);
 
     private async Task<IReadOnlyCollection<ExistingReservation>> LoadReservationsAsync(
-        Guid salonId,
-        IReadOnlyCollection<Guid> employeeIds,
+        long salonId,
+        IReadOnlyCollection<long> employeeIds,
         AppointmentBranchRuntime runtime,
         DateOnly from,
         DateOnly to,
@@ -363,6 +372,7 @@ public sealed class AppointmentAvailabilityService(
         SlotCandidateCombination combination,
         IReadOnlyCollection<EmployeeShift> shifts,
         IReadOnlyCollection<EmployeeAvailabilityRule> rules,
+        IReadOnlyCollection<EmployeeTimeOff> approvedTimeOff,
         IReadOnlyCollection<ExistingReservation> reservations)
     {
         var cursor = localStart;
@@ -370,13 +380,22 @@ public sealed class AppointmentAvailabilityService(
         foreach (var candidate in combination.Employees)
         {
             var end = cursor.AddMinutes(candidate.DurationMinutes);
+            var localStartTime = TimeOnly.FromDateTime(cursor);
+            var localEndTime = TimeOnly.FromDateTime(end);
             if (DateOnly.FromDateTime(end) != date ||
+                AppointmentTimeOffPolicy.Blocks(
+                    candidate.Employee.Id,
+                    runtime.BranchId,
+                    date,
+                    localStartTime,
+                    localEndTime,
+                    approvedTimeOff) ||
                 !IsWithinWorkingWindow(
                     candidate.Employee.Id,
                     runtime.BranchId,
                     date,
-                    TimeOnly.FromDateTime(cursor),
-                    TimeOnly.FromDateTime(end),
+                    localStartTime,
+                    localEndTime,
                     shifts,
                     rules) ||
                 !TryConvertLocalToUtc(runtime, cursor, out var startAtUtc) ||
@@ -399,8 +418,8 @@ public sealed class AppointmentAvailabilityService(
                 candidate.Employee.NameEnglish,
                 candidate.Employee.NameArabic,
                 candidate.DurationMinutes,
-                TimeOnly.FromDateTime(cursor),
-                TimeOnly.FromDateTime(end),
+                localStartTime,
+                localEndTime,
                 startAtUtc,
                 endAtUtc));
             cursor = end;
@@ -415,8 +434,8 @@ public sealed class AppointmentAvailabilityService(
     }
 
     private static bool IsWithinWorkingWindow(
-        Guid employeeId,
-        Guid branchId,
+        long employeeId,
+        long branchId,
         DateOnly date,
         TimeOnly start,
         TimeOnly end,
@@ -508,7 +527,7 @@ public sealed class AppointmentAvailabilityService(
         IReadOnlyCollection<SlotEmployeeCandidate> Employees);
 
     private sealed record ExistingReservation(
-        Guid EmployeeId,
+        long EmployeeId,
         DateTime StartAtUtc,
         DateTime EndAtUtc);
 }

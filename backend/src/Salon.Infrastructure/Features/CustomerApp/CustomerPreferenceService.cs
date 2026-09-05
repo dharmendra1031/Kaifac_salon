@@ -88,10 +88,10 @@ public sealed class CustomerPreferenceService(
     }
 
     public async Task<CustomerFavouriteResult> AddFavouriteAsync(
-        string targetType, Guid targetId, CancellationToken cancellationToken = default)
+        string targetType, long targetId, CancellationToken cancellationToken = default)
     {
         var type = CustomerPreferenceValidators.NormalizeTargetType(targetType);
-        if (targetId == Guid.Empty)
+        if (targetId == 0)
             throw new CustomerBookingValidationException(
                 new Dictionary<string, string[]> { ["targetId"] = ["Favourite target is required."] });
         var identity = await identityResolver.ResolveAsync(cancellationToken);
@@ -117,7 +117,7 @@ public sealed class CustomerPreferenceService(
     }
 
     public async Task RemoveFavouriteAsync(
-        string targetType, Guid targetId, CancellationToken cancellationToken = default)
+        string targetType, long targetId, CancellationToken cancellationToken = default)
     {
         var type = CustomerPreferenceValidators.NormalizeTargetType(targetType);
         var identity = await identityResolver.ResolveAsync(cancellationToken);
@@ -132,7 +132,7 @@ public sealed class CustomerPreferenceService(
     }
 
     private async Task<(string English, string Arabic)> ResolveTargetAsync(
-        Guid salonId, string type, Guid targetId, CancellationToken token)
+        long salonId, string type, long targetId, CancellationToken token)
     {
         if (type == CustomerFavouriteTargetTypes.Service)
         {

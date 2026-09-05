@@ -100,6 +100,8 @@ const admin = new Map<string, string>([
   ['Enabled languages', 'सक्रिय भाषाएँ'],
   ['Default', 'डिफ़ॉल्ट'],
   ['Optional', 'वैकल्पिक'],
+  ['Enter 8 local digits for the selected country.', 'चुने गए देश के लिए 8 स्थानीय अंक दर्ज करें।'],
+  ['Enter 10 local digits for the selected country.', 'चुने गए देश के लिए 10 स्थानीय अंक दर्ज करें।'],
   ['Main branch', 'मुख्य ब्रांच'],
   ['Primary location for staff, appointments, billing and stock.', 'स्टाफ, अपॉइंटमेंट, बिलिंग और स्टॉक के लिए मुख्य स्थान।'],
   ['Branch code', 'ब्रांच कोड'],

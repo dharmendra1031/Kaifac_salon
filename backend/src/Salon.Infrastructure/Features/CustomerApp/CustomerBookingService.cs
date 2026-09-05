@@ -23,11 +23,11 @@ public sealed class CustomerBookingService(
     private readonly AppointmentRuntimeResolver _runtimeResolver = runtimeResolver;
 
     public async Task<CustomerBookingOptionsResult> GetOptionsAsync(
-        Guid branchId,
+        long branchId,
         CancellationToken cancellationToken = default)
     {
         var identity = await GetIdentityAsync(cancellationToken);
-        if (branchId == Guid.Empty)
+        if (branchId == 0)
             throw Validation("branchId", "Branch is required.");
 
         var options = await ExecuteAsync(
@@ -154,10 +154,10 @@ public sealed class CustomerBookingService(
     }
 
     public async Task<CustomerBookingDetailsResult> GetBookingAsync(
-        Guid appointmentId,
+        long appointmentId,
         CancellationToken cancellationToken = default)
     {
-        if (appointmentId == Guid.Empty)
+        if (appointmentId == 0)
             throw Validation("appointmentId", "Appointment id is required.");
         var identity = await GetIdentityAsync(cancellationToken);
         var result = await ExecuteAsync(
@@ -365,7 +365,7 @@ public sealed class CustomerBookingService(
                 "Select one of the server-provided slot combinations before booking.");
     }
 
-    private static void EnsureOwned(AppointmentDetailsResult result, Guid customerId)
+    private static void EnsureOwned(AppointmentDetailsResult result, long customerId)
     {
         if (result.CustomerId != customerId)
             throw new CustomerBookingNotFoundException("Booking was not found.");

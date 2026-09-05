@@ -8,8 +8,8 @@ public static class PayrollPermissionCodes
 }
 
 public sealed record PayrollEntryResult(
-    Guid Id,
-    Guid EmployeeId,
+    long Id,
+    long EmployeeId,
     string EmployeeCode,
     string EmployeeName,
     decimal BaseSalaryAmount,
@@ -27,7 +27,7 @@ public sealed record PayrollEntryResult(
 );
 
 public sealed record PayrollPeriodResult(
-    Guid Id,
+    long Id,
     string PeriodNumber,
     DateOnly StartDate,
     DateOnly EndDate,
@@ -59,32 +59,32 @@ public interface IPayrollManagementService
     Task<IReadOnlyCollection<PayrollPeriodResult>> GetPeriodsAsync(
         CancellationToken token = default
     );
-    Task<PayrollPeriodResult> GetPeriodAsync(Guid id, CancellationToken token = default);
+    Task<PayrollPeriodResult> GetPeriodAsync(long id, CancellationToken token = default);
     Task<PayrollPeriodResult> CreatePeriodAsync(
         DateOnly start,
         DateOnly end,
         string? notes,
         CancellationToken token = default
     );
-    Task<PayrollPeriodResult> RecalculateAsync(Guid id, CancellationToken token = default);
+    Task<PayrollPeriodResult> RecalculateAsync(long id, CancellationToken token = default);
     Task<PayrollEntryResult> UpdateEntryAsync(
-        Guid periodId,
-        Guid entryId,
+        long periodId,
+        long entryId,
         UpdatePayrollEntryCommand command,
         CancellationToken token = default
     );
     Task<PayrollPeriodResult> ApproveAsync(
-        Guid id,
+        long id,
         long version,
         CancellationToken token = default
     );
     Task<PayrollPeriodResult> PayAsync(
-        Guid id,
+        long id,
         string reference,
         long version,
         CancellationToken token = default
     );
-    Task<PayrollPeriodResult> CancelAsync(Guid id, long version, CancellationToken token = default);
+    Task<PayrollPeriodResult> CancelAsync(long id, long version, CancellationToken token = default);
 }
 
 public sealed class PayrollValidationException(string message) : Exception(message);

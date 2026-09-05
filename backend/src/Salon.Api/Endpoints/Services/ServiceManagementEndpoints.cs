@@ -25,7 +25,7 @@ public static class ServiceManagementEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
-        categories.MapPut("/{id:guid}", UpdateCategoryAsync)
+        categories.MapPut("/{id:long}", UpdateCategoryAsync)
             .WithName("UpdateServiceCategory")
             .RequireAuthorization(policy =>
             {
@@ -33,7 +33,7 @@ public static class ServiceManagementEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
-        categories.MapPatch("/{id:guid}/status", ChangeCategoryStatusAsync)
+        categories.MapPatch("/{id:long}/status", ChangeCategoryStatusAsync)
             .WithName("ChangeServiceCategoryStatus")
             .RequireAuthorization(policy =>
             {
@@ -51,7 +51,7 @@ public static class ServiceManagementEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", ServicePermissionCodes.View));
 
-        services.MapGet("/{id:guid}", GetServiceAsync)
+        services.MapGet("/{id:long}", GetServiceAsync)
             .WithName("GetService")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", ServicePermissionCodes.View));
@@ -64,7 +64,7 @@ public static class ServiceManagementEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
-        services.MapPut("/{id:guid}", UpdateServiceAsync)
+        services.MapPut("/{id:long}", UpdateServiceAsync)
             .WithName("UpdateService")
             .RequireAuthorization(policy =>
             {
@@ -72,7 +72,7 @@ public static class ServiceManagementEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
-        services.MapPatch("/{id:guid}/status", ChangeServiceStatusAsync)
+        services.MapPatch("/{id:long}/status", ChangeServiceStatusAsync)
             .WithName("ChangeServiceStatus")
             .RequireAuthorization(policy =>
             {
@@ -112,7 +112,7 @@ public static class ServiceManagementEndpoints
         });
 
     private static Task<IResult> UpdateCategoryAsync(
-        Guid id,
+        long id,
         UpdateServiceCategoryRequest request,
         IServiceManagementService serviceManagementService,
         CancellationToken cancellationToken) =>
@@ -126,7 +126,7 @@ public static class ServiceManagementEndpoints
         });
 
     private static Task<IResult> ChangeCategoryStatusAsync(
-        Guid id,
+        long id,
         ChangeServiceStatusRequest request,
         IServiceManagementService serviceManagementService,
         CancellationToken cancellationToken) =>
@@ -143,7 +143,7 @@ public static class ServiceManagementEndpoints
         });
 
     private static Task<IResult> GetServicesAsync(
-        Guid? categoryId,
+        long? categoryId,
         bool? includeInactive,
         string? search,
         IServiceManagementService serviceManagementService,
@@ -160,7 +160,7 @@ public static class ServiceManagementEndpoints
         });
 
     private static Task<IResult> GetServiceAsync(
-        Guid id,
+        long id,
         IServiceManagementService serviceManagementService,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
@@ -188,7 +188,7 @@ public static class ServiceManagementEndpoints
         });
 
     private static Task<IResult> UpdateServiceAsync(
-        Guid id,
+        long id,
         UpdateSalonServiceRequest request,
         IServiceManagementService serviceManagementService,
         CancellationToken cancellationToken) =>
@@ -202,7 +202,7 @@ public static class ServiceManagementEndpoints
         });
 
     private static Task<IResult> ChangeServiceStatusAsync(
-        Guid id,
+        long id,
         ChangeServiceStatusRequest request,
         IServiceManagementService serviceManagementService,
         CancellationToken cancellationToken) =>

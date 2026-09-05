@@ -10,13 +10,13 @@ public static class AppointmentPermissionCodes
 }
 
 public sealed record AppointmentBranchOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     bool CanManage);
 
 public sealed record AppointmentServiceOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -24,11 +24,11 @@ public sealed record AppointmentServiceOptionResult(
     decimal EffectivePrice);
 
 public sealed record AppointmentEmployeeOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
-    IReadOnlyCollection<Guid> ServiceIds);
+    IReadOnlyCollection<long> ServiceIds);
 
 public sealed record AppointmentOptionsResult(
     DateOnly TodayLocalDate,
@@ -42,20 +42,20 @@ public sealed record AppointmentOptionsResult(
     IReadOnlyCollection<AppointmentEmployeeOptionResult> Employees);
 
 public sealed record AppointmentServiceEmployeeInput(
-    Guid EmployeeId,
+    long EmployeeId,
     bool IsPrimary,
     string? RoleCode,
     string ContributionMethod,
     decimal? ContributionValue);
 
 public sealed record AppointmentServiceInput(
-    Guid ServiceId,
+    long ServiceId,
     string? Notes,
     IReadOnlyCollection<AppointmentServiceEmployeeInput> Employees);
 
 public sealed record CreateAppointmentCommand(
-    Guid BranchId,
-    Guid? CustomerId,
+    long BranchId,
+    long? CustomerId,
     string? GuestName,
     string? GuestMobile,
     string Source,
@@ -67,9 +67,9 @@ public sealed record CreateAppointmentCommand(
     string? IdempotencyKey);
 
 public sealed record UpdateAppointmentCommand(
-    Guid Id,
-    Guid BranchId,
-    Guid? CustomerId,
+    long Id,
+    long BranchId,
+    long? CustomerId,
     string? GuestName,
     string? GuestMobile,
     string Source,
@@ -81,25 +81,25 @@ public sealed record UpdateAppointmentCommand(
     long VersionNumber);
 
 public sealed record AppointmentLifecycleCommand(
-    Guid Id,
+    long Id,
     long VersionNumber,
     string? Reason);
 
 public sealed record AppointmentListQuery(
-    Guid? BranchId,
+    long? BranchId,
     DateOnly From,
     DateOnly To,
     string? Status,
-    Guid? EmployeeId,
-    Guid? CustomerId,
+    long? EmployeeId,
+    long? CustomerId,
     string? Source,
     string? Search,
     int Page,
     int PageSize);
 
 public sealed record AppointmentServiceEmployeeResult(
-    Guid Id,
-    Guid EmployeeId,
+    long Id,
+    long EmployeeId,
     string EmployeeCode,
     string EmployeeNameEnglish,
     string EmployeeNameArabic,
@@ -112,8 +112,8 @@ public sealed record AppointmentServiceEmployeeResult(
     long VersionNumber);
 
 public sealed record AppointmentServiceResult(
-    Guid Id,
-    Guid ServiceId,
+    long Id,
+    long ServiceId,
     string ServiceCode,
     string ServiceNameEnglish,
     string ServiceNameArabic,
@@ -129,22 +129,22 @@ public sealed record AppointmentServiceResult(
     long VersionNumber);
 
 public sealed record AppointmentStatusHistoryResult(
-    Guid Id,
+    long Id,
     string? FromStatus,
     string ToStatus,
     string? Reason,
     DateTime ChangedAtUtc,
-    Guid? ChangedByUserId,
-    Guid BranchIdSnapshot,
+    long? ChangedByUserId,
+    long BranchIdSnapshot,
     string? MetadataJson);
 
 public sealed record AppointmentSummaryResult(
-    Guid Id,
+    long Id,
     string AppointmentNumber,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
-    Guid? CustomerId,
+    long? CustomerId,
     string CustomerDisplayName,
     string? CustomerMobile,
     string Source,
@@ -159,12 +159,12 @@ public sealed record AppointmentSummaryResult(
     long VersionNumber);
 
 public sealed record AppointmentDetailsResult(
-    Guid Id,
+    long Id,
     string AppointmentNumber,
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
-    Guid? CustomerId,
+    long? CustomerId,
     string? CustomerCode,
     string CustomerDisplayName,
     string? CustomerMobile,
@@ -200,7 +200,7 @@ public sealed record AppointmentPageResult(
 public interface IAppointmentManagementService
 {
     Task<AppointmentOptionsResult> GetOptionsAsync(
-        Guid branchId,
+        long branchId,
         CancellationToken cancellationToken = default);
 
     Task<AppointmentPageResult> GetAppointmentsAsync(
@@ -208,7 +208,7 @@ public interface IAppointmentManagementService
         CancellationToken cancellationToken = default);
 
     Task<AppointmentDetailsResult> GetAppointmentAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<AppointmentDetailsResult> CreateAppointmentAsync(

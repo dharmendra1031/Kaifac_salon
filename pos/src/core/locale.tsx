@@ -70,12 +70,15 @@ export function PosLocaleProvider({ children }: { children: ReactNode }) {
       interpolate(posTranslations[locale][key], values),
     [locale],
   );
-  const value = useMemo<LocaleContextValue>(() => ({
-    locale,
-    direction,
-    setLocale,
-    t: translate,
-  }), [direction, locale, translate]);
+  const value = useMemo<LocaleContextValue>(
+    () => ({
+      locale,
+      direction,
+      setLocale,
+      t: translate,
+    }),
+    [direction, locale, translate],
+  );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

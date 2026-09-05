@@ -2,9 +2,9 @@ namespace Salon.Domain.Entities;
 
 public sealed class EmployeeTimeOff : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
+    public long SalonId { get; set; }
+    public long EmployeeId { get; set; }
+    public long? BranchId { get; set; }
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
     public TimeOnly? StartTime { get; set; }
@@ -12,7 +12,7 @@ public sealed class EmployeeTimeOff : MasterEntity
     public required string Type { get; set; }
     public required string Status { get; set; }
     public required string Reason { get; set; }
-    public Guid? ApprovedByUserId { get; set; }
+    public long? ApprovedByUserId { get; set; }
     public DateTime? ApprovedAtUtc { get; set; }
 
     public EmployeeProfile Employee { get; set; } = null!;
@@ -21,9 +21,9 @@ public sealed class EmployeeTimeOff : MasterEntity
 
 public sealed class AttendanceRecord : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid EmployeeId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long EmployeeId { get; set; }
     public DateOnly LocalAttendanceDate { get; set; }
     public required string Status { get; set; }
     public DateTime? CheckInAtUtc { get; set; }
@@ -42,11 +42,11 @@ public sealed class AttendanceRecord : AuditableEntity
 
 public sealed class CommissionRule : MasterEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid? BranchId { get; set; }
-    public Guid? EmployeeId { get; set; }
-    public Guid? ServiceId { get; set; }
-    public Guid? ProductId { get; set; }
+    public long SalonId { get; set; }
+    public long? BranchId { get; set; }
+    public long? EmployeeId { get; set; }
+    public long? ServiceId { get; set; }
+    public long? ProductId { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
     public required string AppliesTo { get; set; }
@@ -65,14 +65,14 @@ public sealed class CommissionRule : MasterEntity
 
 public sealed class EmployeeCommission : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid EmployeeId { get; set; }
-    public Guid InvoiceId { get; set; }
-    public Guid InvoiceLineId { get; set; }
-    public Guid InvoiceLineEmployeeId { get; set; }
-    public Guid? CommissionRuleId { get; set; }
-    public Guid? ReversesCommissionId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long EmployeeId { get; set; }
+    public long InvoiceId { get; set; }
+    public long InvoiceLineId { get; set; }
+    public long InvoiceLineEmployeeId { get; set; }
+    public long? CommissionRuleId { get; set; }
+    public long? ReversesCommissionId { get; set; }
     public DateOnly LocalBusinessDate { get; set; }
     public required string Status { get; set; }
     public required string CalculationMethodSnapshot { get; set; }
@@ -94,7 +94,7 @@ public sealed class EmployeeCommission : AuditableEntity
 
 public sealed class PayrollPeriod : AuditableEntity
 {
-    public Guid SalonId { get; set; }
+    public long SalonId { get; set; }
     public required string PeriodNumber { get; set; }
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
@@ -106,9 +106,9 @@ public sealed class PayrollPeriod : AuditableEntity
     public decimal CommissionAmount { get; set; }
     public decimal NetAmount { get; set; }
     public DateTime? ApprovedAtUtc { get; set; }
-    public Guid? ApprovedByUserId { get; set; }
+    public long? ApprovedByUserId { get; set; }
     public DateTime? PaidAtUtc { get; set; }
-    public Guid? PaidByUserId { get; set; }
+    public long? PaidByUserId { get; set; }
     public string? PaymentReference { get; set; }
     public string? Notes { get; set; }
 
@@ -117,9 +117,9 @@ public sealed class PayrollPeriod : AuditableEntity
 
 public sealed class PayrollEntry : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid PayrollPeriodId { get; set; }
-    public Guid EmployeeId { get; set; }
+    public long SalonId { get; set; }
+    public long PayrollPeriodId { get; set; }
+    public long EmployeeId { get; set; }
     public required string EmployeeCodeSnapshot { get; set; }
     public required string EmployeeNameSnapshot { get; set; }
     public decimal BaseSalaryAmount { get; set; }

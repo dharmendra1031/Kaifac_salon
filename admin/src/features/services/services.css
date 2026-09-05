@@ -1,20 +1,20 @@
 /* Services route layout and table presentation. */
 .services-page .admin-filter-bar__controls {
   width: 100%;
-  display: grid !important;
+  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(190px, 230px);
-  align-items: center !important;
-  gap: 10px !important;
+  align-items: center;
+  gap: 10px;
 }
 
 .services-page .admin-filter-bar__controls > * {
   width: 100%;
-  min-width: 0 !important;
+  min-width: 0;
 }
 
 .services-page .admin-split-grid--narrow {
-  grid-template-columns: minmax(380px, 0.78fr) minmax(0, 1.65fr) !important;
-  gap: 14px !important;
+  grid-template-columns: minmax(380px, 0.78fr) minmax(0, 1.65fr);
+  gap: 14px;
 }
 
 .services-page .admin-index {
@@ -22,32 +22,30 @@
   overflow-y: hidden;
 }
 
-.services-page .admin-index__header,
-.services-page .admin-index__row {
-  min-width: max(100%, 760px) !important;
-  column-gap: 10px !important;
+:is(.services-page .admin-index__header, .services-page .admin-index__row) {
+  min-width: max(100%, 760px);
+  column-gap: 10px;
 }
 
 .services-page .admin-index__header {
-  min-height: 38px !important;
-  padding-block: 8px !important;
-  font-size: 10px !important;
-  font-weight: 750 !important;
+  min-height: 38px;
+  padding-block: 8px;
+  font-size: 10px;
+  font-weight: 750;
   letter-spacing: 0.035em;
   text-transform: uppercase;
 }
 
 .services-page .admin-index__row {
-  min-height: 58px !important;
-  padding-block: 8px !important;
+  min-height: 58px;
+  padding-block: 8px;
 }
 
 .services-page .admin-index__cell {
   line-height: 1.25;
 }
 
-.services-page .admin-index__cell strong,
-.services-page .admin-index__cell small {
+:is(.services-page .admin-index__cell strong, .services-page .admin-index__cell small) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -59,13 +57,12 @@
 }
 
 .services-page .admin-index__cell small {
-  margin-top: 3px !important;
+  margin-top: 3px;
   font-size: 10px;
   line-height: 1.25;
 }
 
-.services-page .status-badge,
-.services-page .admin-index__cell.is-numeric {
+:is(.services-page .status-badge, .services-page .admin-index__cell.is-numeric) {
   white-space: nowrap;
 }
 
@@ -74,34 +71,34 @@
 }
 
 .services-page .resource-index__actions {
-  flex-wrap: nowrap !important;
-  gap: 5px !important;
+  flex-wrap: nowrap;
+  gap: 5px;
 }
 
 .services-page .resource-index__actions .button {
-  min-height: 30px !important;
-  padding: 4px 8px !important;
-  border: 1px solid var(--ui-border-strong) !important;
-  border-radius: 6px !important;
-  background: var(--ui-surface) !important;
-  color: var(--ui-text) !important;
-  box-shadow: none !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 6px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: none;
+  font-size: 10px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .services-page .resource-index__actions .button:last-child {
-  border-color: transparent !important;
-  background: transparent !important;
-  color: var(--ui-text-subdued) !important;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ui-text-subdued);
 }
 
 .services-page .resource-index__actions .button:hover:not(:disabled) {
-  border-color: var(--ui-border-strong) !important;
-  background: var(--ui-surface-hover) !important;
-  color: var(--ui-text) !important;
-  transform: none !important;
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface-hover);
+  color: var(--ui-text);
+  transform: none;
 }
 
 .services-page .resource-index__actions .button:disabled {
@@ -115,7 +112,7 @@
 
 @media (max-width: 1180px) {
   .services-page .admin-split-grid--narrow {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }
 }
 

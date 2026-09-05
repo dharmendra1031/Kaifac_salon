@@ -24,10 +24,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.AppUser", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<int>("AuthVersion")
                         .HasColumnType("int")
@@ -43,12 +45,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid?>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -61,8 +63,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(254)")
                         .HasColumnName("email_normalized");
 
-                    b.Property<Guid?>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<string>("FullName")
@@ -91,8 +93,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("phone_normalized");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -100,8 +102,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<string>("UserType")
@@ -142,13 +144,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.AppointmentService", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("AppointmentId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AppointmentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("appointment_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -156,8 +160,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -192,8 +196,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("quantity");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("ServiceCodeSnapshot")
@@ -202,8 +206,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("service_code_snapshot");
 
-                    b.Property<Guid>("ServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_id");
 
                     b.Property<string>("ServiceNameArabicSnapshot")
@@ -234,8 +238,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -275,13 +279,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.AppointmentServiceEmployee", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("AppointmentServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AppointmentServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("appointment_service_id");
 
                     b.Property<DateTime>("AssignedEndAtUtc")
@@ -310,8 +316,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -319,8 +325,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("deleted_at_utc");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<bool>("IsPrimary")
@@ -332,8 +338,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("role_code");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -341,8 +347,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -380,17 +386,19 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.AppointmentStatusHistory", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("AppointmentId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AppointmentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("appointment_id");
 
-                    b.Property<Guid>("BranchIdSnapshot")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchIdSnapshot")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id_snapshot");
 
                     b.Property<DateTime>("ChangedAtUtc")
@@ -398,8 +406,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("changed_at_utc");
 
-                    b.Property<Guid?>("ChangedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ChangedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("changed_by_user_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -422,8 +430,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("ToStatus")
@@ -458,13 +466,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.AttendanceRecord", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<int>("BreakMinutes")
@@ -486,12 +496,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<int>("LateMinutes")
@@ -511,8 +521,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("overtime_minutes");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<int>("ScheduledMinutes")
@@ -536,8 +546,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -574,10 +584,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.AuditLog", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Action")
                         .IsRequired()
@@ -585,8 +597,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("action");
 
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -614,8 +626,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("metadata_json");
 
-                    b.Property<Guid?>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -623,8 +635,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("user_id");
 
                     b.Property<long>("VersionNumber")
@@ -643,10 +655,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.Branch", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AddressLine1")
                         .HasMaxLength(250)
@@ -684,8 +698,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -723,13 +737,19 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("phone");
 
+                    b.Property<int>("PosNo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1)
+                        .HasColumnName("pos_no");
+
                     b.Property<string>("PostalCode")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("postal_code");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("TimeZoneId")
@@ -743,8 +763,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -759,18 +779,23 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "Code")
                         .IsUnique();
 
-                    b.ToTable("branches");
+                    b.ToTable("branches", t =>
+                        {
+                            t.HasCheckConstraint("ck_branches_pos_no", "[pos_no] > 0");
+                        });
                 });
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchMembershipPlan", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -778,8 +803,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -791,8 +816,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
 
-                    b.Property<Guid>("MembershipPlanId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("MembershipPlanId")
+                        .HasColumnType("bigint")
                         .HasColumnName("membership_plan_id");
 
                     b.Property<decimal?>("OverridePrice")
@@ -800,8 +825,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("override_price");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -809,8 +834,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -838,13 +863,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchModuleOverride", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -852,16 +879,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("bit")
                         .HasColumnName("is_enabled");
 
-                    b.Property<Guid>("ModuleId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ModuleId")
+                        .HasColumnType("bigint")
                         .HasColumnName("module_id");
 
                     b.Property<bool>("OverrideSalonSetting")
@@ -873,8 +900,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -894,13 +921,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchPaymentMethodOverride", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -908,8 +937,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<int?>("DisplayOrder")
@@ -920,8 +949,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_enabled");
 
-                    b.Property<Guid>("PaymentMethodId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PaymentMethodId")
+                        .HasColumnType("bigint")
                         .HasColumnName("payment_method_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -929,8 +958,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -950,13 +979,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchProductSetting", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -964,8 +995,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -986,8 +1017,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("override_price");
 
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
                     b.Property<decimal>("ReorderLevel")
@@ -995,8 +1026,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("reorder_level");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -1004,8 +1035,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -1035,10 +1066,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchServicePackage", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateOnly?>("AvailableFrom")
                         .HasColumnType("date")
@@ -1048,8 +1081,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("available_to");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -1057,8 +1090,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -1075,12 +1108,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("override_price");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ServicePackageId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServicePackageId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_package_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -1088,8 +1121,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -1119,13 +1152,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchServicePriceOverride", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -1133,8 +1168,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -1159,12 +1194,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("price");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -1172,8 +1207,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -1205,13 +1240,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchSettingValue", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -1219,12 +1256,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("SettingDefinitionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SettingDefinitionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("setting_definition_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -1232,8 +1269,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<string>("ValueJson")
@@ -1258,13 +1295,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchSettings", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -1272,8 +1311,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("CurrencyCode")
@@ -1327,8 +1366,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -1351,18 +1390,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.BranchStockBalance", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AverageUnitCost")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("average_cost");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -1370,8 +1411,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("LastMovementAtUtc")
@@ -1379,8 +1420,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("last_movement_at_utc");
 
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
                     b.Property<decimal>("QuantityOnHand")
@@ -1393,8 +1434,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("quantity_reserved");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -1402,8 +1443,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -1434,10 +1475,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CashRegisterSession", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("ApprovalReason")
                         .HasMaxLength(500)
@@ -1455,12 +1498,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("approved_at_utc");
 
-                    b.Property<Guid?>("ApprovedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ApprovedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("approved_by_user_id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateOnly>("BusinessDate")
@@ -1482,8 +1525,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("cash_refund_amount");
 
-                    b.Property<Guid>("CashierUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CashierUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("cashier_user_id");
 
                     b.Property<DateTime?>("ClosedAtUtc")
@@ -1496,8 +1539,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<decimal?>("DeclaredCashAmount")
@@ -1520,8 +1563,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("opening_float_amount");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("Status")
@@ -1535,8 +1578,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<decimal?>("VarianceAmount")
@@ -1569,10 +1612,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CommissionRule", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AppliesTo")
                         .IsRequired()
@@ -1586,8 +1631,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("basis");
 
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("CalculationMethod")
@@ -1607,8 +1652,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -1624,8 +1669,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("effective_to");
 
-                    b.Property<Guid?>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<bool>("IsActive")
@@ -1642,16 +1687,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("priority");
 
-                    b.Property<Guid?>("ProductId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ProductId")
+                        .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid?>("ServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -1659,8 +1704,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<decimal>("Value")
@@ -1709,10 +1754,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CountryProfile", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("CountryCode")
                         .IsRequired()
@@ -1731,8 +1778,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("DateFormat")
@@ -1816,8 +1863,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -1841,10 +1888,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.Customer", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AddressLine1")
                         .HasMaxLength(250)
@@ -1872,8 +1921,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateOnly?>("DateOfBirth")
@@ -1941,8 +1990,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(10)")
                         .HasColumnName("preferred_language_code");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -1950,8 +1999,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -1996,26 +2045,28 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerActivation", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
-                    b.Property<Guid>("DefaultBranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("DefaultBranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("default_branch_id");
 
                     b.Property<DateTime>("ExpiresAtUtc")
@@ -2033,8 +2084,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("revoked_at_utc");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("TokenHash")
@@ -2048,8 +2099,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2073,13 +2124,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerAppointmentReview", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("AppointmentId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AppointmentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("appointment_id");
 
                     b.Property<string>("Comment")
@@ -2092,20 +2145,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<int>("Rating")
                         .HasColumnType("int")
                         .HasColumnName("rating");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -2113,8 +2166,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2139,10 +2192,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerDeviceRegistration", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AppVersion")
                         .HasMaxLength(50)
@@ -2154,12 +2209,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -2194,8 +2249,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("push_token");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -2203,8 +2258,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2228,30 +2283,32 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerFavourite", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("TargetId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("TargetId")
+                        .HasColumnType("bigint")
                         .HasColumnName("target_id");
 
                     b.Property<string>("TargetType")
@@ -2265,8 +2322,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2289,10 +2346,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerNotification", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("ActionReferenceId")
                         .HasMaxLength(100)
@@ -2309,12 +2368,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<string>("Message")
@@ -2333,8 +2392,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("read_at_utc");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("Title")
@@ -2354,8 +2413,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2376,10 +2435,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerOffer", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -2392,8 +2453,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -2461,8 +2522,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("name_english");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime>("StartsAtUtc")
@@ -2475,8 +2536,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2499,13 +2560,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerOfferBranch", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -2513,16 +2576,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("OfferId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("OfferId")
+                        .HasColumnType("bigint")
                         .HasColumnName("offer_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -2530,8 +2593,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2551,17 +2614,19 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerOfferRedemption", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("AppointmentId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AppointmentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("appointment_id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -2569,12 +2634,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<decimal>("DiscountAmountSnapshot")
@@ -2587,12 +2652,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(18,3)")
                         .HasColumnName("eligible_subtotal_snapshot");
 
-                    b.Property<Guid?>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid>("OfferId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("OfferId")
+                        .HasColumnType("bigint")
                         .HasColumnName("offer_id");
 
                     b.Property<DateTime>("RedeemedAtUtc")
@@ -2600,8 +2665,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("redeemed_at_utc");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -2609,8 +2674,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2637,30 +2702,32 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerOfferService", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("OfferId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("OfferId")
+                        .HasColumnType("bigint")
                         .HasColumnName("offer_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -2668,8 +2735,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2689,10 +2756,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerPackage", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(1000)
@@ -2709,12 +2778,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<DateOnly>("ExpiryDate")
@@ -2744,20 +2813,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("package_price_snapshot");
 
-                    b.Property<Guid>("PurchaseBranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PurchaseBranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_branch_id");
 
                     b.Property<DateOnly>("PurchaseDate")
                         .HasColumnType("date")
                         .HasColumnName("purchase_date");
 
-                    b.Property<Guid>("PurchaseInvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PurchaseInvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_invoice_id");
 
-                    b.Property<Guid>("PurchaseInvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PurchaseInvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_invoice_line_id");
 
                     b.Property<decimal>("PurchasedPrice")
@@ -2765,12 +2834,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("purchased_price");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ServicePackageId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServicePackageId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_package_id");
 
                     b.Property<DateOnly>("StartDate")
@@ -2788,8 +2857,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<int>("ValidityDaysSnapshot")
@@ -2834,10 +2903,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerPackageBalance", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AllowedQuantitySnapshot")
                         .HasPrecision(19, 4)
@@ -2859,12 +2930,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerPackageId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerPackageId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_package_id");
 
                     b.Property<decimal>("ExpiredQuantity")
@@ -2882,16 +2953,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("remaining_quantity");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_id");
 
-                    b.Property<Guid>("ServicePackageItemId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServicePackageItemId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_package_item_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -2899,8 +2970,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -2929,10 +3000,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerPackageUsageTransaction", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("BalanceAfter")
                         .HasPrecision(19, 4)
@@ -2944,8 +3017,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("balance_before");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -2953,20 +3026,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
-                    b.Property<Guid>("CustomerPackageBalanceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerPackageBalanceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_package_balance_id");
 
-                    b.Property<Guid>("CustomerPackageId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerPackageId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_package_id");
 
                     b.Property<string>("IdempotencyKey")
@@ -2975,12 +3048,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(160)")
                         .HasColumnName("idempotency_key");
 
-                    b.Property<Guid?>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid?>("InvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("InvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_line_id");
 
                     b.Property<DateTime>("OccurredAtUtc")
@@ -3005,20 +3078,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(64)")
                         .HasColumnName("request_hash");
 
-                    b.Property<Guid?>("ReversesTransactionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ReversesTransactionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("reverses_transaction_id");
 
-                    b.Property<Guid?>("SalesReturnId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("SalesReturnId")
+                        .HasColumnType("bigint")
                         .HasColumnName("sales_return_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_id");
 
                     b.Property<string>("TransactionType")
@@ -3032,8 +3105,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -3094,10 +3167,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerPasswordResetChallenge", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("CodeHash")
                         .IsRequired()
@@ -3115,8 +3190,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime>("ExpiresAtUtc")
@@ -3144,8 +3219,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("revoked_at_utc");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -3153,12 +3228,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("user_id");
 
                     b.Property<DateTime?>("VerifiedAtUtc")
@@ -3182,10 +3257,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.CustomerSignupChallenge", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("CodeHash")
                         .IsRequired()
@@ -3203,12 +3280,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("DefaultBranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("DefaultBranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("default_branch_id");
 
                     b.Property<DateTime>("ExpiresAtUtc")
@@ -3236,8 +3313,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("revoked_at_utc");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -3245,8 +3322,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<DateTime?>("VerifiedAtUtc")
@@ -3273,13 +3350,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.DocumentSequence", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -3287,8 +3366,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<long>("CurrentValue")
@@ -3317,12 +3396,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("reset_policy");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ScopeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ScopeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("scope_id");
 
                     b.Property<string>("ScopeType")
@@ -3336,8 +3415,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -3359,13 +3438,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.EmployeeAvailabilityRule", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -3373,8 +3454,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<int>("DayOfWeek")
@@ -3394,8 +3475,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("effective_to");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<TimeOnly>("EndTime")
@@ -3410,8 +3491,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_available");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<TimeOnly>("StartTime")
@@ -3423,8 +3504,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -3454,13 +3535,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.EmployeeBranchAssignment", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -3468,8 +3551,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -3477,8 +3560,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("deleted_at_utc");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<bool>("IsActive")
@@ -3489,8 +3572,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_primary");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -3498,8 +3581,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -3526,10 +3609,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.EmployeeCommission", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("BasisAmount")
                         .HasPrecision(19, 4)
@@ -3542,8 +3627,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("basis_snapshot");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("CalculationMethodSnapshot")
@@ -3557,8 +3642,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("commission_amount");
 
-                    b.Property<Guid?>("CommissionRuleId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CommissionRuleId")
+                        .HasColumnType("bigint")
                         .HasColumnName("commission_rule_id");
 
                     b.Property<decimal>("ContributionPercentage")
@@ -3571,8 +3656,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime>("EarnedAtUtc")
@@ -3580,20 +3665,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("earned_at_utc");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid>("InvoiceLineEmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceLineEmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_line_employee_id");
 
-                    b.Property<Guid>("InvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_line_id");
 
                     b.Property<DateOnly>("LocalBusinessDate")
@@ -3605,8 +3690,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid?>("ReversesCommissionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ReversesCommissionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("reverses_commission_id");
 
                     b.Property<decimal>("RuleValue")
@@ -3614,8 +3699,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("rule_value");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("Status")
@@ -3629,8 +3714,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -3676,10 +3761,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.EmployeeProfile", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -3692,8 +3779,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -3755,8 +3842,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("photo_url");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -3764,8 +3851,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -3796,13 +3883,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.EmployeeShift", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<int>("BreakMinutes")
@@ -3814,8 +3903,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -3823,8 +3912,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("deleted_at_utc");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<TimeOnly>("EndTime")
@@ -3835,8 +3924,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateOnly>("ShiftDate")
@@ -3852,8 +3941,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -3883,18 +3972,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.EmployeeSkill", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<int?>("CustomDurationMinutes")
@@ -3906,8 +3997,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("deleted_at_utc");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<bool>("IsActive")
@@ -3922,12 +4013,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("proficiency_level");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -3935,8 +4026,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -3966,22 +4057,24 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.EmployeeTimeOff", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime?>("ApprovedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("approved_at_utc");
 
-                    b.Property<Guid?>("ApprovedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ApprovedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("approved_by_user_id");
 
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -3989,8 +4082,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -3998,8 +4091,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("deleted_at_utc");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<DateOnly>("EndDate")
@@ -4020,8 +4113,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateOnly>("StartDate")
@@ -4049,8 +4142,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -4084,13 +4177,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.GoodsReceipt", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -4098,8 +4193,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("CurrencyCodeSnapshot")
@@ -4131,12 +4226,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("posted_at_utc");
 
-                    b.Property<Guid?>("PostedStockTransactionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("PostedStockTransactionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("posted_stock_transaction_id");
 
-                    b.Property<Guid>("PurchaseOrderId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PurchaseOrderId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_order_id");
 
                     b.Property<string>("ReceiptNumber")
@@ -4144,12 +4239,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(60)")
                         .HasColumnName("receipt_number");
 
-                    b.Property<Guid?>("ReversalStockTransactionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ReversalStockTransactionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("reversal_stock_transaction_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("Status")
@@ -4163,8 +4258,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("subtotal_amount");
 
-                    b.Property<Guid>("SupplierId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SupplierId")
+                        .HasColumnType("bigint")
                         .HasColumnName("supplier_id");
 
                     b.Property<DateOnly?>("SupplierInvoiceDate")
@@ -4197,8 +4292,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -4262,10 +4357,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.GoodsReceiptLine", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AcceptedQuantity")
                         .HasPrecision(19, 4)
@@ -4277,16 +4374,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
                         .HasColumnName("display_order");
 
-                    b.Property<Guid>("GoodsReceiptId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("GoodsReceiptId")
+                        .HasColumnType("bigint")
                         .HasColumnName("goods_receipt_id");
 
                     b.Property<string>("Notes")
@@ -4300,8 +4397,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("product_code_snapshot");
 
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
                     b.Property<string>("ProductNameArabicSnapshot")
@@ -4316,12 +4413,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(160)")
                         .HasColumnName("product_name_english_snapshot");
 
-                    b.Property<Guid>("PurchaseOrderId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PurchaseOrderId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_order_id");
 
-                    b.Property<Guid>("PurchaseOrderLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PurchaseOrderLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_order_line_id");
 
                     b.Property<decimal>("RejectedQuantity")
@@ -4334,8 +4431,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("rejection_reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<decimal>("TaxAmount")
@@ -4364,8 +4461,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -4403,13 +4500,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.GoodsReceiptStatusHistory", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchIdSnapshot")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchIdSnapshot")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id_snapshot");
 
                     b.Property<DateTime>("ChangedAtUtc")
@@ -4417,8 +4516,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("changed_at_utc");
 
-                    b.Property<Guid?>("ChangedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ChangedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("changed_by_user_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -4431,8 +4530,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("from_status");
 
-                    b.Property<Guid>("GoodsReceiptId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("GoodsReceiptId")
+                        .HasColumnType("bigint")
                         .HasColumnName("goods_receipt_id");
 
                     b.Property<string>("MetadataJson")
@@ -4445,8 +4544,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("ToStatus")
@@ -4481,10 +4580,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.IdempotencyRecord", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
@@ -4544,10 +4645,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InventoryTransfer", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime?>("ApprovedAtUtc")
                         .HasPrecision(6)
@@ -4569,12 +4672,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("DestinationBranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("DestinationBranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("destination_branch_id");
 
                     b.Property<string>("IdempotencyKey")
@@ -4582,8 +4685,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(160)")
                         .HasColumnName("idempotency_key");
 
-                    b.Property<Guid?>("InboundStockTransactionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("InboundStockTransactionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("inbound_stock_transaction_id");
 
                     b.Property<DateOnly>("LocalTransferDate")
@@ -4595,8 +4698,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(2000)")
                         .HasColumnName("notes");
 
-                    b.Property<Guid?>("OutboundStockTransactionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("OutboundStockTransactionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("outbound_stock_transaction_id");
 
                     b.Property<DateTime?>("ReceivedAtUtc")
@@ -4604,8 +4707,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("received_at_utc");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("ShippedAtUtc")
@@ -4613,8 +4716,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("shipped_at_utc");
 
-                    b.Property<Guid>("SourceBranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SourceBranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("source_branch_id");
 
                     b.Property<string>("Status")
@@ -4639,8 +4742,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -4692,26 +4795,28 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InventoryTransferLine", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
                         .HasColumnName("display_order");
 
-                    b.Property<Guid>("InventoryTransferId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InventoryTransferId")
+                        .HasColumnType("bigint")
                         .HasColumnName("inventory_transfer_id");
 
                     b.Property<string>("Notes")
@@ -4725,8 +4830,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("product_code_snapshot");
 
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
                     b.Property<string>("ProductNameArabicSnapshot")
@@ -4751,8 +4856,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("requested_quantity");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<decimal>("ShippedQuantity")
@@ -4776,8 +4881,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -4811,13 +4916,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InventoryTransferStatusHistory", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("BranchIdSnapshot")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("BranchIdSnapshot")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id_snapshot");
 
                     b.Property<DateTime>("ChangedAtUtc")
@@ -4825,8 +4932,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("changed_at_utc");
 
-                    b.Property<Guid?>("ChangedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ChangedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("changed_by_user_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -4839,8 +4946,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("from_status");
 
-                    b.Property<Guid>("InventoryTransferId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InventoryTransferId")
+                        .HasColumnType("bigint")
                         .HasColumnName("inventory_transfer_id");
 
                     b.Property<string>("MetadataJson")
@@ -4853,8 +4960,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("ToStatus")
@@ -4889,10 +4996,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InvoiceAdjustment", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AdjustmentType")
                         .IsRequired()
@@ -4916,24 +5025,24 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid?>("CustomerPackageId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CustomerPackageId")
+                        .HasColumnType("bigint")
                         .HasColumnName("source_customer_package_id");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
                         .HasColumnName("display_order");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid?>("InvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("InvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_line_id");
 
                     b.Property<decimal?>("LoyaltyConversionRateSnapshot")
@@ -4945,12 +5054,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("loyalty_points_snapshot");
 
-                    b.Property<Guid?>("LoyaltyTransactionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("LoyaltyTransactionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("source_loyalty_transaction_id");
 
-                    b.Property<Guid?>("MembershipSubscriptionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("MembershipSubscriptionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("source_membership_subscription_id");
 
                     b.Property<decimal?>("PackageCoveredQuantitySnapshot")
@@ -4968,8 +5077,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("requested_value");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("Scope")
@@ -4983,8 +5092,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -5027,10 +5136,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InvoiceAdjustmentAllocation", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AllocatedAmount")
                         .HasPrecision(19, 4)
@@ -5042,28 +5153,28 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
                         .HasColumnName("display_order");
 
-                    b.Property<Guid>("InvoiceAdjustmentId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceAdjustmentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_adjustment_id");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid>("InvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_line_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -5071,8 +5182,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -5101,18 +5212,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InvoiceLine", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AllocatedInvoiceAdjustmentAmount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("allocated_invoice_adjustment_amount");
 
-                    b.Property<Guid?>("AppointmentServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("AppointmentServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("appointment_service_id");
 
                     b.Property<decimal>("CatalogUnitPriceSnapshot")
@@ -5130,8 +5243,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<decimal>("DiscountedAmount")
@@ -5148,8 +5261,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("gross_amount");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
                     b.Property<string>("ItemCodeSnapshot")
@@ -5170,8 +5283,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("item_name_english_snapshot");
 
-                    b.Property<Guid>("ItemReferenceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ItemReferenceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("item_reference_id");
 
                     b.Property<decimal>("LineAdjustmentAmount")
@@ -5190,8 +5303,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("line_type");
 
-                    b.Property<Guid?>("MembershipPlanId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("MembershipPlanId")
+                        .HasColumnType("bigint")
                         .HasColumnName("membership_plan_id");
 
                     b.Property<string>("PriceOverrideReason")
@@ -5203,8 +5316,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("prices_include_tax_snapshot");
 
-                    b.Property<Guid?>("ProductId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ProductId")
+                        .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
                     b.Property<decimal?>("ProductTotalCostSnapshot")
@@ -5222,16 +5335,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("quantity");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid?>("ServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_id");
 
-                    b.Property<Guid?>("ServicePackageId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ServicePackageId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_package_id");
 
                     b.Property<decimal>("TaxAmount")
@@ -5254,8 +5367,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -5316,10 +5429,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InvoiceLineEmployee", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("ContributionMethod")
                         .IsRequired()
@@ -5337,8 +5452,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("EmployeeCodeSnapshot")
@@ -5347,8 +5462,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("employee_code_snapshot");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<string>("EmployeeNameArabicSnapshot")
@@ -5363,20 +5478,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(160)")
                         .HasColumnName("employee_name_english_snapshot");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid>("InvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_line_id");
 
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("bit")
                         .HasColumnName("is_primary");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -5384,8 +5499,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -5416,10 +5531,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InvoiceLineTaxComponent", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<int>("CalculationOrder")
                         .HasColumnType("int")
@@ -5448,36 +5565,36 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int")
                         .HasColumnName("display_order");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid>("InvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_line_id");
 
                     b.Property<bool>("PricesIncludeTaxSnapshot")
                         .HasColumnType("bit")
                         .HasColumnName("prices_include_tax_snapshot");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid?>("SourceTaxComponentId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("SourceTaxComponentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("source_tax_component_id");
 
-                    b.Property<Guid?>("SourceTaxSchemeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("SourceTaxSchemeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("source_tax_scheme_id");
 
                     b.Property<decimal>("TaxAmount")
@@ -5500,8 +5617,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -5534,20 +5651,110 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Salon.Domain.Entities.InvoiceLineTemp", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
+
+                    b.Property<string>("DraftContextJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("draft_context_json");
+
+                    b.Property<string>("LineJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("line_json");
+
+                    b.Property<string>("LineKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("line_key");
+
+                    b.Property<int>("PosNo")
+                        .HasColumnType("int")
+                        .HasColumnName("pos_no");
+
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("salon_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("SalonId", "BranchId", "PosNo", "UserId", "DisplayOrder")
+                        .IsUnique();
+
+                    b.HasIndex("SalonId", "BranchId", "PosNo", "UserId", "LineKey")
+                        .IsUnique();
+
+                    b.ToTable("invoice_lines_temp", t =>
+                        {
+                            t.HasCheckConstraint("ck_invoice_lines_temp_display_order", "[display_order] >= 0");
+
+                            t.HasCheckConstraint("ck_invoice_lines_temp_pos_no", "[pos_no] > 0");
+                        });
+                });
+
             modelBuilder.Entity("Salon.Domain.Entities.InvoicePayment", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("Amount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("amount");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime?>("CancelledAtUtc")
@@ -5570,8 +5777,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("CurrencyCodeSnapshot")
@@ -5616,8 +5823,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("initiated_at_utc");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
                     b.Property<string>("MaskedDisplayData")
@@ -5641,12 +5848,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(120)")
                         .HasColumnName("method_name_snapshot");
 
-                    b.Property<Guid?>("ParentPaymentId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ParentPaymentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("parent_payment_id");
 
-                    b.Property<Guid>("PaymentMethodId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PaymentMethodId")
+                        .HasColumnType("bigint")
                         .HasColumnName("payment_method_id");
 
                     b.Property<string>("PaymentNumber")
@@ -5676,16 +5883,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(64)")
                         .HasColumnName("request_hash");
 
-                    b.Property<Guid?>("SalesReturnId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("SalesReturnId")
+                        .HasColumnType("bigint")
                         .HasColumnName("sales_return_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("SalonPaymentMethodId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonPaymentMethodId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_payment_method_id");
 
                     b.Property<string>("Status")
@@ -5704,8 +5911,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -5769,13 +5976,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InvoicePaymentStatusHistory", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("ChangedAtUtc")
@@ -5783,8 +5992,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("changed_at_utc");
 
-                    b.Property<Guid?>("ChangedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ChangedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("changed_by_user_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -5797,12 +6006,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("from_status");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid>("InvoicePaymentId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoicePaymentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_payment_id");
 
                     b.Property<string>("MetadataJson")
@@ -5815,8 +6024,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("ToStatus")
@@ -5851,13 +6060,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.InvoiceStatusHistory", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("ChangedAtUtc")
@@ -5865,8 +6076,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("changed_at_utc");
 
-                    b.Property<Guid?>("ChangedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ChangedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("changed_by_user_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -5890,8 +6101,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("from_settlement_status");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
                     b.Property<string>("MetadataJson")
@@ -5904,8 +6115,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("ToCommercialStatus")
@@ -5948,10 +6159,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.Language", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -5964,8 +6177,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -5998,8 +6211,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -6019,26 +6232,28 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.LoyaltyAccount", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<long>("CurrentPoints")
                         .HasColumnType("bigint")
                         .HasColumnName("current_points");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<DateTime?>("LastTransactionAtUtc")
@@ -6046,8 +6261,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("last_transaction_at_utc");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -6055,8 +6270,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -6083,10 +6298,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.LoyaltyTransaction", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<long>("BalanceAfter")
                         .HasColumnType("bigint")
@@ -6096,8 +6313,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("balance_before");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -6105,12 +6322,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<string>("IdempotencyKey")
@@ -6119,16 +6336,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("idempotency_key");
 
-                    b.Property<Guid?>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid?>("InvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("InvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_line_id");
 
-                    b.Property<Guid>("LoyaltyAccountId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("LoyaltyAccountId")
+                        .HasColumnType("bigint")
                         .HasColumnName("loyalty_account_id");
 
                     b.Property<DateTime>("OccurredAtUtc")
@@ -6162,16 +6379,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(64)")
                         .HasColumnName("request_hash");
 
-                    b.Property<Guid?>("ReversesTransactionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ReversesTransactionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("reverses_transaction_id");
 
-                    b.Property<Guid?>("SalesReturnId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("SalesReturnId")
+                        .HasColumnType("bigint")
                         .HasColumnName("sales_return_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("SourceType")
@@ -6191,8 +6408,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -6249,10 +6466,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.MembershipPlan", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("ArtworkUrl")
                         .HasMaxLength(500)
@@ -6270,8 +6489,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -6319,8 +6538,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("price");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -6328,8 +6547,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<int>("ValidityDays")
@@ -6365,10 +6584,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.MembershipSubscription", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(500)
@@ -6385,12 +6606,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<decimal>("DiscountPercentageSnapshot")
@@ -6402,8 +6623,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("expiry_date");
 
-                    b.Property<Guid>("MembershipPlanId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("MembershipPlanId")
+                        .HasColumnType("bigint")
                         .HasColumnName("membership_plan_id");
 
                     b.Property<decimal>("PaidAmount")
@@ -6434,20 +6655,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("plan_price_snapshot");
 
-                    b.Property<Guid>("PurchaseBranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PurchaseBranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_branch_id");
 
                     b.Property<DateOnly>("PurchaseDate")
                         .HasColumnType("date")
                         .HasColumnName("purchase_date");
 
-                    b.Property<Guid?>("PurchaseInvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("PurchaseInvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_invoice_id");
 
-                    b.Property<Guid?>("PurchaseInvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("PurchaseInvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_invoice_line_id");
 
                     b.Property<string>("PurchaseInvoiceLineType")
@@ -6460,12 +6681,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("purchased_price");
 
-                    b.Property<Guid?>("RenewedFromSubscriptionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("RenewedFromSubscriptionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("renewed_from_subscription_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateOnly>("StartDate")
@@ -6477,8 +6698,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<int>("ValidityDaysSnapshot")
@@ -6540,10 +6761,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.ModuleCatalog", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -6556,8 +6779,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -6584,8 +6807,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(120)")
                         .HasColumnName("name");
 
-                    b.Property<Guid?>("ParentModuleId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ParentModuleId")
+                        .HasColumnType("bigint")
                         .HasColumnName("parent_module_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -6593,8 +6816,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -6616,12 +6839,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.ModuleDependency", b =>
                 {
-                    b.Property<Guid>("ModuleId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ModuleId")
+                        .HasColumnType("bigint")
                         .HasColumnName("module_id");
 
-                    b.Property<Guid>("DependsOnModuleId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("DependsOnModuleId")
+                        .HasColumnType("bigint")
                         .HasColumnName("depends_on_module_id");
 
                     b.HasKey("ModuleId", "DependsOnModuleId");
@@ -6633,10 +6856,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.NotificationTemplate", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("BannerImageUrl")
                         .HasMaxLength(500)
@@ -6648,8 +6873,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("body");
 
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("Channel")
@@ -6669,8 +6894,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -6682,16 +6907,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
 
-                    b.Property<Guid>("LanguageId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("LanguageId")
+                        .HasColumnType("bigint")
                         .HasColumnName("language_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ScopeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ScopeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("scope_id");
 
                     b.Property<string>("ScopeType")
@@ -6710,8 +6935,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -6737,10 +6962,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.OutboxMessage", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("AvailableAtUtc")
                         .HasPrecision(6)
@@ -6800,10 +7027,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.PaymentMethodCatalog", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -6816,8 +7045,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -6844,8 +7073,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -6865,10 +7094,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.PayrollEntry", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<int>("AbsentDays")
                         .HasColumnType("int")
@@ -6899,8 +7130,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("EmployeeCodeSnapshot")
@@ -6909,8 +7140,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("employee_code_snapshot");
 
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("employee_id");
 
                     b.Property<string>("EmployeeNameSnapshot")
@@ -6934,12 +7165,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("notes");
 
-                    b.Property<Guid>("PayrollPeriodId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PayrollPeriodId")
+                        .HasColumnType("bigint")
                         .HasColumnName("payroll_period_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<int>("ScheduledMinutes")
@@ -6957,8 +7188,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -6991,18 +7222,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.PayrollPeriod", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime?>("ApprovedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("approved_at_utc");
 
-                    b.Property<Guid?>("ApprovedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ApprovedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("approved_by_user_id");
 
                     b.Property<decimal>("CommissionAmount")
@@ -7015,8 +7248,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("CurrencyCodeSnapshot")
@@ -7058,8 +7291,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("paid_at_utc");
 
-                    b.Property<Guid?>("PaidByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("PaidByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("paid_by_user_id");
 
                     b.Property<string>("PaymentReference")
@@ -7073,8 +7306,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(60)")
                         .HasColumnName("period_number");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateOnly>("StartDate")
@@ -7092,8 +7325,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -7126,10 +7359,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.Permission", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -7142,8 +7377,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -7176,8 +7411,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -7195,12 +7430,134 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.ToTable("permissions");
                 });
 
+            modelBuilder.Entity("Salon.Domain.Entities.PosHeldBill", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("consumed_at_utc");
+
+                    b.Property<long?>("ConsumedInvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("consumed_invoice_id");
+
+                    b.Property<string>("ContextJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("context_json");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DiscardedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("discarded_at_utc");
+
+                    b.Property<long?>("DiscardedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("discarded_by_user_id");
+
+                    b.Property<string>("DraftJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("draft_json");
+
+                    b.Property<string>("GuestMobileSnapshot")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("guest_mobile_snapshot");
+
+                    b.Property<string>("GuestNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("guest_name_snapshot");
+
+                    b.Property<int>("ItemCount")
+                        .HasColumnType("int")
+                        .HasColumnName("item_count");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("label");
+
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("salon_id");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("schema_version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime2(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("VersionNumber")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("ConsumedInvoiceId")
+                        .IsUnique()
+                        .HasFilter("[consumed_invoice_id] IS NOT NULL");
+
+                    b.HasIndex("SalonId", "BranchId", "CreatedAtUtc")
+                        .HasFilter("[status] = 'ACTIVE'");
+
+                    b.ToTable("pos_held_bills", null, t =>
+                        {
+                            t.ExcludeFromMigrations();
+
+                            t.HasCheckConstraint("ck_pos_held_bills_item_count", "[item_count] BETWEEN 1 AND 200");
+
+                            t.HasCheckConstraint("ck_pos_held_bills_schema_version", "[schema_version] BETWEEN 1 AND 100");
+
+                            t.HasCheckConstraint("ck_pos_held_bills_status", "[status] IN ('ACTIVE','CONSUMED','DISCARDED')");
+                        });
+                });
+
             modelBuilder.Entity("Salon.Domain.Entities.Product", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Brand")
                         .HasMaxLength(120)
@@ -7223,8 +7580,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -7277,8 +7634,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("retail_price");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<bool>("TrackStock")
@@ -7296,8 +7653,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -7327,10 +7684,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.ProductBarcode", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Barcode")
                         .IsRequired()
@@ -7349,8 +7708,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -7366,12 +7725,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_primary");
 
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -7379,8 +7738,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -7405,18 +7764,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.PurchaseOrder", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime?>("ApprovedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("approved_at_utc");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("CancellationReason")
@@ -7444,8 +7805,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("CurrencyCodeSnapshot")
@@ -7491,8 +7852,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("rejection_reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("Status")
@@ -7517,8 +7878,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("supplier_code_snapshot");
 
-                    b.Property<Guid>("SupplierId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SupplierId")
+                        .HasColumnType("bigint")
                         .HasColumnName("supplier_id");
 
                     b.Property<string>("SupplierMobileSnapshot")
@@ -7564,8 +7925,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -7617,18 +7978,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.PurchaseOrderLine", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<decimal>("DiscountAmount")
@@ -7656,8 +8019,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("product_code_snapshot");
 
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
                     b.Property<string>("ProductNameArabicSnapshot")
@@ -7672,8 +8035,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(160)")
                         .HasColumnName("product_name_english_snapshot");
 
-                    b.Property<Guid>("PurchaseOrderId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PurchaseOrderId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_order_id");
 
                     b.Property<decimal>("ReceivedQuantity")
@@ -7681,8 +8044,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("received_quantity");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<decimal>("TaxAmount")
@@ -7711,8 +8074,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -7746,13 +8109,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.PurchaseOrderStatusHistory", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchIdSnapshot")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchIdSnapshot")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id_snapshot");
 
                     b.Property<DateTime>("ChangedAtUtc")
@@ -7760,8 +8125,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("changed_at_utc");
 
-                    b.Property<Guid?>("ChangedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ChangedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("changed_by_user_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -7779,8 +8144,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(4000)")
                         .HasColumnName("metadata_json");
 
-                    b.Property<Guid>("PurchaseOrderId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PurchaseOrderId")
+                        .HasColumnType("bigint")
                         .HasColumnName("purchase_order_id");
 
                     b.Property<string>("Reason")
@@ -7788,8 +8153,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("ToStatus")
@@ -7824,10 +8189,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.Role", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -7840,8 +8207,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -7864,8 +8231,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(120)")
                         .HasColumnName("name");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -7873,8 +8240,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -7894,12 +8261,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.RolePermission", b =>
                 {
-                    b.Property<Guid>("RoleId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("RoleId")
+                        .HasColumnType("bigint")
                         .HasColumnName("role_id");
 
-                    b.Property<Guid>("PermissionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PermissionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("permission_id");
 
                     b.HasKey("RoleId", "PermissionId");
@@ -7911,18 +8278,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalesReturn", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AdjustmentAmount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("adjustment_amount");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("CountryCodeSnapshot")
@@ -7936,8 +8305,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("CurrencyCodeSnapshot")
@@ -7960,8 +8329,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(160)")
                         .HasColumnName("idempotency_key");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
                     b.Property<DateOnly>("LocalBusinessDate")
@@ -7995,8 +8364,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("return_total_amount");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("Status")
@@ -8021,8 +8390,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -8075,18 +8444,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalesReturnLine", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AdjustmentAmount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("adjustment_amount");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -8094,8 +8465,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<int>("DisplayOrder")
@@ -8113,12 +8484,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("gross_amount");
 
-                    b.Property<Guid>("InvoiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_id");
 
-                    b.Property<Guid>("InvoiceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("InvoiceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("invoice_line_id");
 
                     b.Property<string>("Reason")
@@ -8142,12 +8513,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("returned_quantity");
 
-                    b.Property<Guid>("SalesReturnId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalesReturnId")
+                        .HasColumnType("bigint")
                         .HasColumnName("sales_return_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<decimal>("TaxAmount")
@@ -8160,8 +8531,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -8196,13 +8567,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalesReturnStatusHistory", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("ChangedAtUtc")
@@ -8210,8 +8583,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("changed_at_utc");
 
-                    b.Property<Guid?>("ChangedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ChangedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("changed_by_user_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -8234,12 +8607,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid>("SalesReturnId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalesReturnId")
+                        .HasColumnType("bigint")
                         .HasColumnName("sales_return_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("ToStatus")
@@ -8274,10 +8647,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.Salon", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("BusinessEmail")
                         .HasMaxLength(254)
@@ -8295,8 +8670,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("code");
 
-                    b.Property<Guid>("CountryProfileId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("CountryProfileId")
+                        .HasColumnType("bigint")
                         .HasColumnName("country_profile_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -8304,8 +8679,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -8333,8 +8708,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -8356,10 +8731,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonAppointment", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AppointmentNumber")
                         .IsRequired()
@@ -8367,8 +8744,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("appointment_number");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("CancellationReason")
@@ -8396,12 +8773,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid?>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<string>("CustomerNotesSnapshot")
@@ -8451,8 +8828,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(2000)")
                         .HasColumnName("notes");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("Source")
@@ -8488,8 +8865,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -8531,13 +8908,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonInvoice", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("AppointmentId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AppointmentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("appointment_id");
 
                     b.Property<decimal>("BalanceDueAmount")
@@ -8570,8 +8949,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(320)")
                         .HasColumnName("branch_email_snapshot");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<string>("BranchLocalitySnapshot")
@@ -8620,8 +8999,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("CurrencyCodeSnapshot")
@@ -8639,8 +9018,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("customer_code_snapshot");
 
-                    b.Property<Guid?>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
                     b.Property<string>("CustomerMobileSnapshot")
@@ -8702,6 +9081,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("paid_amount");
 
+                    b.Property<int>("PosNo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1)
+                        .HasColumnName("pos_no");
+
                     b.Property<DateTime?>("PostedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
@@ -8717,8 +9102,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("rounding_amount");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("SalonNameSnapshot")
@@ -8765,8 +9150,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -8828,6 +9213,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_salon_invoices_payment_totals", "[refunded_amount] <= [paid_amount] AND [balance_due_amount] = [grand_total_amount] - [paid_amount]");
 
+                            t.HasCheckConstraint("ck_salon_invoices_pos_no", "[pos_no] > 0");
+
                             t.HasCheckConstraint("ck_salon_invoices_posted_state", "[commercial_status] = 'DRAFT' OR ([invoice_number] IS NOT NULL AND [posted_at_utc] IS NOT NULL AND [balance_due_amount] = 0)");
 
                             t.HasCheckConstraint("ck_salon_invoices_settlement_status", "[settlement_status] IN ('UNPAID','PAID','PARTIALLY_REFUNDED','REFUNDED')");
@@ -8846,12 +9233,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonLanguage", b =>
                 {
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("LanguageId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("LanguageId")
+                        .HasColumnType("bigint")
                         .HasColumnName("language_id");
 
                     b.Property<bool>("IsDefault")
@@ -8875,18 +9262,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonModuleEntitlement", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("EndsAtUtc")
@@ -8898,12 +9287,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_allowed");
 
-                    b.Property<Guid>("ModuleId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ModuleId")
+                        .HasColumnType("bigint")
                         .HasColumnName("module_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("StartsAtUtc")
@@ -8916,8 +9305,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -8937,30 +9326,32 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonModuleSetting", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("bit")
                         .HasColumnName("is_enabled");
 
-                    b.Property<Guid>("ModuleId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ModuleId")
+                        .HasColumnType("bigint")
                         .HasColumnName("module_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -8968,8 +9359,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -8989,18 +9380,20 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonPaymentMethod", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("DisplayName")
@@ -9017,8 +9410,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_enabled");
 
-                    b.Property<Guid>("PaymentMethodId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("PaymentMethodId")
+                        .HasColumnType("bigint")
                         .HasColumnName("payment_method_id");
 
                     b.Property<string>("ProviderCode")
@@ -9026,8 +9419,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(80)")
                         .HasColumnName("provider_code");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("SecretReference")
@@ -9040,8 +9433,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -9061,10 +9454,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonService", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -9077,8 +9472,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -9130,12 +9525,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("price");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ServiceCategoryId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServiceCategoryId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_category_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -9143,8 +9538,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -9176,26 +9571,28 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonSettingValue", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasPrecision(6)
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("SettingDefinitionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SettingDefinitionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("setting_definition_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -9203,8 +9600,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<string>("ValueJson")
@@ -9229,10 +9626,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SalonSettings", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("CountryCode")
                         .IsRequired()
@@ -9245,8 +9644,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("CurrencyCode")
@@ -9303,8 +9702,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("prices_include_tax");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("TimeFormat")
@@ -9324,8 +9723,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -9358,10 +9757,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.ServiceCategory", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -9374,8 +9775,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -9403,8 +9804,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(160)")
                         .HasColumnName("name_english");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -9412,8 +9813,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -9439,10 +9840,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.ServicePackage", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("BannerImageUrl")
                         .HasMaxLength(500)
@@ -9460,8 +9863,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -9504,8 +9907,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("price");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -9513,8 +9916,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<int>("ValidityDays")
@@ -9548,10 +9951,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.ServicePackageItem", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<int>("AllowedQuantity")
                         .HasColumnType("int")
@@ -9562,8 +9967,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -9579,16 +9984,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ServiceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServiceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_id");
 
-                    b.Property<Guid>("ServicePackageId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ServicePackageId")
+                        .HasColumnType("bigint")
                         .HasColumnName("service_package_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -9596,8 +10001,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<int?>("ValidityDaysOverride")
@@ -9639,17 +10044,19 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SettingChangeHistory", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
-                    b.Property<Guid?>("ChangedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ChangedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("changed_by_user_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -9675,8 +10082,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("SettingKey")
@@ -9704,10 +10111,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.SettingDefinition", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AllowedValuesJson")
                         .HasColumnType("nvarchar(max)")
@@ -9718,8 +10127,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("DataType")
@@ -9771,8 +10180,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -9792,10 +10201,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.StockMovement", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AverageCostAfter")
                         .HasPrecision(19, 4)
@@ -9807,8 +10218,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("average_cost_before");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -9821,8 +10232,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("occurred_at_utc");
 
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
                         .HasColumnName("product_id");
 
                     b.Property<decimal>("QuantityAfter")
@@ -9840,16 +10251,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(19,4)")
                         .HasColumnName("quantity_delta");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid?>("SourceLineId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("SourceLineId")
+                        .HasColumnType("bigint")
                         .HasColumnName("source_line_id");
 
-                    b.Property<Guid>("StockTransactionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("StockTransactionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("stock_transaction_id");
 
                     b.Property<decimal>("UnitCostSnapshot")
@@ -9892,13 +10303,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.StockTransaction", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -9906,8 +10319,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<string>("IdempotencyKey")
@@ -9924,8 +10337,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("posted_at_utc");
 
-                    b.Property<Guid?>("PostedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("PostedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("posted_by_user_id");
 
                     b.Property<string>("Reason")
@@ -9933,16 +10346,16 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid?>("ReversesTransactionId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("ReversesTransactionId")
+                        .HasColumnType("bigint")
                         .HasColumnName("reverses_transaction_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid?>("SourceReferenceId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("SourceReferenceId")
+                        .HasColumnType("bigint")
                         .HasColumnName("source_reference_id");
 
                     b.Property<string>("SourceReferenceNumber")
@@ -9979,8 +10392,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -10027,10 +10440,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.Supplier", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("AddressArabic")
                         .HasMaxLength(1000)
@@ -10058,8 +10473,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -10102,8 +10517,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("payment_terms_days");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<string>("TaxRegistrationNumber")
@@ -10116,8 +10531,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -10155,10 +10570,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.TaxComponent", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<int>("CalculationOrder")
                         .HasColumnType("int")
@@ -10175,8 +10592,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -10194,8 +10611,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(120)")
                         .HasColumnName("name");
 
-                    b.Property<Guid>("TaxSchemeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("TaxSchemeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("tax_scheme_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -10203,8 +10620,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -10224,13 +10641,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.TaxRate", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -10238,8 +10657,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateOnly>("EffectiveFrom")
@@ -10259,8 +10678,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(7,4)")
                         .HasColumnName("percentage");
 
-                    b.Property<Guid>("ScopeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ScopeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("scope_id");
 
                     b.Property<string>("ScopeType")
@@ -10269,8 +10688,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("scope_type");
 
-                    b.Property<Guid>("TaxComponentId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("TaxComponentId")
+                        .HasColumnType("bigint")
                         .HasColumnName("tax_component_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -10278,8 +10697,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -10299,10 +10718,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.TaxScheme", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -10321,8 +10742,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<DateTime?>("DeletedAtUtc")
@@ -10344,8 +10765,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("prices_include_tax");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
@@ -10353,8 +10774,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
                     b.Property<long>("VersionNumber")
@@ -10374,12 +10795,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.UserBranchAccess", b =>
                 {
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("user_id");
 
-                    b.Property<Guid>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<bool>("IsActive")
@@ -10403,13 +10824,15 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Salon.Domain.Entities.UserRoleAssignment", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier")
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint")
                         .HasColumnName("branch_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -10417,24 +10840,24 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit")
                         .HasColumnName("is_active");
 
-                    b.Property<Guid>("RoleId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("RoleId")
+                        .HasColumnType("bigint")
                         .HasColumnName("role_id");
 
-                    b.Property<Guid>("SalonId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("SalonId")
+                        .HasColumnType("bigint")
                         .HasColumnName("salon_id");
 
-                    b.Property<Guid>("ScopeId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("ScopeId")
+                        .HasColumnType("bigint")
                         .HasColumnName("scope_id");
 
                     b.Property<string>("ScopeType")
@@ -10448,12 +10871,12 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(6)")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("updated_by_user_id");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier")
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
                         .HasColumnName("user_id");
 
                     b.Property<long>("VersionNumber")
@@ -11654,6 +12077,21 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.Navigation("SourceTaxScheme");
                 });
 
+            modelBuilder.Entity("Salon.Domain.Entities.InvoiceLineTemp", b =>
+                {
+                    b.HasOne("Salon.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salon.Domain.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Salon.Domain.Entities.InvoicePayment", b =>
                 {
                     b.HasOne("Salon.Domain.Entities.PaymentMethodCatalog", "PaymentMethod")
@@ -11936,6 +12374,26 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.Navigation("Employee");
 
                     b.Navigation("PayrollPeriod");
+                });
+
+            modelBuilder.Entity("Salon.Domain.Entities.PosHeldBill", b =>
+                {
+                    b.HasOne("Salon.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Salon.Domain.Entities.SalonInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("ConsumedInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Salon.Domain.Entities.Salon", null)
+                        .WithMany()
+                        .HasForeignKey("SalonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Salon.Domain.Entities.Product", b =>

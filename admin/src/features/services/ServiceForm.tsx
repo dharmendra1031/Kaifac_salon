@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Field, Icon, InlineAlert, TextInput,
+import {
+  Field,
+  Icon,
+  InlineAlert,
+  TextInput,
   ActionButton,
   SelectInput,
-  TextAreaInput
+  TextAreaInput,
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
 import { createSalonService, updateSalonService } from './servicesApi';
@@ -37,10 +41,18 @@ export function ServiceForm({
 }: ServiceFormProps) {
   const { t } = useLocale();
   const [draft, setDraft] = useState<SalonServiceDraft>(() => {
-    if (service) return serviceToDraft(service);
+    if (service) {
+      const serviceDraft = serviceToDraft(service);
+      const currentCategoryIsActive = categories.some(
+        (category) => category.id === service.categoryId,
+      );
+      // Inactive category ko backend update target ke roop me accept nahi karta. Editor
+      // phir bhi open hota hai taaki service ko seedha kisi active category me move kar sakein.
+      return currentCategoryIsActive ? serviceDraft : { ...serviceDraft, categoryId: '' };
+    }
     return {
       ...emptyServiceDraft,
-      categoryId: categories[0]?.id ?? '',
+      categoryId: categories[0] ? String(categories[0].id) : '',
       price: (0).toFixed(currencyDecimalDigits),
     };
   });
@@ -82,11 +94,15 @@ export function ServiceForm({
 
     setError(null);
 
+    const categoryId = Number(draft.categoryId);
     const durationMinutes = Number(draft.durationMinutes);
     const price = Number(draft.price);
     const displayOrder = Number(draft.displayOrder);
     const fieldErrors: Record<string, string[]> = {};
 
+    if (!Number.isSafeInteger(categoryId) || categoryId <= 0) {
+      fieldErrors.categoryId = [t('Select category')];
+    }
     if (!Number.isInteger(durationMinutes)) {
       fieldErrors.durationMinutes = [t('Duration must be a whole number.')];
     }
@@ -113,7 +129,7 @@ export function ServiceForm({
     setIsSubmitting(true);
     try {
       const payload = {
-        categoryId: draft.categoryId,
+        categoryId,
         code: draft.code.trim(),
         nameEnglish: draft.nameEnglish.trim(),
         nameArabic: draft.nameArabic.trim(),
@@ -143,16 +159,11 @@ export function ServiceForm({
     }
   }
 
-  const priceStep = currencyDecimalDigits === 0
-    ? '1'
-    : `0.${'0'.repeat(Math.max(currencyDecimalDigits - 1, 0))}1`;
+  const priceStep =
+    currencyDecimalDigits === 0 ? '1' : `0.${'0'.repeat(Math.max(currencyDecimalDigits - 1, 0))}1`;
 
   return (
-    <div
-      className="editor-backdrop"
-      role="presentation"
-      onMouseDown={requestClose}
-    >
+    <div className="editor-backdrop" role="presentation" onMouseDown={requestClose}>
       <section
         aria-busy={isSubmitting}
         aria-labelledby="service-editor-title"
@@ -164,9 +175,7 @@ export function ServiceForm({
         <header className="editor-panel__header">
           <div>
             <span className="eyebrow">{t('Service master')}</span>
-            <h2 id="service-editor-title">
-              {isEditing ? t('Edit service') : t('Add service')}
-            </h2>
+            <h2 id="service-editor-title">{isEditing ? t('Edit service') : t('Add service')}</h2>
             <p>{t('Store bilingual names, duration and pricing in one controlled record.')}</p>
           </div>
           <ActionButton
@@ -183,7 +192,13 @@ export function ServiceForm({
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <form className="editor-form" onSubmit={handleSubmit}>
-          <ImageUploadField label={t('Service image')} onChange={(imageUrl) => updateDraft('imageUrl', imageUrl)} purpose="service" token={token} value={draft.imageUrl} />
+          <ImageUploadField
+            label={t('Service image')}
+            onChange={(imageUrl) => updateDraft('imageUrl', imageUrl)}
+            purpose="service"
+            token={token}
+            value={draft.imageUrl}
+          />
           <div className="form-grid form-grid--two">
             <Field
               error={getFieldError(error?.fieldErrors ?? {}, 'categoryId')}

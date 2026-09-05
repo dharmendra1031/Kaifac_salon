@@ -20,6 +20,7 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
         builder.HasIndex(item => new { item.SalonId, item.CustomerId, item.LocalBusinessDate });
         builder.HasIndex(item => new { item.SalonId, item.BranchId, item.SettlementStatus, item.LocalBusinessDate });
 
+        builder.Property(item => item.PosNo).HasDefaultValue(1).IsRequired();
         builder.Property(item => item.InvoiceNumber).HasMaxLength(60);
         builder.Property(item => item.Source).HasMaxLength(30).IsRequired();
         builder.Property(item => item.CompletionIdempotencyKey).HasMaxLength(160);
@@ -71,6 +72,7 @@ internal sealed class SalonInvoiceConfiguration : IEntityTypeConfiguration<Salon
 
         builder.ToTable(table =>
         {
+            table.HasCheckConstraint("ck_salon_invoices_pos_no", "[pos_no] > 0");
             table.HasCheckConstraint("ck_salon_invoices_source", "[source] IN ('POS','APPOINTMENT')");
             table.HasCheckConstraint("ck_salon_invoices_commercial_status", "[commercial_status] IN ('DRAFT','POSTED','VOIDED')");
             table.HasCheckConstraint("ck_salon_invoices_settlement_status", "[settlement_status] IN ('UNPAID','PAID','PARTIALLY_REFUNDED','REFUNDED')");

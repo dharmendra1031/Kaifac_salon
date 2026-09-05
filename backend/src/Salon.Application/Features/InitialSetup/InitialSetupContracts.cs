@@ -24,9 +24,9 @@ public sealed record InitializeSalonCommand(
     IReadOnlyCollection<string>? EnabledLanguageCodes);
 
 public sealed record InitializeSalonResult(
-    Guid SalonId,
-    Guid BranchId,
-    Guid OwnerUserId,
+    long SalonId,
+    long BranchId,
+    long OwnerUserId,
     string SalonCode,
     string BranchCode,
     string CountryCode,

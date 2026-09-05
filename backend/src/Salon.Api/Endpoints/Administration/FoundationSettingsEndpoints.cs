@@ -21,12 +21,12 @@ public static class FoundationSettingsEndpoints
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.NotificationTemplatesManage);
             });
 
-        group.MapPut("/branches/{branchId:guid}", UpdateBranchSettingsAsync)
+        group.MapPut("/branches/{branchId:long}", UpdateBranchSettingsAsync)
             .WithName("UpdateBranchSettingsOverrides")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
 
-        group.MapPut("/branches/{branchId:guid}/booking-policy", UpdateBookingPolicyAsync)
+        group.MapPut("/branches/{branchId:long}/booking-policy", UpdateBookingPolicyAsync)
             .WithName("UpdateBranchBookingPolicy")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
@@ -43,12 +43,12 @@ public static class FoundationSettingsEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.TaxManage));
 
-        group.MapPut("/tax/schemes/{id:guid}", UpdateTaxSchemeAsync)
+        group.MapPut("/tax/schemes/{id:long}", UpdateTaxSchemeAsync)
             .WithName("UpdateTaxScheme")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.TaxManage));
 
-        group.MapPatch("/tax/schemes/{id:guid}/status", ChangeTaxSchemeStatusAsync)
+        group.MapPatch("/tax/schemes/{id:long}/status", ChangeTaxSchemeStatusAsync)
             .WithName("ChangeTaxSchemeStatus")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.TaxManage));
@@ -58,12 +58,12 @@ public static class FoundationSettingsEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.TaxManage));
 
-        group.MapPut("/tax/components/{id:guid}", UpdateTaxComponentAsync)
+        group.MapPut("/tax/components/{id:long}", UpdateTaxComponentAsync)
             .WithName("UpdateTaxComponent")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.TaxManage));
 
-        group.MapPatch("/tax/components/{id:guid}/status", ChangeTaxComponentStatusAsync)
+        group.MapPatch("/tax/components/{id:long}/status", ChangeTaxComponentStatusAsync)
             .WithName("ChangeTaxComponentStatus")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.TaxManage));
@@ -73,7 +73,7 @@ public static class FoundationSettingsEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.TaxManage));
 
-        group.MapPut("/tax/rates/{id:guid}", UpdateTaxRateAsync)
+        group.MapPut("/tax/rates/{id:long}", UpdateTaxRateAsync)
             .WithName("UpdateTaxRate")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.TaxManage));
@@ -83,12 +83,12 @@ public static class FoundationSettingsEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.NotificationTemplatesManage));
 
-        group.MapPut("/notifications/{id:guid}", UpdateNotificationTemplateAsync)
+        group.MapPut("/notifications/{id:long}", UpdateNotificationTemplateAsync)
             .WithName("UpdateNotificationTemplate")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.NotificationTemplatesManage));
 
-        group.MapPatch("/notifications/{id:guid}/status", ChangeNotificationTemplateStatusAsync)
+        group.MapPatch("/notifications/{id:long}/status", ChangeNotificationTemplateStatusAsync)
             .WithName("ChangeNotificationTemplateStatus")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.NotificationTemplatesManage));
@@ -102,7 +102,7 @@ public static class FoundationSettingsEndpoints
         ExecuteAsync(async () => Results.Ok(await service.GetOverviewAsync(cancellationToken)));
 
     private static Task<IResult> UpdateBranchSettingsAsync(
-        Guid branchId,
+        long branchId,
         UpdateBranchSettingsOverrideRequest request,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>
@@ -110,7 +110,7 @@ public static class FoundationSettingsEndpoints
             await service.UpdateBranchSettingsAsync(request.ToCommand(branchId), cancellationToken)));
 
     private static Task<IResult> UpdateBookingPolicyAsync(
-        Guid branchId,
+        long branchId,
         UpdateBookingPolicySettingsRequest request,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>
@@ -141,7 +141,7 @@ public static class FoundationSettingsEndpoints
         });
 
     private static Task<IResult> UpdateTaxSchemeAsync(
-        Guid id,
+        long id,
         UpdateTaxSchemeRequest request,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>
@@ -149,7 +149,7 @@ public static class FoundationSettingsEndpoints
             await service.UpdateTaxSchemeAsync(request.ToCommand(id), cancellationToken)));
 
     private static Task<IResult> ChangeTaxSchemeStatusAsync(
-        Guid id,
+        long id,
         ChangeAdministrationStatusRequest request,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>
@@ -169,7 +169,7 @@ public static class FoundationSettingsEndpoints
         });
 
     private static Task<IResult> UpdateTaxComponentAsync(
-        Guid id,
+        long id,
         UpdateTaxComponentRequest request,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>
@@ -177,7 +177,7 @@ public static class FoundationSettingsEndpoints
             await service.UpdateTaxComponentAsync(request.ToCommand(id), cancellationToken)));
 
     private static Task<IResult> ChangeTaxComponentStatusAsync(
-        Guid id,
+        long id,
         ChangeAdministrationStatusRequest request,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>
@@ -197,7 +197,7 @@ public static class FoundationSettingsEndpoints
         });
 
     private static Task<IResult> UpdateTaxRateAsync(
-        Guid id,
+        long id,
         UpdateTaxRateRequest request,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>
@@ -219,7 +219,7 @@ public static class FoundationSettingsEndpoints
         });
 
     private static Task<IResult> UpdateNotificationTemplateAsync(
-        Guid id,
+        long id,
         UpdateNotificationTemplateRequest request,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>
@@ -227,7 +227,7 @@ public static class FoundationSettingsEndpoints
             await service.UpdateNotificationTemplateAsync(request.ToCommand(id), cancellationToken)));
 
     private static Task<IResult> ChangeNotificationTemplateStatusAsync(
-        Guid id,
+        long id,
         ChangeAdministrationStatusRequest request,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>

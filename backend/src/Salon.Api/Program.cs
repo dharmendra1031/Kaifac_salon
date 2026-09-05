@@ -38,6 +38,7 @@ EnvironmentFileLoader.LoadFromCurrentDirectory();
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddExceptionHandler<PosExceptionHandler>();
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
@@ -146,12 +147,24 @@ builder
                     return;
                 }
 
+                var requestAborted = context.HttpContext.RequestAborted;
                 var sessionValidator =
                     context.HttpContext.RequestServices.GetRequiredService<JwtSessionValidator>();
-                var isValid = await sessionValidator.IsValidAsync(
-                    context.Principal,
-                    context.HttpContext.RequestAborted
-                );
+                bool isValid;
+                try
+                {
+                    isValid = await sessionValidator.IsValidAsync(
+                        context.Principal,
+                        requestAborted
+                    );
+                }
+                catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+                {
+                    // The client disconnected while the session lookup was running. This is not
+                    // an authentication failure, and the abandoned request needs no result.
+                    context.NoResult();
+                    return;
+                }
 
                 if (!isValid)
                 {
@@ -211,7 +224,7 @@ if (args.Any(argument =>
 
     try
     {
-        await authentication.SwitchBranchAsync(seed.OwnerUserId, Guid.NewGuid());
+        await authentication.SwitchBranchAsync(seed.OwnerUserId, long.MaxValue);
         throw new InvalidOperationException("Unassigned branch switch unexpectedly succeeded.");
     }
     catch (AuthenticationAccountUnavailableException)
@@ -254,6 +267,7 @@ if (
     var seeder = scope.ServiceProvider.GetRequiredService<FoundationDataSeeder>();
     var result = await seeder.SeedAsync();
     var ownerPermissionsAdded = await OwnerPermissionSynchronizer.SynchronizeAsync(dbContext);
+    var starterRolesAdded = await StarterRoleSynchronizer.SynchronizeAsync(dbContext);
     await FoundationSeedIntegrityVerifier.VerifyAsync(dbContext, result);
 
     Console.WriteLine(
@@ -261,7 +275,8 @@ if (
             + $"countries: {result.Countries}; languages: {result.Languages}; modules: {result.Modules}; "
             + $"dependencies: {result.ModuleDependencies}; payment methods: {result.PaymentMethods}; "
             + $"permissions: {result.Permissions}; settings: {result.SettingDefinitions}; "
-            + $"owner permission assignments added: {ownerPermissionsAdded}."
+            + $"owner permission assignments added: {ownerPermissionsAdded}; "
+            + $"starter roles added: {starterRolesAdded}."
     );
     return;
 }
@@ -282,6 +297,7 @@ app.MapSystemEndpoints();
 app.MapInitialSetupEndpoints();
 app.MapAuthenticationEndpoints();
 app.MapAdministrationEndpoints();
+app.MapAdministrationModuleEndpoints();
 app.MapFoundationSettingsEndpoints();
 app.MapServiceManagementEndpoints();
 app.MapServicePackageEndpoints();
@@ -307,6 +323,9 @@ app.MapProductManagementEndpoints();
 app.MapInventoryWorkspaceOptionsEndpoints();
 app.MapInventoryPurchaseEndpoints();
 app.MapPosEndpoints();
+app.MapPosCashRegisterVarianceEndpoints();
+app.MapPosHeldBillEndpoints();
+app.MapPosAppointmentPagingEndpoints();
 app.MapReportEndpoints();
 
 app.Run();

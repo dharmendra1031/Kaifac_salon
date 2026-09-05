@@ -1,7 +1,0 @@
-$kind: http-request
-description: Returns a legacy shareholder by customer number.
-url: "{{baseUrl}}/api/shareholderbyId?CustNo={{customerNumber}}"
-method: GET
-queryParams:
-  CustNo: "{{customerNumber}}"
-order: 2000

@@ -25,7 +25,7 @@ public sealed partial class FoundationSettingsManagementService
     ];
 
     private async Task<IReadOnlyCollection<BookingPolicySettingsResult>> GetBookingPoliciesAsync(
-        Guid salonId,
+        long salonId,
         IReadOnlyCollection<Branch> branches,
         CancellationToken cancellationToken)
     {

@@ -24,8 +24,8 @@ public sealed class PosAccessService(
     public PosScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new PosAuthenticationException();
         }
@@ -86,7 +86,7 @@ public sealed class PosAccessService(
             .Where(assignedUserBranches.Contains)
             .ToHashSet();
 
-        HashSet<Guid> Resolve(string permissionCode)
+        HashSet<long> Resolve(string permissionCode)
         {
             var hasSalonScope = permissionRows.Any(row =>
                 row.ScopeType == "SALON" &&
@@ -113,10 +113,10 @@ public sealed class PosAccessService(
             Resolve(PosPermissionCodes.Void));
     }
 
-    public static Guid RequireCurrentBranch(PosScope scope, PosAccessSnapshot access)
+    public static long RequireCurrentBranch(PosScope scope, PosAccessSnapshot access)
     {
-        if (scope.CurrentBranchId is not Guid branchId ||
-            branchId == Guid.Empty ||
+        if (scope.CurrentBranchId is not long branchId ||
+            branchId == 0 ||
             !access.AvailableBranchIds.Contains(branchId))
         {
             throw new PosNotFoundException("POS branch was not found.");
@@ -125,36 +125,36 @@ public sealed class PosAccessService(
         return branchId;
     }
 
-    public static void EnsureReadable(PosAccessSnapshot access, Guid branchId) =>
+    public static void EnsureReadable(PosAccessSnapshot access, long branchId) =>
         Ensure(access.ReadableBranchIds, branchId, "POS workspace or branch was not found.");
 
-    public static void EnsureSaleCreatable(PosAccessSnapshot access, Guid branchId)
+    public static void EnsureSaleCreatable(PosAccessSnapshot access, long branchId)
     {
         EnsureReadable(access, branchId);
         Ensure(access.SaleCreatableBranchIds, branchId, "POS branch was not found or cannot create sales.");
     }
 
-    public static void EnsureDiscountApplicable(PosAccessSnapshot access, Guid branchId)
+    public static void EnsureDiscountApplicable(PosAccessSnapshot access, long branchId)
     {
         EnsureSaleCreatable(access, branchId);
         Ensure(access.DiscountApplicableBranchIds, branchId, "POS branch was not found or cannot apply discounts.");
     }
 
-    public static void EnsureRefundable(PosAccessSnapshot access, Guid branchId)
+    public static void EnsureRefundable(PosAccessSnapshot access, long branchId)
     {
         EnsureReadable(access, branchId);
         Ensure(access.RefundableBranchIds, branchId, "POS invoice or branch was not found or cannot be refunded.");
     }
 
-    public static void EnsureVoidable(PosAccessSnapshot access, Guid branchId)
+    public static void EnsureVoidable(PosAccessSnapshot access, long branchId)
     {
         EnsureReadable(access, branchId);
         Ensure(access.VoidableBranchIds, branchId, "POS invoice or branch was not found or cannot be voided.");
     }
 
-    private static void Ensure(IReadOnlySet<Guid> allowed, Guid branchId, string message)
+    private static void Ensure(IReadOnlySet<long> allowed, long branchId, string message)
     {
-        if (branchId == Guid.Empty || !allowed.Contains(branchId))
+        if (branchId == 0 || !allowed.Contains(branchId))
         {
             throw new PosNotFoundException(message);
         }
@@ -162,19 +162,19 @@ public sealed class PosAccessService(
 
     private sealed record ScopedPermission(
         string ScopeType,
-        Guid ScopeId,
+        long ScopeId,
         string PermissionCode);
 }
 
 public sealed record PosScope(
-    Guid UserId,
-    Guid SalonId,
-    Guid? CurrentBranchId);
+    long UserId,
+    long SalonId,
+    long? CurrentBranchId);
 
 public sealed record PosAccessSnapshot(
-    IReadOnlySet<Guid> AvailableBranchIds,
-    IReadOnlySet<Guid> ReadableBranchIds,
-    IReadOnlySet<Guid> SaleCreatableBranchIds,
-    IReadOnlySet<Guid> DiscountApplicableBranchIds,
-    IReadOnlySet<Guid> RefundableBranchIds,
-    IReadOnlySet<Guid> VoidableBranchIds);
+    IReadOnlySet<long> AvailableBranchIds,
+    IReadOnlySet<long> ReadableBranchIds,
+    IReadOnlySet<long> SaleCreatableBranchIds,
+    IReadOnlySet<long> DiscountApplicableBranchIds,
+    IReadOnlySet<long> RefundableBranchIds,
+    IReadOnlySet<long> VoidableBranchIds);

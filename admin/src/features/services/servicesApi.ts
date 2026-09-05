@@ -15,7 +15,7 @@ export interface SaveCategoryPayload {
 }
 
 export interface SaveServicePayload {
-  categoryId: string;
+  categoryId: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -38,10 +38,7 @@ export function getServiceCategories(
   );
 }
 
-export function getServices(
-  token: string,
-  filters: ServiceFilters,
-): Promise<ServiceListResponse> {
+export function getServices(token: string, filters: ServiceFilters): Promise<ServiceListResponse> {
   const query = new URLSearchParams();
   query.set('includeInactive', String(filters.includeInactive));
   if (filters.categoryId) query.set('categoryId', filters.categoryId);
@@ -63,7 +60,7 @@ export function createServiceCategory(
 
 export function updateServiceCategory(
   token: string,
-  categoryId: string,
+  categoryId: number,
   payload: SaveCategoryPayload,
 ): Promise<ServiceCategory> {
   return apiRequest<ServiceCategory>(`/api/service-categories/${categoryId}`, {
@@ -77,17 +74,14 @@ export function changeServiceCategoryStatus(
   token: string,
   category: ServiceCategory,
 ): Promise<ServiceCategory> {
-  return apiRequest<ServiceCategory>(
-    `/api/service-categories/${category.id}/status`,
-    {
-      token,
-      method: 'PATCH',
-      body: JSON.stringify({
-        isActive: !category.isActive,
-        versionNumber: category.versionNumber,
-      }),
-    },
-  );
+  return apiRequest<ServiceCategory>(`/api/service-categories/${category.id}/status`, {
+    token,
+    method: 'PATCH',
+    body: JSON.stringify({
+      isActive: !category.isActive,
+      versionNumber: category.versionNumber,
+    }),
+  });
 }
 
 export function createSalonService(
@@ -103,7 +97,7 @@ export function createSalonService(
 
 export function updateSalonService(
   token: string,
-  serviceId: string,
+  serviceId: number,
   payload: SaveServicePayload,
 ): Promise<SalonService> {
   return apiRequest<SalonService>(`/api/services/${serviceId}`, {

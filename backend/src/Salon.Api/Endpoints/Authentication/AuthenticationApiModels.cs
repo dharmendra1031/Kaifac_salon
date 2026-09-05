@@ -9,12 +9,13 @@ public sealed record LoginRequest(
     public LoginCommand ToCommand() => new(Login, Password);
 }
 
-public sealed record SwitchBranchRequest(Guid BranchId);
+public sealed record SwitchBranchRequest(long BranchId);
 
 public sealed record AuthenticatedBranchResponse(
-    Guid BranchId,
+    long BranchId,
     string Code,
     string Name,
+    int PosNo,
     string TimeZoneId,
     bool IsDefault)
 {
@@ -23,15 +24,16 @@ public sealed record AuthenticatedBranchResponse(
             result.BranchId,
             result.Code,
             result.Name,
+            result.PosNo,
             result.TimeZoneId,
             result.IsDefault);
 }
 
 public sealed record AuthenticatedUserResponse(
-    Guid UserId,
-    Guid SalonId,
-    Guid DefaultBranchId,
-    Guid CurrentBranchId,
+    long UserId,
+    long SalonId,
+    long DefaultBranchId,
+    long CurrentBranchId,
     string FullName,
     string UserType,
     string? Email,

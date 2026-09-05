@@ -37,14 +37,12 @@ InitialSetup__Key=<different-random-secret-at-least-32-characters>
 
 Do not commit `.env`. Operating-system environment variables override values loaded from the file.
 
-## Restore, Build and Test
+## Restore and Build
 
 ```powershell
 dotnet tool restore
-dotnet restore backend/src/Salon.Api/Salon.Api.csproj
-dotnet restore backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj
-dotnet build backend/src/Salon.Api/Salon.Api.csproj --configuration Release --no-restore
-dotnet test backend/tests/Salon.Application.Tests/Salon.Application.Tests.csproj --configuration Release --no-restore
+dotnet restore backend/Salon.sln
+dotnet build backend/Salon.sln --configuration Release --no-restore
 ```
 
 Repository-level verification:
@@ -62,6 +60,14 @@ Apply committed migrations and seed foundation catalogs:
 ```
 
 The command applies pending migrations, synchronizes shared catalogs and verifies seed integrity. It does not create a fake salon, branch or owner.
+
+If an older local developer database still uses GUID (`uniqueidentifier`) entity IDs, the scripts stop without changing data. After taking any required backup, recreate that disposable local database explicitly:
+
+```powershell
+.\scripts\setup-project.ps1 -RecreateLegacyGuidDatabase -ConfirmDatabaseRecreation
+```
+
+This destructive option is restricted to local SQL Server connections and refuses SQL Server system databases. Never use it for shared or production data.
 
 Never delete, rename or edit a committed migration after it has been applied to a shared database.
 

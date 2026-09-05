@@ -18,7 +18,7 @@ function nullableNumber(value: string): number | null {
 function membershipPlanPayload(
   draft: MembershipPlanDraft,
   versionNumber?: number,
-  persistedBranchIds: ReadonlySet<string> = new Set<string>(),
+  persistedBranchIds: ReadonlySet<number> = new Set<number>(),
 ) {
   return {
     code: draft.code.trim(),
@@ -33,18 +33,16 @@ function membershipPlanPayload(
     displayOrder: Number(draft.displayOrder),
     ...(versionNumber == null ? {} : { versionNumber }),
     branches: draft.branches
-      .filter((branch) => branch.isActive || persistedBranchIds.has(branch.branchId))
+      .filter((branch) => branch.isActive || persistedBranchIds.has(Number(branch.branchId)))
       .map((branch) => ({
-        branchId: branch.branchId,
+        branchId: Number(branch.branchId),
         overridePrice: nullableNumber(branch.overridePrice),
         isActive: branch.isActive,
       })),
   };
 }
 
-export function getMembershipPlanOptions(
-  token: string,
-): Promise<MembershipPlanOptions> {
+export function getMembershipPlanOptions(token: string): Promise<MembershipPlanOptions> {
   return apiRequest<MembershipPlanOptions>('/api/membership-plans/options', {
     token,
   });
@@ -59,16 +57,10 @@ export function getMembershipPlans(
   if (filters.branchId) query.set('branchId', filters.branchId);
   if (filters.search.trim()) query.set('search', filters.search.trim());
 
-  return apiRequest<MembershipPlanListResponse>(
-    `/api/membership-plans?${query}`,
-    { token },
-  );
+  return apiRequest<MembershipPlanListResponse>(`/api/membership-plans?${query}`, { token });
 }
 
-export function getMembershipPlan(
-  token: string,
-  id: string,
-): Promise<MembershipPlan> {
+export function getMembershipPlan(token: string, id: number): Promise<MembershipPlan> {
   return apiRequest<MembershipPlan>(`/api/membership-plans/${id}`, { token });
 }
 
@@ -88,16 +80,12 @@ export function updateMembershipPlan(
   value: MembershipPlan,
   draft: MembershipPlanDraft,
 ): Promise<MembershipPlan> {
-  const persistedBranchIds = new Set(
-    value.branches.map((branch) => branch.branchId),
-  );
+  const persistedBranchIds = new Set(value.branches.map((branch) => branch.branchId));
 
   return apiRequest<MembershipPlan>(`/api/membership-plans/${value.id}`, {
     token,
     method: 'PUT',
-    body: JSON.stringify(
-      membershipPlanPayload(draft, value.versionNumber, persistedBranchIds),
-    ),
+    body: JSON.stringify(membershipPlanPayload(draft, value.versionNumber, persistedBranchIds)),
   });
 }
 
@@ -105,15 +93,12 @@ export function changeMembershipPlanStatus(
   token: string,
   value: MembershipPlan,
 ): Promise<MembershipPlan> {
-  return apiRequest<MembershipPlan>(
-    `/api/membership-plans/${value.id}/status`,
-    {
-      token,
-      method: 'PATCH',
-      body: JSON.stringify({
-        isActive: !value.isActive,
-        versionNumber: value.versionNumber,
-      }),
-    },
-  );
+  return apiRequest<MembershipPlan>(`/api/membership-plans/${value.id}/status`, {
+    token,
+    method: 'PATCH',
+    body: JSON.stringify({
+      isActive: !value.isActive,
+      versionNumber: value.versionNumber,
+    }),
+  });
 }

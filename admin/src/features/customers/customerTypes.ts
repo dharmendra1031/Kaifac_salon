@@ -16,7 +16,7 @@ export interface CustomerOptions {
 }
 
 export interface CustomerSummary {
-  id: string;
+  id: number;
   code: string;
   fullName: string;
   photoUrl: string | null;
@@ -41,7 +41,7 @@ export interface Customer extends CustomerSummary {
 }
 
 export interface CustomerAppActivation {
-  customerId: string;
+  customerId: number;
   customerName: string;
   activationCode: string;
   expiresAtUtc: string;

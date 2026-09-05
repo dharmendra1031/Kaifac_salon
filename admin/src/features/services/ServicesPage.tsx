@@ -10,13 +10,7 @@ import {
   IndexTable,
   PageTabs,
 } from '../../shared/AdminSystem';
-import {
-  ActionButton,
-  Icon,
-  InlineAlert,
-  SelectInput,
-  TextInput,
-} from '../../shared/ui';
+import { ActionButton, Icon, InlineAlert, SelectInput, TextInput } from '../../shared/ui';
 import { ServiceCategoryForm } from './ServiceCategoryForm';
 import { ServiceForm } from './ServiceForm';
 import {
@@ -51,7 +45,9 @@ export function ServicesPage() {
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [categoryEditor, setCategoryEditor] = useState<ServiceCategory | null | undefined>(undefined);
+  const [categoryEditor, setCategoryEditor] = useState<ServiceCategory | null | undefined>(
+    undefined,
+  );
   const [serviceEditor, setServiceEditor] = useState<SalonService | null | undefined>(undefined);
   const requestSequence = useRef(0);
 
@@ -66,7 +62,7 @@ export function ServicesPage() {
     [categories],
   );
   const visibleCategories = useMemo(
-    () => filters.includeInactive ? categories : activeCategories,
+    () => (filters.includeInactive ? categories : activeCategories),
     [activeCategories, categories, filters.includeInactive],
   );
   const categoriesById = useMemo(
@@ -89,7 +85,7 @@ export function ServicesPage() {
 
   useEffect(() => {
     if (filters.includeInactive || !filters.categoryId || categories.length === 0) return;
-    const selectedCategory = categoriesById.get(filters.categoryId);
+    const selectedCategory = categoriesById.get(Number(filters.categoryId));
     if (selectedCategory && !selectedCategory.isActive) {
       beginReload();
       setFilters((current) => ({ ...current, categoryId: '' }));
@@ -111,10 +107,7 @@ export function ServicesPage() {
     setError(null);
     setCatalog(null);
 
-    Promise.all([
-      getServiceCategories(token, true),
-      getServices(token, filters),
-    ])
+    Promise.all([getServiceCategories(token, true), getServices(token, filters)])
       .then(([categoryResult, serviceResult]) => {
         if (!isMounted || requestSequence.current !== requestId) return;
         setCategories(categoryResult);
@@ -169,16 +162,7 @@ export function ServicesPage() {
   }
 
   function openServiceEditor(service: SalonService) {
-    if (isBusy) return;
-    const category = categoriesById.get(service.categoryId);
-    if (!category?.isActive) {
-      setError(new ApiError(
-        409,
-        t('Category is inactive'),
-        t('Activate this service category before editing or activating its services.'),
-      ));
-      return;
-    }
+    if (isBusy || activeCategories.length === 0) return;
     setError(null);
     setServiceEditor(service);
   }
@@ -186,7 +170,12 @@ export function ServicesPage() {
   async function handleCategoryStatus(category: ServiceCategory) {
     if (!token || isBusy) return;
     const action = category.isActive ? t('deactivate') : t('activate');
-    if (!window.confirm(t('Are you sure you want to {action} {name}?', { action, name: category.nameEnglish }))) return;
+    if (
+      !window.confirm(
+        t('Are you sure you want to {action} {name}?', { action, name: category.nameEnglish }),
+      )
+    )
+      return;
 
     setIsMutating(true);
     setError(null);
@@ -208,16 +197,23 @@ export function ServicesPage() {
     if (!token || isBusy) return;
     const category = categoriesById.get(service.categoryId);
     if (!service.isActive && !category?.isActive) {
-      setError(new ApiError(
-        409,
-        t('Category is inactive'),
-        t('Activate this service category before activating the service.'),
-      ));
+      setError(
+        new ApiError(
+          409,
+          t('Category is inactive'),
+          t('Activate this service category before activating the service.'),
+        ),
+      );
       return;
     }
 
     const action = service.isActive ? t('deactivate') : t('activate');
-    if (!window.confirm(t('Are you sure you want to {action} {name}?', { action, name: service.nameEnglish }))) return;
+    if (
+      !window.confirm(
+        t('Are you sure you want to {action} {name}?', { action, name: service.nameEnglish }),
+      )
+    )
+      return;
 
     setIsMutating(true);
     setError(null);
@@ -242,27 +238,58 @@ export function ServicesPage() {
 
   return (
     <AdminPage
-      badge={serviceCount === 1 ? t('{count} service', { count: serviceCount }) : t('{count} services', { count: serviceCount })}
+      badge={
+        serviceCount === 1
+          ? t('{count} service', { count: serviceCount })
+          : t('{count} services', { count: serviceCount })
+      }
       breadcrumbs={[t('Catalog')]}
       className="services-page"
-      primaryAction={canManage ? (
-        <ActionButton disabled={isBusy || !catalog || activeCategories.length === 0} onClick={() => setServiceEditor(null)}>
-          {t('Add service')}
-        </ActionButton>
-      ) : undefined}
-      secondaryActions={canManage ? (
-        <ActionButton disabled={isBusy} onClick={() => setCategoryEditor(null)} variant="secondary">
-          {t('Add category')}
-        </ActionButton>
-      ) : undefined}
-      subtitle={t('Manage service categories, duration, bilingual names, pricing and availability.')}
+      primaryAction={
+        canManage ? (
+          <ActionButton
+            disabled={isBusy || !catalog || activeCategories.length === 0}
+            onClick={() => setServiceEditor(null)}
+          >
+            {t('Add service')}
+          </ActionButton>
+        ) : undefined
+      }
+      secondaryActions={
+        canManage ? (
+          <ActionButton
+            disabled={isBusy}
+            onClick={() => setCategoryEditor(null)}
+            variant="secondary"
+          >
+            {t('Add category')}
+          </ActionButton>
+        ) : undefined
+      }
+      subtitle={t(
+        'Manage service categories, duration, bilingual names, pricing and availability.',
+      )}
       title={t('Services')}
     >
       {error && <InlineAlert title={error.title} message={error.message} />}
 
       <PageTabs label={t('Service views')}>
-        <ActionButton aria-selected={!filters.includeInactive} className={!filters.includeInactive ? 'is-active' : ''} onClick={() => changeFilters({ includeInactive: false })} type="button">{t('Active')}</ActionButton>
-        <ActionButton aria-selected={filters.includeInactive} className={filters.includeInactive ? 'is-active' : ''} onClick={() => changeFilters({ includeInactive: true })} type="button">{t('All')}</ActionButton>
+        <ActionButton
+          aria-selected={!filters.includeInactive}
+          className={!filters.includeInactive ? 'is-active' : ''}
+          onClick={() => changeFilters({ includeInactive: false })}
+          type="button"
+        >
+          {t('Active')}
+        </ActionButton>
+        <ActionButton
+          aria-selected={filters.includeInactive}
+          className={filters.includeInactive ? 'is-active' : ''}
+          onClick={() => changeFilters({ includeInactive: true })}
+          type="button"
+        >
+          {t('All')}
+        </ActionButton>
       </PageTabs>
 
       <FilterBar>
@@ -283,7 +310,8 @@ export function ServicesPage() {
           <option value="">{t('All categories')}</option>
           {visibleCategories.map((category) => (
             <option key={category.id} value={category.id}>
-              {category.nameEnglish}{category.isActive ? '' : ` (${t('Inactive')})`}
+              {category.nameEnglish}
+              {category.isActive ? '' : ` (${t('Inactive')})`}
             </option>
           ))}
         </SelectInput>
@@ -302,33 +330,61 @@ export function ServicesPage() {
                 <strong>{category.nameEnglish}</strong>
                 <small>{category.code}</small>
               </IndexCell>
-              <IndexCell><span className={`status-badge ${category.isActive ? 'is-active' : ''}`}>{category.isActive ? t('Active') : t('Inactive')}</span></IndexCell>
+              <IndexCell>
+                <span className={`status-badge ${category.isActive ? 'is-active' : ''}`}>
+                  {category.isActive ? t('Active') : t('Inactive')}
+                </span>
+              </IndexCell>
               <IndexCell className="resource-index__actions">
                 {canManage ? (
                   <>
-                    <ActionButton disabled={isBusy} onClick={() => setCategoryEditor(category)} type="button">{t('Edit')}</ActionButton>
-                    <ActionButton disabled={isBusy} onClick={() => void handleCategoryStatus(category)} type="button">{category.isActive ? t('Deactivate') : t('Activate')}</ActionButton>
+                    <ActionButton
+                      disabled={isBusy}
+                      onClick={() => setCategoryEditor(category)}
+                      type="button"
+                    >
+                      {t('Edit')}
+                    </ActionButton>
+                    <ActionButton
+                      disabled={isBusy}
+                      onClick={() => void handleCategoryStatus(category)}
+                      type="button"
+                    >
+                      {category.isActive ? t('Deactivate') : t('Activate')}
+                    </ActionButton>
                   </>
-                ) : <span className="read-only-label">{t('Read only')}</span>}
+                ) : (
+                  <span className="read-only-label">{t('Read only')}</span>
+                )}
               </IndexCell>
             </IndexRow>
           ))}
         </IndexTable>
 
         {isLoading ? (
-          <div className="service-loading"><span className="loader-ring" /><p>{t('Loading service catalog')}</p></div>
+          <div className="service-loading">
+            <span className="loader-ring" />
+            <p>{t('Loading service catalog')}</p>
+          </div>
         ) : (
           <IndexTable
             ariaLabel={t('Salon services')}
             columns="minmax(170px, 1.35fr) minmax(125px, 1fr) 68px 102px 72px minmax(126px, auto)"
-            empty={(
+            empty={
               <div>
                 <Icon name="services" size={30} />
                 <strong>{t('No services found')}</strong>
                 <p>{t('Change the filters or create the first service.')}</p>
               </div>
-            )}
-            headers={[t('Service'), t('Category'), t('Duration'), t('Price ({currency})', { currency: currencyCode }), t('Status'), t('Actions')]}
+            }
+            headers={[
+              t('Service'),
+              t('Category'),
+              t('Duration'),
+              t('Price ({currency})', { currency: currencyCode }),
+              t('Status'),
+              t('Actions'),
+            ]}
           >
             {catalog?.items.map((service) => (
               <IndexRow className={!service.isActive ? 'is-muted' : ''} key={service.id}>
@@ -336,17 +392,41 @@ export function ServicesPage() {
                   <strong>{service.nameEnglish}</strong>
                   <small>{service.code}</small>
                 </IndexCell>
-                <IndexCell><strong>{service.categoryNameEnglish}</strong></IndexCell>
-                <IndexCell>{service.durationMinutes} {t('min')}</IndexCell>
-                <IndexCell className="is-numeric">{formatPrice(service.price, currencySymbol, currencyDecimalDigits)}</IndexCell>
-                <IndexCell><span className={`status-badge ${service.isActive ? 'is-active' : ''}`}>{service.isActive ? t('Active') : t('Inactive')}</span></IndexCell>
+                <IndexCell>
+                  <strong>{service.categoryNameEnglish}</strong>
+                </IndexCell>
+                <IndexCell>
+                  {service.durationMinutes} {t('min')}
+                </IndexCell>
+                <IndexCell className="is-numeric">
+                  {formatPrice(service.price, currencySymbol, currencyDecimalDigits)}
+                </IndexCell>
+                <IndexCell>
+                  <span className={`status-badge ${service.isActive ? 'is-active' : ''}`}>
+                    {service.isActive ? t('Active') : t('Inactive')}
+                  </span>
+                </IndexCell>
                 <IndexCell className="resource-index__actions">
                   {canManage ? (
                     <>
-                      <ActionButton disabled={isBusy} onClick={() => openServiceEditor(service)} type="button">{t('Edit')}</ActionButton>
-                      <ActionButton disabled={isBusy} onClick={() => void handleServiceStatus(service)} type="button">{service.isActive ? t('Deactivate') : t('Activate')}</ActionButton>
+                      <ActionButton
+                        disabled={isBusy || activeCategories.length === 0}
+                        onClick={() => openServiceEditor(service)}
+                        type="button"
+                      >
+                        {t('Edit')}
+                      </ActionButton>
+                      <ActionButton
+                        disabled={isBusy}
+                        onClick={() => void handleServiceStatus(service)}
+                        type="button"
+                      >
+                        {service.isActive ? t('Deactivate') : t('Activate')}
+                      </ActionButton>
                     </>
-                  ) : <span className="read-only-label">{t('Read only')}</span>}
+                  ) : (
+                    <span className="read-only-label">{t('Read only')}</span>
+                  )}
                 </IndexCell>
               </IndexRow>
             ))}

@@ -3,10 +3,7 @@ import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { AdminPage, PageTabs } from '../../shared/AdminSystem';
-import { InlineAlert,
-  ActionButton,
-  SelectInput
-} from '../../shared/ui';
+import { InlineAlert, ActionButton, SelectInput } from '../../shared/ui';
 import { BarcodeLabelsTab } from './BarcodeLabelsTab';
 import { GoodsReceiptsTab } from './GoodsReceiptsTab';
 import {
@@ -40,18 +37,19 @@ export function InventoryPurchasePage() {
     [granted],
   );
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => grantedTabs[0]?.id ?? 'stock');
-  const currentBranchId = session?.user.currentBranchId ?? session?.user.defaultBranchId ?? '';
-  const [branchId, setBranchId] = useState(currentBranchId);
+  const currentBranchId = String(
+    session?.user.currentBranchId ?? session?.user.defaultBranchId ?? '',
+  );
+  const [branchId, setBranchId] = useState<string>(currentBranchId);
   const [options, setOptions] = useState<InventoryWorkspaceOptions | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const branch = options?.branches.find((item) => item.id === branchId) ?? null;
+  const branch = options?.branches.find((item) => String(item.id) === branchId) ?? null;
   const visibleTabs = useMemo(
-    () => branch
-      ? grantedTabs.filter((tab) => isTabAllowedForBranch(tab.id, branch))
-      : grantedTabs,
+    () =>
+      branch ? grantedTabs.filter((tab) => isTabAllowedForBranch(tab.id, branch)) : grantedTabs,
     [branch, grantedTabs],
   );
 
@@ -70,10 +68,11 @@ export function InventoryPurchasePage() {
       .then((result) => {
         if (!mounted) return;
         setOptions(result);
-        if (!result.branches.some((item) => item.id === branchId)) {
-          const nextBranch = result.branches.find((item) => item.id === currentBranchId)
-            ?? result.branches[0];
-          if (nextBranch) setBranchId(nextBranch.id);
+        if (!result.branches.some((item) => String(item.id) === branchId)) {
+          const nextBranch =
+            result.branches.find((item) => String(item.id) === currentBranchId) ??
+            result.branches[0];
+          if (nextBranch) setBranchId(String(nextBranch.id));
         }
       })
       .catch((requestError: unknown) => {
@@ -91,8 +90,18 @@ export function InventoryPurchasePage() {
 
   if (grantedTabs.length === 0) {
     return (
-      <AdminPage title={t('Inventory and purchasing')} subtitle={t('You do not have inventory, purchase or product permissions for this workspace.')}>
-        <InlineAlert title={t('Access denied')} message={t('You do not have inventory, purchase or product permissions for this workspace.')} />
+      <AdminPage
+        title={t('Inventory and purchasing')}
+        subtitle={t(
+          'You do not have inventory, purchase or product permissions for this workspace.',
+        )}
+      >
+        <InlineAlert
+          title={t('Access denied')}
+          message={t(
+            'You do not have inventory, purchase or product permissions for this workspace.',
+          )}
+        />
       </AdminPage>
     );
   }
@@ -104,21 +113,36 @@ export function InventoryPurchasePage() {
       badge={t(selectedTabLabel)}
       breadcrumbs={[t('Operations')]}
       className="inventory-page"
-      secondaryActions={(
+      secondaryActions={
         <label className="inventory-branch-picker">
           <span>{t('Working branch')}</span>
-          <SelectInput aria-label={t('Working branch')} value={branchId} onChange={(event) => setBranchId(event.target.value)}>
-            {(options?.branches ?? []).map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
+          <SelectInput
+            aria-label={t('Working branch')}
+            value={branchId}
+            onChange={(event) => setBranchId(event.target.value)}
+          >
+            {(options?.branches ?? []).map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.code} · {item.name}
+              </option>
+            ))}
           </SelectInput>
         </label>
+      }
+      subtitle={t(
+        'Manage stock, suppliers, purchase orders, receiving, transfers and barcode labels in one audited workspace.',
       )}
-      subtitle={t('Manage stock, suppliers, purchase orders, receiving, transfers and barcode labels in one audited workspace.')}
       title={t('Inventory and purchasing')}
     >
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {isLoading && <p className="inventory-loading">{t('Loading inventory workspace…')}</p>}
       {!isLoading && branch && visibleTabs.length === 0 && (
-        <InlineAlert title={t('Access denied')} message={t('This branch does not allow any Inventory & Purchase workspace section for your active role.')} />
+        <InlineAlert
+          title={t('Access denied')}
+          message={t(
+            'This branch does not allow any Inventory & Purchase workspace section for your active role.',
+          )}
+        />
       )}
 
       {!isLoading && options && branch && visibleTabs.length > 0 && (
@@ -138,12 +162,64 @@ export function InventoryPurchasePage() {
           </PageTabs>
 
           <div className="inventory-workspace-body">
-            {activeTab === 'stock' && <StockTab branch={branch} key={`stock-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onStockChanged={refreshOptions} />}
-            {activeTab === 'suppliers' && <SuppliersTab branch={branch} key={`suppliers-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onSupplierChanged={refreshOptions} />}
-            {activeTab === 'orders' && <PurchaseOrdersTab branch={branch} key={`orders-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onOrderChanged={refreshOptions} />}
-            {activeTab === 'receipts' && <GoodsReceiptsTab branch={branch} key={`receipts-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onReceiptChanged={refreshOptions} />}
-            {activeTab === 'transfers' && <TransfersTab branch={branch} key={`transfers-${branch.id}`} options={options} permissions={granted} token={token ?? ''} onTransferChanged={refreshOptions} />}
-            {activeTab === 'labels' && <BarcodeLabelsTab branch={branch} key={`labels-${branch.id}`} options={options} token={token ?? ''} />}
+            {activeTab === 'stock' && (
+              <StockTab
+                branch={branch}
+                key={`stock-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onStockChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'suppliers' && (
+              <SuppliersTab
+                branch={branch}
+                key={`suppliers-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onSupplierChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'orders' && (
+              <PurchaseOrdersTab
+                branch={branch}
+                key={`orders-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onOrderChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'receipts' && (
+              <GoodsReceiptsTab
+                branch={branch}
+                key={`receipts-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onReceiptChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'transfers' && (
+              <TransfersTab
+                branch={branch}
+                key={`transfers-${branch.id}`}
+                options={options}
+                permissions={granted}
+                token={token ?? ''}
+                onTransferChanged={refreshOptions}
+              />
+            )}
+            {activeTab === 'labels' && (
+              <BarcodeLabelsTab
+                branch={branch}
+                key={`labels-${branch.id}`}
+                options={options}
+                token={token ?? ''}
+              />
+            )}
           </div>
         </>
       )}
@@ -180,8 +256,9 @@ export function localDate(offsetDays = 0): string {
 }
 
 export function requestKey(prefix: string): string {
-  const value = typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const value =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   return `${prefix}-${value}`;
 }

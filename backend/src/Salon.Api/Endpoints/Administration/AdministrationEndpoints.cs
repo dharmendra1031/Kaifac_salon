@@ -4,6 +4,21 @@ namespace Salon.Api.Endpoints.Administration;
 
 public static class AdministrationEndpoints
 {
+    private static readonly string[] AdministrationConsolePermissions =
+    [
+        AdministrationPermissionCodes.UsersView,
+        AdministrationPermissionCodes.UsersManage,
+        AdministrationPermissionCodes.RolesManage,
+        AdministrationPermissionCodes.BranchesView,
+        AdministrationPermissionCodes.BranchesManage,
+        AdministrationPermissionCodes.CurrencyManage,
+        AdministrationPermissionCodes.TaxManage,
+        AdministrationPermissionCodes.PaymentsManage,
+        AdministrationPermissionCodes.LanguagesManage,
+        AdministrationPermissionCodes.BranchSettingsManage,
+        FoundationSettingsPermissionCodes.NotificationTemplatesManage
+    ];
+
     public static IEndpointRouteBuilder MapAdministrationEndpoints(
         this IEndpointRouteBuilder endpoints)
     {
@@ -24,7 +39,7 @@ public static class AdministrationEndpoints
                 policy.RequireClaim("permission", AdministrationPermissionCodes.BranchesManage);
             });
 
-        group.MapPut("/branches/{id:guid}", UpdateBranchAsync)
+        group.MapPut("/branches/{id:long}", UpdateBranchAsync)
             .WithName("UpdateAdministrationBranch")
             .RequireAuthorization(policy =>
             {
@@ -32,7 +47,7 @@ public static class AdministrationEndpoints
                 policy.RequireClaim("permission", AdministrationPermissionCodes.BranchesManage);
             });
 
-        group.MapPatch("/branches/{id:guid}/status", ChangeBranchStatusAsync)
+        group.MapPatch("/branches/{id:long}/status", ChangeBranchStatusAsync)
             .WithName("ChangeAdministrationBranchStatus")
             .RequireAuthorization(policy =>
             {
@@ -45,12 +60,12 @@ public static class AdministrationEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", AdministrationPermissionCodes.RolesManage));
 
-        group.MapPut("/roles/{id:guid}", UpdateRoleAsync)
+        group.MapPut("/roles/{id:long}", UpdateRoleAsync)
             .WithName("UpdateAdministrationRole")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", AdministrationPermissionCodes.RolesManage));
 
-        group.MapPatch("/roles/{id:guid}/status", ChangeRoleStatusAsync)
+        group.MapPatch("/roles/{id:long}/status", ChangeRoleStatusAsync)
             .WithName("ChangeAdministrationRoleStatus")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", AdministrationPermissionCodes.RolesManage));
@@ -63,7 +78,7 @@ public static class AdministrationEndpoints
                 policy.RequireClaim("permission", AdministrationPermissionCodes.UsersManage);
             });
 
-        group.MapPut("/users/{id:guid}", UpdateUserAsync)
+        group.MapPut("/users/{id:long}", UpdateUserAsync)
             .WithName("UpdateAdministrationUser")
             .RequireAuthorization(policy =>
             {
@@ -71,7 +86,7 @@ public static class AdministrationEndpoints
                 policy.RequireClaim("permission", AdministrationPermissionCodes.UsersManage);
             });
 
-        group.MapPatch("/users/{id:guid}/status", ChangeUserStatusAsync)
+        group.MapPatch("/users/{id:long}/status", ChangeUserStatusAsync)
             .WithName("ChangeAdministrationUserStatus")
             .RequireAuthorization(policy =>
             {
@@ -103,20 +118,8 @@ public static class AdministrationEndpoints
     }
 
     private static void RequireAdministrationConsoleAccess(
-        Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder policy)
-    {
-        policy.RequireClaim("permission", AdministrationPermissionCodes.UsersView);
-        policy.RequireClaim("permission", AdministrationPermissionCodes.UsersManage);
-        policy.RequireClaim("permission", AdministrationPermissionCodes.RolesManage);
-        policy.RequireClaim("permission", AdministrationPermissionCodes.BranchesView);
-        policy.RequireClaim("permission", AdministrationPermissionCodes.BranchesManage);
-        policy.RequireClaim("permission", AdministrationPermissionCodes.CurrencyManage);
-        policy.RequireClaim("permission", AdministrationPermissionCodes.TaxManage);
-        policy.RequireClaim("permission", AdministrationPermissionCodes.PaymentsManage);
-        policy.RequireClaim("permission", AdministrationPermissionCodes.LanguagesManage);
-        policy.RequireClaim("permission", AdministrationPermissionCodes.BranchSettingsManage);
-        policy.RequireClaim("permission", FoundationSettingsPermissionCodes.NotificationTemplatesManage);
-    }
+        Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder policy) =>
+        policy.RequireClaim("permission", AdministrationConsolePermissions);
 
     private static Task<IResult> GetOverviewAsync(
         IAdministrationManagementService service,
@@ -134,7 +137,7 @@ public static class AdministrationEndpoints
         });
 
     private static Task<IResult> UpdateBranchAsync(
-        Guid id,
+        long id,
         UpdateAdministrationBranchRequest request,
         IAdministrationManagementService service,
         CancellationToken cancellationToken) =>
@@ -142,7 +145,7 @@ public static class AdministrationEndpoints
             await service.UpdateBranchAsync(request.ToCommand(id), cancellationToken)));
 
     private static Task<IResult> ChangeBranchStatusAsync(
-        Guid id,
+        long id,
         ChangeAdministrationStatusRequest request,
         IAdministrationManagementService service,
         CancellationToken cancellationToken) =>
@@ -162,7 +165,7 @@ public static class AdministrationEndpoints
         });
 
     private static Task<IResult> UpdateRoleAsync(
-        Guid id,
+        long id,
         UpdateAdministrationRoleRequest request,
         IAdministrationManagementService service,
         CancellationToken cancellationToken) =>
@@ -170,7 +173,7 @@ public static class AdministrationEndpoints
             await service.UpdateRoleAsync(request.ToCommand(id), cancellationToken)));
 
     private static Task<IResult> ChangeRoleStatusAsync(
-        Guid id,
+        long id,
         ChangeAdministrationStatusRequest request,
         IAdministrationManagementService service,
         CancellationToken cancellationToken) =>
@@ -190,7 +193,7 @@ public static class AdministrationEndpoints
         });
 
     private static Task<IResult> UpdateUserAsync(
-        Guid id,
+        long id,
         UpdateAdministrationUserRequest request,
         IAdministrationManagementService service,
         CancellationToken cancellationToken) =>
@@ -198,7 +201,7 @@ public static class AdministrationEndpoints
             await service.UpdateUserAsync(request.ToCommand(id), cancellationToken)));
 
     private static Task<IResult> ChangeUserStatusAsync(
-        Guid id,
+        long id,
         ChangeAdministrationStatusRequest request,
         IAdministrationManagementService service,
         CancellationToken cancellationToken) =>

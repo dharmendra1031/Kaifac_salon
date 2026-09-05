@@ -2,6 +2,7 @@ import { apiRequest } from '../../core/apiClient';
 import type {
   AdministrationBranch,
   AdministrationLanguage,
+  AdministrationModule,
   AdministrationOverview,
   AdministrationPaymentMethod,
   AdministrationRole,
@@ -19,16 +20,32 @@ export function getAdministrationOverview(token: string) {
   return apiRequest<AdministrationOverview>('/api/administration/overview', { token });
 }
 
-export function createAdministrationBranch(
-  token: string,
-  payload: CreateBranchPayload,
-) {
+export function getAdministrationModules(token: string) {
+  return apiRequest<AdministrationModule[]>('/api/administration/modules', { token });
+}
+
+export function updateAdministrationModules(token: string, modules: AdministrationModule[]) {
+  return apiRequest<AdministrationModule[]>('/api/administration/modules', {
+    token,
+    method: 'PUT',
+    body: JSON.stringify({
+      modules: modules.map((module) => ({
+        moduleId: module.id,
+        isEnabled: module.isEnabled,
+        versionNumber: module.versionNumber,
+      })),
+    }),
+  });
+}
+
+export function createAdministrationBranch(token: string, payload: CreateBranchPayload) {
   return apiRequest<AdministrationBranch>('/api/administration/branches', {
     token,
     method: 'POST',
     body: JSON.stringify({
       code: payload.code,
       name: payload.name,
+      posNo: payload.posNo,
       coverImageUrl: payload.coverImageUrl ?? null,
       galleryImageUrlsJson: payload.galleryImageUrlsJson ?? null,
       phone: payload.phone ?? null,
@@ -43,16 +60,14 @@ export function createAdministrationBranch(
   });
 }
 
-export function updateAdministrationBranch(
-  token: string,
-  branch: AdministrationBranch,
-) {
+export function updateAdministrationBranch(token: string, branch: AdministrationBranch) {
   return apiRequest<AdministrationBranch>(`/api/administration/branches/${branch.id}`, {
     token,
     method: 'PUT',
     body: JSON.stringify({
       code: branch.code,
       name: branch.name,
+      posNo: branch.posNo,
       coverImageUrl: branch.coverImageUrl ?? null,
       galleryImageUrlsJson: branch.galleryImageUrlsJson ?? null,
       phone: branch.phone ?? null,
@@ -68,10 +83,7 @@ export function updateAdministrationBranch(
   });
 }
 
-export function changeAdministrationBranchStatus(
-  token: string,
-  branch: AdministrationBranch,
-) {
+export function changeAdministrationBranchStatus(token: string, branch: AdministrationBranch) {
   return apiRequest<AdministrationBranch>(`/api/administration/branches/${branch.id}/status`, {
     token,
     method: 'PATCH',
@@ -93,10 +105,7 @@ export function createAdministrationRole(
   });
 }
 
-export function updateAdministrationRole(
-  token: string,
-  role: AdministrationRole,
-) {
+export function updateAdministrationRole(token: string, role: AdministrationRole) {
   return apiRequest<AdministrationRole>(`/api/administration/roles/${role.id}`, {
     token,
     method: 'PUT',
@@ -109,10 +118,7 @@ export function updateAdministrationRole(
   });
 }
 
-export function changeAdministrationRoleStatus(
-  token: string,
-  role: AdministrationRole,
-) {
+export function changeAdministrationRoleStatus(token: string, role: AdministrationRole) {
   return apiRequest<AdministrationRole>(`/api/administration/roles/${role.id}/status`, {
     token,
     method: 'PATCH',
@@ -134,6 +140,7 @@ export function createAdministrationUser(token: string, payload: AdministrationU
       phone: payload.phone,
       userType: payload.userType,
       password: payload.password,
+      employeeId: payload.employeeId ?? null,
       branches: payload.branches,
       roles: payload.roles,
     }),
@@ -142,7 +149,7 @@ export function createAdministrationUser(token: string, payload: AdministrationU
 
 export function updateAdministrationUser(
   token: string,
-  id: string,
+  id: number,
   payload: AdministrationUserPayload,
 ) {
   return apiRequest<AdministrationUser>(`/api/administration/users/${id}`, {
@@ -155,6 +162,7 @@ export function updateAdministrationUser(
       phone: payload.phone,
       userType: payload.userType,
       newPassword: payload.newPassword ?? null,
+      employeeId: payload.employeeId ?? null,
       branches: payload.branches,
       roles: payload.roles,
       versionNumber: payload.versionNumber,
@@ -200,22 +208,19 @@ export function updateAdministrationPaymentMethods(
   token: string,
   paymentMethods: AdministrationPaymentMethod[],
 ) {
-  return apiRequest<AdministrationPaymentMethod[]>(
-    '/api/administration/settings/payment-methods',
-    {
-      token,
-      method: 'PUT',
-      body: JSON.stringify({
-        paymentMethods: paymentMethods.map((item) => ({
-          paymentMethodId: item.id,
-          displayName: item.displayName,
-          displayOrder: item.displayOrder,
-          isEnabled: item.isEnabled,
-          providerCode: item.providerCode ?? null,
-          secretReference: item.secretReference ?? null,
-          versionNumber: item.versionNumber,
-        })),
-      }),
-    },
-  );
+  return apiRequest<AdministrationPaymentMethod[]>('/api/administration/settings/payment-methods', {
+    token,
+    method: 'PUT',
+    body: JSON.stringify({
+      paymentMethods: paymentMethods.map((item) => ({
+        paymentMethodId: item.id,
+        displayName: item.displayName,
+        displayOrder: item.displayOrder,
+        isEnabled: item.isEnabled,
+        providerCode: item.providerCode ?? null,
+        secretReference: item.secretReference ?? null,
+        versionNumber: item.versionNumber,
+      })),
+    }),
+  });
 }

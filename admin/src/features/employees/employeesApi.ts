@@ -15,17 +15,45 @@ function normalizeTimeOnly(value: string): string {
   return /^\d{2}:\d{2}$/.test(trimmed) ? `${trimmed}:00` : trimmed;
 }
 
-function normalizeAvailabilityPayload(payload: SaveAvailabilityPayload): SaveAvailabilityPayload {
+function toEntityId(value: string | number, fieldName: string): number {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error(`${fieldName} must be a valid numeric ID.`);
+  }
+  return id;
+}
+
+function normalizeEmployeePayload(payload: SaveEmployeePayload) {
   return {
     ...payload,
+    branches: payload.branches.map((branch) => ({
+      ...branch,
+      branchId: toEntityId(branch.branchId, 'branchId'),
+    })),
+    skills: payload.skills.map((skill) => ({
+      ...skill,
+      // Object.entries() always returns string keys. Convert the service key
+      // back to the BIGINT/long API contract before sending it to the backend.
+      serviceId: toEntityId(skill.serviceId, 'serviceId'),
+    })),
+  };
+}
+
+function normalizeAvailabilityPayload(payload: SaveAvailabilityPayload) {
+  return {
+    ...payload,
+    employeeId: toEntityId(payload.employeeId, 'employeeId'),
+    branchId: payload.branchId ? toEntityId(payload.branchId, 'branchId') : null,
     startTime: normalizeTimeOnly(payload.startTime),
     endTime: normalizeTimeOnly(payload.endTime),
   };
 }
 
-function normalizeShiftPayload(payload: SaveShiftPayload): SaveShiftPayload {
+function normalizeShiftPayload(payload: SaveShiftPayload) {
   return {
     ...payload,
+    employeeId: toEntityId(payload.employeeId, 'employeeId'),
+    branchId: toEntityId(payload.branchId, 'branchId'),
     startTime: normalizeTimeOnly(payload.startTime),
     endTime: normalizeTimeOnly(payload.endTime),
   };
@@ -46,31 +74,37 @@ export function getEmployees(
   return apiRequest<EmployeeSummary[]>(`/api/employees?${query}`, { token });
 }
 
-export function getEmployee(token: string, id: string): Promise<EmployeeDetails> {
+export function getEmployee(token: string, id: number): Promise<EmployeeDetails> {
   return apiRequest<EmployeeDetails>(`/api/employees/${id}`, { token });
 }
 
-export function createEmployee(token: string, payload: SaveEmployeePayload): Promise<EmployeeDetails> {
+export function createEmployee(
+  token: string,
+  payload: SaveEmployeePayload,
+): Promise<EmployeeDetails> {
   return apiRequest<EmployeeDetails>('/api/employees', {
     token,
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizeEmployeePayload(payload)),
   });
 }
 
 export function updateEmployee(
   token: string,
-  id: string,
+  id: number,
   payload: SaveEmployeePayload,
 ): Promise<EmployeeDetails> {
   return apiRequest<EmployeeDetails>(`/api/employees/${id}`, {
     token,
     method: 'PUT',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizeEmployeePayload(payload)),
   });
 }
 
-export function changeEmployeeStatus(token: string, employee: EmployeeDetails): Promise<EmployeeDetails> {
+export function changeEmployeeStatus(
+  token: string,
+  employee: EmployeeDetails,
+): Promise<EmployeeDetails> {
   return apiRequest<EmployeeDetails>(`/api/employees/${employee.id}/status`, {
     token,
     method: 'PATCH',
@@ -83,7 +117,7 @@ export function changeEmployeeStatus(token: string, employee: EmployeeDetails): 
 
 export function getEmployeeAvailability(
   token: string,
-  employeeId: string,
+  employeeId: number,
   includeInactive = true,
 ): Promise<EmployeeAvailabilityRule[]> {
   return apiRequest<EmployeeAvailabilityRule[]>(
@@ -105,7 +139,7 @@ export function createAvailability(
 
 export function updateAvailability(
   token: string,
-  id: string,
+  id: number,
   payload: SaveAvailabilityPayload,
 ): Promise<EmployeeAvailabilityRule> {
   return apiRequest<EmployeeAvailabilityRule>(`/api/employee-availability/${id}`, {
@@ -131,7 +165,13 @@ export function changeAvailabilityStatus(
 
 export function getEmployeeShifts(
   token: string,
-  filters: { employeeId: string; branchId: string; from: string; to: string; includeInactive: boolean },
+  filters: {
+    employeeId: string;
+    branchId: string;
+    from: string;
+    to: string;
+    includeInactive: boolean;
+  },
 ): Promise<EmployeeShift[]> {
   const query = new URLSearchParams({
     from: filters.from,
@@ -151,7 +191,11 @@ export function createShift(token: string, payload: SaveShiftPayload): Promise<E
   });
 }
 
-export function updateShift(token: string, id: string, payload: SaveShiftPayload): Promise<EmployeeShift> {
+export function updateShift(
+  token: string,
+  id: number,
+  payload: SaveShiftPayload,
+): Promise<EmployeeShift> {
   return apiRequest<EmployeeShift>(`/api/employee-shifts/${id}`, {
     token,
     method: 'PUT',

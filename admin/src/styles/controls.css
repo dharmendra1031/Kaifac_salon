@@ -87,7 +87,7 @@
 .input-shell:has(input:disabled) {
   background: var(--ui-surface-subdued) !important;
   border-color: var(--ui-border) !important;
-  opacity: .72 !important;
+  opacity: 0.72 !important;
 }
 
 .input-shell > .input-shell__input:-webkit-autofill,

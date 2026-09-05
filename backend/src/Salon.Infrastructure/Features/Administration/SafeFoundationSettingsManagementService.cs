@@ -223,7 +223,7 @@ public sealed class SafeFoundationSettingsManagementService(
 
         if (template.ScopeType == FoundationSettingScopeTypes.Branch)
         {
-            var branchActive = template.BranchId is Guid branchId &&
+            var branchActive = template.BranchId is long branchId &&
                 await _dbContext.Branches.AsNoTracking().AnyAsync(
                     item => item.Id == branchId &&
                             item.SalonId == scope.SalonId &&
@@ -252,7 +252,7 @@ public sealed class SafeFoundationSettingsManagementService(
     private async Task<ResolvedScope> ResolveTaxScopeAsync(
         FoundationScope scope,
         string scopeType,
-        Guid? branchId,
+        long? branchId,
         bool requireActiveBranch,
         CancellationToken cancellationToken)
     {
@@ -269,7 +269,7 @@ public sealed class SafeFoundationSettingsManagementService(
         }
 
         if (normalized != FoundationSettingScopeTypes.Branch ||
-            branchId is not Guid selectedBranchId)
+            branchId is not long selectedBranchId)
         {
             throw Validation(
                 "scopeType",
@@ -298,12 +298,12 @@ public sealed class SafeFoundationSettingsManagementService(
     }
 
     private async Task EnsureNoRateOverlapAsync(
-        Guid taxComponentId,
+        long taxComponentId,
         string scopeType,
-        Guid scopeId,
+        long scopeId,
         DateOnly effectiveFrom,
         DateOnly? effectiveTo,
-        Guid excludedRateId,
+        long excludedRateId,
         CancellationToken cancellationToken)
     {
         var end = effectiveTo ?? DateOnly.MaxValue;
@@ -360,8 +360,8 @@ public sealed class SafeFoundationSettingsManagementService(
     private FoundationScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new FoundationSettingsAuthenticationException();
         }
@@ -371,7 +371,7 @@ public sealed class SafeFoundationSettingsManagementService(
 
     private static void ValidateTaxRate(UpdateTaxRateCommand command)
     {
-        if (command.Id == Guid.Empty)
+        if (command.Id == 0)
         {
             throw Validation("id", "A valid tax rate is required.");
         }
@@ -428,6 +428,6 @@ public sealed class SafeFoundationSettingsManagementService(
         item.IsEnabled,
         item.VersionNumber);
 
-    private sealed record FoundationScope(Guid UserId, Guid SalonId, Guid? BranchId);
-    private sealed record ResolvedScope(string ScopeType, Guid ScopeId, Guid? BranchId);
+    private sealed record FoundationScope(long UserId, long SalonId, long? BranchId);
+    private sealed record ResolvedScope(string ScopeType, long ScopeId, long? BranchId);
 }

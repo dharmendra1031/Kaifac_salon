@@ -1,5 +1,5 @@
 param(
-    [string]$MigrationName = "InitialFoundation",
+    [string]$MigrationName = "InitialNumericIds",
     [switch]$ApplyDatabase
 )
 
@@ -9,6 +9,7 @@ $apiProject = "backend/src/Salon.Api/Salon.Api.csproj"
 $infrastructureProject = "backend/src/Salon.Infrastructure/Salon.Infrastructure.csproj"
 $migrationsDirectory = Join-Path $repoRoot "backend/src/Salon.Infrastructure/Persistence/Migrations"
 $buildConfiguration = "Release"
+$sdkCheckScript = Join-Path $PSScriptRoot "assert-dotnet-sdk.ps1"
 
 function Invoke-DotNet {
     param(
@@ -29,17 +30,10 @@ try {
         throw "Missing .env file. Copy .env.example to .env and configure the SQL Server connection and JWT secret before running this script."
     }
 
-    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        throw ".NET SDK 8 or newer is not installed, or dotnet is not available in PATH."
+    if (-not (Test-Path $sdkCheckScript)) {
+        throw "Missing SDK prerequisite checker: $sdkCheckScript"
     }
-
-    $sdkVersion = (dotnet --version).Trim()
-    $sdkMajorText = ($sdkVersion -split '\.')[0]
-    $sdkMajor = 0
-    if (-not [int]::TryParse($sdkMajorText, [ref]$sdkMajor) -or $sdkMajor -lt 8) {
-        throw "This project requires .NET SDK 8 or newer. Detected SDK version: $sdkVersion"
-    }
-
+    $sdkVersion = & $sdkCheckScript -RepositoryRoot $repoRoot.Path | Select-Object -Last 1
     Write-Host "Using .NET SDK $sdkVersion to build the net8.0 project."
 
     $existingMigration = @()

@@ -5,6 +5,7 @@ namespace Salon.Api.Endpoints.Administration;
 public sealed record CreateAdministrationBranchRequest(
     string? Code,
     string? Name,
+    int PosNo,
     string? CoverImageUrl,
     string? GalleryImageUrlsJson,
     string? Phone,
@@ -19,6 +20,7 @@ public sealed record CreateAdministrationBranchRequest(
     public CreateAdministrationBranchCommand ToCommand() => new(
         Code ?? string.Empty,
         Name ?? string.Empty,
+        PosNo,
         CoverImageUrl,
         GalleryImageUrlsJson,
         Phone,
@@ -34,6 +36,7 @@ public sealed record CreateAdministrationBranchRequest(
 public sealed record UpdateAdministrationBranchRequest(
     string? Code,
     string? Name,
+    int PosNo,
     string? CoverImageUrl,
     string? GalleryImageUrlsJson,
     string? Phone,
@@ -46,10 +49,11 @@ public sealed record UpdateAdministrationBranchRequest(
     string? TimeZoneId,
     long VersionNumber)
 {
-    public UpdateAdministrationBranchCommand ToCommand(Guid id) => new(
+    public UpdateAdministrationBranchCommand ToCommand(long id) => new(
         id,
         Code ?? string.Empty,
         Name ?? string.Empty,
+        PosNo,
         CoverImageUrl,
         GalleryImageUrlsJson,
         Phone,
@@ -69,35 +73,35 @@ public sealed record CreateAdministrationRoleRequest(
     string? Code,
     string? Name,
     string? Description,
-    IReadOnlyCollection<Guid>? PermissionIds)
+    IReadOnlyCollection<long>? PermissionIds)
 {
     public CreateAdministrationRoleCommand ToCommand() => new(
         Code ?? string.Empty,
         Name ?? string.Empty,
         Description,
-        PermissionIds ?? Array.Empty<Guid>());
+        PermissionIds ?? Array.Empty<long>());
 }
 
 public sealed record UpdateAdministrationRoleRequest(
     string? Name,
     string? Description,
-    IReadOnlyCollection<Guid>? PermissionIds,
+    IReadOnlyCollection<long>? PermissionIds,
     long VersionNumber)
 {
-    public UpdateAdministrationRoleCommand ToCommand(Guid id) => new(
+    public UpdateAdministrationRoleCommand ToCommand(long id) => new(
         id,
         Name ?? string.Empty,
         Description,
-        PermissionIds ?? Array.Empty<Guid>(),
+        PermissionIds ?? Array.Empty<long>(),
         VersionNumber);
 }
 
-public sealed record AdministrationUserBranchRequest(Guid BranchId, bool IsDefault)
+public sealed record AdministrationUserBranchRequest(long BranchId, bool IsDefault)
 {
     public AdministrationUserBranchInput ToInput() => new(BranchId, IsDefault);
 }
 
-public sealed record AdministrationUserRoleRequest(Guid RoleId, string? ScopeType, Guid? BranchId)
+public sealed record AdministrationUserRoleRequest(long RoleId, string? ScopeType, long? BranchId)
 {
     public AdministrationUserRoleInput ToInput() => new(
         RoleId,
@@ -112,6 +116,7 @@ public sealed record CreateAdministrationUserRequest(
     string? Phone,
     string? UserType,
     string? Password,
+    long? EmployeeId,
     IReadOnlyCollection<AdministrationUserBranchRequest?>? Branches,
     IReadOnlyCollection<AdministrationUserRoleRequest?>? Roles)
 {
@@ -123,11 +128,12 @@ public sealed record CreateAdministrationUserRequest(
         UserType ?? string.Empty,
         Password ?? string.Empty,
         (Branches ?? Array.Empty<AdministrationUserBranchRequest?>())
-            .Select(item => item?.ToInput() ?? new AdministrationUserBranchInput(Guid.Empty, false))
+            .Select(item => item?.ToInput() ?? new AdministrationUserBranchInput(0, false))
             .ToArray(),
         (Roles ?? Array.Empty<AdministrationUserRoleRequest?>())
-            .Select(item => item?.ToInput() ?? new AdministrationUserRoleInput(Guid.Empty, string.Empty, null))
-            .ToArray());
+            .Select(item => item?.ToInput() ?? new AdministrationUserRoleInput(0, string.Empty, null))
+            .ToArray(),
+        EmployeeId);
 }
 
 public sealed record UpdateAdministrationUserRequest(
@@ -137,11 +143,12 @@ public sealed record UpdateAdministrationUserRequest(
     string? Phone,
     string? UserType,
     string? NewPassword,
+    long? EmployeeId,
     IReadOnlyCollection<AdministrationUserBranchRequest?>? Branches,
     IReadOnlyCollection<AdministrationUserRoleRequest?>? Roles,
     long VersionNumber)
 {
-    public UpdateAdministrationUserCommand ToCommand(Guid id) => new(
+    public UpdateAdministrationUserCommand ToCommand(long id) => new(
         id,
         FullName ?? string.Empty,
         AvatarUrl,
@@ -150,12 +157,13 @@ public sealed record UpdateAdministrationUserRequest(
         UserType ?? string.Empty,
         NewPassword,
         (Branches ?? Array.Empty<AdministrationUserBranchRequest?>())
-            .Select(item => item?.ToInput() ?? new AdministrationUserBranchInput(Guid.Empty, false))
+            .Select(item => item?.ToInput() ?? new AdministrationUserBranchInput(0, false))
             .ToArray(),
         (Roles ?? Array.Empty<AdministrationUserRoleRequest?>())
-            .Select(item => item?.ToInput() ?? new AdministrationUserRoleInput(Guid.Empty, string.Empty, null))
+            .Select(item => item?.ToInput() ?? new AdministrationUserRoleInput(0, string.Empty, null))
             .ToArray(),
-        VersionNumber);
+        VersionNumber,
+        EmployeeId);
 }
 
 public sealed record UpdateAdministrationSalonSettingsRequest(
@@ -207,7 +215,7 @@ public sealed record UpdateAdministrationLanguagesRequest(
 }
 
 public sealed record AdministrationPaymentMethodRequest(
-    Guid PaymentMethodId,
+    long PaymentMethodId,
     string? DisplayName,
     int DisplayOrder,
     bool IsEnabled,
@@ -231,7 +239,7 @@ public sealed record UpdateAdministrationPaymentMethodsRequest(
     public UpdateAdministrationPaymentMethodsCommand ToCommand() => new(
         (PaymentMethods ?? Array.Empty<AdministrationPaymentMethodRequest?>())
             .Select(item => item?.ToInput() ?? new AdministrationPaymentMethodInput(
-                Guid.Empty,
+                0,
                 string.Empty,
                 0,
                 false,

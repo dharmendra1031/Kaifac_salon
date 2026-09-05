@@ -3,7 +3,7 @@ using Salon.Application.Features.ServicePackages;
 namespace Salon.Api.Endpoints.ServicePackages;
 
 public sealed record ServicePackageItemRequest(
-    Guid ServiceId,
+    long ServiceId,
     int AllowedQuantity,
     int? ValidityDaysOverride,
     int DisplayOrder)
@@ -13,7 +13,7 @@ public sealed record ServicePackageItemRequest(
 }
 
 public sealed record ServicePackageBranchRequest(
-    Guid BranchId,
+    long BranchId,
     decimal? OverridePrice,
     DateOnly? AvailableFrom,
     DateOnly? AvailableTo,
@@ -65,7 +65,7 @@ public sealed record UpdateServicePackageRequest(
     IReadOnlyCollection<ServicePackageItemRequest> Items,
     IReadOnlyCollection<ServicePackageBranchRequest> Branches)
 {
-    public UpdateServicePackageCommand ToCommand(Guid id) =>
+    public UpdateServicePackageCommand ToCommand(long id) =>
         new(
             id,
             Code,
@@ -87,8 +87,8 @@ public sealed record ChangeServicePackageStatusRequest(
     long VersionNumber);
 
 public sealed record CreateBranchServicePriceRequest(
-    Guid BranchId,
-    Guid ServiceId,
+    long BranchId,
+    long ServiceId,
     decimal Price,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo)
@@ -98,14 +98,14 @@ public sealed record CreateBranchServicePriceRequest(
 }
 
 public sealed record UpdateBranchServicePriceRequest(
-    Guid BranchId,
-    Guid ServiceId,
+    long BranchId,
+    long ServiceId,
     decimal Price,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo,
     long VersionNumber)
 {
-    public UpdateBranchServicePriceOverrideCommand ToCommand(Guid id) =>
+    public UpdateBranchServicePriceOverrideCommand ToCommand(long id) =>
         new(id, BranchId, ServiceId, Price, EffectiveFrom, EffectiveTo, VersionNumber);
 }
 
@@ -114,7 +114,7 @@ public sealed record ChangeBranchServicePriceStatusRequest(
     long VersionNumber);
 
 public sealed record PackageServiceOptionResponse(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -134,7 +134,7 @@ public sealed record PackageServiceOptionResponse(
 }
 
 public sealed record PackageBranchOptionResponse(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     bool IsActive,
@@ -165,8 +165,8 @@ public sealed record ServicePackageOptionsResponse(
 }
 
 public sealed record ServicePackageItemResponse(
-    Guid Id,
-    Guid ServiceId,
+    long Id,
+    long ServiceId,
     string ServiceCode,
     string ServiceNameEnglish,
     string ServiceNameArabic,
@@ -195,8 +195,8 @@ public sealed record ServicePackageItemResponse(
 }
 
 public sealed record ServicePackageBranchResponse(
-    Guid Id,
-    Guid BranchId,
+    long Id,
+    long BranchId,
     string BranchCode,
     string BranchName,
     decimal? OverridePrice,
@@ -221,7 +221,7 @@ public sealed record ServicePackageBranchResponse(
 }
 
 public sealed record ServicePackageResponse(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -271,11 +271,11 @@ public sealed record ServicePackageListResponse(
 }
 
 public sealed record BranchServicePriceResponse(
-    Guid Id,
-    Guid BranchId,
+    long Id,
+    long BranchId,
     string BranchCode,
     string BranchName,
-    Guid ServiceId,
+    long ServiceId,
     string ServiceCode,
     string ServiceNameEnglish,
     string ServiceNameArabic,

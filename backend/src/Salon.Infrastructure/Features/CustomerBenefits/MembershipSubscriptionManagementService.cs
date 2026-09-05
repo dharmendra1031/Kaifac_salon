@@ -118,9 +118,9 @@ public sealed class MembershipSubscriptionManagementService(
     public async Task<MembershipSubscriptionListResult> GetSubscriptionsAsync(
         int page,
         int pageSize,
-        Guid? branchId,
-        Guid? customerId,
-        Guid? membershipPlanId,
+        long? branchId,
+        long? customerId,
+        long? membershipPlanId,
         string? status,
         string? search,
         CancellationToken cancellationToken = default)
@@ -141,17 +141,17 @@ public sealed class MembershipSubscriptionManagementService(
                 item.SalonId == scope.SalonId &&
                 access.ReadableBranchIds.Contains(item.PurchaseBranchId));
 
-        if (branchId is Guid requestedBranchId)
+        if (branchId is long requestedBranchId)
         {
             query = query.Where(item => item.PurchaseBranchId == requestedBranchId);
         }
 
-        if (customerId is Guid requestedCustomerId)
+        if (customerId is long requestedCustomerId)
         {
             query = query.Where(item => item.CustomerId == requestedCustomerId);
         }
 
-        if (membershipPlanId is Guid requestedPlanId)
+        if (membershipPlanId is long requestedPlanId)
         {
             query = query.Where(item => item.MembershipPlanId == requestedPlanId);
         }
@@ -191,7 +191,7 @@ public sealed class MembershipSubscriptionManagementService(
     }
 
     public async Task<MembershipSubscriptionResult> GetSubscriptionAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var (scope, access) = await GetAccessAsync(cancellationToken);
@@ -252,6 +252,10 @@ public sealed class MembershipSubscriptionManagementService(
             renewedFromSubscriptionId: null);
 
         Subscriptions.Add(subscription);
+        await SaveWithWriteHandlingAsync(
+            "The membership subscription conflicts with an existing renewal or subscription record.",
+            cancellationToken);
+
         AddAudit(
             scope,
             "MEMBERSHIP_SUBSCRIPTION_CREATED",
@@ -350,6 +354,10 @@ public sealed class MembershipSubscriptionManagementService(
             source.Id);
 
         Subscriptions.Add(renewal);
+        await SaveWithWriteHandlingAsync(
+            "This membership subscription has already been renewed or conflicts with another subscription.",
+            cancellationToken);
+
         AddAudit(
             scope,
             "MEMBERSHIP_SUBSCRIPTION_RENEWED",
@@ -431,8 +439,8 @@ public sealed class MembershipSubscriptionManagementService(
     }
 
     private async Task<MembershipSubscription> GetSubscriptionEntityAsync(
-        Guid salonId,
-        Guid id,
+        long salonId,
+        long id,
         bool asTracking,
         CancellationToken cancellationToken) =>
         await SubscriptionQuery(asTracking).SingleOrDefaultAsync(item =>
@@ -442,8 +450,8 @@ public sealed class MembershipSubscriptionManagementService(
             "Membership subscription was not found.");
 
     private async Task<Customer> GetActiveCustomerAsync(
-        Guid salonId,
-        Guid customerId,
+        long salonId,
+        long customerId,
         CancellationToken cancellationToken) =>
         await _dbContext.Customers.SingleOrDefaultAsync(item =>
             item.Id == customerId &&
@@ -455,9 +463,9 @@ public sealed class MembershipSubscriptionManagementService(
             "Select an active customer from this salon.");
 
     private async Task<PlanSelection> GetActivePlanSelectionAsync(
-        Guid salonId,
-        Guid membershipPlanId,
-        Guid branchId,
+        long salonId,
+        long membershipPlanId,
+        long branchId,
         CancellationToken cancellationToken)
     {
         var plan = await _dbContext.MembershipPlans
@@ -488,11 +496,11 @@ public sealed class MembershipSubscriptionManagementService(
     }
 
     private async Task EnsureNoOverlapAsync(
-        Guid salonId,
-        Guid customerId,
+        long salonId,
+        long customerId,
         DateOnly startDate,
         DateOnly expiryDate,
-        Guid? excludedId,
+        long? excludedId,
         CancellationToken cancellationToken)
     {
         var overlaps = await Subscriptions.AsNoTracking().AnyAsync(item =>
@@ -515,12 +523,12 @@ public sealed class MembershipSubscriptionManagementService(
         MembershipPlanScope scope,
         Customer customer,
         PlanSelection selection,
-        Guid purchaseBranchId,
+        long purchaseBranchId,
         DateOnly purchaseDate,
         DateOnly startDate,
         DateOnly expiryDate,
         decimal paidAmount,
-        Guid? renewedFromSubscriptionId) =>
+        long? renewedFromSubscriptionId) =>
         new()
         {
             SalonId = scope.SalonId,
@@ -594,7 +602,7 @@ public sealed class MembershipSubscriptionManagementService(
             item.CancelledAtUtc,
             item.CancellationReason,
             item.RenewedFromSubscriptionId,
-            item.Renewals.Select(renewal => (Guid?)renewal.Id).SingleOrDefault(),
+            item.Renewals.Select(renewal => (long?)renewal.Id).SingleOrDefault(),
             item.VersionNumber);
 
     private static string GetStatus(
@@ -637,9 +645,9 @@ public sealed class MembershipSubscriptionManagementService(
 
     private static void ValidateReadableBranch(
         MembershipPlanAccess access,
-        Guid? branchId)
+        long? branchId)
     {
-        if (branchId is Guid requestedBranchId &&
+        if (branchId is long requestedBranchId &&
             !access.ReadableBranchIds.Contains(requestedBranchId))
         {
             throw new MembershipSubscriptionNotFoundException("Branch was not found.");
@@ -648,7 +656,7 @@ public sealed class MembershipSubscriptionManagementService(
 
     private static void ValidateManageableBranch(
         MembershipPlanAccess access,
-        Guid branchId)
+        long branchId)
     {
         if (!access.ManageableBranchIds.Contains(branchId))
         {
@@ -703,7 +711,7 @@ public sealed class MembershipSubscriptionManagementService(
     }
 
     private async Task<CurrencySettings> GetCurrencySettingsAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken)
     {
         var settings = await _dbContext.SalonSettings
@@ -727,7 +735,7 @@ public sealed class MembershipSubscriptionManagementService(
     }
 
     private async Task<DateOnly> GetSalonTodayAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken)
     {
         var timeZoneId = await _dbContext.SalonSettings
@@ -833,7 +841,7 @@ public sealed class MembershipSubscriptionManagementService(
     private void AddAudit(
         MembershipPlanScope scope,
         string action,
-        Guid entityId,
+        long entityId,
         object metadata)
     {
         _dbContext.AuditLogs.Add(new AuditLog

@@ -140,7 +140,7 @@ public static class ServicePackageValidators
             return;
         }
 
-        if (items.Any(item => item.ServiceId == Guid.Empty))
+        if (items.Any(item => item.ServiceId == 0))
         {
             errors["items"] = ["Every package item must reference a service."];
         }
@@ -187,7 +187,7 @@ public static class ServicePackageValidators
             return;
         }
 
-        if (branches.Any(item => item.BranchId == Guid.Empty))
+        if (branches.Any(item => item.BranchId == 0))
         {
             errors["branches"] = ["Every package branch rule must reference a branch."];
         }
@@ -220,8 +220,8 @@ public static class ServicePackageValidators
     }
 
     private static Dictionary<string, string[]> ValidateBranchPriceOverride(
-        Guid branchId,
-        Guid serviceId,
+        long branchId,
+        long serviceId,
         decimal price,
         DateOnly effectiveFrom,
         DateOnly? effectiveTo,
@@ -229,12 +229,12 @@ public static class ServicePackageValidators
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
-        if (branchId == Guid.Empty)
+        if (branchId == 0)
         {
             errors["branchId"] = ["Select a branch."];
         }
 
-        if (serviceId == Guid.Empty)
+        if (serviceId == 0)
         {
             errors["serviceId"] = ["Select a service."];
         }

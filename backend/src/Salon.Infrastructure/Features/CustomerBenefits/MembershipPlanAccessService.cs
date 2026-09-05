@@ -15,8 +15,8 @@ public sealed class MembershipPlanAccessService(
     public MembershipPlanScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new MembershipPlanAuthenticationException();
         }
@@ -127,16 +127,16 @@ public sealed class MembershipPlanAccessService(
 
     private sealed record ScopedMembershipPermission(
         string ScopeType,
-        Guid ScopeId,
+        long ScopeId,
         string PermissionCode);
 }
 
 public sealed record MembershipPlanScope(
-    Guid UserId,
-    Guid SalonId,
-    Guid? BranchId);
+    long UserId,
+    long SalonId,
+    long? BranchId);
 
 public sealed record MembershipPlanAccess(
-    IReadOnlySet<Guid> ReadableBranchIds,
-    IReadOnlySet<Guid> ManageableBranchIds,
+    IReadOnlySet<long> ReadableBranchIds,
+    IReadOnlySet<long> ManageableBranchIds,
     bool CanManagePlanMaster);

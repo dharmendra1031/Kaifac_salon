@@ -11,9 +11,7 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { Field, InlineAlert, TextInput,
-  ActionButton
-} from '../../shared/ui';
+import { Field, InlineAlert, TextInput, ActionButton } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
 import { ImageGalleryUploadField } from '../../shared/ImageGalleryUploadField';
 import {
@@ -26,15 +24,20 @@ import type { AdministrationBranch } from './administrationTypes';
 interface BranchAdministrationPanelProps {
   token: string;
   branches: AdministrationBranch[];
+  canManage: boolean;
   onChanged: () => void;
 }
 
-type BranchDraft = Omit<AdministrationBranch, 'countryCode'>;
+type BranchDraft = Omit<AdministrationBranch, 'id' | 'countryCode' | 'posNo'> & {
+  id: number | null;
+  posNo: string;
+};
 
 const emptyDraft: BranchDraft = {
-  id: '',
+  id: null,
   code: '',
   name: '',
+  posNo: '1',
   coverImageUrl: '',
   galleryImageUrlsJson: null,
   phone: '',
@@ -54,7 +57,12 @@ function optionalText(value: string | null | undefined): string | null {
   return normalized.length > 0 ? normalized : null;
 }
 
-export function BranchAdministrationPanel({ token, branches, onChanged }: BranchAdministrationPanelProps) {
+export function BranchAdministrationPanel({
+  token,
+  branches,
+  canManage,
+  onChanged,
+}: BranchAdministrationPanelProps) {
   const navigate = useNavigate();
   const { session, signOut } = useAuth();
   const { t } = useLocale();
@@ -63,9 +71,19 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
   const [notice, setNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
-  const isEditing = draft.id.length > 0;
-  const activeCount = useMemo(() => branches.filter((branch) => branch.isActive).length, [branches]);
-  const canSubmit = draft.code.trim().length > 0 && draft.name.trim().length > 0 && draft.timeZoneId.trim().length > 0;
+  const isEditing = draft.id !== null;
+  const activeCount = useMemo(
+    () => branches.filter((branch) => branch.isActive).length,
+    [branches],
+  );
+  const canSubmit =
+    canManage &&
+    draft.code.trim().length > 0 &&
+    draft.name.trim().length > 0 &&
+    Number.isInteger(Number(draft.posNo)) &&
+    Number(draft.posNo) >= 1 &&
+    Number(draft.posNo) <= 999999 &&
+    draft.timeZoneId.trim().length > 0;
 
   function fieldError(fieldName: string): string | undefined {
     const message = getFieldError(error?.fieldErrors ?? {}, fieldName);
@@ -80,6 +98,7 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
       id: branch.id,
       code: branch.code,
       name: branch.name,
+      posNo: String(branch.posNo),
       coverImageUrl: branch.coverImageUrl ?? '',
       galleryImageUrlsJson: branch.galleryImageUrlsJson ?? null,
       phone: branch.phone ?? '',
@@ -113,6 +132,7 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
     const normalized = {
       code: draft.code.trim(),
       name: draft.name.trim(),
+      posNo: Number(draft.posNo),
       coverImageUrl: optionalText(draft.coverImageUrl),
       galleryImageUrlsJson: draft.galleryImageUrlsJson,
       phone: optionalText(draft.phone),
@@ -126,7 +146,7 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
     };
 
     try {
-      if (isEditing) {
+      if (draft.id !== null) {
         await updateAdministrationBranch(token, {
           ...normalized,
           id: draft.id,
@@ -142,7 +162,11 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
       setDraft(emptyDraft);
       onChanged();
     } catch (requestError) {
-      setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to save branch')));
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, t('Unable to save branch')),
+      );
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -150,7 +174,7 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
   }
 
   async function toggleStatus(branch: AdministrationBranch) {
-    if (submitLock.current || (branch.isActive && activeCount <= 1)) return;
+    if (!canManage || submitLock.current || (branch.isActive && activeCount <= 1)) return;
     const action = t(branch.isActive ? 'Deactivate' : 'Activate');
     if (!window.confirm(t('{action} {name}?', { action, name: branch.name }))) return;
     submitLock.current = true;
@@ -159,7 +183,9 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
     setNotice(null);
     try {
       await changeAdministrationBranchStatus(token, branch);
-      const deactivatedCurrentBranch = branch.isActive && branch.id === (session?.user.currentBranchId ?? session?.user.defaultBranchId);
+      const currentBranchId =
+        session?.user.currentBranchId ?? session?.user.defaultBranchId ?? null;
+      const deactivatedCurrentBranch = branch.isActive && branch.id === currentBranchId;
       if (deactivatedCurrentBranch) {
         signOut();
         navigate('/login', { replace: true });
@@ -169,7 +195,11 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
       if (draft.id === branch.id) setDraft(emptyDraft);
       onChanged();
     } catch (requestError) {
-      setError(requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to change branch status')));
+      setError(
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(0, t('Unable to change branch status')),
+      );
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -182,8 +212,19 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
     <div className="admin-resource-editor administration-branches-panel">
       <div>
         <div className="administration-panel-heading">
-          <div><h2>{t('{count} branches', { count: branches.length })}</h2><p>{t('{count} active branches are available for user assignment.', { count: activeCount })}</p></div>
-          <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">{t('New branch')}</ActionButton>
+          <div>
+            <h2>{t('{count} branches', { count: branches.length })}</h2>
+            <p>
+              {t('{count} active branches are available for user assignment.', {
+                count: activeCount,
+              })}
+            </p>
+          </div>
+          {canManage && (
+            <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">
+              {t('New branch')}
+            </ActionButton>
+          )}
         </div>
         <IndexTable
           ariaLabel={t('Branch directory')}
@@ -193,50 +234,248 @@ export function BranchAdministrationPanel({ token, branches, onChanged }: Branch
           headers={[t('Branch'), t('Status')]}
         >
           {branches.map((branch) => (
-            <IndexRow className={draft.id === branch.id ? 'is-selected' : ''} key={branch.id} onClick={() => edit(branch)}>
-              <IndexCell><strong>{branch.name}</strong><small>{branch.code} · {branch.timeZoneId}</small><small>{[branch.locality, branch.administrativeArea, branch.countryCode].filter(Boolean).join(', ') || t('Address not configured')}</small></IndexCell>
-              <IndexCell><StatusBadge tone={branch.isActive ? 'success' : 'neutral'}>{t(branch.isActive ? 'Active' : 'Inactive')}</StatusBadge></IndexCell>
+            <IndexRow
+              className={draft.id === branch.id ? 'is-selected' : ''}
+              key={branch.id}
+              onClick={() => edit(branch)}
+            >
+              <IndexCell>
+                <strong>{branch.name}</strong>
+                <small>
+                  {branch.code} · {t('POS No.')} {branch.posNo} · {branch.timeZoneId}
+                </small>
+                <small>
+                  {[branch.locality, branch.administrativeArea, branch.countryCode]
+                    .filter(Boolean)
+                    .join(', ') || t('Address not configured')}
+                </small>
+              </IndexCell>
+              <IndexCell>
+                <StatusBadge tone={branch.isActive ? 'success' : 'neutral'}>
+                  {t(branch.isActive ? 'Active' : 'Inactive')}
+                </StatusBadge>
+              </IndexCell>
             </IndexRow>
           ))}
         </IndexTable>
       </div>
 
       <form className="admin-resource-editor__workspace" onSubmit={submit}>
-        <FormCard title={isEditing ? draft.name || t('Branch details') : t('New salon branch')} description={t(isEditing ? 'Edit branch contact, address and timezone.' : 'Create a new salon branch.')}>
-          <ImageUploadField label={t('Branch cover photo')} onChange={(coverImageUrl) => setDraft({ ...draft, coverImageUrl })} purpose="branch" token={token} value={draft.coverImageUrl ?? ''} />
-          <ImageGalleryUploadField label={t('Branch gallery')} onChange={(paths) => setDraft({ ...draft, galleryImageUrlsJson: paths.length ? JSON.stringify(paths) : null })} purpose="branch" token={token} values={parseImageUrls(draft.galleryImageUrlsJson)} />
-          {activeCount <= 1 && <InlineAlert title={t('Last active branch protected')} message={t('Create or activate another branch before deactivating the last active branch.')} tone="info" />}
+        <FormCard
+          title={isEditing ? draft.name || t('Branch details') : t('New salon branch')}
+          description={t(
+            isEditing ? 'Edit branch contact, address and timezone.' : 'Create a new salon branch.',
+          )}
+        >
+          {canManage && (
+            <>
+              <ImageUploadField
+                label={t('Branch cover photo')}
+                onChange={(coverImageUrl) => setDraft({ ...draft, coverImageUrl })}
+                purpose="branch"
+                token={token}
+                value={draft.coverImageUrl ?? ''}
+              />
+              <ImageGalleryUploadField
+                label={t('Branch gallery')}
+                onChange={(paths) =>
+                  setDraft({
+                    ...draft,
+                    galleryImageUrlsJson: paths.length ? JSON.stringify(paths) : null,
+                  })
+                }
+                purpose="branch"
+                token={token}
+                values={parseImageUrls(draft.galleryImageUrlsJson)}
+              />
+            </>
+          )}
+          {activeCount <= 1 && (
+            <InlineAlert
+              title={t('Last active branch protected')}
+              message={t(
+                'Create or activate another branch before deactivating the last active branch.',
+              )}
+              tone="info"
+            />
+          )}
           {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
           {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
-          <fieldset disabled={isSubmitting}>
+          <fieldset disabled={isSubmitting || !canManage}>
             <div className="administration-form__grid">
-              <Field htmlFor="branch-code" label={t('Branch code')} error={fieldError('code')}><TextInput id="branch-code" maxLength={50} required value={draft.code} onChange={(event) => setDraft({ ...draft, code: event.target.value })} /></Field>
-              <Field htmlFor="branch-name" label={t('Branch name')} error={fieldError('name')}><TextInput id="branch-name" maxLength={160} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></Field>
-              <Field htmlFor="branch-phone" label={t('Phone')} optional error={fieldError('phone')}><TextInput id="branch-phone" value={draft.phone ?? ''} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} /></Field>
-              <Field htmlFor="branch-email" label={t('Email')} optional error={fieldError('email')}><TextInput id="branch-email" type="email" value={draft.email ?? ''} onChange={(event) => setDraft({ ...draft, email: event.target.value })} /></Field>
-              <Field htmlFor="branch-timezone" label={t('Timezone')} error={fieldError('timeZoneId')}><TextInput id="branch-timezone" required value={draft.timeZoneId} onChange={(event) => setDraft({ ...draft, timeZoneId: event.target.value })} /></Field>
-              <Field htmlFor="branch-postal" label={t('Postal code')} optional error={fieldError('postalCode')}><TextInput id="branch-postal" value={draft.postalCode ?? ''} onChange={(event) => setDraft({ ...draft, postalCode: event.target.value })} /></Field>
+              <Field htmlFor="branch-code" label={t('Branch code')} error={fieldError('code')}>
+                <TextInput
+                  id="branch-code"
+                  maxLength={50}
+                  required
+                  value={draft.code}
+                  onChange={(event) => setDraft({ ...draft, code: event.target.value })}
+                />
+              </Field>
+              <Field htmlFor="branch-name" label={t('Branch name')} error={fieldError('name')}>
+                <TextInput
+                  id="branch-name"
+                  maxLength={160}
+                  required
+                  value={draft.name}
+                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                />
+              </Field>
+              <Field htmlFor="branch-pos-no" label={t('POS No.')} error={fieldError('posNo')}>
+                <TextInput
+                  id="branch-pos-no"
+                  type="number"
+                  min={1}
+                  max={999999}
+                  step={1}
+                  required
+                  value={draft.posNo}
+                  onChange={(event) => setDraft({ ...draft, posNo: event.target.value })}
+                />
+              </Field>
+              <Field htmlFor="branch-phone" label={t('Phone')} optional error={fieldError('phone')}>
+                <TextInput
+                  id="branch-phone"
+                  value={draft.phone ?? ''}
+                  onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
+                />
+              </Field>
+              <Field htmlFor="branch-email" label={t('Email')} optional error={fieldError('email')}>
+                <TextInput
+                  id="branch-email"
+                  type="email"
+                  value={draft.email ?? ''}
+                  onChange={(event) => setDraft({ ...draft, email: event.target.value })}
+                />
+              </Field>
+              <Field
+                htmlFor="branch-timezone"
+                label={t('Timezone')}
+                error={fieldError('timeZoneId')}
+              >
+                <TextInput
+                  id="branch-timezone"
+                  required
+                  value={draft.timeZoneId}
+                  onChange={(event) => setDraft({ ...draft, timeZoneId: event.target.value })}
+                />
+              </Field>
+              <Field
+                htmlFor="branch-postal"
+                label={t('Postal code')}
+                optional
+                error={fieldError('postalCode')}
+              >
+                <TextInput
+                  id="branch-postal"
+                  value={draft.postalCode ?? ''}
+                  onChange={(event) => setDraft({ ...draft, postalCode: event.target.value })}
+                />
+              </Field>
             </div>
-            <Field htmlFor="branch-address-1" label={t('Address line 1')} optional error={fieldError('addressLine1')}><TextInput id="branch-address-1" value={draft.addressLine1 ?? ''} onChange={(event) => setDraft({ ...draft, addressLine1: event.target.value })} /></Field>
-            <Field htmlFor="branch-address-2" label={t('Address line 2')} optional error={fieldError('addressLine2')}><TextInput id="branch-address-2" value={draft.addressLine2 ?? ''} onChange={(event) => setDraft({ ...draft, addressLine2: event.target.value })} /></Field>
+            <Field
+              htmlFor="branch-address-1"
+              label={t('Address line 1')}
+              optional
+              error={fieldError('addressLine1')}
+            >
+              <TextInput
+                id="branch-address-1"
+                value={draft.addressLine1 ?? ''}
+                onChange={(event) => setDraft({ ...draft, addressLine1: event.target.value })}
+              />
+            </Field>
+            <Field
+              htmlFor="branch-address-2"
+              label={t('Address line 2')}
+              optional
+              error={fieldError('addressLine2')}
+            >
+              <TextInput
+                id="branch-address-2"
+                value={draft.addressLine2 ?? ''}
+                onChange={(event) => setDraft({ ...draft, addressLine2: event.target.value })}
+              />
+            </Field>
             <div className="administration-form__grid">
-              <Field htmlFor="branch-locality" label={t('Locality')} optional error={fieldError('locality')}><TextInput id="branch-locality" value={draft.locality ?? ''} onChange={(event) => setDraft({ ...draft, locality: event.target.value })} /></Field>
-              <Field htmlFor="branch-area" label={t('Administrative area')} optional error={fieldError('administrativeArea')}><TextInput id="branch-area" value={draft.administrativeArea ?? ''} onChange={(event) => setDraft({ ...draft, administrativeArea: event.target.value })} /></Field>
+              <Field
+                htmlFor="branch-locality"
+                label={t('Locality')}
+                optional
+                error={fieldError('locality')}
+              >
+                <TextInput
+                  id="branch-locality"
+                  value={draft.locality ?? ''}
+                  onChange={(event) => setDraft({ ...draft, locality: event.target.value })}
+                />
+              </Field>
+              <Field
+                htmlFor="branch-area"
+                label={t('Administrative area')}
+                optional
+                error={fieldError('administrativeArea')}
+              >
+                <TextInput
+                  id="branch-area"
+                  value={draft.administrativeArea ?? ''}
+                  onChange={(event) =>
+                    setDraft({ ...draft, administrativeArea: event.target.value })
+                  }
+                />
+              </Field>
             </div>
           </fieldset>
         </FormCard>
 
-        <SaveBar
-          message={t(isEditing ? 'Save branch details and operational settings.' : 'Create the new salon branch.')}
-          primaryAction={<ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">{t(isEditing ? 'Save changes' : 'Create branch')}</ActionButton>}
-          secondaryActions={isEditing ? <><ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">{t('Cancel')}</ActionButton>{selectedBranch && <ActionButton disabled={isSubmitting || (selectedBranch.isActive && activeCount <= 1)} onClick={() => void toggleStatus(selectedBranch)} type="button" variant="ghost">{t(selectedBranch.isActive ? 'Deactivate' : 'Activate')}</ActionButton>}</> : undefined}
-        />
+        {canManage && (
+          <SaveBar
+            message={t(
+              isEditing
+                ? 'Save branch details and operational settings.'
+                : 'Create the new salon branch.',
+            )}
+            primaryAction={
+              <ActionButton disabled={!canSubmit} isLoading={isSubmitting} type="submit">
+                {t(isEditing ? 'Save changes' : 'Create branch')}
+              </ActionButton>
+            }
+            secondaryActions={
+              isEditing ? (
+                <>
+                  <ActionButton
+                    disabled={isSubmitting}
+                    onClick={reset}
+                    type="button"
+                    variant="secondary"
+                  >
+                    {t('Cancel')}
+                  </ActionButton>
+                  {selectedBranch && (
+                    <ActionButton
+                      disabled={isSubmitting || (selectedBranch.isActive && activeCount <= 1)}
+                      onClick={() => void toggleStatus(selectedBranch)}
+                      type="button"
+                      variant="ghost"
+                    >
+                      {t(selectedBranch.isActive ? 'Deactivate' : 'Activate')}
+                    </ActionButton>
+                  )}
+                </>
+              ) : undefined
+            }
+          />
+        )}
       </form>
     </div>
   );
 }
 
 function parseImageUrls(value?: string | null): string[] {
-  try { return value ? JSON.parse(value) as string[] : []; } catch { return []; }
+  try {
+    return value ? (JSON.parse(value) as string[]) : [];
+  } catch {
+    return [];
+  }
 }

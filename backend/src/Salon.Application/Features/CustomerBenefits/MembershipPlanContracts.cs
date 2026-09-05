@@ -7,12 +7,12 @@ public static class MembershipPermissionCodes
 }
 
 public sealed record MembershipPlanBranchInput(
-    Guid BranchId,
+    long BranchId,
     decimal? OverridePrice,
     bool IsActive);
 
 public sealed record MembershipPlanBranchOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     bool IsActive)
@@ -30,8 +30,8 @@ public sealed record MembershipPlanOptionsResult(
 }
 
 public sealed record MembershipPlanBranchResult(
-    Guid Id,
-    Guid BranchId,
+    long Id,
+    long BranchId,
     string BranchCode,
     string BranchName,
     decimal? OverridePrice,
@@ -40,7 +40,7 @@ public sealed record MembershipPlanBranchResult(
     long VersionNumber);
 
 public sealed record MembershipPlanResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -77,7 +77,7 @@ public sealed record CreateMembershipPlanCommand(
     IReadOnlyCollection<MembershipPlanBranchInput> Branches);
 
 public sealed record UpdateMembershipPlanCommand(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -92,7 +92,7 @@ public sealed record UpdateMembershipPlanCommand(
     IReadOnlyCollection<MembershipPlanBranchInput> Branches);
 
 public sealed record ChangeMembershipPlanStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
@@ -102,13 +102,13 @@ public interface IMembershipPlanManagementService
         CancellationToken cancellationToken = default);
 
     Task<MembershipPlanListResult> GetPlansAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default);
 
     Task<MembershipPlanResult> GetPlanAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<MembershipPlanResult> CreatePlanAsync(

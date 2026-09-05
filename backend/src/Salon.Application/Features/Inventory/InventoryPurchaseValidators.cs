@@ -62,7 +62,7 @@ public static partial class InventoryPurchaseValidators
             command.Lines, command.IdempotencyKey, null));
 
     public static void ValidateAndThrow(UpdateGoodsReceiptCommand command) =>
-        Throw(GoodsReceiptErrors(Guid.NewGuid(), command.LocalReceiptDate,
+        Throw(GoodsReceiptErrors(1L, command.LocalReceiptDate,
             command.SupplierInvoiceNumber, command.SupplierInvoiceDate, command.Notes,
             command.Lines, null, command.VersionNumber));
 
@@ -93,7 +93,7 @@ public static partial class InventoryPurchaseValidators
     public static void ValidateAndThrow(InventoryBalanceQuery query)
     {
         var errors = PageErrors(query.Page, query.PageSize);
-        if (query.BranchId == Guid.Empty) errors["branchId"] = ["Branch is required."];
+        if (query.BranchId == 0) errors["branchId"] = ["Branch is required."];
         Optional(query.Search, "search", 160, errors);
         Throw(errors);
     }
@@ -110,7 +110,7 @@ public static partial class InventoryPurchaseValidators
     public static void ValidateAndThrow(PostInventoryAdjustmentCommand command)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (command.BranchId == Guid.Empty) errors["branchId"] = ["Branch is required."];
+        if (command.BranchId == 0) errors["branchId"] = ["Branch is required."];
         if (command.LocalBusinessDate == default) errors["localBusinessDate"] = ["Business date is required."];
         var type = NormalizeCode(command.TransactionType);
         if (type is not StockTransactionTypes.ManualAdjustment and not StockTransactionTypes.DamageWastage)
@@ -122,7 +122,7 @@ public static partial class InventoryPurchaseValidators
             errors["lines"] = ["A maximum of 500 adjustment lines is allowed."];
         else
         {
-            var duplicate = command.Lines.GroupBy(x => x.ProductId).FirstOrDefault(x => x.Key == Guid.Empty || x.Count() > 1);
+            var duplicate = command.Lines.GroupBy(x => x.ProductId).FirstOrDefault(x => x.Key == 0 || x.Count() > 1);
             if (duplicate is not null) errors["lines"] = ["Each valid product may appear only once."];
             var index = 0;
             foreach (var line in command.Lines)
@@ -167,10 +167,10 @@ public static partial class InventoryPurchaseValidators
     public static void ValidateAndThrow(BarcodeLabelQuery query)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (query.BranchId == Guid.Empty) errors["branchId"] = ["Branch is required."];
+        if (query.BranchId == 0) errors["branchId"] = ["Branch is required."];
         if (query.ProductIds is null || query.ProductIds.Count == 0)
             errors["productIds"] = ["Select at least one product."];
-        else if (query.ProductIds.Count > 200 || query.ProductIds.Any(x => x == Guid.Empty) || query.ProductIds.Distinct().Count() != query.ProductIds.Count)
+        else if (query.ProductIds.Count > 200 || query.ProductIds.Any(x => x == 0) || query.ProductIds.Distinct().Count() != query.ProductIds.Count)
             errors["productIds"] = ["Select 1 to 200 unique valid products."];
         if (query.CopiesPerProduct is < 1 or > 100)
             errors["copiesPerProduct"] = ["Copies per product must be between 1 and 100."];
@@ -206,13 +206,13 @@ public static partial class InventoryPurchaseValidators
     }
 
     private static Dictionary<string, string[]> PurchaseOrderErrors(
-        Guid branchId, Guid supplierId, DateOnly orderDate, DateOnly? deliveryDate,
+        long branchId, long supplierId, DateOnly orderDate, DateOnly? deliveryDate,
         decimal discount, decimal tax, string? notes,
         IReadOnlyCollection<PurchaseOrderLineInput> lines, string? idempotencyKey, long? version)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (branchId == Guid.Empty) errors["branchId"] = ["Branch is required."];
-        if (supplierId == Guid.Empty) errors["supplierId"] = ["Supplier is required."];
+        if (branchId == 0) errors["branchId"] = ["Branch is required."];
+        if (supplierId == 0) errors["supplierId"] = ["Supplier is required."];
         if (orderDate == default) errors["localOrderDate"] = ["Order date is required."];
         if (deliveryDate.HasValue && deliveryDate.Value < orderDate)
             errors["expectedDeliveryDate"] = ["Expected delivery date cannot be before the order date."];
@@ -229,7 +229,7 @@ public static partial class InventoryPurchaseValidators
     {
         if (lines is null || lines.Count == 0) { errors["lines"] = ["At least one product line is required."]; return; }
         if (lines.Count > 500) { errors["lines"] = ["A maximum of 500 product lines is allowed."]; return; }
-        if (lines.Any(x => x.ProductId == Guid.Empty) || lines.GroupBy(x => x.ProductId).Any(x => x.Count() > 1))
+        if (lines.Any(x => x.ProductId == 0) || lines.GroupBy(x => x.ProductId).Any(x => x.Count() > 1))
             errors["lines"] = ["Each valid product may appear only once."];
         var index = 0;
         foreach (var line in lines)
@@ -246,12 +246,12 @@ public static partial class InventoryPurchaseValidators
     }
 
     private static Dictionary<string, string[]> GoodsReceiptErrors(
-        Guid purchaseOrderId, DateOnly receiptDate, string? supplierInvoiceNumber,
+        long purchaseOrderId, DateOnly receiptDate, string? supplierInvoiceNumber,
         DateOnly? supplierInvoiceDate, string? notes,
         IReadOnlyCollection<GoodsReceiptLineInput> lines, string? idempotencyKey, long? version)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (purchaseOrderId == Guid.Empty) errors["purchaseOrderId"] = ["Purchase order is required."];
+        if (purchaseOrderId == 0) errors["purchaseOrderId"] = ["Purchase order is required."];
         if (receiptDate == default) errors["localReceiptDate"] = ["Receipt date is required."];
         Optional(supplierInvoiceNumber, "supplierInvoiceNumber", 100, errors);
         Optional(notes, "notes", 2000, errors);
@@ -261,7 +261,7 @@ public static partial class InventoryPurchaseValidators
         else if (lines.Count > 500) errors["lines"] = ["A maximum of 500 receipt lines is allowed."];
         else
         {
-            if (lines.Any(x => x.PurchaseOrderLineId == Guid.Empty) || lines.GroupBy(x => x.PurchaseOrderLineId).Any(x => x.Count() > 1))
+            if (lines.Any(x => x.PurchaseOrderLineId == 0) || lines.GroupBy(x => x.PurchaseOrderLineId).Any(x => x.Count() > 1))
                 errors["lines"] = ["Each valid purchase-order line may appear only once."];
             var index = 0;
             foreach (var line in lines)
@@ -285,13 +285,13 @@ public static partial class InventoryPurchaseValidators
     }
 
     private static Dictionary<string, string[]> TransferErrors(
-        Guid sourceBranchId, Guid destinationBranchId, DateOnly date, string? notes,
+        long sourceBranchId, long destinationBranchId, DateOnly date, string? notes,
         IReadOnlyCollection<InventoryTransferLineInput> lines, string? idempotencyKey, long? version)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (sourceBranchId == Guid.Empty) errors["sourceBranchId"] = ["Source branch is required."];
-        if (destinationBranchId == Guid.Empty) errors["destinationBranchId"] = ["Destination branch is required."];
-        if (sourceBranchId != Guid.Empty && sourceBranchId == destinationBranchId)
+        if (sourceBranchId == 0) errors["sourceBranchId"] = ["Source branch is required."];
+        if (destinationBranchId == 0) errors["destinationBranchId"] = ["Destination branch is required."];
+        if (sourceBranchId != 0 && sourceBranchId == destinationBranchId)
             errors["destinationBranchId"] = ["Destination branch must differ from source branch."];
         if (date == default) errors["localTransferDate"] = ["Transfer date is required."];
         Optional(notes, "notes", 2000, errors);
@@ -299,7 +299,7 @@ public static partial class InventoryPurchaseValidators
         else if (lines.Count > 500) errors["lines"] = ["A maximum of 500 transfer lines is allowed."];
         else
         {
-            if (lines.Any(x => x.ProductId == Guid.Empty) || lines.GroupBy(x => x.ProductId).Any(x => x.Count() > 1))
+            if (lines.Any(x => x.ProductId == 0) || lines.GroupBy(x => x.ProductId).Any(x => x.Count() > 1))
                 errors["lines"] = ["Each valid product may appear only once."];
             var index = 0;
             foreach (var line in lines)

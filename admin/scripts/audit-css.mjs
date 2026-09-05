@@ -54,7 +54,8 @@ async function auditFiles() {
 
     for (const { selector, scope } of selectors) {
       const scopedSelector = `${scope}::${selector}`;
-      if (seenInFile.has(scopedSelector)) warnings.push(`Repeated selector in ${relative} (${scope}): ${selector}`);
+      if (seenInFile.has(scopedSelector))
+        warnings.push(`Repeated selector in ${relative} (${scope}): ${selector}`);
       seenInFile.add(scopedSelector);
 
       const owners = selectorOwners.get(selector) ?? [];
@@ -105,7 +106,7 @@ async function collectCssFiles(directory) {
   for (const entry of await readdir(directory)) {
     const fullPath = path.join(directory, entry);
     const details = await stat(fullPath);
-    if (details.isDirectory()) files.push(...await collectCssFiles(fullPath));
+    if (details.isDirectory()) files.push(...(await collectCssFiles(fullPath)));
     else if (details.isFile() && fullPath.endsWith('.css')) files.push(fullPath);
   }
   return files.sort();

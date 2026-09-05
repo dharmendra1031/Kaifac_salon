@@ -1,14 +1,9 @@
-export type LoyaltyTransactionType =
-  | 'EARN'
-  | 'REDEEM'
-  | 'EXPIRE'
-  | 'ADJUSTMENT'
-  | 'REVERSAL';
+export type LoyaltyTransactionType = 'EARN' | 'REDEEM' | 'EXPIRE' | 'ADJUSTMENT' | 'REVERSAL';
 
 export type LoyaltyMovementType = Exclude<LoyaltyTransactionType, 'REVERSAL'>;
 
 export interface LoyaltyBranchOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   isActive: boolean;
@@ -20,7 +15,7 @@ export interface LoyaltyOptions {
 }
 
 export interface LoyaltyCustomerOption {
-  id: string;
+  id: number;
   code: string;
   fullName: string;
   mobile: string;
@@ -28,8 +23,8 @@ export interface LoyaltyCustomerOption {
 }
 
 export interface LoyaltyAccountSummary {
-  accountId: string | null;
-  customerId: string;
+  accountId: number | null;
+  customerId: number;
   customerCode: string;
   customerName: string;
   customerMobile: string;
@@ -44,12 +39,12 @@ export interface LoyaltyAccountSummary {
 }
 
 export interface LoyaltyTransaction {
-  id: string;
-  loyaltyAccountId: string;
-  customerId: string;
+  id: number;
+  loyaltyAccountId: number;
+  customerId: number;
   customerCode: string;
   customerName: string;
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
   transactionType: LoyaltyTransactionType;
@@ -58,11 +53,11 @@ export interface LoyaltyTransaction {
   balanceAfter: number;
   sourceType: string;
   referenceType: string | null;
-  referenceId: string | null;
+  referenceId: number | null;
   reason: string;
   idempotencyKey: string;
-  reversesTransactionId: string | null;
-  reversalTransactionId: string | null;
+  reversesTransactionId: number | null;
+  reversalTransactionId: number | null;
   occurredAtUtc: string;
   versionNumber: number;
 }
@@ -99,9 +94,8 @@ export interface LoyaltyReversalDraft {
 
 export function createMovementDraft(options: LoyaltyOptions): LoyaltyMovementDraft {
   return {
-    branchId: options.branches.find(
-      (branch) => branch.isActive && branch.canAdjust,
-    )?.id ?? '',
+    branchId:
+      options.branches.find((branch) => branch.isActive && branch.canAdjust)?.id.toString() ?? '',
     points: '',
     reason: '',
     referenceType: '',
@@ -111,16 +105,16 @@ export function createMovementDraft(options: LoyaltyOptions): LoyaltyMovementDra
 
 export function createReversalDraft(options: LoyaltyOptions): LoyaltyReversalDraft {
   return {
-    branchId: options.branches.find(
-      (branch) => branch.isActive && branch.canAdjust,
-    )?.id ?? '',
+    branchId:
+      options.branches.find((branch) => branch.isActive && branch.canAdjust)?.id.toString() ?? '',
     reason: '',
   };
 }
 
 export function createLoyaltyIdempotencyKey(prefix: string): string {
-  const randomValue = typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const randomValue =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   return `${prefix.toLowerCase()}-${randomValue}`;
 }

@@ -1,5 +1,0 @@
-$kind: http-request
-description: Returns all legacy shareholder records.
-url: "{{baseUrl}}/api/Allshareholder"
-method: GET
-order: 1000

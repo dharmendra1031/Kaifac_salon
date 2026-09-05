@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
-import { Field, Icon, InlineAlert, TextInput,
+import {
+  Field,
+  Icon,
+  InlineAlert,
+  TextInput,
   ActionButton,
   SelectInput,
-  TextAreaInput
+  TextAreaInput,
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
 import { createCustomer, updateCustomer } from './customersApi';
@@ -24,13 +28,7 @@ interface CustomerFormProps {
   onSaved: (customer: Customer) => void;
 }
 
-export function CustomerForm({
-  token,
-  customer,
-  options,
-  onClose,
-  onSaved,
-}: CustomerFormProps) {
+export function CustomerForm({ token, customer, options, onClose, onSaved }: CustomerFormProps) {
   const { t } = useLocale();
   const [draft, setDraft] = useState<CustomerDraft>(() =>
     customer ? customerToDraft(customer) : emptyCustomerDraft,
@@ -131,9 +129,7 @@ export function CustomerForm({
         <header className="editor-panel__header">
           <div>
             <span className="eyebrow">{t('Customer profile')}</span>
-            <h2 id="customer-editor-title">
-              {isEditing ? t('Edit customer') : t('Add customer')}
-            </h2>
+            <h2 id="customer-editor-title">{isEditing ? t('Edit customer') : t('Add customer')}</h2>
             <p>{t('Store contact, preference and address details in one salon profile.')}</p>
           </div>
           <ActionButton
@@ -150,7 +146,13 @@ export function CustomerForm({
         {error && <InlineAlert title={error.title} message={error.message} />}
 
         <form className="editor-form customer-form" onSubmit={handleSubmit}>
-          <ImageUploadField label={t('Customer photo')} onChange={(photoUrl) => updateDraft('photoUrl', photoUrl)} purpose="customer" token={token} value={draft.photoUrl} />
+          <ImageUploadField
+            label={t('Customer photo')}
+            onChange={(photoUrl) => updateDraft('photoUrl', photoUrl)}
+            purpose="customer"
+            token={token}
+            value={draft.photoUrl}
+          />
           <section className="customer-form-section">
             <header>
               <h3>{t('Basic information')}</h3>
@@ -225,9 +227,7 @@ export function CustomerForm({
                   <SelectInput
                     disabled={isSubmitting}
                     id="customer-language"
-                    onChange={(event) =>
-                      updateDraft('preferredLanguageCode', event.target.value)
-                    }
+                    onChange={(event) => updateDraft('preferredLanguageCode', event.target.value)}
                     value={draft.preferredLanguageCode}
                   >
                     <option value="">{t('No preference')}</option>
@@ -373,9 +373,7 @@ export function CustomerForm({
                   disabled={isSubmitting}
                   id="customer-area"
                   maxLength={120}
-                  onChange={(event) =>
-                    updateDraft('administrativeArea', event.target.value)
-                  }
+                  onChange={(event) => updateDraft('administrativeArea', event.target.value)}
                   value={draft.administrativeArea}
                 />
               </Field>

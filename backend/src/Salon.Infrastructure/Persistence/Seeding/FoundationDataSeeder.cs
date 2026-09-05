@@ -199,7 +199,6 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
     [
         new CountryProfile
         {
-            Id = StableGuid("country", "IN"),
             CountryCode = "IN",
             CountryName = "India",
             DefaultCurrencyCode = "INR",
@@ -221,7 +220,6 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
         },
         new CountryProfile
         {
-            Id = StableGuid("country", "KW"),
             CountryCode = "KW",
             CountryName = "Kuwait",
             DefaultCurrencyCode = "KWD",
@@ -579,7 +577,6 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
     private static Language Language(string code, string name, string nativeName, bool isRightToLeft) =>
         new()
         {
-            Id = StableGuid("language", code),
             Code = code,
             Name = name,
             NativeName = nativeName,
@@ -591,7 +588,6 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
     private static ModuleCatalog Module(string code, string name, string description, bool isCore) =>
         new()
         {
-            Id = StableGuid("module", code),
             Code = code,
             Name = name,
             Description = description,
@@ -610,7 +606,6 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
         string[] supportedCountryCodes) =>
         new()
         {
-            Id = StableGuid("payment-method", code),
             Code = code,
             Name = name,
             SupportedCountryCodesJson = JsonSerializer.Serialize(supportedCountryCodes),
@@ -625,7 +620,6 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
         string description) =>
         new()
         {
-            Id = StableGuid("permission", code),
             Code = code,
             Name = name,
             ModuleCode = moduleCode,
@@ -645,7 +639,6 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
         string? permission = null) =>
         new()
         {
-            Id = StableGuid("setting-definition", key),
             Key = key,
             DataType = dataType,
             DefaultValueJson = JsonSerializer.Serialize(defaultValue),
@@ -659,14 +652,6 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
             IsActive = true,
             DeletedAtUtc = null
         };
-
-    private static Guid StableGuid(string scope, string key)
-    {
-        var bytes = Encoding.UTF8.GetBytes($"salon:{scope}:{key.ToUpperInvariant()}");
-        var hash = SHA256.HashData(bytes);
-        return new Guid(hash.AsSpan(0, 16));
-    }
-
     private sealed record SeedOperationResult(int Added, int Updated);
     private sealed record ModuleDependencyDefinition(string ModuleCode, string DependsOnModuleCode);
 }

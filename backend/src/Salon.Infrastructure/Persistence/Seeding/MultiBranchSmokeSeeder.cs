@@ -81,7 +81,7 @@ public sealed class MultiBranchSmokeSeeder(SalonDbContext dbContext)
 }
 
 public sealed record MultiBranchSmokeSeedResult(
-    Guid OwnerUserId,
-    Guid PrimaryBranchId,
-    Guid SmokeBranchId,
+    long OwnerUserId,
+    long PrimaryBranchId,
+    long SmokeBranchId,
     bool BranchCreated);

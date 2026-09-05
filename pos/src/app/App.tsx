@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ApiError, apiRequest, forbiddenSessionEvent, unauthorizedSessionEvent } from '../core/apiClient';
+import {
+  ApiError,
+  apiRequest,
+  forbiddenSessionEvent,
+  unauthorizedSessionEvent,
+} from '../shared/api/apiClient';
 import { usePosLocale, type PosLocale } from '../core/locale';
 import { clearSession, loadSession, saveSession } from '../core/session';
 import type { AuthenticatedUser, LoginResponse, PosSession } from '../core/types';
@@ -117,12 +122,16 @@ export function App() {
     setRestoreError(null);
   }
 
-  async function switchBranch(branchId: string): Promise<void> {
-    if (!session || !branchId || branchId === session.user.currentBranchId) return;
-    const response = await apiRequest<LoginResponse>('/api/auth/switch-branch', {
-      method: 'POST',
-      body: JSON.stringify({ branchId }),
-    }, session.accessToken);
+  async function switchBranch(branchId: number): Promise<void> {
+    if (!session || branchId <= 0 || branchId === session.user.currentBranchId) return;
+    const response = await apiRequest<LoginResponse>(
+      '/api/auth/switch-branch',
+      {
+        method: 'POST',
+        body: JSON.stringify({ branchId }),
+      },
+      session.accessToken,
+    );
     if (!response.user.permissions.includes('pos.view')) {
       throw new ApiError(403, t('permissionRequired'), t('permissionRequiredDetail'));
     }
@@ -162,7 +171,11 @@ export function App() {
   if (!session) {
     return (
       <>
-        {restoreError && <div className="global-alert" role="alert">{restoreError}</div>}
+        {restoreError && (
+          <div className="global-alert" role="alert">
+            {restoreError}
+          </div>
+        )}
         <LoginPage languageControl={languageControl} onAuthenticated={setSession} />
       </>
     );
@@ -173,10 +186,14 @@ export function App() {
       <main className="access-page">
         <section className="login-card">
           {languageControl}
-          <p className="eyebrow" data-brand-name>Salon</p>
+          <p className="eyebrow" data-brand-name>
+            Salon
+          </p>
           <h1>{t('permissionRequired')}</h1>
           <p>{t('permissionRequiredDetail')}</p>
-          <button onClick={logout} type="button">{t('logout')}</button>
+          <button onClick={logout} type="button">
+            {t('logout')}
+          </button>
         </section>
       </main>
     );

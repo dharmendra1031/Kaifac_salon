@@ -10,11 +10,7 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
-import { InlineAlert, TextInput,
-  InputControl,
-  ActionButton,
-  TextAreaInput
-} from '../../shared/ui';
+import { InlineAlert, TextInput, InputControl, ActionButton, TextAreaInput } from '../../shared/ui';
 import {
   createSupplier,
   getSupplier,
@@ -27,7 +23,7 @@ import { asApiError } from './InventoryPurchasePage';
 import type { InventoryTabProps } from './InventoryPurchasePage';
 
 interface SupplierDraft {
-  id: string;
+  id: number | null;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -43,7 +39,7 @@ interface SupplierDraft {
 }
 
 const emptySupplier: SupplierDraft = {
-  id: '',
+  id: null,
   code: '',
   nameEnglish: '',
   nameArabic: '',
@@ -58,7 +54,12 @@ const emptySupplier: SupplierDraft = {
   versionNumber: 0,
 };
 
-export function SuppliersTab({ options, permissions, token, onSupplierChanged }: InventoryTabProps & {
+export function SuppliersTab({
+  options,
+  permissions,
+  token,
+  onSupplierChanged,
+}: InventoryTabProps & {
   onSupplierChanged: () => void;
 }) {
   const { t, locale } = useLocale();
@@ -95,7 +96,7 @@ export function SuppliersTab({ options, permissions, token, onSupplierChanged }:
     return () => window.clearTimeout(timer);
   }, [loadList]);
 
-  async function selectSupplier(id: string) {
+  async function selectSupplier(id: number) {
     setError(null);
     try {
       const result = await getSupplier(token, id);
@@ -129,7 +130,7 @@ export function SuppliersTab({ options, permissions, token, onSupplierChanged }:
     try {
       const wasUpdate = Boolean(draft.id);
       const result = wasUpdate
-        ? await updateSupplier(token, draft.id, payload)
+        ? await updateSupplier(token, draft.id ?? 0, payload)
         : await createSupplier(token, payload);
       setSelected(result);
       setDraft(toDraft(result));
@@ -170,15 +171,41 @@ export function SuppliersTab({ options, permissions, token, onSupplierChanged }:
 
   return (
     <div className="inventory-workspace">
-      <FilterBar summary={isLoading ? t('Loading suppliers…') : `${items.length} ${t('Suppliers')}`}>
-        <TextInput aria-label={t('Search suppliers')} onChange={(event) => setSearch(event.target.value)} placeholder={t('Code, name, mobile or email')} value={search} />
-        <label className="inventory-check"><InputControl checked={includeInactive} onChange={(event) => setIncludeInactive(event.target.checked)} type="checkbox" />{t('Show inactive')}</label>
-        {canManage && <ActionButton onClick={startNewSupplier} variant="secondary">{t('New supplier')}</ActionButton>}
+      <FilterBar
+        summary={isLoading ? t('Loading suppliers…') : `${items.length} ${t('Suppliers')}`}
+      >
+        <TextInput
+          aria-label={t('Search suppliers')}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder={t('Code, name, mobile or email')}
+          value={search}
+        />
+        <label className="inventory-check">
+          <InputControl
+            checked={includeInactive}
+            onChange={(event) => setIncludeInactive(event.target.checked)}
+            type="checkbox"
+          />
+          {t('Show inactive')}
+        </label>
+        {canManage && (
+          <ActionButton onClick={startNewSupplier} variant="secondary">
+            {t('New supplier')}
+          </ActionButton>
+        )}
       </FilterBar>
 
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
-      {!canManage && <InlineAlert title={t('Read-only supplier master')} message={t('Supplier changes require purchase management access across every active salon branch.')} tone="info" />}
+      {!canManage && (
+        <InlineAlert
+          title={t('Read-only supplier master')}
+          message={t(
+            'Supplier changes require purchase management access across every active salon branch.',
+          )}
+          tone="info"
+        />
+      )}
 
       <div className="admin-resource-editor">
         <IndexTable
@@ -189,52 +216,217 @@ export function SuppliersTab({ options, permissions, token, onSupplierChanged }:
           headers={[t('Supplier'), t('Status')]}
         >
           {items.map((item) => (
-            <IndexRow className={selected?.id === item.id ? 'is-selected' : ''} key={item.id} onClick={() => void selectSupplier(item.id)}>
+            <IndexRow
+              className={selected?.id === item.id ? 'is-selected' : ''}
+              key={item.id}
+              onClick={() => void selectSupplier(item.id)}
+            >
               <IndexCell>
                 <strong>{locale === 'ar' ? item.nameArabic : item.nameEnglish}</strong>
-                <small>{item.code} · {item.contactPerson || t('No contact person')}</small>
+                <small>
+                  {item.code} · {item.contactPerson || t('No contact person')}
+                </small>
                 <small>{item.mobile || item.email || t('No contact details')}</small>
               </IndexCell>
-              <IndexCell><StatusBadge tone={item.isActive ? 'success' : 'neutral'}>{t(item.isActive ? 'Active' : 'Inactive')}</StatusBadge></IndexCell>
+              <IndexCell>
+                <StatusBadge tone={item.isActive ? 'success' : 'neutral'}>
+                  {t(item.isActive ? 'Active' : 'Inactive')}
+                </StatusBadge>
+              </IndexCell>
             </IndexRow>
           ))}
         </IndexTable>
 
         <div className="admin-resource-editor__workspace">
           {!canManage && !selected ? (
-            <FormCard title={t('Select a supplier')} description={t('Review supplier details from the list.')}><p>{t('Select a supplier to review its details.')}</p></FormCard>
+            <FormCard
+              title={t('Select a supplier')}
+              description={t('Review supplier details from the list.')}
+            >
+              <p>{t('Select a supplier to review its details.')}</p>
+            </FormCard>
           ) : (
             <form onSubmit={submitSupplier}>
               <FormLayout
-                main={(
-                  <FormCard title={t(draft.id ? 'Edit supplier' : 'Create supplier')} description={t('Supplier identity, contact details and payment terms.')}>
+                main={
+                  <FormCard
+                    title={t(draft.id ? 'Edit supplier' : 'Create supplier')}
+                    description={t('Supplier identity, contact details and payment terms.')}
+                  >
                     <div className="inventory-form-grid">
-                      <label>{t('Supplier code')}<InputControl disabled={!canManage} maxLength={50} required value={draft.code} onChange={(event) => setDraft((value) => ({ ...value, code: event.target.value }))} /></label>
-                      <label>{t('Contact person')}<InputControl disabled={!canManage} value={draft.contactPerson} onChange={(event) => setDraft((value) => ({ ...value, contactPerson: event.target.value }))} /></label>
-                      <label>{t('English name')}<InputControl disabled={!canManage} required value={draft.nameEnglish} onChange={(event) => setDraft((value) => ({ ...value, nameEnglish: event.target.value }))} /></label>
-                      <label>{t('Arabic name')}<InputControl disabled={!canManage} dir="rtl" required value={draft.nameArabic} onChange={(event) => setDraft((value) => ({ ...value, nameArabic: event.target.value }))} /></label>
-                      <label>{t('Mobile')}<InputControl disabled={!canManage} value={draft.mobile} onChange={(event) => setDraft((value) => ({ ...value, mobile: event.target.value }))} /></label>
-                      <label>{t('Email')}<InputControl disabled={!canManage} type="email" value={draft.email} onChange={(event) => setDraft((value) => ({ ...value, email: event.target.value }))} /></label>
-                      <label>{t('Tax registration number')}<InputControl disabled={!canManage} value={draft.taxRegistrationNumber} onChange={(event) => setDraft((value) => ({ ...value, taxRegistrationNumber: event.target.value }))} /></label>
-                      <label>{t('Payment terms days')}<InputControl disabled={!canManage} min={0} max={3650} type="number" value={draft.paymentTermsDays} onChange={(event) => setDraft((value) => ({ ...value, paymentTermsDays: Number(event.target.value) }))} /></label>
-                      <label className="inventory-span-2">{t('English address')}<TextAreaInput disabled={!canManage} value={draft.addressEnglish} onChange={(event) => setDraft((value) => ({ ...value, addressEnglish: event.target.value }))} /></label>
-                      <label className="inventory-span-2">{t('Arabic address')}<TextAreaInput disabled={!canManage} dir="rtl" value={draft.addressArabic} onChange={(event) => setDraft((value) => ({ ...value, addressArabic: event.target.value }))} /></label>
-                      <label className="inventory-span-2">{t('Notes')}<TextAreaInput disabled={!canManage} value={draft.notes} onChange={(event) => setDraft((value) => ({ ...value, notes: event.target.value }))} /></label>
+                      <label>
+                        {t('Supplier code')}
+                        <InputControl
+                          disabled={!canManage}
+                          maxLength={50}
+                          required
+                          value={draft.code}
+                          onChange={(event) =>
+                            setDraft((value) => ({ ...value, code: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        {t('Contact person')}
+                        <InputControl
+                          disabled={!canManage}
+                          value={draft.contactPerson}
+                          onChange={(event) =>
+                            setDraft((value) => ({ ...value, contactPerson: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        {t('English name')}
+                        <InputControl
+                          disabled={!canManage}
+                          required
+                          value={draft.nameEnglish}
+                          onChange={(event) =>
+                            setDraft((value) => ({ ...value, nameEnglish: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        {t('Arabic name')}
+                        <InputControl
+                          disabled={!canManage}
+                          dir="rtl"
+                          required
+                          value={draft.nameArabic}
+                          onChange={(event) =>
+                            setDraft((value) => ({ ...value, nameArabic: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        {t('Mobile')}
+                        <InputControl
+                          disabled={!canManage}
+                          value={draft.mobile}
+                          onChange={(event) =>
+                            setDraft((value) => ({ ...value, mobile: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        {t('Email')}
+                        <InputControl
+                          disabled={!canManage}
+                          type="email"
+                          value={draft.email}
+                          onChange={(event) =>
+                            setDraft((value) => ({ ...value, email: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        {t('Tax registration number')}
+                        <InputControl
+                          disabled={!canManage}
+                          value={draft.taxRegistrationNumber}
+                          onChange={(event) =>
+                            setDraft((value) => ({
+                              ...value,
+                              taxRegistrationNumber: event.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        {t('Payment terms days')}
+                        <InputControl
+                          disabled={!canManage}
+                          min={0}
+                          max={3650}
+                          type="number"
+                          value={draft.paymentTermsDays}
+                          onChange={(event) =>
+                            setDraft((value) => ({
+                              ...value,
+                              paymentTermsDays: Number(event.target.value),
+                            }))
+                          }
+                        />
+                      </label>
+                      <label className="inventory-span-2">
+                        {t('English address')}
+                        <TextAreaInput
+                          disabled={!canManage}
+                          value={draft.addressEnglish}
+                          onChange={(event) =>
+                            setDraft((value) => ({ ...value, addressEnglish: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label className="inventory-span-2">
+                        {t('Arabic address')}
+                        <TextAreaInput
+                          disabled={!canManage}
+                          dir="rtl"
+                          value={draft.addressArabic}
+                          onChange={(event) =>
+                            setDraft((value) => ({ ...value, addressArabic: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label className="inventory-span-2">
+                        {t('Notes')}
+                        <TextAreaInput
+                          disabled={!canManage}
+                          value={draft.notes}
+                          onChange={(event) =>
+                            setDraft((value) => ({ ...value, notes: event.target.value }))
+                          }
+                        />
+                      </label>
                     </div>
                   </FormCard>
-                )}
-                aside={selected ? (
-                  <FormCard title={t('Status')} description={t('Supplier availability across purchasing workflows.')}>
-                    <StatusBadge tone={selected.isActive ? 'success' : 'neutral'}>{t(selected.isActive ? 'Active' : 'Inactive')}</StatusBadge>
-                    {canManage && <ActionButton disabled={isSaving} onClick={() => void toggleStatus()} type="button" variant="secondary">{t(selected.isActive ? 'Deactivate' : 'Activate')}</ActionButton>}
-                  </FormCard>
-                ) : undefined}
+                }
+                aside={
+                  selected ? (
+                    <FormCard
+                      title={t('Status')}
+                      description={t('Supplier availability across purchasing workflows.')}
+                    >
+                      <StatusBadge tone={selected.isActive ? 'success' : 'neutral'}>
+                        {t(selected.isActive ? 'Active' : 'Inactive')}
+                      </StatusBadge>
+                      {canManage && (
+                        <ActionButton
+                          disabled={isSaving}
+                          onClick={() => void toggleStatus()}
+                          type="button"
+                          variant="secondary"
+                        >
+                          {t(selected.isActive ? 'Deactivate' : 'Activate')}
+                        </ActionButton>
+                      )}
+                    </FormCard>
+                  ) : undefined
+                }
               />
               {canManage && (
                 <SaveBar
-                  message={t(draft.id ? 'Save supplier changes.' : 'Create the supplier master record.')}
-                  primaryAction={<ActionButton disabled={isSaving} type="submit">{t(isSaving ? 'Saving…' : 'Save supplier')}</ActionButton>}
-                  secondaryActions={draft.id ? <ActionButton onClick={() => selected && setDraft(toDraft(selected))} type="button" variant="secondary">{t('Discard')}</ActionButton> : undefined}
+                  message={t(
+                    draft.id ? 'Save supplier changes.' : 'Create the supplier master record.',
+                  )}
+                  primaryAction={
+                    <ActionButton disabled={isSaving} type="submit">
+                      {t(isSaving ? 'Saving…' : 'Save supplier')}
+                    </ActionButton>
+                  }
+                  secondaryActions={
+                    draft.id ? (
+                      <ActionButton
+                        onClick={() => selected && setDraft(toDraft(selected))}
+                        type="button"
+                        variant="secondary"
+                      >
+                        {t('Discard')}
+                      </ActionButton>
+                    ) : undefined
+                  }
                 />
               )}
             </form>

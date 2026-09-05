@@ -1,11 +1,11 @@
 namespace Salon.Application.Features.CustomerApp;
 
 public sealed record RequestCustomerPasswordResetCommand(string Login);
-public sealed record RequestCustomerPasswordResetResult(Guid ChallengeId);
-public sealed record VerifyCustomerPasswordResetCommand(Guid ChallengeId, string Code);
-public sealed record VerifyCustomerPasswordResetResult(Guid ChallengeId, string ResetToken);
+public sealed record RequestCustomerPasswordResetResult(long ChallengeId);
+public sealed record VerifyCustomerPasswordResetCommand(long ChallengeId, string Code);
+public sealed record VerifyCustomerPasswordResetResult(long ChallengeId, string ResetToken);
 public sealed record CompleteCustomerPasswordResetCommand(
-    Guid ChallengeId, string ResetToken, string NewPassword);
+    long ChallengeId, string ResetToken, string NewPassword);
 public sealed record ChangeCustomerPasswordCommand(string CurrentPassword, string NewPassword);
 public sealed record DeactivateCustomerAccountCommand(string Password, string Reason);
 

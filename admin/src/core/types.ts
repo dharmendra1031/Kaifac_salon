@@ -33,9 +33,9 @@ export interface InitializeSalonRequest {
 }
 
 export interface InitializeSalonResponse {
-  salonId: string;
-  branchId: string;
-  ownerUserId: string;
+  salonId: number;
+  branchId: number;
+  ownerUserId: number;
   salonCode: string;
   branchCode: string;
   countryCode: string;
@@ -43,18 +43,19 @@ export interface InitializeSalonResponse {
 }
 
 export interface AuthenticatedBranch {
-  branchId: string;
+  branchId: number;
   code: string;
   name: string;
+  posNo: number;
   timeZoneId: string;
   isDefault: boolean;
 }
 
 export interface AuthenticatedUser {
-  userId: string;
-  salonId: string;
-  defaultBranchId: string;
-  currentBranchId: string;
+  userId: number;
+  salonId: number;
+  defaultBranchId: number;
+  currentBranchId: number;
   fullName: string;
   userType: string;
   email: string | null;

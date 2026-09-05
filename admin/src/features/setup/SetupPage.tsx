@@ -8,13 +8,7 @@ import type {
   InitializeSalonResponse,
   InitialSetupStatus,
 } from '../../core/types';
-import {
-  AuthLayout,
-  Icon,
-  InlineAlert,
-  PageLoader,
-  ActionButton
-} from '../../shared/ui';
+import { AuthLayout, Icon, InlineAlert, PageLoader, ActionButton } from '../../shared/ui';
 import { initialSetupForm, setupSteps } from './setupConfig';
 import { SetupStepContent } from './SetupStepContent';
 import type { SetupFormState, SetupStep, ValidationErrors } from './setupTypes';
@@ -53,7 +47,11 @@ export function SetupPage() {
       .then((status) => {
         if (!isMounted) return;
         if (!isInitialSetupStatus(status)) {
-          throw new ApiError(502, t('Invalid setup status'), t('The server returned an invalid setup status response.'));
+          throw new ApiError(
+            502,
+            t('Invalid setup status'),
+            t('The server returned an invalid setup status response.'),
+          );
         }
         if (status.isSetupCompleted) {
           navigate('/login', { replace: true });
@@ -78,10 +76,7 @@ export function SetupPage() {
     if (!isSubmitting) submitLock.current = false;
   }, [currentStep, isSubmitting]);
 
-  function updateField<K extends keyof SetupFormState>(
-    field: K,
-    value: SetupFormState[K],
-  ) {
+  function updateField<K extends keyof SetupFormState>(field: K, value: SetupFormState[K]) {
     setForm((current) => ({ ...current, [field]: value }));
     clearFieldError(toServerFieldName(field));
   }
@@ -162,16 +157,17 @@ export function SetupPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await apiRequest<InitializeSalonResponse>(
-        '/api/setup/initialize',
-        {
-          method: 'POST',
-          headers: { 'X-Setup-Key': form.setupKey.trim() },
-          body: JSON.stringify(toInitializeRequest(form)),
-        },
-      );
+      const response = await apiRequest<InitializeSalonResponse>('/api/setup/initialize', {
+        method: 'POST',
+        headers: { 'X-Setup-Key': form.setupKey.trim() },
+        body: JSON.stringify(toInitializeRequest(form)),
+      });
       if (!isInitializeSalonResponse(response)) {
-        throw new ApiError(502, t('Invalid setup response'), t('The server returned an incomplete setup result.'));
+        throw new ApiError(
+          502,
+          t('Invalid setup response'),
+          t('The server returned an incomplete setup result.'),
+        );
       }
 
       setForm((current) => ({
@@ -201,24 +197,46 @@ export function SetupPage() {
       <AuthLayout
         eyebrow={t('Secure setup check')}
         title={t('The salon setup status could not be verified.')}
-        description={t('The one-time setup form stays locked until the backend confirms that initialization is still allowed.')}
+        description={t(
+          'The one-time setup form stays locked until the backend confirms that initialization is still allowed.',
+        )}
         points={[
-          { icon: 'shield', title: t('Safe by default'), description: t('Unknown setup state never opens the initialization form.') },
-          { icon: 'building', title: t('Single salon protection'), description: t('A second salon cannot be created accidentally.') },
-          { icon: 'globe', title: t('Backend required'), description: t('Start the API and retry the secure status check.') },
+          {
+            icon: 'shield',
+            title: t('Safe by default'),
+            description: t('Unknown setup state never opens the initialization form.'),
+          },
+          {
+            icon: 'building',
+            title: t('Single salon protection'),
+            description: t('A second salon cannot be created accidentally.'),
+          },
+          {
+            icon: 'globe',
+            title: t('Backend required'),
+            description: t('Start the API and retry the secure status check.'),
+          },
         ]}
       >
         <div className="form-container form-container--compact">
-          <div className="login-language-control"><LanguageSelect /></div>
+          <div className="login-language-control">
+            <LanguageSelect />
+          </div>
           {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
-          <ActionButton onClick={() => setStatusRefreshKey((value) => value + 1)} trailingIcon="arrow">
+          <ActionButton
+            onClick={() => setStatusRefreshKey((value) => value + 1)}
+            trailingIcon="arrow"
+          >
             {t('Retry setup status')}
           </ActionButton>
         </div>
       </AuthLayout>
     );
   }
-  if (result) return <SetupSuccess result={result} onContinue={() => navigate('/login', { replace: true })} />;
+  if (result)
+    return (
+      <SetupSuccess result={result} onContinue={() => navigate('/login', { replace: true })} />
+    );
 
   const fieldError = (name: string) => {
     const message = validationErrors[name] ?? getFieldError(error?.fieldErrors ?? {}, name);
@@ -229,21 +247,41 @@ export function SetupPage() {
     <AuthLayout
       eyebrow={t('One-time configuration')}
       title={t('Build the foundation once. Operate with confidence every day.')}
-      description={t('Create the real salon workspace, owner account and main branch through one protected setup flow.')}
+      description={t(
+        'Create the real salon workspace, owner account and main branch through one protected setup flow.',
+      )}
       points={[
-        { icon: 'building', title: t('Single salon deployment'), description: t('A second salon is permanently blocked after setup.') },
-        { icon: 'globe', title: t('India & Kuwait ready'), description: t('Currency, time zone and languages follow the selected country.') },
-        { icon: 'shield', title: t('Transactional security'), description: t('Every setup record succeeds together or rolls back together.') },
+        {
+          icon: 'building',
+          title: t('Single salon deployment'),
+          description: t('A second salon is permanently blocked after setup.'),
+        },
+        {
+          icon: 'globe',
+          title: t('India & Kuwait ready'),
+          description: t('Currency, time zone and languages follow the selected country.'),
+        },
+        {
+          icon: 'shield',
+          title: t('Transactional security'),
+          description: t('Every setup record succeeds together or rolls back together.'),
+        },
       ]}
     >
       <div className="form-container form-container--wide setup-wizard">
-        <div className="login-language-control"><LanguageSelect /></div>
+        <div className="login-language-control">
+          <LanguageSelect />
+        </div>
         <div className="form-heading setup-wizard__heading">
           <div>
             <span className="eyebrow">{t('Initial setup')}</span>
             <h2>{t('Create your salon workspace')}</h2>
           </div>
-          <p>{t('Three short steps. Use the real client details because setup can be completed only once.')}</p>
+          <p>
+            {t(
+              'Three short steps. Use the real client details because setup can be completed only once.',
+            )}
+          </p>
         </div>
 
         <SetupStepper currentStep={currentStep} />
@@ -274,7 +312,10 @@ export function SetupPage() {
               {t('Back')}
             </ActionButton>
             <span className="setup-wizard__progress-copy">
-              {t('Step {current} of {total}', { current: currentStep + 1, total: setupSteps.length })}
+              {t('Step {current} of {total}', {
+                current: currentStep + 1,
+                total: setupSteps.length,
+              })}
             </span>
             <ActionButton type="submit" isLoading={isSubmitting} trailingIcon="arrow">
               {t(currentStep === 2 ? 'Create salon workspace' : 'Continue')}
@@ -327,26 +368,58 @@ function SetupSuccess({
     <AuthLayout
       eyebrow={t('Workspace ready')}
       title={t('Your salon command centre is live.')}
-      description={t('The secure owner account, main branch and country settings have been created successfully.')}
+      description={t(
+        'The secure owner account, main branch and country settings have been created successfully.',
+      )}
       points={[
-        { icon: 'shield', title: t('Owner access secured'), description: t('Password hashing and role permissions are active.') },
-        { icon: 'branch', title: t('Main branch connected'), description: t('Branch-aware operations are ready for the next modules.') },
-        { icon: 'globe', title: t('Country profile applied'), description: t('{country} defaults and language settings are active.', { country: result.countryCode }) },
+        {
+          icon: 'shield',
+          title: t('Owner access secured'),
+          description: t('Password hashing and role permissions are active.'),
+        },
+        {
+          icon: 'branch',
+          title: t('Main branch connected'),
+          description: t('Branch-aware operations are ready for the next modules.'),
+        },
+        {
+          icon: 'globe',
+          title: t('Country profile applied'),
+          description: t('{country} defaults and language settings are active.', {
+            country: result.countryCode,
+          }),
+        },
       ]}
     >
       <div className="form-container form-container--compact">
-        <div className="login-language-control"><LanguageSelect /></div>
+        <div className="login-language-control">
+          <LanguageSelect />
+        </div>
         <div className="success-hero">
-          <span className="success-hero__icon"><Icon name="check" size={28} /></span>
+          <span className="success-hero__icon">
+            <Icon name="check" size={28} />
+          </span>
           <span className="eyebrow">{t('Initial setup complete')}</span>
           <h2>{t('{salonCode} is ready', { salonCode: result.salonCode })}</h2>
           <p>{t('Your owner can now sign in and continue from the protected admin dashboard.')}</p>
         </div>
         <div className="result-grid">
-          <div><small>{t('Salon code')}</small><strong>{result.salonCode}</strong></div>
-          <div><small>{t('Main branch')}</small><strong>{result.branchCode}</strong></div>
-          <div><small>{t('Default language')}</small><strong>{result.defaultLanguageCode.toUpperCase()}</strong></div>
-          <div><small>{t('Country')}</small><strong>{result.countryCode}</strong></div>
+          <div>
+            <small>{t('Salon code')}</small>
+            <strong>{result.salonCode}</strong>
+          </div>
+          <div>
+            <small>{t('Main branch')}</small>
+            <strong>{result.branchCode}</strong>
+          </div>
+          <div>
+            <small>{t('Default language')}</small>
+            <strong>{result.defaultLanguageCode.toUpperCase()}</strong>
+          </div>
+          <div>
+            <small>{t('Country')}</small>
+            <strong>{result.countryCode}</strong>
+          </div>
         </div>
         <ActionButton onClick={onContinue} trailingIcon="arrow">
           {t('Continue to owner sign in')}
@@ -393,15 +466,23 @@ function toApiError(error: unknown, fallbackTitle: string): ApiError {
 }
 
 function isInitialSetupStatus(value: unknown): value is InitialSetupStatus {
-  return Boolean(value && typeof value === 'object' &&
-    typeof (value as Partial<InitialSetupStatus>).isSetupCompleted === 'boolean');
+  return Boolean(
+    value &&
+      typeof value === 'object' &&
+      typeof (value as Partial<InitialSetupStatus>).isSetupCompleted === 'boolean',
+  );
 }
 
 function isInitializeSalonResponse(value: unknown): value is InitializeSalonResponse {
   if (!value || typeof value !== 'object') return false;
   const result = value as Partial<InitializeSalonResponse>;
-  return typeof result.salonCode === 'string' && result.salonCode.trim().length > 0 &&
-    typeof result.branchCode === 'string' && result.branchCode.trim().length > 0 &&
-    typeof result.defaultLanguageCode === 'string' && result.defaultLanguageCode.trim().length > 0 &&
-    (result.countryCode === 'IN' || result.countryCode === 'KW');
+  return (
+    typeof result.salonCode === 'string' &&
+    result.salonCode.trim().length > 0 &&
+    typeof result.branchCode === 'string' &&
+    result.branchCode.trim().length > 0 &&
+    typeof result.defaultLanguageCode === 'string' &&
+    result.defaultLanguageCode.trim().length > 0 &&
+    (result.countryCode === 'IN' || result.countryCode === 'KW')
+  );
 }

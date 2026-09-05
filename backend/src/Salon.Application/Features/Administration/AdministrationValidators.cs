@@ -11,12 +11,12 @@ public static partial class AdministrationValidators
         StringComparer.OrdinalIgnoreCase);
 
     public static void ValidateAndThrow(CreateAdministrationBranchCommand command) =>
-        ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.Phone, command.Email,
+        ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.PosNo, command.Phone, command.Email,
             command.AddressLine1, command.AddressLine2, command.Locality,
             command.AdministrativeArea, command.PostalCode, command.TimeZoneId, null));
 
     public static void ValidateAndThrow(UpdateAdministrationBranchCommand command) =>
-        ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.Phone, command.Email,
+        ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.PosNo, command.Phone, command.Email,
             command.AddressLine1, command.AddressLine2, command.Locality,
             command.AdministrativeArea, command.PostalCode, command.TimeZoneId, command.VersionNumber));
 
@@ -107,7 +107,7 @@ public static partial class AdministrationValidators
 
         foreach (var item in nonNullMethods)
         {
-            if (item.PaymentMethodId == Guid.Empty)
+            if (item.PaymentMethodId == 0)
                 errors[nameof(item.PaymentMethodId)] = ["A valid payment method is required."];
             Required(item.DisplayName, nameof(item.DisplayName), "Payment display name", 120, errors);
             Optional(item.ProviderCode, nameof(item.ProviderCode), "Provider code", 80, errors);
@@ -122,7 +122,7 @@ public static partial class AdministrationValidators
     }
 
     private static Dictionary<string, string[]> ValidateBranch(
-        string? code, string? name, string? phone, string? email, string? addressLine1,
+        string? code, string? name, int posNo, string? phone, string? email, string? addressLine1,
         string? addressLine2, string? locality, string? administrativeArea,
         string? postalCode, string? timeZoneId, long? version)
     {
@@ -131,6 +131,8 @@ public static partial class AdministrationValidators
         if (!string.IsNullOrWhiteSpace(code) && !CodePattern().IsMatch(code.Trim()))
             errors[nameof(code)] = ["Branch code can contain letters, digits, hyphens and underscores only."];
         Required(name, nameof(name), "Branch name", 160, errors);
+        if (posNo < 1 || posNo > 999999)
+            errors[nameof(posNo)] = ["POS number must be between 1 and 999999."];
         Optional(phone, nameof(phone), "Phone", 40, errors);
         ValidatePhone(phone, nameof(phone), errors);
         ValidateEmail(email, nameof(email), errors);
@@ -145,7 +147,7 @@ public static partial class AdministrationValidators
 
     private static Dictionary<string, string[]> ValidateRole(
         string? code, string? name, string? description,
-        IReadOnlyCollection<Guid>? permissionIds, long? version)
+        IReadOnlyCollection<long>? permissionIds, long? version)
     {
         var errors = version.HasValue ? ValidateVersion(version.Value) : new(StringComparer.OrdinalIgnoreCase);
         Required(code, nameof(code), "Role code", 80, errors);
@@ -157,7 +159,7 @@ public static partial class AdministrationValidators
 
         if (permissionIds is null || permissionIds.Count == 0)
             errors[nameof(permissionIds)] = ["Select at least one permission."];
-        else if (permissionIds.Any(id => id == Guid.Empty) || permissionIds.Distinct().Count() != permissionIds.Count)
+        else if (permissionIds.Any(id => id == 0) || permissionIds.Distinct().Count() != permissionIds.Count)
             errors[nameof(permissionIds)] = ["Permissions must be unique valid identifiers."];
 
         return errors;
@@ -192,7 +194,7 @@ public static partial class AdministrationValidators
             errors[nameof(branches)] = ["Assign at least one branch."];
         else if (branchItems.Length != branches.Count)
             errors[nameof(branches)] = ["Branch assignments cannot contain null entries."];
-        else if (branchItems.Any(item => item.BranchId == Guid.Empty) ||
+        else if (branchItems.Any(item => item.BranchId == 0) ||
                  branchItems.Select(item => item.BranchId).Distinct().Count() != branchItems.Length)
             errors[nameof(branches)] = ["Branch assignments must be unique valid identifiers."];
         else if (branchItems.Count(item => item.IsDefault) != 1)
@@ -218,8 +220,8 @@ public static partial class AdministrationValidators
                 errors[nameof(roles)] = ["Role scope must be SALON or BRANCH."];
 
             var keys = roleItems.Select(item =>
-                $"{item.RoleId:N}|{item.ScopeType?.Trim().ToUpperInvariant() ?? string.Empty}|{item.BranchId:N}").ToArray();
-            if (roleItems.Any(item => item.RoleId == Guid.Empty) ||
+                $"{item.RoleId}|{item.ScopeType?.Trim().ToUpperInvariant() ?? string.Empty}|{item.BranchId}").ToArray();
+            if (roleItems.Any(item => item.RoleId == 0) ||
                 keys.Distinct(StringComparer.OrdinalIgnoreCase).Count() != keys.Length)
                 errors[nameof(roles)] = ["Role assignments must be unique valid identifiers."];
 
@@ -227,6 +229,27 @@ public static partial class AdministrationValidators
                     string.Equals(item.ScopeType, AdministrationScopeTypes.Salon, StringComparison.OrdinalIgnoreCase) && item.BranchId.HasValue ||
                     string.Equals(item.ScopeType, AdministrationScopeTypes.Branch, StringComparison.OrdinalIgnoreCase) && !item.BranchId.HasValue))
                 errors[nameof(roles)] = ["SALON roles cannot have a branch and BRANCH roles require one."];
+        }
+
+        if (!errors.ContainsKey(nameof(branches)) && !errors.ContainsKey(nameof(roles)))
+        {
+            var hasSalonRole = roleItems.Any(item =>
+                string.Equals(item.ScopeType, AdministrationScopeTypes.Salon, StringComparison.OrdinalIgnoreCase));
+            if (!hasSalonRole)
+            {
+                var coveredBranchIds = roleItems
+                    .Where(item =>
+                        string.Equals(item.ScopeType, AdministrationScopeTypes.Branch, StringComparison.OrdinalIgnoreCase) &&
+                        item.BranchId.HasValue)
+                    .Select(item => item.BranchId!.Value)
+                    .ToHashSet();
+                var hasUncoveredBranch = branchItems.Any(item => !coveredBranchIds.Contains(item.BranchId));
+                if (hasUncoveredBranch)
+                {
+                    errors[nameof(CreateAdministrationUserCommand.Roles)] =
+                        ["Assign a branch-scoped role for every selected branch or use a salon-scoped role."];
+                }
+            }
         }
 
         return errors;

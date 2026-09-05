@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.Json;
 using Salon.Application.Features.CustomerBenefits;
 using Salon.Domain.Entities;
@@ -50,7 +51,7 @@ public sealed class MembershipPlanManagementService(
     }
 
     public async Task<MembershipPlanListResult> GetPlansAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default)
@@ -67,7 +68,7 @@ public sealed class MembershipPlanManagementService(
                 item.DeletedAtUtc == null &&
                 (includeInactive || item.IsActive));
 
-        if (branchId is Guid requestedBranchId)
+        if (branchId is long requestedBranchId)
         {
             query = query.Where(item => item.BranchAvailability.Any(branch =>
                 branch.BranchId == requestedBranchId &&
@@ -105,7 +106,7 @@ public sealed class MembershipPlanManagementService(
     }
 
     public async Task<MembershipPlanResult> GetPlanAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default)
     {
         var scope = _accessService.GetScope();
@@ -178,22 +179,21 @@ public sealed class MembershipPlanManagementService(
         }
 
         _dbContext.MembershipPlans.Add(plan);
-        AddAudit(
-            scope,
-            "MEMBERSHIP_PLAN_CREATED",
-            plan.Id,
-            new
-            {
-                plan.Code,
-                plan.NameEnglish,
-                plan.Price,
-                plan.ValidityDays,
-                plan.DiscountPercentage,
-                BranchCount = plan.BranchAvailability.Count
-            });
-
-        await SaveWithWriteHandlingAsync(
+        await SaveCreatedEntityWithAuditAsync(
             $"A membership plan with code '{code}' or duplicate branch relation already exists.",
+            () => AddAudit(
+                scope,
+                "MEMBERSHIP_PLAN_CREATED",
+                plan.Id,
+                new
+                {
+                    plan.Code,
+                    plan.NameEnglish,
+                    plan.Price,
+                    plan.ValidityDays,
+                    plan.DiscountPercentage,
+                    BranchCount = plan.BranchAvailability.Count
+                }),
             cancellationToken);
         return MapPlan(plan, access.ReadableBranchIds);
     }
@@ -317,8 +317,8 @@ public sealed class MembershipPlanManagementService(
     }
 
     private async Task<MembershipPlan> GetPlanEntityAsync(
-        Guid salonId,
-        Guid planId,
+        long salonId,
+        long planId,
         bool asTracking,
         CancellationToken cancellationToken) =>
         await PlanQuery(asTracking).SingleOrDefaultAsync(item =>
@@ -328,8 +328,8 @@ public sealed class MembershipPlanManagementService(
             cancellationToken)
         ?? throw new MembershipPlanNotFoundException("Membership plan was not found.");
 
-    private async Task<IReadOnlyDictionary<Guid, Branch>> LoadBranchesAsync(
-        Guid salonId,
+    private async Task<IReadOnlyDictionary<long, Branch>> LoadBranchesAsync(
+        long salonId,
         IReadOnlyCollection<MembershipPlanBranchInput> inputs,
         CancellationToken cancellationToken)
     {
@@ -358,9 +358,9 @@ public sealed class MembershipPlanManagementService(
     }
 
     private Task<bool> PlanCodeExistsAsync(
-        Guid salonId,
+        long salonId,
         string code,
-        Guid? excludedId,
+        long? excludedId,
         CancellationToken cancellationToken) =>
         _dbContext.MembershipPlans.AsNoTracking().AnyAsync(item =>
             item.SalonId == salonId &&
@@ -372,8 +372,8 @@ public sealed class MembershipPlanManagementService(
     private void SynchronizeBranches(
         MembershipPlan plan,
         IReadOnlyCollection<MembershipPlanBranchInput> inputs,
-        IReadOnlyDictionary<Guid, Branch> branches,
-        Guid userId)
+        IReadOnlyDictionary<long, Branch> branches,
+        long userId)
     {
         var inputByBranchId = inputs.ToDictionary(item => item.BranchId);
         var currentBranches = plan.BranchAvailability
@@ -427,7 +427,7 @@ public sealed class MembershipPlanManagementService(
 
     private static MembershipPlanResult MapPlan(
         MembershipPlan plan,
-        IReadOnlySet<Guid> readableBranchIds)
+        IReadOnlySet<long> readableBranchIds)
     {
         var branches = plan.BranchAvailability
             .Where(item =>
@@ -480,7 +480,7 @@ public sealed class MembershipPlanManagementService(
     }
 
     private async Task<CurrencySettings> GetCurrencySettingsAsync(
-        Guid salonId,
+        long salonId,
         CancellationToken cancellationToken)
     {
         var settings = await _dbContext.SalonSettings
@@ -536,9 +536,9 @@ public sealed class MembershipPlanManagementService(
 
     private static void ValidateReadableBranch(
         MembershipPlanAccess access,
-        Guid? branchId)
+        long? branchId)
     {
-        if (branchId is Guid requestedBranchId &&
+        if (branchId is long requestedBranchId &&
             !access.ReadableBranchIds.Contains(requestedBranchId))
         {
             throw new MembershipPlanNotFoundException("Branch was not found.");
@@ -547,7 +547,7 @@ public sealed class MembershipPlanManagementService(
 
     private static void ValidateAllCommandBranches(
         MembershipPlanAccess access,
-        IEnumerable<Guid> branchIds)
+        IEnumerable<long> branchIds)
     {
         if (branchIds.Any(id => !access.ReadableBranchIds.Contains(id)))
         {
@@ -614,13 +614,40 @@ public sealed class MembershipPlanManagementService(
         }
     }
 
+    private async Task SaveCreatedEntityWithAuditAsync(
+        string duplicateMessage,
+        Action addAudit,
+        CancellationToken cancellationToken)
+    {
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.ReadCommitted,
+                cancellationToken);
+            try
+            {
+                await SaveWithWriteHandlingAsync(duplicateMessage, cancellationToken);
+                addAudit();
+                await SaveWithWriteHandlingAsync(duplicateMessage, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                try { await transaction.RollbackAsync(CancellationToken.None); } catch { }
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
+        });
+    }
+
     private static bool IsUniqueConstraintViolation(DbUpdateException exception) =>
         exception.InnerException is SqlException { Number: 2601 or 2627 };
 
     private void AddAudit(
         MembershipPlanScope scope,
         string action,
-        Guid entityId,
+        long entityId,
         object metadata)
     {
         _dbContext.AuditLogs.Add(new AuditLog

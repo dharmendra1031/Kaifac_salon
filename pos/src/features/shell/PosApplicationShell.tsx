@@ -1,15 +1,16 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { PosSession } from '../../core/types';
-import { PosFullStateBridge } from '../sale/PosFullStateBridge';
+import type { PosOpenRequest, PosToolTab } from '../../shared/types/posOperations';
+import { CheckoutPage } from '../checkout/CheckoutPage';
+import { InvoiceHistory } from '../invoices/InvoiceHistory';
+import { PosSaleProvider } from '../sale/PosSaleProvider';
 import { PosTools } from '../tools/PosTools';
 
 /**
- * The single composition root for the authenticated POS.
+ * Single authenticated POS composition root.
  *
- * PosTools owns the checkout, invoice-history and operational tools UI.
- * PosFullStateBridge keeps external POS events synchronized with the sale draft.
- * Historical PhaseSix/PhaseSeven pass-through wrappers are intentionally not
- * part of the active render path.
+ * Checkout, invoices and operational tools are siblings. A feature must not
+ * render another top-level feature just to make it available on screen.
  */
 export function PosApplicationShell({
   languageControl,
@@ -20,17 +21,34 @@ export function PosApplicationShell({
   languageControl: ReactNode;
   session: PosSession;
   onLogout: () => void;
-  onSwitchBranch: (branchId: string) => Promise<void>;
+  onSwitchBranch: (branchId: number) => Promise<void>;
 }) {
+  const branchId = session.user.currentBranchId || session.user.defaultBranchId;
+  const switchBranch = (branchId: string) => onSwitchBranch(Number(branchId));
+  const [invoiceOpenSequence, setInvoiceOpenSequence] = useState(0);
+  const [toolsOpenRequest, setToolsOpenRequest] = useState<PosOpenRequest<PosToolTab> | null>(null);
+
+  const openInvoices = () => setInvoiceOpenSequence((sequence) => sequence + 1);
+  const openTools = (target: PosToolTab) => {
+    setToolsOpenRequest((request) => ({ sequence: (request?.sequence ?? 0) + 1, target }));
+  };
+
   return (
-    <>
-      <PosTools
+    <PosSaleProvider
+      accessToken={session.accessToken}
+      branchId={branchId}
+      posNo={session.user.branches.find((branch) => branch.branchId === branchId)?.posNo ?? 1}
+    >
+      <CheckoutPage
         languageControl={languageControl}
         session={session}
         onLogout={onLogout}
-        onSwitchBranch={onSwitchBranch}
+        onOpenInvoices={openInvoices}
+        onOpenTools={openTools}
+        onSwitchBranch={switchBranch}
       />
-      <PosFullStateBridge session={session} />
-    </>
+      <InvoiceHistory openSequence={invoiceOpenSequence} session={session} />
+      <PosTools openRequest={toolsOpenRequest} session={session} />
+    </PosSaleProvider>
   );
 }

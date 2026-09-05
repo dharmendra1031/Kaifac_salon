@@ -1,6 +1,6 @@
 export interface PayrollEntry {
-  id: string;
-  employeeId: string;
+  id: number;
+  employeeId: number;
   employeeCode: string;
   employeeName: string;
   baseSalaryAmount: number;
@@ -17,7 +17,7 @@ export interface PayrollEntry {
   versionNumber: number;
 }
 export interface PayrollPeriod {
-  id: string;
+  id: number;
   periodNumber: string;
   startDate: string;
   endDate: string;

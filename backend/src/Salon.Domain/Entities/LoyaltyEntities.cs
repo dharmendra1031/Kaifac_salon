@@ -2,8 +2,8 @@ namespace Salon.Domain.Entities;
 
 public sealed class LoyaltyAccount : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid CustomerId { get; set; }
+    public long SalonId { get; set; }
+    public long CustomerId { get; set; }
     public long CurrentPoints { get; set; }
     public DateTime? LastTransactionAtUtc { get; set; }
 
@@ -13,14 +13,14 @@ public sealed class LoyaltyAccount : AuditableEntity
 
 public sealed class LoyaltyTransaction : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid LoyaltyAccountId { get; set; }
-    public Guid CustomerId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid? ReversesTransactionId { get; set; }
-    public Guid? InvoiceId { get; set; }
-    public Guid? InvoiceLineId { get; set; }
-    public Guid? SalesReturnId { get; set; }
+    public long SalonId { get; set; }
+    public long LoyaltyAccountId { get; set; }
+    public long CustomerId { get; set; }
+    public long BranchId { get; set; }
+    public long? ReversesTransactionId { get; set; }
+    public long? InvoiceId { get; set; }
+    public long? InvoiceLineId { get; set; }
+    public long? SalesReturnId { get; set; }
     public required string TransactionType { get; set; }
     public long PointsDelta { get; set; }
     public long BalanceBefore { get; set; }

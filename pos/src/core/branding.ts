@@ -9,7 +9,7 @@ type PublicBranding = {
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
 const fallbackName = 'Salon';
 const fallbackCode = 'SALON';
-const fallbackLogoUrl = new URL('/salon-logo.svg', window.location.origin).toString();
+const fallbackLogoUrl = new URL('/salon-logo.png', window.location.origin).toString();
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
 
@@ -34,7 +34,7 @@ async function loadBranding(): Promise<void> {
       cache: 'no-store',
     });
     if (!response.ok) return;
-    const payload = await response.json() as PublicBranding;
+    const payload = (await response.json()) as PublicBranding;
     if (!payload.salonName?.trim()) return;
     currentBranding = payload;
     applyBranding(payload);
@@ -46,13 +46,15 @@ async function loadBranding(): Promise<void> {
 function observeBrandingNodes(): void {
   if (observer) return;
   observer = new MutationObserver(() => {
-    applyBranding(currentBranding ?? {
-      salonCode: fallbackCode,
-      salonName: fallbackName,
-      logoUrl: fallbackLogoUrl,
-      businessPhone: null,
-      businessEmail: null,
-    });
+    applyBranding(
+      currentBranding ?? {
+        salonCode: fallbackCode,
+        salonName: fallbackName,
+        logoUrl: fallbackLogoUrl,
+        businessPhone: null,
+        businessEmail: null,
+      },
+    );
   });
   observer.observe(document.body, { childList: true, subtree: true });
 }
@@ -72,19 +74,22 @@ function applyBranding(branding: PublicBranding): void {
   const initial = salonName.charAt(0).toUpperCase();
   if (initial) setAllText('.figma-pos-rail__brand > span', initial);
 
-  const logoUrl = branding.logoUrl === fallbackLogoUrl
-    ? fallbackLogoUrl
-    : resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl;
-  document.querySelectorAll<HTMLImageElement>(
-    '.modern-pos-brand img, img[data-brand-logo], .login-card img.brand-mark',
-  ).forEach((image) => {
-    if (image.src !== logoUrl) image.src = logoUrl;
-    image.alt = salonName;
-    image.onerror = () => {
-      // Cashier ko broken/blank brand image nahi dikhni chahiye.
-      if (image.src !== fallbackLogoUrl) image.src = fallbackLogoUrl;
-    };
-  });
+  const logoUrl =
+    branding.logoUrl === fallbackLogoUrl
+      ? fallbackLogoUrl
+      : (resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl);
+  document
+    .querySelectorAll<HTMLImageElement>(
+      '.modern-pos-brand img, img[data-brand-logo], .login-card img.brand-mark',
+    )
+    .forEach((image) => {
+      if (image.src !== logoUrl) image.src = logoUrl;
+      image.alt = salonName;
+      image.onerror = () => {
+        // Cashier ko broken ya blank salon logo nahi dikhna chahiye.
+        if (image.src !== fallbackLogoUrl) image.src = fallbackLogoUrl;
+      };
+    });
 }
 
 function resolveMediaUrl(value: string | null): string | null {

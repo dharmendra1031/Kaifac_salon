@@ -1,7 +1,7 @@
 namespace Salon.Application.Features.ServicePackages;
 
 public sealed record PackageServiceOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -10,7 +10,7 @@ public sealed record PackageServiceOptionResult(
     bool IsCategoryActive);
 
 public sealed record PackageBranchOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     bool IsActive)
@@ -30,21 +30,21 @@ public sealed record ServicePackageOptionsResult(
 }
 
 public sealed record ServicePackageItemInput(
-    Guid ServiceId,
+    long ServiceId,
     int AllowedQuantity,
     int? ValidityDaysOverride,
     int DisplayOrder);
 
 public sealed record ServicePackageBranchInput(
-    Guid BranchId,
+    long BranchId,
     decimal? OverridePrice,
     DateOnly? AvailableFrom,
     DateOnly? AvailableTo,
     bool IsActive);
 
 public sealed record ServicePackageItemResult(
-    Guid Id,
-    Guid ServiceId,
+    long Id,
+    long ServiceId,
     string ServiceCode,
     string ServiceNameEnglish,
     string ServiceNameArabic,
@@ -57,8 +57,8 @@ public sealed record ServicePackageItemResult(
     long VersionNumber);
 
 public sealed record ServicePackageBranchResult(
-    Guid Id,
-    Guid BranchId,
+    long Id,
+    long BranchId,
     string BranchCode,
     string BranchName,
     decimal? OverridePrice,
@@ -69,7 +69,7 @@ public sealed record ServicePackageBranchResult(
     long VersionNumber);
 
 public sealed record ServicePackageResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -106,7 +106,7 @@ public sealed record CreateServicePackageCommand(
     IReadOnlyCollection<ServicePackageBranchInput> Branches);
 
 public sealed record UpdateServicePackageCommand(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -121,16 +121,16 @@ public sealed record UpdateServicePackageCommand(
     IReadOnlyCollection<ServicePackageBranchInput> Branches);
 
 public sealed record ChangeServicePackageStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
 public sealed record BranchServicePriceOverrideResult(
-    Guid Id,
-    Guid BranchId,
+    long Id,
+    long BranchId,
     string BranchCode,
     string BranchName,
-    Guid ServiceId,
+    long ServiceId,
     string ServiceCode,
     string ServiceNameEnglish,
     string ServiceNameArabic,
@@ -148,23 +148,23 @@ public sealed record BranchServicePriceOverrideListResult(
     IReadOnlyCollection<BranchServicePriceOverrideResult> Items);
 
 public sealed record CreateBranchServicePriceOverrideCommand(
-    Guid BranchId,
-    Guid ServiceId,
+    long BranchId,
+    long ServiceId,
     decimal Price,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo);
 
 public sealed record UpdateBranchServicePriceOverrideCommand(
-    Guid Id,
-    Guid BranchId,
-    Guid ServiceId,
+    long Id,
+    long BranchId,
+    long ServiceId,
     decimal Price,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo,
     long VersionNumber);
 
 public sealed record ChangeBranchServicePriceOverrideStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
@@ -174,13 +174,13 @@ public interface IServicePackageManagementService
         CancellationToken cancellationToken = default);
 
     Task<ServicePackageListResult> GetPackagesAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default);
 
     Task<ServicePackageResult> GetPackageAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<ServicePackageResult> CreatePackageAsync(
@@ -196,8 +196,8 @@ public interface IServicePackageManagementService
         CancellationToken cancellationToken = default);
 
     Task<BranchServicePriceOverrideListResult> GetBranchPriceOverridesAsync(
-        Guid? branchId,
-        Guid? serviceId,
+        long? branchId,
+        long? serviceId,
         bool includeInactive,
         CancellationToken cancellationToken = default);
 

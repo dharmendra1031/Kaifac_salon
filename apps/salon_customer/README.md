@@ -111,7 +111,7 @@ The response should contain the real salon name/code. The customer app uses that
 
 ```powershell
 flutter analyze
-flutter test
+flutter build web --debug
 ```
 
 From the repository root, all Flutter checks can also be included with:

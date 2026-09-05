@@ -13,8 +13,8 @@ public sealed class CustomerIdentityResolver(
         CancellationToken cancellationToken = default)
     {
         if (!currentUserContext.IsAuthenticated ||
-            currentUserContext.UserId is not Guid userId ||
-            currentUserContext.SalonId is not Guid salonId)
+            currentUserContext.UserId is not long userId ||
+            currentUserContext.SalonId is not long salonId)
             throw new CustomerBookingUnavailableException("Customer authentication is required.");
 
         return await dbContext.AppUsers.AsNoTracking()

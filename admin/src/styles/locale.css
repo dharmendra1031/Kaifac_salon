@@ -3,7 +3,7 @@
   align-items: center;
   gap: 8px;
   color: var(--color-ink-soft);
-  font-size: .78rem;
+  font-size: 0.78rem;
   font-weight: 750;
 }
 
@@ -20,8 +20,8 @@
   width: 100%;
   min-height: 40px;
   color: var(--color-sidebar-text);
-  border-color: rgb(255 255 255 / .16);
-  background: rgb(255 255 255 / .07);
+  border-color: rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.07);
 }
 
 .language-select--compact select option {

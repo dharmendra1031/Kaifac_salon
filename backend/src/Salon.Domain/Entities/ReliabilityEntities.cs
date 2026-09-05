@@ -2,10 +2,10 @@ namespace Salon.Domain.Entities;
 
 public sealed class DocumentSequence : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid? BranchId { get; set; }
+    public long SalonId { get; set; }
+    public long? BranchId { get; set; }
     public required string ScopeType { get; set; }
-    public Guid ScopeId { get; set; }
+    public long ScopeId { get; set; }
     public required string DocumentType { get; set; }
     public required string Prefix { get; set; }
     public long CurrentValue { get; set; }
@@ -17,9 +17,9 @@ public sealed class DocumentSequence : AuditableEntity
 
 public sealed class AuditLog : Entity
 {
-    public Guid? SalonId { get; set; }
-    public Guid? BranchId { get; set; }
-    public Guid? UserId { get; set; }
+    public long? SalonId { get; set; }
+    public long? BranchId { get; set; }
+    public long? UserId { get; set; }
     public required string Action { get; set; }
     public required string EntityName { get; set; }
     public string? EntityId { get; set; }
@@ -29,9 +29,9 @@ public sealed class AuditLog : Entity
 
 public sealed class SettingChangeHistory : Entity
 {
-    public Guid SalonId { get; set; }
-    public Guid? BranchId { get; set; }
-    public Guid? ChangedByUserId { get; set; }
+    public long SalonId { get; set; }
+    public long? BranchId { get; set; }
+    public long? ChangedByUserId { get; set; }
     public required string SettingKey { get; set; }
     public string? OldValueJson { get; set; }
     public string? NewValueJson { get; set; }

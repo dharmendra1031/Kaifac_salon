@@ -69,6 +69,8 @@ After the servers are running:
 
 ## Daily Development
 
+New contributors should first read [`docs/CODEBASE_GUIDE.md`](docs/CODEBASE_GUIDE.md) for application boundaries, feature navigation, naming rules, and the pull-request definition of done.
+
 Start the Backend, Admin and POS:
 
 ```powershell
@@ -119,4 +121,3 @@ Run every optional gate together:
 - Never edit or delete committed migrations after they have been applied to a shared database.
 - Never commit SQL passwords, JWT keys, setup keys or real customer data.
 - Do not hardcode a customer salon name/code in UI or API requests; load public branding from `/api/public/branding`.
-"prachi"

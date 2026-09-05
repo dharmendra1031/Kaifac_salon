@@ -6,14 +6,27 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+function isEntityId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+
 function hasValidBranches(value: unknown): boolean {
-  return Array.isArray(value) && value.length > 0 && value.every((branch) => {
-    if (!branch || typeof branch !== 'object') return false;
-    const item = branch as Record<string, unknown>;
-    return typeof item.branchId === 'string' && item.branchId.length > 0 &&
-      typeof item.code === 'string' && typeof item.name === 'string' &&
-      typeof item.timeZoneId === 'string' && typeof item.isDefault === 'boolean';
-  });
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((branch) => {
+      if (!branch || typeof branch !== 'object') return false;
+      const item = branch as Record<string, unknown>;
+      return (
+        isEntityId(item.branchId) &&
+        typeof item.code === 'string' &&
+        typeof item.name === 'string' &&
+        isEntityId(item.posNo) &&
+        typeof item.timeZoneId === 'string' &&
+        typeof item.isDefault === 'boolean'
+      );
+    })
+  );
 }
 
 function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
@@ -23,19 +36,23 @@ function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
   const branchIds = validBranches
     ? (user.branches as AuthenticatedUser['branches']).map((branch) => branch.branchId)
     : [];
-  return typeof user.userId === 'string' && user.userId.length > 0 &&
-    typeof user.salonId === 'string' && user.salonId.length > 0 &&
-    typeof user.defaultBranchId === 'string' && user.defaultBranchId.length > 0 &&
-    typeof user.currentBranchId === 'string' && user.currentBranchId.length > 0 &&
-    typeof user.fullName === 'string' && user.fullName.length > 0 &&
-    typeof user.userType === 'string' && user.userType.length > 0 &&
+  return (
+    isEntityId(user.userId) &&
+    isEntityId(user.salonId) &&
+    isEntityId(user.defaultBranchId) &&
+    isEntityId(user.currentBranchId) &&
+    typeof user.fullName === 'string' &&
+    user.fullName.length > 0 &&
+    typeof user.userType === 'string' &&
+    user.userType.length > 0 &&
     (user.email === null || typeof user.email === 'string') &&
     (user.phone === null || typeof user.phone === 'string') &&
     isStringArray(user.roles) &&
     isStringArray(user.permissions) &&
     validBranches &&
     branchIds.includes(user.defaultBranchId) &&
-    branchIds.includes(user.currentBranchId);
+    branchIds.includes(user.currentBranchId)
+  );
 }
 
 function isLoginResponse(value: unknown): value is LoginResponse {
@@ -57,6 +74,7 @@ export function loadSession(): LoginResponse | null {
 
     const parsed: unknown = JSON.parse(storedValue);
     if (!isLoginResponse(parsed)) {
+      // String-ID legacy session ko ek baar discard karke fresh numeric session lo.
       clearSession();
       return null;
     }

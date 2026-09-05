@@ -7,7 +7,7 @@ namespace Salon.Infrastructure.Features.EmployeeOperations;
 
 public sealed class CommissionManagementService(
     SalonDbContext db,
-    AttendanceAccessService accessService
+    CommissionAccessService accessService
 ) : ICommissionManagementService
 {
     public async Task<CommissionOptionsResult> GetOptionsAsync(CancellationToken token = default)
@@ -98,7 +98,7 @@ public sealed class CommissionManagementService(
     }
 
     public async Task<CommissionRuleResult> SaveRuleAsync(
-        Guid? id,
+        long? id,
         SaveCommissionRuleCommand c,
         CancellationToken token = default
     )
@@ -106,8 +106,8 @@ public sealed class CommissionManagementService(
         ValidateRule(c);
         var scope = accessService.GetScope();
         var access = await accessService.GetAccessAsync(scope, token);
-        if (c.BranchId is Guid branch)
-            AttendanceAccessService.EnsureManageable(access, branch);
+        if (c.BranchId is long branch)
+            CommissionAccessService.EnsureManageable(access, branch);
         else if (access.ManageableBranchIds.Count == 0)
             throw new CommissionNotFoundException(
                 "No manageable commission branch access is available."
@@ -135,8 +135,8 @@ public sealed class CommissionManagementService(
                     x => x.Id == id && x.SalonId == scope.SalonId && x.DeletedAtUtc == null,
                     token
                 ) ?? throw new CommissionNotFoundException("Commission rule not found.");
-            if (entity.BranchId is Guid oldBranch)
-                AttendanceAccessService.EnsureManageable(access, oldBranch);
+            if (entity.BranchId is long oldBranch)
+                CommissionAccessService.EnsureManageable(access, oldBranch);
             if (!c.VersionNumber.HasValue || c.VersionNumber != entity.VersionNumber)
                 throw new CommissionConflictException(
                     "Commission rule changed. Refresh and retry."
@@ -168,7 +168,7 @@ public sealed class CommissionManagementService(
     }
 
     public async Task<CommissionRuleResult> ChangeRuleStatusAsync(
-        Guid id,
+        long id,
         bool isActive,
         long versionNumber,
         CancellationToken token = default
@@ -181,8 +181,8 @@ public sealed class CommissionManagementService(
                 x => x.Id == id && x.SalonId == scope.SalonId && x.DeletedAtUtc == null,
                 token
             ) ?? throw new CommissionNotFoundException("Commission rule not found.");
-        if (entity.BranchId is Guid branch)
-            AttendanceAccessService.EnsureManageable(access, branch);
+        if (entity.BranchId is long branch)
+            CommissionAccessService.EnsureManageable(access, branch);
         else if (access.ManageableBranchIds.Count == 0)
             throw new CommissionNotFoundException("Commission rule cannot be managed.");
         if (entity.VersionNumber != versionNumber)
@@ -194,8 +194,8 @@ public sealed class CommissionManagementService(
     }
 
     public async Task<IReadOnlyCollection<CommissionEarningResult>> GetEarningsAsync(
-        Guid? branchId,
-        Guid? employeeId,
+        long? branchId,
+        long? employeeId,
         DateOnly from,
         DateOnly to,
         CancellationToken token = default
@@ -204,8 +204,8 @@ public sealed class CommissionManagementService(
         ValidateRange(from, to);
         var scope = accessService.GetScope();
         var access = await accessService.GetAccessAsync(scope, token);
-        if (branchId is Guid branch)
-            AttendanceAccessService.EnsureReadable(access, branch);
+        if (branchId is long branch)
+            CommissionAccessService.EnsureReadable(access, branch);
         var query = db
             .EmployeeCommissions.AsNoTracking()
             .Where(x =>
@@ -249,7 +249,7 @@ public sealed class CommissionManagementService(
     }
 
     public async Task<CommissionGenerationResult> GenerateAsync(
-        Guid branchId,
+        long branchId,
         DateOnly from,
         DateOnly to,
         CancellationToken token = default
@@ -258,7 +258,7 @@ public sealed class CommissionManagementService(
         ValidateRange(from, to);
         var scope = accessService.GetScope();
         var access = await accessService.GetAccessAsync(scope, token);
-        AttendanceAccessService.EnsureManageable(access, branchId);
+        CommissionAccessService.EnsureManageable(access, branchId);
         var currency = await db
             .Branches.AsNoTracking()
             .Where(x => x.Id == branchId && x.SalonId == scope.SalonId && x.DeletedAtUtc == null)
@@ -382,7 +382,7 @@ public sealed class CommissionManagementService(
     }
 
     public async Task<CommissionEarningResult> ReverseAsync(
-        Guid id,
+        long id,
         string reason,
         CancellationToken token = default
     )
@@ -405,7 +405,7 @@ public sealed class CommissionManagementService(
                     token
                 )
             ?? throw new CommissionNotFoundException("Commission earning not found.");
-        AttendanceAccessService.EnsureManageable(access, source.BranchId);
+        CommissionAccessService.EnsureManageable(access, source.BranchId);
         if (
             await db.EmployeeCommissions.AnyAsync(
                 x => x.SalonId == scope.SalonId && x.ReversesCommissionId == source.Id,
@@ -472,9 +472,9 @@ public sealed class CommissionManagementService(
     }
 
     private async Task ValidateReferences(
-        Guid salonId,
+        long salonId,
         SaveCommissionRuleCommand c,
-        AttendanceAccessSnapshot access,
+        CommissionAccessSnapshot access,
         CancellationToken token
     )
     {
@@ -525,7 +525,7 @@ public sealed class CommissionManagementService(
 
     private static CommissionRule? SelectRule(
         IEnumerable<CommissionRule> rules,
-        Guid employeeId,
+        long employeeId,
         InvoiceLine line,
         DateOnly date
     ) =>

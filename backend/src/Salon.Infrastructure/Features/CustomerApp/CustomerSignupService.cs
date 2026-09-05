@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -48,7 +49,7 @@ public sealed class CustomerSignupService(
             .Where(item => item.SalonId == salon.Id && item.IsActive && item.DeletedAtUtc == null)
             .OrderBy(item => item.CreatedAtUtc).Select(item => item.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        if (branchId == Guid.Empty)
+        if (branchId == 0)
             throw new CustomerSignupUnavailableException("No active branch is available.");
 
         var now = DateTime.UtcNow;
@@ -84,6 +85,8 @@ public sealed class CustomerSignupService(
             ExpiresAtUtc = now.Add(OtpLifetime)
         };
         dbContext.CustomerSignupChallenges.Add(challenge);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
         dbContext.OutboxMessages.Add(new OutboxMessage
         {
             MessageType = "CUSTOMER_SIGNUP_OTP_REQUESTED",
@@ -135,81 +138,165 @@ public sealed class CustomerSignupService(
     {
         if (string.IsNullOrWhiteSpace(command.Password) || command.Password.Length < 8)
             throw Validation("password", "Password must contain at least 8 characters.");
-        var challenge = await dbContext.CustomerSignupChallenges
-            .SingleOrDefaultAsync(item => item.Id == command.ChallengeId, cancellationToken);
-        if (challenge is null || challenge.ExpiresAtUtc <= DateTime.UtcNow ||
-            challenge.VerifiedAtUtc is null || challenge.ConsumedAtUtc != null ||
-            challenge.RevokedAtUtc != null || challenge.RegistrationTokenHash is null ||
-            !FixedEquals(challenge.RegistrationTokenHash, Hash(command.RegistrationToken.Trim())))
-            throw new CustomerSignupCredentialException();
-        var options = await LoadOptionsAsync(challenge.SalonId, cancellationToken);
-        if (!options.MobileOtpEnabled)
-            throw new CustomerSignupUnavailableException("Mobile OTP signup is disabled for this salon.");
-        if (await dbContext.AppUsers.AnyAsync(item => item.SalonId == challenge.SalonId &&
-                item.PhoneNormalized == challenge.MobileNormalized && item.DeletedAtUtc == null, cancellationToken))
-            throw new CustomerSignupUnavailableException("An account already exists for this mobile number.");
 
-        var customerId = Guid.NewGuid();
-        var name = string.IsNullOrWhiteSpace(command.FullName)
-            ? $"Customer {challenge.MobileNormalized[^Math.Min(4, challenge.MobileNormalized.Length)..]}"
-            : command.FullName.Trim();
-        if (name.Length > 160) throw Validation("fullName", "Name cannot exceed 160 characters.");
-        var customer = new Customer
+        var loginNormalized = string.Empty;
+        var executionStrategy = dbContext.Database.CreateExecutionStrategy();
+        await executionStrategy.ExecuteAsync(async () =>
         {
-            Id = customerId,
-            SalonId = challenge.SalonId,
-            Code = $"CUS-{customerId:N}"[..24].ToUpperInvariant(),
-            FullName = name,
-            MobileNormalized = challenge.MobileNormalized,
-            WhatsAppNormalized = NormalizeOptionalPhone(command.WhatsApp),
-            EmailNormalized = string.IsNullOrWhiteSpace(command.Email) ? null : command.Email.Trim().ToLowerInvariant(),
-            Gender = string.IsNullOrWhiteSpace(command.Gender) ? null : command.Gender.Trim().ToUpperInvariant(),
-            DateOfBirth = command.DateOfBirth,
-            PreferredLanguageCode = string.IsNullOrWhiteSpace(command.PreferredLanguageCode) ? null : command.PreferredLanguageCode.Trim().ToLowerInvariant()
-        };
-        dbContext.Customers.Add(customer);
-        var role = await dbContext.Roles.SingleOrDefaultAsync(item => item.SalonId == challenge.SalonId &&
-            item.Code == CustomerRoleCode && item.DeletedAtUtc == null, cancellationToken)
-            ?? new Role { SalonId = challenge.SalonId, Code = CustomerRoleCode, Name = "Customer app user" };
-        if (role.Id == Guid.Empty) dbContext.Roles.Add(role);
-        if (!role.IsActive) throw new CustomerSignupUnavailableException("Customer app access is disabled.");
-        var user = new AppUser
-        {
-            SalonId = challenge.SalonId,
-            CustomerId = customer.Id,
-            FullName = customer.FullName,
-            EmailNormalized = customer.EmailNormalized,
-            PhoneNormalized = customer.MobileNormalized,
-            PasswordHash = passwordHasher.Hash(command.Password),
-            UserType = "CUSTOMER"
-        };
-        dbContext.AppUsers.Add(user);
-        var branches = await dbContext.Branches.AsNoTracking().Where(item =>
-            item.SalonId == challenge.SalonId && item.IsActive && item.DeletedAtUtc == null)
-            .Select(item => item.Id).ToListAsync(cancellationToken);
-        foreach (var branchId in branches) dbContext.UserBranchAccess.Add(new UserBranchAccess
-        {
-            UserId = user.Id, BranchId = branchId, IsDefault = branchId == challenge.DefaultBranchId
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            try
+            {
+                // Challenge ko transaction ke andar dobara read karte hain. Isse ek hi
+                // verified challenge se do parallel customer accounts create nahi honge.
+                var challenge = await dbContext.CustomerSignupChallenges
+                    .SingleOrDefaultAsync(item => item.Id == command.ChallengeId, cancellationToken);
+                if (challenge is null || challenge.ExpiresAtUtc <= DateTime.UtcNow ||
+                    challenge.VerifiedAtUtc is null || challenge.ConsumedAtUtc != null ||
+                    challenge.RevokedAtUtc != null || challenge.RegistrationTokenHash is null ||
+                    !FixedEquals(challenge.RegistrationTokenHash, Hash(command.RegistrationToken.Trim())))
+                    throw new CustomerSignupCredentialException();
+
+                var options = await LoadOptionsAsync(challenge.SalonId, cancellationToken);
+                if (!options.MobileOtpEnabled)
+                    throw new CustomerSignupUnavailableException("Mobile OTP signup is disabled for this salon.");
+
+                if (await dbContext.AppUsers.AnyAsync(item => item.SalonId == challenge.SalonId &&
+                        item.PhoneNormalized == challenge.MobileNormalized && item.DeletedAtUtc == null,
+                        cancellationToken))
+                    throw new CustomerSignupUnavailableException("An account already exists for this mobile number.");
+
+                var name = string.IsNullOrWhiteSpace(command.FullName)
+                    ? $"Customer {challenge.MobileNormalized[^Math.Min(4, challenge.MobileNormalized.Length)..]}"
+                    : command.FullName.Trim();
+                if (name.Length > 160)
+                    throw Validation("fullName", "Name cannot exceed 160 characters.");
+
+                var customer = new Customer
+                {
+                    SalonId = challenge.SalonId,
+                    Code = $"CUS-PENDING-{challenge.Id}",
+                    FullName = name,
+                    MobileNormalized = challenge.MobileNormalized,
+                    WhatsAppNormalized = NormalizeOptionalPhone(command.WhatsApp),
+                    EmailNormalized = string.IsNullOrWhiteSpace(command.Email)
+                        ? null
+                        : command.Email.Trim().ToLowerInvariant(),
+                    Gender = string.IsNullOrWhiteSpace(command.Gender)
+                        ? null
+                        : command.Gender.Trim().ToUpperInvariant(),
+                    DateOfBirth = command.DateOfBirth,
+                    PreferredLanguageCode = string.IsNullOrWhiteSpace(command.PreferredLanguageCode)
+                        ? null
+                        : command.PreferredLanguageCode.Trim().ToLowerInvariant()
+                };
+                dbContext.Customers.Add(customer);
+                await dbContext.SaveChangesAsync(cancellationToken);
+
+                // BIGINT IDENTITY milne ke baad stable human-readable code banta hai.
+                customer.Code = $"CUS-{customer.Id:D8}";
+
+                var role = await dbContext.Roles.SingleOrDefaultAsync(item =>
+                    item.SalonId == challenge.SalonId &&
+                    item.Code == CustomerRoleCode &&
+                    item.DeletedAtUtc == null,
+                    cancellationToken)
+                    ?? new Role
+                    {
+                        SalonId = challenge.SalonId,
+                        Code = CustomerRoleCode,
+                        Name = "Customer app user"
+                    };
+
+                if (role.Id == 0)
+                {
+                    dbContext.Roles.Add(role);
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                }
+                if (!role.IsActive)
+                    throw new CustomerSignupUnavailableException("Customer app access is disabled.");
+
+                var user = new AppUser
+                {
+                    SalonId = challenge.SalonId,
+                    CustomerId = customer.Id,
+                    FullName = customer.FullName,
+                    EmailNormalized = customer.EmailNormalized,
+                    PhoneNormalized = customer.MobileNormalized,
+                    PasswordHash = passwordHasher.Hash(command.Password),
+                    UserType = "CUSTOMER"
+                };
+                dbContext.AppUsers.Add(user);
+                await dbContext.SaveChangesAsync(cancellationToken);
+
+                var branches = await dbContext.Branches.AsNoTracking()
+                    .Where(item => item.SalonId == challenge.SalonId &&
+                                   item.IsActive &&
+                                   item.DeletedAtUtc == null)
+                    .Select(item => item.Id)
+                    .ToListAsync(cancellationToken);
+                if (branches.Count == 0)
+                    throw new CustomerSignupUnavailableException("No active branch is available.");
+
+                foreach (var branchId in branches)
+                {
+                    dbContext.UserBranchAccess.Add(new UserBranchAccess
+                    {
+                        UserId = user.Id,
+                        BranchId = branchId,
+                        IsDefault = branchId == challenge.DefaultBranchId
+                    });
+                }
+
+                dbContext.UserRoleAssignments.Add(new UserRoleAssignment
+                {
+                    UserId = user.Id,
+                    RoleId = role.Id,
+                    SalonId = challenge.SalonId,
+                    ScopeType = "SALON",
+                    ScopeId = challenge.SalonId
+                });
+
+                challenge.ConsumedAtUtc = DateTime.UtcNow;
+                dbContext.AuditLogs.Add(new AuditLog
+                {
+                    SalonId = challenge.SalonId,
+                    BranchId = challenge.DefaultBranchId,
+                    UserId = user.Id,
+                    Action = "CUSTOMER_MOBILE_SIGNUP_COMPLETED",
+                    EntityName = nameof(Customer),
+                    EntityId = customer.Id.ToString()
+                });
+
+                await dbContext.SaveChangesAsync(cancellationToken);
+                loginNormalized = challenge.MobileNormalized;
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                try
+                {
+                    await transaction.RollbackAsync(CancellationToken.None);
+                }
+                catch
+                {
+                    // Original failure ko preserve karna hai; disposal final cleanup karega.
+                }
+
+                dbContext.ChangeTracker.Clear();
+                throw;
+            }
         });
-        dbContext.UserRoleAssignments.Add(new UserRoleAssignment
-        {
-            UserId = user.Id, RoleId = role.Id, SalonId = challenge.SalonId,
-            ScopeType = "SALON", ScopeId = challenge.SalonId
-        });
-        challenge.ConsumedAtUtc = DateTime.UtcNow;
-        dbContext.AuditLogs.Add(new AuditLog
-        {
-            SalonId = challenge.SalonId, BranchId = challenge.DefaultBranchId,
-            UserId = user.Id, Action = "CUSTOMER_MOBILE_SIGNUP_COMPLETED",
-            EntityName = nameof(Customer), EntityId = customer.Id.ToString()
-        });
-        await dbContext.SaveChangesAsync(cancellationToken);
+
         return await authenticationService.LoginAsync(
-            new LoginCommand(challenge.MobileNormalized, command.Password), cancellationToken);
+            new LoginCommand(loginNormalized, command.Password),
+            cancellationToken);
     }
 
     private async Task<NormalizedSignupPhone> NormalizeSignupPhoneAsync(
-        Guid salonId,
+        long salonId,
         string input,
         CancellationToken cancellationToken)
     {
@@ -242,7 +329,7 @@ public sealed class CustomerSignupService(
         return new(storedDigits, $"+{e164Digits}");
     }
 
-    private async Task<CustomerSignupOptionsResult> LoadOptionsAsync(Guid salonId, CancellationToken token)
+    private async Task<CustomerSignupOptionsResult> LoadOptionsAsync(long salonId, CancellationToken token)
     {
         var definitions = await dbContext.SettingDefinitions.AsNoTracking()
             .Where(item => item.Key == MobileEnabledKey || item.Key == ActivationEnabledKey)

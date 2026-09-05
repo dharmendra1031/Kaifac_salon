@@ -1,5 +1,5 @@
 export interface InventoryBranchOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   currencyCode: string;
@@ -14,7 +14,7 @@ export interface InventoryBranchOption {
 }
 
 export interface InventoryProductOption {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -32,7 +32,7 @@ export interface InventoryProductOption {
 }
 
 export interface SupplierOption {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -56,7 +56,7 @@ export interface PageResult<T> {
 }
 
 export interface SupplierSummary {
-  id: string;
+  id: number;
   code: string;
   nameEnglish: string;
   nameArabic: string;
@@ -91,8 +91,8 @@ export interface SaveSupplierPayload {
 }
 
 export interface PurchaseOrderLine {
-  id: string;
-  productId: string;
+  id: number;
+  productId: number;
   productCode: string;
   productNameEnglish: string;
   productNameArabic: string;
@@ -110,12 +110,12 @@ export interface PurchaseOrderLine {
 }
 
 export interface PurchaseOrderSummary {
-  id: string;
+  id: number;
   purchaseOrderNumber: string | null;
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
-  supplierId: string;
+  supplierId: number;
   supplierCode: string;
   supplierName: string;
   status: string;
@@ -148,19 +148,19 @@ export interface PurchaseOrderDetails extends PurchaseOrderSummary {
   closedAtUtc: string | null;
   lines: PurchaseOrderLine[];
   statusHistory: Array<{
-    id: string;
+    id: number;
     fromStatus: string | null;
     toStatus: string;
     reason: string | null;
     changedAtUtc: string;
-    changedByUserId: string | null;
-    branchIdSnapshot: string;
+    changedByUserId: number | null;
+    branchIdSnapshot: number;
     metadataJson: string | null;
   }>;
 }
 
 export interface PurchaseOrderLinePayload {
-  productId: string;
+  productId: number;
   orderedQuantity: number;
   unitCost: number;
   discountAmount: number;
@@ -169,8 +169,8 @@ export interface PurchaseOrderLinePayload {
 }
 
 export interface SavePurchaseOrderPayload {
-  branchId: string;
-  supplierId: string;
+  branchId: number;
+  supplierId: number;
   localOrderDate: string;
   expectedDeliveryDate: string | null;
   discountAmount: number;
@@ -182,9 +182,9 @@ export interface SavePurchaseOrderPayload {
 }
 
 export interface GoodsReceiptLine {
-  id: string;
-  purchaseOrderLineId: string;
-  productId: string;
+  id: number;
+  purchaseOrderLineId: number;
+  productId: number;
   productCode: string;
   productNameEnglish: string;
   productNameArabic: string;
@@ -201,14 +201,14 @@ export interface GoodsReceiptLine {
 }
 
 export interface GoodsReceiptSummary {
-  id: string;
+  id: number;
   receiptNumber: string | null;
-  branchId: string;
+  branchId: number;
   branchCode: string;
   branchName: string;
-  purchaseOrderId: string;
+  purchaseOrderId: number;
   purchaseOrderNumber: string | null;
-  supplierId: string;
+  supplierId: number;
   supplierName: string;
   status: string;
   localReceiptDate: string;
@@ -228,19 +228,19 @@ export interface GoodsReceiptDetails extends GoodsReceiptSummary {
   voidReason: string | null;
   postedAtUtc: string | null;
   voidedAtUtc: string | null;
-  postedStockTransactionId: string | null;
-  reversalStockTransactionId: string | null;
+  postedStockTransactionId: number | null;
+  reversalStockTransactionId: number | null;
   lines: GoodsReceiptLine[];
 }
 
 export interface SaveGoodsReceiptPayload {
-  purchaseOrderId?: string;
+  purchaseOrderId?: number;
   localReceiptDate: string;
   supplierInvoiceNumber: string | null;
   supplierInvoiceDate: string | null;
   notes: string | null;
   lines: Array<{
-    purchaseOrderLineId: string;
+    purchaseOrderLineId: number;
     acceptedQuantity: number;
     rejectedQuantity: number;
     unitCost: number;
@@ -253,8 +253,8 @@ export interface SaveGoodsReceiptPayload {
 }
 
 export interface InventoryBalance {
-  branchId: string;
-  productId: string;
+  branchId: number;
+  productId: number;
   productCode: string;
   productNameEnglish: string;
   productNameArabic: string;
@@ -272,13 +272,13 @@ export interface InventoryBalance {
 }
 
 export interface StockMovement {
-  id: string;
-  stockTransactionId: string;
+  id: number;
+  stockTransactionId: number;
   transactionNumber: string;
   transactionType: string;
-  branchId: string;
+  branchId: number;
   branchCode: string;
-  productId: string;
+  productId: number;
   productCode: string;
   productName: string;
   quantityDelta: number;
@@ -288,15 +288,15 @@ export interface StockMovement {
   averageCostBefore: number;
   averageCostAfter: number;
   sourceReferenceType: string;
-  sourceReferenceId: string | null;
+  sourceReferenceId: number | null;
   sourceReferenceNumber: string | null;
   reason: string | null;
   occurredAtUtc: string;
 }
 
 export interface InventoryTransferLine {
-  id: string;
-  productId: string;
+  id: number;
+  productId: number;
   productCode: string;
   productNameEnglish: string;
   productNameArabic: string;
@@ -311,11 +311,11 @@ export interface InventoryTransferLine {
 }
 
 export interface InventoryTransferSummary {
-  id: string;
+  id: number;
   transferNumber: string | null;
-  sourceBranchId: string;
+  sourceBranchId: number;
   sourceBranchName: string;
-  destinationBranchId: string;
+  destinationBranchId: number;
   destinationBranchName: string;
   status: string;
   localTransferDate: string;
@@ -333,23 +333,23 @@ export interface InventoryTransferDetails extends InventoryTransferSummary {
   shippedAtUtc: string | null;
   receivedAtUtc: string | null;
   cancelledAtUtc: string | null;
-  outboundStockTransactionId: string | null;
-  inboundStockTransactionId: string | null;
+  outboundStockTransactionId: number | null;
+  inboundStockTransactionId: number | null;
   lines: InventoryTransferLine[];
 }
 
 export interface SaveTransferPayload {
-  sourceBranchId: string;
-  destinationBranchId: string;
+  sourceBranchId: number;
+  destinationBranchId: number;
   localTransferDate: string;
   notes: string | null;
-  lines: Array<{ productId: string; quantity: number; notes: string | null }>;
+  lines: Array<{ productId: number; quantity: number; notes: string | null }>;
   idempotencyKey: string | null;
   versionNumber?: number;
 }
 
 export interface BarcodeLabel {
-  productId: string;
+  productId: number;
   productCode: string;
   productNameEnglish: string;
   productNameArabic: string;

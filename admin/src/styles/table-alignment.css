@@ -2,8 +2,7 @@
  * Header cells and body cells use the same grid, padding and alignment on every Admin route.
  */
 
-.admin-index__header,
-.admin-index__row {
+:is(.admin-index__header, .admin-index__row) {
   width: 100%;
   grid-template-columns: var(--index-columns) !important;
   column-gap: 12px !important;
@@ -18,8 +17,7 @@
   padding-inline: 12px !important;
 }
 
-.admin-index__header > [role='columnheader'],
-.admin-index__row > .admin-index__cell {
+:is(.admin-index__header > [role='columnheader'], .admin-index__row > .admin-index__cell) {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -154,7 +152,7 @@
     content: attr(data-label);
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: .035em;
+    letter-spacing: 0.035em;
     text-transform: uppercase;
   }
 

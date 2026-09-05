@@ -28,7 +28,7 @@ function normalizeServicePackage(value: ServicePackage): ServicePackage {
 function packagePayload(
   draft: ServicePackageDraft,
   versionNumber?: number,
-  persistedBranchIds: ReadonlySet<string> = new Set<string>(),
+  persistedBranchIds: ReadonlySet<number> = new Set<number>(),
 ) {
   return {
     code: draft.code.trim(),
@@ -42,15 +42,15 @@ function packagePayload(
     displayOrder: Number(draft.displayOrder),
     ...(versionNumber == null ? {} : { versionNumber }),
     items: draft.items.map((item) => ({
-      serviceId: item.serviceId,
+      serviceId: Number(item.serviceId),
       allowedQuantity: Number(item.allowedQuantity),
       validityDaysOverride: nullableNumber(item.validityDaysOverride),
       displayOrder: Number(item.displayOrder),
     })),
     branches: draft.branches
-      .filter((branch) => branch.isActive || persistedBranchIds.has(branch.branchId))
+      .filter((branch) => branch.isActive || persistedBranchIds.has(Number(branch.branchId)))
       .map((branch) => ({
-        branchId: branch.branchId,
+        branchId: Number(branch.branchId),
         overridePrice: nullableNumber(branch.overridePrice),
         availableFrom: nullableText(branch.availableFrom),
         availableTo: nullableText(branch.availableTo),
@@ -59,13 +59,10 @@ function packagePayload(
   };
 }
 
-function branchPricePayload(
-  draft: BranchServicePriceDraft,
-  versionNumber?: number,
-) {
+function branchPricePayload(draft: BranchServicePriceDraft, versionNumber?: number) {
   return {
-    branchId: draft.branchId,
-    serviceId: draft.serviceId,
+    branchId: Number(draft.branchId),
+    serviceId: Number(draft.serviceId),
     price: Number(draft.price),
     effectiveFrom: draft.effectiveFrom,
     effectiveTo: nullableText(draft.effectiveTo),
@@ -73,9 +70,7 @@ function branchPricePayload(
   };
 }
 
-export function getServicePackageOptions(
-  token: string,
-): Promise<ServicePackageOptions> {
+export function getServicePackageOptions(token: string): Promise<ServicePackageOptions> {
   return apiRequest<ServicePackageOptions>('/api/service-packages/options', {
     token,
   });
@@ -90,21 +85,18 @@ export function getServicePackages(
   if (filters.branchId) query.set('branchId', filters.branchId);
   if (filters.search.trim()) query.set('search', filters.search.trim());
 
-  return apiRequest<ServicePackageListResponse>(
-    `/api/service-packages?${query}`,
-    { token },
-  ).then((result) => ({
-    ...result,
-    items: result.items.map(normalizeServicePackage),
-  }));
+  return apiRequest<ServicePackageListResponse>(`/api/service-packages?${query}`, { token }).then(
+    (result) => ({
+      ...result,
+      items: result.items.map(normalizeServicePackage),
+    }),
+  );
 }
 
-export function getServicePackage(
-  token: string,
-  id: string,
-): Promise<ServicePackage> {
-  return apiRequest<ServicePackage>(`/api/service-packages/${id}`, { token })
-    .then(normalizeServicePackage);
+export function getServicePackage(token: string, id: number): Promise<ServicePackage> {
+  return apiRequest<ServicePackage>(`/api/service-packages/${id}`, { token }).then(
+    normalizeServicePackage,
+  );
 }
 
 export function createServicePackage(
@@ -123,16 +115,12 @@ export function updateServicePackage(
   value: ServicePackage,
   draft: ServicePackageDraft,
 ): Promise<ServicePackage> {
-  const persistedBranchIds = new Set(
-    value.branches.map((branch) => branch.branchId),
-  );
+  const persistedBranchIds = new Set(value.branches.map((branch) => branch.branchId));
 
   return apiRequest<ServicePackage>(`/api/service-packages/${value.id}`, {
     token,
     method: 'PUT',
-    body: JSON.stringify(
-      packagePayload(draft, value.versionNumber, persistedBranchIds),
-    ),
+    body: JSON.stringify(packagePayload(draft, value.versionNumber, persistedBranchIds)),
   }).then(normalizeServicePackage);
 }
 
@@ -159,10 +147,9 @@ export function getBranchServicePrices(
   query.set('includeInactive', String(includeInactive));
   if (branchId) query.set('branchId', branchId);
 
-  return apiRequest<BranchServicePriceListResponse>(
-    `/api/branch-service-prices?${query}`,
-    { token },
-  );
+  return apiRequest<BranchServicePriceListResponse>(`/api/branch-service-prices?${query}`, {
+    token,
+  });
 }
 
 export function createBranchServicePrice(
@@ -181,29 +168,23 @@ export function updateBranchServicePrice(
   value: BranchServicePrice,
   draft: BranchServicePriceDraft,
 ): Promise<BranchServicePrice> {
-  return apiRequest<BranchServicePrice>(
-    `/api/branch-service-prices/${value.id}`,
-    {
-      token,
-      method: 'PUT',
-      body: JSON.stringify(branchPricePayload(draft, value.versionNumber)),
-    },
-  );
+  return apiRequest<BranchServicePrice>(`/api/branch-service-prices/${value.id}`, {
+    token,
+    method: 'PUT',
+    body: JSON.stringify(branchPricePayload(draft, value.versionNumber)),
+  });
 }
 
 export function changeBranchServicePriceStatus(
   token: string,
   value: BranchServicePrice,
 ): Promise<BranchServicePrice> {
-  return apiRequest<BranchServicePrice>(
-    `/api/branch-service-prices/${value.id}/status`,
-    {
-      token,
-      method: 'PATCH',
-      body: JSON.stringify({
-        isActive: !value.isActive,
-        versionNumber: value.versionNumber,
-      }),
-    },
-  );
+  return apiRequest<BranchServicePrice>(`/api/branch-service-prices/${value.id}/status`, {
+    token,
+    method: 'PATCH',
+    body: JSON.stringify({
+      isActive: !value.isActive,
+      versionNumber: value.versionNumber,
+    }),
+  });
 }

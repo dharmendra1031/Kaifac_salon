@@ -34,7 +34,7 @@ public sealed record CustomerOptionsResult(
     IReadOnlyCollection<CustomerLanguageOptionResult> Languages);
 
 public sealed record CustomerSummaryResult(
-    Guid Id,
+    long Id,
     string Code,
     string FullName,
     string? PhotoUrl,
@@ -46,7 +46,7 @@ public sealed record CustomerSummaryResult(
     long VersionNumber);
 
 public sealed record CustomerResult(
-    Guid Id,
+    long Id,
     string Code,
     string FullName,
     string? PhotoUrl,
@@ -126,7 +126,7 @@ public sealed record CreateCustomerCommand
 public sealed record UpdateCustomerCommand
 {
     public UpdateCustomerCommand(
-        Guid id,
+        long id,
         string fullName,
         string? photoUrl,
         string mobile,
@@ -161,7 +161,7 @@ public sealed record UpdateCustomerCommand
         VersionNumber = versionNumber;
     }
 
-    public Guid Id { get; }
+    public long Id { get; }
     public string FullName { get; }
     public string? PhotoUrl { get; }
     public string Mobile { get; }
@@ -180,7 +180,7 @@ public sealed record UpdateCustomerCommand
 }
 
 public sealed record ChangeCustomerStatusCommand(
-    Guid Id,
+    long Id,
     bool IsActive,
     long VersionNumber);
 
@@ -198,7 +198,7 @@ public interface ICustomerManagementService
         CancellationToken cancellationToken = default);
 
     Task<CustomerResult> GetCustomerAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<CustomerResult> CreateCustomerAsync(

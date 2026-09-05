@@ -1,21 +1,12 @@
 import { SelectInput } from '../shared/ui';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   LocaleContext,
   useAdminLocaleContext,
   type AdminLocale,
   type LocaleContextValue,
 } from './LocaleContext';
-import {
-  translateAdminText,
-  type AdminTranslationValues,
-} from './i18n';
+import { translateAdminText, type AdminTranslationValues } from './i18n';
 
 export type { AdminLocale } from './LocaleContext';
 
@@ -55,8 +46,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((next: AdminLocale) => setLocaleState(next), []);
   const t = useCallback(
-    (source: string, values?: AdminTranslationValues) =>
-      translateAdminText(locale, source, values),
+    (source: string, values?: AdminTranslationValues) => translateAdminText(locale, source, values),
     [locale],
   );
   const value = useMemo<LocaleContextValue>(

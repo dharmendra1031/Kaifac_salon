@@ -14,8 +14,8 @@ public sealed class PosBranchRuntimeResolver(SalonDbContext dbContext)
     private readonly SalonDbContext _dbContext = dbContext;
 
     public async Task<PosBranchRuntime> ResolveAsync(
-        Guid salonId,
-        Guid branchId,
+        long salonId,
+        long branchId,
         CancellationToken cancellationToken)
     {
         var branch = await _dbContext.Branches
@@ -32,6 +32,7 @@ public sealed class PosBranchRuntimeResolver(SalonDbContext dbContext)
                 item.Id,
                 item.Code,
                 item.Name,
+                item.PosNo,
                 BranchCountryCode = item.CountryCode,
                 BranchTimeZoneId = item.TimeZoneId,
                 OverrideCurrencyCode = item.Settings.CurrencyCode,
@@ -113,6 +114,7 @@ public sealed class PosBranchRuntimeResolver(SalonDbContext dbContext)
             branch.Id,
             branch.Code,
             branch.Name,
+            branch.PosNo,
             countryCode,
             currencyCode,
             currencyDigits,
@@ -180,9 +182,10 @@ public sealed class PosBranchRuntimeResolver(SalonDbContext dbContext)
 }
 
 public sealed record PosBranchRuntime(
-    Guid BranchId,
+    long BranchId,
     string BranchCode,
     string BranchName,
+    int PosNo,
     string CountryCode,
     string CurrencyCode,
     int CurrencyDecimalDigits,

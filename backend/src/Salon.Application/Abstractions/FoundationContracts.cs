@@ -2,9 +2,9 @@ namespace Salon.Application.Abstractions;
 
 public interface ICurrentUserContext
 {
-    Guid? UserId { get; }
-    Guid? SalonId { get; }
-    Guid? BranchId { get; }
+    long? UserId { get; }
+    long? SalonId { get; }
+    long? BranchId { get; }
     bool IsAuthenticated { get; }
 }
 

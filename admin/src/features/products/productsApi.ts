@@ -25,7 +25,7 @@ export function getProducts(
   return apiRequest<ProductSummary[]>(`/api/products?${query}`, { token });
 }
 
-export function getProduct(token: string, id: string): Promise<ProductDetails> {
+export function getProduct(token: string, id: number): Promise<ProductDetails> {
   return apiRequest<ProductDetails>(`/api/products/${id}`, { token });
 }
 
@@ -39,7 +39,7 @@ export function createProduct(token: string, payload: SaveProductPayload): Promi
 
 export function updateProduct(
   token: string,
-  id: string,
+  id: number,
   payload: SaveProductPayload,
 ): Promise<ProductDetails> {
   return apiRequest<ProductDetails>(`/api/products/${id}`, {
@@ -49,7 +49,10 @@ export function updateProduct(
   });
 }
 
-export function changeProductStatus(token: string, product: ProductDetails): Promise<ProductDetails> {
+export function changeProductStatus(
+  token: string,
+  product: ProductDetails,
+): Promise<ProductDetails> {
   return apiRequest<ProductDetails>(`/api/products/${product.id}/status`, {
     token,
     method: 'PATCH',
@@ -62,7 +65,7 @@ export function changeProductStatus(token: string, product: ProductDetails): Pro
 
 export function createProductBarcode(
   token: string,
-  productId: string,
+  productId: number,
   payload: SaveBarcodePayload,
 ): Promise<ProductBarcode> {
   return apiRequest<ProductBarcode>(`/api/products/${productId}/barcodes`, {
@@ -74,8 +77,8 @@ export function createProductBarcode(
 
 export function updateProductBarcode(
   token: string,
-  productId: string,
-  id: string,
+  productId: number,
+  id: number,
   payload: SaveBarcodePayload,
 ): Promise<ProductBarcode> {
   return apiRequest<ProductBarcode>(`/api/products/${productId}/barcodes/${id}`, {
@@ -87,7 +90,7 @@ export function updateProductBarcode(
 
 export function changeProductBarcodeStatus(
   token: string,
-  productId: string,
+  productId: number,
   barcode: ProductBarcode,
 ): Promise<ProductBarcode> {
   return apiRequest<ProductBarcode>(`/api/products/${productId}/barcodes/${barcode.id}/status`, {
@@ -102,8 +105,8 @@ export function changeProductBarcodeStatus(
 
 export function saveBranchProductSetting(
   token: string,
-  productId: string,
-  branchId: string,
+  productId: number,
+  branchId: number,
   payload: SaveBranchProductSettingPayload,
 ): Promise<BranchProductSetting> {
   return apiRequest<BranchProductSetting>(`/api/products/${productId}/branches/${branchId}`, {

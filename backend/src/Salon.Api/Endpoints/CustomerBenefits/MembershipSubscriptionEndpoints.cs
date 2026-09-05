@@ -27,12 +27,15 @@ public static class MembershipSubscriptionEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", MembershipPermissionCodes.View));
 
-        subscriptions.MapGet("/{id:guid}", GetSubscriptionAsync)
+        subscriptions.MapGet("/{id:long}", GetSubscriptionAsync)
             .WithName("GetMembershipSubscription")
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", MembershipPermissionCodes.View));
 
-        subscriptions.MapPost("/", CreateSubscriptionAsync)
+        // Membership purchase/renewal is a financial sale. The Admin API must not create
+        // a paid entitlement without an invoice/payment trail; stale clients get an explicit
+        // conflict and operators complete the sale through the authoritative POS checkout.
+        subscriptions.MapPost("/", DirectSaleRequiresPos)
             .WithName("CreateMembershipSubscription")
             .RequireAuthorization(policy =>
             {
@@ -40,7 +43,7 @@ public static class MembershipSubscriptionEndpoints
                 policy.RequireClaim("permission", MembershipPermissionCodes.Manage);
             });
 
-        subscriptions.MapPost("/{id:guid}/renew", RenewSubscriptionAsync)
+        subscriptions.MapPost("/{id:long}/renew", DirectRenewalRequiresPos)
             .WithName("RenewMembershipSubscription")
             .RequireAuthorization(policy =>
             {
@@ -48,7 +51,7 @@ public static class MembershipSubscriptionEndpoints
                 policy.RequireClaim("permission", MembershipPermissionCodes.Manage);
             });
 
-        subscriptions.MapPatch("/{id:guid}/cancel", CancelSubscriptionAsync)
+        subscriptions.MapPatch("/{id:long}/cancel", CancelSubscriptionAsync)
             .WithName("CancelMembershipSubscription")
             .RequireAuthorization(policy =>
             {
@@ -86,9 +89,9 @@ public static class MembershipSubscriptionEndpoints
     private static Task<IResult> GetSubscriptionsAsync(
         int? page,
         int? pageSize,
-        Guid? branchId,
-        Guid? customerId,
-        Guid? membershipPlanId,
+        long? branchId,
+        long? customerId,
+        long? membershipPlanId,
         string? status,
         string? search,
         IMembershipSubscriptionManagementService service,
@@ -108,7 +111,7 @@ public static class MembershipSubscriptionEndpoints
         });
 
     private static Task<IResult> GetSubscriptionAsync(
-        Guid id,
+        long id,
         IMembershipSubscriptionManagementService service,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
@@ -117,37 +120,20 @@ public static class MembershipSubscriptionEndpoints
             return Results.Ok(MembershipSubscriptionResponse.FromResult(result));
         });
 
-    private static Task<IResult> CreateSubscriptionAsync(
-        CreateMembershipSubscriptionRequest request,
-        IMembershipSubscriptionManagementService service,
-        CancellationToken cancellationToken) =>
-        ExecuteAsync(async () =>
-        {
-            var result = await service.CreateSubscriptionAsync(
-                request.ToCommand(),
-                cancellationToken);
-            return Results.Created(
-                $"/api/membership-subscriptions/{result.Id}",
-                MembershipSubscriptionResponse.FromResult(result));
-        });
+    private static IResult DirectSaleRequiresPos() =>
+        Results.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: "POS checkout required",
+            detail: "Membership purchases must be completed through POS checkout so the subscription is linked to an invoice and payment.");
 
-    private static Task<IResult> RenewSubscriptionAsync(
-        Guid id,
-        RenewMembershipSubscriptionRequest request,
-        IMembershipSubscriptionManagementService service,
-        CancellationToken cancellationToken) =>
-        ExecuteAsync(async () =>
-        {
-            var result = await service.RenewSubscriptionAsync(
-                request.ToCommand(id),
-                cancellationToken);
-            return Results.Created(
-                $"/api/membership-subscriptions/{result.Id}",
-                MembershipSubscriptionResponse.FromResult(result));
-        });
+    private static IResult DirectRenewalRequiresPos(long id) =>
+        Results.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: "POS checkout required",
+            detail: $"Membership subscription {id} must be renewed through POS checkout so the renewal is linked to an invoice and payment.");
 
     private static Task<IResult> CancelSubscriptionAsync(
-        Guid id,
+        long id,
         CancelMembershipSubscriptionRequest request,
         IMembershipSubscriptionManagementService service,
         CancellationToken cancellationToken) =>

@@ -42,7 +42,7 @@ public sealed class ProductManagementService(
     }
 
     public async Task<IReadOnlyCollection<ProductSummaryResult>> GetProductsAsync(
-        Guid? branchId,
+        long? branchId,
         bool includeInactive,
         string? search,
         CancellationToken cancellationToken = default)
@@ -83,7 +83,7 @@ public sealed class ProductManagementService(
         return products.Select(item => MapSummary(item, access.ReadableBranchIds)).ToArray();
     }
 
-    public async Task<ProductDetailsResult> GetProductAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ProductDetailsResult> GetProductAsync(long id, CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
@@ -126,6 +126,8 @@ public sealed class ProductManagementService(
                 CreatedByUserId = scope.UserId
             };
             _dbContext.Products.Add(product);
+            await SaveWithWriteHandlingAsync($"A product with code '{code}' already exists.", token);
+
             AddAudit(scope, null, "PRODUCT_CREATED", nameof(Product), product.Id,
                 new { product.Code, product.NameEnglish, product.RetailPrice, product.TrackStock });
             await SaveWithWriteHandlingAsync($"A product with code '{code}' already exists.", token);
@@ -214,6 +216,8 @@ public sealed class ProductManagementService(
                 CreatedByUserId = scope.UserId
             };
             _dbContext.ProductBarcodes.Add(barcode);
+            await SaveWithWriteHandlingAsync($"Barcode '{barcodeValue}' is already assigned to another product.", token);
+
             AddAudit(scope, null, "PRODUCT_BARCODE_CREATED", nameof(ProductBarcode), barcode.Id,
                 new { barcode.ProductId, barcode.Barcode, barcode.BarcodeType, barcode.IsPrimary });
             await SaveWithWriteHandlingAsync($"Barcode '{barcodeValue}' is already assigned to another product.", token);
@@ -332,6 +336,10 @@ public sealed class ProductManagementService(
                     CreatedByUserId = scope.UserId
                 });
             }
+
+            // New branch settings need their real database identity before the audit row is built.
+            // The outer serializable transaction still keeps the setting, zero balance and audit atomic.
+            await SaveWithWriteHandlingAsync("A branch product setting already exists for this product and branch.", token);
             AddAudit(scope, branch.Id, "BRANCH_PRODUCT_SETTING_SAVED", nameof(BranchProductSetting), setting.Id,
                 new { setting.ProductId, setting.BranchId, setting.OverridePrice, setting.ReorderLevel, setting.IsAvailableForSale, setting.IsActive });
             await SaveWithWriteHandlingAsync("A branch product setting already exists for this product and branch.", token);
@@ -347,21 +355,21 @@ public sealed class ProductManagementService(
         return asTracking ? query : query.AsNoTracking();
     }
 
-    private async Task<Product> GetProductEntityAsync(Guid salonId, Guid id, bool asTracking, CancellationToken cancellationToken)
+    private async Task<Product> GetProductEntityAsync(long salonId, long id, bool asTracking, CancellationToken cancellationToken)
     {
         var product = await ProductQuery(asTracking)
             .SingleOrDefaultAsync(item => item.Id == id && item.SalonId == salonId && item.DeletedAtUtc == null, cancellationToken);
         return product ?? throw new ProductManagementNotFoundException("Product was not found.");
     }
 
-    private async Task<ProductDetailsResult> ReloadDetailsAsync(Guid salonId, Guid productId, IReadOnlySet<Guid> readableBranchIds, CancellationToken cancellationToken)
+    private async Task<ProductDetailsResult> ReloadDetailsAsync(long salonId, long productId, IReadOnlySet<long> readableBranchIds, CancellationToken cancellationToken)
     {
         _dbContext.ChangeTracker.Clear();
         var product = await GetProductEntityAsync(salonId, productId, asTracking: false, cancellationToken);
         return MapDetails(product, readableBranchIds);
     }
 
-    private static void ClearPrimaryBarcodes(Product product, Guid? excludedId, Guid userId)
+    private static void ClearPrimaryBarcodes(Product product, long? excludedId, long userId)
     {
         foreach (var barcode in product.Barcodes.Where(item => item.DeletedAtUtc == null && item.IsActive && item.IsPrimary && (!excludedId.HasValue || item.Id != excludedId.Value)))
         {
@@ -370,21 +378,21 @@ public sealed class ProductManagementService(
         }
     }
 
-    private Task<bool> ProductCodeExistsAsync(Guid salonId, string code, Guid? excludedId, CancellationToken cancellationToken) =>
+    private Task<bool> ProductCodeExistsAsync(long salonId, string code, long? excludedId, CancellationToken cancellationToken) =>
         _dbContext.Products.AsNoTracking().AnyAsync(item =>
             item.SalonId == salonId && item.Code == code && item.DeletedAtUtc == null &&
             (!excludedId.HasValue || item.Id != excludedId.Value), cancellationToken);
 
-    private Task<bool> BarcodeExistsAsync(Guid salonId, string barcode, Guid? excludedId, CancellationToken cancellationToken) =>
+    private Task<bool> BarcodeExistsAsync(long salonId, string barcode, long? excludedId, CancellationToken cancellationToken) =>
         _dbContext.ProductBarcodes.AsNoTracking().AnyAsync(item =>
             item.SalonId == salonId && item.Barcode == barcode && item.IsActive && item.DeletedAtUtc == null &&
             (!excludedId.HasValue || item.Id != excludedId.Value), cancellationToken);
 
-    private async Task<Branch> GetBranchAsync(Guid salonId, Guid branchId, CancellationToken cancellationToken) =>
+    private async Task<Branch> GetBranchAsync(long salonId, long branchId, CancellationToken cancellationToken) =>
         await _dbContext.Branches.SingleOrDefaultAsync(item => item.Id == branchId && item.SalonId == salonId && item.IsActive && item.DeletedAtUtc == null, cancellationToken)
         ?? throw new ProductManagementNotFoundException("Branch was not found.");
 
-    private async Task<CurrencySettings> GetCurrencySettingsAsync(Guid salonId, CancellationToken cancellationToken)
+    private async Task<CurrencySettings> GetCurrencySettingsAsync(long salonId, CancellationToken cancellationToken)
     {
         var settings = await _dbContext.SalonSettings.AsNoTracking()
             .Where(item => item.SalonId == salonId)
@@ -395,7 +403,7 @@ public sealed class ProductManagementService(
         return settings;
     }
 
-    private async Task ValidatePricePrecisionAsync(Guid salonId, decimal value, string fieldName, CancellationToken cancellationToken)
+    private async Task ValidatePricePrecisionAsync(long salonId, decimal value, string fieldName, CancellationToken cancellationToken)
     {
         var currency = await GetCurrencySettingsAsync(salonId, cancellationToken);
         if (decimal.Round(value, currency.DecimalDigits) != value)
@@ -440,12 +448,12 @@ public sealed class ProductManagementService(
         if (!access.CanManageMaster) throw new ProductManagementConflictException("Product master changes require salon-level product management access across every branch.");
     }
 
-    private static void ValidateReadableBranch(BranchAccess access, Guid? branchId)
+    private static void ValidateReadableBranch(BranchAccess access, long? branchId)
     {
         if (branchId.HasValue && !access.ReadableBranchIds.Contains(branchId.Value)) throw new ProductManagementNotFoundException("Branch was not found.");
     }
 
-    private static void ValidateManageableBranch(BranchAccess access, Guid branchId)
+    private static void ValidateManageableBranch(BranchAccess access, long branchId)
     {
         if (!access.ManageableBranchIds.Contains(branchId)) throw new ProductManagementNotFoundException("Branch was not found or cannot be managed.");
     }
@@ -458,7 +466,7 @@ public sealed class ProductManagementService(
 
     private CurrentScope GetScope()
     {
-        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not Guid userId || _currentUserContext.SalonId is not Guid salonId)
+        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not long userId || _currentUserContext.SalonId is not long salonId)
             throw new ProductManagementAuthenticationException();
         return new CurrentScope(userId, salonId, _currentUserContext.BranchId);
     }
@@ -508,7 +516,7 @@ public sealed class ProductManagementService(
         }
     }
 
-    private void AddAudit(CurrentScope scope, Guid? branchId, string action, string entityName, Guid entityId, object metadata) =>
+    private void AddAudit(CurrentScope scope, long? branchId, string action, string entityName, long entityId, object metadata) =>
         _dbContext.AuditLogs.Add(new AuditLog
         {
             SalonId = scope.SalonId,
@@ -520,7 +528,7 @@ public sealed class ProductManagementService(
             MetadataJson = JsonSerializer.Serialize(metadata)
         });
 
-    private static ProductSummaryResult MapSummary(Product item, IReadOnlySet<Guid> readableBranchIds) =>
+    private static ProductSummaryResult MapSummary(Product item, IReadOnlySet<long> readableBranchIds) =>
         new(item.Id, item.Code, item.NameEnglish, item.NameArabic, item.PrimaryImageUrl, item.Brand, item.UnitOfMeasure, item.CostPrice,
             item.RetailPrice, item.DisplayOrder, item.TrackStock,
             item.Barcodes.Where(barcode => barcode.DeletedAtUtc == null && barcode.IsActive).OrderByDescending(barcode => barcode.IsPrimary).Select(barcode => barcode.Barcode).FirstOrDefault(),
@@ -528,7 +536,7 @@ public sealed class ProductManagementService(
             item.StockBalances.Where(balance => readableBranchIds.Contains(balance.BranchId)).Sum(balance => balance.QuantityOnHand),
             item.IsActive, item.VersionNumber);
 
-    private static ProductDetailsResult MapDetails(Product item, IReadOnlySet<Guid> readableBranchIds) =>
+    private static ProductDetailsResult MapDetails(Product item, IReadOnlySet<long> readableBranchIds) =>
         new(item.Id, item.Code, item.NameEnglish, item.NameArabic, item.PrimaryImageUrl, item.GalleryImageUrlsJson, item.DescriptionEnglish, item.DescriptionArabic, item.Brand,
             item.UnitOfMeasure, item.CostPrice, item.RetailPrice, item.DisplayOrder, item.TrackStock, item.IsActive,
             item.Barcodes.Where(barcode => barcode.DeletedAtUtc == null).OrderByDescending(barcode => barcode.IsPrimary).ThenBy(barcode => barcode.Barcode).Select(MapBarcode).ToArray(),
@@ -559,8 +567,8 @@ public sealed class ProductManagementService(
     private static ProductManagementValidationException Validation(string field, string message) =>
         new(new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) { [field] = [message] });
 
-    private sealed record CurrentScope(Guid UserId, Guid SalonId, Guid? BranchId);
-    private sealed record ScopedPermission(string ScopeType, Guid ScopeId, string PermissionCode);
-    private sealed record BranchAccess(IReadOnlySet<Guid> ReadableBranchIds, IReadOnlySet<Guid> ManageableBranchIds, bool CanManageMaster);
+    private sealed record CurrentScope(long UserId, long SalonId, long? BranchId);
+    private sealed record ScopedPermission(string ScopeType, long ScopeId, string PermissionCode);
+    private sealed record BranchAccess(IReadOnlySet<long> ReadableBranchIds, IReadOnlySet<long> ManageableBranchIds, bool CanManageMaster);
     private sealed record CurrencySettings(string CurrencyCode, string CurrencySymbol, int DecimalDigits);
 }

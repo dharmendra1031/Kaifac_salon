@@ -8,14 +8,14 @@ public sealed record CustomerSignupOptionsResult(
 
 public sealed record RequestCustomerSignupOtpCommand(string SalonCode, string Mobile);
 public sealed record RequestCustomerSignupOtpResult(
-    Guid ChallengeId,
+    long ChallengeId,
     DateTime ExpiresAtUtc,
     DateTime ResendAvailableAtUtc,
     string? TestCode);
-public sealed record VerifyCustomerSignupOtpCommand(Guid ChallengeId, string Code);
-public sealed record VerifyCustomerSignupOtpResult(Guid ChallengeId, string RegistrationToken);
+public sealed record VerifyCustomerSignupOtpCommand(long ChallengeId, string Code);
+public sealed record VerifyCustomerSignupOtpResult(long ChallengeId, string RegistrationToken);
 public sealed record CompleteCustomerSignupCommand(
-    Guid ChallengeId,
+    long ChallengeId,
     string RegistrationToken,
     string Password,
     string? FullName,

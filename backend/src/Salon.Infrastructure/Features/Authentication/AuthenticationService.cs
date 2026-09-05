@@ -3,6 +3,7 @@ using Salon.Application.Common.Security;
 using Salon.Application.Features.Authentication;
 using Salon.Application.Features.Customers;
 using Salon.Domain.Entities;
+using Salon.Infrastructure.Features.Configuration;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,8 @@ namespace Salon.Infrastructure.Features.Authentication;
 public sealed class AuthenticationService(
     SalonDbContext dbContext,
     IPasswordHasher passwordHasher,
-    IAccessTokenGenerator accessTokenGenerator)
+    IAccessTokenGenerator accessTokenGenerator,
+    ModuleAccessResolver moduleAccessResolver)
     : IAuthenticationService
 {
     private const string InvalidCredentialHash =
@@ -20,6 +22,7 @@ public sealed class AuthenticationService(
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly IPasswordHasher _passwordHasher = passwordHasher;
     private readonly IAccessTokenGenerator _accessTokenGenerator = accessTokenGenerator;
+    private readonly ModuleAccessResolver _moduleAccessResolver = moduleAccessResolver;
 
     public async Task<LoginResult> LoginAsync(
         LoginCommand command,
@@ -74,8 +77,8 @@ public sealed class AuthenticationService(
     }
 
     public async Task<AuthenticatedUserResult> GetCurrentUserAsync(
-        Guid userId,
-        Guid? branchId,
+        long userId,
+        long? branchId,
         CancellationToken cancellationToken = default)
     {
         var user = await _dbContext.AppUsers
@@ -90,11 +93,11 @@ public sealed class AuthenticationService(
     }
 
     public async Task<LoginResult> SwitchBranchAsync(
-        Guid userId,
-        Guid branchId,
+        long userId,
+        long branchId,
         CancellationToken cancellationToken = default)
     {
-        if (branchId == Guid.Empty)
+        if (branchId == 0)
         {
             throw new AuthenticationValidationException(
                 new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -230,23 +233,45 @@ public sealed class AuthenticationService(
 
     private async Task<AuthenticatedUserResult> BuildSessionAsync(
         AppUser user,
-        Guid? preferredBranchId,
+        long? preferredBranchId,
         CancellationToken cancellationToken)
     {
-        var branches = await _dbContext.UserBranchAccess
+        List<long>? employeeBranchIds = null;
+        if (user.EmployeeId is long employeeId)
+        {
+            employeeBranchIds = await _dbContext.EmployeeBranchAssignments
+                .AsNoTracking()
+                .Where(item =>
+                    item.SalonId == user.SalonId &&
+                    item.EmployeeId == employeeId &&
+                    item.IsActive &&
+                    item.DeletedAtUtc == null &&
+                    item.Branch.IsActive &&
+                    item.Branch.DeletedAtUtc == null)
+                .Select(item => item.BranchId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+        }
+
+        var branchQuery = _dbContext.UserBranchAccess
             .AsNoTracking()
             .Where(item =>
                 item.UserId == user.Id &&
                 item.IsActive &&
                 item.Branch.SalonId == user.SalonId &&
                 item.Branch.IsActive &&
-                item.Branch.DeletedAtUtc == null)
+                item.Branch.DeletedAtUtc == null);
+        if (employeeBranchIds is not null)
+            branchQuery = branchQuery.Where(item => employeeBranchIds.Contains(item.BranchId));
+
+        var branches = await branchQuery
             .OrderByDescending(item => item.IsDefault)
             .ThenBy(item => item.Branch.Code)
             .Select(item => new AuthenticatedBranchResult(
                 item.BranchId,
                 item.Branch.Code,
                 item.Branch.Name,
+                item.Branch.PosNo,
                 item.Branch.TimeZoneId,
                 item.IsDefault))
             .ToListAsync(cancellationToken);
@@ -295,16 +320,22 @@ public sealed class AuthenticationService(
         }
 
         // Keep this as a List so Contains binds to List<T>.Contains. With newer
-        // compilers, Guid[].Contains can bind to a ReadOnlySpan<Guid> overload,
+        // compilers, long[].Contains can bind to a ReadOnlySpan<long> overload,
         // which EF Core 8 cannot evaluate while extracting query parameters.
         var roleIds = roleGrants.Select(item => item.RoleId).ToList();
+        var enabledModuleCodes = (await _moduleAccessResolver.GetEnabledModuleCodesAsync(
+            user.SalonId,
+            branch.BranchId,
+            cancellationToken)).ToList();
         var permissions = await _dbContext.RolePermissions
             .AsNoTracking()
             .Where(item =>
                 roleIds.Contains(item.RoleId) &&
                 item.Role.SalonId == user.SalonId &&
                 item.Permission.IsActive &&
-                item.Permission.DeletedAtUtc == null)
+                item.Permission.DeletedAtUtc == null &&
+                (item.Permission.ModuleCode == null ||
+                 enabledModuleCodes.Contains(item.Permission.ModuleCode)))
             .Select(item => item.Permission.Code)
             .Distinct()
             .OrderBy(code => code)
@@ -340,9 +371,21 @@ public sealed class AuthenticationService(
                 "The salon account is inactive.");
         }
 
+        if (user.EmployeeId is long employeeId &&
+            !await _dbContext.Employees.AsNoTracking().AnyAsync(item =>
+                item.Id == employeeId &&
+                item.SalonId == user.SalonId &&
+                item.IsActive &&
+                item.DeletedAtUtc == null,
+                cancellationToken))
+        {
+            throw new AuthenticationAccountUnavailableException(
+                "The linked employee account is inactive.");
+        }
+
         if (string.Equals(user.UserType, "CUSTOMER", StringComparison.OrdinalIgnoreCase))
         {
-            if (user.CustomerId is not Guid customerId ||
+            if (user.CustomerId is not long customerId ||
                 !await _dbContext.Customers.AsNoTracking().AnyAsync(item =>
                     item.Id == customerId &&
                     item.SalonId == user.SalonId &&
@@ -359,6 +402,6 @@ public sealed class AuthenticationService(
         int? PhoneMaxLength);
 
     private sealed record RoleGrant(
-        Guid RoleId,
+        long RoleId,
         string Code);
 }

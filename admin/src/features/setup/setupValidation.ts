@@ -1,10 +1,7 @@
 import { setupCountryRules, setupFieldSteps, setupLanguageOptions } from './setupConfig';
 import type { SetupFormState, SetupStep, ValidationErrors } from './setupTypes';
 
-export function validateSetupStep(
-  step: SetupStep,
-  form: SetupFormState,
-): ValidationErrors {
+export function validateSetupStep(step: SetupStep, form: SetupFormState): ValidationErrors {
   const errors: ValidationErrors = {};
 
   if (step === 0) {
@@ -13,7 +10,9 @@ export function validateSetupStep(
     validatePhone(errors, 'BusinessPhone', form.businessPhone, form.countryCode);
     validateEmail(errors, 'BusinessEmail', form.businessEmail, 'business');
 
-    const allowedLanguages = new Set(setupLanguageOptions[form.countryCode].map((item) => item.code));
+    const allowedLanguages = new Set(
+      setupLanguageOptions[form.countryCode].map((item) => item.code),
+    );
     const defaultLanguageCode = setupCountryRules[form.countryCode].defaultLanguageCode;
     if (form.enabledLanguageCodes.length === 0) {
       errors.EnabledLanguageCodes = 'Select at least one language.';
@@ -32,7 +31,13 @@ export function validateSetupStep(
     validateOptionalLength(errors, 'AddressLine1', form.addressLine1, 250, 'Address line 1');
     validateOptionalLength(errors, 'AddressLine2', form.addressLine2, 250, 'Address line 2');
     validateOptionalLength(errors, 'Locality', form.locality, 120, 'City / locality');
-    validateOptionalLength(errors, 'AdministrativeArea', form.administrativeArea, 120, 'State / governorate');
+    validateOptionalLength(
+      errors,
+      'AdministrativeArea',
+      form.administrativeArea,
+      120,
+      'State / governorate',
+    );
     validateOptionalLength(errors, 'PostalCode', form.postalCode, 20, 'Postal code');
   }
 
@@ -51,7 +56,8 @@ export function validateSetupStep(
     } else if (form.password.length > 128) {
       errors.Password = 'Owner password cannot exceed 128 characters.';
     } else if (!isStrongPassword(form.password)) {
-      errors.Password = 'Use 10+ characters with uppercase, lowercase, number and special character.';
+      errors.Password =
+        'Use 10+ characters with uppercase, lowercase, number and special character.';
     }
 
     if (!form.setupKey.trim()) errors.SetupKey = 'Deployment setup key is required.';
@@ -62,14 +68,12 @@ export function validateSetupStep(
 
 export function resolveValidationStep(errors: ValidationErrors): SetupStep {
   const firstField = Object.keys(errors)[0]?.toLowerCase();
-  return firstField ? setupFieldSteps[firstField] ?? 0 : 0;
+  return firstField ? (setupFieldSteps[firstField] ?? 0) : 0;
 }
 
-export function resolveServerErrorStep(
-  errors: Record<string, string[]>,
-): SetupStep | null {
+export function resolveServerErrorStep(errors: Record<string, string[]>): SetupStep | null {
   const firstField = Object.keys(errors)[0]?.toLowerCase();
-  return firstField ? setupFieldSteps[firstField] ?? null : null;
+  return firstField ? (setupFieldSteps[firstField] ?? null) : null;
 }
 
 export function focusFirstInvalidField(errors: ValidationErrors) {
@@ -77,9 +81,10 @@ export function focusFirstInvalidField(errors: ValidationErrors) {
   if (!firstField) return;
 
   window.setTimeout(() => {
-    const clientFieldId = firstField.toLowerCase() === 'enabledlanguagecodes'
-      ? 'languages'
-      : toClientFieldName(firstField);
+    const clientFieldId =
+      firstField.toLowerCase() === 'enabledlanguagecodes'
+        ? 'languages'
+        : toClientFieldName(firstField);
     const element = document.getElementById(clientFieldId);
     const focusTarget = element?.matches('input, select, textarea, button, [tabindex]')
       ? element
@@ -107,7 +112,8 @@ function validateRequiredCode(
   if (!normalized) {
     errors[field] = `${field.replace(/([a-z])([A-Z])/g, '$1 $2')} is required.`;
   } else if (normalized.length > maxLength) {
-    errors[field] = `${field.replace(/([a-z])([A-Z])/g, '$1 $2')} cannot exceed ${maxLength} characters.`;
+    errors[field] =
+      `${field.replace(/([a-z])([A-Z])/g, '$1 $2')} cannot exceed ${maxLength} characters.`;
   } else if (!isValidBusinessCode(normalized)) {
     errors[field] = 'Use letters, numbers, hyphens or underscores only.';
   }
@@ -122,7 +128,8 @@ function validateRequiredText(
 ) {
   const normalized = value.trim();
   if (!normalized) errors[field] = `${label} is required.`;
-  else if (normalized.length > maxLength) errors[field] = `${label} cannot exceed ${maxLength} characters.`;
+  else if (normalized.length > maxLength)
+    errors[field] = `${label} cannot exceed ${maxLength} characters.`;
 }
 
 function validateOptionalLength(
@@ -132,15 +139,11 @@ function validateOptionalLength(
   maxLength: number,
   label: string,
 ) {
-  if (value.trim().length > maxLength) errors[field] = `${label} cannot exceed ${maxLength} characters.`;
+  if (value.trim().length > maxLength)
+    errors[field] = `${label} cannot exceed ${maxLength} characters.`;
 }
 
-function validateEmail(
-  errors: ValidationErrors,
-  field: string,
-  value: string,
-  label: string,
-) {
+function validateEmail(errors: ValidationErrors, field: string, value: string, label: string) {
   const normalized = value.trim();
   if (!normalized) return;
   if (normalized.length > 254 || !isValidEmail(normalized)) {
@@ -164,7 +167,10 @@ function validatePhone(
   const rules = setupCountryRules[countryCode];
   const countryDigits = rules.phoneCountryCode.replace(/\D/g, '');
   let digits = normalized.replace(/\D/g, '');
-  if (digits.startsWith(countryDigits) && digits.length === countryDigits.length + rules.phoneDigits) {
+  if (
+    digits.startsWith(countryDigits) &&
+    digits.length === countryDigits.length + rules.phoneDigits
+  ) {
     digits = digits.slice(countryDigits.length);
   }
   if (digits.length !== rules.phoneDigits) {
@@ -185,9 +191,11 @@ function isValidBusinessCode(value: string): boolean {
 }
 
 function isStrongPassword(value: string): boolean {
-  return value.length >= 10
-    && /[A-Z]/.test(value)
-    && /[a-z]/.test(value)
-    && /\d/.test(value)
-    && /[^A-Za-z0-9]/.test(value);
+  return (
+    value.length >= 10 &&
+    /[A-Z]/.test(value) &&
+    /[a-z]/.test(value) &&
+    /\d/.test(value) &&
+    /[^A-Za-z0-9]/.test(value)
+  );
 }

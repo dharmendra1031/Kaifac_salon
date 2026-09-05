@@ -14,16 +14,16 @@ public static class CustomerBookingEndpoints
         bookings.MapGet("/options", GetOptionsAsync);
         bookings.MapPost("/available-slots", SearchAvailableSlotsAsync);
         bookings.MapGet("/", GetBookingsAsync);
-        bookings.MapGet("/{id:guid}", GetBookingAsync);
+        bookings.MapGet("/{id:long}", GetBookingAsync);
         bookings.MapPost("/", CreateBookingAsync);
-        bookings.MapPut("/{id:guid}/schedule", RescheduleBookingAsync);
-        bookings.MapPost("/{id:guid}/cancel", CancelBookingAsync);
+        bookings.MapPut("/{id:long}/schedule", RescheduleBookingAsync);
+        bookings.MapPost("/{id:long}/cancel", CancelBookingAsync);
 
         return endpoints;
     }
 
     private static Task<IResult> GetOptionsAsync(
-        Guid branchId,
+        long branchId,
         ICustomerBookingService service,
         CancellationToken token) => ExecuteAsync(async () =>
             Results.Ok(await service.GetOptionsAsync(branchId, token)));
@@ -51,7 +51,7 @@ public static class CustomerBookingEndpoints
                 token)));
 
     private static Task<IResult> GetBookingAsync(
-        Guid id,
+        long id,
         ICustomerBookingService service,
         CancellationToken token) => ExecuteAsync(async () =>
             Results.Ok(await service.GetBookingAsync(id, token)));
@@ -66,7 +66,7 @@ public static class CustomerBookingEndpoints
         });
 
     private static Task<IResult> RescheduleBookingAsync(
-        Guid id,
+        long id,
         RescheduleCustomerBookingRequest request,
         ICustomerBookingService service,
         CancellationToken token) => ExecuteAsync(async () =>
@@ -74,7 +74,7 @@ public static class CustomerBookingEndpoints
                 request.ToCommand(id), token)));
 
     private static Task<IResult> CancelBookingAsync(
-        Guid id,
+        long id,
         CancelCustomerBookingRequest request,
         ICustomerBookingService service,
         CancellationToken token) => ExecuteAsync(async () =>
@@ -130,15 +130,15 @@ public static class CustomerBookingEndpoints
 }
 
 public sealed record CustomerBookingServiceSelectionRequest(
-    Guid ServiceId,
-    Guid? PreferredEmployeeId)
+    long ServiceId,
+    long? PreferredEmployeeId)
 {
     public CustomerBookingServiceSelection ToSelection() =>
         new(ServiceId, PreferredEmployeeId);
 }
 
 public sealed record CustomerBookingSlotSearchRequest(
-    Guid BranchId,
+    long BranchId,
     DateOnly From,
     DateOnly To,
     IReadOnlyCollection<CustomerBookingServiceSelectionRequest>? Services)
@@ -151,7 +151,7 @@ public sealed record CustomerBookingSlotSearchRequest(
 }
 
 public sealed record CreateCustomerBookingRequest(
-    Guid BranchId,
+    long BranchId,
     DateOnly LocalAppointmentDate,
     TimeOnly LocalStartTime,
     IReadOnlyCollection<CustomerBookingServiceSelectionRequest>? Services,
@@ -174,7 +174,7 @@ public sealed record RescheduleCustomerBookingRequest(
     string? CustomerNotes,
     long VersionNumber)
 {
-    public RescheduleCustomerBookingCommand ToCommand(Guid appointmentId) => new(
+    public RescheduleCustomerBookingCommand ToCommand(long appointmentId) => new(
         appointmentId,
         LocalAppointmentDate,
         LocalStartTime,

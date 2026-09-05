@@ -88,12 +88,12 @@ public sealed class CustomerProfileService(
         });
     }
 
-    private async Task<(Guid UserId, Guid SalonId, Guid CustomerId)> GetCustomerIdentityAsync(
+    private async Task<(long UserId, long SalonId, long CustomerId)> GetCustomerIdentityAsync(
         CancellationToken cancellationToken)
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
             throw new CustomerProfileUnavailableException("Customer authentication is required.");
 
         var identity = await _dbContext.AppUsers.AsNoTracking()

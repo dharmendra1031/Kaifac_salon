@@ -1,6 +1,9 @@
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $apiProject = "backend/src/Salon.Api/Salon.Api.csproj"
+$databaseSchemaScript = Join-Path $PSScriptRoot "database-schema.ps1"
+$sdkCheckScript = Join-Path $PSScriptRoot "assert-dotnet-sdk.ps1"
+. $databaseSchemaScript
 
 function Invoke-DotNet {
     param(
@@ -21,17 +24,22 @@ try {
         throw "Missing .env file. Copy .env.example to .env and configure SQL Server and JWT settings before seeding."
     }
 
-    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        throw ".NET SDK 8 or newer is not installed, or dotnet is not available in PATH."
+    $connectionString = Get-ConnectionStringFromEnvironmentFile -Path (Join-Path $repoRoot ".env")
+    $schemaState = Get-SalonDatabaseSchemaState -ConnectionString $connectionString
+    if ($schemaState.State -eq "LegacyGuid") {
+        throw "Database '$($schemaState.DatabaseName)' uses legacy GUID IDs. Run setup-project.ps1 with the explicit local recreation switches after taking any required backup."
+    }
+    if ($schemaState.State -eq "Unsupported") {
+        throw "Database '$($schemaState.DatabaseName)' has unsupported salons.id type '$($schemaState.IdDataType)'. Expected bigint."
+    }
+    if ($schemaState.State -eq "Numeric") {
+        Write-Host "Verified numeric BIGINT database schema: $($schemaState.DatabaseName)"
     }
 
-    $sdkVersion = (dotnet --version).Trim()
-    $sdkMajorText = ($sdkVersion -split '\.')[0]
-    $sdkMajor = 0
-    if (-not [int]::TryParse($sdkMajorText, [ref]$sdkMajor) -or $sdkMajor -lt 8) {
-        throw "This project requires .NET SDK 8 or newer. Detected SDK version: $sdkVersion"
+    if (-not (Test-Path $sdkCheckScript)) {
+        throw "Missing SDK prerequisite checker: $sdkCheckScript"
     }
-
+    $sdkVersion = & $sdkCheckScript -RepositoryRoot $repoRoot.Path | Select-Object -Last 1
     Write-Host "Using .NET SDK $sdkVersion to seed the net8.0 project."
 
     Write-Host "Restoring backend packages..."

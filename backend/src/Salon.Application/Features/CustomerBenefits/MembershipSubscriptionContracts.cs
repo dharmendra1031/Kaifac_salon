@@ -13,18 +13,18 @@ public static class MembershipSubscriptionStatusCodes
 }
 
 public sealed record MembershipSubscriptionBranchOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string Name,
     bool IsActive,
     bool CanManage);
 
 public sealed record MembershipSubscriptionPlanBranchOptionResult(
-    Guid BranchId,
+    long BranchId,
     decimal EffectivePrice);
 
 public sealed record MembershipSubscriptionPlanOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string NameEnglish,
     string NameArabic,
@@ -42,22 +42,22 @@ public sealed record MembershipSubscriptionOptionsResult(
     IReadOnlyCollection<MembershipSubscriptionPlanOptionResult> Plans);
 
 public sealed record MembershipSubscriptionCustomerOptionResult(
-    Guid Id,
+    long Id,
     string Code,
     string FullName,
     string Mobile);
 
 public sealed record MembershipSubscriptionResult(
-    Guid Id,
-    Guid CustomerId,
+    long Id,
+    long CustomerId,
     string CustomerCode,
     string CustomerName,
     string CustomerMobile,
-    Guid MembershipPlanId,
+    long MembershipPlanId,
     string PlanCode,
     string PlanNameEnglish,
     string PlanNameArabic,
-    Guid PurchaseBranchId,
+    long PurchaseBranchId,
     string PurchaseBranchCode,
     string PurchaseBranchName,
     decimal PlanPrice,
@@ -71,8 +71,8 @@ public sealed record MembershipSubscriptionResult(
     string Status,
     DateTime? CancelledAtUtc,
     string? CancellationReason,
-    Guid? RenewedFromSubscriptionId,
-    Guid? RenewalSubscriptionId,
+    long? RenewedFromSubscriptionId,
+    long? RenewalSubscriptionId,
     long VersionNumber);
 
 public sealed record MembershipSubscriptionListResult(
@@ -87,21 +87,21 @@ public sealed record MembershipSubscriptionListResult(
     IReadOnlyCollection<MembershipSubscriptionResult> Items);
 
 public sealed record CreateMembershipSubscriptionCommand(
-    Guid CustomerId,
-    Guid MembershipPlanId,
-    Guid PurchaseBranchId,
+    long CustomerId,
+    long MembershipPlanId,
+    long PurchaseBranchId,
     DateOnly StartDate,
     decimal PaidAmount);
 
 public sealed record RenewMembershipSubscriptionCommand(
-    Guid Id,
-    Guid PurchaseBranchId,
+    long Id,
+    long PurchaseBranchId,
     DateOnly StartDate,
     decimal PaidAmount,
     long VersionNumber);
 
 public sealed record CancelMembershipSubscriptionCommand(
-    Guid Id,
+    long Id,
     string Reason,
     long VersionNumber);
 
@@ -118,15 +118,15 @@ public interface IMembershipSubscriptionManagementService
     Task<MembershipSubscriptionListResult> GetSubscriptionsAsync(
         int page,
         int pageSize,
-        Guid? branchId,
-        Guid? customerId,
-        Guid? membershipPlanId,
+        long? branchId,
+        long? customerId,
+        long? membershipPlanId,
         string? status,
         string? search,
         CancellationToken cancellationToken = default);
 
     Task<MembershipSubscriptionResult> GetSubscriptionAsync(
-        Guid id,
+        long id,
         CancellationToken cancellationToken = default);
 
     Task<MembershipSubscriptionResult> CreateSubscriptionAsync(

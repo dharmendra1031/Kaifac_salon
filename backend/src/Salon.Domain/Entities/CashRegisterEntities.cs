@@ -2,9 +2,9 @@ namespace Salon.Domain.Entities;
 
 public sealed class CashRegisterSession : AuditableEntity
 {
-    public Guid SalonId { get; set; }
-    public Guid BranchId { get; set; }
-    public Guid CashierUserId { get; set; }
+    public long SalonId { get; set; }
+    public long BranchId { get; set; }
+    public long CashierUserId { get; set; }
     public DateOnly BusinessDate { get; set; }
     public DateTime OpenedAtUtc { get; set; }
     public decimal OpeningFloatAmount { get; set; }
@@ -17,7 +17,7 @@ public sealed class CashRegisterSession : AuditableEntity
     public decimal? DeclaredCashAmount { get; set; }
     public decimal? VarianceAmount { get; set; }
     public string ApprovalStatus { get; set; } = CashRegisterApprovalStatuses.NotRequired;
-    public Guid? ApprovedByUserId { get; set; }
+    public long? ApprovedByUserId { get; set; }
     public DateTime? ApprovedAtUtc { get; set; }
     public string? ApprovalReason { get; set; }
 }

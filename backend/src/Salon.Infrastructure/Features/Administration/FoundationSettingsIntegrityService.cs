@@ -219,8 +219,8 @@ public sealed partial class FoundationSettingsIntegrityService(
     private FoundationScope GetScope()
     {
         if (!_currentUserContext.IsAuthenticated ||
-            _currentUserContext.UserId is not Guid userId ||
-            _currentUserContext.SalonId is not Guid salonId)
+            _currentUserContext.UserId is not long userId ||
+            _currentUserContext.SalonId is not long salonId)
         {
             throw new FoundationSettingsAuthenticationException();
         }
@@ -247,5 +247,5 @@ public sealed partial class FoundationSettingsIntegrityService(
     [GeneratedRegex("^[A-Za-z]{3}$", RegexOptions.CultureInvariant)]
     private static partial Regex CurrencyCodePattern();
 
-    private sealed record FoundationScope(Guid UserId, Guid SalonId);
+    private sealed record FoundationScope(long UserId, long SalonId);
 }

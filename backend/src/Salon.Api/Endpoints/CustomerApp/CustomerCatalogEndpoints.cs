@@ -96,7 +96,7 @@ public static class CustomerCatalogEndpoints
     }
 
     private static async Task<IResult> GetCatalogAsync(
-        Guid? branchId,
+        long? branchId,
         ICustomerCatalogService service,
         CancellationToken cancellationToken)
     {
@@ -205,9 +205,9 @@ public static class CustomerCatalogEndpoints
 public sealed record ActivateCustomerAccountRequest(string ActivationCode, string Password);
 
 public sealed record RequestCustomerSignupOtpRequest(string SalonCode, string Mobile);
-public sealed record VerifyCustomerSignupOtpRequest(Guid ChallengeId, string Code);
+public sealed record VerifyCustomerSignupOtpRequest(long ChallengeId, string Code);
 public sealed record CompleteCustomerSignupRequest(
-    Guid ChallengeId,
+    long ChallengeId,
     string RegistrationToken,
     string Password,
     string? FullName,
