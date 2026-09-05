@@ -128,8 +128,8 @@ public static partial class AdministrationValidators
     {
         var errors = version.HasValue ? ValidateVersion(version.Value) : new(StringComparer.OrdinalIgnoreCase);
         Required(code, nameof(code), "Branch code", 50, errors);
-        if (!string.IsNullOrWhiteSpace(code) && !CodePattern().IsMatch(code.Trim()))
-            errors[nameof(code)] = ["Branch code can contain letters, digits, hyphens and underscores only."];
+        if (!string.IsNullOrWhiteSpace(code) && !NumericCodePattern().IsMatch(code.Trim()))
+            errors[nameof(code)] = ["Branch code must contain digits only."];
         Required(name, nameof(name), "Branch name", 160, errors);
         Optional(phone, nameof(phone), "Phone", 40, errors);
         ValidatePhone(phone, nameof(phone), errors);
@@ -150,8 +150,8 @@ public static partial class AdministrationValidators
         var errors = version.HasValue ? ValidateVersion(version.Value) : new(StringComparer.OrdinalIgnoreCase);
         Required(code, nameof(code), "Role code", 80, errors);
         if (!string.Equals(code, "UPDATE", StringComparison.Ordinal) &&
-            !string.IsNullOrWhiteSpace(code) && !CodePattern().IsMatch(code.Trim()))
-            errors[nameof(code)] = ["Role code can contain letters, digits, hyphens and underscores only."];
+            !string.IsNullOrWhiteSpace(code) && !NumericCodePattern().IsMatch(code.Trim()))
+            errors[nameof(code)] = ["Role code must contain digits only."];
         Required(name, nameof(name), "Role name", 120, errors);
         Optional(description, nameof(description), "Description", 500, errors);
 
@@ -293,6 +293,6 @@ public static partial class AdministrationValidators
         if (errors.Count > 0) throw new AdministrationValidationException(errors);
     }
 
-    [GeneratedRegex("^[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant)]
-    private static partial Regex CodePattern();
+    [GeneratedRegex("^[0-9]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex NumericCodePattern();
 }
