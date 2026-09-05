@@ -324,11 +324,11 @@ export function TextInput({ icon, action, className = '', ...props }: TextInputP
 function isoToDisplayDate(value: unknown): string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
   const [year, month, day] = value.split('-');
-  return `${day}-${month}-${year}`;
+  return `${day}/${month}/${year}`;
 }
 
 function displayToIsoDate(value: string): string | null {
-  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value);
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
   if (!match) return null;
   const [, day, month, year] = match;
   const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
@@ -344,8 +344,8 @@ function displayToIsoDate(value: string): string | null {
 function maskDisplayDate(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 8);
   if (digits.length <= 2) return digits;
-  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
-  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }
 
 function dateChangeEvent(
@@ -386,8 +386,8 @@ const DateInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElem
         className={`date-input ${className}`}
         inputMode="numeric"
         maxLength={10}
-        pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}"
-        placeholder="DD-MM-YYYY"
+        pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}"
+        placeholder="DD/MM/YYYY"
         type="text"
         value={displayValue}
         onChange={(event) => {
@@ -411,7 +411,7 @@ const DateInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElem
           );
           event.currentTarget.setCustomValidity(
             displayValue && (!iso || outsideRange)
-              ? t('Enter a valid date in DD-MM-YYYY format.')
+              ? t('Enter a valid date in DD/MM/YYYY format.')
               : '',
           );
           onBlur?.(event);
