@@ -23,6 +23,7 @@ public sealed partial class EmployeeManagementService
             employee.JobTitleEnglish,
             employee.JobTitleArabic,
             employee.HireDate,
+            employee.Target,
             employee.IsBookable,
             employee.IsActive,
             employee.BranchAssignments
@@ -52,6 +53,7 @@ public sealed partial class EmployeeManagementService
             employee.JobTitleEnglish,
             employee.JobTitleArabic,
             employee.HireDate,
+            employee.Target,
             employee.IsBookable,
             employee.Notes,
             employee.IsActive,
