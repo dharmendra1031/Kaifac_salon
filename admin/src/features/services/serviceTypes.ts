@@ -8,6 +8,12 @@ export interface ServiceCategory {
   versionNumber: number;
 }
 
+export interface ServiceBranchOption {
+  id: number;
+  code: string;
+  name: string;
+}
+
 export interface SalonService {
   id: number;
   categoryId: number;
@@ -22,6 +28,7 @@ export interface SalonService {
   durationMinutes: number;
   price: number;
   displayOrder: number;
+  branchIds: number[];
   isActive: boolean;
   versionNumber: number;
 }
@@ -30,6 +37,7 @@ export interface ServiceListResponse {
   currencyCode: string;
   currencySymbol: string;
   currencyDecimalDigits: number;
+  branches: ServiceBranchOption[];
   items: SalonService[];
 }
 
@@ -53,6 +61,7 @@ export interface SalonServiceDraft {
   durationMinutes: string;
   price: string;
   displayOrder: string;
+  branchIds: number[];
 }
 
 export interface ServiceFilters {
@@ -79,6 +88,7 @@ export const emptyServiceDraft: SalonServiceDraft = {
   durationMinutes: '30',
   price: '0.000',
   displayOrder: '0',
+  branchIds: [],
 };
 
 export function categoryToDraft(category: ServiceCategory): ServiceCategoryDraft {
@@ -102,5 +112,6 @@ export function serviceToDraft(service: SalonService): SalonServiceDraft {
     durationMinutes: String(service.durationMinutes),
     price: String(service.price),
     displayOrder: String(service.displayOrder),
+    branchIds: [...service.branchIds],
   };
 }
