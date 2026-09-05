@@ -38,6 +38,8 @@ internal sealed class EmployeeProfileConfiguration : IEntityTypeConfiguration<Em
             .HasForeignKey(item => new { item.EmployeeId, item.SalonId })
             .HasPrincipalKey(item => new { item.Id, item.SalonId })
             .OnDelete(DeleteBehavior.Restrict);
+        builder.ToTable(table =>
+            table.HasCheckConstraint("ck_employee_profiles_target", "[target] >= 0"));
     }
 }
 
