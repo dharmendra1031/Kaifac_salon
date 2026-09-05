@@ -19,6 +19,7 @@ public static partial class EmployeeManagementValidators
             command.JobTitleEnglish,
             command.JobTitleArabic,
             command.HireDate,
+            command.Target,
             command.Notes,
             command.Branches,
             command.Skills,
@@ -35,6 +36,7 @@ public static partial class EmployeeManagementValidators
             command.JobTitleEnglish,
             command.JobTitleArabic,
             command.HireDate,
+            command.Target,
             command.Notes,
             command.Branches,
             command.Skills,
@@ -99,6 +101,7 @@ public static partial class EmployeeManagementValidators
         string? jobTitleEnglish,
         string? jobTitleArabic,
         DateOnly hireDate,
+        int target,
         string? notes,
         IReadOnlyCollection<EmployeeBranchAssignmentInput> branches,
         IReadOnlyCollection<EmployeeSkillInput> skills,
@@ -128,6 +131,11 @@ public static partial class EmployeeManagementValidators
         if (hireDate < new DateOnly(1900, 1, 1) || hireDate > DateOnly.FromDateTime(DateTime.UtcNow.AddYears(2)))
         {
             errors[nameof(hireDate)] = ["Hire date must be between 1900 and two years from today."];
+        }
+
+        if (target < 0)
+        {
+            errors[nameof(target)] = ["Employee target must be zero or a positive whole number."];
         }
 
         if (branches.Count == 0)
