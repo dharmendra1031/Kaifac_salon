@@ -57,9 +57,13 @@ internal sealed partial class PosSalePricingService
                 serviceIds.Contains(item.Id) &&
                 item.IsActive &&
                 item.DeletedAtUtc == null &&
-                // Catalog bypass karke inactive category ki service bill na ho sake.
+                // Catalog bypass karke inactive category ya doosri branch ki service bill na ho sake.
                 item.Category.IsActive &&
-                item.Category.DeletedAtUtc == null)
+                item.Category.DeletedAtUtc == null &&
+                item.BranchAvailability.Any(availability =>
+                    availability.BranchId == runtime.BranchId &&
+                    availability.IsActive &&
+                    availability.DeletedAtUtc == null))
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         var serviceOverrides = await _dbContext.BranchServicePriceOverrides.AsNoTracking()
             .Where(item =>
@@ -194,7 +198,7 @@ internal sealed partial class PosSalePricingService
             {
                 case InvoiceLineTypes.Service:
                     if (!services.TryGetValue(input.ItemId, out var service))
-                        throw new PosNotFoundException("A selected POS service was not found.");
+                        throw new PosNotFoundException("A selected POS service is unavailable at this branch.");
                     appointmentService = appointmentServices.FirstOrDefault(candidate =>
                         candidate.ServiceId == service.Id &&
                         candidate.Quantity == input.Quantity &&
