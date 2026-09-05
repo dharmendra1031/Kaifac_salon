@@ -12,6 +12,7 @@ export interface EmployeeDraft {
   jobTitleEnglish: string;
   jobTitleArabic: string;
   hireDate: string;
+  target: string;
   isBookable: boolean;
   notes: string;
   branchIds: number[];
@@ -73,6 +74,7 @@ export function emptyEmployee(today = ''): EmployeeDraft {
     jobTitleEnglish: '',
     jobTitleArabic: '',
     hireDate: today,
+    target: '0',
     isBookable: true,
     notes: '',
     branchIds: [],
@@ -126,6 +128,7 @@ export function toEmployeeDraft(employee: EmployeeDetails): EmployeeDraft {
     jobTitleEnglish: employee.jobTitleEnglish ?? '',
     jobTitleArabic: employee.jobTitleArabic ?? '',
     hireDate: employee.hireDate,
+    target: String(employee.target ?? 0),
     isBookable: employee.isBookable,
     notes: employee.notes ?? '',
     branchIds: employee.branches.filter((item) => item.isActive).map((item) => item.branchId),
