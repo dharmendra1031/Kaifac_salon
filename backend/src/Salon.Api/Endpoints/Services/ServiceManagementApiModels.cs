@@ -37,7 +37,8 @@ public sealed record CreateSalonServiceRequest(
     string? DescriptionArabic,
     int DurationMinutes,
     decimal Price,
-    int DisplayOrder)
+    int DisplayOrder,
+    IReadOnlyCollection<long> BranchIds)
 {
     public CreateSalonServiceCommand ToCommand() =>
         new(
@@ -50,7 +51,8 @@ public sealed record CreateSalonServiceRequest(
             DescriptionArabic,
             DurationMinutes,
             Price,
-            DisplayOrder);
+            DisplayOrder,
+            BranchIds);
 }
 
 public sealed record UpdateSalonServiceRequest(
@@ -64,6 +66,7 @@ public sealed record UpdateSalonServiceRequest(
     int DurationMinutes,
     decimal Price,
     int DisplayOrder,
+    IReadOnlyCollection<long> BranchIds,
     long VersionNumber)
 {
     public UpdateSalonServiceCommand ToCommand(long id) =>
@@ -79,6 +82,7 @@ public sealed record UpdateSalonServiceRequest(
             DurationMinutes,
             Price,
             DisplayOrder,
+            BranchIds,
             VersionNumber);
 }
 
@@ -102,6 +106,15 @@ public sealed record ServiceCategoryResponse(
             result.VersionNumber);
 }
 
+public sealed record ServiceBranchOptionResponse(
+    long Id,
+    string Code,
+    string Name)
+{
+    public static ServiceBranchOptionResponse FromResult(ServiceBranchOptionResult result) =>
+        new(result.Id, result.Code, result.Name);
+}
+
 public sealed record SalonServiceResponse(
     long Id,
     long CategoryId,
@@ -116,6 +129,7 @@ public sealed record SalonServiceResponse(
     int DurationMinutes,
     decimal Price,
     int DisplayOrder,
+    IReadOnlyCollection<long> BranchIds,
     bool IsActive,
     long VersionNumber)
 {
@@ -134,6 +148,7 @@ public sealed record SalonServiceResponse(
             result.DurationMinutes,
             result.Price,
             result.DisplayOrder,
+            result.BranchIds,
             result.IsActive,
             result.VersionNumber);
 }
@@ -142,6 +157,7 @@ public sealed record ServiceListResponse(
     string CurrencyCode,
     string CurrencySymbol,
     int CurrencyDecimalDigits,
+    IReadOnlyCollection<ServiceBranchOptionResponse> Branches,
     IReadOnlyCollection<SalonServiceResponse> Items)
 {
     public static ServiceListResponse FromResult(ServiceListResult result) =>
@@ -149,5 +165,6 @@ public sealed record ServiceListResponse(
             result.CurrencyCode,
             result.CurrencySymbol,
             result.CurrencyDecimalDigits,
+            result.Branches.Select(ServiceBranchOptionResponse.FromResult).ToArray(),
             result.Items.Select(SalonServiceResponse.FromResult).ToArray());
 }
