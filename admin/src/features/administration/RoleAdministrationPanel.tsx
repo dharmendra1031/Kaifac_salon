@@ -9,6 +9,7 @@ import {
   SaveBar,
   StatusBadge,
 } from '../../shared/AdminSystem';
+import { focusField, focusFirstErrorField } from '../../shared/formFocus';
 import {
   Field,
   InlineAlert,
@@ -53,6 +54,16 @@ const emptyDraft: RoleDraft = {
   isActive: true,
 };
 
+const roleFieldIds = {
+  code: 'role-code',
+  name: 'role-name',
+  description: 'role-description',
+} satisfies Record<string, string>;
+
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, '').slice(0, 80);
+}
+
 export function RoleAdministrationPanel({
   token,
   roles,
@@ -86,7 +97,7 @@ export function RoleAdministrationPanel({
 
   const canSubmit =
     !draft.isSystemOwnerRole &&
-    draft.code.trim().length > 0 &&
+    (isEditing || /^\d+$/.test(draft.code.trim())) &&
     draft.name.trim().length > 0 &&
     draft.permissionIds.length > 0;
 
@@ -141,11 +152,12 @@ export function RoleAdministrationPanel({
     });
   }
 
-  function reset() {
+  function reset(focusCode = false) {
     if (isSubmitting) return;
     setDraft(emptyDraft);
     setError(null);
     setNotice(null);
+    if (focusCode) focusField('role-code');
   }
 
   function togglePermission(permissionId: number) {
@@ -193,9 +205,10 @@ export function RoleAdministrationPanel({
       setDraft(emptyDraft);
       onChanged();
     } catch (requestError) {
-      setError(
-        requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to save role')),
-      );
+      const apiError =
+        requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to save role'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, roleFieldIds);
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -237,7 +250,12 @@ export function RoleAdministrationPanel({
             <h2>{t('{count} roles', { count: roles.length })}</h2>
             <p>{t('Roles can be assigned at salon level or for an authorized branch.')}</p>
           </div>
-          <ActionButton disabled={isSubmitting} onClick={reset} type="button" variant="secondary">
+          <ActionButton
+            disabled={isSubmitting}
+            onClick={() => reset(true)}
+            type="button"
+            variant="secondary"
+          >
             {t('New role')}
           </ActionButton>
         </div>
@@ -315,10 +333,12 @@ export function RoleAdministrationPanel({
                 <TextInput
                   disabled={isEditing}
                   id="role-code"
+                  inputMode="numeric"
                   maxLength={80}
+                  pattern="[0-9]+"
                   required
                   value={draft.code}
-                  onChange={(event) => setDraft({ ...draft, code: event.target.value })}
+                  onChange={(event) => setDraft({ ...draft, code: digitsOnly(event.target.value) })}
                 />
               </Field>
               <Field htmlFor="role-name" label={t('Role name')} error={fieldError('name')}>
@@ -385,7 +405,7 @@ export function RoleAdministrationPanel({
               <>
                 <ActionButton
                   disabled={isSubmitting}
-                  onClick={reset}
+                  onClick={() => reset()}
                   type="button"
                   variant="secondary"
                 >
