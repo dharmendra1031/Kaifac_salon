@@ -180,6 +180,7 @@ public sealed partial class EmployeeManagementService
                 JobTitleEnglish = NormalizeOptional(command.JobTitleEnglish),
                 JobTitleArabic = NormalizeOptional(command.JobTitleArabic),
                 HireDate = command.HireDate,
+                Target = command.Target,
                 IsBookable = command.IsBookable,
                 Notes = NormalizeOptional(command.Notes),
                 CreatedByUserId = scope.UserId
@@ -201,6 +202,7 @@ public sealed partial class EmployeeManagementService
                 new
                 {
                     employee.Code,
+                    employee.Target,
                     BranchIds = command.Branches.Select(item => item.BranchId),
                     ServiceIds = command.Skills.Select(item => item.ServiceId)
                 });
@@ -261,6 +263,7 @@ public sealed partial class EmployeeManagementService
             employee.JobTitleEnglish = NormalizeOptional(command.JobTitleEnglish);
             employee.JobTitleArabic = NormalizeOptional(command.JobTitleArabic);
             employee.HireDate = command.HireDate;
+            employee.Target = command.Target;
             employee.IsBookable = command.IsBookable;
             employee.Notes = NormalizeOptional(command.Notes);
             employee.UpdatedByUserId = scope.UserId;
@@ -276,6 +279,7 @@ public sealed partial class EmployeeManagementService
                 new
                 {
                     employee.Code,
+                    employee.Target,
                     BranchIds = command.Branches.Select(item => item.BranchId),
                     ServiceIds = command.Skills.Select(item => item.ServiceId)
                 });
