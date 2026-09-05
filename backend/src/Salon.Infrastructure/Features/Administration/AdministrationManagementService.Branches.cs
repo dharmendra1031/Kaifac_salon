@@ -13,6 +13,13 @@ public sealed partial class AdministrationManagementService
         AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
         await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.BranchesManage, cancellationToken);
+        await ValidateBranchIdentityAsync(
+            scope.SalonId,
+            excludedBranchId: null,
+            command.Code,
+            command.Name,
+            command.Phone,
+            cancellationToken);
 
         return await ExecuteSerializableAsync(async () =>
         {
@@ -79,6 +86,13 @@ public sealed partial class AdministrationManagementService
         await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.BranchesManage, cancellationToken);
         var branch = await GetBranchAsync(scope.SalonId, command.Id, true, cancellationToken);
         EnsureVersion(branch.VersionNumber, command.VersionNumber);
+        await ValidateBranchIdentityAsync(
+            scope.SalonId,
+            branch.Id,
+            command.Code,
+            command.Name,
+            command.Phone,
+            cancellationToken);
         SetOriginalVersion(branch, command.VersionNumber);
 
         var timeZoneId = NormalizeOptional(command.TimeZoneId) ?? branch.TimeZoneId;
