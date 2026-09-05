@@ -12,6 +12,12 @@ import { isUncertainSaleCompletionError } from './completionState';
 import { getCheckoutPaymentSummary } from './checkoutDerivedState';
 import { postCheckoutSale, requestCheckoutQuote } from './checkoutApi';
 import type { CheckoutSaleRequest } from './checkoutTypes';
+import {
+  clearPendingSaleCompletion,
+  readPendingSaleCompletion,
+  type StoredPendingSaleCompletion,
+  writePendingSaleCompletion,
+} from './pendingSaleRecovery';
 
 interface CheckoutPaymentFlowOptions {
   accessToken: string;
@@ -37,20 +43,9 @@ interface CheckoutPaymentFlowOptions {
   workspace: PosWorkspace | null;
 }
 
-interface PendingSaleCompletion {
+interface PendingSaleCompletion extends StoredPendingSaleCompletion {
   accessToken: string;
-  heldBillId: number | null;
-  heldBillVersionNumber: number | null;
-  idempotencyKey: string;
   operationOwner: string;
-  payments: Array<{
-    salonPaymentMethodId: number;
-    amount: number;
-    cashTenderedAmount: number | null;
-    externalReference: string | null;
-    maskedDisplayData: null;
-  }>;
-  sale: CheckoutSaleRequest;
 }
 
 /** Owns quoting, payment editing/review, and idempotent sale completion. */
@@ -79,6 +74,24 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     payments.payments,
     digits,
   );
+
+  useEffect(() => {
+    if (pendingCompletionRef.current) return;
+
+    const recovered = readPendingSaleCompletion(options.sessionIdentity);
+    if (!recovered) return;
+
+    pendingCompletionRef.current = {
+      ...recovered,
+      accessToken: options.accessToken,
+      operationOwner: options.sessionIdentity,
+    };
+    saleIdempotencyKeyRef.current = recovered.idempotencyKey;
+    setIsCompletionUncertain(true);
+
+    // Refresh/crash ke baad naya sale banane ke bajay exact same idempotent request replay hota hai.
+    void completeSale();
+  }, [options.accessToken, options.sessionIdentity]);
 
   useEffect(() => {
     // Unknown payment outcome ko edit/requote karke nayi financial request me convert nahi karte.
@@ -227,6 +240,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     }
 
     pendingCompletionRef.current = attempt;
+    writePendingSaleCompletion(attempt.operationOwner, storedAttempt(attempt));
     setIsCompleting(true);
     setIsCompletionUncertain(false);
     options.setError(null);
@@ -242,6 +256,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       );
       if (sessionIdentityRef.current !== attempt.operationOwner) return;
 
+      clearPendingSaleCompletion(attempt.operationOwner);
       pendingCompletionRef.current = null;
       setIsCompletionUncertain(false);
       saleIdempotencyKeyRef.current = null;
@@ -253,9 +268,10 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       options.setIsPaymentOpen(false);
     } catch (caught: unknown) {
       if (isUncertainSaleCompletionError(caught)) {
-        // Same exact payload aur idempotency key next Confirm par replay hoga.
+        // Same exact payload aur idempotency key next Confirm ya refresh par replay hoga.
         setIsCompletionUncertain(true);
       } else {
+        clearPendingSaleCompletion(attempt.operationOwner);
         pendingCompletionRef.current = null;
         setIsCompletionUncertain(false);
       }
@@ -331,5 +347,15 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       if (isCompletionLocked) return;
       payments.setIsSplitPaymentOpen(open);
     },
+  };
+}
+
+function storedAttempt(attempt: PendingSaleCompletion): StoredPendingSaleCompletion {
+  return {
+    heldBillId: attempt.heldBillId,
+    heldBillVersionNumber: attempt.heldBillVersionNumber,
+    idempotencyKey: attempt.idempotencyKey,
+    payments: attempt.payments,
+    sale: attempt.sale,
   };
 }
