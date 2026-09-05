@@ -1,0 +1,34 @@
+/* Final shared field-label typography. Keep only field names bold; control values stay normal. */
+.admin-page :is(
+  .field__label,
+  .field > label,
+  .admin-field > label,
+  .field-label,
+  .phase2-grid > label,
+  .form-grid > label,
+  .administration-form__grid > label,
+  .attendance-grid > label,
+  .service-form-grid > label,
+  .customer-form-grid > label,
+  .inventory-form-grid > label,
+  .appointment-form-grid > label,
+  .admin-form-card__body > label
+) {
+  color: var(--ui-text);
+  font-weight: 700 !important;
+}
+
+/* Direct wrapper labels can contain their control. Do not make typed/selected values bold. */
+.admin-page :is(
+  .phase2-grid > label,
+  .form-grid > label,
+  .administration-form__grid > label,
+  .attendance-grid > label,
+  .service-form-grid > label,
+  .customer-form-grid > label,
+  .inventory-form-grid > label,
+  .appointment-form-grid > label,
+  .admin-form-card__body > label
+) :is(input, select, textarea, button) {
+  font-weight: 400 !important;
+}
