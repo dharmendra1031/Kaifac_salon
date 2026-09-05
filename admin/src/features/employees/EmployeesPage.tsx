@@ -14,6 +14,8 @@ import {
   ResourceWorkspaceTabs,
   SaveBar,
 } from '../../shared/AdminSystem';
+import { focusField, focusFirstErrorField } from '../../shared/formFocus';
+import { SearchableSelect } from '../../shared/SearchableSelect';
 import {
   ChoiceInput,
   InlineAlert,
@@ -68,6 +70,35 @@ import {
   type ShiftDraft,
 } from './employeePageModel';
 import { ReadOnlyEmployeeProfile } from './ReadOnlyEmployeeProfile';
+
+const employeeFieldIds = {
+  code: 'employee-code',
+  hireDate: 'employee-hire-date',
+  nameEnglish: 'employee-name-en',
+  nameArabic: 'employee-name-ar',
+  mobile: 'employee-mobile',
+  email: 'employee-email',
+  jobTitleEnglish: 'employee-job-title-en',
+  jobTitleArabic: 'employee-job-title-ar',
+  target: 'employee-target',
+} satisfies Record<string, string>;
+
+const availabilityFieldIds = {
+  branchId: 'availability-branch',
+  dayOfWeek: 'availability-day',
+  startTime: 'availability-start-time',
+  endTime: 'availability-end-time',
+  effectiveFrom: 'availability-effective-from',
+  effectiveTo: 'availability-effective-to',
+} satisfies Record<string, string>;
+
+const shiftFieldIds = {
+  branchId: 'shift-branch',
+  shiftDate: 'shift-date',
+  startTime: 'shift-start-time',
+  endTime: 'shift-end-time',
+  breakMinutes: 'shift-break-minutes',
+} satisfies Record<string, string>;
 
 export function EmployeesPage() {
   const { session } = useAuth();
@@ -263,6 +294,7 @@ export function EmployeesPage() {
     setNotice('');
     setError(null);
     setMobileTouched(false);
+    focusField('employee-code');
   }
 
   function discardEmployeeChanges() {
@@ -277,6 +309,17 @@ export function EmployeesPage() {
     setMobileTouched(true);
     if (mobileError) {
       setError(new ApiError(400, t('Invalid mobile number'), t(mobileError)));
+      focusField('employee-mobile');
+      return;
+    }
+    const target = Number(employeeDraft.target);
+    if (!Number.isSafeInteger(target) || target < 0) {
+      const targetError = t('Employee target must be zero or a positive whole number.');
+      const validationError = new ApiError(400, t('Invalid employee target'), targetError, {
+        target: [targetError],
+      });
+      setError(validationError);
+      focusField('employee-target');
       return;
     }
     if (employeeDraft.branchIds.length === 0 || !employeeDraft.primaryBranchId) {
@@ -287,6 +330,7 @@ export function EmployeesPage() {
           t('Select at least one branch and one primary branch.'),
         ),
       );
+      setWorkspaceTab('branches');
       return;
     }
     const payload: SaveEmployeePayload = {
@@ -299,6 +343,7 @@ export function EmployeesPage() {
       jobTitleEnglish: employeeDraft.jobTitleEnglish.trim() || null,
       jobTitleArabic: employeeDraft.jobTitleArabic.trim() || null,
       hireDate: employeeDraft.hireDate,
+      target,
       isBookable: employeeDraft.isBookable,
       notes: employeeDraft.notes.trim() || null,
       branches: employeeDraft.branchIds.map((id) => ({
@@ -329,7 +374,9 @@ export function EmployeesPage() {
       await loadSelected(saved.id);
       if (workspaceTab === 'branches') setWorkspaceTab('availability');
     } catch (requestError) {
-      setError(asApiError(requestError, t('Unable to save employee')));
+      const apiError = asApiError(requestError, t('Unable to save employee'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, employeeFieldIds);
     } finally {
       setIsSaving(false);
     }
@@ -375,7 +422,9 @@ export function EmployeesPage() {
       setAvailabilityDraft(emptyAvailability(options?.todayLocalDate));
       setNotice(t(availabilityDraft.id ? 'Availability updated.' : 'Availability created.'));
     } catch (requestError) {
-      setError(asApiError(requestError, t('Unable to save availability')));
+      const apiError = asApiError(requestError, t('Unable to save availability'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, availabilityFieldIds);
     } finally {
       setIsSaving(false);
     }
@@ -428,7 +477,9 @@ export function EmployeesPage() {
       setShiftDraft(emptyShift(from));
       setNotice(t(shiftDraft.id ? 'Shift updated.' : 'Shift created.'));
     } catch (requestError) {
-      setError(asApiError(requestError, t('Unable to save shift')));
+      const apiError = asApiError(requestError, t('Unable to save shift'));
+      setError(apiError);
+      focusFirstErrorField(apiError.fieldErrors, shiftFieldIds);
     } finally {
       setIsSaving(false);
     }
@@ -505,14 +556,17 @@ export function EmployeesPage() {
             <div className="employee-directory-filter__menu">
               <label>
                 {t('Branch')}
-                <SelectInput onChange={(event) => setBranchId(event.target.value)} value={branchId}>
-                  <option value="">{t('All accessible branches')}</option>
-                  {options?.branches.map((branch) => (
-                    <option key={branch.id} value={branch.id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </SelectInput>
+                <SearchableSelect
+                  id="employee-directory-branch"
+                  onChange={setBranchId}
+                  options={(options?.branches ?? []).map((branch) => ({
+                    value: String(branch.id),
+                    label: `${branch.code} · ${branch.name}`,
+                  }))}
+                  placeholder={t('All accessible branches')}
+                  searchPlaceholder={t('Search branches')}
+                  value={branchId}
+                />
               </label>
               <ChoiceInput
                 checked={includeInactive}
@@ -561,6 +615,7 @@ export function EmployeesPage() {
                     .map((item) => item.branchName)
                     .join(' · ') || t('No branch')}
                 </small>
+                <small>{t('Target')}: {employee.target}</small>
               </IndexCell>
               <IndexCell>
                 <div className="employee-directory-status">
@@ -721,7 +776,7 @@ export function EmployeesPage() {
             </>
           )}
           {canManage && (workspaceTab === 'profile' || workspaceTab === 'branches') && (
-            <form onSubmit={submitEmployee}>
+            <form autoComplete="off" onSubmit={submitEmployee}>
               <FormLayout
                 main={
                   <>
@@ -731,10 +786,11 @@ export function EmployeesPage() {
                         description={t('Profile and contact information.')}
                       >
                         <div className="phase2-grid">
-                          <label className={fieldError('code') ? 'has-error' : ''}>
+                          <label className={fieldError('code') ? 'has-error' : ''} htmlFor="employee-code">
                             {t('Employee code')}
                             <InputControl
                               aria-invalid={Boolean(fieldError('code'))}
+                              id="employee-code"
                               required
                               value={employeeDraft.code}
                               onChange={(event) =>
@@ -748,10 +804,11 @@ export function EmployeesPage() {
                               <small className="field-error">{t(fieldError('code') ?? '')}</small>
                             )}
                           </label>
-                          <label className={fieldError('hireDate') ? 'has-error' : ''}>
+                          <label className={fieldError('hireDate') ? 'has-error' : ''} htmlFor="employee-hire-date">
                             {t('Hire date')}
                             <InputControl
                               aria-invalid={Boolean(fieldError('hireDate'))}
+                              id="employee-hire-date"
                               required
                               type="date"
                               value={employeeDraft.hireDate}
@@ -768,10 +825,11 @@ export function EmployeesPage() {
                               </small>
                             )}
                           </label>
-                          <label className={fieldError('nameEnglish') ? 'has-error' : ''}>
+                          <label className={fieldError('nameEnglish') ? 'has-error' : ''} htmlFor="employee-name-en">
                             {t('English name')}
                             <InputControl
                               aria-invalid={Boolean(fieldError('nameEnglish'))}
+                              id="employee-name-en"
                               required
                               value={employeeDraft.nameEnglish}
                               onChange={(event) =>
@@ -787,11 +845,12 @@ export function EmployeesPage() {
                               </small>
                             )}
                           </label>
-                          <label className={fieldError('nameArabic') ? 'has-error' : ''}>
+                          <label className={fieldError('nameArabic') ? 'has-error' : ''} htmlFor="employee-name-ar">
                             {t('Arabic name')}
                             <InputControl
                               aria-invalid={Boolean(fieldError('nameArabic'))}
                               dir="rtl"
+                              id="employee-name-ar"
                               required
                               value={employeeDraft.nameArabic}
                               onChange={(event) =>
@@ -807,13 +866,15 @@ export function EmployeesPage() {
                               </small>
                             )}
                           </label>
-                          <label className={mobileTouched && mobileError ? 'has-error' : ''}>
+                          <label className={mobileTouched && mobileError ? 'has-error' : ''} htmlFor="employee-mobile">
                             {t('Mobile')}
                             <div className="employee-phone-input">
                               <span>{options?.phoneCountryCode}</span>
                               <InputControl
                                 aria-describedby="employee-mobile-hint"
                                 aria-invalid={Boolean(mobileTouched && mobileError)}
+                                autoComplete="off"
+                                id="employee-mobile"
                                 inputMode="numeric"
                                 maxLength={options?.phoneMaxLength ?? 30}
                                 pattern="[0-9]*"
@@ -822,7 +883,7 @@ export function EmployeesPage() {
                                 onChange={(event) =>
                                   setEmployeeDraft((draft) => ({
                                     ...draft,
-                                    mobile: event.target.value,
+                                    mobile: event.target.value.replace(/\D/g, ''),
                                   }))
                                 }
                               />
@@ -834,10 +895,12 @@ export function EmployeesPage() {
                               {mobileTouched && mobileError ? t(mobileError) : phoneHint(options)}
                             </small>
                           </label>
-                          <label className={fieldError('email') ? 'has-error' : ''}>
+                          <label className={fieldError('email') ? 'has-error' : ''} htmlFor="employee-email">
                             {t('Email')}
                             <InputControl
                               aria-invalid={Boolean(fieldError('email'))}
+                              autoComplete="off"
+                              id="employee-email"
                               type="email"
                               value={employeeDraft.email}
                               onChange={(event) =>
@@ -851,9 +914,10 @@ export function EmployeesPage() {
                               <small className="field-error">{t(fieldError('email') ?? '')}</small>
                             )}
                           </label>
-                          <label>
+                          <label htmlFor="employee-job-title-en">
                             {t('English job title')}
                             <InputControl
+                              id="employee-job-title-en"
                               value={employeeDraft.jobTitleEnglish}
                               onChange={(event) =>
                                 setEmployeeDraft((draft) => ({
@@ -863,10 +927,11 @@ export function EmployeesPage() {
                               }
                             />
                           </label>
-                          <label>
+                          <label htmlFor="employee-job-title-ar">
                             {t('Arabic job title')}
                             <InputControl
                               dir="rtl"
+                              id="employee-job-title-ar"
                               value={employeeDraft.jobTitleArabic}
                               onChange={(event) =>
                                 setEmployeeDraft((draft) => ({
@@ -875,6 +940,27 @@ export function EmployeesPage() {
                                 }))
                               }
                             />
+                          </label>
+                          <label className={fieldError('target') ? 'has-error' : ''} htmlFor="employee-target">
+                            {t('Target')}
+                            <InputControl
+                              aria-invalid={Boolean(fieldError('target'))}
+                              id="employee-target"
+                              inputMode="numeric"
+                              min={0}
+                              step={1}
+                              type="number"
+                              value={employeeDraft.target}
+                              onChange={(event) =>
+                                setEmployeeDraft((draft) => ({
+                                  ...draft,
+                                  target: event.target.value,
+                                }))
+                              }
+                            />
+                            {fieldError('target') && (
+                              <small className="field-error">{t(fieldError('target') ?? '')}</small>
+                            )}
                           </label>
                         </div>
                         <label>
@@ -1168,9 +1254,10 @@ export function EmployeesPage() {
                       </small>
                     )}
                     <div className="phase2-grid">
-                      <label>
+                      <label htmlFor="availability-branch">
                         {t('Scope')}
                         <SelectInput
+                          id="availability-branch"
                           value={availabilityDraft.branchId ?? ''}
                           onChange={(event) =>
                             setAvailabilityDraft((draft) => ({
@@ -1189,9 +1276,10 @@ export function EmployeesPage() {
                             ))}
                         </SelectInput>
                       </label>
-                      <label>
+                      <label htmlFor="availability-day">
                         {t('Day')}
                         <SelectInput
+                          id="availability-day"
                           value={availabilityDraft.dayOfWeek}
                           onChange={(event) =>
                             setAvailabilityDraft((draft) => ({
@@ -1207,9 +1295,10 @@ export function EmployeesPage() {
                           ))}
                         </SelectInput>
                       </label>
-                      <label>
+                      <label htmlFor="availability-start-time">
                         {t('Start time')}
                         <InputControl
+                          id="availability-start-time"
                           type="time"
                           value={availabilityDraft.startTime}
                           onChange={(event) =>
@@ -1220,9 +1309,10 @@ export function EmployeesPage() {
                           }
                         />
                       </label>
-                      <label>
+                      <label htmlFor="availability-end-time">
                         {t('End time')}
                         <InputControl
+                          id="availability-end-time"
                           type="time"
                           value={availabilityDraft.endTime}
                           onChange={(event) =>
@@ -1233,9 +1323,10 @@ export function EmployeesPage() {
                           }
                         />
                       </label>
-                      <label>
+                      <label htmlFor="availability-effective-from">
                         {t('Effective from')}
                         <InputControl
+                          id="availability-effective-from"
                           type="date"
                           value={availabilityDraft.effectiveFrom}
                           onChange={(event) =>
@@ -1246,9 +1337,10 @@ export function EmployeesPage() {
                           }
                         />
                       </label>
-                      <label>
+                      <label htmlFor="availability-effective-to">
                         {t('Effective to')}
                         <InputControl
+                          id="availability-effective-to"
                           type="date"
                           value={availabilityDraft.effectiveTo}
                           onChange={(event) =>
@@ -1355,9 +1447,10 @@ export function EmployeesPage() {
                       </small>
                     )}
                     <div className="phase2-grid">
-                      <label>
+                      <label htmlFor="shift-branch">
                         {t('Branch')}
                         <SelectInput
+                          id="shift-branch"
                           required
                           value={shiftDraft.branchId ?? ''}
                           onChange={(event) =>
@@ -1377,9 +1470,10 @@ export function EmployeesPage() {
                             ))}
                         </SelectInput>
                       </label>
-                      <label>
+                      <label htmlFor="shift-date">
                         {t('Shift date')}
                         <InputControl
+                          id="shift-date"
                           required
                           type="date"
                           value={shiftDraft.shiftDate}
@@ -1391,9 +1485,10 @@ export function EmployeesPage() {
                           }
                         />
                       </label>
-                      <label>
+                      <label htmlFor="shift-start-time">
                         {t('Start time')}
                         <InputControl
+                          id="shift-start-time"
                           type="time"
                           value={shiftDraft.startTime}
                           onChange={(event) =>
@@ -1404,9 +1499,10 @@ export function EmployeesPage() {
                           }
                         />
                       </label>
-                      <label>
+                      <label htmlFor="shift-end-time">
                         {t('End time')}
                         <InputControl
+                          id="shift-end-time"
                           type="time"
                           value={shiftDraft.endTime}
                           onChange={(event) =>
@@ -1417,9 +1513,10 @@ export function EmployeesPage() {
                           }
                         />
                       </label>
-                      <label>
+                      <label htmlFor="shift-break-minutes">
                         {t('Break minutes')}
                         <InputControl
+                          id="shift-break-minutes"
                           min={0}
                           type="number"
                           value={shiftDraft.breakMinutes}
