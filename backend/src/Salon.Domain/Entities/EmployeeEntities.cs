@@ -12,6 +12,7 @@ public sealed class EmployeeProfile : MasterEntity
     public string? JobTitleEnglish { get; set; }
     public string? JobTitleArabic { get; set; }
     public DateOnly HireDate { get; set; }
+    public int Target { get; set; }
     public bool IsBookable { get; set; } = true;
     public string? Notes { get; set; }
 
