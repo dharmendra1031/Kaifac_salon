@@ -61,6 +61,26 @@
   font-size: 11px;
 }
 
+/* Creation actions should look like the primary Add/Create actions used elsewhere. */
+:is(
+  .administration-branches-panel,
+  .administration-roles-panel,
+  .administration-users-panel
+) .administration-panel-heading > .button--secondary {
+  border-color: var(--ui-action);
+  background: var(--ui-action);
+  color: #fff;
+  text-transform: capitalize;
+}
+
+:is(
+  .administration-branches-panel,
+  .administration-roles-panel,
+  .administration-users-panel
+) .administration-panel-heading > .button--secondary:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
 .administration-form__grid {
   min-width: 0;
   display: grid;
