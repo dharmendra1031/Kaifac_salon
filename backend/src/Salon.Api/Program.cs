@@ -37,6 +37,22 @@ using Microsoft.IdentityModel.Tokens;
 
 EnvironmentFileLoader.LoadFromCurrentDirectory();
 
+if (args.Any(argument =>
+        string.Equals(
+            argument,
+            "--verify-rdlc-rendering",
+            StringComparison.OrdinalIgnoreCase)))
+{
+    ReportContractValidator.ValidateEmbeddedContracts();
+
+    var result = RdlcRenderVerifier.VerifyAll();
+
+    Console.WriteLine(
+        $"RDLC rendering verification passed. Reports: {result.ReportCount}; renders: {result.RenderCount}.");
+
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddExceptionHandler<PosExceptionHandler>();
