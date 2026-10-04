@@ -22,9 +22,9 @@ backend/src/Salon.Infrastructure/Persistence/Migrations/20260902101735_InitialNu
 
 The database generates an ID when each entity is inserted. Services save parent records before using their generated IDs in dependent records when required.
 
-### GUIDs that are not entity primary keys
+### Technical identifiers that are not entity primary keys
 
-`Guid.NewGuid()` remains valid for independent technical values such as:
+Technical values use random hexadecimal strings rather than entity IDs, including:
 
 - JWT `jti` token identifiers
 - collision-resistant media filenames

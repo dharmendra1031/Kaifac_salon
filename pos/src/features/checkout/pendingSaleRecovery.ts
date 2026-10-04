@@ -38,12 +38,13 @@ export function readPendingSaleCompletion(
 export function writePendingSaleCompletion(
   sessionIdentity: string,
   value: StoredPendingSaleCompletion,
-): void {
-  if (typeof window === 'undefined') return;
+): boolean {
+  if (typeof window === 'undefined') return false;
   try {
     window.sessionStorage.setItem(storageKey(sessionIdentity), JSON.stringify(value));
+    return true;
   } catch {
-    // Financial request still uses server-side idempotency when browser storage is unavailable.
+    return false;
   }
 }
 

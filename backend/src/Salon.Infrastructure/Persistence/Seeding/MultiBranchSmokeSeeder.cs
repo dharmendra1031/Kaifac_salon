@@ -8,7 +8,13 @@ public sealed class MultiBranchSmokeSeeder(SalonDbContext dbContext)
 {
     private readonly SalonDbContext _dbContext = dbContext;
 
-    public async Task<MultiBranchSmokeSeedResult> SeedAsync(CancellationToken token = default)
+    public Task<MultiBranchSmokeSeedResult> SeedAsync(CancellationToken token = default)
+    {
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return strategy.ExecuteAsync(() => SeedWithTransactionAsync(token));
+    }
+
+    private async Task<MultiBranchSmokeSeedResult> SeedWithTransactionAsync(CancellationToken token)
     {
         var owner = await _dbContext.AppUsers
             .Include(item => item.Salon).ThenInclude(item => item.Settings)
@@ -26,6 +32,7 @@ public sealed class MultiBranchSmokeSeeder(SalonDbContext dbContext)
 
         var smokeBranch = branches.FirstOrDefault(item => item.Code == "SMOKE2");
         var created = false;
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(token);
         if (smokeBranch is null)
         {
             smokeBranch = new Branch
@@ -38,6 +45,7 @@ public sealed class MultiBranchSmokeSeeder(SalonDbContext dbContext)
                 CreatedByUserId = owner.Id
             };
             _dbContext.Branches.Add(smokeBranch);
+            await _dbContext.SaveChangesAsync(token);
             _dbContext.BranchSettings.Add(new BranchSettings
             {
                 BranchId = smokeBranch.Id,
@@ -75,6 +83,7 @@ public sealed class MultiBranchSmokeSeeder(SalonDbContext dbContext)
         }
 
         await _dbContext.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
         var primaryBranchId = branches.FirstOrDefault(item => item.Code != "SMOKE2")?.Id ?? branches[0].Id;
         return new MultiBranchSmokeSeedResult(owner.Id, primaryBranchId, smokeBranch.Id, created);
     }

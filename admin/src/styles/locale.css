@@ -26,6 +26,7 @@
 
 .language-select--compact select option {
   color: var(--color-ink);
+  background: var(--color-surface);
 }
 
 .sidebar__locale {

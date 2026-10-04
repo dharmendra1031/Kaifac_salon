@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
+import { randomKey } from '../../core/randomKey';
 import { AdminPage, PageTabs } from '../../shared/AdminSystem';
 import { InlineAlert, ActionButton, SelectInput } from '../../shared/ui';
 import { BarcodeLabelsTab } from './BarcodeLabelsTab';
@@ -255,10 +256,12 @@ export function localDate(offsetDays = 0): string {
   return `${year}-${month}-${day}`;
 }
 
+export function shiftBusinessDate(date: string, offsetDays: number): string {
+  const value = new Date(`${date}T00:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + offsetDays);
+  return value.toISOString().slice(0, 10);
+}
+
 export function requestKey(prefix: string): string {
-  const value =
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  return `${prefix}-${value}`;
+  return `${prefix}-${randomKey()}`;
 }

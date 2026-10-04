@@ -1,4 +1,5 @@
 import type { AppointmentSource } from './appointmentTypes';
+import { randomKey } from '../../core/randomKey';
 
 export interface AppointmentServiceDraft {
   key: string;
@@ -84,7 +85,5 @@ export function validateAppointmentDraft(draft: AppointmentDraft): string | null
 }
 
 export function createAppointmentClientKey(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return randomKey();
 }

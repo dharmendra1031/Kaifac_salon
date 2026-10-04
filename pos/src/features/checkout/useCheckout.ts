@@ -48,7 +48,7 @@ export function useCheckout({
 }: UseCheckoutOptions) {
   const { locale, t } = usePosLocale();
   const copy = checkoutTranslations[locale];
-  const sessionIdentity = `${session.user.salonId}:${session.user.userId}:${session.user.currentBranchId}:${session.accessToken}`;
+  const sessionIdentity = `${session.user.salonId}:${session.user.userId}:${session.user.currentBranchId}`;
 
   const sale = usePosSale();
   const {
@@ -258,6 +258,7 @@ export function useCheckout({
     digits,
     isCompleting,
     isCompletionLocked,
+    isCompletionUncertain,
     isQuoting,
     paymentDifference,
     paymentTotal,
@@ -464,6 +465,7 @@ export function useCheckout({
     hasDraftData,
     isCompleting,
     isCompletionLocked,
+    isCompletionUncertain,
     isLoading,
     isLoadingEmployees,
     isOnline,

@@ -4,6 +4,7 @@ import type { PosEmployeeSummary, PosSaleQuote } from '../../core/types';
 import { ArrowIcon } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import { formatMoney } from '../../shared/utils/formatters';
+import { canPerformService } from '../../shared/utils/employeeEligibility';
 import {
   emptyLineDiscount,
   emptyLineOverride,
@@ -62,14 +63,7 @@ export function CartLine({
   const eligibleEmployees = useMemo(
     () =>
       line.type === 'SERVICE'
-        ? employees.filter(
-            (employee) =>
-              employee.isBookable &&
-              (employee.skills?.some(
-                (skill) => skill.isActive && skill.isBookable && skill.serviceId === line.id,
-              ) ??
-                false),
-          )
+        ? employees.filter((employee) => canPerformService(employee, line.id))
         : [],
     [employees, line.id, line.type],
   );

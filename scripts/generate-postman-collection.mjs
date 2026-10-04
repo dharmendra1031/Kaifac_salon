@@ -148,7 +148,7 @@ if (missingEndpoints.length) {
       for (const match of endpoint.route.matchAll(/\{([^}:]+)(?::[^}]+)?\}/g)) {
         const parameter = match[1];
         if (!defaultVariables.has(parameter)) {
-          defaultVariables.set(parameter, parameter.toLowerCase().includes("reportkey") ? "sales-summary" : "00000000-0000-0000-0000-000000000000");
+          defaultVariables.set(parameter, parameter.toLowerCase().includes("reportkey") ? "sales-summary" : "0");
         }
       }
       const url = `{{baseUrl}}${endpoint.route.replace(/\{[^}:]+(?::[^}]+)?\}/g, match => `{{${match.slice(1, -1).split(":")[0]}}}`)}`;
@@ -172,11 +172,10 @@ if (missingEndpoints.length) {
   });
 }
 
-// Human-readable replacement markers are useful in .http files but do not
-// exercise GUID-constrained endpoint handlers. A valid empty GUID does.
+// Use a numeric placeholder so route binding reaches the current ID handlers.
 for (const [key, value] of defaultVariables) {
   if (/id$/i.test(key) && key !== "branchId" && /replace|paste|after-create|accessible/i.test(value)) {
-    defaultVariables.set(key, "00000000-0000-0000-0000-000000000000");
+    defaultVariables.set(key, "0");
   }
 }
 

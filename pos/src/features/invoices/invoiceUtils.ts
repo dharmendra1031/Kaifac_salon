@@ -1,4 +1,5 @@
 import { ApiError } from '../../shared/api/apiClient';
+import { createKey as createRandomKey } from '../../shared/utils/keys';
 import type { PosLocale } from '../../core/locale';
 import type { PosInvoice } from '../../core/types';
 import type { InvoiceCopy, RefundRow } from './invoiceTypes';
@@ -52,10 +53,7 @@ export function shiftDate(date: string, days: number): string {
 }
 
 export function createKey(prefix: string): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return createRandomKey(prefix);
 }
 
 export function formatMoney(value: number, currency: string, locale: PosLocale): string {

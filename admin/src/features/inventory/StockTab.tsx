@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import {
   FilterBar,
@@ -44,6 +44,10 @@ export function StockTab({
   const canAdjust = permissions.has('inventory.adjust') && branch.canAdjust;
   const [balances, setBalances] = useState<InventoryBalance[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [balanceCount, setBalanceCount] = useState(0);
+  const [lowStockCount, setLowStockCount] = useState(0);
+  const [totalValue, setTotalValue] = useState(0);
+  const [movementCount, setMovementCount] = useState(0);
   const [search, setSearch] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [showAdjustment, setShowAdjustment] = useState(false);
@@ -80,6 +84,10 @@ export function StockTab({
       ]);
       setBalances(balanceResult.items);
       setMovements(movementResult.items);
+      setBalanceCount(balanceResult.totalCount);
+      setLowStockCount(balanceResult.lowStockCount);
+      setTotalValue(balanceResult.stockValue);
+      setMovementCount(movementResult.totalCount);
     } catch (requestError) {
       setError(asApiError(requestError, t('Unable to load stock balances')));
     } finally {
@@ -92,14 +100,6 @@ export function StockTab({
     return () => window.clearTimeout(timer);
   }, [loadStock]);
 
-  const lowStockCount = useMemo(
-    () => balances.filter((item) => item.isLowStock).length,
-    [balances],
-  );
-  const totalValue = useMemo(
-    () => balances.reduce((sum, item) => sum + item.stockValue, 0),
-    [balances],
-  );
   const money = (value: number) =>
     `${branch.currencyCode} ${value.toFixed(branch.currencyDecimalDigits)}`;
 
@@ -153,20 +153,20 @@ export function StockTab({
   return (
     <div className="inventory-workspace">
       <MetricGrid>
-        <MetricCard label={t('Tracked products')} value={balances.length} />
+        <MetricCard label={t('Tracked products')} value={balanceCount} />
         <MetricCard
           label={t('Low-stock items')}
           value={lowStockCount}
           tone={lowStockCount > 0 ? 'warning' : 'neutral'}
         />
         <MetricCard label={t('Stock value')} value={money(totalValue)} />
-        <MetricCard label={t('Recent movements')} value={movements.length} />
+        <MetricCard label={t('Recent movements')} value={movementCount} />
       </MetricGrid>
 
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {notice && <InlineAlert title={t('Saved')} message={notice} tone="success" />}
 
-      <FilterBar summary={`${balances.length} ${t('products')}`}>
+      <FilterBar summary={`${balanceCount} ${t('products')}`}>
         <TextInput
           aria-label={t('Search stock')}
           onChange={(event) => setSearch(event.target.value)}

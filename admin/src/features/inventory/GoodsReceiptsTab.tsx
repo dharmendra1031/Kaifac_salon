@@ -35,7 +35,7 @@ import type {
   PurchaseOrderSummary,
   SaveGoodsReceiptPayload,
 } from './inventoryTypes';
-import { asApiError, localDate, requestKey } from './InventoryPurchasePage';
+import { asApiError, requestKey, shiftBusinessDate } from './InventoryPurchasePage';
 import type { InventoryTabProps } from './InventoryPurchasePage';
 
 interface ReceiptLineDraft {
@@ -106,23 +106,23 @@ export function GoodsReceiptsTab({
       const [receiptPage, approvedPage, partialPage] = await Promise.all([
         getGoodsReceipts(token, {
           branchId: branch.id,
-          from: localDate(-365),
-          to: localDate(365),
+          from: shiftBusinessDate(options.todayLocalDate, -365),
+          to: options.todayLocalDate,
           status,
           search,
           pageSize: 200,
         }),
         getPurchaseOrders(token, {
           branchId: branch.id,
-          from: localDate(-730),
-          to: localDate(365),
+          from: shiftBusinessDate(options.todayLocalDate, -365),
+          to: options.todayLocalDate,
           status: 'APPROVED',
           pageSize: 200,
         }),
         getPurchaseOrders(token, {
           branchId: branch.id,
-          from: localDate(-730),
-          to: localDate(365),
+          from: shiftBusinessDate(options.todayLocalDate, -365),
+          to: options.todayLocalDate,
           status: 'PARTIALLY_RECEIVED',
           pageSize: 200,
         }),
@@ -138,7 +138,7 @@ export function GoodsReceiptsTab({
     } finally {
       setIsLoading(false);
     }
-  }, [branch.id, search, status, t, token]);
+  }, [branch.id, options.todayLocalDate, search, status, t, token]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadList(), 200);

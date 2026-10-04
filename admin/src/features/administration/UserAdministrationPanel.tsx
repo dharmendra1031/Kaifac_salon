@@ -1,6 +1,7 @@
 import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
+import { randomKey } from '../../core/randomKey';
 import {
   FormCard,
   IndexCell,
@@ -97,11 +98,7 @@ const userFieldIds = {
 } satisfies Record<string, string>;
 
 function uniqueKey(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return randomKey();
 }
 
 function assignmentKey(

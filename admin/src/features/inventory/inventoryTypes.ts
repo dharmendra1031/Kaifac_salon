@@ -58,6 +58,11 @@ export interface PageResult<T> {
   totalPages: number;
 }
 
+export interface InventoryBalancePageResult extends PageResult<InventoryBalance> {
+  lowStockCount: number;
+  stockValue: number;
+}
+
 export interface SupplierSummary {
   id: number;
   code: string;

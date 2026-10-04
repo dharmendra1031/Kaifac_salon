@@ -417,7 +417,9 @@ public sealed record InventoryBalancePageResult(
     int Page,
     int PageSize,
     int TotalCount,
-    int TotalPages);
+    int TotalPages,
+    int LowStockCount,
+    decimal StockValue);
 
 public sealed record StockMovementQuery(
     long? BranchId,

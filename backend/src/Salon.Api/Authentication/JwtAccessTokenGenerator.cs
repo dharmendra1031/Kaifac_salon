@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Salon.Api.Configuration;
 using Salon.Application.Common.Security;
@@ -32,7 +33,7 @@ public sealed class JwtAccessTokenGenerator(IOptions<JwtOptions> options)
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, subject.UserId.ToString()),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(JwtRegisteredClaimNames.Jti, Convert.ToHexString(RandomNumberGenerator.GetBytes(16))),
             new("name", subject.FullName),
             new("salon_id", subject.SalonId.ToString()),
             new("branch_id", subject.BranchId.ToString()),

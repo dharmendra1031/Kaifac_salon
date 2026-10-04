@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Salon.Application.Abstractions;
 
@@ -16,6 +17,8 @@ public sealed class HttpCurrentUserContext(IHttpContextAccessor httpContextAcces
     private long? ParseLongClaim(string claimType)
     {
         var value = User?.FindFirstValue(claimType);
-        return long.TryParse(value, out var id) ? id : null;
+        return long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0
+            ? id
+            : null;
     }
 }

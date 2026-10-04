@@ -31,7 +31,7 @@ import type {
   InventoryTransferSummary,
   SaveTransferPayload,
 } from './inventoryTypes';
-import { asApiError, localDate, requestKey } from './InventoryPurchasePage';
+import { asApiError, requestKey, shiftBusinessDate } from './InventoryPurchasePage';
 import type { InventoryTabProps } from './InventoryPurchasePage';
 
 interface TransferLineDraft {
@@ -91,8 +91,8 @@ export function TransfersTab({
     try {
       const result = await getTransfers(token, {
         branchId: branch.id,
-        from: localDate(-365),
-        to: localDate(365),
+        from: shiftBusinessDate(options.todayLocalDate, -365),
+        to: options.todayLocalDate,
         status,
         search,
         pageSize: 200,
@@ -103,7 +103,7 @@ export function TransfersTab({
     } finally {
       setIsLoading(false);
     }
-  }, [branch.id, search, status, t, token]);
+  }, [branch.id, options.todayLocalDate, search, status, t, token]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadList(), 200);

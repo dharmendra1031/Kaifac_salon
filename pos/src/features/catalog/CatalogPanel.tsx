@@ -18,6 +18,7 @@ import {
 } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import { formatMoney } from '../../shared/utils/formatters';
+import { canPerformService } from '../../shared/utils/employeeEligibility';
 import { itemTypeLabel } from '../../shared/utils/itemTypes';
 
 export interface CatalogPanelProps {
@@ -64,16 +65,7 @@ export function CatalogPanel({
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
 
   const eligibleEmployees = pendingService
-    ? employees.filter(
-        (employee) =>
-          employee.isActive &&
-          employee.isBookable &&
-          (employee.skills.length === 0 ||
-            employee.skills.some(
-              (skill) =>
-                skill.isActive && skill.isBookable && skill.serviceId === pendingService.id,
-            )),
-      )
+    ? employees.filter((employee) => canPerformService(employee, pendingService.id))
     : [];
 
   function requestAdd(item: PosCatalogItem) {
@@ -175,16 +167,7 @@ export function CatalogPanel({
             );
             const availableStaffCount =
               item.type === 'SERVICE'
-                ? employees.filter(
-                    (employee) =>
-                      employee.isActive &&
-                      employee.isBookable &&
-                      (employee.skills.length === 0 ||
-                        employee.skills.some(
-                          (skill) =>
-                            skill.isActive && skill.isBookable && skill.serviceId === item.id,
-                        )),
-                  ).length
+                ? employees.filter((employee) => canPerformService(employee, item.id)).length
                 : 0;
 
             return (

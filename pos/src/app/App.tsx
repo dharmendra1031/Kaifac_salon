@@ -24,7 +24,7 @@ export function App() {
 
   useEffect(() => {
     function handleUnauthorizedSession() {
-      discardSession();
+      discardSession(true);
       setSession(null);
       setRestoreError(t('sessionExpired'));
     }
@@ -56,7 +56,7 @@ export function App() {
     )
       .then((user) => {
         if (!user.defaultBranchId || !user.permissions.includes('pos.view')) {
-          discardSession();
+          discardSession(true);
           setSession(null);
           setRestoreError(t('permissionRequiredDetail'));
           return;
@@ -68,7 +68,7 @@ export function App() {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        discardSession();
+        discardSession(true);
         setSession(null);
         setRestoreError(
           error instanceof ApiError && error.status !== 0
@@ -88,7 +88,7 @@ export function App() {
 
     const expiresAt = Date.parse(session.expiresAtUtc);
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-      discardSession();
+      discardSession(true);
       setSession(null);
       setRestoreError(t('sessionExpired'));
       return;
@@ -98,7 +98,7 @@ export function App() {
     const scheduleExpiryCheck = () => {
       const remainingMilliseconds = expiresAt - Date.now();
       if (remainingMilliseconds <= 0) {
-        discardSession();
+        discardSession(true);
         setSession(null);
         setRestoreError(t('sessionExpired'));
         return;
@@ -209,7 +209,7 @@ export function App() {
   );
 }
 
-function discardSession(): void {
-  clearPosPrivateData();
+function discardSession(preservePendingSale = false): void {
+  clearPosPrivateData({ preservePendingSale });
   clearSession();
 }

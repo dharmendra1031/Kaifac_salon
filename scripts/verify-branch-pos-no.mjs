@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
 const envText = await readFile(new URL('../.env', import.meta.url), 'utf8');
@@ -14,6 +14,7 @@ const env = Object.fromEntries(
 );
 
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const randomKey = () => randomBytes(16).toString('hex');
 const now = Math.floor(Date.now() / 1000);
 const permissions = [
   'appointments.assign_employee', 'appointments.cancel', 'appointments.complete',
@@ -27,7 +28,7 @@ const permissions = [
 const header = encode({ alg: 'HS256', typ: 'JWT' });
 const payload = encode({
   sub: '1',
-  jti: randomUUID(),
+  jti: randomKey(),
   name: 'Test Owner',
   salon_id: '1',
   branch_id: '1',
@@ -174,10 +175,10 @@ const completed = await api('/api/pos/sales', {
       salonPaymentMethodId: paymentMethod.salonPaymentMethodId,
       amount: quote.totals.grandTotalAmount,
       cashTenderedAmount: paymentMethod.isCash ? quote.totals.grandTotalAmount : null,
-      externalReference: paymentMethod.isCash ? null : `VERIFY-${randomUUID()}`,
+      externalReference: paymentMethod.isCash ? null : `VERIFY-${randomKey()}`,
       maskedDisplayData: null,
     }],
-    idempotencyKey: `pos-number-verification-${randomUUID()}`,
+    idempotencyKey: `pos-number-verification-${randomKey()}`,
     heldBillId: null,
     heldBillVersionNumber: null,
   }),

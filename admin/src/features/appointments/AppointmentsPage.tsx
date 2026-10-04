@@ -26,6 +26,7 @@ import {
   type AppointmentServiceDraft,
 } from './appointmentDraft';
 import { AppointmentList, AppointmentPagination, CalendarWorkspace } from './AppointmentViews';
+import { loadAllAppointmentPages } from './loadAllAppointmentPages';
 import {
   changeAppointmentLifecycle,
   createAppointment,
@@ -205,16 +206,24 @@ export function AppointmentsPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const result = await getAppointments(token, filters);
+      const requestFilters = view === 'calendar' ? { ...filters, page: 1 } : filters;
+      const result = await getAppointments(token, requestFilters);
+      const items = view === 'calendar'
+        ? await loadAllAppointmentPages((page) =>
+            page === 1
+              ? Promise.resolve(result)
+              : getAppointments(token, { ...requestFilters, page }),
+          )
+        : result.items;
       if (listSequence.current !== requestId) return;
       const lastPage = Math.max(1, result.totalPages);
-      if (filters.page > lastPage) {
+      if (view === 'list' && filters.page > lastPage) {
         setFilters((current) => ({ ...current, page: lastPage }));
         return;
       }
-      setAppointments(result.items);
+      setAppointments(items);
       setTotalCount(result.totalCount);
-      setTotalPages(result.totalPages);
+      setTotalPages(view === 'calendar' ? 1 : result.totalPages);
     } catch (requestError) {
       if (listSequence.current === requestId) {
         setAppointments([]);
@@ -225,7 +234,7 @@ export function AppointmentsPage() {
     } finally {
       if (listSequence.current === requestId) setIsLoading(false);
     }
-  }, [filters, t, token]);
+  }, [filters, t, token, view]);
 
   useEffect(() => {
     void loadAppointments();
@@ -718,7 +727,7 @@ export function AppointmentsPage() {
         />
       )}
 
-      {!isLoading && totalCount > 0 && (
+      {!isLoading && view === 'list' && totalCount > 0 && (
         <AppointmentPagination
           onChange={(page) => changeFilters({ page })}
           page={filters.page}

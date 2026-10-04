@@ -17,9 +17,9 @@ public sealed class JwtSessionValidator(
         ClaimsPrincipal principal,
         CancellationToken cancellationToken = default)
     {
-        if (!TryGetGuidClaim(principal, "sub", out var userId) ||
-            !TryGetGuidClaim(principal, "salon_id", out var salonId) ||
-            !TryGetGuidClaim(principal, "branch_id", out var branchId) ||
+        if (!TryGetPositiveLongClaim(principal, "sub", out var userId) ||
+            !TryGetPositiveLongClaim(principal, "salon_id", out var salonId) ||
+            !TryGetPositiveLongClaim(principal, "branch_id", out var branchId) ||
             !TryGetPositiveIntClaim(principal, "auth_version", out var authVersion))
         {
             return false;
@@ -135,13 +135,18 @@ public sealed class JwtSessionValidator(
         return tokenPermissions.SetEquals(currentPermissions);
     }
 
-    private static bool TryGetGuidClaim(
+    private static bool TryGetPositiveLongClaim(
         ClaimsPrincipal principal,
         string claimType,
         out long value)
     {
         var claimValue = principal.FindFirstValue(claimType);
-        return long.TryParse(claimValue, out value);
+        return long.TryParse(
+                   claimValue,
+                   NumberStyles.None,
+                   CultureInfo.InvariantCulture,
+                   out value) &&
+               value > 0;
     }
 
     private static bool TryGetPositiveIntClaim(

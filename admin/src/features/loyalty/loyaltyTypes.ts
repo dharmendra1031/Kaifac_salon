@@ -1,3 +1,5 @@
+import { randomKey } from '../../core/randomKey';
+
 export type LoyaltyTransactionType = 'EARN' | 'REDEEM' | 'EXPIRE' | 'ADJUSTMENT' | 'REVERSAL';
 
 export type LoyaltyMovementType = Exclude<LoyaltyTransactionType, 'REVERSAL'>;
@@ -112,9 +114,5 @@ export function createReversalDraft(options: LoyaltyOptions): LoyaltyReversalDra
 }
 
 export function createLoyaltyIdempotencyKey(prefix: string): string {
-  const randomValue =
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  return `${prefix.toLowerCase()}-${randomValue}`;
+  return `${prefix.toLowerCase()}-${randomKey()}`;
 }

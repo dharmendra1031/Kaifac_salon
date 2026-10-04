@@ -3,7 +3,7 @@ import type {
   BarcodeLabel,
   GoodsReceiptDetails,
   GoodsReceiptSummary,
-  InventoryBalance,
+  InventoryBalancePageResult,
   InventoryPurchaseOptions,
   InventoryTransferDetails,
   InventoryTransferSummary,
@@ -248,7 +248,7 @@ export function getInventoryBalances(
     page?: number;
     pageSize?: number;
   },
-): Promise<PageResult<InventoryBalance>> {
+): Promise<InventoryBalancePageResult> {
   return apiRequest(
     `/api/inventory/balances?${queryString({
       ...filters,

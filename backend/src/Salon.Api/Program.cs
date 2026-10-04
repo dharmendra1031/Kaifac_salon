@@ -205,6 +205,21 @@ var app = builder.Build();
 
 ReportContractValidator.ValidateEmbeddedContracts();
 
+if (args.Any(argument => string.Equals(argument, "--seed-kuwait-demo", StringComparison.OrdinalIgnoreCase)))
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Kuwait demo seeding is allowed only in Development.");
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+    var demoConnection = dbContext.Database.GetDbConnection();
+    if (!demoConnection.DataSource.Contains("(localdb)", StringComparison.OrdinalIgnoreCase) ||
+        !demoConnection.Database.StartsWith("KaifacSalon_Audit_", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Kuwait demo data requires an isolated LocalDB audit database.");
+    await dbContext.Database.MigrateAsync();
+    Console.WriteLine(await scope.ServiceProvider.GetRequiredService<KuwaitDemoSeeder>().SeedAsync());
+    return;
+}
+
 if (args.Any(argument =>
         string.Equals(argument, "--seed-multi-branch-smoke", StringComparison.OrdinalIgnoreCase)))
 {

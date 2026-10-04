@@ -1,5 +1,5 @@
 .modern-pos-shell {
-  min-height: 100dvh;
+  height: 100dvh;
   display: grid;
   grid-template-columns: var(--pos-sidebar-width) minmax(0, 1fr);
   grid-template-rows: var(--pos-header-height) minmax(0, 1fr);
@@ -20,6 +20,7 @@
   background: #132724;
   color: #eaf3f1;
   padding: var(--pos-space-4) var(--pos-space-3);
+  padding-bottom: calc(var(--pos-space-4) + 24px);
 }
 
 :is(.figma-pos-rail__brand, .figma-pos-rail__user) {
@@ -103,7 +104,15 @@
 }
 
 .figma-pos-rail__shift {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
   margin-top: auto;
+}
+
+.figma-pos-rail__shift :is(strong, span) {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 
 .modern-pos-header {

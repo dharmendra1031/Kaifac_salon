@@ -183,7 +183,7 @@ public static class MediaEndpoints
                     detail: "This image category has reached its storage quota.");
             }
 
-            var fileName = $"{Guid.NewGuid()}{extension}";
+            var fileName = $"{Convert.ToHexString(global::System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}{extension}";
             var destination = Path.Combine(destinationDirectory, fileName);
             await using (var output = new FileStream(
                              destination,

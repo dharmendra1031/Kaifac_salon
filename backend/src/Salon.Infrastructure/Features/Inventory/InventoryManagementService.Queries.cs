@@ -84,7 +84,9 @@ public sealed partial class InventoryManagementService
             query.Page,
             query.PageSize,
             totalCount,
-            Pages(totalCount, query.PageSize));
+            Pages(totalCount, query.PageSize),
+            rows.Count(item => item.IsLowStock),
+            rows.Sum(item => item.StockValue));
     }
 
     public async Task<StockMovementPageResult> GetMovementsAsync(

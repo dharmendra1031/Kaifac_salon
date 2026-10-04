@@ -49,7 +49,7 @@ public sealed partial class InventoryManagementService
                     "Damage/wastage lines must reduce stock.");
             }
 
-            var key = explicitKey ?? $"inventory-adjustment:{Guid.NewGuid()}";
+            var key = explicitKey ?? $"inventory-adjustment:{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}";
             var replay = await _stockLedger.FindIdempotentAsync(scope.SalonId, key, token);
             if (replay is not null)
             {

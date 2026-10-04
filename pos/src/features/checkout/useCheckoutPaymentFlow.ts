@@ -11,6 +11,11 @@ import { usePayments } from '../payments/usePayments';
 import { isUncertainSaleCompletionError } from './completionState';
 import { getCheckoutPaymentSummary } from './checkoutDerivedState';
 import { postCheckoutSale, requestCheckoutQuote } from './checkoutApi';
+import {
+  clearPendingSaleCompletion,
+  readPendingSaleCompletion,
+  writePendingSaleCompletion,
+} from './pendingSaleRecovery';
 import type { CheckoutSaleRequest } from './checkoutTypes';
 
 interface CheckoutPaymentFlowOptions {
@@ -56,10 +61,15 @@ interface PendingSaleCompletion {
 /** Owns quoting, payment editing/review, and idempotent sale completion. */
 export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const payments = usePayments();
+  const [restoredCompletion] = useState(() => readPendingSaleCompletion(options.sessionIdentity));
   const quoteRequestSequenceRef = useRef(0);
   const saleIdempotencyKeyRef = useRef<string | null>(null);
   const sessionIdentityRef = useRef(options.sessionIdentity);
-  const pendingCompletionRef = useRef<PendingSaleCompletion | null>(null);
+  const pendingCompletionRef = useRef<PendingSaleCompletion | null>(
+    restoredCompletion
+      ? { ...restoredCompletion, accessToken: options.accessToken, operationOwner: options.sessionIdentity }
+      : null,
+  );
   const pendingHeldPaymentStateRef = useRef<Pick<
     HeldCheckoutContext,
     'payments' | 'isSplitPaymentOpen'
@@ -67,7 +77,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const [quote, setQuote] = useState<Awaited<ReturnType<typeof requestCheckoutQuote>> | null>(null);
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
-  const [isCompletionUncertain, setIsCompletionUncertain] = useState(false);
+  const [isCompletionUncertain, setIsCompletionUncertain] = useState(Boolean(restoredCompletion));
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
   sessionIdentityRef.current = options.sessionIdentity;
 
@@ -79,6 +89,14 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     payments.payments,
     digits,
   );
+
+  useEffect(() => {
+    const stored = readPendingSaleCompletion(options.sessionIdentity);
+    pendingCompletionRef.current = stored
+      ? { ...stored, accessToken: options.accessToken, operationOwner: options.sessionIdentity }
+      : null;
+    setIsCompletionUncertain(Boolean(stored));
+  }, [options.accessToken, options.sessionIdentity]);
 
   useEffect(() => {
     // Unknown payment outcome ko edit/requote karke nayi financial request me convert nahi karte.
@@ -226,6 +244,22 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       return;
     }
 
+    if (options.workspace && attempt.sale.branchId !== options.workspace.branch.id) {
+      options.setError('The pending sale belongs to a different branch. Sign in to that branch to recover it.');
+      return;
+    }
+
+    if (!writePendingSaleCompletion(options.sessionIdentity, {
+      heldBillId: attempt.heldBillId,
+      heldBillVersionNumber: attempt.heldBillVersionNumber,
+      idempotencyKey: attempt.idempotencyKey,
+      payments: attempt.payments,
+      sale: attempt.sale,
+    })) {
+      options.setError('Sale recovery storage is unavailable. Enable session storage before completing this sale.');
+      return;
+    }
+
     pendingCompletionRef.current = attempt;
     setIsCompleting(true);
     setIsCompletionUncertain(false);
@@ -243,6 +277,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       if (sessionIdentityRef.current !== attempt.operationOwner) return;
 
       pendingCompletionRef.current = null;
+      clearPendingSaleCompletion(attempt.operationOwner);
       setIsCompletionUncertain(false);
       saleIdempotencyKeyRef.current = null;
 
@@ -257,6 +292,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
         setIsCompletionUncertain(true);
       } else {
         pendingCompletionRef.current = null;
+        clearPendingSaleCompletion(attempt.operationOwner);
         setIsCompletionUncertain(false);
       }
       options.setError(errorMessage(caught, options.saleFailedMessage));

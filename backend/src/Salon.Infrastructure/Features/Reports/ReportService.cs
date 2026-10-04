@@ -997,8 +997,23 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
 
             case "appointment-conversion-report":
                 {
-                    var conversionQuery = appointments
-                        .GroupBy(item => item.LocalAppointmentDate);
+                    var convertedAppointmentIds = _dbContext.SalonInvoices
+                        .AsNoTracking()
+                        .Where(invoice =>
+                            invoice.SalonId == branch.SalonId &&
+                            invoice.BranchId == branch.BranchId &&
+                            invoice.AppointmentId != null &&
+                            invoice.Status == InvoiceStatuses.Posted &&
+                            invoice.CreatedAtUtc <= asOfUtc)
+                        .Select(invoice => invoice.AppointmentId)
+                        .Distinct();
+
+                    var conversionQuery =
+                        from appointment in appointments
+                        join convertedId in convertedAppointmentIds
+                            on (long?)appointment.Id equals convertedId into matches
+                        from convertedId in matches.DefaultIfEmpty()
+                        group convertedId by appointment.LocalAppointmentDate;
 
                     totalCount = await conversionQuery.CountAsync(token);
 
@@ -1007,13 +1022,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         {
                             Date = group.Key,
                             AppointmentCount = group.Count(),
-                            ConvertedCount = group.Count(appointment =>
-                                _dbContext.SalonInvoices.Any(invoice =>
-                                    invoice.SalonId == branch.SalonId &&
-                                    invoice.BranchId == branch.BranchId &&
-                                    invoice.AppointmentId == appointment.Id &&
-                                    invoice.Status == InvoiceStatuses.Posted &&
-                                    invoice.CreatedAtUtc <= asOfUtc))
+                            ConvertedCount = group.Count(convertedId => convertedId != null)
                         })
                         .OrderBy(item => item.Date)
                         .Skip(skip)

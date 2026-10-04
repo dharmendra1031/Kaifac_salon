@@ -7,9 +7,11 @@ const localPrivateStoragePrefixes = [
 
 const sessionPrivateStoragePrefixes = ['SALON:pos:pending-sale-completion:'] as const;
 
-export function clearPosPrivateData(): void {
+export function clearPosPrivateData(options: { preservePendingSale?: boolean } = {}): void {
   clearStorage(window.localStorage, localPrivateStoragePrefixes);
-  clearStorage(window.sessionStorage, sessionPrivateStoragePrefixes);
+  if (!options.preservePendingSale) {
+    clearStorage(window.sessionStorage, sessionPrivateStoragePrefixes);
+  }
 
   // Server-side held bills business records hain; logout par sirf active checkout
   // linkage/draft/recovery state clear hota hai. Legacy held-bill storage migration tak preserve hota hai.
@@ -17,8 +19,8 @@ export function clearPosPrivateData(): void {
 
 function clearStorage(storage: Storage, prefixes: readonly string[]): void {
   try {
-    const keys = Array.from({ length: window.localStorage.length }, (_, index) =>
-      window.localStorage.key(index),
+    const keys = Array.from({ length: storage.length }, (_, index) =>
+      storage.key(index),
     ).filter((key): key is string => Boolean(key));
 
     for (const key of keys) {

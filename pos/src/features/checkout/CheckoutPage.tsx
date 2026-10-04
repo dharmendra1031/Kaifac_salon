@@ -145,7 +145,21 @@ function CheckoutScreen({
         </div>
       )}
 
-      <main className="modern-pos-workspace enterprise-pos-workspace">
+      {checkout.isCompletionUncertain && (
+        <div className="modern-pos-alert" role="alert">
+          The sale may already be complete. Retry the saved request to confirm its outcome.
+          <button
+            className="button-primary"
+            disabled={checkout.isCompleting}
+            onClick={() => void checkout.payment.confirm()}
+            type="button"
+          >
+            {checkout.isCompleting ? t('completingSale') : t('retry')}
+          </button>
+        </div>
+      )}
+
+      <main className="modern-pos-workspace enterprise-pos-workspace" inert={checkout.isCompletionLocked}>
         <CatalogPanel
           copy={checkout.copy}
           displayCatalog={checkout.catalog.displayCatalog}
