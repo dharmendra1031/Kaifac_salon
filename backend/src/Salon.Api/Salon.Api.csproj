@@ -275,8 +275,5 @@
     <EmbeddedResource Include="Reports/ProductTax.rdlc">
       <LogicalName>Salon.Api.Reports.ProductTax.rdlc</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="Reports/BrandSales.rdlc">
-      <LogicalName>Salon.Api.Reports.BrandSales.rdlc</LogicalName>
-    </EmbeddedResource>
   </ItemGroup>
 </Project>
