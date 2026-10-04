@@ -1,6 +1,11 @@
 import type { ReactNode, RefObject } from 'react';
 import { usePosLocale } from '../../core/locale';
-import type { PosEmployeeSummary, PosSaleDraft, PosSaleQuote } from '../../core/types';
+import type {
+  PosEmployeeSummary,
+  PosPaymentMethod,
+  PosSaleDraft,
+  PosSaleQuote,
+} from '../../core/types';
 import { ArrowIcon, CartIcon, PlusIcon } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import { formatMoney } from '../../shared/utils/formatters';
@@ -34,6 +39,9 @@ export interface CartPanelProps {
   onOpenBillOptions: () => void;
   onOpenLineOptions: (lineKey: string | null) => void;
   onPay: () => void;
+  onSplitPay: () => void;
+  onPayWithMethod: (methodId: number) => void;
+  paymentMethods: PosPaymentMethod[];
   onQuantityChange: (line: PosSaleDraft['lines'][number], next: number) => void;
   onRemoveLine: (line: PosSaleDraft['lines'][number]) => void;
   onReset: () => void;
@@ -69,6 +77,9 @@ export function CartPanel(props: CartPanelProps) {
     onOpenBillOptions,
     onOpenLineOptions,
     onPay,
+    onSplitPay,
+    onPayWithMethod,
+    paymentMethods,
     onQuantityChange,
     onRemoveLine,
     onReset,
@@ -177,6 +188,29 @@ export function CartPanel(props: CartPanelProps) {
             <dd>{quote ? formatMoney(billTotal, currency, digits) : isQuoting ? '…' : '—'}</dd>
           </div>
         </dl>
+        <div className="pos-payment-methods" aria-label={copy.collectPayment}>
+          {paymentMethods.map((method) => (
+            <button
+              data-method-code={method.code.toUpperCase()}
+              disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0}
+              key={method.salonPaymentMethodId}
+              onClick={() => onPayWithMethod(method.salonPaymentMethodId)}
+              type="button"
+            >
+              {method.name}
+            </button>
+          ))}
+          {paymentMethods.length > 0 && (
+            <button
+              className="pos-split-payment"
+              disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0}
+              onClick={onSplitPay}
+              type="button"
+            >
+              {copy.splitPayment}
+            </button>
+          )}
+        </div>
         <button
           disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0}
           onClick={onPay}

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { posToolsTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
 import type { PosSession, PosWorkspace } from '../../core/types';
-import { ChevronIcon, SearchIcon } from '../../shared/components/PosIcons';
+import { CalendarIcon, ChevronIcon, CustomerIcon } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import type { PosToolTab } from '../../shared/types/posOperations';
 
@@ -13,12 +13,11 @@ export interface PosHeaderProps {
   isSwitchingBranch: boolean;
   languageControl: ReactNode;
   onBranchChange: (branchId: string) => Promise<void>;
+  onAttachAppointment: () => void;
   onLogout: () => void;
+  onNewCustomer: () => void;
   onOpenInvoices: () => void;
   onOpenTools: (tab: PosToolTab) => void;
-  onSearchChange: (value: string) => void;
-  search: string;
-  searchInputRef: RefObject<HTMLInputElement | null>;
   session: PosSession;
   workspace: PosWorkspace;
 }
@@ -34,12 +33,11 @@ export function PosHeader({
   isSwitchingBranch,
   languageControl,
   onBranchChange,
+  onAttachAppointment,
   onLogout,
+  onNewCustomer,
   onOpenInvoices,
   onOpenTools,
-  onSearchChange,
-  search,
-  searchInputRef,
   session,
   workspace,
 }: PosHeaderProps) {
@@ -77,28 +75,36 @@ export function PosHeader({
   return (
     <header className="modern-pos-header enterprise-pos-header">
       <div className="figma-pos-title">
-        <small>{copy.checkout}</small>
-        <strong>{copy.mainCheckoutWorkspace}</strong>
+        <span aria-hidden="true">&#9986;</span>
+        <div>
+          <strong>{workspace.branch.salonName || 'Salon POS'}</strong>
+          <small>{workspace.branch.name}</small>
+        </div>
+      </div>
+      <div className="pos-header-meta">
+        <span>
+          <small>POS No.</small>
+          <strong>{workspace.branch.posNo}</strong>
+        </span>
+        <span>
+          <small>{t('invoice')}</small>
+          <strong>{copy.newSale}</strong>
+        </span>
+        <span>
+          <small>{t('date')}</small>
+          <strong>{workspace.branch.todayLocalDate}</strong>
+        </span>
       </div>
 
-      <label className="modern-pos-search">
-        <SearchIcon />
-        <input
-          aria-label={copy.searchPlaceholder}
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder={copy.searchPlaceholder}
-          ref={searchInputRef}
-          value={search}
-        />
-        {search && (
-          <button aria-label={copy.clear} onClick={() => onSearchChange('')} type="button">
-            ×
-          </button>
-        )}
-        <kbd>Ctrl K</kbd>
-      </label>
-
       <div className="pos-header-actions" aria-label={copy.quickActions}>
+        <button onClick={onAttachAppointment} title={copy.attachAppointment} type="button">
+          <CalendarIcon />
+          <span>{copy.attachAppointment}</span>
+        </button>
+        <button onClick={onNewCustomer} title={copy.newCustomer} type="button">
+          <CustomerIcon />
+          <span>{copy.newCustomer}</span>
+        </button>
         <button
           aria-controls="pos-invoice-history-dialog"
           aria-haspopup="dialog"

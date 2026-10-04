@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type {
   PosCatalogItem,
@@ -14,12 +14,14 @@ import {
   CustomerIcon,
   PackageIcon,
   PlusIcon,
+  SearchIcon,
   TagIcon,
 } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import { formatMoney } from '../../shared/utils/formatters';
 import { canPerformService } from '../../shared/utils/employeeEligibility';
 import { itemTypeLabel } from '../../shared/utils/itemTypes';
+import { mediaUrl } from '../../shared/utils/mediaUrl';
 
 export interface CatalogPanelProps {
   copy: CheckoutCopy;
@@ -27,14 +29,13 @@ export interface CatalogPanelProps {
   draftLines: PosSaleDraft['lines'];
   employees: PosEmployeeSummary[];
   filteredCatalog: PosCatalogItem[];
-  isOnline: boolean;
   isSearchingCatalog: boolean;
   lastAddedItemKey: string | null;
   onAddItem: (item: PosCatalogItem, employeeId?: number) => void;
-  onAttachAppointment: () => void;
-  onNewCustomer: () => void;
   onRefresh: () => void;
   onSearchChange: (value: string) => void;
+  search: string;
+  searchInputRef: RefObject<HTMLInputElement | null>;
   onTypeFilterChange: (value: 'ALL' | PosItemType) => void;
   typeFilter: 'ALL' | PosItemType;
   workspace: PosWorkspace;
@@ -46,14 +47,13 @@ export function CatalogPanel({
   draftLines,
   employees,
   filteredCatalog,
-  isOnline,
   isSearchingCatalog,
   lastAddedItemKey,
   onAddItem,
-  onAttachAppointment,
-  onNewCustomer,
   onRefresh,
   onSearchChange,
+  search,
+  searchInputRef,
   onTypeFilterChange,
   typeFilter,
   workspace,
@@ -63,6 +63,31 @@ export function CatalogPanel({
   const hasConfiguredCatalog = displayCatalog.length > 0;
   const [pendingService, setPendingService] = useState<PosCatalogItem | null>(null);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
+  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const categories = Array.from(
+    new Map(
+      displayCatalog
+        .filter((item) => item.type === 'SERVICE' && item.categoryId != null)
+        .map((item) => [item.categoryId, item] as const),
+    ).values(),
+  ).sort(
+    (a, b) =>
+      (a.categoryDisplayOrder ?? 0) - (b.categoryDisplayOrder ?? 0) ||
+      (a.categoryNameEnglish ?? '').localeCompare(b.categoryNameEnglish ?? ''),
+  );
+  const visibleCatalog = filteredCatalog
+    .filter(
+      (item) => typeFilter !== 'SERVICE' || categoryId === null || item.categoryId === categoryId,
+    )
+    .sort((a, b) => {
+      if (a.type !== b.type) {
+        if (a.type === 'SERVICE') return -1;
+        if (b.type === 'SERVICE') return 1;
+      }
+      return a.type === 'SERVICE' && b.type === 'SERVICE'
+        ? (a.categoryDisplayOrder ?? 0) - (b.categoryDisplayOrder ?? 0)
+        : 0;
+    });
 
   const eligibleEmployees = pendingService
     ? employees.filter((employee) => canPerformService(employee, pendingService.id))
@@ -91,192 +116,240 @@ export function CatalogPanel({
 
   return (
     <section className="modern-pos-catalog enterprise-pos-catalog">
-      <nav className="modern-pos-tabs" aria-label={copy.catalog}>
-        {(
-          [
-            ['ALL', copy.all],
-            ['SERVICE', copy.service],
-            ['PRODUCT', copy.product],
-            ['MEMBERSHIP', copy.membership],
-            ['PACKAGE', copy.package],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            aria-current={typeFilter === value ? 'page' : undefined}
-            key={value}
-            onClick={() => onTypeFilterChange(value)}
-            type="button"
-          >
-            <span>{label}</span>
-            <small>
-              {value === 'ALL'
-                ? displayCatalog.length
-                : displayCatalog.filter((item) => item.type === value).length}
-            </small>
-          </button>
-        ))}
-        <span className="enterprise-result-count">
-          {isSearchingCatalog ? '…' : filteredCatalog.length} {copy.items}
-        </span>
-        <button className="modern-pos-refresh" onClick={onRefresh} type="button">
-          {copy.refresh}
-        </button>
-      </nav>
-
-      <div className="modern-pos-catalog-grid enterprise-catalog-grid">
-        {filteredCatalog.length === 0 ? (
-          <div className="modern-pos-empty">
-            <strong>
-              {hasConfiguredCatalog ? copy.noItems : 'No sellable items are configured yet.'}
-            </strong>
-            {!hasConfiguredCatalog && (
-              <p>
-                Create and activate a service or product in the Admin portal, then refresh this POS
-                catalog.
-              </p>
-            )}
+      <div className="catalog-toolbar">
+        <label className="modern-pos-search">
+          <SearchIcon />
+          <input
+            aria-label={copy.searchPlaceholder}
+            onChange={(event) => onSearchChange(event.target.value)}
+            placeholder={copy.searchPlaceholder}
+            ref={searchInputRef}
+            value={search}
+          />
+          {search && (
+            <button aria-label={copy.clear} onClick={() => onSearchChange('')} type="button">
+              &times;
+            </button>
+          )}
+          <kbd>Ctrl K</kbd>
+        </label>
+        <nav className="modern-pos-tabs" aria-label={copy.catalog}>
+          {(
+            [
+              ['ALL', copy.all],
+              ['SERVICE', copy.service],
+              ['PRODUCT', copy.product],
+              ['MEMBERSHIP', copy.membership],
+              ['PACKAGE', copy.package],
+            ] as const
+          ).map(([value, label]) => (
             <button
+              aria-current={typeFilter === value ? 'page' : undefined}
+              key={value}
               onClick={() => {
-                if (hasConfiguredCatalog) {
-                  onSearchChange('');
-                  onTypeFilterChange('ALL');
-                } else {
-                  onRefresh();
-                }
+                setCategoryId(null);
+                onTypeFilterChange(value);
               }}
               type="button"
             >
-              {hasConfiguredCatalog ? copy.clear : copy.refresh}
+              <span>{label}</span>
+              <small>
+                {value === 'ALL'
+                  ? displayCatalog.length
+                  : displayCatalog.filter((item) => item.type === value).length}
+              </small>
             </button>
-          </div>
-        ) : (
-          filteredCatalog.map((item) => {
-            const stockMaximum =
-              item.type === 'PRODUCT' && item.trackStock
-                ? Math.max(Math.floor(item.availableQuantity), 0)
-                : null;
-            const unavailable = stockMaximum === 0;
-            const cartLine = draftLines.find(
-              (line) => line.id === item.id && line.type === item.type,
-            );
-            const itemKey = `${item.type}-${item.id}`;
-            const itemName =
-              locale === 'ar' && item.nameArabic.trim() ? item.nameArabic : item.nameEnglish;
-            const atStockLimit = Boolean(
-              stockMaximum != null && cartLine && cartLine.quantity >= stockMaximum,
-            );
-            const availableStaffCount =
-              item.type === 'SERVICE'
-                ? employees.filter((employee) => canPerformService(employee, item.id)).length
-                : 0;
-
-            return (
-              <article
-                className={`modern-catalog-card enterprise-catalog-card modern-catalog-card-${item.type.toLowerCase()} ${cartLine ? 'is-in-cart' : ''} ${lastAddedItemKey === itemKey ? 'is-just-added' : ''}`}
-                key={itemKey}
-              >
-                <div className="modern-catalog-card__visual">
-                  <CatalogTypeIcon type={item.type} />
-                </div>
-                <div className="modern-catalog-card__body">
-                  <small>{itemTypeLabel(item.type, copy)}</small>
-                  <h3 title={itemName}>{itemName}</h3>
-                  <p>{item.code}</p>
-                  {item.type === 'PRODUCT' && item.trackStock && (
-                    <em role={atStockLimit ? 'status' : undefined}>
-                      {unavailable
-                        ? t('outOfStock')
-                        : atStockLimit
-                          ? copy.stockLimitReached.replace('{quantity}', String(stockMaximum))
-                          : t('available', { quantity: stockMaximum ?? item.availableQuantity })}
-                    </em>
-                  )}
-                  <div className="enterprise-card-meta">
-                    {item.durationMinutes != null && (
-                      <span>
-                        <ClockIcon />
-                        {item.durationMinutes} {copy.minutes}
-                      </span>
-                    )}
-                    {item.type === 'SERVICE' && availableStaffCount > 0 && (
-                      <span>
-                        <CustomerIcon />
-                        {availableStaffCount} {copy.availableStaff}
-                      </span>
-                    )}
-                    {item.validityDays != null && (
-                      <span>
-                        <CalendarIcon />
-                        {item.validityDays} {copy.days}
-                      </span>
-                    )}
-                    {item.discountPercentage != null && (
-                      <span>
-                        <TagIcon />
-                        {item.discountPercentage}%
-                      </span>
-                    )}
-                    {item.includedServiceCount != null && (
-                      <span>
-                        <PackageIcon />
-                        {item.includedServiceCount} {copy.includedServices}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                {cartLine && (
-                  <span
-                    aria-label={`${cartLine.quantity} ${copy.itemInCart}`}
-                    aria-live="polite"
-                    className="enterprise-card-quantity"
-                  >
-                    {cartLine.quantity}
-                  </span>
-                )}
-                <div className="enterprise-catalog-card__footer">
-                  <strong>
-                    {formatMoney(item.unitPrice, workspace.branch.currencyCode, digits)}
-                  </strong>
-                  <button
-                    aria-label={`${copy.add}: ${itemName}`}
-                    disabled={unavailable || atStockLimit}
-                    onClick={() => requestAdd(item)}
-                    title={
-                      atStockLimit
-                        ? copy.stockLimitReached.replace('{quantity}', String(stockMaximum))
-                        : undefined
-                    }
-                    type="button"
-                  >
-                    <PlusIcon />
-                    <span>
-                      {lastAddedItemKey === itemKey
-                        ? `${copy.added} · ${cartLine?.quantity ?? 1}`
-                        : copy.add}
-                    </span>
-                  </button>
-                </div>
-              </article>
-            );
-          })
-        )}
+          ))}
+          <span className="enterprise-result-count">
+            {isSearchingCatalog ? '…' : visibleCatalog.length} {copy.items}
+          </span>
+          <button className="modern-pos-refresh" onClick={onRefresh} type="button">
+            {copy.refresh}
+          </button>
+        </nav>
       </div>
 
-      <section className="enterprise-quickbar" aria-label={copy.quickActions}>
-        <div className={`enterprise-register-status ${isOnline ? 'is-online' : 'is-offline'}`}>
-          <span />
-          <strong>{isOnline ? copy.online : copy.offline}</strong>
-          <small>{workspace.branch.todayLocalDate}</small>
+      <div className="pos-catalog-content">
+        {(typeFilter === 'ALL' || typeFilter === 'SERVICE') && categories.length > 0 && (
+          <nav className="pos-category-rail" aria-label={copy.service}>
+            <button
+              aria-current={categoryId === null && typeFilter === 'ALL' ? 'page' : undefined}
+              onClick={() => {
+                setCategoryId(null);
+                onTypeFilterChange('ALL');
+              }}
+              type="button"
+            >
+              {copy.all}
+            </button>
+            {categories.map((category) => (
+              <button
+                aria-current={categoryId === category.categoryId ? 'page' : undefined}
+                key={category.categoryId}
+                onClick={() => {
+                  setCategoryId(category.categoryId ?? null);
+                  onTypeFilterChange('SERVICE');
+                }}
+                type="button"
+              >
+                {locale === 'ar' && category.categoryNameArabic?.trim()
+                  ? category.categoryNameArabic
+                  : category.categoryNameEnglish}
+              </button>
+            ))}
+          </nav>
+        )}
+        <div className="modern-pos-catalog-grid enterprise-catalog-grid">
+          {visibleCatalog.length === 0 ? (
+            <div className="modern-pos-empty">
+              <strong>
+                {hasConfiguredCatalog ? copy.noItems : 'No sellable items are configured yet.'}
+              </strong>
+              {!hasConfiguredCatalog && (
+                <p>
+                  Create and activate a service or product in the Admin portal, then refresh this
+                  POS catalog.
+                </p>
+              )}
+              <button
+                onClick={() => {
+                  if (hasConfiguredCatalog) {
+                    onSearchChange('');
+                    onTypeFilterChange('ALL');
+                    setCategoryId(null);
+                  } else {
+                    onRefresh();
+                  }
+                }}
+                type="button"
+              >
+                {hasConfiguredCatalog ? copy.clear : copy.refresh}
+              </button>
+            </div>
+          ) : (
+            visibleCatalog.map((item) => {
+              const stockMaximum =
+                item.type === 'PRODUCT' && item.trackStock
+                  ? Math.max(Math.floor(item.availableQuantity), 0)
+                  : null;
+              const unavailable = stockMaximum === 0;
+              const cartLine = draftLines.find(
+                (line) => line.id === item.id && line.type === item.type,
+              );
+              const itemKey = `${item.type}-${item.id}`;
+              const itemName =
+                locale === 'ar' && item.nameArabic.trim() ? item.nameArabic : item.nameEnglish;
+              const atStockLimit = Boolean(
+                stockMaximum != null && cartLine && cartLine.quantity >= stockMaximum,
+              );
+              const availableStaffCount =
+                item.type === 'SERVICE'
+                  ? employees.filter((employee) => canPerformService(employee, item.id)).length
+                  : 0;
+              const image = mediaUrl(item.imageUrl);
+
+              return (
+                <article
+                  className={`modern-catalog-card enterprise-catalog-card modern-catalog-card-${item.type.toLowerCase()} ${cartLine ? 'is-in-cart' : ''} ${lastAddedItemKey === itemKey ? 'is-just-added' : ''}`}
+                  key={itemKey}
+                >
+                  <div className="modern-catalog-card__visual">
+                    <CatalogTypeIcon type={item.type} />
+                    {image && (
+                      <img
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.hidden = true;
+                        }}
+                        src={image}
+                      />
+                    )}
+                  </div>
+                  <div className="modern-catalog-card__body">
+                    <small>{itemTypeLabel(item.type, copy)}</small>
+                    <h3 title={itemName}>{itemName}</h3>
+                    <p>{item.code}</p>
+                    {item.type === 'PRODUCT' && item.trackStock && (
+                      <em role={atStockLimit ? 'status' : undefined}>
+                        {unavailable
+                          ? t('outOfStock')
+                          : atStockLimit
+                            ? copy.stockLimitReached.replace('{quantity}', String(stockMaximum))
+                            : t('available', { quantity: stockMaximum ?? item.availableQuantity })}
+                      </em>
+                    )}
+                    <div className="enterprise-card-meta">
+                      {item.durationMinutes != null && (
+                        <span>
+                          <ClockIcon />
+                          {item.durationMinutes} {copy.minutes}
+                        </span>
+                      )}
+                      {item.type === 'SERVICE' && availableStaffCount > 0 && (
+                        <span>
+                          <CustomerIcon />
+                          {availableStaffCount} {copy.availableStaff}
+                        </span>
+                      )}
+                      {item.validityDays != null && (
+                        <span>
+                          <CalendarIcon />
+                          {item.validityDays} {copy.days}
+                        </span>
+                      )}
+                      {item.discountPercentage != null && (
+                        <span>
+                          <TagIcon />
+                          {item.discountPercentage}%
+                        </span>
+                      )}
+                      {item.includedServiceCount != null && (
+                        <span>
+                          <PackageIcon />
+                          {item.includedServiceCount} {copy.includedServices}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {cartLine && (
+                    <span
+                      aria-label={`${cartLine.quantity} ${copy.itemInCart}`}
+                      aria-live="polite"
+                      className="enterprise-card-quantity"
+                    >
+                      {cartLine.quantity}
+                    </span>
+                  )}
+                  <div className="enterprise-catalog-card__footer">
+                    <strong>
+                      {formatMoney(item.unitPrice, workspace.branch.currencyCode, digits)}
+                    </strong>
+                    <button
+                      aria-label={`${copy.add}: ${itemName}`}
+                      disabled={unavailable || atStockLimit}
+                      onClick={() => requestAdd(item)}
+                      title={
+                        atStockLimit
+                          ? copy.stockLimitReached.replace('{quantity}', String(stockMaximum))
+                          : undefined
+                      }
+                      type="button"
+                    >
+                      <PlusIcon />
+                      <span>
+                        {lastAddedItemKey === itemKey
+                          ? `${copy.added} · ${cartLine?.quantity ?? 1}`
+                          : copy.add}
+                      </span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })
+          )}
         </div>
-        <button onClick={onNewCustomer} type="button">
-          <CustomerIcon />
-          {copy.newCustomer}
-        </button>
-        <button onClick={onAttachAppointment} type="button">
-          <CalendarIcon />
-          {copy.attachAppointment}
-        </button>
-      </section>
+      </div>
 
       {pendingService && (
         <div

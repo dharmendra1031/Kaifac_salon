@@ -132,7 +132,8 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
                 item.NameEnglish.Contains(search) || item.NameArabic.Contains(search));
         }
 
-        var services = await servicesQuery.OrderBy(item => item.DisplayOrder).ThenBy(item => item.Code)
+        var services = await servicesQuery.Include(item => item.Category)
+            .OrderBy(item => item.DisplayOrder).ThenBy(item => item.Code)
             .Take(query.Limit).ToListAsync(cancellationToken);
         var serviceIds = services.Select(item => item.Id).ToArray();
         var serviceOverrides = await _dbContext.BranchServicePriceOverrides.AsNoTracking()
@@ -188,7 +189,9 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
         return services.Select(item => new PosCatalogItemResult(
                 item.Id, InvoiceLineTypes.Service, item.Code, item.NameEnglish, item.NameArabic,
                 "SERVICE", servicePrices.GetValueOrDefault(item.Id, item.Price), 0, false,
-                item.DurationMinutes, null, null, null, item.ImageUrl))
+                item.DurationMinutes, null, null, null, item.ImageUrl,
+                item.ServiceCategoryId, item.Category.NameEnglish, item.Category.NameArabic,
+                item.Category.DisplayOrder))
             .Concat(productRows.Select(item => new PosCatalogItemResult(
                 item.Product.Id, InvoiceLineTypes.Product, item.Product.Code,
                 item.Product.NameEnglish, item.Product.NameArabic, item.Product.UnitOfMeasure,

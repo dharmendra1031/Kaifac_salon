@@ -20,8 +20,8 @@
   --pos-surface-soft: #f7faf9;
   --pos-surface-muted: #edf2f0;
   --pos-text: #172321;
-  --pos-text-soft: #53615e;
-  --pos-text-muted: #66736f;
+  --pos-text-soft: #34413e;
+  --pos-text-muted: #45534f;
   --pos-border: #dce5e2;
   --pos-border-strong: #bdccc8;
   --pos-danger: #b42318;
@@ -55,7 +55,5 @@
   --pos-shadow: 0 14px 40px rgb(21 48 42 / 12%);
 
   --pos-header-height: 72px;
-  --pos-sidebar-width: 220px;
-  --pos-cart-width: 390px;
   --pos-transition: 160ms ease;
 }

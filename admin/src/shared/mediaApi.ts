@@ -42,8 +42,15 @@ export async function uploadImage(
     const problem = (await response.json().catch(() => null)) as {
       title?: string;
       detail?: string;
+      errors?: Record<string, string[]>;
     } | null;
-    throw new ApiError(response.status, problem?.title || 'Image upload failed', problem?.detail);
+    const fieldMessage = Object.values(problem?.errors ?? {}).flat().find(Boolean);
+    throw new ApiError(
+      response.status,
+      problem?.title || 'Image upload failed',
+      problem?.detail || fieldMessage,
+      problem?.errors,
+    );
   }
   return response.json() as Promise<UploadedImage>;
 }

@@ -123,15 +123,27 @@ public sealed class KuwaitDemoSeeder(SalonDbContext db)
             };
             var services = await db.Services.Where(x => x.SalonId == owner.SalonId)
                 .ToDictionaryAsync(x => x.Code, token);
+            var serviceImages = new Dictionary<string, string>
+            {
+                ["HAIR"] = "haircut.png", ["COLOR"] = "hair-color.png",
+                ["NAILS"] = "nails.png", ["FACIAL"] = "facial.png",
+                ["MAKEUP"] = "makeup.png", ["BODY"] = "body-care.png",
+                ["BRIDAL"] = "bridal.png", ["RETAIL"] = "hair-product.png"
+            };
             for (var i = 0; i < serviceData.Length; i++)
             {
                 var item = serviceData[i];
-                if (services.ContainsKey(item.Code)) continue;
+                var imageUrl = $"/demo/{serviceImages[item.Category]}";
+                if (services.TryGetValue(item.Code, out var existingService))
+                {
+                    if (string.IsNullOrWhiteSpace(existingService.ImageUrl)) existingService.ImageUrl = imageUrl;
+                    continue;
+                }
                 var service = new SalonService
                 {
                     SalonId = owner.SalonId, ServiceCategoryId = categories[item.Category].Id,
                     Code = item.Code, NameEnglish = item.English, NameArabic = item.Arabic,
-                    DurationMinutes = item.Minutes, Price = item.Price, DisplayOrder = i + 1,
+                    ImageUrl = imageUrl, DurationMinutes = item.Minutes, Price = item.Price, DisplayOrder = i + 1,
                     CreatedByUserId = owner.Id
                 };
                 db.Services.Add(service);
@@ -217,13 +229,14 @@ public sealed class KuwaitDemoSeeder(SalonDbContext db)
             foreach (var (code, employee) in employees)
             {
                 var index = int.Parse(code[^2..]) - 1;
-                var branch = branches[index % branches.Count];
-                if (!await db.EmployeeBranchAssignments.AnyAsync(x => x.EmployeeId == employee.Id && x.BranchId == branch.Id, token))
-                    db.EmployeeBranchAssignments.Add(new EmployeeBranchAssignment
-                    {
-                        SalonId = owner.SalonId, EmployeeId = employee.Id, BranchId = branch.Id,
-                        IsPrimary = true, CreatedByUserId = owner.Id
-                    });
+                var primaryBranchId = branches[index % branches.Count].Id;
+                foreach (var branch in branches)
+                    if (!await db.EmployeeBranchAssignments.AnyAsync(x => x.EmployeeId == employee.Id && x.BranchId == branch.Id, token))
+                        db.EmployeeBranchAssignments.Add(new EmployeeBranchAssignment
+                        {
+                            SalonId = owner.SalonId, EmployeeId = employee.Id, BranchId = branch.Id,
+                            IsPrimary = branch.Id == primaryBranchId, CreatedByUserId = owner.Id
+                        });
                 var categoryCodes = index switch
                 {
                     0 or 2 => new[] { "HAIR", "BRIDAL" },
@@ -243,14 +256,16 @@ public sealed class KuwaitDemoSeeder(SalonDbContext db)
                             CreatedByUserId = owner.Id
                         });
                 for (var day = 0; day < 7; day++)
-                    if (day != 5 && !await db.EmployeeAvailabilityRules.AnyAsync(x => x.EmployeeId == employee.Id && x.BranchId == branch.Id && x.DayOfWeek == day, token))
-                        db.EmployeeAvailabilityRules.Add(new EmployeeAvailabilityRule
-                        {
-                            SalonId = owner.SalonId, EmployeeId = employee.Id, BranchId = branch.Id,
-                            DayOfWeek = day, StartTime = new TimeOnly(10, 0), EndTime = new TimeOnly(19, 0),
-                            EffectiveFrom = DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(-1)),
-                            IsAvailable = true, CreatedByUserId = owner.Id
-                        });
+                    if (day != 5)
+                        foreach (var branch in branches)
+                            if (!await db.EmployeeAvailabilityRules.AnyAsync(x => x.EmployeeId == employee.Id && x.BranchId == branch.Id && x.DayOfWeek == day, token))
+                                db.EmployeeAvailabilityRules.Add(new EmployeeAvailabilityRule
+                                {
+                                    SalonId = owner.SalonId, EmployeeId = employee.Id, BranchId = branch.Id,
+                                    DayOfWeek = day, StartTime = new TimeOnly(10, 0), EndTime = new TimeOnly(19, 0),
+                                    EffectiveFrom = DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(-1)),
+                                    IsAvailable = true, CreatedByUserId = owner.Id
+                                });
             }
             await db.SaveChangesAsync(token);
 
@@ -274,13 +289,19 @@ public sealed class KuwaitDemoSeeder(SalonDbContext db)
             foreach (var item in productData)
             {
                 var code = $"DEMO-{item.Code}";
-                if (products.ContainsKey(code)) continue;
+                var imageUrl = item.Brand.Contains("Skin", StringComparison.OrdinalIgnoreCase)
+                    ? "/demo/skin-product.png" : "/demo/hair-product.png";
+                if (products.TryGetValue(code, out var existingProduct))
+                {
+                    if (string.IsNullOrWhiteSpace(existingProduct.PrimaryImageUrl)) existingProduct.PrimaryImageUrl = imageUrl;
+                    continue;
+                }
                 var product = new Product
                 {
                     SalonId = owner.SalonId, Code = code, NameEnglish = item.English,
                     NameArabic = item.Arabic, Brand = item.Brand, UnitOfMeasure = "EA",
                     CostPrice = item.Cost, RetailPrice = item.Price, TrackStock = true,
-                    DisplayOrder = products.Count + 1, CreatedByUserId = owner.Id
+                    PrimaryImageUrl = imageUrl, DisplayOrder = products.Count + 1, CreatedByUserId = owner.Id
                 };
                 db.Products.Add(product);
                 products.Add(code, product);

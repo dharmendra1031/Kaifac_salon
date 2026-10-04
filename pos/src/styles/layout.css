@@ -1,153 +1,78 @@
 .modern-pos-shell {
   height: 100dvh;
   display: grid;
-  grid-template-columns: var(--pos-sidebar-width) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--pos-header-height) minmax(0, 1fr);
   background: var(--pos-canvas);
 }
 
 .figma-pos-rail {
-  grid-column: 1;
-  grid-row: 1 / -1;
-  min-width: 0;
-  height: 100dvh;
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--pos-space-3);
-  overflow: hidden;
-  background: #132724;
-  color: #eaf3f1;
-  padding: var(--pos-space-4) var(--pos-space-3);
-  padding-bottom: calc(var(--pos-space-4) + 24px);
-}
-
-:is(.figma-pos-rail__brand, .figma-pos-rail__user) {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--pos-space-2);
-}
-
-.figma-pos-rail__brand > span,
-.figma-pos-rail__user > span {
-  width: var(--pos-control-height-sm);
-  height: var(--pos-control-height-sm);
-  flex: 0 0 var(--pos-control-height-sm);
-  display: grid;
-  place-items: center;
-  border-radius: var(--pos-radius-sm);
-  background: var(--pos-brand);
-  color: #fff;
-  font-size: var(--pos-font-base);
-  font-weight: 800;
-}
-
-:is(.figma-pos-rail__brand div, .figma-pos-rail__user div, .figma-pos-rail__branch) {
-  min-width: 0;
-  display: grid;
-  gap: 3px;
-}
-
-:is(.figma-pos-rail__brand strong, .figma-pos-rail__branch strong, .figma-pos-rail__user strong) {
-  color: #f5fbf9;
-  font-size: var(--pos-font-base);
-  font-weight: 750;
-}
-
-.figma-pos-rail small,
-.figma-pos-rail__shift span {
-  color: #a8bbb7;
-  font-size: var(--pos-font-sm);
-}
-
-:is(.figma-pos-rail__branch, .figma-pos-rail__shift) {
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: var(--pos-radius);
-  background: rgb(255 255 255 / 4%);
-  padding: var(--pos-space-3);
-}
-
-.figma-pos-rail nav {
-  min-height: 0;
-  display: grid;
-  align-content: start;
-  gap: var(--pos-space-1);
-  overflow-y: auto;
-}
-
-.figma-pos-rail nav button {
-  min-width: 0;
-  min-height: var(--pos-control-height);
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--pos-space-2);
-  border: 0;
-  border-radius: var(--pos-radius-sm);
-  background: transparent;
-  color: #c1d0cd;
-  padding: 0 var(--pos-space-3);
-  font-weight: 650;
-  text-align: start;
-}
-
-.figma-pos-rail nav .pos-sidebar__mobile-cart {
   display: none;
-}
-
-.figma-pos-rail nav button:hover,
-.figma-pos-rail nav button.is-active {
-  background: rgb(255 255 255 / 10%);
+  background: #102b30;
   color: #fff;
-}
-
-.figma-pos-rail__shift {
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-  margin-top: auto;
-}
-
-.figma-pos-rail__shift :is(strong, span) {
-  overflow-wrap: anywhere;
-  line-height: 1.35;
 }
 
 .modern-pos-header {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1;
   min-width: 0;
   position: sticky;
   top: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: auto minmax(240px, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--pos-space-3);
-  border-bottom: 1px solid var(--pos-border);
-  background: rgb(255 255 255 / 94%);
-  backdrop-filter: blur(12px);
+  border-bottom: 2px solid #bd9448;
+  background: #102b30;
+  color: #fff;
   padding: var(--pos-space-2) var(--pos-space-4);
 }
 
 .figma-pos-title {
-  min-width: 160px;
+  min-width: 215px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.figma-pos-title > span {
+  color: #e2b35e;
+  font-size: 27px;
+}
+
+.figma-pos-title div {
   display: grid;
   gap: 2px;
 }
 
-.figma-pos-title small {
-  color: var(--pos-text-muted);
-  font-weight: 700;
-}
-
 .figma-pos-title strong {
-  color: var(--pos-text);
+  color: #fff;
   font-size: var(--pos-font-md);
   font-weight: 800;
   line-height: 1.25;
+}
+
+.figma-pos-title small,
+.pos-header-meta small {
+  color: #bacdcc;
+  font-size: 11px;
+}
+
+.pos-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.pos-header-meta span {
+  display: grid;
+  gap: 2px;
+}
+
+.pos-header-meta strong {
+  color: #fff;
+  font-size: 13px;
 }
 
 .modern-pos-search {
@@ -194,19 +119,19 @@
   display: inline-flex;
   align-items: center;
   gap: var(--pos-space-2);
-  border: 1px solid var(--pos-border);
+  border: 1px solid #466168;
   border-radius: var(--pos-radius-sm);
-  background: var(--pos-surface);
-  color: var(--pos-text-soft);
+  background: #193b40;
+  color: #f4f8f7;
   padding: 0 var(--pos-space-3);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .pos-header-actions button:hover {
-  border-color: var(--pos-border-strong);
-  background: var(--pos-surface-soft);
-  color: var(--pos-text);
+  border-color: #c79b4d;
+  background: #23494e;
+  color: #fff;
 }
 
 .pos-header-actions svg {
@@ -223,7 +148,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--pos-success);
+  color: #9bdfca;
   font-size: var(--pos-font-sm);
   font-weight: 700;
 }
@@ -233,7 +158,6 @@
 }
 
 .figma-pos-sync i,
-.enterprise-register-status > span,
 .enterprise-profile__network > span {
   width: 8px;
   height: 8px;
@@ -258,7 +182,7 @@
   border: 0;
   border-radius: var(--pos-radius-sm);
   background: transparent;
-  color: var(--pos-text);
+  color: #fff;
   padding: 3px 6px;
   text-align: start;
 }
@@ -269,8 +193,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--pos-brand-soft);
-  color: var(--pos-brand-strong);
+  background: #276364;
+  color: #fff;
   font-size: var(--pos-font-base);
   font-weight: 800;
 }
@@ -283,7 +207,7 @@
 
 .enterprise-profile__trigger strong {
   overflow: hidden;
-  color: var(--pos-text);
+  color: #fff;
   font-size: var(--pos-font-base);
   font-weight: 750;
   text-overflow: ellipsis;
@@ -297,15 +221,15 @@
 }
 
 .modern-pos-workspace {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 2;
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--pos-cart-width);
-  gap: var(--pos-space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(370px, 38%);
+  gap: 10px;
   overflow: hidden;
-  padding: var(--pos-space-3);
+  padding: 10px;
 }
 
 :is(.modern-pos-catalog, .modern-pos-cart) {
@@ -319,7 +243,7 @@
 
 .modern-pos-catalog {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
 }
 
@@ -345,4 +269,8 @@
 .keifac-attribution img {
   width: 42px;
   height: auto;
+}
+
+body:has(.modern-pos-shell) .keifac-attribution {
+  display: none;
 }

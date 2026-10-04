@@ -56,12 +56,10 @@ export function useCheckoutWorkspace(options: UseCheckoutWorkspaceOptions) {
       setWorkspace(result.workspace);
       options.setCatalog((current) =>
         mergeCatalogItems(
+          current.filter((item) =>
+            options.draftLines.some((line) => line.id === item.id && line.type === item.type),
+          ),
           result.catalog,
-          options.draftLines.length
-            ? current.filter((item) =>
-                options.draftLines.some((line) => line.id === item.id && line.type === item.type),
-              )
-            : [],
         ),
       );
       options.setCatalogSearchResults(null);

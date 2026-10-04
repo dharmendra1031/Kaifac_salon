@@ -81,7 +81,11 @@ public sealed record PosCatalogItemResult(
     decimal? DiscountPercentage,
     int? IncludedServiceCount,
     // Visual-first POS: actual uploaded artwork can be rendered, with type icon as fallback.
-    string? ImageUrl = null);
+    string? ImageUrl = null,
+    long? CategoryId = null,
+    string? CategoryNameEnglish = null,
+    string? CategoryNameArabic = null,
+    int? CategoryDisplayOrder = null);
 
 public sealed record PosEmployeeInput(
     long EmployeeId,

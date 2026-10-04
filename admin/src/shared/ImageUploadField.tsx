@@ -24,13 +24,17 @@ export function ImageUploadField({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [failedPreviewPath, setFailedPreviewPath] = useState('');
+  const allowsWebp = purpose !== 'salon';
 
   async function select(file?: File) {
     if (!file || busy) return;
 
     // Browser se galat type/oversize file ko upload request se pehle rok dete hain; server validation phir bhi final authority rahegi.
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      setError(t('Only JPEG, PNG or WebP images are allowed.'));
+    if (!ALLOWED_IMAGE_TYPES.has(file.type) || (!allowsWebp && file.type === 'image/webp')) {
+      setError(t(allowsWebp
+        ? 'Only JPEG, PNG or WebP images are allowed.'
+        : 'Salon logos must be PNG or JPEG so they can be printed in reports.'));
       if (input.current) input.current.value = '';
       return;
     }
@@ -43,7 +47,9 @@ export function ImageUploadField({
     setBusy(true);
     setError('');
     try {
-      onChange((await uploadImage(token, file, purpose)).path);
+      const uploaded = await uploadImage(token, file, purpose);
+      setFailedPreviewPath('');
+      onChange(uploaded.path);
     } catch (reason) {
       setError(reason instanceof Error ? t(reason.message) : t('Image upload failed.'));
     } finally {
@@ -64,15 +70,24 @@ export function ImageUploadField({
         role="button"
         tabIndex={0}
       >
-        {value ? (
-          <img alt={visibleLabel} src={mediaUrl(value)} />
+        {value && failedPreviewPath !== value ? (
+          <img
+            alt={visibleLabel}
+            onError={() => setFailedPreviewPath(value)}
+            src={mediaUrl(value)}
+          />
         ) : (
           <span aria-hidden="true">+</span>
         )}
       </div>
       <div>
         <strong>{visibleLabel}</strong>
-        <small>{t('JPEG, PNG or WebP - maximum 5 MB')}</small>
+        <small>{t(allowsWebp ? 'JPEG, PNG or WebP - maximum 5 MB' : 'PNG or JPEG - maximum 5 MB')}</small>
+        {value && failedPreviewPath === value && (
+          <small className="field-error" role="alert">
+            {t('Image preview could not be loaded. Upload a new image.')}
+          </small>
+        )}
         {/* Upload validation ka error turant announce ho, isliye visual message ko alert semantics dete hain. */}
         {error && (
           <small className="field-error" role="alert">
@@ -91,7 +106,7 @@ export function ImageUploadField({
         </div>
       </div>
       <InputControl
-        accept="image/jpeg,image/png,image/webp"
+        accept={allowsWebp ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png'}
         hidden
         onChange={(event) => void select(event.target.files?.[0])}
         ref={input}

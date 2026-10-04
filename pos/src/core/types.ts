@@ -185,6 +185,11 @@ export interface PosCatalogItem {
   unitPrice: number;
   availableQuantity: number;
   trackStock: boolean;
+  imageUrl?: string | null;
+  categoryId?: number | null;
+  categoryNameEnglish?: string | null;
+  categoryNameArabic?: string | null;
+  categoryDisplayOrder?: number | null;
   durationMinutes?: number | null;
   validityDays?: number | null;
   discountPercentage?: number | null;

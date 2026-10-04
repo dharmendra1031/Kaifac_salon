@@ -58,8 +58,7 @@
 
   .input-shell > .input-shell__input::placeholder,
   .input-shell > input::placeholder {
- /*   // color: var(--ui-text-disabled) !important;*/
-    color: #b8c0ca !important;
+    color: #667085 !important;
     opacity: 1 !important;
   }
 

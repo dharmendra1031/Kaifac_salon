@@ -1,32 +1,30 @@
+@media (max-width: 1500px) {
+  .modern-pos-catalog-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1180px) {
-  :root {
-    --pos-sidebar-width: 76px;
-    --pos-cart-width: 350px;
-  }
-
-  .figma-pos-rail__brand div,
-  .figma-pos-rail__branch,
-  .figma-pos-rail__shift,
-  .figma-pos-rail__user div,
-  .figma-pos-rail nav button > span {
-    display: none;
-  }
-
-  .figma-pos-rail nav button {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    padding-inline: var(--pos-space-2);
-  }
-
   .modern-pos-header {
-    grid-template-columns: minmax(220px, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
   }
 
-  .figma-pos-title,
+  .figma-pos-title {
+    min-width: 150px;
+  }
+
+  .pos-header-meta {
+    gap: 14px;
+  }
+
+  .pos-header-meta span:last-child,
   .figma-pos-sync,
-  .enterprise-profile__trigger div,
   .pos-header-actions button span {
     display: none;
+  }
+
+  .modern-pos-catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .enterprise-profile__trigger {
@@ -57,39 +55,29 @@
     padding: 7px var(--pos-space-2);
   }
 
-  .figma-pos-rail > :not(nav) {
-    display: none;
-  }
-
   .figma-pos-rail nav {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: var(--pos-space-1);
-    overflow: visible;
   }
 
-  .figma-pos-rail nav button,
-  .figma-pos-rail nav button:not(.is-active) {
+  .figma-pos-rail nav button {
+    min-width: 0;
     min-height: 52px;
     display: grid;
-    grid-template-columns: 1fr;
     justify-items: center;
     gap: 2px;
-    color: #b9cbc7;
+    border: 0;
+    border-radius: var(--pos-radius-sm);
+    background: transparent;
+    color: #c8d9d5;
     padding: 5px;
     font-size: var(--pos-font-sm);
   }
 
-  .figma-pos-rail nav button > span {
-    display: block;
-  }
-
-  .figma-pos-rail nav .pos-sidebar__mobile-cart {
-    display: grid;
-  }
-
-  .figma-pos-rail nav .pos-sidebar__customers {
-    display: none;
+  .figma-pos-rail nav button.is-active {
+    background: #275756;
+    color: #fff;
   }
 
   :is(.modern-pos-header, .modern-pos-workspace) {
@@ -101,6 +89,10 @@
     padding-inline: var(--pos-space-3);
   }
 
+  .pos-header-meta {
+    display: none;
+  }
+
   .modern-pos-session > :not(.enterprise-profile) {
     display: none;
   }
@@ -108,6 +100,10 @@
   .modern-pos-workspace {
     grid-template-columns: 1fr;
     padding: var(--pos-space-2);
+  }
+
+  .modern-pos-catalog-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   :is(.modern-pos-catalog, .modern-pos-cart) {
@@ -182,6 +178,27 @@
     gap: var(--pos-space-1);
   }
 
+  .figma-pos-title {
+    min-width: 0;
+  }
+
+  .figma-pos-title div {
+    min-width: 0;
+  }
+
+  .figma-pos-title strong {
+    max-width: 105px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .figma-pos-title small,
+  .enterprise-profile__trigger div,
+  .pos-header-actions button:nth-child(n + 3) {
+    display: none;
+  }
+
   .pos-header-actions {
     gap: var(--pos-space-1);
   }
@@ -202,18 +219,16 @@
   }
 
   .modern-pos-catalog-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--pos-space-2);
     padding: var(--pos-space-2);
   }
 
   .modern-catalog-card {
-    min-height: 180px;
-    padding: var(--pos-space-3);
+    min-height: 190px;
   }
 
   .enterprise-catalog-card__footer button span,
-  .enterprise-quickbar,
   .enterprise-result-count {
     display: none;
   }
@@ -272,5 +287,15 @@
     transition-duration: 0.01ms;
     animation-duration: 0.01ms;
     animation-iteration-count: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .pos-catalog-content {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+
+  .pos-category-rail button {
+    overflow-wrap: anywhere;
   }
 }

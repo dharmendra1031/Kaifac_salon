@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosEmployeeSummary, PosSaleQuote } from '../../core/types';
-import { ArrowIcon } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import { formatMoney } from '../../shared/utils/formatters';
 import { canPerformService } from '../../shared/utils/employeeEligibility';
@@ -133,18 +132,18 @@ export function CartLine({
         >
           ×
         </button>
+        <button
+          aria-controls={`line-options-${line.type}-${line.id}`}
+          aria-expanded={optionsOpen}
+          aria-label={`${copy.lineOptions}: ${lineName}`}
+          className="enterprise-line-more"
+          onClick={onOpenOptions}
+          title={copy.lineOptions}
+          type="button"
+        >
+          &#8943;
+        </button>
       </div>
-      <button
-        aria-controls={`line-options-${line.type}-${line.id}`}
-        aria-expanded={optionsOpen}
-        aria-label={`${copy.lineOptions}: ${lineName}`}
-        className="enterprise-line-more"
-        onClick={onOpenOptions}
-        type="button"
-      >
-        <span>{copy.lineOptions}</span>
-        <ArrowIcon />
-      </button>
       <LineOptionsDrawer
         canAdjust={canAdjust}
         copy={copy}

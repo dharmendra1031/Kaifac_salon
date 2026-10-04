@@ -111,15 +111,11 @@ function CheckoutScreen({
     <div className={`modern-pos-shell enterprise-pos-shell mobile-view-${checkout.mobileView}`}>
       <PosSidebar
         copy={checkout.copy}
-        isOnline={checkout.isOnline}
         mobileView={checkout.mobileView}
         onCart={() => checkout.shell.setMobileView('cart')}
         onCatalog={() => checkout.shell.setMobileView('catalog')}
-        onNewCustomer={() => checkout.customer.setIsNewCustomerOpen(true)}
         onOpenInvoices={checkout.shell.openInvoices}
         onOpenTools={checkout.shell.openTools}
-        session={session}
-        workspace={checkout.workspace}
       />
 
       <PosHeader
@@ -129,12 +125,11 @@ function CheckoutScreen({
         isSwitchingBranch={checkout.isSwitchingBranch}
         languageControl={languageControl}
         onBranchChange={checkout.shell.changeBranch}
+        onAttachAppointment={checkout.customer.openAppointmentPicker}
         onLogout={checkout.shell.logout}
+        onNewCustomer={() => checkout.customer.setIsNewCustomerOpen(true)}
         onOpenInvoices={checkout.shell.openInvoices}
         onOpenTools={checkout.shell.openTools}
-        onSearchChange={checkout.catalog.setSearch}
-        search={checkout.catalog.search}
-        searchInputRef={checkout.refs.searchInputRef}
         session={session}
         workspace={checkout.workspace}
       />
@@ -159,21 +154,23 @@ function CheckoutScreen({
         </div>
       )}
 
-      <main className="modern-pos-workspace enterprise-pos-workspace" inert={checkout.isCompletionLocked}>
+      <main
+        className="modern-pos-workspace enterprise-pos-workspace"
+        inert={checkout.isCompletionLocked}
+      >
         <CatalogPanel
           copy={checkout.copy}
           displayCatalog={checkout.catalog.displayCatalog}
           draftLines={checkout.draft.lines}
           employees={checkout.employees}
           filteredCatalog={checkout.catalog.filteredCatalog}
-          isOnline={checkout.isOnline}
           isSearchingCatalog={checkout.catalog.isSearchingCatalog}
           lastAddedItemKey={checkout.catalog.lastAddedItemKey}
           onAddItem={checkout.catalog.addItem}
-          onAttachAppointment={checkout.customer.openAppointmentPicker}
-          onNewCustomer={() => checkout.customer.setIsNewCustomerOpen(true)}
           onRefresh={() => void checkout.actions.loadWorkspace()}
           onSearchChange={checkout.catalog.setSearch}
+          search={checkout.catalog.search}
+          searchInputRef={checkout.refs.searchInputRef}
           onTypeFilterChange={checkout.catalog.setTypeFilter}
           typeFilter={checkout.catalog.typeFilter}
           workspace={checkout.workspace}
@@ -205,6 +202,18 @@ function CheckoutScreen({
           onOpenBillOptions={checkout.billOptions.open}
           onOpenLineOptions={checkout.cart.setActiveLineKey}
           onPay={checkout.payment.open}
+          onSplitPay={() => {
+            checkout.payment.setSplitOpen(true);
+            checkout.payment.open();
+          }}
+          onPayWithMethod={(methodId) => {
+            const firstPayment = checkout.payment.payments[0];
+            if (firstPayment) {
+              checkout.payment.update(firstPayment.key, { salonPaymentMethodId: methodId });
+            }
+            checkout.payment.open();
+          }}
+          paymentMethods={checkout.workspace.paymentMethods}
           onQuantityChange={checkout.actions.changeLineQuantity}
           onRemoveLine={checkout.cart.removeCartLine}
           onReset={checkout.actions.handleReset}
@@ -325,11 +334,7 @@ function CompletedSale({
   workspace: PosWorkspace;
 }) {
   const { locale, t } = usePosLocale();
-  const {
-  isOpeningReport,
-  reportError,
-  openInvoiceReport,
-} = useInvoiceReport(session.accessToken);
+  const { isOpeningReport, reportError, openInvoiceReport } = useInvoiceReport(session.accessToken);
   return (
     <main className="completed-sale workspace-panel">
       <div className="completed-sale__header">
@@ -346,22 +351,22 @@ function CompletedSale({
         workspace={workspace}
       />
       {reportError && (
-  <p className="global-alert" role="alert">
-    {reportError}
-  </p>
-)}
+        <p className="global-alert" role="alert">
+          {reportError}
+        </p>
+      )}
       <div className="completed-actions">
         {/* <button className="button-secondary" onClick={() => window.print()} type="button">
           {t('print')}
         </button> */}
         <button
-  className="button-secondary"
-  disabled={isOpeningReport}
-  onClick={() => void openInvoiceReport(invoice.invoice.id)}
-  type="button"
->
-  {isOpeningReport ? 'Preparing PDF...' : t('print')}
-</button>
+          className="button-secondary"
+          disabled={isOpeningReport}
+          onClick={() => void openInvoiceReport(invoice.invoice.id)}
+          type="button"
+        >
+          {isOpeningReport ? 'Preparing PDF...' : t('print')}
+        </button>
         <button onClick={onNewBilling} type="button">
           {t('newBilling')}
         </button>

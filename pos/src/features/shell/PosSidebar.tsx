@@ -1,8 +1,6 @@
-import type { PosSession, PosWorkspace } from '../../core/types';
 import {
   BarcodeIcon,
   CartIcon,
-  CustomerIcon,
   PauseIcon,
   PaymentIcon,
   SplitIcon,
@@ -11,109 +9,75 @@ import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy
 
 export interface PosSidebarProps {
   copy: CheckoutCopy;
-  isOnline: boolean;
   mobileView: 'catalog' | 'cart';
   onCart: () => void;
   onCatalog: () => void;
-  onNewCustomer: () => void;
   onOpenInvoices: () => void;
   onOpenTools: (tab: 'held' | 'barcode') => void;
-  session: PosSession;
-  workspace: PosWorkspace;
 }
 
-/** Left navigation, branch context aur cashier summary ka visual owner. */
+/** Small-screen checkout navigation. */
 export function PosSidebar({
   copy,
-  isOnline,
   mobileView,
   onCart,
   onCatalog,
-  onNewCustomer,
   onOpenInvoices,
   onOpenTools,
-  session,
-  workspace,
 }: PosSidebarProps) {
-  const cashierInitials = session.user.fullName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
-
   return (
     <aside className="figma-pos-rail" aria-label={copy.posNavigation}>
-      <div className="figma-pos-rail__brand">
-        <span aria-hidden="true">K</span>
-        <div>
-          <strong>SALON POS</strong>
-          <small>{workspace.branch.code}</small>
-        </div>
-      </div>
-
-      <div className="figma-pos-rail__branch">
-        <strong>{workspace.branch.name}</strong>
-        <small>POS No. {workspace.branch.posNo}</small>
-        <small>{workspace.branch.todayLocalDate}</small>
-      </div>
-
       <nav>
         <button
+          aria-label={copy.checkout}
           aria-current={mobileView === 'catalog' ? 'page' : undefined}
           className={mobileView === 'catalog' ? 'is-active' : undefined}
           onClick={onCatalog}
+          title={copy.checkout}
           type="button"
         >
           <PaymentIcon />
           <span>{copy.checkout}</span>
         </button>
         <button
+          aria-label={copy.cart}
           aria-current={mobileView === 'cart' ? 'page' : undefined}
           className={`pos-sidebar__mobile-cart ${mobileView === 'cart' ? 'is-active' : ''}`}
           onClick={onCart}
+          title={copy.cart}
           type="button"
         >
           <CartIcon />
           <span>{copy.cart}</span>
         </button>
-        <button onClick={onOpenInvoices} type="button">
+        <button
+          aria-label={copy.invoices}
+          onClick={onOpenInvoices}
+          title={copy.invoices}
+          type="button"
+        >
           <SplitIcon />
           <span>{copy.invoices}</span>
         </button>
-        <button onClick={() => onOpenTools('held')} type="button">
+        <button
+          aria-label={copy.holdBill}
+          onClick={() => onOpenTools('held')}
+          title={copy.holdBill}
+          type="button"
+        >
           <PauseIcon />
           <span>{copy.holdBill}</span>
         </button>
-        <button onClick={() => onOpenTools('barcode')} type="button">
+        <button
+          aria-label={copy.barcode}
+          onClick={() => onOpenTools('barcode')}
+          title={copy.barcode}
+          type="button"
+        >
           <BarcodeIcon />
           <span>{copy.barcode}</span>
         </button>
-        <button className="pos-sidebar__customers" onClick={onNewCustomer} type="button">
-          <CustomerIcon />
-          <span>{copy.customers}</span>
-        </button>
       </nav>
-
-      <div className="figma-pos-rail__shift">
-        <small>{copy.currentShift}</small>
-        <strong>{workspace.branch.todayLocalDate}</strong>
-        <span>
-          {workspace.branch.code} · POS No. {workspace.branch.posNo} ·{' '}
-          {workspace.branch.currencyCode}
-        </span>
-      </div>
-
-      <div className="figma-pos-rail__user">
-        <span>{cashierInitials || 'K'}</span>
-        <div>
-          <strong>{session.user.fullName}</strong>
-          <small>
-            {copy.cashier} · {isOnline ? copy.online : copy.offline}
-          </small>
-        </div>
-      </div>
     </aside>
   );
 }
