@@ -1,0 +1,40 @@
+name: RDLC Render Verification
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - 'backend/src/Salon.Api/Reports/**'
+      - 'backend/src/Salon.Api/Salon.Api.csproj'
+      - 'backend/src/Salon.Api/Program.cs'
+      - '.github/workflows/rdlc-render.yml'
+  pull_request:
+    paths:
+      - 'backend/src/Salon.Api/Reports/**'
+      - 'backend/src/Salon.Api/Salon.Api.csproj'
+      - 'backend/src/Salon.Api/Program.cs'
+      - '.github/workflows/rdlc-render.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - run: dotnet restore src/Salon.Api/Salon.Api.csproj
+
+      - run: dotnet build src/Salon.Api/Salon.Api.csproj --no-restore --configuration Release
+
+      - name: Render every RDLC with zero and sample data
+        run: dotnet run --project src/Salon.Api/Salon.Api.csproj --no-build --configuration Release -- --verify-rdlc-rendering
