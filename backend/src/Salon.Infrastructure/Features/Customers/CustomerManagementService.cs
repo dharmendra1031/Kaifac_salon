@@ -691,7 +691,7 @@ public sealed class CustomerManagementService(
             customer.IsActive,
             customer.VersionNumber);
 
-    private static string GenerateCustomerCode(long customerId) => $"CUS-{customerId:D8}";
+    private static string GenerateCustomerCode(long customerId) => $"CUS-{customerId:D3}";
 
     private static string NormalizeRequired(string value) => value.Trim();
 

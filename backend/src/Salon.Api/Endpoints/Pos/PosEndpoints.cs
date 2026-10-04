@@ -1,8 +1,9 @@
-using Salon.Application.Features.Pos;
+﻿using Salon.Application.Features.Pos;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Features.Pos;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Salon.Api.Reports;
 
 namespace Salon.Api.Endpoints.Pos;
 
@@ -62,6 +63,9 @@ public static class PosEndpoints
                 policy.RequireClaim("permission", PosPermissionCodes.View);
                 policy.RequireClaim("permission", PosPermissionCodes.Void);
             });
+            pos.MapGet("/invoices/{id:long}/report", GetInvoiceReportAsync)
+    .RequireAuthorization(policy =>
+        policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapGet("/register/current", GetCurrentRegisterAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
         pos.MapPost("/register/open", OpenRegisterAsync)
@@ -73,6 +77,61 @@ public static class PosEndpoints
 
         return endpoints;
     }
+
+    private static Task<IResult> GetInvoiceReportAsync(
+    long id,
+    IPosManagementService service,
+    HttpContext httpContext,
+    PosAccessService accessService,
+    SalonDbContext dbContext,
+    IWebHostEnvironment environment,
+    CancellationToken token)
+{
+    if (id <= 0)
+        return ValidationProblemAsync("id", "A valid invoice ID is required.");
+
+    return ExecuteAsync(async () =>
+    {
+        // Existing service validates salon and invoice branch access.
+        var invoice = await service.GetInvoiceAsync(id, token);
+
+        token.ThrowIfCancellationRequested();
+
+        var salonId = accessService.GetScope().SalonId;
+        var logoUrl = await dbContext.Salons.AsNoTracking()
+            .Where(salon => salon.Id == salonId)
+            .Select(salon => salon.LogoUrl)
+            .SingleOrDefaultAsync(token);
+        var logo = await ReportLogoLoader.LoadAsync(
+            logoUrl,
+            salonId,
+            environment,
+            token);
+
+        var branding = ReportBrandingData.Create(
+            invoice.Invoice.SalonName ?? "Salon",
+            logo.Bytes,
+            logo.Mime);
+
+        // Use PosReceipt.rdlc here for the 80 mm receipt layout.
+        // const string reportName = "PosInvoice.rdlc";
+        const string reportName = "PosReceipt.rdlc";
+
+        var pdf = PosInvoiceReport.Render(
+            invoice,
+            branding,
+            reportName);
+
+        httpContext.Response.Headers.CacheControl = "no-store";
+
+        // Reuse the existing authenticated JSON client in POS.
+        return Results.Ok(new
+        {
+            contentType = "application/pdf",
+            base64 = Convert.ToBase64String(pdf)
+        });
+    });
+}
 
     private static Task<IResult> GetWorkspaceAsync(
         long? branchId,

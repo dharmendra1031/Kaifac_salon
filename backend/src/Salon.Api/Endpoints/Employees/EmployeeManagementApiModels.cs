@@ -122,9 +122,21 @@ public sealed record ChangeEmployeeScheduleStatusRequest(bool IsActive, long Ver
 
 public static class EmployeeApiResponses
 {
+    //public static object Options(EmployeeOptionsResult result) => new
+    //{
+    //    result.TodayLocalDate,
+    //    result.Branches,
+    //    result.Services,
+    //    result.CanManageMaster,
+    //    result.PhoneCountryCode,
+    //    result.PhoneMinLength,
+    //    result.PhoneMaxLength
+    //};
+
     public static object Options(EmployeeOptionsResult result) => new
     {
         result.TodayLocalDate,
+        result.NextEmployeeCode,
         result.Branches,
         result.Services,
         result.CanManageMaster,

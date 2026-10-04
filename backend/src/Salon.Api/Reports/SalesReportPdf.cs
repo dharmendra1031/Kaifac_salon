@@ -1,0 +1,1046 @@
+using System.Data;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Microsoft.Reporting.NETCore;
+using Salon.Application.Features.Reports;
+
+namespace Salon.Api.Reports;
+
+public static class SalesReportPdf
+{
+    private const string DailySalesResource =
+        "Salon.Api.Reports.DailySales.rdlc";
+
+    private const string DateWiseSalesResource =
+        "Salon.Api.Reports.DateWiseSales.rdlc";
+
+    private const string InvoiceWiseSalesResource =
+        "Salon.Api.Reports.InvoiceWiseSales.rdlc";
+
+    private const string BranchWiseSalesResource =
+        "Salon.Api.Reports.BranchWiseSales.rdlc";
+
+    private const string ServiceWiseSalesResource =
+        "Salon.Api.Reports.ServiceWiseSales.rdlc";
+
+    private const string CustomerWiseSalesResource =
+        "Salon.Api.Reports.CustomerWiseSales.rdlc";
+
+    private const string StaffWiseSalesResource =
+        "Salon.Api.Reports.StaffWiseSales.rdlc";
+
+    private const string SalesDetailsResource =
+        "Salon.Api.Reports.SalesDetails.rdlc";
+
+    private const string InvoiceWiseDetailsResource =
+        "Salon.Api.Reports.InvoiceWiseDetails.rdlc";
+
+    private static readonly IReadOnlySet<string> SupportedReportKeys =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "daily-sales",
+            "sales-summary",
+            "invoice-wise-sales",
+            "branch-performance",
+            "service-performance",
+            "customer-wise-sales",
+            "staff-wise-sales"
+        };
+
+    public static bool Supports(string reportKey) =>
+        SupportedReportKeys.Contains(reportKey);
+
+    public static byte[] Render(
+        SalesPrintReportResult report,
+        ReportBrandingData branding,
+        string? language)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(branding);
+
+        var isArabic = string.Equals(
+            language,
+            "ar",
+            StringComparison.OrdinalIgnoreCase);
+
+        var culture = CultureInfo.GetCultureInfo(
+            isArabic ? "ar-KW" : "en-KW");
+
+        var decimalDigits = Math.Clamp(
+            report.CurrencyDecimalDigits,
+            0,
+            6);
+
+        var definition = GetReportDefinition(
+            report.ReportKey);
+
+        using var reportStream = typeof(SalesReportPdf)
+            .Assembly
+            .GetManifestResourceStream(
+                definition.ResourceName);
+
+        if (reportStream is null)
+        {
+            throw new InvalidOperationException(
+                $"Embedded RDLC report '{definition.ResourceName}' was not found.");
+        }
+
+        using var localReport = new LocalReport();
+
+        localReport.LoadReportDefinition(
+            reportStream);
+
+        var isStaffWiseSummary = string.Equals(
+            report.ReportKey,
+            "staff-wise-sales",
+            StringComparison.OrdinalIgnoreCase);
+
+        branding.AddTo(localReport);
+
+        var dataTable = isStaffWiseSummary
+            ? CreateStaffWiseSalesTable(
+                report,
+                definition.DataSourceName)
+            : CreateSalesTable(
+                report,
+                definition.DataSourceName);
+
+        localReport.DataSources.Add(
+            new ReportDataSource(
+                definition.DataSourceName,
+                dataTable));
+
+        var parameters = CreateParameters(
+            report,
+            definition,
+            isArabic,
+            culture,
+            decimalDigits);
+
+        localReport.SetParameters(parameters);
+
+        var deviceInfo = CreatePdfDeviceInfo(report);
+        return localReport.Render("PDF", deviceInfo);
+    }
+
+    public static byte[] RenderDetails(
+        SalesPrintReportResult report,
+        IReadOnlyCollection<TabularReportRowResult> rows,
+        ReportBrandingData branding,
+        string? language)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(branding);
+
+        var isArabic = string.Equals(
+            language,
+            "ar",
+            StringComparison.OrdinalIgnoreCase);
+
+        var culture = CultureInfo.GetCultureInfo(
+            isArabic ? "ar-KW" : "en-KW");
+
+        var decimalDigits = Math.Clamp(
+            report.CurrencyDecimalDigits,
+            0,
+            6);
+
+        var baseDefinition = GetReportDefinition(report.ReportKey);
+        var isInvoiceWiseDetails = string.Equals(
+            report.ReportKey,
+            "invoice-wise-sales",
+            StringComparison.OrdinalIgnoreCase);
+
+        var definition = new ReportDefinition(
+            isInvoiceWiseDetails
+                ? InvoiceWiseDetailsResource
+                : SalesDetailsResource,
+            "SalesDetailRows",
+            $"{baseDefinition.EnglishTitle} - Details",
+            $"{baseDefinition.ArabicTitle} - تفاصيل");
+
+        using var reportStream = typeof(SalesReportPdf)
+            .Assembly
+            .GetManifestResourceStream(definition.ResourceName);
+
+        if (reportStream is null)
+        {
+            throw new InvalidOperationException(
+                $"Embedded RDLC report '{definition.ResourceName}' was not found.");
+        }
+
+        using var localReport = new LocalReport();
+        localReport.LoadReportDefinition(reportStream);
+        branding.AddTo(localReport);
+
+        var dataTable = isInvoiceWiseDetails
+            ? CreateInvoiceWiseDetailTable(
+                report,
+                rows,
+                definition.DataSourceName)
+            : CreateDetailTable(
+                report,
+                rows,
+                definition.DataSourceName);
+
+        localReport.DataSources.Add(
+            new ReportDataSource(
+                definition.DataSourceName,
+                dataTable));
+
+        localReport.SetParameters(
+            CreateRangeSalesParameters(
+                report,
+                definition,
+                isArabic,
+                culture,
+                decimalDigits));
+
+        if (isInvoiceWiseDetails)
+        {
+            localReport.SetParameters(
+            [
+                new ReportParameter(
+                    "ServiceHeading",
+                    isArabic ? "الخدمة / الصنف" : "Item / Service"),
+                new ReportParameter(
+                    "CustomerHeading",
+                    isArabic ? "العميل" : "Customer"),
+                new ReportParameter(
+                    "MobileHeading",
+                    isArabic ? "الجوال" : "Mobile"),
+                new ReportParameter(
+                    "NetHeading",
+                    isArabic ? "إجمالي السطر" : "Line Total"),
+                new ReportParameter(
+                    "RefundHeading",
+                    isArabic ? "الضريبة" : "Tax")
+            ]);
+        }
+        else
+        {
+            var headings = GetDetailHeadings(
+                report.ReportKey,
+                isArabic);
+
+            localReport.SetParameters(
+            [
+                new ReportParameter("CustomerHeading", headings.Label),
+                new ReportParameter("MobileHeading", headings.Detail),
+                new ReportParameter("NetHeading", headings.Value),
+                new ReportParameter("RefundHeading", headings.Secondary)
+            ]);
+        }
+
+        return localReport.Render(
+            "PDF",
+            CreatePdfDeviceInfo(report, rows.Count));
+    }
+
+    private static DataTable CreateDetailTable(
+        SalesPrintReportResult report,
+        IReadOnlyCollection<TabularReportRowResult> rows,
+        string tableName)
+    {
+        var table = new DataTable(tableName)
+        {
+            Locale = CultureInfo.InvariantCulture
+        };
+
+        table.Columns.Add("DateText", typeof(string));
+        table.Columns.Add("InvoiceNumber", typeof(string));
+        table.Columns.Add("PrimaryText", typeof(string));
+        table.Columns.Add("SecondaryText", typeof(string));
+        table.Columns.Add("MobileText", typeof(string));
+        table.Columns.Add("Value", typeof(decimal));
+        table.Columns.Add("SecondaryValue", typeof(decimal));
+        table.Columns.Add("CurrencyCode", typeof(string));
+
+        foreach (var row in rows)
+        {
+            var parts = row.Detail
+                .Split(" · ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+            var dateText = string.Empty;
+            var invoiceNumber = string.Empty;
+            var primaryText = string.Empty;
+            var secondaryText = string.Empty;
+
+            switch (report.ReportKey)
+            {
+                case "daily-sales":
+                    dateText = report.From.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+                    invoiceNumber = row.Label;
+                    primaryText = parts.ElementAtOrDefault(0) ?? string.Empty;
+                    secondaryText = parts.ElementAtOrDefault(1) ?? string.Empty;
+                    break;
+
+                case "customer-wise-sales":
+                    dateText = parts.ElementAtOrDefault(0) ?? string.Empty;
+                    invoiceNumber = RemovePrefix(
+                        parts.ElementAtOrDefault(1),
+                        "Invoice ");
+                    primaryText = row.Label;
+                    secondaryText = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    break;
+
+                case "branch-performance":
+                    primaryText = parts.ElementAtOrDefault(0) ?? string.Empty;
+                    dateText = parts.ElementAtOrDefault(1) ?? string.Empty;
+                    invoiceNumber = row.Label;
+                    secondaryText = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    break;
+
+                case "service-performance":
+                    dateText = parts.ElementAtOrDefault(0) ?? string.Empty;
+                    invoiceNumber = RemovePrefix(
+                        parts.ElementAtOrDefault(1),
+                        "Invoice ");
+                    primaryText = row.Label;
+
+                    var customer = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    var quantity = RemovePrefix(
+                        parts.ElementAtOrDefault(3),
+                        "Qty ");
+
+                    secondaryText = string.IsNullOrWhiteSpace(quantity)
+                        ? customer
+                        : $"{customer} (Qty {quantity})";
+                    break;
+
+                case "staff-wise-sales":
+                    dateText = parts.ElementAtOrDefault(0) ?? string.Empty;
+                    primaryText = row.Label;
+
+                    var staffService = parts.ElementAtOrDefault(1) ?? string.Empty;
+                    invoiceNumber = RemovePrefix(
+                        parts.ElementAtOrDefault(2),
+                        "Invoice ");
+                    var staffCustomer = parts.ElementAtOrDefault(3) ?? string.Empty;
+                    var staffQuantity = RemovePrefix(
+                        parts.ElementAtOrDefault(4),
+                        "Service Qty ");
+
+                    var staffContext = string.IsNullOrWhiteSpace(staffCustomer)
+                        ? staffService
+                        : $"{staffService} · {staffCustomer}";
+
+                    secondaryText = string.IsNullOrWhiteSpace(staffQuantity)
+                        ? staffContext
+                        : $"{staffContext} (Service Qty: {staffQuantity})";
+                    break;
+
+                default:
+                    dateText = parts.ElementAtOrDefault(0) ?? string.Empty;
+                    invoiceNumber = row.Label;
+                    primaryText = parts.ElementAtOrDefault(1) ?? string.Empty;
+                    secondaryText = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    break;
+            }
+
+            table.Rows.Add(
+                FormatReportDateText(dateText),
+                invoiceNumber,
+                primaryText,
+                secondaryText,
+                string.Empty,
+                row.Value,
+                row.SecondaryValue,
+                report.CurrencyCode);
+        }
+
+        return table;
+    }
+
+    private static DataTable CreateInvoiceWiseDetailTable(
+        SalesPrintReportResult report,
+        IReadOnlyCollection<TabularReportRowResult> rows,
+        string tableName)
+    {
+        var table = new DataTable(tableName)
+        {
+            Locale = CultureInfo.InvariantCulture
+        };
+
+        table.Columns.Add("DateText", typeof(string));
+        table.Columns.Add("InvoiceNumber", typeof(string));
+        table.Columns.Add("PrimaryText", typeof(string));
+        table.Columns.Add("SecondaryText", typeof(string));
+        table.Columns.Add("MobileText", typeof(string));
+        table.Columns.Add("Value", typeof(decimal));
+        table.Columns.Add("SecondaryValue", typeof(decimal));
+        table.Columns.Add("CurrencyCode", typeof(string));
+
+        foreach (var row in rows)
+        {
+            var parts = row.Detail
+                .Split(
+                    " · ",
+                    StringSplitOptions.TrimEntries |
+                    StringSplitOptions.RemoveEmptyEntries);
+
+            table.Rows.Add(
+                FormatReportDateText(parts.ElementAtOrDefault(0)),
+                row.Label,
+                parts.ElementAtOrDefault(1) ?? string.Empty,
+                parts.ElementAtOrDefault(2) ?? string.Empty,
+                parts.ElementAtOrDefault(3) ?? string.Empty,
+                row.Value,
+                row.SecondaryValue,
+                report.CurrencyCode);
+        }
+
+        return table;
+    }
+
+    private static string RemovePrefix(
+        string? value,
+        string prefix)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return string.Empty;
+        }
+
+        return value.StartsWith(
+            prefix,
+            StringComparison.OrdinalIgnoreCase)
+            ? value[prefix.Length..].Trim()
+            : value.Trim();
+    }
+
+    private static (string Label, string Detail, string Value, string Secondary) GetDetailHeadings(
+        string reportKey,
+        bool isArabic)
+    {
+        if (isArabic)
+        {
+            return reportKey switch
+            {
+                "service-performance" => ("الخدمة / الكمية", "العميل", "المبلغ", "الضريبة"),
+                "staff-wise-sales" => ("الموظف", "الخدمة / العميل", "المبلغ", "الضريبة"),
+                "branch-performance" => ("الفرع", "العميل", "صافي المبيعات", "المرتجعات"),
+                _ => ("العميل", "الجوال", "صافي المبيعات", "المرتجعات")
+            };
+        }
+
+        return reportKey switch
+        {
+            "service-performance" => ("Service / Qty", "Customer", "Amount", "Tax"),
+            "staff-wise-sales" => ("Staff", "Service / Customer", "Amount", "Tax"),
+            "branch-performance" => ("Branch", "Customer", "Net Sales", "Refunds"),
+            _ => ("Customer", "Mobile", "Net Sales", "Refunds")
+        };
+    }
+
+    private static ReportDefinition GetReportDefinition(
+        string reportKey)
+    {
+        return reportKey switch
+        {
+            "daily-sales" => new ReportDefinition(
+                DailySalesResource,
+                "DailySalesRows",
+                "Daily Sales Report",
+                "تقرير المبيعات اليومية"),
+
+            "sales-summary" => new ReportDefinition(
+                DateWiseSalesResource,
+                "DateWiseSalesRows",
+                "Date-wise Sales Report",
+                "تقرير المبيعات حسب التاريخ"),
+
+            "invoice-wise-sales" => new ReportDefinition(
+                InvoiceWiseSalesResource,
+                "InvoiceWiseSalesRows",
+                "Invoice-wise Sales Report",
+                "تقرير المبيعات حسب الفاتورة"),
+
+            "branch-performance" => new ReportDefinition(
+                BranchWiseSalesResource,
+                "BranchWiseSalesRows",
+                "Branch-wise Sales Report",
+                "تقرير المبيعات حسب الفرع"),
+
+            "service-performance" => new ReportDefinition(
+                ServiceWiseSalesResource,
+                "ServiceWiseSalesRows",
+                "Service-wise Sales Report",
+                "تقرير المبيعات حسب الخدمة"),
+
+            "customer-wise-sales" => new ReportDefinition(
+                CustomerWiseSalesResource,
+                "CustomerWiseSalesRows",
+                "Customer-wise Sales Report",
+                "تقرير المبيعات حسب العميل"),
+
+            "staff-wise-sales" => new ReportDefinition(
+                StaffWiseSalesResource,
+                "StaffWiseSalesRows",
+                "Staff-wise Sales Report",
+                "تقرير المبيعات حسب الموظف"),
+
+            _ => throw new KeyNotFoundException(
+                $"Print report '{reportKey}' was not found.")
+        };
+    }
+
+    private static DataTable CreateStaffWiseSalesTable(
+        SalesPrintReportResult report,
+        string tableName)
+    {
+        var table = new DataTable(tableName)
+        {
+            Locale = CultureInfo.InvariantCulture
+        };
+
+        table.Columns.Add("StaffCode", typeof(string));
+        table.Columns.Add("StaffName", typeof(string));
+        table.Columns.Add("ServiceQuantity", typeof(decimal));
+        table.Columns.Add("GrossSales", typeof(decimal));
+        table.Columns.Add("Discounts", typeof(decimal));
+        table.Columns.Add("Tax", typeof(decimal));
+        table.Columns.Add("NetSales", typeof(decimal));
+        table.Columns.Add("CurrencyCode", typeof(string));
+
+        foreach (var row in report.Rows)
+        {
+            table.Rows.Add(
+                row.ItemCode,
+                row.ItemName,
+                row.Quantity,
+                row.GrossSales,
+                row.Discounts,
+                row.Tax,
+                row.NetSales,
+                row.CurrencyCode);
+        }
+
+        return table;
+    }
+
+
+    private static DataTable CreateSalesTable(
+        SalesPrintReportResult report,
+        string tableName)
+    {
+        var table = new DataTable(tableName)
+        {
+            Locale = CultureInfo.InvariantCulture
+        };
+
+        table.Columns.Add("Date", typeof(string));
+        table.Columns.Add("InvoiceNumber", typeof(string));
+        table.Columns.Add("BranchCode", typeof(string));
+        table.Columns.Add("BranchName", typeof(string));
+        table.Columns.Add("CustomerName", typeof(string));
+        table.Columns.Add("CustomerMobile", typeof(string));
+        table.Columns.Add("ItemCode", typeof(string));
+        table.Columns.Add("ItemName", typeof(string));
+        table.Columns.Add("Quantity", typeof(decimal));
+        table.Columns.Add("InvoiceCount", typeof(int));
+        table.Columns.Add("GrossSales", typeof(decimal));
+        table.Columns.Add("Discounts", typeof(decimal));
+        table.Columns.Add("Tax", typeof(decimal));
+        table.Columns.Add("Refunds", typeof(decimal));
+        table.Columns.Add("NetSales", typeof(decimal));
+        table.Columns.Add("CurrencyCode", typeof(string));
+
+        foreach (var row in report.Rows)
+        {
+            table.Rows.Add(
+                FormatReportDateText(row.Date),
+                row.InvoiceNumber,
+                row.BranchCode,
+                row.BranchName,
+                row.CustomerName,
+                row.CustomerMobile,
+                row.ItemCode,
+                row.ItemName,
+                row.Quantity,
+                row.InvoiceCount,
+                row.GrossSales,
+                row.Discounts,
+                row.Tax,
+                row.Refunds,
+                row.NetSales,
+                row.CurrencyCode);
+        }
+
+        return table;
+    }
+
+    //private static ReportParameter[] CreateParameters(
+    //    SalesPrintReportResult report,
+    //    ReportDefinition definition,
+    //    bool isArabic,
+    //    CultureInfo culture,
+    //    int decimalDigits)
+    //{
+    //    return string.Equals(
+    //        report.ReportKey,
+    //        "daily-sales",
+    //        StringComparison.OrdinalIgnoreCase)
+    //        ? CreateDailySalesParameters(
+    //            report,
+    //            definition,
+    //            isArabic,
+    //            culture,
+    //            decimalDigits)
+    //        : CreateRangeSalesParameters(
+    //            report,
+    //            definition,
+    //            isArabic,
+    //            culture,
+    //            decimalDigits);
+    //}
+
+    private static ReportParameter[] CreateParameters(
+    SalesPrintReportResult report,
+    ReportDefinition definition,
+    bool isArabic,
+    CultureInfo culture,
+    int decimalDigits)
+    {
+        if (string.Equals(
+            report.ReportKey,
+            "daily-sales",
+            StringComparison.OrdinalIgnoreCase))
+        {
+            return CreateDailySalesParameters(
+                report,
+                definition,
+                isArabic,
+                culture,
+                decimalDigits);
+        }
+
+        return CreateRangeSalesParameters(
+            report,
+            definition,
+            isArabic,
+            culture,
+            decimalDigits);
+    }
+
+    //private static ReportParameter[] CreateDailySalesParameters(
+    //    SalesPrintReportResult report,
+    //    ReportDefinition definition,
+    //    bool isArabic,
+    //    CultureInfo culture,
+    //    int decimalDigits)
+    //{
+    //    var firstRow = report.Rows.FirstOrDefault();
+
+    //    var branchValue = firstRow is null
+    //        ? string.Empty
+    //        : BuildBranchValue(
+    //            firstRow.BranchCode,
+    //            firstRow.BranchName);
+
+    //    var dateValue = report.From.ToString(
+    //        "dd/MM/yyyy",
+    //        culture);
+
+    //    return
+    //    [
+    //        new ReportParameter(
+    //            "ReportTitle",
+    //            isArabic
+    //                ? definition.ArabicTitle
+    //                : definition.EnglishTitle),
+
+    //        new ReportParameter(
+    //            "BranchLabel",
+    //            isArabic ? "الفرع" : "Branch"),
+
+    //        new ReportParameter(
+    //            "BranchValue",
+    //            branchValue),
+
+    //        new ReportParameter(
+    //            "DateLabel",
+    //            isArabic ? "التاريخ" : "Date"),
+
+    //        new ReportParameter(
+    //            "DateValue",
+    //            dateValue),
+
+    //        new ReportParameter(
+    //            "DateHeading",
+    //            isArabic ? "التاريخ" : "Date"),
+
+    //        new ReportParameter(
+    //            "BranchHeading",
+    //            isArabic ? "الفرع" : "Branch"),
+
+    //        new ReportParameter(
+    //            "InvoicesHeading",
+    //            isArabic ? "الفواتير" : "Invoices"),
+
+    //        new ReportParameter(
+    //            "GrossHeading",
+    //            isArabic ? "إجمالي المبيعات" : "Gross Sales"),
+
+    //        new ReportParameter(
+    //            "DiscountHeading",
+    //            isArabic ? "الخصومات" : "Discounts"),
+
+    //        new ReportParameter(
+    //            "TaxHeading",
+    //            isArabic ? "الضريبة" : "Tax"),
+
+    //        new ReportParameter(
+    //            "RefundHeading",
+    //            isArabic ? "المرتجعات" : "Refunds"),
+
+    //        new ReportParameter(
+    //            "NetHeading",
+    //            isArabic ? "صافي المبيعات" : "Net Sales"),
+
+    //        new ReportParameter(
+    //            "CurrencyHeading",
+    //            isArabic ? "العملة" : "Currency"),
+
+    //        new ReportParameter(
+    //            "IsRtl",
+    //            isArabic ? "True" : "False"),
+
+    //        new ReportParameter(
+    //            "Language",
+    //            isArabic ? "ar" : "en"),
+
+    //        new ReportParameter(
+    //            "CurrencyDecimalDigits",
+    //            decimalDigits.ToString(
+    //                CultureInfo.InvariantCulture))
+    //    ];
+    //}
+
+    private static ReportParameter[] CreateDailySalesParameters(
+       SalesPrintReportResult report,
+       ReportDefinition definition,
+       bool isArabic,
+       CultureInfo culture,
+       int decimalDigits)
+    {
+        var firstRow = report.Rows.FirstOrDefault();
+
+        var branchValue = firstRow is null
+            ? string.Empty
+            : BuildBranchValue(
+                firstRow.BranchCode,
+                firstRow.BranchName);
+
+        var dateValue = report.From.ToString(
+            "dd-MM-yyyy",
+            culture);
+
+        return
+        [
+            new ReportParameter(
+                "ReportTitle",
+                isArabic
+                    ? definition.ArabicTitle
+                    : string.IsNullOrWhiteSpace(report.Title)
+                        ? definition.EnglishTitle
+                        : report.Title),
+
+            new ReportParameter(
+                "BranchLabel",
+                isArabic ? "الفرع" : "Branch"),
+
+            new ReportParameter(
+                "BranchValue",
+                branchValue),
+
+            new ReportParameter(
+                "DateLabel",
+                isArabic ? "التاريخ" : "Date"),
+
+            new ReportParameter(
+                "DateValue",
+                dateValue),
+
+            new ReportParameter(
+                "DateHeading",
+                isArabic ? "التاريخ" : "Date"),
+
+            new ReportParameter(
+                "BranchHeading",
+                isArabic ? "الفرع" : "Branch"),
+
+            new ReportParameter(
+                "InvoicesHeading",
+                isArabic ? "الفواتير" : "Invoices"),
+
+            new ReportParameter(
+                "GrossHeading",
+                isArabic ? "إجمالي المبيعات" : "Gross Sales"),
+
+            new ReportParameter(
+                "DiscountHeading",
+                isArabic ? "الخصومات" : "Discounts"),
+
+            new ReportParameter(
+                "TaxHeading",
+                isArabic ? "الضريبة" : "Tax"),
+
+            new ReportParameter(
+                "RefundHeading",
+                isArabic ? "المرتجعات" : "Refunds"),
+
+            new ReportParameter(
+                "NetHeading",
+                isArabic ? "صافي المبيعات" : "Net Sales"),
+
+            new ReportParameter(
+                "CurrencyHeading",
+                isArabic ? "العملة" : "Currency"),
+
+            new ReportParameter(
+                "IsRtl",
+                isArabic ? "True" : "False"),
+
+            new ReportParameter(
+                "Language",
+                isArabic ? "ar" : "en"),
+
+            new ReportParameter(
+                "CurrencyDecimalDigits",
+                decimalDigits.ToString(
+                    CultureInfo.InvariantCulture))
+        ];
+    }
+
+
+    private static ReportParameter[] CreateRangeSalesParameters(
+        SalesPrintReportResult report,
+        ReportDefinition definition,
+        bool isArabic,
+        CultureInfo culture,
+        int decimalDigits)
+    {
+        var firstRow = report.Rows.FirstOrDefault();
+        var isStaffWise = string.Equals(
+            report.ReportKey,
+            "staff-wise-sales",
+            StringComparison.OrdinalIgnoreCase);
+
+        var branchValue = string.Equals(
+            report.ReportKey,
+            "branch-performance",
+            StringComparison.OrdinalIgnoreCase)
+            ? isArabic
+                ? "جميع الفروع المصرح بها"
+                : "All authorized branches"
+            : firstRow is null
+                ? string.Empty
+                : BuildBranchValue(
+                    firstRow.BranchCode,
+                    firstRow.BranchName);
+
+        var fromValue = report.From.ToString(
+            "dd-MM-yyyy",
+            culture);
+
+        var toValue = report.To.ToString(
+            "dd-MM-yyyy",
+            culture);
+
+        return
+        [
+            new ReportParameter(
+                "ReportTitle",
+                isArabic
+                    ? definition.ArabicTitle
+                    : string.IsNullOrWhiteSpace(report.Title)
+                        ? definition.EnglishTitle
+                        : report.Title),
+
+            new ReportParameter(
+                "BranchLabel",
+                isArabic ? "الفرع" : "Branch"),
+
+            new ReportParameter(
+                "BranchValue",
+                branchValue),
+
+            new ReportParameter(
+                "FromLabel",
+                isArabic ? "من تاريخ" : "From"),
+
+            new ReportParameter(
+                "FromValue",
+                fromValue),
+
+            new ReportParameter(
+                "ToLabel",
+                isArabic ? "إلى تاريخ" : "To"),
+
+            new ReportParameter(
+                "ToValue",
+                toValue),
+
+            new ReportParameter(
+                "DateHeading",
+                isArabic ? "التاريخ" : "Date"),
+
+            new ReportParameter(
+                "InvoiceHeading",
+                isArabic ? "رقم الفاتورة" : "Invoice No."),
+
+            new ReportParameter(
+                "BranchHeading",
+                isArabic ? "الفرع" : "Branch"),
+
+            new ReportParameter(
+                "CustomerHeading",
+                isArabic ? "العميل" : "Customer"),
+
+            new ReportParameter(
+                "MobileHeading",
+                isArabic ? "الجوال" : "Mobile"),
+
+            new ReportParameter(
+                "ServiceCodeHeading",
+                isStaffWise
+                    ? (isArabic ? "رمز الموظف" : "Staff Code")
+                    : (isArabic ? "رمز الخدمة" : "Service Code")),
+
+            new ReportParameter(
+                "ServiceHeading",
+                isStaffWise
+                    ? (isArabic ? "الموظف" : "Staff Name")
+                    : (isArabic ? "الخدمة" : "Service")),
+
+            new ReportParameter(
+                "QuantityHeading",
+                isStaffWise
+                    ? (isArabic ? "عدد الخدمات" : "Service Qty")
+                    : (isArabic ? "الكمية" : "Quantity")),
+
+            new ReportParameter(
+                "InvoicesHeading",
+                isArabic ? "الفواتير" : "Invoices"),
+
+            new ReportParameter(
+                "GrossHeading",
+                isArabic ? "إجمالي المبيعات" : "Gross Sales"),
+
+            new ReportParameter(
+                "DiscountHeading",
+                isArabic ? "الخصومات" : "Discounts"),
+
+            new ReportParameter(
+                "TaxHeading",
+                isArabic ? "الضريبة" : "Tax"),
+
+            new ReportParameter(
+                "RefundHeading",
+                isArabic ? "المرتجعات" : "Refunds"),
+
+            new ReportParameter(
+                "NetHeading",
+                isArabic ? "صافي المبيعات" : "Net Sales"),
+
+            new ReportParameter(
+                "CurrencyHeading",
+                isArabic ? "العملة" : "Currency"),
+
+            new ReportParameter(
+                "CurrencyCode",
+                report.CurrencyCode),
+
+            new ReportParameter(
+                "CurrencyDecimalDigits",
+                decimalDigits.ToString(
+                    CultureInfo.InvariantCulture)),
+
+            new ReportParameter(
+                "IsRtl",
+                isArabic ? "True" : "False"),
+
+            new ReportParameter(
+                "Language",
+                isArabic ? "ar" : "en")
+        ];
+    }
+
+    private static string CreatePdfDeviceInfo(
+        SalesPrintReportResult report,
+        int? rowCountOverride = null)
+    {
+        // Keep short reports compact. The page grows with the actual row count
+        // and caps at A4 landscape height for longer reports.
+        var rowCount = Math.Max(1, rowCountOverride ?? report.Rows.Count);
+        var isDetailReport = rowCountOverride.HasValue;
+
+        var estimatedHeightCm = isDetailReport
+            ? 8.4d + (0.94d * rowCount)
+            : 7.0d + (0.72d * rowCount);
+
+        var pageHeightCm = Math.Clamp(
+            estimatedHeightCm,
+            10.5d,
+            21.0d);
+
+        var pageHeightInches = pageHeightCm / 2.54d;
+
+        var pageHeight = pageHeightInches.ToString(
+            "0.###",
+            CultureInfo.InvariantCulture);
+
+        return
+            $"<DeviceInfo>" +
+            $"<PageWidth>11.69in</PageWidth>" +
+            $"<PageHeight>{pageHeight}in</PageHeight>" +
+            $"<MarginTop>0.20in</MarginTop>" +
+            $"<MarginBottom>0.20in</MarginBottom>" +
+            $"<MarginLeft>0.20in</MarginLeft>" +
+            $"<MarginRight>0.20in</MarginRight>" +
+            $"</DeviceInfo>";
+    }
+
+
+    private static string FormatReportDateText(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return value ?? string.Empty;
+        }
+
+        return Regex.Replace(
+            value,
+            @"\b(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})\b",
+            "${day}-${month}-${year}",
+            RegexOptions.CultureInvariant);
+    }
+
+    private static string BuildBranchValue(
+        string? branchCode,
+        string? branchName)
+    {
+        var code = branchCode?.Trim() ?? string.Empty;
+        var name = branchName?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return name;
+        }
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return code;
+        }
+
+        return $"{code} - {name}";
+    }
+
+    private sealed record ReportDefinition(
+        string ResourceName,
+        string DataSourceName,
+        string EnglishTitle,
+        string ArabicTitle);
+}

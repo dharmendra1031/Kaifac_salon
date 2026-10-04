@@ -464,12 +464,54 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options)
                 entry.Entity.CreatedAtUtc = now;
                 entry.Entity.VersionNumber = 1;
             }
-            else if (entry.State == EntityState.Modified)
-            {
-                entry.Entity.UpdatedAtUtc = now;
-                entry.Entity.VersionNumber += 1;
-            }
+            //else if (entry.State == EntityState.Modified)
+            //{
+            //    entry.Entity.UpdatedAtUtc = now;
+            //    entry.Entity.VersionNumber += 1;
+            //}
+            if (entry.State != EntityState.Modified)
+                continue;
+
+            // Customer create hone ke baad sirf temporary customer code ko
+            // final CUS-XXXXXXXX code me convert kiya jata hai.
+            // Is internal change ko actual user update nahi maana jayega.
+            if (IsCustomerCodeFinalization(entry))
+                continue;
+
+            entry.Entity.UpdatedAtUtc = now;
+            entry.Entity.VersionNumber += 1;
+
         }
+    }
+
+    private static bool IsCustomerCodeFinalization(
+    Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Entity> entry)
+    {
+        if (entry.Entity is not Customer)
+            return false;
+
+        var modifiedProperties = entry.Properties
+            .Where(property => property.IsModified)
+            .ToArray();
+
+        if (modifiedProperties.Length != 1)
+            return false;
+
+        var codeProperty = modifiedProperties[0];
+
+        if (codeProperty.Metadata.Name != nameof(Customer.Code))
+            return false;
+
+        var originalCode = codeProperty.OriginalValue as string;
+        var currentCode = codeProperty.CurrentValue as string;
+
+        return originalCode?.StartsWith(
+                   "CUS-PENDING-",
+                   StringComparison.Ordinal) == true
+               &&
+               currentCode?.StartsWith(
+                   "CUS-",
+                   StringComparison.Ordinal) == true;
     }
 
     private static void ApplySqlServerConventions(ModelBuilder modelBuilder)

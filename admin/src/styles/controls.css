@@ -56,11 +56,12 @@
   box-shadow: none !important;
 }
 
-.input-shell > .input-shell__input::placeholder,
-.input-shell > input::placeholder {
-  color: var(--ui-text-disabled) !important;
-  opacity: 1 !important;
-}
+  .input-shell > .input-shell__input::placeholder,
+  .input-shell > input::placeholder {
+ /*   // color: var(--ui-text-disabled) !important;*/
+    color: #b8c0ca !important;
+    opacity: 1 !important;
+  }
 
 .input-shell__icon {
   flex: 0 0 auto !important;

@@ -43,6 +43,7 @@ public sealed record ServiceListResult(
     string CurrencySymbol,
     int CurrencyDecimalDigits,
     IReadOnlyCollection<ServiceBranchOptionResult> Branches,
+     bool CanViewAllBranches,
     IReadOnlyCollection<SalonServiceResult> Items);
 
 public sealed record CreateServiceCategoryCommand(
@@ -116,6 +117,7 @@ public interface IServiceManagementService
         CancellationToken cancellationToken = default);
 
     Task<ServiceListResult> GetServicesAsync(
+         long? branchId,
         long? categoryId,
         bool includeInactive,
         string? search,

@@ -9,7 +9,6 @@ import {
   InlineAlert,
   TextInput,
   ActionButton,
-  InputControl,
   TextAreaInput,
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
@@ -28,6 +27,7 @@ interface ServiceFormProps {
   service: SalonService | null;
   categories: ServiceCategory[];
   branches: ServiceBranchOption[];
+  services: SalonService[];
   currencyCode: string;
   currencyDecimalDigits: number;
   onClose: () => void;
@@ -44,7 +44,9 @@ const serviceFieldIds = {
   durationMinutes: 'service-duration',
   price: 'service-price',
   displayOrder: 'service-display-order',
-  branchIds: 'service-branch-search',
+
+  // Branch validation error aaye to closed dropdown ke trigger par focus jayega.
+  branchIds: 'service-branch-select-trigger',
 } satisfies Record<string, string>;
 
 export function ServiceForm({
@@ -52,42 +54,69 @@ export function ServiceForm({
   service,
   categories,
   branches,
+  services,
   currencyCode,
   currencyDecimalDigits,
   onClose,
   onSaved,
 }: ServiceFormProps) {
   const { t } = useLocale();
+
   const [draft, setDraft] = useState<SalonServiceDraft>(() => {
     if (service) {
       const serviceDraft = serviceToDraft(service);
+
       const currentCategoryIsActive = categories.some(
         (category) => category.id === service.categoryId,
       );
-      // Inactive category ko backend update target ke roop me accept nahi karta. Editor
-      // phir bhi open hota hai taaki service ko seedha kisi active category me move kar sakein.
-      return currentCategoryIsActive ? serviceDraft : { ...serviceDraft, categoryId: '' };
+
+      return currentCategoryIsActive
+        ? serviceDraft
+        : {
+          ...serviceDraft,
+          categoryId: '',
+        };
     }
+
     return {
       ...emptyServiceDraft,
-      categoryId: categories[0] ? String(categories[0].id) : '',
+      // categoryId: categories[0] ? String(categories[0].id) : '',
+      categoryId: '',
       price: (0).toFixed(currencyDecimalDigits),
-      branchIds: branches[0] ? [branches[0].id] : [],
+
+      // New service me koi branch default select nahi hogi.
+      branchIds: [],
     };
   });
+
   const [branchSearch, setBranchSearch] = useState('');
+  const [branchDropdownOpen, setBranchDropdownOpen] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
   const submitLock = useRef(false);
+
   const isEditing = Boolean(service);
 
   const visibleBranches = useMemo(() => {
     const query = branchSearch.trim().toLocaleLowerCase();
-    if (!query) return branches;
+
+    if (!query) {
+      return branches;
+    }
+
     return branches.filter((branch) =>
-      `${branch.code} ${branch.name}`.toLocaleLowerCase().includes(query),
+      `${branch.code} ${branch.name}`
+        .toLocaleLowerCase()
+        .includes(query),
     );
   }, [branchSearch, branches]);
+
+  const allVisibleBranchesSelected =
+    visibleBranches.length > 0 &&
+    visibleBranches.every((branch) =>
+      draft.branchIds.includes(branch.id),
+    );
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -100,6 +129,7 @@ export function ServiceForm({
     }
 
     window.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
@@ -112,8 +142,14 @@ export function ServiceForm({
     }
   }
 
-  function updateDraft(field: keyof SalonServiceDraft, value: string) {
-    setDraft((current) => ({ ...current, [field]: value }));
+  function updateDraft(
+    field: keyof SalonServiceDraft,
+    value: string,
+  ) {
+    setDraft((current) => ({
+      ...current,
+      [field]: value,
+    }));
   }
 
   function toggleBranch(branchId: number) {
@@ -123,35 +159,96 @@ export function ServiceForm({
         ? current.branchIds.filter((id) => id !== branchId)
         : [...current.branchIds, branchId],
     }));
+
     setError(null);
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function toggleAllVisibleBranches() {
+    setDraft((current) => {
+      const visibleIds = visibleBranches.map(
+        (branch) => branch.id,
+      );
+
+      const allSelected = visibleIds.every((id) =>
+        current.branchIds.includes(id),
+      );
+
+      if (allSelected) {
+        return {
+          ...current,
+          branchIds: current.branchIds.filter(
+            (id) => !visibleIds.includes(id),
+          ),
+        };
+      }
+
+      return {
+        ...current,
+        branchIds: Array.from(
+          new Set([
+            ...current.branchIds,
+            ...visibleIds,
+          ]),
+        ),
+      };
+    });
+
+    setError(null);
+  }
+
+  async function handleSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
-    if (submitLock.current) return;
+
+    if (submitLock.current) {
+      return;
+    }
 
     setError(null);
 
     const categoryId = Number(draft.categoryId);
-    const durationMinutes = Number(draft.durationMinutes);
+    //const durationMinutes = Number(draft.durationMinutes);
+    const durationMinutes = Number(
+      draft.durationMinutes || 0,
+    );
     const price = Number(draft.price);
     const displayOrder = Number(draft.displayOrder);
+
     const fieldErrors: Record<string, string[]> = {};
 
-    if (!Number.isSafeInteger(categoryId) || categoryId <= 0) {
-      fieldErrors.categoryId = [t('Select category')];
+    if (
+      !Number.isSafeInteger(categoryId) ||
+      categoryId <= 0
+    ) {
+      fieldErrors.categoryId = [
+        t('Select category'),
+      ];
     }
+
     if (!Number.isInteger(durationMinutes)) {
-      fieldErrors.durationMinutes = [t('Duration must be a whole number.')];
+      fieldErrors.durationMinutes = [
+        t('Duration must be a whole number.'),
+      ];
     }
+
     if (!Number.isFinite(price)) {
-      fieldErrors.price = [t('Enter a valid price.')];
+      fieldErrors.price = [
+        t('Enter a valid price.'),
+      ];
     }
+
     if (!Number.isInteger(displayOrder)) {
-      fieldErrors.displayOrder = [t('Display order must be a whole number.')];
+      fieldErrors.displayOrder = [
+        t('Display order must be a whole number.'),
+      ];
     }
+
+    // At least one branch compulsory hai.
     if (draft.branchIds.length === 0) {
-      fieldErrors.branchIds = [t('Select at least one branch for this service.')];
+      fieldErrors.branchIds = [
+        t('Select at least one branch for this service.'),
+      ];
     }
 
     if (Object.keys(fieldErrors).length > 0) {
@@ -161,13 +258,41 @@ export function ServiceForm({
         t('Correct the highlighted fields and try again.'),
         fieldErrors,
       );
+
       setError(validationError);
-      focusFirstErrorField(validationError.fieldErrors, serviceFieldIds);
+
+      // Branch error ho to dropdown khol do,
+      // taaki user ko immediately samajh aaye issue kahan hai.
+      if (fieldErrors.branchIds) {
+        setBranchDropdownOpen(true);
+      }
+
+      //window.requestAnimationFrame(() => {
+      //  focusFirstErrorField(
+      //    validationError.fieldErrors,
+      //    serviceFieldIds,
+      //  );
+      //});
+
+      window.requestAnimationFrame(() => {
+        const branchTrigger = document.getElementById(
+          'service-branch-select-trigger',
+        );
+
+        branchTrigger?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+
+        branchTrigger?.focus();
+      });
+
       return;
     }
 
     submitLock.current = true;
     setIsSubmitting(true);
+
     try {
       const payload = {
         categoryId,
@@ -175,27 +300,50 @@ export function ServiceForm({
         nameEnglish: draft.nameEnglish.trim(),
         nameArabic: draft.nameArabic.trim(),
         imageUrl: draft.imageUrl.trim() || null,
-        descriptionEnglish: draft.descriptionEnglish.trim() || null,
-        descriptionArabic: draft.descriptionArabic.trim() || null,
+        descriptionEnglish:
+          draft.descriptionEnglish.trim() || null,
+        descriptionArabic:
+          draft.descriptionArabic.trim() || null,
         durationMinutes,
         price,
         displayOrder,
         branchIds: draft.branchIds,
-        ...(service ? { versionNumber: service.versionNumber } : {}),
+        ...(service
+          ? {
+            versionNumber: service.versionNumber,
+          }
+          : {}),
       };
 
       const savedService = service
-        ? await updateSalonService(token, service.id, payload)
-        : await createSalonService(token, payload);
+        ? await updateSalonService(
+          token,
+          service.id,
+          payload,
+        )
+        : await createSalonService(
+          token,
+          payload,
+        );
 
       onSaved(savedService);
     } catch (requestError) {
       const apiError =
         requestError instanceof ApiError
           ? requestError
-          : new ApiError(0, t('Unable to save service'));
+          : new ApiError(
+            0,
+            t('Unable to save service'),
+          );
+
       setError(apiError);
-      focusFirstErrorField(apiError.fieldErrors, serviceFieldIds);
+
+      window.requestAnimationFrame(() => {
+        focusFirstErrorField(
+          apiError.fieldErrors,
+          serviceFieldIds,
+        );
+      });
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -203,24 +351,47 @@ export function ServiceForm({
   }
 
   const priceStep =
-    currencyDecimalDigits === 0 ? '1' : `0.${'0'.repeat(Math.max(currencyDecimalDigits - 1, 0))}1`;
+    currencyDecimalDigits === 0
+      ? '1'
+      : `0.${'0'.repeat(
+        Math.max(currencyDecimalDigits - 1, 0),
+      )}1`;
 
   return (
-    <div className="editor-backdrop" role="presentation" onMouseDown={requestClose}>
+    <div
+      className="editor-backdrop"
+      role="presentation"
+      onMouseDown={requestClose}
+    >
       <section
         aria-busy={isSubmitting}
         aria-labelledby="service-editor-title"
         aria-modal="true"
         className="editor-panel editor-panel--wide"
-        onMouseDown={(event) => event.stopPropagation()}
+        onMouseDown={(event) =>
+          event.stopPropagation()
+        }
         role="dialog"
       >
         <header className="editor-panel__header">
           <div>
-            <span className="eyebrow">{t('Service master')}</span>
-            <h2 id="service-editor-title">{isEditing ? t('Edit service') : t('Add service')}</h2>
-            <p>{t('Store bilingual names, duration, pricing and branch availability in one controlled record.')}</p>
+            <span className="eyebrow">
+              {t('Service master')}
+            </span>
+
+            <h2 id="service-editor-title">
+              {isEditing
+                ? t('Edit service')
+                : t('Add service')}
+            </h2>
+
+            <p>
+              {t(
+                'Store bilingual names, duration, pricing and branch availability in one controlled record.',
+              )}
+            </p>
           </div>
+
           <ActionButton
             aria-label={t('Close service form')}
             className="icon-button"
@@ -228,54 +399,161 @@ export function ServiceForm({
             onClick={requestClose}
             type="button"
           >
-            <Icon name="close" size={20} />
+            <Icon
+              name="close"
+              size={20}
+            />
           </ActionButton>
         </header>
 
-        {error && <InlineAlert title={error.title} message={error.message} />}
+        {error &&
+          Object.keys(
+            error.fieldErrors ?? {},
+          ).length === 0 && (
+            <InlineAlert
+              title={error.title}
+              message={error.message}
+            />
+          )}
 
-        <form className="editor-form" onSubmit={handleSubmit}>
+        <form
+          className="editor-form"
+          onSubmit={handleSubmit}
+        >
           <ImageUploadField
             label={t('Service image')}
-            onChange={(imageUrl) => updateDraft('imageUrl', imageUrl)}
+            onChange={(imageUrl) =>
+              updateDraft(
+                'imageUrl',
+                imageUrl,
+              )
+            }
             purpose="service"
             token={token}
             value={draft.imageUrl}
           />
+
           <div className="form-grid form-grid--two">
             <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'categoryId')}
+              error={getFieldError(
+                error?.fieldErrors ?? {},
+                'categoryId',
+              )}
               htmlFor="service-category"
               label={t('Category')}
             >
               <SearchableSelect
                 disabled={isSubmitting}
                 id="service-category"
-                onChange={(value) => updateDraft('categoryId', value)}
-                options={categories.map((category) => ({
-                  value: String(category.id),
-                  label: `${category.nameEnglish} — ${category.nameArabic}`,
-                }))}
-                placeholder={t('Select category')}
+                onChange={(value) => {
+                  const selectedCategory = categories.find(
+                    (category) =>
+                      String(category.id) === String(value),
+                  );
+
+                  if (!selectedCategory) {
+                    setDraft((current) => ({
+                      ...current,
+                      categoryId: '',
+                      code: '',
+                    }));
+                    return;
+                  }
+
+                  // Agar edit me same category hi selected hai,
+                  // existing service code ko change nahi karna.
+                  if (
+                    service &&
+                    String(service.categoryId) === String(value)
+                  ) {
+                    setDraft((current) => ({
+                      ...current,
+                      categoryId: value,
+                      code: service.code,
+                    }));
+                    return;
+                  }
+
+                  const prefix = `${selectedCategory.code}-`;
+
+                  const highestServiceNumber = services
+                    .filter(
+                      (item) =>
+                        String(item.categoryId) === String(value) &&
+                        item.code.startsWith(prefix) &&
+                        (!service || item.id !== service.id),
+                    )
+                    .reduce((highest, item) => {
+                      const suffix = item.code.slice(prefix.length);
+                      const serviceNumber = Number.parseInt(
+                        suffix,
+                        10,
+                      );
+
+                      if (!Number.isFinite(serviceNumber)) {
+                        return highest;
+                      }
+
+                      return Math.max(highest, serviceNumber);
+                    }, 0);
+
+                  setDraft((current) => ({
+                    ...current,
+                    categoryId: value,
+                    code: `${selectedCategory.code}-${highestServiceNumber + 1}`,
+                  }));
+                }}                options={categories.map(
+                  (category) => ({
+                    value: String(
+                      category.id,
+                    ),
+                    label:
+                      `${category.nameEnglish} — ${category.nameArabic}`,
+                  }),
+                )}
+                placeholder={t(
+                  'Select category',
+                )}
                 required
-                searchPlaceholder={t('Search categories')}
+                searchPlaceholder={t(
+                  'Search categories',
+                )}
                 value={draft.categoryId}
               />
             </Field>
 
             <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'code')}
+              error={getFieldError(
+                error?.fieldErrors ?? {},
+                'code',
+              )}
               htmlFor="service-code"
               label={t('Service code')}
             >
+              {/*<TextInput*/}
+              {/*  autoFocus*/}
+              {/*  disabled={isSubmitting}*/}
+              {/*  id="service-code"*/}
+              {/*  inputMode="numeric"*/}
+              {/*  maxLength={50}*/}
+              {/*  onChange={(event) =>*/}
+              {/*    updateDraft(*/}
+              {/*      'code',*/}
+              {/*      event.target.value.replace(*/}
+              {/*        /\D/g,*/}
+              {/*        '',*/}
+              {/*      ),*/}
+              {/*    )*/}
+              {/*  }*/}
+              {/*  pattern="[0-9]+"*/}
+              {/*  placeholder="001"*/}
+              {/*  required*/}
+              {/*  value={draft.code}*/}
+              {/*/>*/}
+
               <TextInput
-                autoFocus
-                disabled={isSubmitting}
+                disabled
                 id="service-code"
-                maxLength={50}
-                onChange={(event) => updateDraft('code', event.target.value)}
-                placeholder="HAIR_CUT"
-                required
                 value={draft.code}
               />
             </Field>
@@ -283,23 +561,53 @@ export function ServiceForm({
 
           <div className="form-grid form-grid--two">
             <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'nameEnglish')}
+              error={getFieldError(
+                error?.fieldErrors ?? {},
+                'nameEnglish',
+              )}
               htmlFor="service-name-en"
               label={t('English name')}
             >
+              {/*<TextInput*/}
+              {/*  autoFocus*/}
+              {/*  disabled={isSubmitting}*/}
+              {/*  id="service-name-en"*/}
+              {/*  maxLength={160}*/}
+              {/*  onChange={(event) =>*/}
+              {/*    updateDraft(*/}
+              {/*      'nameEnglish',*/}
+              {/*      event.target.value,*/}
+              {/*    )*/}
+              {/*  }*/}
+               
+              {/*  required*/}
+              {/*  value={draft.nameEnglish}*/}
+              {/*/>*/}
+
               <TextInput
+                autoFocus
                 disabled={isSubmitting}
                 id="service-name-en"
                 maxLength={160}
-                onChange={(event) => updateDraft('nameEnglish', event.target.value)}
-                placeholder="Hair Cut"
+                onChange={(event) =>
+                  updateDraft('nameEnglish', event.target.value)
+                }
+                onBlur={() => {
+                  if (!draft.nameArabic.trim() && draft.nameEnglish.trim()) {
+                    updateDraft('nameArabic', draft.nameEnglish.trim());
+                  }
+                }}
+                placeholder="Service Name"
                 required
                 value={draft.nameEnglish}
               />
             </Field>
 
             <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'nameArabic')}
+              error={getFieldError(
+                error?.fieldErrors ?? {},
+                'nameArabic',
+              )}
               htmlFor="service-name-ar"
               label={t('Arabic name')}
             >
@@ -308,7 +616,12 @@ export function ServiceForm({
                 disabled={isSubmitting}
                 id="service-name-ar"
                 maxLength={160}
-                onChange={(event) => updateDraft('nameArabic', event.target.value)}
+                onChange={(event) =>
+                  updateDraft(
+                    'nameArabic',
+                    event.target.value,
+                  )
+                }
                 placeholder="قص الشعر"
                 required
                 value={draft.nameArabic}
@@ -318,9 +631,14 @@ export function ServiceForm({
 
           <div className="form-grid form-grid--two">
             <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'descriptionEnglish')}
+              error={getFieldError(
+                error?.fieldErrors ?? {},
+                'descriptionEnglish',
+              )}
               htmlFor="service-description-en"
-              label={t('English description')}
+              label={t(
+                'English description',
+              )}
               optional
             >
               <TextAreaInput
@@ -328,17 +646,31 @@ export function ServiceForm({
                 disabled={isSubmitting}
                 id="service-description-en"
                 maxLength={1000}
-                onChange={(event) => updateDraft('descriptionEnglish', event.target.value)}
-                placeholder={t('Short service description')}
+                onChange={(event) =>
+                  updateDraft(
+                    'descriptionEnglish',
+                    event.target.value,
+                  )
+                }
+                placeholder={t(
+                  'Short service description',
+                )}
                 rows={3}
-                value={draft.descriptionEnglish}
+                value={
+                  draft.descriptionEnglish
+                }
               />
             </Field>
 
             <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'descriptionArabic')}
+              error={getFieldError(
+                error?.fieldErrors ?? {},
+                'descriptionArabic',
+              )}
               htmlFor="service-description-ar"
-              label={t('Arabic description')}
+              label={t(
+                'Arabic description',
+              )}
               optional
             >
               <TextAreaInput
@@ -347,45 +679,79 @@ export function ServiceForm({
                 disabled={isSubmitting}
                 id="service-description-ar"
                 maxLength={1000}
-                onChange={(event) => updateDraft('descriptionArabic', event.target.value)}
+                onChange={(event) =>
+                  updateDraft(
+                    'descriptionArabic',
+                    event.target.value,
+                  )
+                }
                 placeholder="وصف مختصر للخدمة"
                 rows={3}
-                value={draft.descriptionArabic}
+                value={
+                  draft.descriptionArabic
+                }
               />
             </Field>
           </div>
 
           <div className="form-grid form-grid--three">
             <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'durationMinutes')}
+              error={getFieldError(
+                error?.fieldErrors ?? {},
+                'durationMinutes',
+              )}
               htmlFor="service-duration"
-              label={t('Duration (minutes)')}
+              label={t(
+                'Duration (minutes)',
+              )}
+              optional
             >
               <TextInput
                 disabled={isSubmitting}
                 id="service-duration"
                 inputMode="numeric"
-                min="5"
+                min="0"
                 max="720"
-                onChange={(event) => updateDraft('durationMinutes', event.target.value)}
-                required
+                onChange={(event) =>
+                  updateDraft(
+                    'durationMinutes',
+                    event.target.value,
+                  )
+                }
                 type="number"
-                value={draft.durationMinutes}
+                value={
+                  draft.durationMinutes
+                }
               />
             </Field>
-
             <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'price')}
+              error={getFieldError(
+                error?.fieldErrors ?? {},
+                'price',
+              )}
               htmlFor="service-price"
-              label={t('Price ({currency})', { currency: currencyCode })}
+              label={t(
+                'Price ({currency})',
+                {
+                  currency:
+                    currencyCode,
+                },
+              )}
             >
               <TextInput
                 disabled={isSubmitting}
                 id="service-price"
                 inputMode="decimal"
                 min="0"
-                onChange={(event) => updateDraft('price', event.target.value)}
-                onFocus={(event) => event.currentTarget.select()}
+                onChange={(event) =>
+                  updateDraft(
+                    'price',
+                    event.target.value,
+                  )
+                }
+                onFocus={(event) =>
+                  event.currentTarget.select()
+                }
                 required
                 step={priceStep}
                 type="number"
@@ -394,9 +760,14 @@ export function ServiceForm({
             </Field>
 
             <Field
-              error={getFieldError(error?.fieldErrors ?? {}, 'displayOrder')}
+              error={getFieldError(
+                error?.fieldErrors ?? {},
+                'displayOrder',
+              )}
               htmlFor="service-display-order"
-              label={t('Display order')}
+              label={t(
+                'Display order',
+              )}
             >
               <TextInput
                 disabled={isSubmitting}
@@ -404,43 +775,165 @@ export function ServiceForm({
                 inputMode="numeric"
                 min="0"
                 max="9999"
-                onChange={(event) => updateDraft('displayOrder', event.target.value)}
+                onChange={(event) =>
+                  updateDraft(
+                    'displayOrder',
+                    event.target.value,
+                  )
+                }
                 required
                 type="number"
-                value={draft.displayOrder}
+                value={
+                  draft.displayOrder
+                }
               />
             </Field>
           </div>
 
           <Field
-            error={getFieldError(error?.fieldErrors ?? {}, 'branchIds')}
-            htmlFor="service-branch-search"
+            error={getFieldError(
+              error?.fieldErrors ?? {},
+              'branchIds',
+            )}
+            htmlFor="service-branch-select-trigger"
             label={t('Available branches')}
-            hint={t('Select one branch or multiple branches where this service can be sold and booked.')}
+            hint={t(
+              'Select one branch or multiple branches where this service can be sold and booked.',
+            )}
           >
-            <TextInput
-              autoComplete="off"
-              disabled={isSubmitting}
-              id="service-branch-search"
-              onChange={(event) => setBranchSearch(event.target.value)}
-              placeholder={t('Search branches')}
-              value={branchSearch}
-            />
-            <div className="administration-check-grid">
-              {visibleBranches.map((branch) => (
-                <label className="administration-check" key={branch.id}>
-                  <InputControl
-                    checked={draft.branchIds.includes(branch.id)}
+            <div className="service-branch-select">
+              <button
+                aria-expanded={
+                  branchDropdownOpen
+                }
+                className="service-branch-select__trigger"
+                disabled={isSubmitting}
+                id="service-branch-select-trigger"
+                onClick={() =>
+                  setBranchDropdownOpen(
+                    (current) =>
+                      !current,
+                  )
+                }
+                type="button"
+              >
+                <span>
+                  {draft.branchIds
+                    .length === 0
+                    ? t(
+                      'Select branches',
+                    )
+                    : t(
+                      '{count} branches selected',
+                      {
+                        count:
+                          draft
+                            .branchIds
+                            .length,
+                      },
+                    )}
+                </span>
+
+                <Icon
+                  name="chevronDown"
+                  size={18}
+                />
+              </button>
+
+              {branchDropdownOpen && (
+                <div className="service-branch-select__menu">
+                  <TextInput
+                    autoComplete="off"
                     disabled={isSubmitting}
-                    onChange={() => toggleBranch(branch.id)}
-                    type="checkbox"
+                    id="service-branch-filter"
+                    onChange={(event) =>
+                      setBranchSearch(
+                        event.target.value,
+                      )
+                    }
+                    placeholder={t(
+                      'Search branches',
+                    )}
+                    value={branchSearch}
                   />
-                  <span>
-                    <strong>{branch.name}</strong>
-                    <small>{branch.code}</small>
-                  </span>
-                </label>
-              ))}
+
+                  <div className="service-branch-select__options">
+                    <label className="service-branch-select__row service-branch-select__row--all">
+                      <input
+                        checked={
+                          allVisibleBranchesSelected
+                        }
+                        className="service-branch-select__checkbox"
+                        disabled={
+                          isSubmitting ||
+                          visibleBranches.length ===
+                          0
+                        }
+                        onChange={
+                          toggleAllVisibleBranches
+                        }
+                        type="checkbox"
+                      />
+
+                      <span className="service-branch-select__branch">
+                        <strong>
+                          {t('Select all')}
+                        </strong>
+                      </span>
+                    </label>
+
+                    {visibleBranches.length ===
+                      0 ? (
+                      <div className="service-branch-select__empty">
+                        {t(
+                          'No branches found',
+                        )}
+                      </div>
+                    ) : (
+                      visibleBranches.map(
+                        (branch) => (
+                          <label
+                            className="service-branch-select__row"
+                            key={
+                              branch.id
+                            }
+                          >
+                            <input
+                              checked={draft.branchIds.includes(
+                                branch.id,
+                              )}
+                              className="service-branch-select__checkbox"
+                              disabled={
+                                isSubmitting
+                              }
+                              onChange={() =>
+                                toggleBranch(
+                                  branch.id,
+                                )
+                              }
+                              type="checkbox"
+                            />
+
+                            <span className="service-branch-select__branch">
+                              <strong>
+                                {
+                                  branch.name
+                                }
+                              </strong>
+
+                              <small>
+                                {
+                                  branch.code
+                                }
+                              </small>
+                            </span>
+                          </label>
+                        ),
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </Field>
 
@@ -453,8 +946,16 @@ export function ServiceForm({
             >
               {t('Cancel')}
             </ActionButton>
-            <ActionButton isLoading={isSubmitting} type="submit">
-              {isEditing ? t('Save service') : t('Create service')}
+
+            <ActionButton
+              isLoading={isSubmitting}
+              type="submit"
+            >
+              {isEditing
+                ? t('Save service')
+                : t(
+                  'Create service',
+                )}
             </ActionButton>
           </footer>
         </form>

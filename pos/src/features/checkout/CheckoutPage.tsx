@@ -13,6 +13,7 @@ import { PosHeader } from '../shell/PosHeader';
 import { PosSidebar } from '../shell/PosSidebar';
 import { PrintableReceipt } from '../invoices/PrintableReceipt';
 import { useCheckout } from './useCheckout';
+import { useInvoiceReport } from '../invoices/useInvoiceReport';
 
 export interface CheckoutPageProps {
   languageControl: ReactNode;
@@ -310,6 +311,11 @@ function CompletedSale({
   workspace: PosWorkspace;
 }) {
   const { locale, t } = usePosLocale();
+  const {
+  isOpeningReport,
+  reportError,
+  openInvoiceReport,
+} = useInvoiceReport(session.accessToken);
   return (
     <main className="completed-sale workspace-panel">
       <div className="completed-sale__header">
@@ -325,10 +331,23 @@ function CompletedSale({
         locale={locale}
         workspace={workspace}
       />
+      {reportError && (
+  <p className="global-alert" role="alert">
+    {reportError}
+  </p>
+)}
       <div className="completed-actions">
-        <button className="button-secondary" onClick={() => window.print()} type="button">
+        {/* <button className="button-secondary" onClick={() => window.print()} type="button">
           {t('print')}
-        </button>
+        </button> */}
+        <button
+  className="button-secondary"
+  disabled={isOpeningReport}
+  onClick={() => void openInvoiceReport(invoice.invoice.id)}
+  type="button"
+>
+  {isOpeningReport ? 'Preparing PDF...' : t('print')}
+</button>
         <button onClick={onNewBilling} type="button">
           {t('newBilling')}
         </button>

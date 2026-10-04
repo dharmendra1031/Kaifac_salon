@@ -1,0 +1,120 @@
+import type { PosSaleDraft } from '../../core/types';
+import type { PosLocale } from '../../core/locale';
+import type { PosOperationsCopy } from '../../shared/types/posOperations';
+import type { HeldBill } from './useHeldBills';
+
+export function HeldBillsPanel({
+  activeDraft,
+  copy,
+  heldBills,
+  holdLabel,
+  isLoading,
+  isSaving,
+  locale,
+  onDelete,
+  onHold,
+  onHoldLabelChange,
+  onRestore,
+}: {
+  activeDraft: PosSaleDraft | null;
+  copy: PosOperationsCopy;
+  heldBills: HeldBill[];
+  holdLabel: string;
+  isLoading: boolean;
+  isSaving: boolean;
+  locale: PosLocale;
+  onDelete: (bill: HeldBill) => Promise<void>;
+  onHold: () => Promise<void>;
+  onHoldLabelChange: (value: string) => void;
+  onRestore: (bill: HeldBill) => Promise<boolean>;
+}) {
+  return (
+    <section className="held-bills-panel pos-tool-panel" aria-busy={isLoading || isSaving}>
+      <div className="pos-tool-heading">
+        <div>
+          <h3>{copy.currentBill}</h3>
+          <small>
+            {activeDraft?.lines.length ?? 0} {copy.items}
+            {activeDraft?.guestName ? ` · ${activeDraft.guestName}` : ''}
+          </small>
+        </div>
+      </div>
+
+      <div className="hold-current-card">
+        <label>
+          <span>{copy.holdName}</span>
+          <input
+            disabled={isSaving}
+            onChange={(event) => onHoldLabelChange(event.target.value)}
+            placeholder={copy.holdNamePlaceholder}
+            value={holdLabel}
+          />
+        </label>
+        <button
+          className="button-primary"
+          disabled={!activeDraft?.lines.length || isSaving}
+          onClick={() => void onHold()}
+          type="button"
+        >
+          {copy.holdBill}
+        </button>
+      </div>
+
+      <small className="pos-tool-help">{copy.restoreNote}</small>
+
+      <div className="held-bill-list">
+        {heldBills.length === 0 ? (
+          <div className="empty-state">
+            <strong>{isLoading ? '…' : copy.noHeldBills}</strong>
+          </div>
+        ) : (
+          heldBills.map((bill) => (
+            <article className="held-bill-card" key={bill.id}>
+              <div>
+                <strong>{bill.label}</strong>
+                <small>
+                  {bill.itemCount} {copy.items}
+                  {bill.guestMobile ? ` · ${bill.guestMobile}` : ''}
+                </small>
+                <small>{formatDateTime(bill.createdAtUtc, locale)}</small>
+              </div>
+              <div>
+                <button
+                  className="button-primary"
+                  disabled={isSaving}
+                  onClick={() => void onRestore(bill)}
+                  type="button"
+                >
+                  {copy.restore}
+                </button>
+                <button
+                  className="button-secondary"
+                  disabled={isSaving}
+                  onClick={() => void onDelete(bill)}
+                  type="button"
+                >
+                  {copy.delete}
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
+function formatDateTime(value: string, locale: PosLocale): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(numberLocale(locale), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function numberLocale(locale: PosLocale): string {
+  if (locale === 'ar') return 'ar';
+  if (locale === 'hi') return 'hi-IN';
+  return 'en-GB';
+}

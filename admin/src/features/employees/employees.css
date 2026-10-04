@@ -291,6 +291,22 @@
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
 }
 .employees-page .admin-resource-editor__workspace,
+.employees-page .admin-form-card {
+  max-width: 1080px;
+}
+
+.employees-page .admin-form-card__body {
+  gap: 18px;
+}
+
+.employees-page .phase2-grid {
+  align-items: start;
+  gap: 14px 18px;
+}
+
+  .employees-page .phase2-grid > label {
+    align-content: start;
+  }
 .employees-page form,
 .employees-page .admin-form-layout,
 .employees-page .phase2-grid > * {
@@ -329,9 +345,61 @@
   font-weight: 500;
   line-height: 1.35;
 }
-.employees-page label.has-error .employee-phone-input {
-  border-color: var(--ui-danger);
+.employees-page label.has-error {
+  color: var(--color-danger);
 }
+
+  .employees-page label.has-error input,
+  .employees-page label.has-error select,
+  .employees-page label.has-error textarea {
+    border-color: var(--color-danger) !important;
+  }
+
+  .employees-page label.has-error .employee-phone-input {
+    border-color: var(--color-danger) !important;
+  }
+
+.employees-page label > small.field-error {
+  color: var(--color-danger) !important;
+  font-weight: 600;
+}
+
+.employees-page
+input[aria-invalid='true']:focus,
+.employees-page
+select[aria-invalid='true']:focus,
+.employees-page
+textarea[aria-invalid='true']:focus {
+  border-color: var(--color-danger) !important;
+  box-shadow: 0 0 0 2px var(--color-danger-soft) !important;
+  outline: none;
+}
+
+.employees-page .phase2-card
+input[aria-invalid='true'],
+.employees-page .phase2-card
+textarea[aria-invalid='true'],
+.employees-page .phase2-card
+select[aria-invalid='true'] {
+  border-color: var(--ui-danger) !important;
+  box-shadow: 0 0 0 1px var(--ui-danger);
+}
+
+  .employees-page .phase2-card
+  input[aria-invalid='true']:focus,
+  .employees-page .phase2-card
+  textarea[aria-invalid='true']:focus,
+  .employees-page .phase2-card
+  select[aria-invalid='true']:focus {
+    border-color: var(--ui-danger) !important;
+    outline: 2px solid var(--ui-danger);
+    outline-offset: 1px;
+  }
+
+.employees-page .phase2-card label.has-error {
+  color: var(--ui-danger);
+}
+
 .employees-page label > small.field-error {
   color: var(--ui-danger) !important;
 }

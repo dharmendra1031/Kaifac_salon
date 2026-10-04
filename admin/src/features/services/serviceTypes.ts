@@ -38,6 +38,7 @@ export interface ServiceListResponse {
   currencySymbol: string;
   currencyDecimalDigits: number;
   branches: ServiceBranchOption[];
+  canViewAllBranches: boolean;
   items: SalonService[];
 }
 
@@ -65,6 +66,7 @@ export interface SalonServiceDraft {
 }
 
 export interface ServiceFilters {
+  branchId: string;
   categoryId: string;
   includeInactive: boolean;
   search: string;
@@ -85,7 +87,7 @@ export const emptyServiceDraft: SalonServiceDraft = {
   imageUrl: '',
   descriptionEnglish: '',
   descriptionArabic: '',
-  durationMinutes: '30',
+  durationMinutes: '0',
   price: '0.000',
   displayOrder: '0',
   branchIds: [],

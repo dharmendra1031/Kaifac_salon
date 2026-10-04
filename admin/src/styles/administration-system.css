@@ -323,3 +323,9 @@
     width: 100%;
   }
 }
+:is( .administration-users-panel, .administration-branches-panel, .administration-roles-panel ) .administration-panel-heading > .button {
+  white-space: nowrap;
+  min-width: max-content;
+}
+
+

@@ -62,14 +62,22 @@ public sealed partial class EmployeeManagementService
             })
             .SingleAsync(cancellationToken);
 
+        //return new EmployeeOptionsResult(
+        //    await GetTodayLocalDateAsync(scope.SalonId, cancellationToken),
+        //    branches,
+        //    services,
+        //    access.CanManageMaster,
+        //    phoneRules.PhoneCountryCode,
+        //    phoneRules.PhoneMinLength,
+        //    phoneRules.PhoneMaxLength);
+
         return new EmployeeOptionsResult(
-            await GetTodayLocalDateAsync(scope.SalonId, cancellationToken),
-            branches,
-            services,
-            access.CanManageMaster,
-            phoneRules.PhoneCountryCode,
-            phoneRules.PhoneMinLength,
-            phoneRules.PhoneMaxLength);
+        await GetTodayLocalDateAsync(scope.SalonId, cancellationToken),
+        await GenerateNextEmployeeCodeAsync( scope.SalonId,cancellationToken),
+        branches,  services, access.CanManageMaster,
+        phoneRules.PhoneCountryCode,
+       phoneRules.PhoneMinLength,
+       phoneRules.PhoneMaxLength);
     }
 
     public async Task<IReadOnlyCollection<EmployeeSummaryResult>> GetEmployeesAsync(
@@ -157,7 +165,8 @@ public sealed partial class EmployeeManagementService
                 command.Skills,
                 token);
 
-            var code = NormalizeCode(command.Code);
+           //var code = NormalizeCode(command.Code);
+            var code = await GenerateNextEmployeeCodeAsync( scope.SalonId, token);
             var mobile = await NormalizePhoneAsync(scope.SalonId, command.Mobile, token);
             var email = NormalizeEmail(command.Email);
             await EnsureUniqueIdentityAsync(
@@ -180,6 +189,7 @@ public sealed partial class EmployeeManagementService
                 JobTitleEnglish = NormalizeOptional(command.JobTitleEnglish),
                 JobTitleArabic = NormalizeOptional(command.JobTitleArabic),
                 HireDate = command.HireDate,
+                Target = command.Target,
                 IsBookable = command.IsBookable,
                 Notes = NormalizeOptional(command.Notes),
                 CreatedByUserId = scope.UserId
@@ -261,6 +271,7 @@ public sealed partial class EmployeeManagementService
             employee.JobTitleEnglish = NormalizeOptional(command.JobTitleEnglish);
             employee.JobTitleArabic = NormalizeOptional(command.JobTitleArabic);
             employee.HireDate = command.HireDate;
+            employee.Target = command.Target;
             employee.IsBookable = command.IsBookable;
             employee.Notes = NormalizeOptional(command.Notes);
             employee.UpdatedByUserId = scope.UserId;
@@ -328,4 +339,29 @@ public sealed partial class EmployeeManagementService
                 access.ReadableBranchIds,
                 token);
         }, cancellationToken);
+
+
+
+    private async Task<string> GenerateNextEmployeeCodeAsync(
+    long salonId,
+    CancellationToken cancellationToken)
+    {
+        var codes = await _dbContext.Employees
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == salonId &&
+                item.DeletedAtUtc == null)
+            .Select(item => item.Code)
+            .ToArrayAsync(cancellationToken);
+
+        var next = codes
+            .Select(code =>
+                int.TryParse(code, out var value)
+                    ? value
+                    : 0)
+            .DefaultIfEmpty(0)
+            .Max() + 1;
+
+        return next.ToString();
+    }
 }

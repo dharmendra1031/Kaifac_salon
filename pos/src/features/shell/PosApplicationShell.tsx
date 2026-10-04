@@ -24,6 +24,11 @@ export function PosApplicationShell({
   onSwitchBranch: (branchId: number) => Promise<void>;
 }) {
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;
+  const posNo =
+  session.user.branches.find((branch) => branch.branchId === branchId)?.posNo ?? 1;
+
+const saleSessionKey =
+  `${session.user.salonId}:${session.user.userId}:${branchId}:${posNo}`;
   const switchBranch = (branchId: string) => onSwitchBranch(Number(branchId));
   const [invoiceOpenSequence, setInvoiceOpenSequence] = useState(0);
   const [toolsOpenRequest, setToolsOpenRequest] = useState<PosOpenRequest<PosToolTab> | null>(null);
@@ -35,10 +40,11 @@ export function PosApplicationShell({
 
   return (
     <PosSaleProvider
-      accessToken={session.accessToken}
-      branchId={branchId}
-      posNo={session.user.branches.find((branch) => branch.branchId === branchId)?.posNo ?? 1}
-    >
+  key={saleSessionKey}
+  accessToken={session.accessToken}
+  branchId={branchId}
+  posNo={posNo}
+>
       <CheckoutPage
         languageControl={languageControl}
         session={session}

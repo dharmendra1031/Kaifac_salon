@@ -5,6 +5,7 @@ import type { PosSession } from '../../core/types';
 import { InvoiceDetail } from './InvoiceDetail';
 import { focusableElements, formatMoney } from './invoiceUtils';
 import { useInvoiceHistory } from './useInvoiceHistory';
+import { useInvoiceReport } from './useInvoiceReport';
 
 export interface InvoiceHistoryProps {
   session: PosSession;
@@ -20,6 +21,11 @@ export interface InvoiceHistoryProps {
 /** Invoice history, refund and void UI. Checkout is intentionally not rendered here. */
 export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProps) {
   const { locale } = usePosLocale();
+  const {
+  isOpeningReport,
+  reportError,
+  openInvoiceReport,
+} = useInvoiceReport(session.accessToken);
   const copy = posTranslations[locale];
   const invoice = useInvoiceHistory({ copy, locale, session });
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -280,6 +286,15 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
                 ref={detailRef}
                 tabIndex={-1}
               >
+                {isOpeningReport && (
+  <p role="status">Preparing invoice PDF...</p>
+)}
+
+{reportError && (
+  <p className="global-alert" role="alert">
+    {reportError}
+  </p>
+)}
                 {invoice.isLoadingDetail ? (
                   <p className="empty-state">{copy.loading}</p>
                 ) : !invoice.selectedInvoice || !invoice.workspace ? (
@@ -302,7 +317,12 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
                     selectedRefundTotal={invoice.selectedRefundTotal}
                     onCancelAction={invoice.cancelAction}
                     onClearSelection={invoice.clearReturnSelection}
-                    onPrint={() => window.print()}
+                    // onPrint={() => window.print()}
+                    onPrint={() => {
+  if (invoice.selectedInvoice) {
+    void openInvoiceReport(invoice.selectedInvoice.invoice.id);
+  }
+}}
                     onReasonChange={invoice.setReason}
                     onRefund={() => void invoice.submitRefund()}
                     onRefundReferenceChange={invoice.setRefundReference}

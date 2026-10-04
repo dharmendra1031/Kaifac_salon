@@ -1,6 +1,9 @@
 using Salon.Application.Features.Reports;
 using System.Globalization;
 using System.Text;
+using Salon.Api.Reports;
+
+
 
 namespace Salon.Api.Endpoints.Reports;
 
@@ -11,15 +14,22 @@ public static class ReportEndpoints
         endpoints.MapGet("/api/reports/catalog", () => Results.Ok(ReportCatalog.All))
             .WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));
 
-        endpoints.MapGet("/api/reports/detail/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, int? page, int? pageSize, IReportService service, CancellationToken token) =>
+        endpoints.MapGet("/api/reports/detail/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, int? page, int? pageSize, string? view, long? branchId, IReportService service, CancellationToken token) =>
         {
             if (from is null || to is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["dateRange"] = ["From and to dates are required."] });
-            try { return Results.Ok(await service.GetTabularReportAsync(reportKey, from.Value, to.Value, asOfUtc ?? DateTime.UtcNow, page ?? 1, pageSize ?? 25, token)); }
+            try
+            {
+                var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
+                var result = string.Equals(view, "details", StringComparison.OrdinalIgnoreCase)
+                    ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token)
+                    : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId);
+                return Results.Ok(result);
+            }
             catch (ArgumentException exception) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["request"] = [exception.Message] }); }
             catch (KeyNotFoundException) { return Results.NotFound(); }
         }).WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));
 
-        endpoints.MapGet("/api/reports/export/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, IReportService service, CancellationToken token) =>
+        endpoints.MapGet("/api/reports/export/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, string? view, long? branchId, IReportService service, CancellationToken token) =>
         {
             if (from is null || to is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["dateRange"] = ["From and to dates are required."] });
             try
@@ -29,13 +39,15 @@ public static class ReportEndpoints
                 var page = 1;
                 while (true)
                 {
-                    var result = await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token);
+                    var result = string.Equals(view, "details", StringComparison.OrdinalIgnoreCase)
+                        ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token)
+                        : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId);
                     foreach (var row in result.Rows)
                         AppendCsv(csv, row.Key, row.Label, row.Detail, row.Count, row.Value, row.SecondaryValue);
                     if (page * result.PageSize >= result.TotalCount) break;
                     page++;
                 }
-                return Results.File(Encoding.UTF8.GetBytes(csv.ToString()), "text/csv; charset=utf-8", $"{reportKey}-{from:yyyyMMdd}-{to:yyyyMMdd}.csv");
+                return Results.File(Encoding.UTF8.GetBytes(csv.ToString()), "text/csv; charset=utf-8", $"{reportKey}-{(string.Equals(view, "details", StringComparison.OrdinalIgnoreCase) ? "details" : "summary")}-{from:yyyyMMdd}-{to:yyyyMMdd}.csv");
             }
             catch (ArgumentException exception) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["request"] = [exception.Message] }); }
             catch (KeyNotFoundException) { return Results.NotFound(); }
@@ -117,6 +129,239 @@ public static class ReportEndpoints
             policy.RequireClaim("permission", ReportPermissionCodes.View);
             policy.RequireClaim("permission", ReportPermissionCodes.Export);
         });
+
+        endpoints.MapGet(
+    "/api/reports/print/{reportKey}",
+    async (
+        string reportKey,
+        DateOnly? from,
+        DateOnly? to,
+        DateTime? asOfUtc,
+        string? view,
+        string? language,
+        long? branchId,
+        IReportService service,
+        IWebHostEnvironment environment,
+        CancellationToken token) =>
+    {
+        if (from is null || to is null)
+        {
+            return Results.ValidationProblem(
+                new Dictionary<string, string[]>
+                {
+                    ["dateRange"] =
+                    [
+                        "From and to dates are required."
+                    ]
+                });
+        }
+
+        try
+        {
+            var printLanguage =
+                string.Equals(
+                    language,
+                    "ar",
+                    StringComparison.OrdinalIgnoreCase)
+                    ? "ar"
+                    : "en";
+
+            var isDetails = string.Equals(
+                view,
+                "details",
+                StringComparison.OrdinalIgnoreCase);
+
+            var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
+
+            var brandingInfo =
+                await service.GetReportBrandingAsync(token);
+
+            var logo = await ReportLogoLoader.LoadAsync(
+                brandingInfo.LogoUrl,
+                brandingInfo.SalonId,
+                environment,
+                token);
+
+            var branding = ReportBrandingData.Create(
+                brandingInfo.SalonName,
+                logo.Bytes,
+                logo.Mime);
+
+            byte[] pdf;
+
+            var requestedDefinition = ReportCatalog.All
+                .SelectMany(category => category.Reports)
+                .FirstOrDefault(item =>
+                    string.Equals(
+                        item.Key,
+                        reportKey,
+                        StringComparison.OrdinalIgnoreCase));
+
+            // Keep report-specific print keys (for example staff-wise-sales)
+            // when they have their own RDLC. Otherwise normalize aliases such
+            // as monthly-sales-summary -> sales-summary before choosing the
+            // sales PDF renderer.
+            var salesPrintKey = SalesReportPdf.Supports(reportKey)
+                ? reportKey
+                : ReportKeys.Normalize(reportKey);
+
+            if (SalesReportPdf.Supports(salesPrintKey))
+            {
+                var report =
+                    await service.GetSalesPrintReportAsync(
+                        salesPrintKey,
+                        from.Value,
+                        to.Value,
+                        snapshotUtc,
+                        token);
+
+                if (isDetails)
+                {
+                    var detailRows = new List<TabularReportRowResult>();
+                    var detailPageNumber = 1;
+
+                    while (true)
+                    {
+                        var detailPage = await service.GetSalesDetailReportAsync(
+                            salesPrintKey,
+                            from.Value,
+                            to.Value,
+                            snapshotUtc,
+                            detailPageNumber,
+                            200,
+                            token);
+
+                        detailRows.AddRange(detailPage.Rows);
+
+                        if (detailPageNumber * detailPage.PageSize >= detailPage.TotalCount)
+                        {
+                            break;
+                        }
+
+                        detailPageNumber++;
+                    }
+
+                    pdf = SalesReportPdf.RenderDetails(
+                        report,
+                        detailRows,
+                        branding,
+                        printLanguage);
+                }
+                else
+                {
+                    var printableReport =
+                        requestedDefinition is not null &&
+                        !string.Equals(
+                            salesPrintKey,
+                            reportKey,
+                            StringComparison.OrdinalIgnoreCase)
+                            ? report with
+                            {
+                                Title = requestedDefinition.Title
+                            }
+                            : report;
+
+                    pdf = SalesReportPdf.Render(
+                        printableReport,
+                        branding,
+                        printLanguage);
+                }
+            }
+            else
+            {
+                if (isDetails)
+                {
+                    throw new ArgumentException(
+                        "Details view is currently supported only for the sales report suite.");
+                }
+
+                var definition = requestedDefinition;
+
+                if (definition is null || !definition.IsAvailable)
+                {
+                    throw new KeyNotFoundException(
+                        $"Print report '{reportKey}' was not found.");
+                }
+
+                var rows = new List<TabularReportRowResult>();
+                TabularReportResult? firstPage = null;
+                var pageNumber = 1;
+
+                while (true)
+                {
+                    var pageResult = await service.GetTabularReportAsync(
+                        reportKey,
+                        from.Value,
+                        to.Value,
+                        snapshotUtc,
+                        pageNumber,
+                        200,
+                        token,
+                        branchId);
+
+                    firstPage ??= pageResult;
+                    rows.AddRange(pageResult.Rows);
+
+                    if (pageNumber * pageResult.PageSize >= pageResult.TotalCount)
+                    {
+                        break;
+                    }
+
+                    pageNumber++;
+                }
+
+                if (firstPage is null)
+                {
+                    throw new InvalidOperationException(
+                        "The report did not return metadata for printing.");
+                }
+
+                pdf = TabularReportPdf.Render(
+                    firstPage,
+                    rows,
+                    definition.Title,
+                    branding,
+                    printLanguage);
+            }
+
+            var fileName =
+                $"{reportKey}-{(isDetails ? "details" : "summary")}-{from.Value:yyyyMMdd}-{to.Value:yyyyMMdd}.pdf";
+
+            return Results.File(
+                pdf,
+                "application/pdf",
+                fileName);
+        }
+        catch (ArgumentException exception)
+        {
+            return Results.ValidationProblem(
+                new Dictionary<string, string[]>
+                {
+                    ["request"] =
+                    [
+                        exception.Message
+                    ]
+                });
+        }
+        catch (KeyNotFoundException)
+        {
+            return Results.NotFound();
+        }
+    })
+    .WithTags("Reports")
+    .RequireAuthorization(policy =>
+    {
+        policy.RequireClaim(
+            "permission",
+            ReportPermissionCodes.View);
+
+        policy.RequireClaim(
+            "permission",
+            ReportPermissionCodes.Export);
+    });
+
+
+
         return endpoints;
     }
 

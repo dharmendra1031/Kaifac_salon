@@ -158,6 +158,7 @@ public sealed record ServiceListResponse(
     string CurrencySymbol,
     int CurrencyDecimalDigits,
     IReadOnlyCollection<ServiceBranchOptionResponse> Branches,
+     bool CanViewAllBranches,
     IReadOnlyCollection<SalonServiceResponse> Items)
 {
     public static ServiceListResponse FromResult(ServiceListResult result) =>
@@ -166,5 +167,6 @@ public sealed record ServiceListResponse(
             result.CurrencySymbol,
             result.CurrencyDecimalDigits,
             result.Branches.Select(ServiceBranchOptionResponse.FromResult).ToArray(),
+              result.CanViewAllBranches,
             result.Items.Select(SalonServiceResponse.FromResult).ToArray());
 }

@@ -10,6 +10,7 @@ public sealed record EmployeeBranchOptionResult(long Id, string Code, string Nam
 public sealed record EmployeeServiceOptionResult(long Id, string Code, string NameEnglish, string NameArabic, int DurationMinutes);
 public sealed record EmployeeOptionsResult(
     DateOnly TodayLocalDate,
+    string NextEmployeeCode,
     IReadOnlyCollection<EmployeeBranchOptionResult> Branches,
     IReadOnlyCollection<EmployeeServiceOptionResult> Services,
     bool CanManageMaster,

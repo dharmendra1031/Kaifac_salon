@@ -25,6 +25,47 @@ public sealed partial class AdministrationManagementService
 
             var timeZoneId = NormalizeOptional(command.TimeZoneId) ?? salon.Settings.TimeZoneId;
             ValidateBranchTimeZone(timeZoneId);
+            var code = NormalizeCode(command.Code);
+            var name = NormalizeRequired(command.Name);
+
+            // Same salon me duplicate branch code allowed nahi hai.
+            var duplicateCode = await _dbContext.Branches
+                .AsNoTracking()
+                .AnyAsync(
+                    item =>
+                        item.SalonId == scope.SalonId &&
+                        item.Code == code &&
+                        item.DeletedAtUtc == null,
+                    cancellationToken);
+
+            if (duplicateCode)
+            {
+                throw new AdministrationValidationException(
+                    new Dictionary<string, string[]>
+                    {
+                        ["code"] = ["Branch code already exists."]
+                    });
+            }
+
+            // Same salon me duplicate branch name bhi allowed nahi hai.
+            var duplicateName = await _dbContext.Branches
+                .AsNoTracking()
+                .AnyAsync(
+                    item =>
+                        item.SalonId == scope.SalonId &&
+                        item.Name == name &&
+                        item.DeletedAtUtc == null,
+                    cancellationToken);
+
+            if (duplicateName)
+            {
+                throw new AdministrationValidationException(
+                    new Dictionary<string, string[]>
+                    {
+                        ["name"] = ["Branch name already exists."]
+                    });
+            }
+
             var branch = new Branch
             {
                 SalonId = scope.SalonId,
@@ -84,6 +125,46 @@ public sealed partial class AdministrationManagementService
 
         var timeZoneId = NormalizeOptional(command.TimeZoneId) ?? branch.TimeZoneId;
         ValidateTimeZone(timeZoneId);
+        var code = NormalizeCode(command.Code);
+        var name = NormalizeRequired(command.Name);
+
+        var duplicateCode = await _dbContext.Branches
+            .AsNoTracking()
+            .AnyAsync(
+                item =>
+                    item.SalonId == scope.SalonId &&
+                    item.Id != branch.Id &&
+                    item.Code == code &&
+                    item.DeletedAtUtc == null,
+                cancellationToken);
+
+        if (duplicateCode)
+        {
+            throw new AdministrationValidationException(
+                new Dictionary<string, string[]>
+                {
+                    ["code"] = ["Branch code already exists."]
+                });
+        }
+
+        var duplicateName = await _dbContext.Branches
+            .AsNoTracking()
+            .AnyAsync(
+                item =>
+                    item.SalonId == scope.SalonId &&
+                    item.Id != branch.Id &&
+                    item.Name == name &&
+                    item.DeletedAtUtc == null,
+                cancellationToken);
+
+        if (duplicateName)
+        {
+            throw new AdministrationValidationException(
+                new Dictionary<string, string[]>
+                {
+                    ["name"] = ["Branch name already exists."]
+                });
+        }
         branch.Code = NormalizeCode(command.Code);
         branch.Name = NormalizeRequired(command.Name);
         branch.PosNo = command.PosNo;

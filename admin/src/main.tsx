@@ -51,6 +51,7 @@ import './styles/auth-login-polish.css';
 import './styles/visual-first.css';
 import './styles/responsive-forms.css';
 import './styles/field-labels.css';
+import './features/reports/reports-fixes.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

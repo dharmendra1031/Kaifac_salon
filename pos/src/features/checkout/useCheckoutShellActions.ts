@@ -28,26 +28,35 @@ export function useCheckoutShellActions({
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
 
   async function changeBranch(branchId: string) {
-    if (
-      !branchId ||
-      Number(branchId) === currentBranchId ||
-      isSwitchingBranch ||
-      isCompletionLocked
-    ) {
-      return;
-    }
-    if (hasDraftData && !window.confirm(switchBranchDraftConfirm)) return;
+  const nextBranchId = Number(branchId);
 
-    setIsSwitchingBranch(true);
-    setError(null);
-    try {
-      await onSwitchBranch(branchId);
-    } catch (caught: unknown) {
-      setError(errorMessage(caught, switchBranchFailed));
-    } finally {
-      setIsSwitchingBranch(false);
-    }
+  if (
+    !Number.isSafeInteger(nextBranchId) ||
+    nextBranchId <= 0 ||
+    nextBranchId === currentBranchId ||
+    isSwitchingBranch ||
+    isCompletionLocked
+  ) {
+    return;
   }
+
+  if (!window.confirm(switchBranchDraftConfirm)) {
+    return;
+  }
+
+  setIsSwitchingBranch(true);
+  setError(null);
+
+  try {
+    // Empty cart bhi persist karo, taaki cleared items wapas restore na hon.
+    await persistDraft();
+    await onSwitchBranch(branchId);
+  } catch (caught: unknown) {
+    setError(errorMessage(caught, switchBranchFailed));
+  } finally {
+    setIsSwitchingBranch(false);
+  }
+}
 
   async function logout() {
     // Financial request ka result uncertain ho to session unmount nahi karte. Same

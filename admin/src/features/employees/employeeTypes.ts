@@ -15,6 +15,7 @@ export interface EmployeeServiceOption {
 
 export interface EmployeeOptions {
   todayLocalDate: string;
+  nextEmployeeCode: string;
   branches: EmployeeBranchOption[];
   services: EmployeeServiceOption[];
   canManageMaster: boolean;

@@ -259,9 +259,9 @@ export function RoleAdministrationPanel({
             disabled={isSubmitting}
             onClick={() => reset(true)}
             type="button"
-            variant="secondary"
+            variant="primary"
           >
-            {t('New role')}
+            {t('New Role')}
           </ActionButton>
         </div>
         <IndexTable

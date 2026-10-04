@@ -61,7 +61,8 @@ public sealed class AdministrationOverviewReader(
             ? await _dbContext.Branches
                 .AsNoTracking()
                 .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
-                .OrderBy(item => item.Name)
+                //.OrderBy(item => item.Name)
+                .OrderBy(item => item.Id)
                 .Select(item => new AdministrationBranchResult(
                     item.Id,
                     item.Code,

@@ -13,6 +13,14 @@ internal sealed class ServiceCategoryConfiguration
         builder.HasIndex(item => new { item.SalonId, item.Code })
             .IsUnique()
             .HasFilter("[deleted_at_utc] IS NULL");
+
+        builder.HasIndex(item => new { item.SalonId, item.NameEnglish })
+     .IsUnique()
+     .HasFilter("[deleted_at_utc] IS NULL");
+
+        builder.HasIndex(item => new { item.SalonId, item.NameArabic })
+            .IsUnique()
+            .HasFilter("[deleted_at_utc] IS NULL");
         builder.HasIndex(item => new { item.SalonId, item.DisplayOrder, item.NameEnglish });
         builder.Property(item => item.Code).HasMaxLength(50).IsRequired();
         builder.Property(item => item.NameEnglish).HasMaxLength(160).IsRequired();

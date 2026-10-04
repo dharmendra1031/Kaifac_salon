@@ -15,5 +15,268 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="ReportViewerCore.NETCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../../../admin/public/salon-logo.png">
+      <LogicalName>Salon.Api.Reports.salon-logo.png</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Reports/ReportsDataSet.xsd">
+      <LogicalName>Salon.Api.Reports.ReportsDataSet.xsd</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PosInvoice.rdlc">
+      <LogicalName>Salon.Api.Reports.PosInvoice.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PosReceipt.rdlc">
+      <LogicalName>Salon.Api.Reports.PosReceipt.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/DailySales.rdlc">
+      <LogicalName>Salon.Api.Reports.DailySales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/DateWiseSales.rdlc">
+      <LogicalName>Salon.Api.Reports.DateWiseSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/InvoiceWiseSales.rdlc">
+      <LogicalName>Salon.Api.Reports.InvoiceWiseSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/BranchWiseSales.rdlc">
+      <LogicalName>Salon.Api.Reports.BranchWiseSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ServiceWiseSales.rdlc">
+      <LogicalName>Salon.Api.Reports.ServiceWiseSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/CustomerWiseSales.rdlc">
+      <LogicalName>Salon.Api.Reports.CustomerWiseSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StaffWiseSales.rdlc">
+      <LogicalName>Salon.Api.Reports.StaffWiseSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/SalesDetails.rdlc">
+      <LogicalName>Salon.Api.Reports.SalesDetails.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/InvoiceWiseDetails.rdlc">
+      <LogicalName>Salon.Api.Reports.InvoiceWiseDetails.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/TabularReport.rdlc">
+      <LogicalName>Salon.Api.Reports.TabularReport.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/DailyAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.DailyAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/UpcomingAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.UpcomingAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/CompletedAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.CompletedAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/CancelledAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.CancelledAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/NoShowAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.NoShowAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/RescheduledAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.RescheduledAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StaffWiseAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.StaffWiseAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/BranchWiseAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.BranchWiseAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ServiceWiseAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.ServiceWiseAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/AppointmentConversion.rdlc">
+      <LogicalName>Salon.Api.Reports.AppointmentConversion.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PeakHours.rdlc">
+      <LogicalName>Salon.Api.Reports.PeakHours.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/OnlineVsWalkInAppointment.rdlc">
+      <LogicalName>Salon.Api.Reports.OnlineVsWalkInAppointment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ServiceCategoryPerformance.rdlc">
+      <LogicalName>Salon.Api.Reports.ServiceCategoryPerformance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ProductPerformance.rdlc">
+      <LogicalName>Salon.Api.Reports.ProductPerformance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StockValuation.rdlc">
+      <LogicalName>Salon.Api.Reports.StockValuation.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/LowStock.rdlc">
+      <LogicalName>Salon.Api.Reports.LowStock.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StockMovement.rdlc">
+      <LogicalName>Salon.Api.Reports.StockMovement.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PurchasePerformance.rdlc">
+      <LogicalName>Salon.Api.Reports.PurchasePerformance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PurchaseRegister.rdlc">
+      <LogicalName>Salon.Api.Reports.PurchaseRegister.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/BranchPurchase.rdlc">
+      <LogicalName>Salon.Api.Reports.BranchPurchase.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ProductPurchase.rdlc">
+      <LogicalName>Salon.Api.Reports.ProductPurchase.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PurchaseCost.rdlc">
+      <LogicalName>Salon.Api.Reports.PurchaseCost.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PurchaseTax.rdlc">
+      <LogicalName>Salon.Api.Reports.PurchaseTax.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/EmployeeSales.rdlc">
+      <LogicalName>Salon.Api.Reports.EmployeeSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/CommissionPerformance.rdlc">
+      <LogicalName>Salon.Api.Reports.CommissionPerformance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/AttendanceSummary.rdlc">
+      <LogicalName>Salon.Api.Reports.AttendanceSummary.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PayrollSummary.rdlc">
+      <LogicalName>Salon.Api.Reports.PayrollSummary.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/MembershipPerformance.rdlc">
+      <LogicalName>Salon.Api.Reports.MembershipPerformance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/MembershipStatus.rdlc">
+      <LogicalName>Salon.Api.Reports.MembershipStatus.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/MembershipRenewal.rdlc">
+      <LogicalName>Salon.Api.Reports.MembershipRenewal.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/MembershipUtilization.rdlc">
+      <LogicalName>Salon.Api.Reports.MembershipUtilization.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/MembershipBalance.rdlc">
+      <LogicalName>Salon.Api.Reports.MembershipBalance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/CustomerMembership.rdlc">
+      <LogicalName>Salon.Api.Reports.CustomerMembership.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/BranchMembership.rdlc">
+      <LogicalName>Salon.Api.Reports.BranchMembership.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/MembershipDiscount.rdlc">
+      <LogicalName>Salon.Api.Reports.MembershipDiscount.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PackageStatus.rdlc">
+      <LogicalName>Salon.Api.Reports.PackageStatus.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PackageUtilization.rdlc">
+      <LogicalName>Salon.Api.Reports.PackageUtilization.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PackageBalance.rdlc">
+      <LogicalName>Salon.Api.Reports.PackageBalance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/CustomerPackageReport.rdlc">
+      <LogicalName>Salon.Api.Reports.CustomerPackageReport.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/BranchPackage.rdlc">
+      <LogicalName>Salon.Api.Reports.BranchPackage.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PackageRedemption.rdlc">
+      <LogicalName>Salon.Api.Reports.PackageRedemption.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/LoyaltyActivity.rdlc">
+      <LogicalName>Salon.Api.Reports.LoyaltyActivity.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PackagePerformance.rdlc">
+      <LogicalName>Salon.Api.Reports.PackagePerformance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/TaxSummary.rdlc">
+      <LogicalName>Salon.Api.Reports.TaxSummary.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/DiscountPerformance.rdlc">
+      <LogicalName>Salon.Api.Reports.DiscountPerformance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PaymentReconciliation.rdlc">
+      <LogicalName>Salon.Api.Reports.PaymentReconciliation.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/RefundReconciliation.rdlc">
+      <LogicalName>Salon.Api.Reports.RefundReconciliation.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/SalesPerformance.rdlc">
+      <LogicalName>Salon.Api.Reports.SalesPerformance.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/CurrentStock.rdlc">
+      <LogicalName>Salon.Api.Reports.CurrentStock.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StockIn.rdlc">
+      <LogicalName>Salon.Api.Reports.StockIn.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StockOut.rdlc">
+      <LogicalName>Salon.Api.Reports.StockOut.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StockTransfer.rdlc">
+      <LogicalName>Salon.Api.Reports.StockTransfer.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StockAdjustment.rdlc">
+      <LogicalName>Salon.Api.Reports.StockAdjustment.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PurchaseReceipt.rdlc">
+      <LogicalName>Salon.Api.Reports.PurchaseReceipt.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PurchaseReturn.rdlc">
+      <LogicalName>Salon.Api.Reports.PurchaseReturn.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/OutOfStock.rdlc">
+      <LogicalName>Salon.Api.Reports.OutOfStock.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ProductConsumption.rdlc">
+      <LogicalName>Salon.Api.Reports.ProductConsumption.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/Wastage.rdlc">
+      <LogicalName>Salon.Api.Reports.Wastage.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StockLedger.rdlc">
+      <LogicalName>Salon.Api.Reports.StockLedger.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ServiceDiscount.rdlc">
+      <LogicalName>Salon.Api.Reports.ServiceDiscount.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ServicePopularity.rdlc">
+      <LogicalName>Salon.Api.Reports.ServicePopularity.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/AverageServiceValue.rdlc">
+      <LogicalName>Salon.Api.Reports.AverageServiceValue.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ServiceBookingTrend.rdlc">
+      <LogicalName>Salon.Api.Reports.ServiceBookingTrend.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/BrandWiseSales.rdlc">
+      <LogicalName>Salon.Api.Reports.BrandWiseSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/StaffProductSales.rdlc">
+      <LogicalName>Salon.Api.Reports.StaffProductSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/SlowMovingProducts.rdlc">
+      <LogicalName>Salon.Api.Reports.SlowMovingProducts.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ProductProfitability.rdlc">
+      <LogicalName>Salon.Api.Reports.ProductProfitability.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ProductDiscount.rdlc">
+      <LogicalName>Salon.Api.Reports.ProductDiscount.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ProductReturn.rdlc">
+      <LogicalName>Salon.Api.Reports.ProductReturn.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/ProductTax.rdlc">
+      <LogicalName>Salon.Api.Reports.ProductTax.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/BrandSales.rdlc">
+      <LogicalName>Salon.Api.Reports.BrandSales.rdlc</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>

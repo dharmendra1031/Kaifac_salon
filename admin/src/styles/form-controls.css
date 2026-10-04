@@ -522,3 +522,17 @@
 @media (prefers-reduced-motion: reduce) {
   .editor-transition-highlight { animation: none; }
 }
+/* Keep the browser calendar picker visible on every date field. */
+input[type='date'],
+.input-shell > input[type='date'],
+.input-shell > .input-shell__input[type='date'] {
+  appearance: auto !important;
+  -webkit-appearance: auto !important;
+  cursor: pointer;
+}
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    display: block;
+    opacity: 1;
+    cursor: pointer;
+  }

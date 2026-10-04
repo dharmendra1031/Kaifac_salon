@@ -16,6 +16,9 @@ export async function loadTempInvoice(accessToken: string, branchId: number, pos
     { method: 'GET' },
     accessToken,
   );
+  if (result.branchId !== branchId || result.posNo !== posNo) {
+  throw new Error('The temporary bill does not match the selected branch and POS.');
+}
   if (result.lines.length === 0) return null;
   const context = JSON.parse(result.draftContextJson) as {
     guestName?: string;
@@ -41,13 +44,19 @@ export async function loadTempInvoice(accessToken: string, branchId: number, pos
   };
 }
 
-export function saveTempInvoice(
+export async function saveTempInvoice(
   accessToken: string,
   branchId: number,
   posNo: number,
   draft: PosSaleDraft,
   checkout: HeldCheckoutContext | null,
 ) {
+  if (draft.branchId !== branchId) {
+    throw new Error(
+      'The bill belongs to a different branch. Reload the selected branch before saving.',
+    );
+  }
+
   return apiRequest<void>(
     '/api/pos/temp-invoice-lines',
     {

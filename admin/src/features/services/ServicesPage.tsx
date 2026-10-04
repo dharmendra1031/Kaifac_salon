@@ -29,6 +29,7 @@ import type {
 const maximumSearchLength = 100;
 
 const initialFilters: ServiceFilters = {
+  branchId: '',
   categoryId: '',
   includeInactive: false,
   search: '',
@@ -69,6 +70,20 @@ export function ServicesPage() {
     () => new Map(categories.map((category) => [category.id, category])),
     [categories],
   );
+
+  const nextCategoryCode = useMemo(() => {
+    const highestCode = categories.reduce((highest, category) => {
+      const numericCode = Number.parseInt(category.code, 10);
+
+      if (!Number.isFinite(numericCode)) {
+        return highest;
+      }
+
+      return Math.max(highest, numericCode);
+    }, 0);
+
+    return String(highestCode + 1);
+  }, [categories]);
 
   const beginReload = useCallback(() => {
     requestSequence.current += 1;
@@ -312,6 +327,41 @@ export function ServicesPage() {
           placeholder={t('Search code, English or Arabic name')}
           value={searchInput}
         />
+
+        <SelectInput
+          aria-label={t('Filter by branch')}
+          disabled={
+            isMutating ||
+            serviceBranches.length === 0
+          }
+          onChange={(event) =>
+            changeFilters({
+              branchId: event.target.value,
+            })
+          }
+          value={filters.branchId}
+        >
+          {catalog?.canViewAllBranches && (
+            <option value="">
+              {t('All branches')}
+            </option>
+          )}
+
+          {/*{!catalog?.canViewAllBranches && (*/}
+          {/*  <option value="">*/}
+          {/*    {t('Current branch')}*/}
+          {/*  </option>*/}
+          {/*)}*/}
+
+          {serviceBranches.map((branch) => (
+            <option
+              key={branch.id}
+              value={branch.id}
+            >
+              {branch.name} · {branch.code}
+            </option>
+          ))}
+        </SelectInput>
         <SelectInput
           aria-label={t('Filter by category')}
           disabled={isMutating}
@@ -460,6 +510,7 @@ export function ServicesPage() {
             setCategoryEditor(undefined);
             refresh();
           }}
+          suggestedCode={nextCategoryCode}
           token={token}
         />
       )}
@@ -479,8 +530,9 @@ export function ServicesPage() {
               setServiceEditor(undefined);
               refresh();
             }}
-            service={serviceEditor}
-            token={token}
+          service={serviceEditor}
+          services={catalog?.items ?? []}
+          token={token}
           />
         )}
     </AdminPage>

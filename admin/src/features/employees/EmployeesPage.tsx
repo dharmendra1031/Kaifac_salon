@@ -82,6 +82,7 @@ const employeeFieldIds = {
   jobTitleEnglish: 'employee-job-title-en',
   jobTitleArabic: 'employee-job-title-ar',
   target: 'employee-target',
+  branches: 'employee-branch-section',
 } satisfies Record<string, string>;
 
 const availabilityFieldIds = {
@@ -166,9 +167,16 @@ export function EmployeesPage() {
       .then((result) => {
         if (!mounted) return;
         setOptions(result);
-        setEmployeeDraft(emptyEmployee(result.todayLocalDate));
+        //setEmployeeDraft(emptyEmployee(result.todayLocalDate));
+        setEmployeeDraft({
+          ...emptyEmployee(result.todayLocalDate),
+          code: result.nextEmployeeCode,
+        });
         setAvailabilityDraft(emptyAvailability(result.todayLocalDate));
         setShiftDraft(emptyShift(result.todayLocalDate));
+        window.requestAnimationFrame(() => {
+          focusField('employee-name-en');
+        });
       })
       .catch(
         (requestError) =>
@@ -247,6 +255,44 @@ export function EmployeesPage() {
     (name: string) => getFieldError(error?.fieldErrors ?? {}, name),
     [error],
   );
+  useEffect(() => {
+    if (!error) {
+      return;
+    }
+
+    const fieldErrors = error.fieldErrors ?? {};
+
+    const hasProfileError = Object.keys(fieldErrors).some(
+      (key) => {
+        const normalizedKey = key.toLowerCase();
+
+        return (
+          normalizedKey !== 'branches' &&
+          Object.keys(employeeFieldIds).some(
+            (fieldName) =>
+              fieldName.toLowerCase() === normalizedKey,
+          )
+        );
+      },
+    );
+
+    if (!hasProfileError) {
+      return;
+    }
+
+    if (workspaceTab !== 'profile') {
+      setWorkspaceTab('profile');
+      return;
+    }
+
+    window.requestAnimationFrame(() => {
+      focusFirstErrorField(
+        fieldErrors,
+        employeeFieldIds,
+      );
+    });
+  }, [error, workspaceTab]);
+
   const firstFieldError = useCallback(
     (names: string[]) => names.map((name) => fieldError(name)).find(Boolean),
     [fieldError],
@@ -290,14 +336,30 @@ export function EmployeesPage() {
     setWorkspaceTab('profile');
     setAvailability([]);
     setShifts([]);
-    setEmployeeDraft(emptyEmployee(options?.todayLocalDate));
+    //const nextEmployeeCode = employees
+    //  .reduce((highest, employee) => {
+    //    const numericCode = Number.parseInt(employee.code, 10);
+
+    //    if (!Number.isFinite(numericCode)) {
+    //      return highest;
+    //    }
+
+    //    return Math.max(highest, numericCode);
+    //  }, 0) + 1;
+    //setEmployeeDraft(emptyEmployee(options?.todayLocalDate));
+
+    setEmployeeDraft({
+      ...emptyEmployee(options?.todayLocalDate),
+      code: options?.nextEmployeeCode ?? '',
+    });
     setAvailabilityDraft(emptyAvailability(options?.todayLocalDate));
     setShiftDraft(emptyShift(options?.todayLocalDate));
     setNotice('');
     setError(null);
+
     revealEditor('employee-editor-workspace', 'employee-code');
     setMobileTouched(false);
-    focusField('employee-code');
+    focusField('employee-name-en');
   }
 
   function discardEmployeeChanges() {
@@ -308,34 +370,118 @@ export function EmployeesPage() {
 
   async function submitEmployee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (!token || !options || isSaving) return;
+
     setMobileTouched(true);
+    setError(null);
+
+    const fieldErrors: Record<string, string[]> = {};
+
+    if (!employeeDraft.code.trim()) {
+      fieldErrors.code = [
+        t('Employee code is required.'),
+      ];
+    }
+
+    if (!employeeDraft.nameEnglish.trim()) {
+      fieldErrors.nameEnglish = [
+        t('English name is required.'),
+      ];
+    }
+
+    if (!employeeDraft.nameArabic.trim()) {
+      fieldErrors.nameArabic = [
+        t('Arabic name is required.'),
+      ];
+    }
+
+    if (!employeeDraft.hireDate) {
+      fieldErrors.hireDate = [
+        t('Hire date is required.'),
+      ];
+    }
+
     if (mobileError) {
-      setError(new ApiError(400, t('Invalid mobile number'), t(mobileError)));
-      focusField('employee-mobile');
-      return;
+      fieldErrors.mobile = [
+        t(mobileError),
+      ];
     }
+
     const target = Number(employeeDraft.target);
-    if (!Number.isSafeInteger(target) || target < 0) {
-      const targetError = t('Employee target must be zero or a positive whole number.');
-      const validationError = new ApiError(400, t('Invalid employee target'), targetError, {
-        target: [targetError],
-      });
+
+    if (
+      !Number.isSafeInteger(target) ||
+      target < 0
+    ) {
+      fieldErrors.target = [
+        t(
+          'Employee target must be zero or a positive whole number.',
+        ),
+      ];
+    }
+
+    if (Object.keys(fieldErrors).length > 0) {
+      const validationError = new ApiError(
+        400,
+        t('Check employee details'),
+        t(
+          'Correct the highlighted fields and try again.',
+        ),
+        fieldErrors,
+      );
+
       setError(validationError);
-      focusField('employee-target');
+
+      setWorkspaceTab('profile');
+
+      window.requestAnimationFrame(() => {
+        focusFirstErrorField(
+          validationError.fieldErrors,
+          employeeFieldIds,
+        );
+      });
+
       return;
     }
-    if (employeeDraft.branchIds.length === 0 || !employeeDraft.primaryBranchId) {
-      setError(
-        new ApiError(
-          400,
-          t('Branch assignment required'),
-          t('Select at least one branch and one primary branch.'),
-        ),
-      );
+    if (workspaceTab === 'profile') {
       setWorkspaceTab('branches');
       return;
     }
+
+    if (
+      employeeDraft.branchIds.length === 0 ||
+      !employeeDraft.primaryBranchId
+    ) {
+      const branchError = t(
+        'Select at least one branch and one primary branch.',
+      );
+
+      const validationError = new ApiError(
+        400,
+        t('Branch assignment required'),
+        branchError,
+        {
+          branches: [branchError],
+        },
+      );
+
+      setError(validationError);
+      setWorkspaceTab('branches');
+
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById('employee-branch-section')
+          ?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+      });
+
+      return;
+    }
+
+
     const payload: SaveEmployeePayload = {
       code: employeeDraft.code.trim(),
       nameEnglish: employeeDraft.nameEnglish.trim(),
@@ -376,13 +522,45 @@ export function EmployeesPage() {
       await loadList();
       await loadSelected(saved.id);
       if (workspaceTab === 'branches') setWorkspaceTab('availability');
-    } catch (requestError) {
-      const apiError = asApiError(requestError, t('Unable to save employee'));
-      setError(apiError);
-      focusFirstErrorField(apiError.fieldErrors, employeeFieldIds);
-    } finally {
-      setIsSaving(false);
     }
+    //catch (requestError) {
+    //  const apiError = asApiError(requestError, t('Unable to save employee'));
+    //  setError(apiError);
+    //  focusFirstErrorField(apiError.fieldErrors, employeeFieldIds);
+    //}
+    //finally {
+    //  setIsSaving(false);
+    //}
+     catch (requestError) {
+    const apiError = asApiError(
+      requestError,
+      t('Unable to save employee'),
+    );
+
+    setError(apiError);
+
+    const hasBranchError = Boolean(
+      getFieldError(
+        apiError.fieldErrors ?? {},
+        'branches',
+      ),
+    );
+
+    setWorkspaceTab(
+      hasBranchError ? 'branches' : 'profile',
+    );
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        focusFirstErrorField(
+          apiError.fieldErrors,
+          employeeFieldIds,
+        );
+      });
+    });
+  } finally {
+    setIsSaving(false);
+  }
   }
 
   async function toggleEmployee() {
@@ -791,17 +969,26 @@ export function EmployeesPage() {
                         <div className="phase2-grid">
                           <label className={fieldError('code') ? 'has-error' : ''} htmlFor="employee-code">
                             {t('Employee code')}
+                            {/*<InputControl*/}
+                            {/*  aria-invalid={Boolean(fieldError('code'))}*/}
+                            {/*  id="employee-code"*/}
+                            {/*  inputMode="numeric"*/}
+                            {/*  pattern="[0-9]+"*/}
+                            {/*  required*/}
+                            {/*  value={employeeDraft.code}*/}
+                            {/*  onChange={(event) =>*/}
+                            {/*    setEmployeeDraft((draft) => ({*/}
+                            {/*      ...draft,*/}
+                            {/*      code: event.target.value.replace(/\D/g, ''),*/}
+                            {/*    }))*/}
+                            {/*  }*/}
+                            {/*/>*/}
+
                             <InputControl
                               aria-invalid={Boolean(fieldError('code'))}
+                              disabled
                               id="employee-code"
-                              required
                               value={employeeDraft.code}
-                              onChange={(event) =>
-                                setEmployeeDraft((draft) => ({
-                                  ...draft,
-                                  code: event.target.value,
-                                }))
-                              }
                             />
                             {fieldError('code') && (
                               <small className="field-error">{t(fieldError('code') ?? '')}</small>
@@ -830,6 +1017,18 @@ export function EmployeesPage() {
                           </label>
                           <label className={fieldError('nameEnglish') ? 'has-error' : ''} htmlFor="employee-name-en">
                             {t('English name')}
+                            {/*<InputControl*/}
+                            {/*  aria-invalid={Boolean(fieldError('nameEnglish'))}*/}
+                            {/*  id="employee-name-en"*/}
+                            {/*  required*/}
+                            {/*  value={employeeDraft.nameEnglish}*/}
+                            {/*  onChange={(event) =>*/}
+                            {/*    setEmployeeDraft((draft) => ({*/}
+                            {/*      ...draft,*/}
+                            {/*      nameEnglish: event.target.value,*/}
+                            {/*    }))*/}
+                            {/*  }*/}
+                            {/*/>*/}
                             <InputControl
                               aria-invalid={Boolean(fieldError('nameEnglish'))}
                               id="employee-name-en"
@@ -840,6 +1039,21 @@ export function EmployeesPage() {
                                   ...draft,
                                   nameEnglish: event.target.value,
                                 }))
+                              }
+                              onBlur={() =>
+                                setEmployeeDraft((draft) => {
+                                  if (
+                                    draft.nameArabic.trim() ||
+                                    !draft.nameEnglish.trim()
+                                  ) {
+                                    return draft;
+                                  }
+
+                                  return {
+                                    ...draft,
+                                    nameArabic: draft.nameEnglish.trim(),
+                                  };
+                                })
                               }
                             />
                             {fieldError('nameEnglish') && (
@@ -928,6 +1142,21 @@ export function EmployeesPage() {
                                   jobTitleEnglish: event.target.value,
                                 }))
                               }
+                              onBlur={() =>
+                                setEmployeeDraft((draft) => {
+                                  if (
+                                    draft.jobTitleArabic.trim() ||
+                                    !draft.jobTitleEnglish.trim()
+                                  ) {
+                                    return draft;
+                                  }
+
+                                  return {
+                                    ...draft,
+                                    jobTitleArabic: draft.jobTitleEnglish.trim(),
+                                  };
+                                })
+                              }
                             />
                           </label>
                           <label htmlFor="employee-job-title-ar">
@@ -984,6 +1213,10 @@ export function EmployeesPage() {
 
                     {workspaceTab === 'branches' && (
                       <>
+                        <div
+                          id="employee-branch-section"
+                          tabIndex={-1}
+                        >
                         <FormCard
                           title={t('Branch assignments')}
                           description={t('Select assigned branches and one primary branch.')}
@@ -1046,7 +1279,7 @@ export function EmployeesPage() {
                               })}
                           </div>
                         </FormCard>
-
+                        </div>
                         <FormCard
                           title={t('Service skills')}
                           description={t('Choose the services this employee can perform.')}
@@ -1193,11 +1426,19 @@ export function EmployeesPage() {
                 <SaveBar
                   primaryAction={
                     workspaceTab === 'profile' ? (
+                      //<ActionButton
+                      //  disabled={isSaving}
+                      //  onClick={() => setWorkspaceTab('branches')}
+                      //  trailingIcon="arrow"
+                      //  type="button"
+                      //>
+                      //  {t('Next')}
+                      //</ActionButton>
+
                       <ActionButton
                         disabled={isSaving}
-                        onClick={() => setWorkspaceTab('branches')}
                         trailingIcon="arrow"
-                        type="button"
+                        type="submit"
                       >
                         {t('Next')}
                       </ActionButton>

@@ -1,0 +1,3443 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<xs:schema
+    id="ReportsDataSet"
+    targetNamespace="http://tempuri.org/ReportsDataSet.xsd"
+    xmlns:mstns="http://tempuri.org/ReportsDataSet.xsd"
+    xmlns="http://tempuri.org/ReportsDataSet.xsd"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
+    attributeFormDefault="qualified"
+    elementFormDefault="qualified">
+
+  <xs:element
+      name="ReportsDataSet"
+      msdata:IsDataSet="true"
+      msdata:UseCurrentLocale="true">
+
+    <xs:complexType>
+      <xs:choice
+          minOccurs="0"
+          maxOccurs="unbounded">
+
+        <!-- ============================== -->
+        <!-- Daily Sales Report             -->
+        <!-- ============================== -->
+
+        <xs:element name="DailySalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="Date"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BranchCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BranchName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="GrossSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Discounts"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Tax"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Refunds"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- ============================== -->
+        <!-- Date-wise Sales Report         -->
+        <!-- ============================== -->
+
+        <xs:element name="DateWiseSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="Date"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="GrossSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Discounts"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Tax"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Refunds"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- ============================== -->
+        <!-- Invoice-wise Sales Report      -->
+        <!-- ============================== -->
+
+        <xs:element name="InvoiceWiseSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="Date"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerMobile"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="GrossSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Discounts"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Tax"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Refunds"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- ============================== -->
+        <!-- Branch-wise Sales Report       -->
+        <!-- ============================== -->
+
+        <xs:element name="BranchWiseSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="BranchCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BranchName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="GrossSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Discounts"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Tax"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Refunds"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- ============================== -->
+        <!-- Service-wise Sales Report      -->
+        <!-- ============================== -->
+
+        <xs:element name="ServiceWiseSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ItemCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ItemName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="GrossSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Discounts"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Tax"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- ============================== -->
+        <!-- Customer-wise Sales Report     -->
+        <!-- ============================== -->
+
+        <xs:element name="CustomerWiseSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerMobile"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="GrossSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Refunds"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- ============================== -->
+        <!-- Shared Sales Detail Rows       -->
+        <!-- Used by SalesDetails.rdlc and  -->
+        <!-- InvoiceWiseDetails.rdlc        -->
+        <!-- ============================== -->
+
+        <xs:element name="SalesDetailRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="DateText"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PrimaryText"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryText"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MobileText"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Value"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+
+        <!-- ============================== -->
+        <!-- DailyAppointmentRows         -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="DailyAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="AppointmentNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="StatusSource"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Amount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- UpcomingAppointmentRows      -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="UpcomingAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="AppointmentNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ScheduleStatus"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Amount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- CompletedAppointmentRows     -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="CompletedAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="AppointmentNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CompletionDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Amount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- CancelledAppointmentRows     -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="CancelledAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="AppointmentNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CancellationDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Amount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- NoShowAppointmentRows        -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="NoShowAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="AppointmentNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NoShowDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Amount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- RescheduledAppointmentRows   -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="RescheduledAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="AuditId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AppointmentReference"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RescheduleDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="EventCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Amount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- StaffWiseAppointmentRows     -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="StaffWiseAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="EmployeeId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="EmployeeName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="EmployeeCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AppointmentCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CompletedCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- BranchWiseAppointmentRows    -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="BranchWiseAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="BranchId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BranchName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AppointmentCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CompletedCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CancelledNoShowCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- ServiceWiseAppointmentRows   -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="ServiceWiseAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ServiceId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BookedValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CompletedCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- AppointmentConversionRows    -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="AppointmentConversionRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="DateKey"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Date"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AppointmentCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ConvertedCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="ConversionRate"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- PeakHoursRows                -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="PeakHoursRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="HourKey"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="HourLabel"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AppointmentCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CompletedCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NoShowCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- OnlineVsWalkInAppointmentRow -->
+        <!-- Appointment report dataset     -->
+        <!-- ============================== -->
+
+        <xs:element name="OnlineVsWalkInAppointmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="SourceCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="SourceName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AppointmentCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Value"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- ServiceCategoryPerformanceRows -->
+
+        <xs:element name="ServiceCategoryPerformanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="CategoryCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CategoryName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="LineCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ProductPerformanceRows -->
+
+        <xs:element name="ProductPerformanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CostAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- StockValuationRows -->
+
+        <xs:element name="StockValuationRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityOnHand"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="StockValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="AverageUnitCost"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- LowStockRows -->
+
+        <xs:element name="LowStockRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityOnHand"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AverageUnitCost"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- StockMovementRows -->
+
+        <xs:element name="StockMovementRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="MovementId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementType"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityDelta"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityAfter"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PurchasePerformanceRows -->
+
+        <xs:element name="PurchasePerformanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="SupplierCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="SupplierName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="OrderCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TotalAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- EmployeeSalesRows -->
+
+        <xs:element name="EmployeeSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="EmployeeCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="EmployeeName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- CommissionPerformanceRows -->
+
+        <xs:element name="CommissionPerformanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="EmployeeCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="EmployeeName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CommissionCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CommissionAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="BasisAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- AttendanceSummaryRows -->
+
+        <xs:element name="AttendanceSummaryRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="EmployeeCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="EmployeeName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AttendanceDays"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="WorkedMinutes"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="OvertimeMinutes"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PayrollSummaryRows -->
+
+        <xs:element name="PayrollSummaryRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="PayrollEntryId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="EmployeeName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PayrollStatus"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AbsentDays"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CommissionAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- MembershipPerformanceRows -->
+
+        <xs:element name="MembershipPerformanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="PlanCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PlanName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="SoldCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PaidAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountPercentageTotal"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- LoyaltyActivityRows -->
+
+        <xs:element name="LoyaltyActivityRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="TransactionType"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TransactionLabel"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TransactionCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PointsDelta"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PackagePerformanceRows -->
+
+        <xs:element name="PackagePerformanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="PackageCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PackageName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="SaleCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- TaxSummaryRows -->
+
+        <xs:element name="TaxSummaryRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="TaxCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TaxName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="LineCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxableAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- DiscountPerformanceRows -->
+
+        <xs:element name="DiscountPerformanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="AdjustmentType"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AdjustmentLabel"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AdjustmentCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PaymentReconciliationRows -->
+
+        <xs:element name="PaymentReconciliationRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="MethodCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MethodName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TransactionCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetCollected"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="RefundedAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- RefundReconciliationRows -->
+
+        <xs:element name="RefundReconciliationRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="DateKey"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Date"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RefundCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RefundedAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- SalesPerformanceRows -->
+
+        <xs:element name="SalesPerformanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ItemKey"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ItemName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="LineType"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- ServiceDiscountRows -->
+
+        <xs:element name="ServiceDiscountRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ServiceCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ServicePopularityRows -->
+
+        <xs:element name="ServicePopularityRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ServiceCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- AverageServiceValueRows -->
+
+        <xs:element name="AverageServiceValueRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ServiceCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AverageValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ServiceBookingTrendRows -->
+
+        <xs:element name="ServiceBookingTrendRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="DateServiceKey"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="DateServiceDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BookedQuantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BookedValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CompletedCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- BrandWiseSalesRows -->
+
+        <xs:element name="BrandWiseSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="BrandCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BrandName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CostAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- StaffProductSalesRows -->
+
+        <xs:element name="StaffProductSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="EmployeeCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="EmployeeName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- SlowMovingProductsRows -->
+
+        <xs:element name="SlowMovingProductsRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="SoldQuantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="StockOnHand"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ProductProfitabilityRows -->
+
+        <xs:element name="ProductProfitabilityRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProfitDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="GrossProfit"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="Revenue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ProductDiscountRows -->
+
+        <xs:element name="ProductDiscountRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ProductReturnRows -->
+
+        <xs:element name="ProductReturnRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ReturnedQuantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ReturnAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ProductTaxRows -->
+
+        <xs:element name="ProductTaxRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxableAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- CurrentStockRows -->
+
+        <xs:element name="CurrentStockRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityOnHand"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="StockValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="ReservedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- StockInRows -->
+
+        <xs:element name="StockInRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="MovementId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityIn"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityAfter"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- StockOutRows -->
+
+        <xs:element name="StockOutRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="MovementId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityOut"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityAfter"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- StockTransferRows -->
+
+        <xs:element name="StockTransferRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="TransferId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TransferNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TransferDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="LineCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ShippedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="ReceivedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- StockAdjustmentRows -->
+
+        <xs:element name="StockAdjustmentRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="TransactionId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TransactionNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AdjustmentDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityDelta"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CostImpact"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PurchaseReceiptRows -->
+
+        <xs:element name="PurchaseReceiptRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ReceiptId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ReceiptNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ReceiptDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="LineCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TotalAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PurchaseReturnRows -->
+
+        <xs:element name="PurchaseReturnRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="TransactionId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TransactionNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ReturnDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ReturnedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CostAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- OutOfStockRows -->
+
+        <xs:element name="OutOfStockRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityOnHand"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AverageUnitCost"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="ReservedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ProductConsumptionRows -->
+
+        <xs:element name="ProductConsumptionRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ConsumedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CostAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- WastageRows -->
+
+        <xs:element name="WastageRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="MovementId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="WastageDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="WastedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CostAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- StockLedgerRows -->
+
+        <xs:element name="StockLedgerRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="MovementId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="LedgerDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MovementCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityDelta"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="QuantityAfter"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- PurchaseRegisterRows -->
+        <xs:element name="PurchaseRegisterRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="PurchaseOrderNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="SupplierName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="OrderStatusDate"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="LineCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TotalAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- BranchPurchaseRows -->
+        <xs:element name="BranchPurchaseRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="BranchId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BranchName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ReceiptCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TotalAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ProductPurchaseRows -->
+        <xs:element name="ProductPurchaseRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TotalAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PurchaseCostRows -->
+        <xs:element name="PurchaseCostRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ProductCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ProductName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CostAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="AverageUnitCost"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PurchaseTaxRows -->
+        <xs:element name="PurchaseTaxRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="ReceiptNumber"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="SupplierName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ReceiptDate"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="LineCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TaxAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SubtotalAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- MembershipStatusRows -->
+        <xs:element name="MembershipStatusRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="SubscriptionId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MembershipDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RecordCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PaidAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountPercentage"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- MembershipRenewalRows -->
+        <xs:element name="MembershipRenewalRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="SubscriptionId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RenewalDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RenewalCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PaidAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="PreviousSubscriptionId"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- MembershipUtilizationRows -->
+        <xs:element name="MembershipUtilizationRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="SubscriptionId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PlanName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="AdjustmentCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- MembershipBalanceRows -->
+        <xs:element name="MembershipBalanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="SubscriptionId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BalanceDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RecordCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RemainingDays"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountPercentage"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- CustomerMembershipRows -->
+        <xs:element name="CustomerMembershipRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="CustomerCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MembershipCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PaidAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="AverageDiscountPercentage"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- BranchMembershipRows -->
+        <xs:element name="BranchMembershipRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="BranchId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BranchName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="MembershipCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PaidAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="AverageDiscountPercentage"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- MembershipDiscountRows -->
+        <xs:element name="MembershipDiscountRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="PlanCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PlanName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="AdjustmentCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="DiscountAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="InvoiceCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PackageStatusRows -->
+        <xs:element name="PackageStatusRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="PackageId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PackageDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PurchasedPrice"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="RemainingQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PackageUtilizationRows -->
+        <xs:element name="PackageUtilizationRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="PackageCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PackageName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="TransactionCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ConsumedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="PackageCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PackageBalanceRows -->
+        <xs:element name="PackageBalanceRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="PackageId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BalanceDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="ServiceCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RemainingQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="AllowedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- CustomerPackageRows -->
+        <xs:element name="CustomerPackageRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="CustomerCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PackageCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PurchasedAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="ActivePackageCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- BranchPackageRows -->
+        <xs:element name="BranchPackageRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="BranchId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BranchName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PackageCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="PurchasedAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="ActivePackageCount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- PackageRedemptionRows -->
+        <xs:element name="PackageRedemptionRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="TransactionId"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CustomerName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RedemptionDetail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RedemptionCount"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="RedeemedQuantity"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="BalanceAfter"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- BrandSalesRows -->
+        <xs:element name="BrandSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="BrandCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="BrandName"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Detail"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Quantity"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="Notes"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="NetSales"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CostAmount"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- ============================== -->
+        <!-- Shared Tabular Report Rows     -->
+        <!-- Generic report PDF contract    -->
+        <!-- ============================== -->
+
+        <xs:element name="TabularReportRows">
+          <xs:complexType>
+            <xs:sequence>
+
+              <xs:element name="KeyText"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="LabelText"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="DetailText"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="CountText"
+                          type="xs:int"
+                          minOccurs="0" />
+
+              <xs:element name="AuxiliaryText"
+                          type="xs:string"
+                          minOccurs="0" />
+
+              <xs:element name="Value"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="SecondaryValue"
+                          type="xs:decimal"
+                          minOccurs="0" />
+
+              <xs:element name="CurrencyCode"
+                          type="xs:string"
+                          minOccurs="0" />
+
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+
+        <!-- ============================== -->
+        <!-- Staff-wise Sales Report        -->
+        <!-- ============================== -->
+
+        <xs:element name="StaffWiseSalesRows">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="StaffCode" type="xs:string" minOccurs="0" />
+              <xs:element name="StaffName" type="xs:string" minOccurs="0" />
+              <xs:element name="ServiceQuantity" type="xs:decimal" minOccurs="0" />
+              <xs:element name="GrossSales" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Discounts" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Tax" type="xs:decimal" minOccurs="0" />
+              <xs:element name="NetSales" type="xs:decimal" minOccurs="0" />
+              <xs:element name="CurrencyCode" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <xs:element name="ReportBranding">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="SalonName" type="xs:string" minOccurs="0" />
+              <xs:element name="Logo" type="xs:base64Binary" minOccurs="0" />
+              <xs:element name="LogoMimeType" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+      </xs:choice>
+    </xs:complexType>
+
+  </xs:element>
+
+</xs:schema>

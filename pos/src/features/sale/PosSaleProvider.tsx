@@ -256,53 +256,171 @@ export function PosSaleProvider({
   const pendingCheckoutContextRef = useRef<HeldCheckoutContext | null>(null);
   const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const checkoutSessionAdapterRef = useRef<CheckoutSessionAdapter | null>(null);
+  //const skipNextAutoSaveRef = useRef(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+const [saveError, setSaveError] = useState<string | null>(null);
+const [loadAttempt, setLoadAttempt] = useState(0);
+
+const lastSaveRef = useRef<{
+  signature: string;
+  promise: Promise<void>;
+} | null>(null);
+  
 
   const queueSave = useCallback(
-    (currentDraft: PosSaleDraft, checkout: HeldCheckoutContext | null) => {
-      saveQueueRef.current = saveQueueRef.current
-        .catch(() => undefined)
-        .then(() => saveTempInvoice(accessToken, branchId, posNo, currentDraft, checkout));
-      return saveQueueRef.current.then(() => undefined);
-    },
-    [accessToken, branchId, posNo],
-  );
+  (
+    currentDraft: PosSaleDraft,
+    checkout: HeldCheckoutContext | null,
+    force = false,
+  ): Promise<void> => {
+    if (!isHydrated) {
+      return Promise.reject(
+        new Error('Wait for the temporary bill to finish loading.'),
+      );
+    }
+
+    if (currentDraft.branchId !== branchId) {
+      return Promise.reject(
+        new Error('The bill does not belong to the selected branch.'),
+      );
+    }
+
+    const signature = JSON.stringify({
+      branchId,
+      posNo,
+      draft: currentDraft,
+      checkout,
+    });
+
+    // Re-render/adapter registration alone should not write the same bill again.
+    if (!force && lastSaveRef.current?.signature === signature) {
+      return lastSaveRef.current.promise;
+    }
+
+    const promise = saveQueueRef.current
+      .catch(() => undefined)
+      .then(() =>
+        saveTempInvoice(accessToken, branchId, posNo, currentDraft, checkout),
+      )
+      .then(() => {
+        setSaveError(null);
+      })
+      .catch((caught: unknown) => {
+        setSaveError(
+          caught instanceof Error
+            ? caught.message
+            : 'The temporary bill could not be saved. Please retry.',
+        );
+        throw caught;
+      });
+
+    lastSaveRef.current = { signature, promise };
+    saveQueueRef.current = promise;
+
+    return promise;
+  },
+  [accessToken, branchId, isHydrated, posNo],
+);
+
+  // useEffect(() => {
+  //   dispatch({ type: 'branch', branchId });
+  //   setHeldBillOriginState(null);
+  //   setIsHydrated(false);
+  //   let active = true;
+  //   loadTempInvoice(accessToken, branchId, posNo)
+  //     .then((stored) => {
+  //       if (!active || !stored) return;
+  //       dispatch({ type: 'replace', draft: stored.draft });
+  //       pendingCheckoutContextRef.current = stored.checkout;
+  //       if (stored.checkout && checkoutSessionAdapterRef.current) {
+  //         checkoutSessionAdapterRef.current.restore(stored.checkout);
+  //         pendingCheckoutContextRef.current = null;
+  //       }
+  //     })
+  //     .catch(() => undefined)
+  //     .finally(() => {
+  //       if (active) setIsHydrated(true);
+  //     });
+  //   return () => {
+  //     active = false;
+  //   };
+  // }, [accessToken, branchId, posNo]);
 
   useEffect(() => {
-    dispatch({ type: 'branch', branchId });
-    setHeldBillOriginState(null);
-    setIsHydrated(false);
-    let active = true;
-    loadTempInvoice(accessToken, branchId, posNo)
-      .then((stored) => {
-        if (!active || !stored) return;
-        dispatch({ type: 'replace', draft: stored.draft });
-        pendingCheckoutContextRef.current = stored.checkout;
-        if (stored.checkout && checkoutSessionAdapterRef.current) {
-          checkoutSessionAdapterRef.current.restore(stored.checkout);
-          pendingCheckoutContextRef.current = null;
+  let active = true;
+
+  setIsHydrated(false);
+  setLoadError(null);
+  setSaveError(null);
+  setHeldBillOriginState(null);
+
+  pendingCheckoutContextRef.current = null;
+  lastSaveRef.current = null;
+
+  dispatch({ type: 'reset', branchId });
+
+  void loadTempInvoice(accessToken, branchId, posNo)
+    .then((stored) => {
+      if (!active) return;
+
+      if (stored) {
+        const restoredDraft = sanitizeDraft(stored.draft, branchId);
+
+        if (!restoredDraft) {
+          throw new Error('The saved temporary bill is invalid.');
         }
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setIsHydrated(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [accessToken, branchId, posNo]);
+
+        dispatch({ type: 'replace', draft: restoredDraft });
+        pendingCheckoutContextRef.current = stored.checkout;
+      }
+
+      // No records: reset draft remains empty.
+      setIsHydrated(true);
+    })
+    .catch((caught: unknown) => {
+      if (!active) return;
+
+      setLoadError(
+        caught instanceof Error
+          ? caught.message
+          : 'The temporary bill could not be loaded.',
+      );
+
+      // Load failure must not enable saves that could overwrite stored data.
+    });
+
+  return () => {
+    active = false;
+  };
+}, [accessToken, branchId, posNo, loadAttempt]);
 
   const addItem = useCallback((item: PosCatalogItem) => {
     if (item.type === 'PRODUCT' && item.trackStock && item.availableQuantity <= 0) return;
     dispatch({ type: 'add', item });
   }, []);
 
-  useEffect(() => {
-    if (!isHydrated) return;
-    const timer = window.setTimeout(() => {
-      queueSave(draft, checkoutSessionAdapterRef.current?.capture() ?? null);
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [draft, isHydrated, queueSave]);
+  // useEffect(() => {
+  //   if (!isHydrated) return;
+  //   const timer = window.setTimeout(() => {
+  //     queueSave(draft, checkoutSessionAdapterRef.current?.capture() ?? null);
+  //   }, 150);
+  //   return () => window.clearTimeout(timer);
+  // }, [draft, isHydrated, queueSave]);
+
+useEffect(() => {
+  if (!isHydrated || draft.branchId !== branchId) return;
+
+  const timer = window.setTimeout(() => {
+    void queueSave(
+      draft,
+      checkoutSessionAdapterRef.current?.capture() ?? null,
+    ).catch(() => {
+      // queueSave exposes the error through saveError.
+    });
+  }, 150);
+
+  return () => window.clearTimeout(timer);
+}, [branchId, draft, isHydrated, queueSave]);
 
   const changeQuantity = useCallback((item: PosItemIdentity, quantity: number) => {
     dispatch({ type: 'quantity', item, quantity });
@@ -331,17 +449,42 @@ export function PosSaleProvider({
     checkoutSessionAdapterRef.current?.reset();
   }, [draft.branchId]);
 
+  // const registerCheckoutSessionAdapter = useCallback(
+  //   (adapter: CheckoutSessionAdapter | null) => {
+  //     checkoutSessionAdapterRef.current = adapter;
+  //     if (adapter && pendingCheckoutContextRef.current) {
+  //       adapter.restore(pendingCheckoutContextRef.current);
+  //       pendingCheckoutContextRef.current = null;
+  //     }
+  //     if (adapter && isHydrated) queueSave(draft, adapter.capture());
+  //   },
+  //   [draft, isHydrated, queueSave],
+  // );
+
   const registerCheckoutSessionAdapter = useCallback(
-    (adapter: CheckoutSessionAdapter | null) => {
-      checkoutSessionAdapterRef.current = adapter;
-      if (adapter && pendingCheckoutContextRef.current) {
-        adapter.restore(pendingCheckoutContextRef.current);
-        pendingCheckoutContextRef.current = null;
-      }
-      if (adapter && isHydrated) queueSave(draft, adapter.capture());
-    },
-    [draft, isHydrated, queueSave],
-  );
+  (adapter: CheckoutSessionAdapter | null) => {
+    checkoutSessionAdapterRef.current = adapter;
+
+    if (!adapter) return;
+
+    const pending = pendingCheckoutContextRef.current;
+
+    if (pending) {
+      pendingCheckoutContextRef.current = null;
+      adapter.restore(pending);
+
+      // Restore state first; do not save the pre-restore context.
+      return;
+    }
+
+    if (!isHydrated || draft.branchId !== branchId) return;
+
+    void queueSave(draft, adapter.capture()).catch(() => {
+      // queueSave exposes the error through saveError.
+    });
+  },
+  [branchId, draft, isHydrated, queueSave],
+);
 
   const captureCheckoutContext = useCallback(
     () => checkoutSessionAdapterRef.current?.capture() ?? null,
@@ -360,7 +503,12 @@ export function PosSaleProvider({
     () => ({
       draft,
       heldBillOrigin,
-      persistNow: () => queueSave(draft, checkoutSessionAdapterRef.current?.capture() ?? null),
+      persistNow: () =>
+  queueSave(
+    draft,
+    checkoutSessionAdapterRef.current?.capture() ?? null,
+    true,
+  ),
       addItem,
       changeQuantity,
       captureCheckoutContext,

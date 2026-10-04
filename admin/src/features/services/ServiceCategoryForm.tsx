@@ -14,6 +14,7 @@ import {
 interface ServiceCategoryFormProps {
   token: string;
   category: ServiceCategory | null;
+  suggestedCode: string;
   onClose: () => void;
   onSaved: (category: ServiceCategory) => void;
 }
@@ -28,12 +29,22 @@ const categoryFieldIds = {
 export function ServiceCategoryForm({
   token,
   category,
+  suggestedCode,
   onClose,
   onSaved,
 }: ServiceCategoryFormProps) {
   const { t } = useLocale();
+  //const [draft, setDraft] = useState<ServiceCategoryDraft>(() =>
+  //  category ? categoryToDraft(category) : emptyCategoryDraft,
+  //);
+
   const [draft, setDraft] = useState<ServiceCategoryDraft>(() =>
-    category ? categoryToDraft(category) : emptyCategoryDraft,
+    category
+      ? categoryToDraft(category)
+      : {
+        ...emptyCategoryDraft,
+        code: suggestedCode,
+      },
   );
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -149,16 +160,22 @@ export function ServiceCategoryForm({
             htmlFor="category-code"
             label={t('Category code')}
           >
+            {/*<TextInput*/}
+            {/*  autoFocus*/}
+            {/*  disabled={isSubmitting}*/}
+            {/*  id="category-code"*/}
+            {/*  inputMode="numeric"*/}
+            {/*  maxLength={50}*/}
+            {/*  onChange={(event) => updateDraft('code', event.target.value.replace(/\D/g, '').slice(0, 50))}*/}
+            {/*  pattern="[0-9]+"*/}
+            {/*  placeholder="100"*/}
+            {/*  required*/}
+            {/*  value={draft.code}*/}
+            {/*/>*/}
+
             <TextInput
-              autoFocus
-              disabled={isSubmitting}
+              disabled
               id="category-code"
-              inputMode="numeric"
-              maxLength={50}
-              onChange={(event) => updateDraft('code', event.target.value.replace(/\D/g, '').slice(0, 50))}
-              pattern="[0-9]+"
-              placeholder="100"
-              required
               value={draft.code}
             />
           </Field>
@@ -170,11 +187,19 @@ export function ServiceCategoryForm({
               label={t('English name')}
             >
               <TextInput
+                autoFocus
                 disabled={isSubmitting}
                 id="category-name-en"
                 maxLength={160}
-                onChange={(event) => updateDraft('nameEnglish', event.target.value)}
-                placeholder="Hair Services"
+                onChange={(event) =>
+                  updateDraft('nameEnglish', event.target.value)
+                }
+                onBlur={() => {
+                  if (!draft.nameArabic.trim() && draft.nameEnglish.trim()) {
+                    updateDraft('nameArabic', draft.nameEnglish.trim());
+                  }
+                }}
+                placeholder="CategoryName "
                 required
                 value={draft.nameEnglish}
               />

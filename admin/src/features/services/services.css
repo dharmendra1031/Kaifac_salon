@@ -2,9 +2,9 @@
 .services-page .admin-filter-bar__controls {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(190px, 230px);
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 220px) minmax(200px, 220px);
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
 
 .services-page .admin-filter-bar__controls > * {

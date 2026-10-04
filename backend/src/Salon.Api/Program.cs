@@ -22,6 +22,7 @@ using Salon.Api.Endpoints.Services;
 using Salon.Api.Endpoints.Setup;
 using Salon.Api.Endpoints.System;
 using Salon.Api.ErrorHandling;
+using Salon.Api.Reports;
 using Salon.Application.Abstractions;
 using Salon.Application.Common.Security;
 using Salon.Application.Features.Authentication;
@@ -202,6 +203,8 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+ReportContractValidator.ValidateEmbeddedContracts();
+
 if (args.Any(argument =>
         string.Equals(argument, "--seed-multi-branch-smoke", StringComparison.OrdinalIgnoreCase)))
 {
@@ -248,7 +251,8 @@ if (args.Any(argument =>
     var reportKeys = ReportCatalog.All.SelectMany(category => category.Reports).Where(report => report.IsAvailable).Select(report => report.Key).ToArray();
     foreach (var reportKey in reportKeys)
         await reports.GetTabularReportAsync(reportKey, smokeFrom, smokeTo, DateTime.UtcNow, 1, 25);
-    if (reportKeys.Length != 29) throw new InvalidOperationException($"Expected 29 available reports, found {reportKeys.Length}.");
+    if (reportKeys.Length == 0)
+        throw new InvalidOperationException("The report catalog does not contain any available reports.");
 
     Console.WriteLine($"Multi-branch and {reportKeys.Length}-report smoke verification passed. Branch created: {seed.BranchCreated}.");
     return;

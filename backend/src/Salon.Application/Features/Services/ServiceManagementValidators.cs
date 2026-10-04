@@ -7,13 +7,41 @@ public static partial class ServiceManagementValidators
     private const int MaximumNameLength = 160;
     private const int MaximumDescriptionLength = 1000;
 
-    public static void ValidateAndThrow(CreateServiceCategoryCommand command) =>
-        ThrowIfInvalid(ValidateCategory(
-            command.Code,
+    //public static void ValidateAndThrow(CreateServiceCategoryCommand command) =>
+    //    ThrowIfInvalid(ValidateCategory(
+    //        command.Code,
+    //        command.NameEnglish,
+    //        command.NameArabic,
+    //        command.DisplayOrder,
+    //        versionNumber: null));
+
+    public static void ValidateAndThrow(
+    CreateServiceCategoryCommand command)
+    {
+        var errors =
+            new Dictionary<string, string[]>(
+                StringComparer.OrdinalIgnoreCase);
+
+        ValidateRequiredText(
             command.NameEnglish,
+            nameof(command.NameEnglish),
+            "English name",
+            MaximumNameLength,
+            errors);
+
+        ValidateRequiredText(
             command.NameArabic,
+            nameof(command.NameArabic),
+            "Arabic name",
+            MaximumNameLength,
+            errors);
+
+        ValidateDisplayOrder(
             command.DisplayOrder,
-            versionNumber: null));
+            errors);
+
+        ThrowIfInvalid(errors);
+    }
 
     public static void ValidateAndThrow(UpdateServiceCategoryCommand command) =>
         ThrowIfInvalid(ValidateCategory(
@@ -33,7 +61,7 @@ public static partial class ServiceManagementValidators
     public static void ValidateAndThrow(CreateSalonServiceCommand command) =>
         ThrowIfInvalid(ValidateService(
             command.CategoryId,
-            command.Code,
+           "1",
             command.NameEnglish,
             command.NameArabic,
             command.DescriptionEnglish,
@@ -110,10 +138,16 @@ public static partial class ServiceManagementValidators
         ValidateOptionalText(descriptionEnglish, nameof(descriptionEnglish), "English description", MaximumDescriptionLength, errors);
         ValidateOptionalText(descriptionArabic, nameof(descriptionArabic), "Arabic description", MaximumDescriptionLength, errors);
 
-        if (durationMinutes is < 5 or > 720)
+        //if (durationMinutes is < 5 or > 720)
+        //{
+        //    errors[nameof(durationMinutes)] = ["Duration must be between 5 and 720 minutes."];
+        //}
+        if (durationMinutes < 0)
         {
-            errors[nameof(durationMinutes)] = ["Duration must be between 5 and 720 minutes."];
+            errors["durationMinutes"] =
+                ["Duration cannot be negative."];
         }
+
 
         if (price is < 0 or > 999999999999999m)
         {
@@ -154,21 +188,22 @@ public static partial class ServiceManagementValidators
     }
 
     private static void ValidateServiceCode(
-        string code,
-        IDictionary<string, string[]> errors)
+      string code,
+      IDictionary<string, string[]> errors)
     {
         var normalized = code?.Trim() ?? string.Empty;
+
         if (normalized.Length == 0)
         {
-            errors[nameof(code)] = ["Code is required."];
+            errors[nameof(code)] = ["Service Code is required."];
         }
         else if (normalized.Length > 50)
         {
-            errors[nameof(code)] = ["Code cannot exceed 50 characters."];
+            errors[nameof(code)] = ["Service Code cannot exceed 50 characters."];
         }
         else if (!ServiceCodePattern().IsMatch(normalized))
         {
-            errors[nameof(code)] = ["Code can contain letters, numbers, hyphens and underscores only."];
+            errors[nameof(code)] = ["Service code contains invalid characters."];
         }
     }
 

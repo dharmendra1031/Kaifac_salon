@@ -133,6 +133,7 @@ export interface TabularReportRow {
 }
 export interface TabularReport {
   reportKey: string;
+  viewMode: 'summary' | 'details';
   branchId: number;
   from: string;
   to: string;

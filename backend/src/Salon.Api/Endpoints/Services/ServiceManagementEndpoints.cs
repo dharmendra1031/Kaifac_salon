@@ -143,6 +143,7 @@ public static class ServiceManagementEndpoints
         });
 
     private static Task<IResult> GetServicesAsync(
+        long? branchId,
         long? categoryId,
         bool? includeInactive,
         string? search,
@@ -151,6 +152,7 @@ public static class ServiceManagementEndpoints
         ExecuteAsync(async () =>
         {
             var result = await serviceManagementService.GetServicesAsync(
+                branchId,
                 categoryId,
                 includeInactive ?? false,
                 search,

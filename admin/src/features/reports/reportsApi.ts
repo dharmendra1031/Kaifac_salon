@@ -72,6 +72,8 @@ export function getTabularReport(
   asOfUtc: string,
   page: number,
   pageSize: number,
+  view: 'summary' | 'details' = 'summary',
+  branchId: number | null = null,
 ): Promise<TabularReport> {
   const query = new URLSearchParams({
     from,
@@ -79,7 +81,9 @@ export function getTabularReport(
     asOfUtc,
     page: String(page),
     pageSize: String(pageSize),
+    view,
   });
+  if (branchId !== null) query.set('branchId', String(branchId));
   return apiRequest<TabularReport>(
     `/api/reports/detail/${encodeURIComponent(reportKey)}?${query}`,
     { token },
@@ -106,7 +110,32 @@ export function exportReport(
   from: string,
   to: string,
   asOfUtc: string,
+  view: 'summary' | 'details' = 'summary',
+  branchId: number | null = null,
 ): Promise<Blob> {
-  const query = new URLSearchParams({ from, to, asOfUtc });
+  const query = new URLSearchParams({ from, to, asOfUtc, view });
+  if (branchId !== null) query.set('branchId', String(branchId));
   return apiBlobRequest(`/api/reports/export/${encodeURIComponent(reportKey)}?${query}`, { token });
+}
+
+export function printReport(
+  token: string,
+  reportKey: string,
+  from: string,
+  to: string,
+  asOfUtc: string,
+  view: 'summary' | 'details',
+  language: 'en' | 'ar',
+  branchId: number | null = null,
+): Promise<Blob> {
+  const query = new URLSearchParams({
+    from,
+    to,
+    asOfUtc,
+    view,
+    language,
+  });
+  if (branchId !== null) query.set('branchId', String(branchId));
+
+  return apiBlobRequest(`/api/reports/print/${encodeURIComponent(reportKey)}?${query}`, { token });
 }

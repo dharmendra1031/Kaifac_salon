@@ -195,7 +195,7 @@ export async function apiBlobRequest(path: string, options: ApiRequestOptions = 
   const { response, token } = await sendRequest(
     path,
     options,
-    'text/csv, application/octet-stream, application/problem+json, application/json',
+    'application/pdf, text/csv, application/octet-stream, application/problem+json, application/json',
   );
 
   if (!response.ok) {

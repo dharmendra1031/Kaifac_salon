@@ -66,8 +66,8 @@ export function useCheckoutWorkspace(options: UseCheckoutWorkspaceOptions) {
       );
       options.setCatalogSearchResults(null);
 
-      const refreshedCatalog = mergeCatalogItems(result.catalog, options.draftLines);
-      options.reconcileCatalog(refreshedCatalog);
+      // const refreshedCatalog = mergeCatalogItems(result.catalog, options.draftLines);
+      // options.reconcileCatalog(refreshedCatalog);
       void loadContextOptions(result.workspace, contextRequestSequence, signal);
     } catch (caught: unknown) {
       if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;

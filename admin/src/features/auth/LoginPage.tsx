@@ -4,6 +4,7 @@ import { useAuth } from '../../app/AuthProvider';
 import { LanguageSelect, useLocale } from '../../app/LocaleProvider';
 import { ApiError, apiRequest, getFieldError } from '../../core/apiClient';
 import type { InitialSetupStatus, LoginResponse } from '../../core/types';
+import { focusField, focusFirstErrorField } from '../../shared/formFocus';
 import {
   AuthLayout,
   Field,
@@ -14,18 +15,48 @@ import {
   ActionButton,
 } from '../../shared/ui';
 
+const loginFieldIds = {
+  Login: 'login',
+  login: 'login',
+  Password: 'password',
+  password: 'password',
+} satisfies Record<string, string>;
+
+interface ClientFieldError {
+  fieldName: 'Login' | 'Password';
+  message: string;
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
-  const { session, sessionEndReason, clearSessionEndReason, signIn } = useAuth();
+
+  const {
+    session,
+    sessionEndReason,
+    clearSessionEndReason,
+    signIn,
+  } = useAuth();
+
   const { t } = useLocale();
+
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
   const [isChecking, setIsChecking] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
   const [error, setError] = useState<ApiError | null>(null);
+
+  const [clientFieldError, setClientFieldError] =
+    useState<ClientFieldError | null>(null);
+
   const submitLock = useRef(false);
 
+  /*
+   * First verify that initial salon setup is complete.
+   * Existing authentication/setup flow remains unchanged.
+   */
   useEffect(() => {
     if (session) {
       navigate('/dashboard', { replace: true });
@@ -33,9 +64,11 @@ export function LoginPage() {
     }
 
     let isMounted = true;
+
     apiRequest<InitialSetupStatus>('/api/setup/status')
       .then((status) => {
         if (!isMounted) return;
+
         if (!isInitialSetupStatus(status)) {
           throw new ApiError(
             502,
@@ -43,19 +76,26 @@ export function LoginPage() {
             t('The server returned an invalid salon setup status.'),
           );
         }
+
         if (!status.isSetupCompleted) {
           navigate('/setup', { replace: true });
           return;
         }
+
         setIsChecking(false);
       })
       .catch((requestError: unknown) => {
         if (!isMounted) return;
+
         setError(
           requestError instanceof ApiError
             ? requestError
-            : new ApiError(0, t('Unable to check salon status')),
+            : new ApiError(
+              0,
+              t('Unable to check salon status'),
+            ),
         );
+
         setIsChecking(false);
       });
 
@@ -64,63 +104,190 @@ export function LoginPage() {
     };
   }, [navigate, session, t]);
 
-  function fieldError(fieldName: string): string | undefined {
-    const message = getFieldError(error?.fieldErrors ?? {}, fieldName);
+  /*
+   * Once the login screen is actually visible,
+   * automatically place the cursor in Email / Phone.
+   */
+  useEffect(() => {
+    if (isChecking || session) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      focusField('login');
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [isChecking, session]);
+
+  function fieldError(
+    fieldName: 'Login' | 'Password',
+  ): string | undefined {
+    if (clientFieldError?.fieldName === fieldName) {
+      return clientFieldError.message;
+    }
+
+    const message = getFieldError(
+      error?.fieldErrors ?? {},
+      fieldName,
+    );
+
     return message ? t(message) : undefined;
+  }
+
+  function clearFieldError(fieldName: 'Login' | 'Password') {
+    setClientFieldError((current) =>
+      current?.fieldName === fieldName ? null : current,
+    );
+
+    setError(null);
   }
 
   const sessionNotice =
     sessionEndReason === 'expired'
       ? {
-          title: t('Session expired'),
-          message: t('Your session expired. Sign in again to continue.'),
-        }
+        title: t('Session expired'),
+        message: t(
+          'Your session expired. Sign in again to continue.',
+        ),
+      }
       : sessionEndReason === 'unauthorized'
         ? {
-            title: t('Access changed'),
-            message: t('Your access or permissions changed. Sign in again to continue securely.'),
-          }
+          title: t('Access changed'),
+          message: t(
+            'Your access or permissions changed. Sign in again to continue securely.',
+          ),
+        }
         : sessionEndReason === 'invalid'
           ? {
-              title: t('Session ended'),
-              message: t('Your saved session is no longer valid. Sign in again to continue.'),
-            }
+            title: t('Session ended'),
+            message: t(
+              'Your saved session is no longer valid. Sign in again to continue.',
+            ),
+          }
           : null;
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const normalizedLogin = String(formData.get('login') ?? login).trim();
-    const submittedPassword = String(formData.get('password') ?? password);
-    if (submitLock.current || normalizedLogin.length === 0 || submittedPassword.length === 0)
+
+    if (submitLock.current || isSubmitting) {
       return;
+    }
+
+    const formData = new FormData(event.currentTarget);
+
+    const normalizedLogin = String(
+      formData.get('login') ?? login,
+    ).trim();
+
+    const submittedPassword = String(
+      formData.get('password') ?? password,
+    );
+
+    /*
+     * Do not silently return when a required field is empty.
+     * Show the exact message and focus the field instead.
+     */
+    if (!normalizedLogin) {
+      setError(null);
+
+      setClientFieldError({
+        fieldName: 'Login',
+        message: t(
+          'Enter your email address or phone number.',
+        ),
+      });
+
+      focusField('login');
+      return;
+    }
+
+    if (!submittedPassword) {
+      setError(null);
+
+      setClientFieldError({
+        fieldName: 'Password',
+        message: t('Enter your password.'),
+      });
+
+      focusField('password');
+      return;
+    }
+
+    setClientFieldError(null);
 
     submitLock.current = true;
+
     clearSessionEndReason();
     setError(null);
     setIsSubmitting(true);
 
     try {
-      const response = await apiRequest<LoginResponse>('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ login: normalizedLogin, password: submittedPassword }),
-      });
-      signIn(response);
-      navigate('/dashboard', { replace: true });
-    } catch (requestError) {
-      setError(
-        requestError instanceof ApiError ? requestError : new ApiError(0, t('Unable to sign in')),
+      /*
+       * Existing login API payload and authentication
+       * behavior are intentionally unchanged.
+       */
+      const response = await apiRequest<LoginResponse>(
+        '/api/auth/login',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            login: normalizedLogin,
+            password: submittedPassword,
+          }),
+        },
       );
+
+      signIn(response);
+
+      navigate('/dashboard', {
+        replace: true,
+      });
+    } catch (requestError) {
+      const apiError =
+        requestError instanceof ApiError
+          ? requestError
+          : new ApiError(
+            0,
+            t('Unable to sign in'),
+          );
+
+      setError(apiError);
+
+      /*
+       * If backend returns a specific Login / Password error,
+       * focus that exact field.
+       */
+      focusFirstErrorField(
+        apiError.fieldErrors,
+        loginFieldIds,
+      );
+
+      window.requestAnimationFrame(() => {
+        focusField('password');
+      });
+
     } finally {
+      /*
+       * Password is intentionally cleared after every
+       * authentication attempt.
+       */
       setPassword('');
       setShowPassword(false);
+
       submitLock.current = false;
       setIsSubmitting(false);
     }
   }
 
   if (isChecking) {
-    return <PageLoader label={t('Preparing secure sign in')} />;
+    return (
+      <PageLoader
+        label={t('Preparing secure sign in')}
+      />
+    );
   }
 
   return (
@@ -132,22 +299,30 @@ export function LoginPage() {
         {
           icon: 'branch',
           title: t('Branch-aware context'),
-          description: t('Your default branch is selected securely at login.'),
+          description: t(
+            'Your default branch is selected securely at login.',
+          ),
         },
         {
           icon: 'shield',
           title: t('Role-based permissions'),
-          description: t('Every action follows live backend permissions.'),
+          description: t(
+            'Every action follows live backend permissions.',
+          ),
         },
         {
           icon: 'reports',
           title: t('English, Arabic and Hindi'),
-          description: t('Use the workspace in your preferred language.'),
+          description: t(
+            'Use the workspace in your preferred language.',
+          ),
         },
         {
           icon: 'check',
           title: t('Verified API session'),
-          description: t('Protected access for salon operations.'),
+          description: t(
+            'Protected access for salon operations.',
+          ),
         },
       ]}
     >
@@ -155,48 +330,91 @@ export function LoginPage() {
         <div className="login-language-control">
           <LanguageSelect />
         </div>
+
         <div className="form-heading">
           <h2>{t('Welcome back')}</h2>
-          <p>{t('Sign in with an authorized Admin account.')}</p>
+
+          <p>
+            {t(
+              'Sign in with an authorized Admin account.',
+            )}
+          </p>
         </div>
 
         {sessionNotice && (
-          <InlineAlert title={sessionNotice.title} message={sessionNotice.message} tone="info" />
+          <InlineAlert
+            title={sessionNotice.title}
+            message={sessionNotice.message}
+            tone="info"
+          />
         )}
-        {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
 
-        <form className="login-form" onSubmit={handleSubmit}>
-          <Field htmlFor="login" label={t('Email or phone')} error={fieldError('Login')}>
+        {error && (
+          <InlineAlert
+            title={t(error.title)}
+            message={t(error.message)}
+          />
+        )}
+
+        <form
+          className="login-form"
+          noValidate
+          onSubmit={handleSubmit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.currentTarget.requestSubmit();
+            }
+          }}
+        >
+          <Field
+            htmlFor="login"
+            label={t('Email or phone')}
+            error={fieldError('Login')}
+          >
             <TextInput
               id="login"
               name="login"
               icon="user"
               autoComplete="username"
               disabled={isSubmitting}
-              placeholder={t('owner@example.com or phone number')}
+              placeholder={t(
+                'owner@example.com or phone number',
+              )}
               value={login}
               onChange={(event) => {
                 clearSessionEndReason();
-                setError(null);
+                clearFieldError('Login');
+
                 setLogin(event.target.value);
               }}
-              required
             />
           </Field>
 
-          <Field htmlFor="password" label={t('Password')} error={fieldError('Password')}>
+          <Field
+            htmlFor="password"
+            label={t('Password')}
+            error={fieldError('Password')}
+          >
             <TextInput
               id="password"
               name="password"
               icon="lock"
-              type={showPassword ? 'text' : 'password'}
+              type={
+                showPassword
+                  ? 'text'
+                  : 'password'
+              }
               autoComplete="current-password"
               disabled={isSubmitting}
-              placeholder={t('Enter your secure password')}
+              placeholder={t(
+                'Enter your secure password',
+              )}
               value={password}
               onChange={(event) => {
                 clearSessionEndReason();
-                setError(null);
+                clearFieldError('Password');
+
                 setPassword(event.target.value);
               }}
               action={
@@ -204,21 +422,46 @@ export function LoginPage() {
                   className="icon-button"
                   type="button"
                   disabled={isSubmitting}
-                  onClick={() => setShowPassword((value) => !value)}
-                  aria-label={t(showPassword ? 'Hide password' : 'Show password')}
+                  onClick={() =>
+                    setShowPassword(
+                      (value) => !value,
+                    )
+                  }
+                  aria-label={t(
+                    showPassword
+                      ? 'Hide password'
+                      : 'Show password',
+                  )}
                 >
-                  <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
+                  <Icon
+                    name={
+                      showPassword
+                        ? 'eyeOff'
+                        : 'eye'
+                    }
+                    size={18}
+                  />
                 </ActionButton>
               }
-              required
             />
           </Field>
 
           <div className="login-form__meta">
             <span>
-              <Icon name="shield" size={16} /> {t('Protected by signed JWT access')}
+              <Icon
+                name="shield"
+                size={16}
+              />{' '}
+              {t(
+                'Protected by signed JWT access',
+              )}
             </span>
-            <span>{t('Session ends when this browser tab session closes')}</span>
+
+            <span>
+              {t(
+                'Session ends when this browser tab session closes',
+              )}
+            </span>
           </div>
 
           <ActionButton
@@ -232,10 +475,18 @@ export function LoginPage() {
         </form>
 
         <div className="support-note">
-          <Icon name="alert" size={18} />
+          <Icon
+            name="alert"
+            size={18}
+          />
+
           <p>
-            <strong>{t('Cannot sign in?')}</strong>{' '}
-            {t('Confirm that the API is running and use the owner account created during setup.')}
+            <strong>
+              {t('Cannot sign in?')}
+            </strong>{' '}
+            {t(
+              'Confirm that the API is running and use the owner account created during setup.',
+            )}
           </p>
         </div>
       </div>
@@ -243,7 +494,21 @@ export function LoginPage() {
   );
 }
 
-function isInitialSetupStatus(value: unknown): value is InitialSetupStatus {
-  if (!value || typeof value !== 'object') return false;
-  return typeof (value as { isSetupCompleted?: unknown }).isSetupCompleted === 'boolean';
+function isInitialSetupStatus(
+  value: unknown,
+): value is InitialSetupStatus {
+  if (
+    !value ||
+    typeof value !== 'object'
+  ) {
+    return false;
+  }
+
+  return (
+    typeof (
+      value as {
+        isSetupCompleted?: unknown;
+      }
+    ).isSetupCompleted === 'boolean'
+  );
 }

@@ -4,9 +4,17 @@ import { adminLocaleTag } from '../../app/localeFormatting';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { AdminPage, FilterBar, PageTabs } from '../../shared/AdminSystem';
-import { InlineAlert, Icon, InputControl, ActionButton, SelectInput } from '../../shared/ui';
+import {
+  InlineAlert,
+  Icon,
+  InputControl,
+  ActionButton,
+  SelectInput,
+  type IconName,
+} from '../../shared/ui';
 import {
   exportReport,
+  printReport,
   getBranchPerformance,
   getDiscountPerformance,
   getOperationalReport,
@@ -29,56 +37,141 @@ import type {
   TaxSummaryReport,
 } from './reportTypes';
 
-type SalesReportKey =
-  | 'sales-summary'
-  | 'branch-performance'
-  | 'tax-summary'
-  | 'discount-performance'
-  | 'payment-reconciliation'
-  | 'refund-reconciliation'
-  | 'sales-performance';
+type ReportViewMode = 'summary' | 'details';
+
+const detailReportKeys = new Set([
+  'daily-sales',
+  'sales-summary',
+  'invoice-wise-sales',
+  'branch-performance',
+  'service-performance',
+  'customer-wise-sales',
+  'staff-wise-sales',
+]);
+
+const singleDateReportKeys = new Set([
+  'daily-sales',
+  'daily-sales-summary',
+  'daily-collection-report',
+  'daily-closing-report',
+  'daily-appointment-report',
+]);
+
+const reportCategoryIcons: Record<string, IconName> = {
+  'dashboard-management': 'dashboard',
+  'sales-reports': 'reports',
+  sales: 'reports',
+  'branch-reports': 'branch',
+  'staff-reports': 'customers',
+  'customer-reports': 'customers',
+  'appointment-reports': 'calendar',
+  'service-reports': 'services',
+  'product-retail-reports': 'sparkles',
+  'inventory-reports': 'building',
+  'purchase-reports': 'arrow',
+  'payment-collection-reports': 'reports',
+  'membership-reports': 'shield',
+  'package-reports': 'sparkles',
+  'voucher-coupon-reports': 'mail',
+  'expense-reports': 'reports',
+  'financial-reports': 'reports',
+  'marketing-reports': 'sparkles',
+  'audit-security-reports': 'shield',
+};
+
+function categoryIcon(key: string): IconName {
+  return reportCategoryIcons[key] ?? 'reports';
+}
+
+function metricIcon(label: string): IconName {
+  const normalized = label.toLowerCase();
+  if (normalized.includes('invoice')) return 'reports';
+  if (normalized.includes('branch')) return 'branch';
+  if (normalized.includes('customer')) return 'customers';
+  if (normalized.includes('tax')) return 'shield';
+  if (normalized.includes('payment') || normalized.includes('collected')) return 'check';
+  if (normalized.includes('service')) return 'services';
+  return 'reports';
+}
+
 const fallbackSalesReports: Array<{
-  key: SalesReportKey;
+  key: string;
   title: string;
   description: string;
 }> = [
-  {
-    key: 'sales-summary',
-    title: 'Sales Summary',
-    description: 'Posted invoices and reconciled sales grouped by business date.',
-  },
-  {
-    key: 'branch-performance',
-    title: 'Branch Performance',
-    description: 'Compare authorized branch revenue, invoices and refunds.',
-  },
-  {
-    key: 'tax-summary',
-    title: 'Tax Summary',
-    description: 'Taxable sales and tax component reconciliation.',
-  },
-  {
-    key: 'discount-performance',
-    title: 'Discount Performance',
-    description: 'Manual, membership, loyalty and package adjustment impact.',
-  },
-  {
-    key: 'payment-reconciliation',
-    title: 'Payment Reconciliation',
-    description: 'Succeeded collections and refunds grouped by payment method.',
-  },
-  {
-    key: 'refund-reconciliation',
-    title: 'Refund Reconciliation',
-    description: 'Refund activity and net sales impact by business date.',
-  },
-  {
-    key: 'sales-performance',
-    title: 'Sales Performance',
-    description: 'Top services, products and primary employees.',
-  },
-];
+    {
+      key: 'sales-summary',
+      title: 'Sales Summary',
+      description: 'Posted invoices and reconciled sales grouped by business date.',
+    },
+    {
+      key: 'branch-performance',
+      title: 'Branch Performance',
+      description: 'Compare authorized branch revenue, invoices and refunds.',
+    },
+    {
+      key: 'tax-summary',
+      title: 'Tax Summary',
+      description: 'Taxable sales and tax component reconciliation.',
+    },
+    {
+      key: 'discount-performance',
+      title: 'Discount Performance',
+      description: 'Manual, membership, loyalty and package adjustment impact.',
+    },
+    {
+      key: 'payment-reconciliation',
+      title: 'Payment Reconciliation',
+      description: 'Succeeded collections and refunds grouped by payment method.',
+    },
+    {
+      key: 'refund-reconciliation',
+      title: 'Refund Reconciliation',
+      description: 'Refund activity and net sales impact by business date.',
+    },
+    {
+      key: 'sales-performance',
+      title: 'Sales Performance',
+      description: 'Top services, products and primary employees.',
+    },
+  ];
 
+const fallbackSalesReportSuite: Array<{
+  key: string;
+  title: string;
+  description: string;
+}> = [
+    {
+      key: 'daily-sales',
+      title: 'Daily Sales Report',
+      description: 'Sales summary for a single business date.',
+    },
+    {
+      key: 'sales-summary',
+      title: 'Date-wise Sales Report',
+      description: 'Sales grouped by business date for the selected period.',
+    },
+    {
+      key: 'invoice-wise-sales',
+      title: 'Invoice-wise Sales Report',
+      description: 'Posted sales listed invoice by invoice.',
+    },
+    {
+      key: 'branch-performance',
+      title: 'Branch-wise Sales Report',
+      description: 'Sales comparison across authorized branches.',
+    },
+    {
+      key: 'service-performance',
+      title: 'Service-wise Sales Report',
+      description: 'Service quantity and sales performance.',
+    },
+    {
+      key: 'customer-wise-sales',
+      title: 'Customer-wise Sales Report',
+      description: 'Customer invoice count and net sales.',
+    },
+  ];
 function today(): string {
   return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
@@ -94,13 +187,15 @@ export function ReportsPage() {
   const [from, setFrom] = useState(monthStart);
   const [to, setTo] = useState(today);
   const [range, setRange] = useState({ from, to });
-  const [reportKey, setReportKey] = useState<SalesReportKey>('sales-summary');
-  const [categoryKey, setCategoryKey] = useState('sales');
+  const [reportKey, setReportKey] = useState('sales-summary');
+  const [categoryKey, setCategoryKey] = useState('sales-reports');
   const [catalog, setCatalog] = useState<ReportCategory[]>([]);
   const [catalogError, setCatalogError] = useState<ApiError | null>(null);
   const [catalogRetryKey, setCatalogRetryKey] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const [viewMode, setViewMode] = useState<ReportViewMode>('summary');
+  const [branchFilterId, setBranchFilterId] = useState<number | null>(null);
   const [report, setReport] = useState<OperationalReport | null>(null);
   const [branchReport, setBranchReport] = useState<BranchPerformanceReport | null>(null);
   const [taxReport, setTaxReport] = useState<TaxSummaryReport | null>(null);
@@ -110,10 +205,14 @@ export function ReportsPage() {
   const [salesReport, setSalesReport] = useState<SalesPerformanceReport | null>(null);
   const [tabularReport, setTabularReport] = useState<TabularReport | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const [printNotice, setPrintNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
+  const printLock = useRef(false);
   const pendingRequests = useRef(0);
   const exportLock = useRef(false);
+  const selectedReportKeyRef = useRef(reportKey);
   const reportSnapshotUtc = useRef(new Date().toISOString());
   const token = session?.accessToken;
   const numberLocale = adminLocaleTag(locale);
@@ -128,15 +227,34 @@ export function ReportsPage() {
       if (pendingRequests.current === 0) setLoading(false);
     };
   }, []);
+  const clearVisibleReportData = useCallback(() => {
+    setTabularReport(null);
+    setReport(null);
+    setBranchReport(null);
+    setTaxReport(null);
+    setDiscountReport(null);
+    setPaymentReport(null);
+    setRefundReport(null);
+    setSalesReport(null);
+    setError(null);
+    setPrintNotice(null);
+  }, []);
   const category = catalog.find((item) => item.key === categoryKey);
   const catalogDefinition = category?.reports.find((item) => item.key === reportKey);
+  const fallbackReports =
+    categoryKey === 'sales-reports' ? fallbackSalesReportSuite : fallbackSalesReports;
   const fallbackDefinition =
-    fallbackSalesReports.find((item) => item.key === reportKey) ?? fallbackSalesReports[0]!;
+    fallbackReports.find((item) => item.key === reportKey) ?? fallbackReports[0]!;
   const definition = catalogDefinition ?? {
     ...fallbackDefinition,
     isAvailable: true,
     setupMessage: null,
   };
+
+  const isSingleDateReport = singleDateReportKeys.has(reportKey);
+  const supportsDetails = detailReportKeys.has(reportKey);
+  const usesBranchFilter = categoryKey === 'branch-reports';
+  const selectedBranchId = usesBranchFilter ? branchFilterId : null;
 
   useEffect(() => {
     if (!token) return;
@@ -160,9 +278,25 @@ export function ReportsPage() {
   }, [catalogRetryKey, t, token]);
 
   useEffect(() => {
+    selectedReportKeyRef.current = reportKey;
     reportSnapshotUtc.current = new Date().toISOString();
     setPage(1);
-  }, [range, reportKey, pageSize]);
+    clearVisibleReportData();
+  }, [clearVisibleReportData, range, reportKey]);
+
+  useEffect(() => {
+    reportSnapshotUtc.current = new Date().toISOString();
+    setPage(1);
+    setTabularReport(null);
+    setError(null);
+    setPrintNotice(null);
+  }, [viewMode]);
+
+  useEffect(() => {
+    reportSnapshotUtc.current = new Date().toISOString();
+    setPage(1);
+    setTabularReport(null);
+  }, [pageSize]);
   useEffect(() => {
     if (!token) return;
     let mounted = true;
@@ -170,7 +304,9 @@ export function ReportsPage() {
     setError(null);
     getOperationalReport(token, range.from, range.to)
       .then((result) => {
-        if (mounted) setReport(result);
+        if (mounted && selectedReportKeyRef.current === reportKey) {
+          setReport(result);
+        }
       })
       .catch((reason) => {
         if (mounted)
@@ -185,7 +321,7 @@ export function ReportsPage() {
       mounted = false;
       finishLoading();
     };
-  }, [beginLoading, range, t, token]);
+  }, [beginLoading, range, reportKey, t, token]);
   useEffect(() => {
     if (!token || reportKey !== 'branch-performance') return;
     let mounted = true;
@@ -193,7 +329,7 @@ export function ReportsPage() {
     setError(null);
     getBranchPerformance(token, range.from, range.to)
       .then((result) => {
-        if (mounted) setBranchReport(result);
+        if (mounted && selectedReportKeyRef.current === reportKey) setBranchReport(result);
       })
       .catch((reason) => {
         if (mounted)
@@ -218,7 +354,7 @@ export function ReportsPage() {
     setError(null);
     getTaxSummary(token, range.from, range.to)
       .then((result) => {
-        if (mounted) setTaxReport(result);
+        if (mounted && selectedReportKeyRef.current === reportKey) setTaxReport(result);
       })
       .catch((reason) => {
         if (mounted)
@@ -241,7 +377,7 @@ export function ReportsPage() {
     setError(null);
     getDiscountPerformance(token, range.from, range.to)
       .then((result) => {
-        if (mounted) setDiscountReport(result);
+        if (mounted && selectedReportKeyRef.current === reportKey) setDiscountReport(result);
       })
       .catch((reason) => {
         if (mounted)
@@ -266,7 +402,7 @@ export function ReportsPage() {
     setError(null);
     getPaymentReconciliation(token, range.from, range.to)
       .then((result) => {
-        if (mounted) setPaymentReport(result);
+        if (mounted && selectedReportKeyRef.current === reportKey) setPaymentReport(result);
       })
       .catch((reason) => {
         if (mounted)
@@ -294,11 +430,11 @@ export function ReportsPage() {
     const request =
       reportKey === 'refund-reconciliation'
         ? getRefundReconciliation(token, range.from, range.to).then((result) => {
-            if (mounted) setRefundReport(result);
-          })
+          if (mounted && selectedReportKeyRef.current === reportKey) setRefundReport(result);
+        })
         : getSalesPerformance(token, range.from, range.to).then((result) => {
-            if (mounted) setSalesReport(result);
-          });
+          if (mounted && selectedReportKeyRef.current === reportKey) setSalesReport(result);
+        });
     request
       .catch((reason) => {
         if (mounted)
@@ -314,7 +450,12 @@ export function ReportsPage() {
   }, [beginLoading, range, reportKey, t, token]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || !definition.isAvailable) {
+      setTabularReport(null);
+      setError(null);
+      return;
+    }
+
     let mounted = true;
     const finishLoading = beginLoading();
     setError(null);
@@ -326,9 +467,17 @@ export function ReportsPage() {
       reportSnapshotUtc.current,
       page,
       pageSize,
+      viewMode,
+      selectedBranchId,
     )
       .then((result) => {
-        if (mounted) setTabularReport(result);
+        if (
+          mounted &&
+          selectedReportKeyRef.current === reportKey &&
+          result.reportKey === reportKey
+        ) {
+          setTabularReport(result);
+        }
       })
       .catch((reason) => {
         if (mounted)
@@ -341,16 +490,30 @@ export function ReportsPage() {
       mounted = false;
       finishLoading();
     };
-  }, [beginLoading, categoryKey, page, pageSize, range, reportKey, t, token]);
+  }, [
+    beginLoading,
+    categoryKey,
+    definition.isAvailable,
+    page,
+    pageSize,
+    range,
+    reportKey,
+    selectedBranchId,
+    t,
+    token,
+    viewMode,
+  ]);
 
   // Current controls ke saath response metadata match na kare to purane rows/total render nahi karne hain.
   const activeTabularReport =
     tabularReport &&
-    tabularReport.reportKey === reportKey &&
-    tabularReport.from === range.from &&
-    tabularReport.to === range.to &&
-    tabularReport.page === page &&
-    tabularReport.pageSize === pageSize
+      tabularReport.reportKey === reportKey &&
+      tabularReport.viewMode === viewMode &&
+      tabularReport.from === range.from &&
+      tabularReport.to === range.to &&
+      tabularReport.page === page &&
+      tabularReport.pageSize === pageSize &&
+      (!usesBranchFilter || tabularReport.branchId === (branchFilterId ?? 0))
       ? tabularReport
       : null;
   const money = (value: number) =>
@@ -361,10 +524,12 @@ export function ReportsPage() {
       maximumFractionDigits: report?.currencyDecimalDigits ?? 3,
     }).format(value);
   const totalRows = activeTabularReport?.totalCount ?? 0;
+  const hasActiveReportData = activeTabularReport !== null && totalRows > 0;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
   const formatTabularValue = (item: TabularReport['rows'][number]): string => {
     if (reportKey === 'branch-performance') {
-      const branchRow = branchReport?.rows.find((row) => String(row.branchId) === item.key);
+      const branchId = item.key.split(':', 1)[0];
+      const branchRow = branchReport?.rows.find((row) => String(row.branchId) === branchId);
       if (branchRow)
         return new Intl.NumberFormat(numberLocale, {
           style: 'currency',
@@ -375,6 +540,9 @@ export function ReportsPage() {
     }
     const monetaryReports = new Set([
       'sales-summary',
+      'daily-sales',
+      'invoice-wise-sales',
+      'customer-wise-sales',
       'tax-summary',
       'discount-performance',
       'payment-reconciliation',
@@ -388,6 +556,7 @@ export function ReportsPage() {
       'customer-spending',
       'membership-performance',
       'employee-sales',
+      'staff-wise-sales',
       'commission-performance',
       'payroll-summary',
       'product-performance',
@@ -410,11 +579,13 @@ export function ReportsPage() {
         range.from,
         range.to,
         reportSnapshotUtc.current,
+        viewMode,
+        selectedBranchId,
       );
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${reportKey}-${range.from}-${range.to}.csv`;
+      link.download = `${reportKey}-${viewMode}-${range.from}-${range.to}.csv`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch {
@@ -424,7 +595,74 @@ export function ReportsPage() {
       setIsExporting(false);
     }
   }
+  async function printPdf() {
+    if (!token || printLock.current) return;
+    if (totalRows === 0) {
+      setError(null);
+      setPrintNotice(
+        t(
+          'No report data found for the selected filters. Please change the filters and try again.',
+        ),
+      );
+      return;
+    }
+    setPrintNotice(null);
 
+    printLock.current = true;
+    setIsPrinting(true);
+    setError(null);
+
+    const previewWindow = window.open('', '_blank');
+
+    if (!previewWindow) {
+      printLock.current = false;
+      setIsPrinting(false);
+
+      setError(
+        new ApiError(0, t('Unable to print report'), t('Please allow pop-ups for this site.')),
+      );
+
+      return;
+    }
+
+    try {
+      const language: 'en' | 'ar' = locale === 'ar' ? 'ar' : 'en';
+
+      const blob = await printReport(
+        token,
+        reportKey,
+        range.from,
+        reportKey === 'daily-sales' ? range.from : range.to,
+        reportSnapshotUtc.current,
+        viewMode,
+        language,
+        selectedBranchId,
+      );
+
+      const url = URL.createObjectURL(blob);
+
+      previewWindow.location.href = url;
+
+      window.setTimeout(() => URL.revokeObjectURL(url), 300000);
+    } catch (reason: unknown) {
+      previewWindow.close();
+
+      const printError =
+        reason instanceof ApiError ? reason : new ApiError(0, t('Unable to print report'));
+
+      setError(
+        new ApiError(
+          printError.status,
+          t('Unable to print report'),
+          printError.message,
+          printError.fieldErrors,
+        ),
+      );
+    } finally {
+      printLock.current = false;
+      setIsPrinting(false);
+    }
+  }
   return (
     <AdminPage
       badge={report ? `${report.branchCode} · ${report.branchName}` : undefined}
@@ -432,6 +670,20 @@ export function ReportsPage() {
       className="reports-page"
       title={t(definition.title)}
       subtitle={t(definition.description)}
+      secondaryActions={
+        definition.isAvailable &&
+          session?.user.permissions.includes('reports.export') ? (
+          <ActionButton
+            disabled={isPrinting || loading}
+            isLoading={isPrinting}
+            onClick={() => void printPdf()}
+            variant="secondary"
+          >
+            <Icon name="reports" size={16} />
+            {t(isPrinting ? 'Preparing PDF…' : 'Print PDF')}
+          </ActionButton>
+        ) : undefined
+      }
       primaryAction={
         definition.isAvailable && session?.user.permissions.includes('reports.export') ? (
           <ActionButton
@@ -439,6 +691,7 @@ export function ReportsPage() {
             isLoading={isExporting}
             onClick={() => void exportCsv()}
           >
+            <Icon name="arrow" size={16} />
             {t(isExporting ? 'Exporting…' : 'Export CSV')}
           </ActionButton>
         ) : undefined
@@ -448,39 +701,69 @@ export function ReportsPage() {
         {(catalog.length
           ? catalog
           : [
-              {
-                key: 'sales',
-                title: 'Sales & Finance',
-                reports: fallbackSalesReports.map((item) => ({
-                  ...item,
-                  isAvailable: true,
-                  setupMessage: null,
-                })),
-              },
-            ]
+            {
+              key: 'sales-reports',
+              title: 'Sales Reports',
+              reports: fallbackSalesReportSuite.map((item) => ({
+                ...item,
+                isAvailable: true,
+                setupMessage: null,
+              })),
+            },
+            {
+              key: 'sales',
+              title: 'Sales & Finance',
+              reports: fallbackSalesReports.map((item) => ({
+                ...item,
+                isAvailable: true,
+                setupMessage: null,
+              })),
+            },
+          ]
         ).map((item) => (
           <ActionButton
             aria-selected={item.key === categoryKey}
             className={item.key === categoryKey ? 'is-active' : ''}
             key={item.key}
             onClick={() => {
+              const nextReportKey = item.reports[0]!.key as string;
+              selectedReportKeyRef.current = nextReportKey;
+              clearVisibleReportData();
+              setLoading(true);
+              setPage(1);
+              setViewMode('summary');
+              setBranchFilterId(null);
+              reportSnapshotUtc.current = new Date().toISOString();
               setCategoryKey(item.key);
-              setReportKey(item.reports[0]!.key as SalesReportKey);
+              setReportKey(nextReportKey);
             }}
             type="button"
           >
-            {t(item.title)} <small>{item.reports.length}</small>
+            <span className="reports-category-icon" aria-hidden="true">
+              <Icon name={categoryIcon(item.key)} size={18} />
+            </span>
+            <span className="reports-category-label">{t(item.title)}</span>
+            <small className="reports-category-count">{item.reports.length}</small>
           </ActionButton>
         ))}
       </PageTabs>
-      <section className="shopify-section">
-        <label>
+      <FilterBar summary={loading ? t('Loading…') : `${totalRows} ${t('rows')}`}>
+        <label className="reports-filter-control reports-filter-control--report">
           {t('Report')}{' '}
           <SelectInput
             value={reportKey}
-            onChange={(event) => setReportKey(event.target.value as SalesReportKey)}
+            onChange={(event) => {
+              const nextReportKey = event.target.value as string;
+              selectedReportKeyRef.current = nextReportKey;
+              clearVisibleReportData();
+              setLoading(true);
+              setPage(1);
+              setViewMode('summary');
+              reportSnapshotUtc.current = new Date().toISOString();
+              setReportKey(nextReportKey);
+            }}
           >
-            {(category?.reports ?? fallbackSalesReports).map((item) => (
+            {(category?.reports ?? fallbackReports).map((item) => (
               <option key={item.key} value={item.key}>
                 {t(item.title)}
                 {'isAvailable' in item && !item.isAvailable ? ` · ${t('Setup required')}` : ''}
@@ -488,21 +771,62 @@ export function ReportsPage() {
             ))}
           </SelectInput>
         </label>
-      </section>
-      <FilterBar summary={loading ? t('Loading…') : `${totalRows} ${t('rows')}`}>
-        <label>
-          {t('From')}{' '}
+        {usesBranchFilter && (
+          <label className="reports-filter-control">
+            {t('Branch')}{' '}
+            <SelectInput
+              value={branchFilterId ?? ''}
+              onChange={(event) => {
+                clearVisibleReportData();
+                setPage(1);
+                reportSnapshotUtc.current = new Date().toISOString();
+                setBranchFilterId(
+                  event.target.value === '' ? null : Number(event.target.value),
+                );
+              }}
+            >
+              <option value="">{t('All Branches')}</option>
+              {(session?.user.branches ?? []).map((branch) => (
+                <option key={branch.branchId} value={branch.branchId}>
+                  {branch.code} · {branch.name}
+                </option>
+              ))}
+            </SelectInput>
+          </label>
+        )}
+        <label className="reports-filter-control reports-filter-control--date">
+          {/*//{t('From')}{' '}*/}
+          {t(isSingleDateReport ? 'Date' : 'From')}{' '}
           <InputControl
             type="date"
             value={from}
             onChange={(event) => setFrom(event.target.value)}
           />
         </label>
-        <label>
-          {t('To')}{' '}
-          <InputControl type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-        </label>
-        <label>
+        {!isSingleDateReport && (
+          <label className="reports-filter-control reports-filter-control--date">
+            {t('To')}{' '}
+            <InputControl type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          </label>
+        )}
+        {supportsDetails && (
+          <label className="reports-filter-control">
+            {t('View')}{' '}
+            <SelectInput
+              value={viewMode}
+              onChange={(event) => {
+                setTabularReport(null);
+                setPage(1);
+                reportSnapshotUtc.current = new Date().toISOString();
+                setViewMode(event.target.value as ReportViewMode);
+              }}
+            >
+              <option value="summary">{t('Summary')}</option>
+              <option value="details">{t('Details')}</option>
+            </SelectInput>
+          </label>
+        )}
+        <label className="reports-filter-control reports-filter-control--rows">
           {t('Rows')}{' '}
           <SelectInput
             value={pageSize}
@@ -513,9 +837,23 @@ export function ReportsPage() {
             <option>100</option>
           </SelectInput>
         </label>
+        {/*<ActionButton*/}
+        {/*  disabled={!from || !to || from > to || loading}*/}
+        {/*  onClick={() => setRange({ from, to })}*/}
+        {/*>*/}
+        {/*  {t('Apply filters')}*/}
+        {/*</ActionButton>*/}
+
         <ActionButton
-          disabled={!from || !to || from > to || loading}
-          onClick={() => setRange({ from, to })}
+          className="reports-apply-button"
+          disabled={!from || (!isSingleDateReport && (!to || from > to)) || loading}
+          onClick={() => {
+            setPrintNotice(null);
+            setRange({
+              from,
+              to: isSingleDateReport ? from : to,
+            });
+          }}
         >
           {t('Apply filters')}
         </ActionButton>
@@ -538,6 +876,9 @@ export function ReportsPage() {
           </ActionButton>
         </div>
       )}
+      {printNotice && (
+        <InlineAlert title={t('Nothing to print')} message={printNotice} tone="info" />
+      )}
       {error && <InlineAlert title={t(error.title)} message={t(error.message)} />}
       {!definition.isAvailable && (
         <InlineAlert
@@ -548,46 +889,48 @@ export function ReportsPage() {
       )}
       {report && definition.isAvailable && (
         <>
-          <section className="shopify-summary-grid">
-            {(categoryKey !== 'sales'
-              ? [
+          {viewMode === 'summary' && hasActiveReportData && (
+            <section className="shopify-summary-grid">
+              {(categoryKey !== 'sales' && categoryKey !== 'sales-reports'
+                ? [
                   ['Total rows', String(activeTabularReport?.totalCount ?? 0)],
                   ['Page', String(activeTabularReport?.page ?? page)],
                 ]
-              : reportKey === 'discount-performance'
-                ? [
+                : reportKey === 'discount-performance'
+                  ? [
                     ['Gross sales', money(discountReport?.grossSales ?? 0)],
                     ['Discounts', money(discountReport?.discountAmount ?? 0)],
                     ['Net before tax', money(discountReport?.netBeforeTax ?? 0)],
                     ['Sources', String(discountReport?.rows.length ?? 0)],
                   ]
-                : reportKey === 'payment-reconciliation'
-                  ? [
+                  : reportKey === 'payment-reconciliation'
+                    ? [
                       ['Collected', money(paymentReport?.collectedAmount ?? 0)],
                       ['Refunded', money(paymentReport?.refundedAmount ?? 0)],
                       ['Net collected', money(paymentReport?.netCollected ?? 0)],
                       ['Methods', String(paymentReport?.rows.length ?? 0)],
                     ]
-                  : reportKey === 'refund-reconciliation'
-                    ? [
+                    : reportKey === 'refund-reconciliation'
+                      ? [
                         ['Refunded', money(refundReport?.refundedAmount ?? 0)],
                         ['Refund transactions', String(refundReport?.refundCount ?? 0)],
                         ['Affected days', String(refundReport?.rows.length ?? 0)],
                       ]
-                    : reportKey === 'sales-performance'
-                      ? [
+                      : reportKey === 'sales-performance'
+                        ? [
                           ['Net sales', money(salesReport?.netSales ?? 0)],
                           ['Items', String(salesReport?.rows.length ?? 0)],
                         ]
-                      : reportKey === 'tax-summary'
-                        ? [
+                        : reportKey === 'tax-summary'
+                          ? [
                             ['Taxable amount', money(taxReport?.taxableAmount ?? 0)],
                             ['Tax amount', money(taxReport?.taxAmount ?? 0)],
                             ['Tax components', String(taxReport?.rows.length ?? 0)],
                           ]
-                        : reportKey === 'branch-performance'
-                          ? [
-                              ['Authorized branches', String(branchReport?.rows.length ?? 0)],
+                          : reportKey === 'branch-performance'
+                            ? [
+                              //['Authorized branches', String(branchReport?.rows.length ?? 0)],
+                              ['Branches with sales', String(branchReport?.rows.length ?? 0)],
                               [
                                 'Invoices',
                                 String(
@@ -598,29 +941,88 @@ export function ReportsPage() {
                                 ),
                               ],
                             ]
-                          : metrics(report, reportKey, money)
-            ).map(([label, value]) => (
-              <article className="shopify-summary-card" key={label}>
-                <small>{t(label ?? '')}</small>
-                <h2>{value}</h2>
-              </article>
-            ))}
-          </section>
-          <section className="shopify-section">
-            <header className="shopify-section__header">
+                            : reportKey === 'staff-wise-sales'
+                              ? [
+                                [
+                                  'Net sales',
+                                  money(
+                                    activeTabularReport?.rows.reduce(
+                                      (sum, item) => sum + item.value,
+                                      0,
+                                    ) ?? 0,
+                                  ),
+                                ],
+                                [
+                                  'Transactions',
+                                  String(
+                                    activeTabularReport?.rows.reduce(
+                                      (sum, item) => sum + item.count,
+                                      0,
+                                    ) ?? 0,
+                                  ),
+                                ],
+                                ['Staff', String(activeTabularReport?.totalCount ?? 0)],
+                              ]
+                              : metrics(report, reportKey, money)
+              ).map(([label, value], index) => (
+                <article
+                  className={`shopify-summary-card reports-kpi reports-kpi--${index % 4}`}
+                  key={label}
+                >
+                  <span className="reports-kpi__icon" aria-hidden="true">
+                    <Icon name={metricIcon(label ?? '')} size={21} />
+                  </span>
+                  <div className="reports-kpi__copy">
+                    <small>{t(label ?? '')}</small>
+                    <h2>{value}</h2>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+          <section
+            key={`${reportKey}:${viewMode}:${range.from}:${range.to}`}
+            className="shopify-section reports-results-card"
+          >
+            <header className="shopify-section__header reports-results-header">
               <div>
                 <h2>{t(definition.title)}</h2>
-                <p>{t('Results for the active filters')}</p>
+                <p>
+                  {t(
+                    viewMode === 'summary'
+                      ? 'Summary for the active filters'
+                      : 'Detailed transactions for the active filters',
+                  )}
+                </p>
               </div>
               <span>
                 {totalRows} {t('rows')}
               </span>
             </header>
-            {(activeTabularReport?.rows ?? []).map((item) => (
+            {hasActiveReportData && (
+              <div className="reports-table-head" aria-hidden="true">
+                <span>#</span>
+                <span>{t('Report')}</span>
+                <span>{t('Details')}</span>
+                <span>{t('Value')}</span>
+              </div>
+            )}
+            {/*{(activeTabularReport?.rows ?? []).map((item) => (*/}
+            {/*  <ReportRow*/}
+            {/*    key={item.key}*/}
+            {/*    label={item.label}*/}
+            {/*    detail={`${item.detail} · ${item.count}`}*/}
+            {/*    value={formatTabularValue(item)}*/}
+            {/*  />*/}
+            {/*))}*/}
+            {(activeTabularReport?.rows ?? []).map((item, index) => (
               <ReportRow
                 key={item.key}
-                label={item.label}
-                detail={`${item.detail} · ${item.count}`}
+                serial={(page - 1) * pageSize + index + 1}
+                label={formatReportDisplayText(item.label)}
+                detail={formatReportDisplayText(
+                  viewMode === 'details' ? item.detail : `${item.detail} · ${item.count}`,
+                )}
                 value={formatTabularValue(item)}
               />
             ))}
@@ -658,9 +1060,14 @@ export function ReportsPage() {
   );
 }
 
+
+function formatReportDisplayText(value: string): string {
+  return value.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3-$2-$1');
+}
+
 function metrics(
   report: OperationalReport,
-  key: SalesReportKey,
+  key: string,
   money: (value: number) => string,
 ): Array<[string, string]> {
   if (key === 'payment-reconciliation')
@@ -691,14 +1098,29 @@ function metrics(
   ];
 }
 
-function ReportRow({ label, detail, value }: { label: string; detail: string; value: string }) {
+function ReportRow({
+  serial,
+  label,
+  detail,
+  value,
+}: {
+  serial: number;
+  label: string;
+  detail: string;
+  value: string;
+}) {
   return (
     <div className="shopify-operation-row">
-      <div>
-        <strong>{label}</strong>
-        <p>{detail}</p>
+      <div className="report-row-content">
+        <span className="report-row-serial">{serial}</span>
+
+        <div>
+          <strong>{label}</strong>
+          <small>{detail}</small>
+        </div>
+
+        <span className="report-row-value">{value}</span>
       </div>
-      <span>{value}</span>
     </div>
   );
 }

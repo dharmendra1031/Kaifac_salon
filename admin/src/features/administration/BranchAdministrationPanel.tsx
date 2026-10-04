@@ -40,6 +40,7 @@ const emptyDraft: BranchDraft = {
   id: null,
   code: '',
   name: '',
+  posNo: 1,
   coverImageUrl: '',
   galleryImageUrlsJson: null,
   phone: '',
@@ -57,6 +58,7 @@ const emptyDraft: BranchDraft = {
 const branchFieldIds = {
   code: 'branch-code',
   name: 'branch-name',
+  posNo: 'branch-pos-no',
   phone: 'branch-phone',
   email: 'branch-email',
   timeZoneId: 'branch-timezone',
@@ -101,6 +103,9 @@ export function BranchAdministrationPanel({
     canManage &&
     /^\d+$/.test(draft.code.trim()) &&
     draft.name.trim().length > 0 &&
+    Number.isInteger(draft.posNo) &&
+    draft.posNo >= 1 &&
+    draft.posNo <= 999999 &&
     draft.timeZoneId.trim().length > 0 &&
     phoneLengthError(normalizedPhone, phoneRules) === null;
 
@@ -117,6 +122,7 @@ export function BranchAdministrationPanel({
       id: branch.id,
       code: branch.code,
       name: branch.name,
+      posNo: branch.posNo,
       coverImageUrl: branch.coverImageUrl ?? '',
       galleryImageUrlsJson: branch.galleryImageUrlsJson ?? null,
       phone: branch.phone ?? '',
@@ -155,6 +161,7 @@ export function BranchAdministrationPanel({
     const normalized = {
       code: draft.code.trim(),
       name: draft.name.trim(),
+      posNo: draft.posNo,
       coverImageUrl: optionalText(draft.coverImageUrl),
       galleryImageUrlsJson: draft.galleryImageUrlsJson,
       phone: optionalText(draft.phone),
@@ -248,9 +255,9 @@ export function BranchAdministrationPanel({
               disabled={isSubmitting}
               onClick={() => reset(true)}
               type="button"
-              variant="secondary"
+              variant="primary"
             >
-              {t('New branch')}
+              {t('New Branch')}
             </ActionButton>
           )}
         </div>
@@ -352,6 +359,21 @@ export function BranchAdministrationPanel({
                   required
                   value={draft.name}
                   onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                />
+              </Field>
+              <Field htmlFor="branch-pos-no" label={t('POS No.')} error={fieldError('posNo')}>
+                <TextInput
+                  id="branch-pos-no"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={999999}
+                  step={1}
+                  required
+                  value={Number.isNaN(draft.posNo) ? '' : draft.posNo}
+                  onChange={(event) =>
+                    setDraft({ ...draft, posNo: event.target.valueAsNumber })
+                  }
                 />
               </Field>
               <Field htmlFor="branch-phone" label={t('Phone')} optional error={fieldError('phone')}>

@@ -87,6 +87,8 @@ export function SplitPaymentList({
               <div className="modern-payment-amount">
                 <input
                   disabled={disabled}
+                  // readOnly={method?.isCash === true && !isSplitPaymentOpen}
+                  readOnly={true}
                   min="0"
                   onChange={(event) => onAmountChange(payment.key, event.target.value)}
                   step={10 ** -digits}

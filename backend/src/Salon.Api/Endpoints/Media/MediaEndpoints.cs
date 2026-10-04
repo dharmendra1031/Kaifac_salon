@@ -130,6 +130,21 @@ public static class MediaEndpoints
                 });
         }
 
+        // RDLC/PDF rendering uses the salon logo directly as image bytes.
+        // Keep salon branding to formats supported reliably by the report renderer.
+        if (normalizedPurpose == "salon" &&
+            extension == ".webp")
+        {
+            return Results.ValidationProblem(
+                new Dictionary<string, string[]>
+                {
+                    ["file"] =
+                    [
+                        "Salon logos must be PNG or JPEG so they can be printed in reports."
+                    ]
+                });
+        }
+
         if (!await HasValidSignatureAsync(file, extension, token))
         {
             return Results.ValidationProblem(

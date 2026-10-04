@@ -264,17 +264,29 @@ export function useCheckout({
     quote,
   } = paymentFlow;
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
+  // const shellActions = useCheckoutShellActions({
+  //   currentBranchId: session.user.currentBranchId,
+  //   hasDraftData,
+  //   isCompletionLocked,
+  //   persistDraft: sale.persistNow,
+  //   onLogout,
+  //   onSwitchBranch,
+  //   setError,
+  //   switchBranchDraftConfirm: t('switchBranchDraftConfirm'),
+  //   switchBranchFailed: t('switchBranchFailed'),
+  // });
+
   const shellActions = useCheckoutShellActions({
-    currentBranchId: session.user.currentBranchId,
-    hasDraftData,
-    isCompletionLocked,
-    persistDraft: sale.persistNow,
-    onLogout,
-    onSwitchBranch,
-    setError,
-    switchBranchDraftConfirm: t('switchBranchDraftConfirm'),
-    switchBranchFailed: t('switchBranchFailed'),
-  });
+  currentBranchId: draft.branchId,
+  hasDraftData,
+  isCompletionLocked: paymentFlow.isCompletionLocked,
+  persistDraft: sale.persistNow,
+  onLogout,
+  onSwitchBranch,
+  setError,
+  switchBranchDraftConfirm: t('switchBranchDraftConfirm'),
+  switchBranchFailed: t('switchBranchFailed'),
+});
 
   useCheckoutHeldSession({
     appointmentId: appointments.selectedAppointmentId,

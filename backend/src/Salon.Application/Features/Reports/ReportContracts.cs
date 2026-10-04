@@ -9,40 +9,6 @@ public static class ReportPermissionCodes
 public sealed record ReportDefinitionResult(string Key, string Title, string Description, bool IsAvailable, string? SetupMessage = null);
 public sealed record ReportCategoryResult(string Key, string Title, IReadOnlyCollection<ReportDefinitionResult> Reports);
 
-public static class ReportCatalog
-{
-    private static ReportDefinitionResult Ready(string key, string title, string description) => new(key, title, description, true);
-    public static IReadOnlyCollection<ReportCategoryResult> All { get; } =
-    [
-        new("sales", "Sales & Finance",
-        [
-            Ready("sales-summary", "Sales Summary", "Posted invoices and reconciled sales grouped by business date."),
-            Ready("branch-performance", "Branch Performance", "Compare authorized branch revenue, invoices and refunds."),
-            Ready("tax-summary", "Tax Summary", "Taxable sales and tax component reconciliation."),
-            Ready("discount-performance", "Discount Performance", "Manual, membership, loyalty and package adjustment impact."),
-            Ready("refund-reconciliation", "Refund Reconciliation", "Refund activity and net sales impact by business date."),
-            Ready("payment-reconciliation", "Payment Reconciliation", "Succeeded collections and refunds grouped by payment method."),
-            Ready("sales-performance", "Sales Performance", "Top services, products and primary employees.")
-        ]),
-        new("appointments", "Appointments",
-        [
-            Ready("appointment-register", "Appointment Register", "Appointment activity with customer, source, status and assigned employee."),
-            Ready("appointment-status", "Status Performance", "Bookings, completions, cancellations and no-shows."),
-            Ready("appointment-source", "Source Performance", "Admin, walk-in, customer-app and online booking mix."),
-            Ready("appointment-cancellations", "Cancellation & No-show Analysis", "Cancellation reasons and no-show patterns."),
-            Ready("appointment-completion", "Completion Performance", "Booking-to-service completion timing.")
-        ]),
-        new("services", "Services & Packages",
-        [Ready("service-performance", "Service Performance", "Service quantity, sales and tax performance."), Ready("service-category-performance", "Category Performance", "Service category revenue mix."), Ready("package-performance", "Package Performance", "Package sales, usage and remaining balances.")]),
-        new("customers", "Customers & Benefits",
-        [Ready("new-customers", "New Customers", "New customer registrations."), Ready("returning-customers", "Returning Customers", "Repeat customer activity."), Ready("customer-spending", "Customer Spending", "Customer invoice and net-spend ranking."), Ready("membership-performance", "Membership Performance", "Membership sales, renewals and discounts."), Ready("loyalty-activity", "Loyalty Activity", "Points earned, redeemed, expired and adjusted.")]),
-        new("employees", "Employees",
-        [Ready("employee-sales", "Employee Service Sales", "Primary employee service contribution."), Ready("commission-performance", "Commission Performance", "Calculated and approved commission."), Ready("attendance-summary", "Attendance Summary", "Attendance and time-off performance."), Ready("payroll-summary", "Payroll Summary", "Payroll preparation, approval and payment.")]),
-        new("inventory", "Inventory & Purchase",
-        [Ready("product-performance", "Product Performance", "Product quantity and net sales."), Ready("stock-valuation", "Stock Valuation", "Quantity and average-cost stock valuation."), Ready("low-stock", "Low-stock Report", "Products at or below reorder level."), Ready("stock-movement", "Stock Movement", "Audited stock movement activity."), Ready("purchase-performance", "Purchase & Supplier Performance", "Purchase orders, receipts and supplier totals.")])
-    ];
-}
-
 public sealed record ReportValueResult(string Code, decimal Value, int Count);
 public sealed record ReportPeriodResult(DateOnly Date, int InvoiceCount, decimal GrossSales, decimal Discounts, decimal Tax, decimal Refunds, decimal NetSales);
 public sealed record BranchPerformanceRowResult(long BranchId, string BranchCode, string BranchName, string CurrencyCode, int CurrencyDecimalDigits, int InvoiceCount, decimal GrossSales, decimal Discounts, decimal Tax, decimal Refunds, decimal NetSales);
@@ -57,24 +23,27 @@ public sealed record RefundReconciliationRowResult(DateOnly Date, int RefundCoun
 public sealed record RefundReconciliationResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal RefundedAmount, int RefundCount, IReadOnlyCollection<RefundReconciliationRowResult> Rows);
 public sealed record SalesPerformanceRowResult(string Type, string Code, string Name, decimal Quantity, decimal GrossSales, decimal Discounts, decimal NetSales);
 public sealed record SalesPerformanceResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal NetSales, IReadOnlyCollection<SalesPerformanceRowResult> Rows);
+public sealed record ReportBrandingResult(long SalonId, string SalonName, string? LogoUrl);
 public sealed record TabularReportRowResult(string Key, string Label, string Detail, int Count, decimal Value, decimal SecondaryValue);
-public sealed record TabularReportResult(string ReportKey, long BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows);
+public sealed record TabularReportResult(string ReportKey, string ViewMode, long BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows);
 
-public sealed record OperationalReportResult(
-    long BranchId,
-    string BranchCode,
-    string BranchName,
+public sealed record SalesPrintRowResult(string Date, string InvoiceNumber, string BranchCode, string BranchName, string CustomerName, string CustomerMobile, string ItemCode, string ItemName,
+    decimal Quantity, int InvoiceCount, decimal GrossSales, decimal Discounts, decimal Tax,
+    decimal Refunds, decimal NetSales, string CurrencyCode);
+
+public sealed record SalesPrintReportResult(
+    string ReportKey,
+    string Title,
     DateOnly From,
     DateOnly To,
     string CurrencyCode,
     int CurrencyDecimalDigits,
-    decimal GrossSales,
-    decimal Discounts,
-    decimal Tax,
-    decimal Refunds,
-    decimal NetSales,
-    int InvoiceCount,
-    int AppointmentCount,
+    IReadOnlyCollection<SalesPrintRowResult> Rows);
+
+public sealed record OperationalReportResult(long BranchId, string BranchCode, string BranchName,
+    DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal GrossSales,
+    decimal Discounts, decimal Tax, decimal Refunds, decimal NetSales,
+    int InvoiceCount, int AppointmentCount,
     IReadOnlyCollection<ReportValueResult> AppointmentStatuses,
     IReadOnlyCollection<ReportValueResult> PaymentMethods,
     IReadOnlyCollection<ReportPeriodResult> DailySales,
@@ -92,5 +61,23 @@ public interface IReportService
     Task<PaymentReconciliationResult> GetPaymentReconciliationAsync(DateOnly from, DateOnly to, CancellationToken token = default);
     Task<RefundReconciliationResult> GetRefundReconciliationAsync(DateOnly from, DateOnly to, CancellationToken token = default);
     Task<SalesPerformanceResult> GetSalesPerformanceAsync(DateOnly from, DateOnly to, CancellationToken token = default);
-    Task<TabularReportResult> GetTabularReportAsync(string reportKey, DateOnly from, DateOnly to, DateTime asOfUtc, int page, int pageSize, CancellationToken token = default);
+    Task<ReportBrandingResult> GetReportBrandingAsync(CancellationToken token = default);
+    Task<TabularReportResult> GetTabularReportAsync(
+        string reportKey,
+        DateOnly from,
+        DateOnly to,
+        DateTime asOfUtc,
+        int page,
+        int pageSize,
+        CancellationToken token = default,
+        long? branchFilterId = null);
+    Task<TabularReportResult> GetSalesDetailReportAsync(string reportKey, DateOnly from, DateOnly to, DateTime asOfUtc, int page, int pageSize, CancellationToken token = default);
+
+    Task<SalesPrintReportResult> GetSalesPrintReportAsync(
+        string reportKey,
+        DateOnly from,
+        DateOnly to,
+        DateTime asOfUtc,
+        CancellationToken token = default);
+
 }

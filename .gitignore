@@ -65,3 +65,11 @@ Thumbs.db
 
 # Generated build and QA artifacts
 **/.artifacts/
+
+.vs/
+**/.vs/
+**/bin/
+**/obj/
+**/node_modules/
+**/build/
+**/.dart_tool/
