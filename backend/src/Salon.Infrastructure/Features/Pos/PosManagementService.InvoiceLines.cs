@@ -104,16 +104,18 @@ internal sealed partial class PosManagementService
     {
         foreach (var priced in sale.Adjustments)
         {
+            var invoiceLine = priced.LineIndex is int lineIndex
+                ? lines[lineIndex]
+                : null;
+
             var adjustment = new InvoiceAdjustment
             {
                 SalonId = scope.SalonId,
                 InvoiceId = invoice.Id,
-                InvoiceLineId = priced.LineIndex is int lineIndex
-                    ? lines[lineIndex].Id
-                    : null,
-                Scope = priced.LineIndex.HasValue
-                    ? InvoiceAdjustmentScopes.Line
-                    : InvoiceAdjustmentScopes.Invoice,
+                InvoiceLine = invoiceLine,
+                Scope = invoiceLine is null
+                    ? InvoiceAdjustmentScopes.Invoice
+                    : InvoiceAdjustmentScopes.Line,
                 AdjustmentType = InvoiceAdjustmentTypes.ManualDiscount,
                 CalculationMethod = priced.CalculationMethod,
                 RequestedValue = priced.RequestedValue,
@@ -121,19 +123,22 @@ internal sealed partial class PosManagementService
                 Reason = priced.Reason,
                 DisplayOrder = priced.DisplayOrder
             };
+
             foreach (var allocation in priced.Allocations)
             {
+                // Line IDs database save par milte hain, isliye relationship navigation se bind hoti hai.
                 adjustment.Allocations.Add(new InvoiceAdjustmentAllocation
                 {
                     SalonId = scope.SalonId,
                     InvoiceId = invoice.Id,
-                    InvoiceAdjustmentId = adjustment.Id,
-                    InvoiceLineId = lines[allocation.LineIndex].Id,
+                    Adjustment = adjustment,
+                    InvoiceLine = lines[allocation.LineIndex],
                     AdjustmentScope = InvoiceAdjustmentScopes.Invoice,
                     AllocatedAmount = allocation.Amount,
                     DisplayOrder = allocation.DisplayOrder
                 });
             }
+
             invoice.Adjustments.Add(adjustment);
         }
     }
