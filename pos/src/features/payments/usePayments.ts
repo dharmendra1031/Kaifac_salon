@@ -91,16 +91,59 @@ export function usePayments() {
     setPayments((current) => current.filter((payment) => payment.key !== key));
   }
 
-  function useRemaining(key: string, billTotal: number, digits: number) {
+  function closeSplitPayment(methods: PosPaymentMethod[], billTotal: number, digits: number) {
+    setPayments((current) => {
+      const first = current[0];
+      if (!first) return [];
+      const amountText = billTotal.toFixed(digits);
+      const method = paymentMethod(methods, first.salonPaymentMethodId);
+      return [
+        {
+          ...first,
+          amountText,
+          cashTenderedText: method?.isCash ? amountText : '',
+        },
+      ];
+    });
+    setIsSplitPaymentOpen(false);
+  }
+
+  function selectSinglePayment(
+    methods: PosPaymentMethod[],
+    methodId: number,
+    billTotal: number,
+    digits: number,
+  ) {
+    const method = paymentMethod(methods, methodId);
+    if (!method || billTotal === 0) {
+      setPayments([]);
+      setIsSplitPaymentOpen(false);
+      return;
+    }
+    const amountText = billTotal.toFixed(digits);
+    setPayments((current) => [
+      {
+        key: current[0]?.key ?? createKey('payment'),
+        salonPaymentMethodId: methodId,
+        amountText,
+        cashTenderedText: method.isCash ? amountText : '',
+        externalReference: '',
+      },
+    ]);
+    setIsSplitPaymentOpen(false);
+  }
+
+  function useRemaining(
+    methods: PosPaymentMethod[],
+    key: string,
+    billTotal: number,
+    digits: number,
+  ) {
     const otherTotal = payments
       .filter((payment) => payment.key !== key)
       .reduce((total, payment) => total + safeNumber(payment.amountText), 0);
     const remaining = Math.max(roundCurrency(billTotal - otherTotal, digits), 0).toFixed(digits);
-    setPayments((current) =>
-      current.map((payment) =>
-        payment.key === key ? { ...payment, amountText: remaining } : payment,
-      ),
-    );
+    updatePaymentAmount(methods, key, remaining);
   }
 
   function paymentError(
@@ -128,6 +171,7 @@ export function usePayments() {
 
   return {
     addPayment,
+    closeSplitPayment,
     initializePayments,
     isSplitPaymentOpen,
     paymentCount,
@@ -136,6 +180,7 @@ export function usePayments() {
     paymentRawTotal,
     payments,
     removePayment,
+    selectSinglePayment,
     resetPayments,
     setIsSplitPaymentOpen,
     setPayments,

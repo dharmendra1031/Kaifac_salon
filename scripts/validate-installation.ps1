@@ -200,8 +200,9 @@ foreach ($frontendEnvironment in @(
 )) {
     if (-not (Test-Path $frontendEnvironment.Path)) { continue }
     $frontendValues = Get-EnvironmentValues -Path $frontendEnvironment.Path
+    $apiUrl = [string]$frontendValues["VITE_API_BASE_URL"]
     if ($frontendValues.ContainsKey("VITE_API_BASE_URL") -and
-        [string]$frontendValues["VITE_API_BASE_URL"] -match '^https?://') {
+        ($apiUrl -match '^https?://' -or $apiUrl -eq '/')) {
         Write-Pass "$($frontendEnvironment.Name) API URL is configured"
     }
     else { Add-Failure "$($frontendEnvironment.Name) VITE_API_BASE_URL is missing or invalid" }

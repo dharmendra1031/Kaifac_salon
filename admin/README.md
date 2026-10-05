@@ -72,6 +72,18 @@ This runs the source linter, CSS structure audit, TypeScript compiler, and produ
 
 Build output is generated in `admin/dist/` and must not be committed.
 
+If the VPS serves Admin and proxies `/api/` and `/uploads/` on the same HTTPS
+host, build with the same-origin API setting:
+
+```powershell
+$env:VITE_API_BASE_URL = '/'
+npm run build
+Remove-Item Env:VITE_API_BASE_URL
+```
+
+Deploy the rebuilt `dist/` contents. Vite embeds the API URL at build time;
+changing `.env` after building cannot update the existing JavaScript bundle.
+
 ## Security Rules
 
 - The one-time setup key is sent only with the setup request and is never stored in browser session storage.

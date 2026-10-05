@@ -20,7 +20,9 @@ if (import.meta.env.PROD && configuredApiBaseUrl.length === 0) {
   throw new Error('VITE_API_BASE_URL must be configured for production builds.');
 }
 
-export const apiBaseUrl = (configuredApiBaseUrl || fallbackApiBaseUrl).replace(/\/+$/, '');
+export const apiBaseUrl = configuredApiBaseUrl === '/'
+  ? window.location.origin
+  : (configuredApiBaseUrl || fallbackApiBaseUrl).replace(/\/+$/, '');
 
 interface ApiRequestOptions extends RequestInit {
   token?: string;

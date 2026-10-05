@@ -676,6 +676,11 @@ Before production:
 - build Admin and POS with the production API URL
 - configure a trusted HTTPS certificate
 - configure IIS/reverse proxy/service management
+- map the public `/uploads/` path to the Backend `wwwroot/uploads/` directory;
+  the Admin/POS SPA fallback must not serve `index.html` for image URLs. On an
+  IIS VPS, run `scripts/configure-iis-uploads.ps1` in an elevated PowerShell
+  session with the public IIS site name and Backend web-root path. A known
+  `/uploads/...png` URL must return `image/png`, not `text/html`.
 - configure persistent media storage
 - take a verified database backup
 - apply migrations through a controlled deployment step

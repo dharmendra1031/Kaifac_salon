@@ -6,6 +6,46 @@ interface InvoiceReportResponse {
   base64: string;
 }
 
+export function openInvoicePreview(): Window | null {
+  const preview = window.open('about:blank', '_blank');
+  if (preview) {
+    preview.opener = null;
+    preview.document.title = 'Preparing invoice';
+    preview.document.body.textContent = 'Preparing invoice PDF...';
+  }
+  return preview;
+}
+
+export async function loadInvoiceReport(preview: Window, invoiceId: number, accessToken: string) {
+  let objectUrl: string | null = null;
+  try {
+    const result = await apiRequest<InvoiceReportResponse>(
+      `/api/pos/invoices/${invoiceId}/report`,
+      { method: 'GET' },
+      accessToken,
+    );
+    if (preview.closed) return;
+    if (result.contentType !== 'application/pdf' || !result.base64) {
+      throw new Error('The server did not return a valid invoice PDF.');
+    }
+    const binary = window.atob(result.base64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    objectUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    preview.location.replace(objectUrl);
+    const previewUrl = objectUrl;
+    const cleanupTimer = window.setInterval(() => {
+      if (preview.closed) {
+        URL.revokeObjectURL(previewUrl);
+        window.clearInterval(cleanupTimer);
+      }
+    }, 1000);
+  } catch (caught) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    if (!preview.closed) preview.close();
+    throw caught;
+  }
+}
+
 export function useInvoiceReport(accessToken: string) {
   const busyRef = useRef(false);
   const [isOpeningReport, setIsOpeningReport] = useState(false);
@@ -22,7 +62,7 @@ export function useInvoiceReport(accessToken: string) {
     }
 
     // Open synchronously from the click to avoid popup blocking after await.
-    const preview = window.open('about:blank', '_blank');
+    const preview = openInvoicePreview();
 
     if (!preview) {
       setReportError(
@@ -31,54 +71,12 @@ export function useInvoiceReport(accessToken: string) {
       return;
     }
 
-    preview.opener = null;
-    preview.document.title = 'Preparing invoice';
-    preview.document.body.textContent = 'Preparing invoice PDF...';
-
     busyRef.current = true;
     setIsOpeningReport(true);
 
-    let objectUrl: string | null = null;
-
     try {
-      const result = await apiRequest<InvoiceReportResponse>(
-        `/api/pos/invoices/${invoiceId}/report`,
-        { method: 'GET' },
-        accessToken,
-      );
-
-      if (preview.closed) return;
-
-      if (
-        result.contentType !== 'application/pdf' ||
-        typeof result.base64 !== 'string' ||
-        result.base64.length === 0
-      ) {
-        throw new Error('The server did not return a valid invoice PDF.');
-      }
-
-      const binary = window.atob(result.base64);
-      const bytes = Uint8Array.from(binary, (character) =>
-        character.charCodeAt(0),
-      );
-
-      const blob = new Blob([bytes], { type: 'application/pdf' });
-
-      objectUrl = URL.createObjectURL(blob);
-      preview.location.replace(objectUrl);
-
-      // Keep the PDF available for printing until its preview tab closes.
-      const previewUrl = objectUrl;
-      const cleanupTimer = window.setInterval(() => {
-        if (preview.closed) {
-          URL.revokeObjectURL(previewUrl);
-          window.clearInterval(cleanupTimer);
-        }
-      }, 1000);
+      await loadInvoiceReport(preview, invoiceId, accessToken);
     } catch (caught: unknown) {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      if (!preview.closed) preview.close();
-
       setReportError(
         caught instanceof Error
           ? caught.message

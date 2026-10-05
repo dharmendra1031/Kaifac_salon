@@ -1,3 +1,5 @@
+import { apiBaseUrl } from '../shared/api/apiBaseUrl';
+
 type PublicBranding = {
   salonCode: string;
   salonName: string;
@@ -6,7 +8,6 @@ type PublicBranding = {
   businessEmail: string | null;
 };
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
 const fallbackName = 'Salon';
 const fallbackCode = 'SALON';
 const fallbackLogoUrl = new URL('/salon-logo.png', window.location.origin).toString();

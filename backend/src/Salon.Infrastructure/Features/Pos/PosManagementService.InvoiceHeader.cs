@@ -31,6 +31,7 @@ internal sealed partial class PosManagementService
         PosSaleInput input,
         string key,
         string requestHash,
+        string? reservedInvoiceNumber,
         CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
@@ -62,13 +63,8 @@ internal sealed partial class PosManagementService
             PosNo = runtime.PosNo,
             AppointmentId = sale.Appointment?.Id,
             CustomerId = sale.Customer?.Id,
-            InvoiceNumber = await _numberService.AllocateAsync(
-                scope,
-                runtime,
-                "INVOICE",
-                "INV",
-                cancellationToken,
-                runtime.PosNo),
+            InvoiceNumber = reservedInvoiceNumber ?? await _numberService.AllocateAsync(
+                scope, runtime, "INVOICE", "INV", cancellationToken, runtime.PosNo),
             Source = sale.Appointment is null ? InvoiceSources.Pos : InvoiceSources.Appointment,
             CompletionIdempotencyKey = key,
             CompletionRequestHash = requestHash,

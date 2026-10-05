@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  base: process.env.POS_BASE_PATH || '/',
   server: {
     port: 5174,
     // Root /translations ko POS dev server se import karne ke liye repo parent allow hai.

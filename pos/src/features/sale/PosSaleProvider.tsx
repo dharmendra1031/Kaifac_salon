@@ -28,6 +28,7 @@ export interface HeldBillOrigin {
 
 interface PosSaleContextValue {
   draft: PosSaleDraft;
+  isHydrated: boolean;
   heldBillOrigin: HeldBillOrigin | null;
   addItem: (item: PosCatalogItem) => void;
   changeQuantity: (item: PosItemIdentity, quantity: number) => void;
@@ -502,6 +503,7 @@ useEffect(() => {
   const value = useMemo<PosSaleContextValue>(
     () => ({
       draft,
+      isHydrated,
       heldBillOrigin,
       persistNow: () =>
   queueSave(
@@ -532,6 +534,7 @@ useEffect(() => {
       changeQuantity,
       clearHeldBillOrigin,
       draft,
+      isHydrated,
       heldBillOrigin,
       queueSave,
       reconcileCatalog,

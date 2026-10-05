@@ -3,6 +3,9 @@ import type { PosPaymentMethod } from '../../core/types';
 import type { PaymentCopy, PaymentDraft } from './paymentTypes';
 import { formatMoney } from '../../shared/utils/formatters';
 import { safeNumber } from '../../shared/utils/numbers';
+import { isPaymentAmountText } from './paymentKeypad';
+
+export type NumericPaymentField = 'amount' | 'cashTendered';
 
 export interface SplitPaymentListProps {
   copy: PaymentCopy;
@@ -12,6 +15,8 @@ export interface SplitPaymentListProps {
   isSplitPaymentOpen: boolean;
   methods: PosPaymentMethod[];
   onAmountChange: (key: string, amount: string) => void;
+  onNumericFocus: (key: string, field: NumericPaymentField) => void;
+  onReferenceFocus: () => void;
   onMethodChange: (key: string, methodId: number) => void;
   onPaymentChange: (key: string, patch: Partial<PaymentDraft>) => void;
   onRemove: (key: string) => void;
@@ -30,6 +35,8 @@ export function SplitPaymentList({
   isSplitPaymentOpen,
   methods,
   onAmountChange,
+  onNumericFocus,
+  onReferenceFocus,
   onMethodChange,
   onPaymentChange,
   onRemove,
@@ -57,7 +64,7 @@ export function SplitPaymentList({
             key={payment.key}
           >
             <div className="modern-payment-row-heading">
-              <strong>#{index + 1}</strong>
+              <strong>{isSplitPaymentOpen ? `#${index + 1}` : method?.name}</strong>
               {isSplitPaymentOpen && (
                 <button
                   disabled={disabled || payments.length <= 1}
@@ -68,31 +75,37 @@ export function SplitPaymentList({
                 </button>
               )}
             </div>
-            <label>
-              <span>{copy.paymentMethod}</span>
-              <select
-                disabled={disabled}
-                onChange={(event) => onMethodChange(payment.key, Number(event.target.value))}
-                value={payment.salonPaymentMethodId}
-              >
-                {methods.map((item) => (
-                  <option key={item.salonPaymentMethodId} value={item.salonPaymentMethodId}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {isSplitPaymentOpen && (
+              <label>
+                <span>{copy.paymentMethod}</span>
+                <select
+                  disabled={disabled}
+                  onChange={(event) => onMethodChange(payment.key, Number(event.target.value))}
+                  value={payment.salonPaymentMethodId}
+                >
+                  {methods.map((item) => (
+                    <option key={item.salonPaymentMethodId} value={item.salonPaymentMethodId}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               <span>{copy.paymentAmount}</span>
               <div className="modern-payment-amount">
                 <input
                   disabled={disabled}
-                  // readOnly={method?.isCash === true && !isSplitPaymentOpen}
-                  readOnly={true}
-                  min="0"
-                  onChange={(event) => onAmountChange(payment.key, event.target.value)}
-                  step={10 ** -digits}
-                  type="number"
+                  inputMode="none"
+                  onChange={(event) => {
+                    if (isPaymentAmountText(event.target.value, digits))
+                      onAmountChange(payment.key, event.target.value);
+                  }}
+                  onFocus={(event) => {
+                    event.currentTarget.select();
+                    onNumericFocus(payment.key, 'amount');
+                  }}
+                  type="text"
                   value={payment.amountText}
                 />
                 {isSplitPaymentOpen && (
@@ -111,12 +124,16 @@ export function SplitPaymentList({
                 <span>{t('cashTendered')}</span>
                 <input
                   disabled={disabled}
-                  min={amount}
-                  onChange={(event) =>
-                    onPaymentChange(payment.key, { cashTenderedText: event.target.value })
-                  }
-                  step={10 ** -digits}
-                  type="number"
+                  inputMode="none"
+                  onChange={(event) => {
+                    if (isPaymentAmountText(event.target.value, digits))
+                      onPaymentChange(payment.key, { cashTenderedText: event.target.value });
+                  }}
+                  onFocus={(event) => {
+                    event.currentTarget.select();
+                    onNumericFocus(payment.key, 'cashTendered');
+                  }}
+                  type="text"
                   value={payment.cashTenderedText}
                 />
                 <small>
@@ -131,6 +148,10 @@ export function SplitPaymentList({
                   onChange={(event) =>
                     onPaymentChange(payment.key, { externalReference: event.target.value })
                   }
+                  onFocus={(event) => {
+                    event.currentTarget.select();
+                    onReferenceFocus();
+                  }}
                   value={payment.externalReference}
                 />
               </label>

@@ -59,6 +59,22 @@ This runs the source linter, TypeScript compiler, and production bundle build.
 
 Build output is generated in `pos/dist/` and must not be committed.
 
+For a VPS serving POS at `/pos/` and proxying `/api/` on the same HTTPS host,
+build with the same-origin API setting and the POS asset path:
+
+```powershell
+$env:VITE_API_BASE_URL = '/'
+$env:POS_BASE_PATH = '/pos/'
+npm run build
+Remove-Item Env:VITE_API_BASE_URL
+Remove-Item Env:POS_BASE_PATH
+```
+
+Deploy the new `dist/` contents to the VPS. Vite embeds the API URL in the
+JavaScript bundle at build time; changing `.env` after building does not update
+an existing bundle. Use a full API URL only when the API is intentionally hosted
+on a different public origin.
+
 ## Receipt and Hardware Boundary
 
 The web receipt supports an 80 mm print layout and includes the database-provided salon name plus branch, invoice, cashier, customer, item, discount, tax, payment, change and refund information.

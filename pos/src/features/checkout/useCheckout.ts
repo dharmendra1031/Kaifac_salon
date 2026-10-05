@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { checkoutTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
 import type { PosSession } from '../../core/types';
@@ -51,8 +51,10 @@ export function useCheckout({
   const sessionIdentity = `${session.user.salonId}:${session.user.userId}:${session.user.currentBranchId}`;
 
   const sale = usePosSale();
+  const activeCheckoutBranchRef = useRef(sale.draft.branchId);
   const {
     draft,
+    isHydrated: isDraftHydrated,
     addItem,
     changeQuantity,
     reconcileCatalog,
@@ -235,6 +237,7 @@ export function useCheckout({
     buildSaleRequest,
     copy,
     draft,
+    isDraftHydrated,
     heldBillId: sale.heldBillOrigin?.id ?? null,
     heldBillVersionNumber: sale.heldBillOrigin?.versionNumber ?? null,
     lineDiscounts: cart.lineDiscounts,
@@ -310,6 +313,8 @@ export function useCheckout({
   });
 
   useEffect(() => {
+    if (activeCheckoutBranchRef.current === draft.branchId) return;
+    activeCheckoutBranchRef.current = draft.branchId;
     resetCheckoutContext();
   }, [draft.branchId]);
 
@@ -470,6 +475,7 @@ export function useCheckout({
     isLoadingEmployees,
     isOnline,
     isQuoting,
+    invoiceNumber: paymentFlow.invoiceNumber,
     isSwitchingBranch: shellActions.isSwitchingBranch,
     mobileView,
     payment: {
@@ -483,16 +489,21 @@ export function useCheckout({
       error: paymentFlow.paymentError,
       isLocked: isCompletionLocked,
       isOpen: isPaymentOpen,
+      invoiceNumber: paymentFlow.invoiceNumber,
+      invoiceReservationError: paymentFlow.invoiceReservationError,
       isReviewOpen: isPaymentReviewOpen,
       method: paymentFlow.paymentMethod,
       open: () => {
         if (!isCompletionLocked) setIsPaymentOpen(true);
       },
       requestReview: paymentFlow.requestPaymentReview,
+      retryInvoiceReservation: paymentFlow.retryInvoiceReservation,
       reviewBack: () => {
         if (!isCompletionLocked) setIsPaymentReviewOpen(false);
       },
       setSplitOpen: paymentFlow.setIsSplitPaymentOpen,
+      selectSingleMethod: paymentFlow.selectSinglePayment,
+      toggleSplit: paymentFlow.toggleSplitPayment,
       splitOpen: paymentFlow.isSplitPaymentOpen,
       total: paymentTotal,
       update: paymentFlow.updatePayment,

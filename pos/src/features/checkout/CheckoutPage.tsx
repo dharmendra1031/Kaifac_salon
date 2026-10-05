@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { usePosLocale } from '../../core/locale';
-import type { PosInvoice, PosSession, PosWorkspace } from '../../core/types';
+import type { PosSession } from '../../core/types';
 import type { PosToolTab } from '../../shared/types/posOperations';
 import { CustomerPanel } from '../customers/CustomerPanel';
 import { NewCustomerModal } from '../customers/NewCustomerModal';
@@ -11,7 +11,6 @@ import { PaymentDialog } from '../payments/PaymentDialog';
 import { usePosSale } from '../sale/PosSaleProvider';
 import { PosHeader } from '../shell/PosHeader';
 import { PosSidebar } from '../shell/PosSidebar';
-import { PrintableReceipt } from '../invoices/PrintableReceipt';
 import { useCheckout } from './useCheckout';
 import { useInvoiceReport } from '../invoices/useInvoiceReport';
 
@@ -52,6 +51,8 @@ function CheckoutScreen({
     onSwitchBranch,
   });
 
+  const { isOpeningReport, reportError, openInvoiceReport } = useInvoiceReport(session.accessToken);
+
   if (checkout.isLoading) return <LoadingWorkspace />;
   if (!checkout.workspace) {
     return (
@@ -61,17 +62,6 @@ function CheckoutScreen({
       />
     );
   }
-  if (checkout.completedInvoice) {
-    return (
-      <CompletedSale
-        invoice={checkout.completedInvoice}
-        onNewBilling={checkout.resetSale}
-        session={session}
-        workspace={checkout.workspace}
-      />
-    );
-  }
-
   const customerPanel = (
     <CustomerPanel
       appointmentSelectRef={checkout.refs.appointmentSelectRef}
@@ -121,6 +111,7 @@ function CheckoutScreen({
       <PosHeader
         copy={checkout.copy}
         isCompleting={checkout.isCompletionLocked}
+        invoiceNumber={checkout.invoiceNumber}
         isOnline={checkout.isOnline}
         isSwitchingBranch={checkout.isSwitchingBranch}
         languageControl={languageControl}
@@ -137,9 +128,27 @@ function CheckoutScreen({
       {checkout.error && (
         <div className="modern-pos-alert" role="alert">
           {checkout.error}
+          {checkout.payment.invoiceReservationError && (
+            <button onClick={checkout.payment.retryInvoiceReservation} type="button">
+              {t('retry')}
+            </button>
+          )}
         </div>
       )}
 
+      {checkout.completedInvoice && (
+        <div className="modern-pos-alert" role="status">
+          {t('saleCompleted')}: {checkout.completedInvoice.invoice.invoiceNumber}
+          <button
+            disabled={isOpeningReport}
+            onClick={() => void openInvoiceReport(checkout.completedInvoice!.invoice.id)}
+            type="button"
+          >
+            {isOpeningReport ? 'Preparing PDF...' : t('print')}
+          </button>
+          {reportError && <span role="alert">{reportError}</span>}
+        </div>
+      )}
       {checkout.isCompletionUncertain && (
         <div className="modern-pos-alert" role="alert">
           The sale may already be complete. Retry the saved request to confirm its outcome.
@@ -192,6 +201,7 @@ function CheckoutScreen({
           isCartOptionsOpen={checkout.billOptions.isOpen}
           isLoadingEmployees={checkout.isLoadingEmployees}
           isQuoting={checkout.isQuoting}
+          invoiceNumber={checkout.invoiceNumber}
           lineDiscounts={checkout.cart.lineDiscounts}
           lineEmployeeIds={checkout.cart.lineEmployeeIds}
           lineOverrides={checkout.cart.lineOverrides}
@@ -207,10 +217,7 @@ function CheckoutScreen({
             checkout.payment.open();
           }}
           onPayWithMethod={(methodId) => {
-            const firstPayment = checkout.payment.payments[0];
-            if (firstPayment) {
-              checkout.payment.update(firstPayment.key, { salonPaymentMethodId: methodId });
-            }
+            checkout.payment.selectSingleMethod(methodId);
             checkout.payment.open();
           }}
           paymentMethods={checkout.workspace.paymentMethods}
@@ -250,6 +257,7 @@ function CheckoutScreen({
           error={checkout.error}
           isCompleting={checkout.isCompleting}
           isLocked={checkout.payment.isLocked}
+          invoiceNumber={checkout.payment.invoiceNumber}
           isPaymentReviewOpen={checkout.payment.isReviewOpen}
           isSplitPaymentOpen={checkout.payment.splitOpen}
           onAddPayment={checkout.payment.add}
@@ -267,7 +275,7 @@ function CheckoutScreen({
           onRemovePayment={checkout.payment.remove}
           onRequestReview={checkout.payment.requestReview}
           onReviewBack={checkout.payment.reviewBack}
-          onSplitToggle={() => checkout.payment.setSplitOpen(!checkout.payment.splitOpen)}
+          onSplitToggle={checkout.payment.toggleSplit}
           onUseRemaining={checkout.payment.useRemaining}
           paymentDifference={checkout.payment.difference}
           paymentError={checkout.payment.error}
@@ -318,59 +326,6 @@ function WorkspaceUnavailable({ message, onRetry }: { message: string; onRetry: 
           {t('retry')}
         </button>
       </section>
-    </main>
-  );
-}
-
-function CompletedSale({
-  invoice,
-  onNewBilling,
-  session,
-  workspace,
-}: {
-  invoice: PosInvoice;
-  onNewBilling: () => void;
-  session: PosSession;
-  workspace: PosWorkspace;
-}) {
-  const { locale, t } = usePosLocale();
-  const { isOpeningReport, reportError, openInvoiceReport } = useInvoiceReport(session.accessToken);
-  return (
-    <main className="completed-sale workspace-panel">
-      <div className="completed-sale__header">
-        <span className="completed-sale__check">✓</span>
-        <div>
-          <small>{t('saleCompleted')}</small>
-          <h2>{invoice.invoice.invoiceNumber}</h2>
-        </div>
-      </div>
-      <PrintableReceipt
-        cashierName={session.user.fullName}
-        invoice={invoice}
-        locale={locale}
-        workspace={workspace}
-      />
-      {reportError && (
-        <p className="global-alert" role="alert">
-          {reportError}
-        </p>
-      )}
-      <div className="completed-actions">
-        {/* <button className="button-secondary" onClick={() => window.print()} type="button">
-          {t('print')}
-        </button> */}
-        <button
-          className="button-secondary"
-          disabled={isOpeningReport}
-          onClick={() => void openInvoiceReport(invoice.invoice.id)}
-          type="button"
-        >
-          {isOpeningReport ? 'Preparing PDF...' : t('print')}
-        </button>
-        <button onClick={onNewBilling} type="button">
-          {t('newBilling')}
-        </button>
-      </div>
     </main>
   );
 }

@@ -97,6 +97,11 @@ public sealed record QuotePosSaleRequest(PosSaleRequest Sale)
     public QuotePosSaleCommand ToCommand() => new(Sale.ToInput());
 }
 
+public sealed record ReservePosInvoiceNumberRequest(long BranchId, string IdempotencyKey)
+{
+    public ReservePosInvoiceNumberCommand ToCommand() => new(BranchId, IdempotencyKey);
+}
+
 public sealed record CompletePosSaleRequest(
     PosSaleRequest Sale,
     IReadOnlyCollection<PosPaymentRequest>? Payments,

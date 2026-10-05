@@ -9,6 +9,7 @@ import type { PosToolTab } from '../../shared/types/posOperations';
 export interface PosHeaderProps {
   copy: CheckoutCopy;
   isCompleting: boolean;
+  invoiceNumber: string | null;
   isOnline: boolean;
   isSwitchingBranch: boolean;
   languageControl: ReactNode;
@@ -29,6 +30,7 @@ export interface PosHeaderProps {
 export function PosHeader({
   copy,
   isCompleting,
+  invoiceNumber,
   isOnline,
   isSwitchingBranch,
   languageControl,
@@ -88,7 +90,7 @@ export function PosHeader({
         </span>
         <span>
           <small>{t('invoice')}</small>
-          <strong>{copy.newSale}</strong>
+          <strong>{invoiceNumber ?? copy.newSale}</strong>
         </span>
         <span>
           <small>{t('date')}</small>

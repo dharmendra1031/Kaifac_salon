@@ -29,6 +29,7 @@ export interface CartPanelProps {
   isCartOptionsOpen: boolean;
   isLoadingEmployees: boolean;
   isQuoting: boolean;
+  invoiceNumber: string | null;
   lineDiscounts: Record<string, LineDiscountDraft>;
   lineEmployeeIds: Record<string, number>;
   lineOverrides: Record<string, LineOverrideDraft>;
@@ -67,6 +68,7 @@ export function CartPanel(props: CartPanelProps) {
     isCartOptionsOpen,
     isLoadingEmployees,
     isQuoting,
+    invoiceNumber,
     lineDiscounts,
     lineEmployeeIds,
     lineOverrides,
@@ -94,7 +96,7 @@ export function CartPanel(props: CartPanelProps) {
           <span className="enterprise-bill-status">{copy.newSale}</span>
           <h2>{copy.currentBill}</h2>
           <small>
-            {todayLocalDate} · {draft.lines.length} {copy.items}
+            {invoiceNumber ?? copy.newSale} · {todayLocalDate} · {draft.lines.length} {copy.items}
           </small>
         </div>
         <button

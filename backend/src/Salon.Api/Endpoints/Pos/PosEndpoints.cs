@@ -41,6 +41,12 @@ public static class PosEndpoints
                 policy.RequireClaim("permission", PosPermissionCodes.View);
                 policy.RequireClaim("permission", PosPermissionCodes.CreateSale);
             });
+        pos.MapPost("/invoice-number/reserve", ReserveInvoiceNumberAsync)
+            .RequireAuthorization(policy =>
+            {
+                policy.RequireClaim("permission", PosPermissionCodes.View);
+                policy.RequireClaim("permission", PosPermissionCodes.CreateSale);
+            });
         pos.MapPost("/sales", CompleteAsync)
             .RequireAuthorization(policy =>
             {
@@ -654,6 +660,12 @@ public static class PosEndpoints
         IPosManagementService service,
         CancellationToken token) =>
         ExecuteAsync(async () => Results.Ok(await service.QuoteAsync(request.ToCommand(), token)));
+
+    private static Task<IResult> ReserveInvoiceNumberAsync(
+        ReservePosInvoiceNumberRequest request,
+        IPosManagementService service,
+        CancellationToken token) =>
+        ExecuteAsync(async () => Results.Ok(await service.ReserveInvoiceNumberAsync(request.ToCommand(), token)));
 
     private static Task<IResult> CompleteAsync(
         CompletePosSaleRequest request,

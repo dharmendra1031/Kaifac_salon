@@ -1,4 +1,4 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
+import { apiBaseUrl } from '../api/apiBaseUrl';
 
 export function mediaUrl(value: string | null | undefined): string | null {
   const path = value?.trim();
