@@ -232,7 +232,24 @@ if (args.Any(argument => string.Equals(argument, "--seed-kuwait-demo", StringCom
         !demoConnection.Database.StartsWith("KaifacSalon_Audit_", StringComparison.OrdinalIgnoreCase))
         throw new InvalidOperationException("Kuwait demo data requires an isolated LocalDB audit database.");
     await dbContext.Database.MigrateAsync();
-    Console.WriteLine(await scope.ServiceProvider.GetRequiredService<KuwaitDemoSeeder>().SeedAsync());
+    var masterSummary = await scope.ServiceProvider
+        .GetRequiredService<KuwaitDemoSeeder>()
+        .SeedAsync();
+    var ownerId = await dbContext.AppUsers
+        .AsNoTracking()
+        .Where(item =>
+            item.UserType == "OWNER" &&
+            item.IsActive &&
+            item.DeletedAtUtc == null &&
+            item.Salon.Settings.CountryCode == "KW")
+        .OrderBy(item => item.Id)
+        .Select(item => item.Id)
+        .FirstAsync();
+    var operationalSummary = await scope.ServiceProvider
+        .GetRequiredService<KuwaitOperationalDemoSeeder>()
+        .SeedAsync(ownerId);
+    Console.WriteLine(masterSummary);
+    Console.WriteLine($"Operational demo: {operationalSummary}.");
     return;
 }
 
@@ -244,10 +261,24 @@ if (args.Any(argument => string.Equals(argument, "--seed-kuwait-demo-local", Str
     await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
     await dbContext.Database.MigrateAsync();
-    Console.WriteLine(
-        await scope.ServiceProvider
-            .GetRequiredService<KuwaitDemoSeeder>()
-            .SeedLocalDevelopmentAsync());
+    var masterSummary = await scope.ServiceProvider
+        .GetRequiredService<KuwaitDemoSeeder>()
+        .SeedLocalDevelopmentAsync();
+    var ownerId = await dbContext.AppUsers
+        .AsNoTracking()
+        .Where(item =>
+            item.UserType == "OWNER" &&
+            item.IsActive &&
+            item.DeletedAtUtc == null &&
+            item.Salon.Settings.CountryCode == "KW")
+        .OrderBy(item => item.Id)
+        .Select(item => item.Id)
+        .FirstAsync();
+    var operationalSummary = await scope.ServiceProvider
+        .GetRequiredService<KuwaitOperationalDemoSeeder>()
+        .SeedAsync(ownerId);
+    Console.WriteLine(masterSummary);
+    Console.WriteLine($"Operational demo: {operationalSummary}.");
     return;
 }
 
