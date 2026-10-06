@@ -6039,7 +6039,7 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_invoice_payments_direction", "[direction] IN ('PAYMENT','REFUND')");
 
-                            t.HasCheckConstraint("ck_invoice_payments_method_code", "[method_code_snapshot] IN ('CASH','CARD','UPI','WAMD')");
+                            t.HasCheckConstraint("ck_invoice_payments_method_code", "[method_code_snapshot] IN ('CASH','CARD','UPI','WAMD','KNET','VISA','MASTERCARD','APPLE_PAY','NET_BANKING','WALLET')");
 
                             t.HasCheckConstraint("ck_invoice_payments_relationship", "([direction] = 'PAYMENT' AND [parent_payment_id] IS NULL AND [sales_return_id] IS NULL) OR ([direction] = 'REFUND' AND [parent_payment_id] IS NOT NULL)");
 
