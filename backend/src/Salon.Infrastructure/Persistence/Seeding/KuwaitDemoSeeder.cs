@@ -85,7 +85,7 @@ public sealed class KuwaitDemoSeeder(SalonDbContext db)
             var demoModules = new HashSet<string>(StringComparer.Ordinal)
             {
                 "PRODUCTS", "INVENTORY", "PURCHASE", "MULTI_BRANCH", "REPORTS",
-                "ATTENDANCE", "COMMISSION"
+                "ATTENDANCE", "COMMISSION", "PAYROLL", "LOYALTY", "MEMBERSHIP", "PACKAGES"
             };
             var moduleSettings = await db.SalonModuleSettings
                 .Include(x => x.Module)
