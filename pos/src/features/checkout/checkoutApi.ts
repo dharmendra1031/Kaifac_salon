@@ -60,18 +60,6 @@ export function requestCheckoutQuote(accessToken: string, sale: CheckoutSaleRequ
   );
 }
 
-export function reserveCheckoutInvoiceNumber(
-  accessToken: string,
-  branchId: number,
-  idempotencyKey: string,
-) {
-  return apiRequest<{ invoiceNumber: string }>(
-    '/api/pos/invoice-number/reserve',
-    { method: 'POST', body: JSON.stringify({ branchId, idempotencyKey }) },
-    accessToken,
-  );
-}
-
 export function postCheckoutSale(
   accessToken: string,
   sale: CheckoutSaleRequest,
