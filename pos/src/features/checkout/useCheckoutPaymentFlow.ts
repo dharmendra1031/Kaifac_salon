@@ -89,12 +89,12 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     'payments' | 'isSplitPaymentOpen'
   > | null>(null);
   const [quote, setQuote] = useState<Awaited<ReturnType<typeof requestCheckoutQuote>> | null>(null);
-  const invoiceNumber = completedInvoice?.invoice.invoiceNumber ?? null;
-  const invoiceReservationError = null;
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [isCompletionUncertain, setIsCompletionUncertain] = useState(Boolean(restoredCompletion));
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
+  const invoiceNumber = completedInvoice?.invoice.invoiceNumber ?? null;
+  const invoiceReservationError = null;
   sessionIdentityRef.current = options.sessionIdentity;
 
   const isCompletionLocked = isCompleting || isCompletionUncertain;
