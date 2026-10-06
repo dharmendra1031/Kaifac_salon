@@ -6,7 +6,13 @@ public static class EmployeePermissionCodes
     public const string Manage = "employees.manage";
 }
 
-public sealed record EmployeeBranchOptionResult(long Id, string Code, string Name, bool CanManage);
+public sealed record EmployeeBranchOptionResult(
+    long Id,
+    string Code,
+    string Name,
+    bool CanManage,
+    bool AvailabilityEnabled,
+    bool ShiftsEnabled);
 public sealed record EmployeeServiceOptionResult(long Id, string Code, string NameEnglish, string NameArabic, int DurationMinutes);
 public sealed record EmployeeOptionsResult(
     DateOnly TodayLocalDate,
