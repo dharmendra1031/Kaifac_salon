@@ -19,9 +19,9 @@ export function clearPosPrivateData(options: { preservePendingSale?: boolean } =
 
 function clearStorage(storage: Storage, prefixes: readonly string[]): void {
   try {
-    const keys = Array.from({ length: storage.length }, (_, index) =>
-      storage.key(index),
-    ).filter((key): key is string => Boolean(key));
+    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
+      (key): key is string => Boolean(key),
+    );
 
     for (const key of keys) {
       if (prefixes.some((prefix) => key.startsWith(prefix))) storage.removeItem(key);

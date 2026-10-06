@@ -389,7 +389,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     saleIdempotencyKeyRef.current = key;
     if (key) saveReservationKey(reservationStorageKey, key);
     else clearReservationKey(reservationStorageKey);
-
   }
 
   return {

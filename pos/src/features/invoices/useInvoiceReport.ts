@@ -65,9 +65,7 @@ export function useInvoiceReport(accessToken: string) {
     const preview = openInvoicePreview();
 
     if (!preview) {
-      setReportError(
-        'Allow pop-ups for this POS site, then click Print again.',
-      );
+      setReportError('Allow pop-ups for this POS site, then click Print again.');
       return;
     }
 

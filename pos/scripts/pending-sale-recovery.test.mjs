@@ -10,7 +10,15 @@ const completion = {
   heldBillId: null,
   heldBillVersionNumber: null,
   idempotencyKey: 'pos-retry-1',
-  payments: [{ salonPaymentMethodId: 1, amount: 12, cashTenderedAmount: null, externalReference: 'test', maskedDisplayData: null }],
+  payments: [
+    {
+      salonPaymentMethodId: 1,
+      amount: 12,
+      cashTenderedAmount: null,
+      externalReference: 'test',
+      maskedDisplayData: null,
+    },
+  ],
   sale: { branchId: 7, lines: [{ type: 'SERVICE', itemId: 3, quantity: 1 }], discounts: [] },
 };
 

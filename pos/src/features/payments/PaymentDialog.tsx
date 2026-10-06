@@ -197,9 +197,7 @@ export function PaymentDialog({
       >
         <header>
           <div>
-            <small>
-              {invoiceNumber ? `${t('invoice')} ${invoiceNumber}` : copy.newSale}
-            </small>
+            <small>{invoiceNumber ? `${t('invoice')} ${invoiceNumber}` : copy.newSale}</small>
             <h2>{formatMoney(billTotal, currency, digits)}</h2>
           </div>
           <button aria-label={copy.close} disabled={isLocked} onClick={onClose} type="button">
@@ -207,7 +205,9 @@ export function PaymentDialog({
           </button>
         </header>
 
-        <div className={`modern-payment-body ${isSplitPaymentOpen ? 'modern-payment-body--split' : ''}`}>
+        <div
+          className={`modern-payment-body ${isSplitPaymentOpen ? 'modern-payment-body--split' : ''}`}
+        >
           {error && (
             <div className="alert" role="alert">
               <span>{error}</span>
@@ -290,12 +290,21 @@ export function PaymentDialog({
                   <div className="split-payment-methods">
                     {methods.map((method) => (
                       <button
-                        aria-pressed={targetPayment?.salonPaymentMethodId === method.salonPaymentMethodId}
-                        disabled={isLocked || payments.some((payment) =>
-                          payment.key !== activeTarget.key &&
-                          payment.salonPaymentMethodId === method.salonPaymentMethodId)}
+                        aria-pressed={
+                          targetPayment?.salonPaymentMethodId === method.salonPaymentMethodId
+                        }
+                        disabled={
+                          isLocked ||
+                          payments.some(
+                            (payment) =>
+                              payment.key !== activeTarget.key &&
+                              payment.salonPaymentMethodId === method.salonPaymentMethodId,
+                          )
+                        }
                         key={method.salonPaymentMethodId}
-                        onClick={() => onMethodChange(activeTarget.key, method.salonPaymentMethodId)}
+                        onClick={() =>
+                          onMethodChange(activeTarget.key, method.salonPaymentMethodId)
+                        }
                         type="button"
                       >
                         {method.name}
@@ -305,49 +314,55 @@ export function PaymentDialog({
                   <strong className="split-payment-entry__amount">
                     {activeTarget.field === 'cashTendered' ? t('cashTendered') : copy.paymentAmount}
                     {' · '}
-                    {formatMoney(Number(activeTarget.field === 'cashTendered'
-                      ? targetPayment?.cashTenderedText || 0
-                      : targetPayment?.amountText || 0), currency, digits)}
+                    {formatMoney(
+                      Number(
+                        activeTarget.field === 'cashTendered'
+                          ? targetPayment?.cashTenderedText || 0
+                          : targetPayment?.amountText || 0,
+                      ),
+                      currency,
+                      digits,
+                    )}
                   </strong>
                 </>
               )}
               <div className="payment-keypad" aria-label="Payment keypad">
-              {(
-                [
-                  '1',
-                  '2',
-                  '3',
-                  'backspace',
-                  '4',
-                  '5',
-                  '6',
-                  'clear',
-                  '7',
-                  '8',
-                  '9',
-                  '.',
-                  '0',
-                ] as const
-              ).map((key) => (
-                <button
-                  aria-label={
-                    key === 'clear'
-                      ? copy.clear
-                      : key === 'backspace'
-                        ? 'Backspace'
-                        : key === '.'
-                          ? 'Decimal point'
-                          : key
-                  }
-                  className={key === '0' ? 'payment-keypad__zero' : undefined}
-                  disabled={isLocked || (key === '.' && digits === 0)}
-                  key={key}
-                  onClick={() => pressKey(key)}
-                  type="button"
-                >
-                  {key === 'clear' ? 'C' : key === 'backspace' ? '⌫' : key}
-                </button>
-              ))}
+                {(
+                  [
+                    '1',
+                    '2',
+                    '3',
+                    'backspace',
+                    '4',
+                    '5',
+                    '6',
+                    'clear',
+                    '7',
+                    '8',
+                    '9',
+                    '.',
+                    '0',
+                  ] as const
+                ).map((key) => (
+                  <button
+                    aria-label={
+                      key === 'clear'
+                        ? copy.clear
+                        : key === 'backspace'
+                          ? 'Backspace'
+                          : key === '.'
+                            ? 'Decimal point'
+                            : key
+                    }
+                    className={key === '0' ? 'payment-keypad__zero' : undefined}
+                    disabled={isLocked || (key === '.' && digits === 0)}
+                    key={key}
+                    onClick={() => pressKey(key)}
+                    type="button"
+                  >
+                    {key === 'clear' ? 'C' : key === 'backspace' ? '⌫' : key}
+                  </button>
+                ))}
               </div>
             </div>
           )}
@@ -355,7 +370,12 @@ export function PaymentDialog({
           {isSplitPaymentOpen && (
             <button
               className="modern-add-payment"
-              disabled={isLocked || isPaymentReviewOpen || payments.length >= 10 || payments.length >= methods.length}
+              disabled={
+                isLocked ||
+                isPaymentReviewOpen ||
+                payments.length >= 10 ||
+                payments.length >= methods.length
+              }
               onClick={() => {
                 const key = onAddPayment();
                 if (key) setKeypadTarget({ key, field: 'amount' });

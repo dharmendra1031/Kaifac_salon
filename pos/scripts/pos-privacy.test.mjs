@@ -5,10 +5,18 @@ import { clearPosPrivateData } from '../src/features/sale/posPrivacy.ts';
 function storage(entries) {
   const values = new Map(entries);
   return {
-    get length() { return values.size; },
-    key(index) { return [...values.keys()][index] ?? null; },
-    getItem(key) { return values.get(key) ?? null; },
-    removeItem(key) { values.delete(key); },
+    get length() {
+      return values.size;
+    },
+    key(index) {
+      return [...values.keys()][index] ?? null;
+    },
+    getItem(key) {
+      return values.get(key) ?? null;
+    },
+    removeItem(key) {
+      values.delete(key);
+    },
   };
 }
 

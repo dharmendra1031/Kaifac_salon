@@ -43,9 +43,11 @@ export function usePayments() {
       if (
         patch.salonPaymentMethodId !== undefined &&
         current.some(
-          (payment) => payment.key !== key && payment.salonPaymentMethodId === patch.salonPaymentMethodId,
+          (payment) =>
+            payment.key !== key && payment.salonPaymentMethodId === patch.salonPaymentMethodId,
         )
-      ) return current;
+      )
+        return current;
       return current.map((payment) => {
         if (payment.key !== key) return payment;
         const next = { ...payment, ...patch };

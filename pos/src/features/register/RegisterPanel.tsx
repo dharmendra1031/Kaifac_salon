@@ -82,7 +82,11 @@ export function RegisterPanel({
             value={amount}
           />
         </label>
-        <button className="button-primary" disabled={isBusy || !amount || (!cashRegisterRequired && !registerSession)} type="submit">
+        <button
+          className="button-primary"
+          disabled={isBusy || !amount || (!cashRegisterRequired && !registerSession)}
+          type="submit"
+        >
           {isBusy ? copy.loading : registerSession ? 'Close register' : 'Open register'}
         </button>
       </form>

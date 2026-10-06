@@ -28,35 +28,35 @@ export function useCheckoutShellActions({
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
 
   async function changeBranch(branchId: string) {
-  const nextBranchId = Number(branchId);
+    const nextBranchId = Number(branchId);
 
-  if (
-    !Number.isSafeInteger(nextBranchId) ||
-    nextBranchId <= 0 ||
-    nextBranchId === currentBranchId ||
-    isSwitchingBranch ||
-    isCompletionLocked
-  ) {
-    return;
+    if (
+      !Number.isSafeInteger(nextBranchId) ||
+      nextBranchId <= 0 ||
+      nextBranchId === currentBranchId ||
+      isSwitchingBranch ||
+      isCompletionLocked
+    ) {
+      return;
+    }
+
+    if (!window.confirm(switchBranchDraftConfirm)) {
+      return;
+    }
+
+    setIsSwitchingBranch(true);
+    setError(null);
+
+    try {
+      // Empty cart bhi persist karo, taaki cleared items wapas restore na hon.
+      await persistDraft();
+      await onSwitchBranch(branchId);
+    } catch (caught: unknown) {
+      setError(errorMessage(caught, switchBranchFailed));
+    } finally {
+      setIsSwitchingBranch(false);
+    }
   }
-
-  if (!window.confirm(switchBranchDraftConfirm)) {
-    return;
-  }
-
-  setIsSwitchingBranch(true);
-  setError(null);
-
-  try {
-    // Empty cart bhi persist karo, taaki cleared items wapas restore na hon.
-    await persistDraft();
-    await onSwitchBranch(branchId);
-  } catch (caught: unknown) {
-    setError(errorMessage(caught, switchBranchFailed));
-  } finally {
-    setIsSwitchingBranch(false);
-  }
-}
 
   async function logout() {
     // Financial request ka result uncertain ho to session unmount nahi karte. Same

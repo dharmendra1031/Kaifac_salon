@@ -87,8 +87,11 @@ export function SplitPaymentList({
                 >
                   {methods.map((item) => (
                     <option
-                      disabled={payments.some((other) =>
-                        other.key !== payment.key && other.salonPaymentMethodId === item.salonPaymentMethodId)}
+                      disabled={payments.some(
+                        (other) =>
+                          other.key !== payment.key &&
+                          other.salonPaymentMethodId === item.salonPaymentMethodId,
+                      )}
                       key={item.salonPaymentMethodId}
                       value={item.salonPaymentMethodId}
                     >
