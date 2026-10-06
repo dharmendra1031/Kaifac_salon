@@ -101,8 +101,37 @@ WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'salons' AND COLUMN_NAME = 'id';
     }
 
     $idDataType = ([string]$result).ToLowerInvariant()
+    if ($idDataType -eq "bigint") {
+        $historyCommand = $connection.CreateCommand()
+        $historyCommand.CommandText = @"
+SELECT CASE
+    WHEN OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NULL THEN 0
+    WHEN EXISTS (
+        SELECT 1
+        FROM dbo.__EFMigrationsHistory
+        WHERE MigrationId = N'20260902101735_InitialNumericIds'
+    ) THEN 1
+    ELSE 0
+END;
+"@
+        $hasCurrentBaseline = [int]$historyCommand.ExecuteScalar() -eq 1
+
+        if (-not $hasCurrentBaseline) {
+            return [pscustomobject]@{
+                State = "LegacyNumeric"
+                DatabaseName = $databaseName
+                IdDataType = $idDataType
+            }
+        }
+
+        return [pscustomobject]@{
+            State = "Numeric"
+            DatabaseName = $databaseName
+            IdDataType = $idDataType
+        }
+    }
+
     $state = switch ($idDataType) {
-        "bigint" { "Numeric" }
         "uniqueidentifier" { "LegacyGuid" }
         default { "Unsupported" }
     }
