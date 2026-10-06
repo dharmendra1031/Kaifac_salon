@@ -4888,22 +4888,18 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         return new BranchPerformanceResult(from, to, rows);
     }
 
-    public async Task<OperationalReportResult> GetOperationalAsync(DateOnly from, DateOnly to, CancellationToken token = default)
+    public async Task<OperationalReportResult> GetOperationalAsync(DateOnly from, DateOnly to, CancellationToken token = default, long? requestedBranchId = null)
     {
         ValidateRange(from, to);
-        if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not long userId ||
-            _currentUserContext.SalonId is not long salonId || _currentUserContext.BranchId is not long branchId)
+        if (!_currentUserContext.IsAuthenticated || _currentUserContext.SalonId is not long salonId ||
+            _currentUserContext.BranchId is not long branchId)
             throw new UnauthorizedAccessException("An authenticated branch context is required.");
 
-        var branch = await _dbContext.Branches.AsNoTracking()
-            .Where(item => item.Id == branchId && item.SalonId == salonId && item.IsActive && item.DeletedAtUtc == null &&
-                _dbContext.UserBranchAccess.Any(access => access.BranchId == item.Id && access.UserId == userId && access.IsActive))
-            .Select(item => new { item.Id, item.Code, item.Name, item.Salon.Settings.CurrencyCode, item.Salon.Settings.CurrencyDecimalDigits })
-            .SingleOrDefaultAsync(token)
-            ?? throw new KeyNotFoundException("Report branch was not found.");
+        var reportBranchId = requestedBranchId ?? branchId;
+        var branch = ApplyBranchFilter(await GetAuthorizedReportBranchesAsync(token), reportBranchId).Single();
 
         var invoices = _dbContext.SalonInvoices.AsNoTracking().Where(item =>
-            item.SalonId == salonId && item.BranchId == branchId && item.Status == InvoiceStatuses.Posted &&
+            item.SalonId == salonId && item.BranchId == reportBranchId && item.Status == InvoiceStatuses.Posted &&
             item.LocalBusinessDate >= from && item.LocalBusinessDate <= to);
         var totals = await invoices.GroupBy(_ => 1).Select(group => new
         {
@@ -4916,7 +4912,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         }).SingleOrDefaultAsync(token);
 
         var appointmentStatusRows = await _dbContext.Appointments.AsNoTracking()
-            .Where(item => item.SalonId == salonId && item.BranchId == branchId && item.DeletedAtUtc == null &&
+            .Where(item => item.SalonId == salonId && item.BranchId == reportBranchId && item.DeletedAtUtc == null &&
                 item.LocalAppointmentDate >= from && item.LocalAppointmentDate <= to)
             .GroupBy(item => item.Status)
             .Select(group => new { Code = group.Key, Count = group.Count() })
@@ -4924,7 +4920,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         var appointmentStatuses = appointmentStatusRows
             .Select(item => new ReportValueResult(item.Code, 0, item.Count)).ToArray();
         var paymentRows = await _dbContext.InvoicePayments.AsNoTracking()
-            .Where(item => item.SalonId == salonId && item.BranchId == branchId && item.Status == InvoicePaymentStatuses.Succeeded &&
+            .Where(item => item.SalonId == salonId && item.BranchId == reportBranchId && item.Status == InvoicePaymentStatuses.Succeeded &&
                 item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to)
             .GroupBy(item => item.MethodNameSnapshot)
             .Select(group => new {
@@ -4949,7 +4945,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         var dailySales = dailySalesRows.Select(item => new ReportPeriodResult(item.Date, item.Count, item.Gross,
             item.Discounts, item.Tax, item.Refunds, item.Net)).ToArray();
         var lines = _dbContext.InvoiceLines.AsNoTracking().Where(item => item.SalonId == salonId &&
-            item.Invoice.BranchId == branchId && item.Invoice.Status == InvoiceStatuses.Posted &&
+            item.Invoice.BranchId == reportBranchId && item.Invoice.Status == InvoiceStatuses.Posted &&
             item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to);
         var topServiceRows = await lines.Where(item => item.LineType == InvoiceLineTypes.Service)
             .GroupBy(item => item.ItemNameEnglishSnapshot)
@@ -4962,7 +4958,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             .OrderByDescending(item => item.Value).Take(10).ToArrayAsync(token);
         var topProducts = topProductRows.Select(item => new ReportValueResult(item.Code, item.Value, item.Count)).ToArray();
         var topEmployeeRows = await _dbContext.InvoiceLineEmployees.AsNoTracking()
-            .Where(item => item.SalonId == salonId && item.IsPrimary && item.InvoiceLine.Invoice.BranchId == branchId &&
+            .Where(item => item.SalonId == salonId && item.IsPrimary && item.InvoiceLine.Invoice.BranchId == reportBranchId &&
                 item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
                 item.InvoiceLine.Invoice.LocalBusinessDate <= to)
             .GroupBy(item => item.EmployeeNameEnglishSnapshot)
@@ -4970,12 +4966,12 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             .OrderByDescending(item => item.Value).Take(10).ToArrayAsync(token);
         var topEmployees = topEmployeeRows.Select(item => new ReportValueResult(item.Code, item.Value, item.Count)).ToArray();
         var lowStockCount = await _dbContext.BranchStockBalances.AsNoTracking().CountAsync(balance =>
-            balance.SalonId == salonId && balance.BranchId == branchId && balance.Product.IsActive && balance.Product.DeletedAtUtc == null &&
-            _dbContext.BranchProductSettings.Any(setting => setting.BranchId == branchId && setting.ProductId == balance.ProductId &&
+            balance.SalonId == salonId && balance.BranchId == reportBranchId && balance.Product.IsActive && balance.Product.DeletedAtUtc == null &&
+            _dbContext.BranchProductSettings.Any(setting => setting.BranchId == reportBranchId && setting.ProductId == balance.ProductId &&
                 setting.ReorderLevel > 0 && balance.QuantityOnHand - balance.QuantityReserved <= setting.ReorderLevel), token);
 
-        return new OperationalReportResult(branch.Id, branch.Code, branch.Name, from, to, branch.CurrencyCode,
-            branch.CurrencyDecimalDigits, totals?.Gross ?? 0, totals?.Discounts ?? 0, totals?.Tax ?? 0,
+        return new OperationalReportResult(branch.BranchId, branch.Code, branch.Name, from, to, branch.CurrencyCode,
+            branch.CurrencyDigits, totals?.Gross ?? 0, totals?.Discounts ?? 0, totals?.Tax ?? 0,
             totals?.Refunds ?? 0, totals?.Net ?? 0, totals?.Count ?? 0,
             appointmentStatuses.Sum(item => item.Count), appointmentStatuses, payments, dailySales,
             topServices, topProducts, topEmployees, lowStockCount);
@@ -5031,8 +5027,12 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             where assignment.UserId == userId &&
                   assignment.SalonId == salonId &&
                   assignment.IsActive &&
+                  assignment.Role.SalonId == salonId &&
+                  assignment.Role.IsActive &&
+                  assignment.Role.DeletedAtUtc == null &&
                   permission.Code == ReportPermissionCodes.View &&
-                  permission.IsActive
+                  permission.IsActive &&
+                  permission.DeletedAtUtc == null
             select new
             {
                 assignment.ScopeType,

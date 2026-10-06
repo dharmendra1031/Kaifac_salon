@@ -7,6 +7,7 @@ import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy
 import type { PosToolTab } from '../../shared/types/posOperations';
 
 export interface PosHeaderProps {
+  appointmentsEnabled: boolean;
   copy: CheckoutCopy;
   isCompleting: boolean;
   invoiceNumber: string | null;
@@ -28,6 +29,7 @@ export interface PosHeaderProps {
  * Search, quick actions aur profile-only settings yahin compose hote hain.
  */
 export function PosHeader({
+  appointmentsEnabled,
   copy,
   isCompleting,
   invoiceNumber,
@@ -99,10 +101,12 @@ export function PosHeader({
       </div>
 
       <div className="pos-header-actions" aria-label={copy.quickActions}>
-        <button onClick={onAttachAppointment} title={copy.attachAppointment} type="button">
-          <CalendarIcon />
-          <span>{copy.attachAppointment}</span>
-        </button>
+        {appointmentsEnabled && (
+          <button onClick={onAttachAppointment} title={copy.attachAppointment} type="button">
+            <CalendarIcon />
+            <span>{copy.attachAppointment}</span>
+          </button>
+        )}
         <button onClick={onNewCustomer} title={copy.newCustomer} type="button">
           <CustomerIcon />
           <span>{copy.newCustomer}</span>

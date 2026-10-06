@@ -1,4 +1,7 @@
 export interface HeldCheckoutContext {
+  invoiceReservationKey?: string | null;
+  reservationOwnerUserId?: number | null;
+  reservationPosNo?: number | null;
   customer: {
     id: number;
     code: string;

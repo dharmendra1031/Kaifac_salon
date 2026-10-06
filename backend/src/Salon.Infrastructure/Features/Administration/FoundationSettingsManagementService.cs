@@ -47,12 +47,15 @@ public sealed partial class FoundationSettingsManagementService(
             .ToListAsync(cancellationToken);
         var bookingPolicies = await GetBookingPoliciesAsync(
             scope.SalonId, branches, cancellationToken);
+        var branchFeatures = await GetBranchFeaturesAsync(
+            scope.SalonId, branches, cancellationToken);
 
         return new FoundationSettingsOverviewResult(
             branches.Select(branch => MapBranchSettings(branch, salonSettings)).ToArray(),
             taxSchemes.Select(MapTaxScheme).ToArray(),
             templates.Select(MapNotificationTemplate).ToArray(),
-            bookingPolicies);
+            bookingPolicies,
+            branchFeatures);
     }
 
     public async Task<BranchSettingsOverrideResult> UpdateBranchSettingsAsync(

@@ -83,6 +83,18 @@ export interface FoundationSettingsOverview {
   taxSchemes: TaxSchemeSetting[];
   notificationTemplates: NotificationTemplateSetting[];
   bookingPolicies: BookingPolicySettings[];
+  branchFeatures: BranchFeatureSettings[];
+}
+
+export interface BranchFeatureSettings {
+  branchId: number;
+  branchCode: string;
+  branchName: string;
+  cashRegisterRequired: boolean;
+  appointmentsEnabled: boolean;
+  employeeAvailabilityEnabled: boolean;
+  employeeShiftsEnabled: boolean;
+  discountReasons: string[];
 }
 
 export interface BookingPolicySettings {

@@ -2,6 +2,7 @@ using Salon.Application.Features.Pos;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Salon.Infrastructure.Features.Configuration;
 
 namespace Salon.Infrastructure.Features.Pos;
 
@@ -15,13 +16,7 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
         PosBranchRuntime runtime,
         CancellationToken cancellationToken)
     {
-        var allowedCodes = runtime.CountryCode switch
-        {
-            // Foundation seed ke country contract se POS allow-list same rehni chahiye; warna enabled method UI se silently gayab ho jata hai.
-            "IN" => new HashSet<string>(["CASH", "CARD", "UPI", "NET_BANKING", "WALLET"], StringComparer.Ordinal),
-            "KW" => new HashSet<string>(["CASH", "CARD", "WAMD", "KNET", "VISA", "MASTERCARD", "APPLE_PAY"], StringComparer.Ordinal),
-            _ => throw new PosConflictException($"Country '{runtime.CountryCode}' is not supported by POS.")
-        };
+        var allowedCodes = PosPaymentMethodPolicy.AllowedCodes(runtime.CountryCode);
 
         var methods = await _dbContext.SalonPaymentMethods.AsNoTracking()
             .Include(item => item.PaymentMethod)
@@ -89,9 +84,13 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
             access.SaleCreatableBranchIds.Contains(runtime.BranchId),
             access.DiscountApplicableBranchIds.Contains(runtime.BranchId),
             access.RefundableBranchIds.Contains(runtime.BranchId),
-            access.VoidableBranchIds.Contains(runtime.BranchId));
+            access.VoidableBranchIds.Contains(runtime.BranchId),
+            runtime.Features.CashRegisterRequired,
+            runtime.Features.AppointmentsEnabled);
 
-        return new PosWorkspaceResult(branch, effectiveMethods);
+        var discountReasons = await DiscountReasonCatalog.ReadAsync(
+            _dbContext, scope.SalonId, runtime.BranchId, cancellationToken);
+        return new PosWorkspaceResult(branch, effectiveMethods, discountReasons);
     }
 
     public async Task<IReadOnlyCollection<PosCatalogItemResult>> GetCatalogAsync(

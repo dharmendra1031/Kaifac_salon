@@ -262,6 +262,7 @@ export function PosTools({
                 <RegisterPanel
                   amount={register.amount}
                   canApproveVariance={register.canApproveVariance}
+                  cashRegisterRequired={register.cashRegisterRequired}
                   copy={copy}
                   isBusy={register.isBusy}
                   locale={locale}

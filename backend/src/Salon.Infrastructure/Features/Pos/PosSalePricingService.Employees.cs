@@ -23,7 +23,7 @@ internal sealed partial class PosSalePricingService
         PosSaleLineInput input,
         IReadOnlyDictionary<long, EmployeeProfile> employees,
         IReadOnlySet<long> assignedEmployeeIds,
-        IReadOnlySet<(long EmployeeId, long ServiceId)> bookableSkillKeys,
+        IReadOnlySet<(long EmployeeId, long ServiceId)> activeSkillKeys,
         long serviceId,
         int lineIndex)
     {
@@ -31,14 +31,14 @@ internal sealed partial class PosSalePricingService
         if (requested.Length == 0)
             return [];
 
-        // UI bypass karke unskilled/non-bookable staff invoice me attach na ho.
+        // Appointment booking eligibility does not prevent regular POS service work.
         if (requested.Any(item =>
                 !employees.ContainsKey(item.EmployeeId) ||
                 !assignedEmployeeIds.Contains(item.EmployeeId) ||
-                !bookableSkillKeys.Contains((item.EmployeeId, serviceId))))
+                !activeSkillKeys.Contains((item.EmployeeId, serviceId))))
         {
             throw new PosNotFoundException(
-                "A selected POS employee is unavailable or not bookable for this service.");
+                "A selected POS employee is inactive, unassigned, or lacks this service skill.");
         }
 
         var usesPercentages = requested.Any(item => item.ContributionPercentage.HasValue);

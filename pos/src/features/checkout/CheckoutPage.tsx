@@ -53,7 +53,10 @@ function CheckoutScreen({
 
   const { isOpeningReport, reportError, openInvoiceReport } = useInvoiceReport(session.accessToken);
 
-  if (checkout.isLoading) return <LoadingWorkspace />;
+  if (sale.loadError) {
+    return <WorkspaceUnavailable message={sale.loadError} onRetry={sale.retryLoad} />;
+  }
+  if (checkout.isLoading || !sale.isHydrated) return <LoadingWorkspace />;
   if (!checkout.workspace) {
     return (
       <WorkspaceUnavailable
@@ -64,6 +67,7 @@ function CheckoutScreen({
   }
   const customerPanel = (
     <CustomerPanel
+      appointmentsEnabled={checkout.workspace.branch.appointmentsEnabled}
       appointmentSelectRef={checkout.refs.appointmentSelectRef}
       appointments={checkout.appointments.selectableAppointments}
       canManageCustomers={checkout.canManageCustomers}
@@ -109,6 +113,7 @@ function CheckoutScreen({
       />
 
       <PosHeader
+        appointmentsEnabled={checkout.workspace.branch.appointmentsEnabled}
         copy={checkout.copy}
         isCompleting={checkout.isCompletionLocked}
         invoiceNumber={checkout.invoiceNumber}
@@ -125,14 +130,22 @@ function CheckoutScreen({
         workspace={checkout.workspace}
       />
 
-      {checkout.error && (
+      {(checkout.error || checkout.payment.invoiceReservationError) && (
         <div className="modern-pos-alert" role="alert">
-          {checkout.error}
+          {checkout.payment.invoiceReservationError ?? checkout.error}
           {checkout.payment.invoiceReservationError && (
             <button onClick={checkout.payment.retryInvoiceReservation} type="button">
               {t('retry')}
             </button>
           )}
+        </div>
+      )}
+      {sale.saveError && (
+        <div className="modern-pos-alert" role="alert">
+          {sale.saveError}
+          <button onClick={() => void sale.persistNow().catch(() => undefined)} type="button">
+            {t('retry')}
+          </button>
         </div>
       )}
 
@@ -195,6 +208,7 @@ function CheckoutScreen({
           currency={checkout.totals.currency}
           customerPanel={customerPanel}
           digits={checkout.totals.digits}
+          discountReasons={checkout.workspace.discountReasons}
           draft={checkout.draft}
           employees={checkout.employees}
           hasDraftData={checkout.hasDraftData}
@@ -236,6 +250,7 @@ function CheckoutScreen({
           copy={checkout.copy}
           currency={checkout.totals.currency}
           digits={checkout.totals.digits}
+          discountReasons={checkout.workspace.discountReasons}
           draft={checkout.billOptions.draft}
           error={checkout.billOptions.error}
           itemCount={checkout.draft.lines.length}

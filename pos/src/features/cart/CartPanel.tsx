@@ -23,6 +23,7 @@ export interface CartPanelProps {
   currency: string;
   customerPanel: ReactNode;
   digits: number;
+  discountReasons: string[];
   draft: PosSaleDraft;
   employees: PosEmployeeSummary[];
   hasDraftData: boolean;
@@ -62,6 +63,7 @@ export function CartPanel(props: CartPanelProps) {
     currency,
     customerPanel,
     digits,
+    discountReasons,
     draft,
     employees,
     hasDraftData,
@@ -128,6 +130,7 @@ export function CartPanel(props: CartPanelProps) {
                 copy={copy}
                 currency={currency}
                 digits={digits}
+                discountReasons={discountReasons}
                 employeeId={lineEmployeeIds[lineKey] ?? null}
                 employees={employees}
                 isLoadingEmployees={isLoadingEmployees}

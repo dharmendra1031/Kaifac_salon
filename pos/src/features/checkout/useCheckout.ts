@@ -48,13 +48,17 @@ export function useCheckout({
 }: UseCheckoutOptions) {
   const { locale, t } = usePosLocale();
   const copy = checkoutTranslations[locale];
-  const sessionIdentity = `${session.user.salonId}:${session.user.userId}:${session.user.currentBranchId}`;
+  const sessionBranchId = session.user.currentBranchId || session.user.defaultBranchId;
+  const posNo =
+    session.user.branches.find((branch) => branch.branchId === sessionBranchId)?.posNo ?? 1;
+  const sessionIdentity = `${session.user.salonId}:${session.user.userId}:${sessionBranchId}:${posNo}`;
 
   const sale = usePosSale();
   const activeCheckoutBranchRef = useRef(sale.draft.branchId);
   const {
     draft,
     isHydrated: isDraftHydrated,
+    isCheckoutContextReady,
     addItem,
     changeQuantity,
     reconcileCatalog,
@@ -118,7 +122,6 @@ export function useCheckout({
     draftLines: draft.lines,
     employeeLoadFailed: copy.employeeLoadFailed,
     permissionSignature: session.user.permissions.join('|'),
-    reconcileCatalog,
     setAppointments: appointments.setAppointments,
     setCatalog: catalog.setCatalog,
     setCatalogSearchResults: catalog.setCatalogSearchResults,
@@ -136,7 +139,7 @@ export function useCheckout({
   } = workspaceState;
 
   const canAdjust = Boolean(workspace?.branch.canApplyDiscount);
-  const canCreateSale = Boolean(workspace?.branch.canCreateSale);
+  const canCreateSale = Boolean(workspace?.branch.canCreateSale && isDraftHydrated);
   const canManageCustomers =
     session.user.permissions.includes('customers.view') &&
     session.user.permissions.includes('customers.manage');
@@ -238,6 +241,7 @@ export function useCheckout({
     copy,
     draft,
     isDraftHydrated,
+    isCheckoutContextReady,
     heldBillId: sale.heldBillOrigin?.id ?? null,
     heldBillVersionNumber: sale.heldBillOrigin?.versionNumber ?? null,
     lineDiscounts: cart.lineDiscounts,
@@ -248,6 +252,8 @@ export function useCheckout({
     saleFailedMessage: t('saleFailed'),
     selectedCustomerId: selectedCustomer?.id ?? null,
     sessionIdentity,
+    userId: session.user.userId,
+    posNo,
     setError,
     setIsPaymentOpen,
     setIsPaymentReviewOpen,
@@ -268,34 +274,25 @@ export function useCheckout({
     quote,
   } = paymentFlow;
   const currency = quote?.totals.currencyCode ?? workspace?.branch.currencyCode ?? '';
-  // const shellActions = useCheckoutShellActions({
-  //   currentBranchId: session.user.currentBranchId,
-  //   hasDraftData,
-  //   isCompletionLocked,
-  //   persistDraft: sale.persistNow,
-  //   onLogout,
-  //   onSwitchBranch,
-  //   setError,
-  //   switchBranchDraftConfirm: t('switchBranchDraftConfirm'),
-  //   switchBranchFailed: t('switchBranchFailed'),
-  // });
-
   const shellActions = useCheckoutShellActions({
-  currentBranchId: draft.branchId,
-  hasDraftData,
-  isCompletionLocked: paymentFlow.isCompletionLocked,
-  persistDraft: sale.persistNow,
-  onLogout,
-  onSwitchBranch,
-  setError,
-  switchBranchDraftConfirm: t('switchBranchDraftConfirm'),
-  switchBranchFailed: t('switchBranchFailed'),
-});
+    currentBranchId: draft.branchId,
+    hasDraftData,
+    isCompletionLocked: paymentFlow.isCompletionLocked,
+    persistDraft: sale.persistNow,
+    onLogout,
+    onSwitchBranch,
+    setError,
+    switchBranchDraftConfirm: t('switchBranchDraftConfirm'),
+    switchBranchFailed: t('switchBranchFailed'),
+  });
 
   useCheckoutHeldSession({
     appointmentId: appointments.selectedAppointmentId,
     applyCustomerIdentity: customerSelection.applyIdentity,
     isSplitPaymentOpen: paymentFlow.isSplitPaymentOpen,
+    getInvoiceReservationKey: paymentFlow.getInvoiceReservationKey,
+    reservationOwnerUserId: session.user.userId,
+    reservationPosNo: posNo,
     lineDiscounts: cart.lineDiscounts,
     lineEmployeeIds: cart.lineEmployeeIds,
     lineOverrides: cart.lineOverrides,
@@ -304,6 +301,7 @@ export function useCheckout({
     resetCheckoutContext,
     resetCustomer: customerSelection.reset,
     restorePayments: paymentFlow.restoreHeldPayments,
+    restoreReservation: paymentFlow.restoreHeldReservation,
     selectedCustomer,
     setAppointmentId: appointments.setSelectedAppointmentId,
     setError,
@@ -317,6 +315,13 @@ export function useCheckout({
     activeCheckoutBranchRef.current = draft.branchId;
     resetCheckoutContext();
   }, [draft.branchId]);
+
+  useEffect(() => {
+    if (workspace?.branch.appointmentsEnabled === false) {
+      appointments.cancelDetailsRequests();
+      appointments.setSelectedAppointmentId(null);
+    }
+  }, [workspace?.branch.appointmentsEnabled]);
 
   useEffect(() => {
     if (session.user.permissions.includes('pos.create_sale')) return;
@@ -356,12 +361,12 @@ export function useCheckout({
     return () => window.removeEventListener('keydown', focusCatalogSearch);
   }, [isCartOptionsOpen, isCompletionLocked, isNewCustomerOpen, isPaymentOpen, searchInputRef]);
 
-  function resetCheckoutContext() {
+  function resetCheckoutContext(preserveInvoiceReservation = false) {
     customerSelection.reset();
     appointments.cancelDetailsRequests();
     appointments.setSelectedAppointmentId(null);
     cart.resetCartContext();
-    paymentFlow.resetPaymentFlow();
+    paymentFlow.resetPaymentFlow(preserveInvoiceReservation);
     setPendingCustomerRequiredItem(null);
     catalog.setCatalogSearchResults(null);
     setIsCustomerPanelOpen(false);
@@ -373,7 +378,7 @@ export function useCheckout({
   }
 
   function openAppointmentPicker() {
-    if (isCompletionLocked) return;
+    if (isCompletionLocked || !workspace?.branch.appointmentsEnabled) return;
     setIsCustomerPanelOpen(true);
     setMobileView('cart');
     window.setTimeout(() => appointmentSelectRef.current?.focus(), 0);
@@ -381,7 +386,9 @@ export function useCheckout({
 
   function buildSaleRequest() {
     return buildCheckoutSaleRequest(draft, {
-      appointmentId: appointments.selectedAppointmentId || null,
+      appointmentId: workspace?.branch.appointmentsEnabled
+        ? appointments.selectedAppointmentId || null
+        : null,
       customerId: selectedCustomer?.id ?? null,
       lineDiscounts: cart.lineDiscounts,
       lineEmployeeIds: cart.lineEmployeeIds,
@@ -408,7 +415,7 @@ export function useCheckout({
 
   function resetSale() {
     if (isCompletionLocked) return;
-    reset();
+    reset(true);
     catalog.resetCatalogUi();
     setMobileView('catalog');
   }

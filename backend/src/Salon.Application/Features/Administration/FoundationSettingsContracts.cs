@@ -103,7 +103,26 @@ public sealed record FoundationSettingsOverviewResult(
     IReadOnlyCollection<BranchSettingsOverrideResult> BranchSettings,
     IReadOnlyCollection<TaxSchemeResult> TaxSchemes,
     IReadOnlyCollection<NotificationTemplateResult> NotificationTemplates,
-    IReadOnlyCollection<BookingPolicySettingsResult> BookingPolicies);
+    IReadOnlyCollection<BookingPolicySettingsResult> BookingPolicies,
+    IReadOnlyCollection<BranchFeatureSettingsResult> BranchFeatures);
+
+public sealed record BranchFeatureSettingsResult(
+    long BranchId,
+    string BranchCode,
+    string BranchName,
+    bool CashRegisterRequired,
+    bool AppointmentsEnabled,
+    bool EmployeeAvailabilityEnabled,
+    bool EmployeeShiftsEnabled,
+    IReadOnlyCollection<string> DiscountReasons);
+
+public sealed record UpdateBranchFeatureSettingsCommand(
+    long BranchId,
+    bool CashRegisterRequired,
+    bool AppointmentsEnabled,
+    bool EmployeeAvailabilityEnabled,
+    bool EmployeeShiftsEnabled,
+    IReadOnlyCollection<string> DiscountReasons);
 
 public sealed record BookingPolicySettingsResult(
     long BranchId,
@@ -250,6 +269,10 @@ public interface IFoundationSettingsManagementService
 
     Task<BookingPolicySettingsResult> UpdateBookingPolicyAsync(
         UpdateBookingPolicySettingsCommand command,
+        CancellationToken cancellationToken = default);
+
+    Task<BranchFeatureSettingsResult> UpdateBranchFeaturesAsync(
+        UpdateBranchFeatureSettingsCommand command,
         CancellationToken cancellationToken = default);
 
     Task<CustomerSignupSettingsResult> GetCustomerSignupSettingsAsync(

@@ -205,6 +205,7 @@ public sealed class AppointmentSchedulingService(
         var activeShifts = await _dbContext
             .EmployeeShifts.AsNoTracking()
             .Where(item =>
+                runtime.EmployeeShiftsEnabled &&
                 employeeIds.Contains(item.EmployeeId)
                 && item.SalonId == scope.SalonId
                 && item.ShiftDate == localDate
@@ -216,6 +217,7 @@ public sealed class AppointmentSchedulingService(
         var activeRules = await _dbContext
             .EmployeeAvailabilityRules.AsNoTracking()
             .Where(item =>
+                runtime.EmployeeAvailabilityEnabled &&
                 employeeIds.Contains(item.EmployeeId)
                 && item.SalonId == scope.SalonId
                 && item.DayOfWeek == dayOfWeek
@@ -305,6 +307,7 @@ public sealed class AppointmentSchedulingService(
             {
                 EnsureWorkingWindow(
                     plannedEmployee.Employee,
+                    runtime.EmployeeAvailabilityEnabled,
                     runtime.BranchId,
                     localDate,
                     lineStartTime,
@@ -386,6 +389,7 @@ public sealed class AppointmentSchedulingService(
 
     private static void EnsureWorkingWindow(
         EmployeeProfile employee,
+        bool availabilityEnabled,
         long branchId,
         DateOnly localDate,
         TimeOnly startTime,
@@ -425,6 +429,8 @@ public sealed class AppointmentSchedulingService(
             }
             return;
         }
+
+        if (!availabilityEnabled) return;
 
         var employeeRules = rules.Where(item => item.EmployeeId == employee.Id).ToArray();
         var available = employeeRules.Any(item =>

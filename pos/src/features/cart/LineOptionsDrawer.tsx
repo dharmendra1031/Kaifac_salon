@@ -4,12 +4,14 @@ import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy
 import { formatMoney } from '../../shared/utils/formatters';
 import { itemTypeLabel } from '../../shared/utils/itemTypes';
 import type { CartLine as CartLineModel, LineDiscountDraft, LineOverrideDraft } from './cartTypes';
+import { DiscountReasonField } from './DiscountReasonField';
 
 export interface LineOptionsDrawerProps {
   canAdjust: boolean;
   copy: CheckoutCopy;
   currency: string;
   digits: number;
+  discountReasons: string[];
   eligibleEmployees: PosEmployeeSummary[];
   employeeId: number | null;
   isLoadingEmployees: boolean;
@@ -30,6 +32,7 @@ export function LineOptionsDrawer({
   copy,
   currency,
   digits,
+  discountReasons,
   eligibleEmployees,
   employeeId,
   isLoadingEmployees,
@@ -122,12 +125,10 @@ export function LineOptionsDrawer({
                   type="number"
                   value={lineDiscount.valueText}
                 />
-                <input
-                  onChange={(event) =>
-                    onDiscountChange({ ...lineDiscount, reason: event.target.value })
-                  }
-                  placeholder={t('discountReason')}
-                  value={lineDiscount.reason}
+                <DiscountReasonField
+                  options={discountReasons}
+                  onChange={(reason) => onDiscountChange({ ...lineDiscount, reason })}
+                  reason={lineDiscount.reason}
                 />
               </fieldset>
               <fieldset>

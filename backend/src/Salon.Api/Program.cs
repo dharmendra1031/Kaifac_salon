@@ -94,7 +94,7 @@ builder.Services.AddCors(options =>
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
 var jwtKey = builder.Configuration["Jwt:Key"];
-var accessTokenMinutes = 60;
+var accessTokenMinutes = 21_600;
 var accessTokenMinutesText = builder.Configuration["Jwt:AccessTokenMinutes"];
 
 if (
@@ -103,7 +103,7 @@ if (
 )
 {
     throw new InvalidOperationException(
-        "Jwt__AccessTokenMinutes must be a valid integer between 5 and 1440."
+        "Jwt__AccessTokenMinutes must be a valid integer between 5 and 21600."
     );
 }
 
@@ -111,11 +111,11 @@ if (
     string.IsNullOrWhiteSpace(jwtIssuer)
     || string.IsNullOrWhiteSpace(jwtAudience)
     || !SecretValueValidator.IsConfigured(jwtKey)
-    || accessTokenMinutes is < 5 or > 1440
+    || accessTokenMinutes is < 5 or > 21_600
 )
 {
     throw new InvalidOperationException(
-        "JWT configuration is invalid. Configure Jwt__Issuer, Jwt__Audience, a non-placeholder Jwt__Key of at least 32 characters, and Jwt__AccessTokenMinutes between 5 and 1440."
+        "JWT configuration is invalid. Configure Jwt__Issuer, Jwt__Audience, a non-placeholder Jwt__Key of at least 32 characters, and Jwt__AccessTokenMinutes between 5 and 21600."
     );
 }
 

@@ -8,6 +8,7 @@ import type { SelectedCustomer } from './customerTypes';
 import { CustomerSearch } from './CustomerSearch';
 
 export interface CustomerPanelProps {
+  appointmentsEnabled: boolean;
   appointments: PosAppointmentSummary[];
   canManageCustomers: boolean;
   contextNotice: string | null;
@@ -42,6 +43,7 @@ export function CustomerPanel(props: CustomerPanelProps) {
   const { t } = usePosLocale();
   const {
     appointments,
+    appointmentsEnabled,
     canManageCustomers,
     contextNotice,
     copy,
@@ -79,11 +81,13 @@ export function CustomerPanel(props: CustomerPanelProps) {
         </span>
         <div>
           <strong>{customerName}</strong>
-          <small>
-            {selectedAppointment
-              ? `${selectedAppointment.localStartTime.slice(0, 5)} · ${selectedAppointment.appointmentNumber}`
-              : copy.noAppointment}
-          </small>
+          {appointmentsEnabled && (
+            <small>
+              {selectedAppointment
+                ? `${selectedAppointment.localStartTime.slice(0, 5)} · ${selectedAppointment.appointmentNumber}`
+                : copy.noAppointment}
+            </small>
+          )}
         </div>
         <button
           aria-controls="pos-customer-panel"
@@ -127,14 +131,16 @@ export function CustomerPanel(props: CustomerPanelProps) {
             </button>
           )}
 
-          <AppointmentSelector
-            appointments={appointments}
-            copy={copy}
-            disabled={isLoadingAppointments || isLoadingAppointmentDetails}
-            inputRef={appointmentSelectRef}
-            onChange={onAppointmentChange}
-            selectedId={selectedAppointmentId}
-          />
+          {appointmentsEnabled && (
+            <AppointmentSelector
+              appointments={appointments}
+              copy={copy}
+              disabled={isLoadingAppointments || isLoadingAppointmentDetails}
+              inputRef={appointmentSelectRef}
+              onChange={onAppointmentChange}
+              selectedId={selectedAppointmentId}
+            />
+          )}
 
           <details>
             <summary>{copy.guestDetails}</summary>

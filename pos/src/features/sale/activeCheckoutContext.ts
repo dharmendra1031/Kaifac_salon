@@ -45,7 +45,18 @@ function isHeldCheckoutContext(value: unknown): value is HeldCheckoutContext {
     Array.isArray(context.payments) &&
     context.payments.length <= 10 &&
     context.payments.every(isPayment) &&
-    typeof context.isSplitPaymentOpen === 'boolean'
+    typeof context.isSplitPaymentOpen === 'boolean' &&
+    (context.invoiceReservationKey === undefined ||
+      context.invoiceReservationKey === null ||
+      (typeof context.invoiceReservationKey === 'string' &&
+        context.invoiceReservationKey.length > 0 &&
+        context.invoiceReservationKey.length <= 100)) &&
+    (context.reservationOwnerUserId === undefined ||
+      context.reservationOwnerUserId === null ||
+      isPositiveInteger(context.reservationOwnerUserId)) &&
+    (context.reservationPosNo === undefined ||
+      context.reservationPosNo === null ||
+      isPositiveInteger(context.reservationPosNo))
   );
 }
 

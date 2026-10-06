@@ -3,6 +3,7 @@ import type { PosPaymentMethod, PosSaleQuote } from '../../core/types';
 import type { PaymentCopy, PaymentDraft } from './paymentTypes';
 import { createKey } from '../../shared/utils/keys';
 import { roundCurrency, safeNumber } from '../../shared/utils/numbers';
+import { hasDistinctPaymentMethods } from './paymentMethods';
 
 export function usePayments() {
   const [payments, setPayments] = useState<PaymentDraft[]>([]);
@@ -38,8 +39,14 @@ export function usePayments() {
   }
 
   function updatePayment(methods: PosPaymentMethod[], key: string, patch: Partial<PaymentDraft>) {
-    setPayments((current) =>
-      current.map((payment) => {
+    setPayments((current) => {
+      if (
+        patch.salonPaymentMethodId !== undefined &&
+        current.some(
+          (payment) => payment.key !== key && payment.salonPaymentMethodId === patch.salonPaymentMethodId,
+        )
+      ) return current;
+      return current.map((payment) => {
         if (payment.key !== key) return payment;
         const next = { ...payment, ...patch };
         if (patch.salonPaymentMethodId !== undefined) {
@@ -48,8 +55,8 @@ export function usePayments() {
           next.cashTenderedText = method?.isCash ? next.amountText : '';
         }
         return next;
-      }),
-    );
+      });
+    });
   }
 
   function updatePaymentAmount(methods: PosPaymentMethod[], key: string, amountText: string) {
@@ -71,19 +78,24 @@ export function usePayments() {
   }
 
   function addPayment(methods: PosPaymentMethod[], paymentDifference: number, digits: number) {
-    if (payments.length >= 10 || methods.length === 0) return;
-    const amount = Math.max(paymentDifference, 0);
-    const method = methods[0];
-    setPayments((current) => [
-      ...current,
-      {
-        key: createKey('payment'),
-        salonPaymentMethodId: method.salonPaymentMethodId,
-        amountText: amount > 0 ? amount.toFixed(digits) : '',
-        cashTenderedText: method.isCash && amount > 0 ? amount.toFixed(digits) : '',
-        externalReference: '',
-      },
-    ]);
+    if (methods.length === 0) return;
+    setPayments((current) => {
+      if (current.length >= 10) return current;
+      const used = new Set(current.map((payment) => payment.salonPaymentMethodId));
+      const method = methods.find((candidate) => !used.has(candidate.salonPaymentMethodId));
+      if (!method) return current;
+      const amount = Math.max(paymentDifference, 0);
+      return [
+        ...current,
+        {
+          key: createKey('payment'),
+          salonPaymentMethodId: method.salonPaymentMethodId,
+          amountText: amount > 0 ? amount.toFixed(digits) : '',
+          cashTenderedText: method.isCash && amount > 0 ? amount.toFixed(digits) : '',
+          externalReference: '',
+        },
+      ];
+    });
     setIsSplitPaymentOpen(true);
   }
 
@@ -169,6 +181,10 @@ export function usePayments() {
     [payments],
   );
 
+  const hasUniqueMethods = hasDistinctPaymentMethods(
+    payments.map((payment) => payment.salonPaymentMethodId),
+  );
+
   return {
     addPayment,
     closeSplitPayment,
@@ -178,6 +194,7 @@ export function usePayments() {
     paymentError,
     paymentMethod,
     paymentRawTotal,
+    hasUniqueMethods,
     payments,
     removePayment,
     selectSinglePayment,

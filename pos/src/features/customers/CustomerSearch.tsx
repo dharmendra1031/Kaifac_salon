@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosCustomerSummary } from '../../core/types';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
@@ -22,12 +23,14 @@ export function CustomerSearch({
   value,
 }: CustomerSearchProps) {
   const { t } = usePosLocale();
+  const inputId = useId();
   const query = value.trim();
 
   return (
-    <label className="modern-customer-search">
-      <span>{copy.customerSearch}</span>
+    <div className="modern-customer-search">
+      <label htmlFor={inputId}>{copy.customerSearch}</label>
       <input
+        id={inputId}
         onChange={(event) => onChange(event.target.value)}
         placeholder={copy.customerSearchPlaceholder}
         value={value}
@@ -50,6 +53,6 @@ export function CustomerSearch({
           ))}
         </div>
       )}
-    </label>
+    </div>
   );
 }

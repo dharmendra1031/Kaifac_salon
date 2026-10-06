@@ -1,3 +1,4 @@
+import { ApiError } from '../../core/apiClient';
 import { getAppointments } from '../appointments/appointmentsApi';
 import type { AppointmentSummary } from '../appointments/appointmentTypes';
 import { getInventoryBalances } from '../inventory/inventoryApi';
@@ -8,6 +9,7 @@ import type { OperationalReport } from '../reports/reportTypes';
 export interface DashboardSnapshot {
   report: OperationalReport | null;
   appointments: AppointmentSummary[] | null;
+  appointmentsEnabled: boolean;
   lowStock: InventoryBalance[] | null;
   errors: string[];
 }
@@ -32,7 +34,7 @@ export async function getDashboardSnapshot({
   permissions,
 }: DashboardRequest): Promise<DashboardSnapshot> {
   const reportRequest = permissions.has('reports.view')
-    ? getOperationalReport(token, from, today)
+    ? getOperationalReport(token, from, today, branchId)
     : Promise.resolve(null);
   const appointmentRequest = permissions.has('appointments.view')
     ? getAppointments(token, {
@@ -65,13 +67,20 @@ export async function getDashboardSnapshot({
   const errors: string[] = [];
 
   if (reportResult.status === 'rejected') errors.push(errorMessage(reportResult.reason));
-  if (appointmentResult.status === 'rejected') errors.push(errorMessage(appointmentResult.reason));
+  const appointmentsDisabled =
+    appointmentResult.status === 'rejected' &&
+    appointmentResult.reason instanceof ApiError &&
+    appointmentResult.reason.status === 409 &&
+    appointmentResult.reason.message === 'Appointments are disabled for this branch.';
+  if (appointmentResult.status === 'rejected' && !appointmentsDisabled)
+    errors.push(errorMessage(appointmentResult.reason));
   if (inventoryResult.status === 'rejected') errors.push(errorMessage(inventoryResult.reason));
 
   return {
     report: reportResult.status === 'fulfilled' ? reportResult.value : null,
     appointments:
       appointmentResult.status === 'fulfilled' ? (appointmentResult.value?.items ?? null) : null,
+    appointmentsEnabled: !appointmentsDisabled,
     lowStock:
       inventoryResult.status === 'fulfilled' ? (inventoryResult.value?.items ?? null) : null,
     errors: [...new Set(errors)],

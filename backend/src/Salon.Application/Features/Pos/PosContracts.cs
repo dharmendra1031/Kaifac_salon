@@ -50,7 +50,9 @@ public sealed record PosBranchResult(
     bool CanCreateSale,
     bool CanApplyDiscount,
     bool CanRefund,
-    bool CanVoid);
+    bool CanVoid,
+    bool CashRegisterRequired,
+    bool AppointmentsEnabled);
 
 public sealed record PosPaymentMethodResult(
     long SalonPaymentMethodId,
@@ -62,7 +64,8 @@ public sealed record PosPaymentMethodResult(
 
 public sealed record PosWorkspaceResult(
     PosBranchResult Branch,
-    IReadOnlyCollection<PosPaymentMethodResult> PaymentMethods);
+    IReadOnlyCollection<PosPaymentMethodResult> PaymentMethods,
+    IReadOnlyCollection<string> DiscountReasons);
 
 public sealed record PosCatalogQuery(long BranchId, string? Search, int Limit = 100);
 

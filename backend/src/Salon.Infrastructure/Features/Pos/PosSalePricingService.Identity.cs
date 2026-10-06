@@ -40,6 +40,9 @@ internal sealed partial class PosSalePricingService
         if (sale.AppointmentId is null)
             return null;
 
+        if (!runtime.Features.AppointmentsEnabled)
+            throw new PosConflictException("Appointments are disabled for this branch.");
+
         var appointment = await _dbContext.Appointments
             .Include(item => item.Services.Where(service => service.DeletedAtUtc == null))
                 .ThenInclude(service => service.Employees.Where(employee => employee.DeletedAtUtc == null))

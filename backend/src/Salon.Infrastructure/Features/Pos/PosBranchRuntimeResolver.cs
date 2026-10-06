@@ -1,6 +1,7 @@
 using Salon.Application.Features.Pos;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Salon.Infrastructure.Features.Configuration;
 
 namespace Salon.Infrastructure.Features.Pos;
 
@@ -110,6 +111,9 @@ public sealed class PosBranchRuntimeResolver(SalonDbContext dbContext)
                 "Branch prices cannot include tax while tax calculation is disabled.");
         }
 
+        var features = await BranchFeaturePolicyReader.ReadAsync(
+            _dbContext, salonId, branchId, cancellationToken);
+
         return new PosBranchRuntime(
             branch.Id,
             branch.Code,
@@ -124,7 +128,8 @@ public sealed class PosBranchRuntimeResolver(SalonDbContext dbContext)
             roundingDigits,
             taxEnabled,
             pricesIncludeTax,
-            DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcNow, timeZone)));
+            DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcNow, timeZone)),
+            features);
     }
 
     private static TimeZoneInfo ResolveTimeZone(string timeZoneId)
@@ -195,4 +200,5 @@ public sealed record PosBranchRuntime(
     int InvoiceRoundingDecimalDigits,
     bool IsTaxEnabled,
     bool PricesIncludeTax,
-    DateOnly TodayLocalDate);
+    DateOnly TodayLocalDate,
+    BranchFeaturePolicy Features);

@@ -62,19 +62,14 @@ public sealed class AppointmentAvailabilityService(
             .Select(item => item.Employee.Id)
             .Distinct()
             .ToArray();
-        var shifts = await LoadShiftsAsync(
-            scope.SalonId,
-            employeeIds,
-            command.From,
-            command.To,
-            cancellationToken);
-        var rules = await LoadAvailabilityRulesAsync(
-            scope.SalonId,
-            runtime.BranchId,
-            employeeIds,
-            command.From,
-            command.To,
-            cancellationToken);
+        var shifts = runtime.EmployeeShiftsEnabled
+            ? await LoadShiftsAsync(scope.SalonId, employeeIds, command.From, command.To,
+                cancellationToken)
+            : [];
+        var rules = runtime.EmployeeAvailabilityEnabled
+            ? await LoadAvailabilityRulesAsync(scope.SalonId, runtime.BranchId, employeeIds,
+                command.From, command.To, cancellationToken)
+            : [];
         var approvedTimeOff = await AppointmentTimeOffPolicy.LoadApprovedAsync(
             _dbContext,
             scope.SalonId,
@@ -397,7 +392,8 @@ public sealed class AppointmentAvailabilityService(
                     localStartTime,
                     localEndTime,
                     shifts,
-                    rules) ||
+                    rules,
+                    runtime.EmployeeAvailabilityEnabled) ||
                 !TryConvertLocalToUtc(runtime, cursor, out var startAtUtc) ||
                 !TryConvertLocalToUtc(runtime, end, out var endAtUtc) ||
                 reservations.Any(item =>
@@ -440,7 +436,8 @@ public sealed class AppointmentAvailabilityService(
         TimeOnly start,
         TimeOnly end,
         IReadOnlyCollection<EmployeeShift> shifts,
-        IReadOnlyCollection<EmployeeAvailabilityRule> rules)
+        IReadOnlyCollection<EmployeeAvailabilityRule> rules,
+        bool availabilityEnabled)
     {
         var datedShifts = shifts
             .Where(item =>
@@ -454,6 +451,8 @@ public sealed class AppointmentAvailabilityService(
                 item.StartTime <= start &&
                 item.EndTime >= end);
         }
+
+        if (!availabilityEnabled) return true;
 
         var dayOfWeek = (int)date.DayOfWeek;
         var effectiveRules = rules

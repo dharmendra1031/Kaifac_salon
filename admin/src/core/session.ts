@@ -68,7 +68,7 @@ function isLoginResponse(value: unknown): value is LoginResponse {
 
 export function loadSession(): LoginResponse | null {
   try {
-    const storedValue = window.sessionStorage.getItem(sessionStorageKey);
+    const storedValue = window.localStorage.getItem(sessionStorageKey);
     if (!storedValue) return null;
 
     const parsed: unknown = JSON.parse(storedValue);
@@ -91,7 +91,8 @@ export function saveSession(session: LoginResponse): void {
   }
 
   try {
-    window.sessionStorage.setItem(sessionStorageKey, JSON.stringify(session));
+    window.localStorage.setItem(sessionStorageKey, JSON.stringify(session));
+    window.sessionStorage.removeItem(sessionStorageKey);
   } catch {
     // The in-memory session remains usable when browser storage is unavailable.
   }
@@ -99,6 +100,7 @@ export function saveSession(session: LoginResponse): void {
 
 export function clearSession(): void {
   try {
+    window.localStorage.removeItem(sessionStorageKey);
     window.sessionStorage.removeItem(sessionStorageKey);
   } catch {
     // Storage can be unavailable in restricted browser contexts.

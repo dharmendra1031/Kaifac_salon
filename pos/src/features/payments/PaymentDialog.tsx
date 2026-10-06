@@ -191,7 +191,7 @@ export function PaymentDialog({
       />
       <section
         aria-busy={isCompleting}
-        className="modern-payment-modal"
+        className={`modern-payment-modal ${isSplitPaymentOpen ? 'modern-payment-modal--split' : ''}`}
         ref={modalRef}
         tabIndex={-1}
       >
@@ -207,7 +207,7 @@ export function PaymentDialog({
           </button>
         </header>
 
-        <div className="modern-payment-body">
+        <div className={`modern-payment-body ${isSplitPaymentOpen ? 'modern-payment-body--split' : ''}`}>
           {error && (
             <div className="alert" role="alert">
               <span>{error}</span>
@@ -282,7 +282,35 @@ export function PaymentDialog({
           />
 
           {activeTarget && !isPaymentReviewOpen && !isReferenceFocused && (
-            <div className="payment-keypad" aria-label="Payment keypad">
+            <div className="split-payment-entry">
+              {isSplitPaymentOpen && (
+                <>
+                  <strong>{copy.paymentMethod}</strong>
+                  <div className="split-payment-methods">
+                    {methods.map((method) => (
+                      <button
+                        aria-pressed={targetPayment?.salonPaymentMethodId === method.salonPaymentMethodId}
+                        disabled={isLocked || payments.some((payment) =>
+                          payment.key !== activeTarget.key &&
+                          payment.salonPaymentMethodId === method.salonPaymentMethodId)}
+                        key={method.salonPaymentMethodId}
+                        onClick={() => onMethodChange(activeTarget.key, method.salonPaymentMethodId)}
+                        type="button"
+                      >
+                        {method.name}
+                      </button>
+                    ))}
+                  </div>
+                  <strong className="split-payment-entry__amount">
+                    {activeTarget.field === 'cashTendered' ? t('cashTendered') : copy.paymentAmount}
+                    {' · '}
+                    {formatMoney(Number(activeTarget.field === 'cashTendered'
+                      ? targetPayment?.cashTenderedText || 0
+                      : targetPayment?.amountText || 0), currency, digits)}
+                  </strong>
+                </>
+              )}
+              <div className="payment-keypad" aria-label="Payment keypad">
               {(
                 [
                   '1',
@@ -319,13 +347,14 @@ export function PaymentDialog({
                   {key === 'clear' ? 'C' : key === 'backspace' ? '⌫' : key}
                 </button>
               ))}
+              </div>
             </div>
           )}
 
           {isSplitPaymentOpen && (
             <button
               className="modern-add-payment"
-              disabled={isLocked || isPaymentReviewOpen || payments.length >= 10}
+              disabled={isLocked || isPaymentReviewOpen || payments.length >= 10 || payments.length >= methods.length}
               onClick={() => {
                 onAddPayment();
                 setKeypadTarget(null);

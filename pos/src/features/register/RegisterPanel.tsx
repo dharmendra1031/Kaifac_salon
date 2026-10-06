@@ -6,6 +6,7 @@ import type { CashRegisterSession, PendingCashRegisterVariance } from './useRegi
 export function RegisterPanel({
   amount,
   canApproveVariance,
+  cashRegisterRequired,
   copy,
   isBusy,
   locale,
@@ -17,6 +18,7 @@ export function RegisterPanel({
 }: {
   amount: string;
   canApproveVariance: boolean;
+  cashRegisterRequired: boolean;
   copy: PosOperationsCopy;
   isBusy: boolean;
   locale: PosLocale;
@@ -54,7 +56,9 @@ export function RegisterPanel({
           <small>
             {registerSession
               ? `Opened ${formatDateTime(registerSession.openedAtUtc, locale)} · Float ${registerSession.openingFloatAmount}`
-              : 'One open register is allowed per cashier and branch.'}
+              : cashRegisterRequired
+                ? 'One open register is allowed per cashier and branch.'
+                : 'Cash registers are disabled for this branch.'}
           </small>
         </div>
       </div>
@@ -69,7 +73,7 @@ export function RegisterPanel({
         <label>
           <span>{registerSession ? 'Declared cash at close' : 'Opening float'}</span>
           <input
-            disabled={isBusy}
+            disabled={isBusy || (!cashRegisterRequired && !registerSession)}
             inputMode="decimal"
             min="0"
             onChange={(event) => onAmountChange(event.target.value)}
@@ -78,7 +82,7 @@ export function RegisterPanel({
             value={amount}
           />
         </label>
-        <button className="button-primary" disabled={isBusy || !amount} type="submit">
+        <button className="button-primary" disabled={isBusy || !amount || (!cashRegisterRequired && !registerSession)} type="submit">
           {isBusy ? copy.loading : registerSession ? 'Close register' : 'Open register'}
         </button>
       </form>

@@ -4,6 +4,7 @@ import { ApiError } from '../../core/apiClient';
 import { FormCard, PageTabs } from '../../shared/AdminSystem';
 import { InlineAlert, ActionButton } from '../../shared/ui';
 import { BranchOverrideSettingsPanel } from './BranchOverrideSettingsPanel';
+import { BranchFeatureSettingsPanel } from './BranchFeatureSettingsPanel';
 import { BookingPolicySettingsPanel } from './BookingPolicySettingsPanel';
 import { CustomerSignupSettingsPanel } from './CustomerSignupSettingsPanel';
 import { getFoundationSettingsOverview } from './foundationSettingsApi';
@@ -12,7 +13,7 @@ import { NotificationTemplateSettingsPanel } from './NotificationTemplateSetting
 import { TaxSettingsPanel } from './TaxSettingsPanel';
 import type { AdministrationLanguage } from './administrationTypes';
 
-type FoundationTab = 'branch' | 'booking' | 'signup' | 'tax' | 'notifications';
+type FoundationTab = 'branch' | 'features' | 'booking' | 'signup' | 'tax' | 'notifications';
 
 interface FoundationSettingsPanelProps {
   token: string;
@@ -89,6 +90,14 @@ export function FoundationSettingsPanel({
           {t('Branch overrides')}
         </ActionButton>
         <ActionButton
+          aria-selected={tab === 'features'}
+          className={tab === 'features' ? 'is-active' : ''}
+          onClick={() => setTab('features')}
+          type="button"
+        >
+          {t('Branch features')}
+        </ActionButton>
+        <ActionButton
           aria-selected={tab === 'booking'}
           className={tab === 'booking' ? 'is-active' : ''}
           onClick={() => setTab('booking')}
@@ -135,6 +144,13 @@ export function FoundationSettingsPanel({
       {overview && tab === 'booking' && (
         <BookingPolicySettingsPanel
           policies={overview.bookingPolicies}
+          token={token}
+          onChanged={() => setRefreshKey((value) => value + 1)}
+        />
+      )}
+      {overview && tab === 'features' && (
+        <BranchFeatureSettingsPanel
+          features={overview.branchFeatures}
           token={token}
           onChanged={() => setRefreshKey((value) => value + 1)}
         />

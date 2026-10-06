@@ -1,6 +1,7 @@
 import { apiRequest } from '../../core/apiClient';
 import type {
   BranchSettingsOverride,
+  BranchFeatureSettings,
   BookingPolicySettings,
   CustomerSignupSettings,
   FoundationSettingsOverview,
@@ -24,6 +25,13 @@ export function updateBookingPolicy(token: string, policy: BookingPolicySettings
       method: 'PUT',
       body: JSON.stringify(policy),
     },
+  );
+}
+
+export function updateBranchFeatures(token: string, features: BranchFeatureSettings) {
+  return apiRequest<BranchFeatureSettings>(
+    `${basePath}/branches/${features.branchId}/features`,
+    { token, method: 'PUT', body: JSON.stringify(features) },
   );
 }
 

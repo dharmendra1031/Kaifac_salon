@@ -19,7 +19,6 @@ interface UseCheckoutWorkspaceOptions {
   draftLines: PosSaleDraft['lines'];
   employeeLoadFailed: string;
   permissionSignature: string;
-  reconcileCatalog: (items: PosCatalogItem[]) => void;
   setAppointments: Dispatch<SetStateAction<PosAppointmentSummary[]>>;
   setCatalog: Dispatch<SetStateAction<PosCatalogItem[]>>;
   setCatalogSearchResults: Dispatch<SetStateAction<PosCatalogItem[] | null>>;
@@ -64,8 +63,6 @@ export function useCheckoutWorkspace(options: UseCheckoutWorkspaceOptions) {
       );
       options.setCatalogSearchResults(null);
 
-      // const refreshedCatalog = mergeCatalogItems(result.catalog, options.draftLines);
-      // options.reconcileCatalog(refreshedCatalog);
       void loadContextOptions(result.workspace, contextRequestSequence, signal);
     } catch (caught: unknown) {
       if (signal?.aborted || requestSequence !== workspaceRequestSequenceRef.current) return;
@@ -90,12 +87,14 @@ export function useCheckoutWorkspace(options: UseCheckoutWorkspaceOptions) {
     setContextNotice(null);
 
     const [appointmentResult, employeeResult] = await Promise.allSettled([
-      loadAppointmentsForDate(
-        options.accessToken,
-        result.branch.id,
-        result.branch.todayLocalDate,
-        signal,
-      ),
+      result.branch.appointmentsEnabled
+        ? loadAppointmentsForDate(
+            options.accessToken,
+            result.branch.id,
+            result.branch.todayLocalDate,
+            signal,
+          )
+        : Promise.resolve({ items: [] as PosAppointmentSummary[] }),
       loadCheckoutEmployees(options.accessToken, result.branch.id, signal),
     ]);
 

@@ -3,6 +3,7 @@ import { usePosLocale } from '../../core/locale';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import type { BillOptionsDraft } from './cartTypes';
 import { formatMoney } from '../../shared/utils/formatters';
+import { DiscountReasonField } from './DiscountReasonField';
 
 export interface BillOptionsDialogProps {
   billTotal: number;
@@ -10,6 +11,7 @@ export interface BillOptionsDialogProps {
   copy: CheckoutCopy;
   currency: string;
   digits: number;
+  discountReasons: string[];
   draft: BillOptionsDraft;
   error: string | null;
   itemCount: number;
@@ -26,6 +28,7 @@ export function BillOptionsDialog({
   copy,
   currency,
   digits,
+  discountReasons,
   draft,
   error,
   itemCount,
@@ -124,18 +127,14 @@ export function BillOptionsDialog({
               </label>
               <label className="bill-options-reason">
                 <span>{copy.discountReasonLabel}</span>
-                <input
-                  aria-invalid={Boolean(error)}
+                <DiscountReasonField
                   disabled={!canAdjust}
-                  onChange={(event) => {
+                  options={discountReasons}
+                  onChange={(reason) => {
                     onClearError();
-                    onChange({
-                      ...draft,
-                      discount: { ...draft.discount, reason: event.target.value },
-                    });
+                    onChange({ ...draft, discount: { ...draft.discount, reason } });
                   }}
-                  placeholder={t('discountReason')}
-                  value={draft.discount.reason}
+                  reason={draft.discount.reason}
                 />
               </label>
               {!canAdjust && (

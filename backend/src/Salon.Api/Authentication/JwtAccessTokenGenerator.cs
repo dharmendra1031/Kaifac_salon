@@ -21,10 +21,10 @@ public sealed class JwtAccessTokenGenerator(IOptions<JwtOptions> options)
         if (string.IsNullOrWhiteSpace(_options.Issuer) ||
             string.IsNullOrWhiteSpace(_options.Audience) ||
             !SecretValueValidator.IsConfigured(_options.Key) ||
-            _options.AccessTokenMinutes is < 5 or > 1440)
+            _options.AccessTokenMinutes is < 5 or > 21_600)
         {
             throw new AuthenticationConfigurationException(
-                "JWT configuration is invalid. Configure issuer, audience, a non-placeholder key, and an access-token lifetime between 5 and 1440 minutes.");
+                "JWT configuration is invalid. Configure issuer, audience, a non-placeholder key, and an access-token lifetime between 5 and 21600 minutes.");
         }
 
         var issuedAtUtc = DateTime.UtcNow;

@@ -94,8 +94,10 @@ export function getOperationalReport(
   token: string,
   from: string,
   to: string,
+  branchId: number | null = null,
 ): Promise<OperationalReport> {
   const query = new URLSearchParams({ from, to });
+  if (branchId !== null) query.set('branchId', String(branchId));
   return apiRequest<OperationalReport>(`/api/reports/operational?${query}`, { token });
 }
 

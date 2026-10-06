@@ -17,8 +17,8 @@ export async function loadTempInvoice(accessToken: string, branchId: number, pos
     accessToken,
   );
   if (result.branchId !== branchId || result.posNo !== posNo) {
-  throw new Error('The temporary bill does not match the selected branch and POS.');
-}
+    throw new Error('The temporary bill does not match the selected branch and POS.');
+  }
   if (result.lines.length === 0) return null;
   const context = JSON.parse(result.draftContextJson) as {
     guestName?: string;

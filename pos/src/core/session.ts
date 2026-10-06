@@ -68,7 +68,7 @@ function isPosSession(value: unknown): value is PosSession {
 
 export function loadSession(): PosSession | null {
   try {
-    const raw = window.sessionStorage.getItem(storageKey);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return null;
 
     const parsed: unknown = JSON.parse(raw);
@@ -92,7 +92,8 @@ export function saveSession(session: PosSession): void {
   }
 
   try {
-    window.sessionStorage.setItem(storageKey, JSON.stringify(session));
+    window.localStorage.setItem(storageKey, JSON.stringify(session));
+    window.sessionStorage.removeItem(storageKey);
   } catch {
     // The in-memory POS session remains usable when browser storage is unavailable.
   }
@@ -100,6 +101,7 @@ export function saveSession(session: PosSession): void {
 
 export function clearSession(): void {
   try {
+    window.localStorage.removeItem(storageKey);
     window.sessionStorage.removeItem(storageKey);
   } catch {
     // Storage can be unavailable in restricted browser contexts.

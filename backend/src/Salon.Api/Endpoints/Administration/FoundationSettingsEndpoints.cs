@@ -31,6 +31,11 @@ public static class FoundationSettingsEndpoints
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
 
+        group.MapPut("/branches/{branchId:long}/features", UpdateBranchFeaturesAsync)
+            .WithName("UpdateBranchFeatures")
+            .RequireAuthorization(policy =>
+                policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
+
         group.MapGet("/customer-signup", GetCustomerSignupSettingsAsync)
             .RequireAuthorization(policy =>
                 policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
@@ -117,6 +122,14 @@ public static class FoundationSettingsEndpoints
         ExecuteAsync(async () => Results.Ok(
             await service.UpdateBookingPolicyAsync(
                 request.ToCommand(branchId), cancellationToken)));
+
+    private static Task<IResult> UpdateBranchFeaturesAsync(
+        long branchId,
+        UpdateBranchFeatureSettingsRequest request,
+        IFoundationSettingsManagementService service,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync(async () => Results.Ok(
+            await service.UpdateBranchFeaturesAsync(request.ToCommand(branchId), cancellationToken)));
 
     private static Task<IResult> GetCustomerSignupSettingsAsync(
         IFoundationSettingsManagementService service,

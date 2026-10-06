@@ -78,6 +78,8 @@ public sealed class PosCashRegisterService(
         {
             var scope = await RequireAccessAsync(command.BranchId, requireManager: false, token);
             var runtime = await _runtimeResolver.ResolveAsync(scope.SalonId, command.BranchId, token);
+            if (!runtime.Features.CashRegisterRequired)
+                throw new PosConflictException("Cash registers are disabled for this branch.");
             EnsureCurrencyPrecision(
                 command.OpeningFloatAmount,
                 runtime,

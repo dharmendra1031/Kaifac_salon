@@ -3,7 +3,7 @@ import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
 
 interface CheckoutSessionAdapter {
   capture: () => HeldCheckoutContext;
-  reset: () => void;
+  reset: (preserveInvoiceReservation?: boolean) => void;
   restore: (context: HeldCheckoutContext) => void;
 }
 
@@ -16,14 +16,18 @@ interface UseCheckoutHeldSessionOptions {
     mobile: string | null,
   ) => void;
   isSplitPaymentOpen: boolean;
+  getInvoiceReservationKey: () => string | null;
+  reservationOwnerUserId: number;
+  reservationPosNo: number;
   lineDiscounts: HeldCheckoutContext['lineDiscounts'];
   lineEmployeeIds: HeldCheckoutContext['lineEmployeeIds'];
   lineOverrides: HeldCheckoutContext['lineOverrides'];
   payments: HeldCheckoutContext['payments'];
   registerAdapter: (adapter: CheckoutSessionAdapter | null) => void;
-  resetCheckoutContext: () => void;
+  resetCheckoutContext: (preserveInvoiceReservation?: boolean) => void;
   resetCustomer: () => void;
   restorePayments: (context: HeldCheckoutContext) => void;
+  restoreReservation: (context: HeldCheckoutContext) => void;
   selectedCustomer: HeldCheckoutContext['customer'];
   setAppointmentId: (value: number | null) => void;
   setError: (value: string | null) => void;
@@ -37,6 +41,9 @@ export function useCheckoutHeldSession({
   appointmentId,
   applyCustomerIdentity,
   isSplitPaymentOpen,
+  getInvoiceReservationKey,
+  reservationOwnerUserId,
+  reservationPosNo,
   lineDiscounts,
   lineEmployeeIds,
   lineOverrides,
@@ -45,6 +52,7 @@ export function useCheckoutHeldSession({
   resetCheckoutContext,
   resetCustomer,
   restorePayments,
+  restoreReservation,
   selectedCustomer,
   setAppointmentId,
   setError,
@@ -55,6 +63,9 @@ export function useCheckoutHeldSession({
   useEffect(() => {
     registerAdapter({
       capture: () => ({
+        invoiceReservationKey: getInvoiceReservationKey(),
+        reservationOwnerUserId,
+        reservationPosNo,
         customer: selectedCustomer,
         appointmentId,
         lineEmployeeIds,
@@ -65,6 +76,7 @@ export function useCheckoutHeldSession({
       }),
       reset: resetCheckoutContext,
       restore: (context) => {
+        restoreReservation(context);
         if (context.customer) {
           applyCustomerIdentity(
             context.customer.id,
@@ -88,6 +100,9 @@ export function useCheckoutHeldSession({
   }, [
     appointmentId,
     isSplitPaymentOpen,
+    getInvoiceReservationKey,
+    reservationOwnerUserId,
+    reservationPosNo,
     lineDiscounts,
     lineEmployeeIds,
     lineOverrides,

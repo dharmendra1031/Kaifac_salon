@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PosSession } from '../../core/types';
+import type { PosSession, PosWorkspace } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
 
 export type CashRegisterSession = {
@@ -37,6 +37,7 @@ export function useRegister({
 }) {
   const canApproveVariance = session.user.permissions.includes('pos.void');
   const [registerSession, setRegisterSession] = useState<CashRegisterSession | null>(null);
+  const [cashRegisterRequired, setCashRegisterRequired] = useState(true);
   const [pendingVariances, setPendingVariances] = useState<PendingCashRegisterVariance[]>([]);
   const [amount, setAmount] = useState('');
   const [isBusy, setIsBusy] = useState(false);
@@ -49,6 +50,7 @@ export function useRegister({
     contextVersion.current += 1;
     mutationLock.current = false;
     setRegisterSession(null);
+    setCashRegisterRequired(true);
     setPendingVariances([]);
     setAmount('');
     setError(null);
@@ -77,11 +79,17 @@ export function useRegister({
             session.accessToken,
           )
         : Promise.resolve([]),
+      apiRequest<PosWorkspace>(
+        `/api/pos/workspace?branchId=${encodeURIComponent(branchId)}`,
+        {},
+        session.accessToken,
+      ),
     ])
-      .then(([current, pending]) => {
+      .then(([current, pending, workspace]) => {
         if (!mounted || contextVersion.current !== version) return;
         setRegisterSession(current);
         setPendingVariances(pending);
+        setCashRegisterRequired(workspace.branch.cashRegisterRequired);
       })
       .catch((caught: unknown) => {
         if (!mounted || contextVersion.current !== version) return;
@@ -98,6 +106,10 @@ export function useRegister({
 
   async function submit() {
     if (mutationLock.current) return;
+    if (!cashRegisterRequired && !registerSession) {
+      setError('Cash registers are disabled for this branch.');
+      return;
+    }
 
     const parsedAmount = Number(amount);
     if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
@@ -183,6 +195,7 @@ export function useRegister({
   }
 
   return {
+    cashRegisterRequired,
     amount,
     approveVariance,
     canApproveVariance,

@@ -4,9 +4,9 @@ import { useAuth } from '../../app/AuthProvider';
 import { administrationConsolePermissions } from '../../core/permissions';
 import { adminLocaleTag } from '../../app/localeFormatting';
 import { useLocale } from '../../app/LocaleProvider';
-import { AdminPage, StatusBadge, type StatusTone } from '../../shared/AdminSystem';
+import { AdminPage, FilterBar, StatusBadge, type StatusTone } from '../../shared/AdminSystem';
 import { addBusinessDays, businessDateValue } from '../../shared/businessDate';
-import { Icon, InlineAlert, type IconName, ActionButton } from '../../shared/ui';
+import { Icon, InlineAlert, SelectInput, type IconName, ActionButton } from '../../shared/ui';
 import type { AppointmentStatus, AppointmentSummary } from '../appointments/appointmentTypes';
 import type { OperationalReport } from '../reports/reportTypes';
 import { getDashboardSnapshot, type DashboardSnapshot } from './dashboardApi';
@@ -14,6 +14,7 @@ import { getDashboardSnapshot, type DashboardSnapshot } from './dashboardApi';
 const emptySnapshot: DashboardSnapshot = {
   report: null,
   appointments: null,
+  appointmentsEnabled: true,
   lowStock: null,
   errors: [],
 };
@@ -42,18 +43,30 @@ export function DashboardPage() {
   const branchTimeZoneId = currentBranch?.timeZoneId ?? 'UTC';
   const localeTag = adminLocaleTag(locale);
 
-  // Dashboard range hamesha selected branch ke business day par based rahega.
-  const today = useMemo(() => businessDateValue(branchTimeZoneId), [branchTimeZoneId]);
-  const from = useMemo(() => addBusinessDays(today, -6), [today]);
+  const [selectedBranchId, setSelectedBranchId] = useState(user?.currentBranchId ?? 0);
+  const selectedBranch =
+    user?.branches.find((branch) => branch.branchId === selectedBranchId) ?? currentBranch;
+  const [to, setTo] = useState(() => businessDateValue(branchTimeZoneId));
+  const [from, setFrom] = useState(() => addBusinessDays(businessDateValue(branchTimeZoneId), -6));
+  const validRange =
+    /^\d{4}-\d{2}-\d{2}$/.test(from) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(to) &&
+    from <= to &&
+    Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`) <= 366 * 86400000;
 
   useEffect(() => {
-    if (!session || !user) return;
+    if (!session || !user || !selectedBranch) return;
+    if (!validRange) {
+      setSnapshot(emptySnapshot);
+      setIsLoading(false);
+      return;
+    }
     let active = true;
     setIsLoading(true);
     void getDashboardSnapshot({
       token: session.accessToken,
-      branchId: user.currentBranchId,
-      today,
+      branchId: selectedBranch.branchId,
+      today: to,
       from,
       permissions,
     })
@@ -66,7 +79,7 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [from, permissions, refreshKey, session, today, user]);
+  }, [from, permissions, refreshKey, selectedBranch?.branchId, session, to, user, validRange]);
 
   // UI language ke saath number/date format bhi same locale follow karega.
   const currency = useCallback(
@@ -82,22 +95,10 @@ export function DashboardPage() {
     (value: number) => new Intl.NumberFormat(localeTag).format(value),
     [localeTag],
   );
-  const todayLabel = useMemo(
-    () =>
-      new Intl.DateTimeFormat(localeTag, {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        timeZone: branchTimeZoneId,
-      }).format(new Date()),
-    [branchTimeZoneId, localeTag],
-  );
-
   if (!session || !user) return null;
 
   const report = snapshot.report;
   const appointments = snapshot.appointments;
-  const todaySales = report?.dailySales.find((item) => item.date === today);
   const maxSales = Math.max(1, ...(report?.dailySales.map((item) => item.netSales) ?? [1]));
   return (
     <AdminPage
@@ -108,7 +109,7 @@ export function DashboardPage() {
       }
       className="live-dashboard"
       primaryAction={
-        permissions.has('appointments.manage') ? (
+        snapshot.appointmentsEnabled && permissions.has('appointments.manage') ? (
           <ActionButton leadingIcon="calendar" onClick={() => navigate('/appointments')}>
             {t('Add new')}
           </ActionButton>
@@ -123,17 +124,43 @@ export function DashboardPage() {
           {isLoading ? t('Refreshing...') : t('Refresh')}
         </ActionButton>
       }
-      subtitle={`${currentBranch?.name || t('Current branch')} · ${todayLabel}`}
+      subtitle={`${selectedBranch?.name || t('Current branch')} · ${from} – ${to}`}
       title={t('Dashboard')}
     >
-      {snapshot.errors.length > 0 && (
+      {permissions.has('reports.view') && (
+        <FilterBar summary={t('Sales by branch and date')}>
+          <label>
+            {t('Branch')}
+            <SelectInput
+              value={selectedBranch?.branchId ?? ''}
+              onChange={(event) => setSelectedBranchId(Number(event.target.value))}
+            >
+              {user.branches.map((branch) => (
+                <option key={branch.branchId} value={branch.branchId}>
+                  {branch.name} · {branch.code}
+                </option>
+              ))}
+            </SelectInput>
+          </label>
+          <label>
+            {t('From')}
+            <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          </label>
+          <label>
+            {t('To')}
+            <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          </label>
+        </FilterBar>
+      )}
+      {!validRange && (
         <InlineAlert
-          message={t(
-            'Some dashboard sections could not be refreshed. Available data is still shown.',
-          )}
-          title={t('Partial data')}
+          title={t('Invalid date range')}
+          message={t('Choose a start date on or before the end date, within 367 days.')}
           tone="error"
         />
+      )}
+      {snapshot.errors.length > 0 && (
+        <InlineAlert message={snapshot.errors.join(' ')} title={t('Partial data')} tone="error" />
       )}
 
       {user.userType === 'OWNER' && (
@@ -175,29 +202,33 @@ export function DashboardPage() {
       <section aria-label={t('Today at a glance')} className="dashboard-kpis">
         <DashboardKpi
           icon="reports"
-          label={t('Today net sales')}
+          label={t('Total net sales')}
           loading={isLoading}
-          value={report ? currency(todaySales?.netSales ?? 0) : '—'}
+          value={report ? currency(report.netSales) : '—'}
         />
-        <DashboardKpi
-          detail={t('Current branch schedule')}
-          icon="customers"
-          label={t('Today appointments')}
-          loading={isLoading}
-          value={appointments ? number(appointments.length) : '—'}
-        />
-        <DashboardKpi
-          detail={t('Needs attention now')}
-          icon="services"
-          label={t('In service')}
-          loading={isLoading}
-          value={
-            appointments
-              ? number(appointments.filter((item) => item.status === 'IN_SERVICE').length)
-              : '—'
-          }
-          tone="info"
-        />
+        {snapshot.appointmentsEnabled && (
+          <DashboardKpi
+            detail={t('Current branch schedule')}
+            icon="customers"
+            label={t('Appointments on selected date')}
+            loading={isLoading}
+            value={appointments ? number(appointments.length) : '—'}
+          />
+        )}
+        {snapshot.appointmentsEnabled && (
+          <DashboardKpi
+            detail={t('Needs attention now')}
+            icon="services"
+            label={t('In service')}
+            loading={isLoading}
+            value={
+              appointments
+                ? number(appointments.filter((item) => item.status === 'IN_SERVICE').length)
+                : '—'
+            }
+            tone="info"
+          />
+        )}
         <DashboardKpi
           detail={t('At or below reorder level')}
           icon="alert"
@@ -228,7 +259,7 @@ export function DashboardPage() {
             ) : undefined
           }
           isEmpty={!isLoading && (!report || report.dailySales.length === 0)}
-          subtitle={t('Net sales for the last 7 days')}
+          subtitle={`${t('Net sales')} · ${from} – ${to}`}
           title={t('Sales trend')}
         >
           <SalesChart
@@ -241,25 +272,27 @@ export function DashboardPage() {
           />
         </DashboardSection>
 
-        <DashboardSection
-          action={
-            permissions.has('appointments.view') ? (
-              <ActionButton onClick={() => navigate('/appointments')} variant="ghost">
-                {t('View all')}
-              </ActionButton>
-            ) : undefined
-          }
-          isEmpty={!isLoading && (!appointments || appointments.length === 0)}
-          subtitle={t('Current branch schedule')}
-          title={t('Attention & appointments')}
-        >
-          <AppointmentList
-            appointments={appointments}
-            isLoading={isLoading}
-            onOpen={() => navigate('/appointments')}
-            t={t}
-          />
-        </DashboardSection>
+        {snapshot.appointmentsEnabled && (
+          <DashboardSection
+            action={
+              permissions.has('appointments.view') ? (
+                <ActionButton onClick={() => navigate('/appointments')} variant="ghost">
+                  {t('View all')}
+                </ActionButton>
+              ) : undefined
+            }
+            isEmpty={!isLoading && (!appointments || appointments.length === 0)}
+            subtitle={t('Current branch schedule')}
+            title={t('Attention & appointments')}
+          >
+            <AppointmentList
+              appointments={appointments}
+              isLoading={isLoading}
+              onOpen={() => navigate('/appointments')}
+              t={t}
+            />
+          </DashboardSection>
+        )}
       </div>
     </AdminPage>
   );
@@ -415,7 +448,7 @@ function SalesChart({
         ))}
       </div>
       <div className="dashboard-chart-total">
-        <span>{t('Total sales (7 days)')}</span>
+        <span>{t('Total sales')}</span>
         <strong>{currency(report.netSales)}</strong>
       </div>
     </>

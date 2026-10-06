@@ -82,6 +82,9 @@ internal sealed partial class PosManagementService
         if (PosMoney.Currency(inputs.Sum(item => item.Amount), runtime) != grandTotal)
             throw new PosConflictException("Split payments must equal the POS grand total exactly.");
 
+        if (inputs.Select(item => item.SalonPaymentMethodId).Distinct().Count() != inputs.Count)
+            throw new PosConflictException("Use a different payment method for each split payment.");
+
         var methodIds = inputs.Select(item => item.SalonPaymentMethodId).Distinct().ToArray();
         var rows = await _dbContext.SalonPaymentMethods.AsNoTracking()
             .Include(item => item.PaymentMethod)
@@ -93,6 +96,8 @@ internal sealed partial class PosManagementService
                 item.PaymentMethod.DeletedAtUtc == null)
             .ToListAsync(cancellationToken);
         var paymentMethodIds = rows.Select(row => row.PaymentMethodId).ToArray();
+        if (paymentMethodIds.Distinct().Count() != paymentMethodIds.Length)
+            throw new PosConflictException("Use a different payment method for each split payment.");
         var overrides = await _dbContext.BranchPaymentMethodOverrides.AsNoTracking()
             .Where(item =>
                 item.BranchId == runtime.BranchId &&
@@ -100,17 +105,7 @@ internal sealed partial class PosManagementService
             .ToDictionaryAsync(item => item.PaymentMethodId, cancellationToken);
 
         // Workspace and completion must use the same country-approved payment contract.
-        var allowedCodes = runtime.CountryCode switch
-        {
-            "IN" => new HashSet<string>(
-                ["CASH", "CARD", "UPI", "NET_BANKING", "WALLET"],
-                StringComparer.Ordinal),
-            "KW" => new HashSet<string>(
-                ["CASH", "CARD", "WAMD", "KNET", "VISA", "MASTERCARD", "APPLE_PAY"],
-                StringComparer.Ordinal),
-            _ => throw new PosConflictException(
-                $"Country '{runtime.CountryCode}' is not supported by POS.")
-        };
+        var allowedCodes = PosPaymentMethodPolicy.AllowedCodes(runtime.CountryCode);
 
         var methods = rows
             .Where(item => allowedCodes.Contains(item.PaymentMethod.Code))
@@ -131,7 +126,7 @@ internal sealed partial class PosManagementService
                 "A selected payment method is unavailable for this POS branch.");
         }
 
-        if (methods.Values.Any(method => method.Code == "CASH"))
+        if (runtime.Features.CashRegisterRequired && methods.Values.Any(method => method.Code == "CASH"))
         {
             var hasOpenRegister = await _dbContext.CashRegisterSessions.AsNoTracking().AnyAsync(
                 item =>

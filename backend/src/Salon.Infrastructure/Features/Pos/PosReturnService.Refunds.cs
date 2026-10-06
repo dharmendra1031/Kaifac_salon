@@ -90,7 +90,7 @@ internal sealed partial class PosReturnService
         var hasCashRefund = inputs.Any(input =>
             parentById.TryGetValue(input.ParentPaymentId, out var parent) &&
             parent.MethodCodeSnapshot == "CASH");
-        if (hasCashRefund)
+        if (runtime.Features.CashRegisterRequired && hasCashRefund)
         {
             // Cash refund physical drawer se nikalta hai. Current operator ka open register
             // required rakho, taki close-time reconciliation isi user ke refund outflow ko

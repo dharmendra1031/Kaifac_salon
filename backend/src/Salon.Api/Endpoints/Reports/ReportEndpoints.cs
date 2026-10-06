@@ -100,10 +100,10 @@ public static class ReportEndpoints
             catch (KeyNotFoundException) { return Results.NotFound(); }
         }).WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));
 
-        endpoints.MapGet("/api/reports/operational", async (DateOnly? from, DateOnly? to, IReportService service, CancellationToken token) =>
+        endpoints.MapGet("/api/reports/operational", async (DateOnly? from, DateOnly? to, long? branchId, IReportService service, CancellationToken token) =>
         {
             if (from is null || to is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["dateRange"] = ["From and to dates are required."] });
-            try { return Results.Ok(await service.GetOperationalAsync(from.Value, to.Value, token)); }
+            try { return Results.Ok(await service.GetOperationalAsync(from.Value, to.Value, token, branchId)); }
             catch (ArgumentException exception) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["dateRange"] = [exception.Message] }); }
             catch (KeyNotFoundException) { return Results.NotFound(); }
         }).WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));

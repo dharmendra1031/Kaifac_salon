@@ -150,7 +150,6 @@ internal sealed partial class PosSalePricingService
                 item.SalonId == scope.SalonId &&
                 requestedEmployeeIds.Contains(item.Id) &&
                 item.IsActive &&
-                item.IsBookable &&
                 item.DeletedAtUtc == null)
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         var assignedEmployeeIds = (await _dbContext.EmployeeBranchAssignments.AsNoTracking()
@@ -163,17 +162,16 @@ internal sealed partial class PosSalePricingService
             .Select(item => item.EmployeeId)
             .ToArrayAsync(cancellationToken))
             .ToHashSet();
-        var bookableSkillRows = await _dbContext.EmployeeSkills.AsNoTracking()
+        var activeSkillRows = await _dbContext.EmployeeSkills.AsNoTracking()
             .Where(item =>
                 item.SalonId == scope.SalonId &&
                 requestedEmployeeIds.Contains(item.EmployeeId) &&
                 serviceIds.Contains(item.ServiceId) &&
                 item.IsActive &&
-                item.IsBookable &&
                 item.DeletedAtUtc == null)
             .Select(item => new { item.EmployeeId, item.ServiceId })
             .ToListAsync(cancellationToken);
-        var bookableSkillKeys = bookableSkillRows
+        var activeSkillKeys = activeSkillRows
             .Select(item => (item.EmployeeId, item.ServiceId))
             .ToHashSet();
 
@@ -287,7 +285,7 @@ internal sealed partial class PosSalePricingService
                     input,
                     employees,
                     assignedEmployeeIds,
-                    bookableSkillKeys,
+                    activeSkillKeys,
                     input.ItemId,
                     item.Index);
 

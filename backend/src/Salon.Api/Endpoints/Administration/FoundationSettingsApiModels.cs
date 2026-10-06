@@ -216,3 +216,19 @@ internal static class FoundationSettingsRequestValidation
             });
     }
 }
+
+public sealed record UpdateBranchFeatureSettingsRequest(
+    bool CashRegisterRequired,
+    bool AppointmentsEnabled,
+    bool EmployeeAvailabilityEnabled,
+    bool EmployeeShiftsEnabled,
+    IReadOnlyCollection<string> DiscountReasons)
+{
+    public UpdateBranchFeatureSettingsCommand ToCommand(long branchId) => new(
+        branchId,
+        CashRegisterRequired,
+        AppointmentsEnabled,
+        EmployeeAvailabilityEnabled,
+        EmployeeShiftsEnabled,
+        DiscountReasons);
+}

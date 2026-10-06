@@ -33,6 +33,7 @@ export function useCustomerSelection({
     }
 
     const controller = new AbortController();
+    setResults([]);
     const timer = window.setTimeout(() => void searchCustomers(query, controller.signal), 300);
     return () => {
       window.clearTimeout(timer);

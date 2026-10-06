@@ -56,6 +56,8 @@ export interface PosBranch {
   canApplyDiscount: boolean;
   canRefund: boolean;
   canVoid: boolean;
+  cashRegisterRequired: boolean;
+  appointmentsEnabled: boolean;
 }
 
 export interface PosPaymentMethod {
@@ -68,6 +70,7 @@ export interface PosPaymentMethod {
 }
 
 export interface PosWorkspace {
+  discountReasons: string[];
   branch: PosBranch;
   paymentMethods: PosPaymentMethod[];
 }

@@ -5,6 +5,7 @@ using Salon.Application.Features.Customers;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Salon.Infrastructure.Features.Configuration;
 
 namespace Salon.Infrastructure.Features.Appointments;
 
@@ -79,6 +80,11 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
                 item.Salon.CountryProfile.PhoneMaxLength))
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new AppointmentNotFoundException("Branch was not found.");
+
+        var features = await BranchFeaturePolicyReader.ReadAsync(
+            _dbContext, salonId, branchId, cancellationToken);
+        if (!features.AppointmentsEnabled)
+            throw new AppointmentConflictException("Appointments are disabled for this branch.");
 
         var definitions = await _dbContext.SettingDefinitions
             .AsNoTracking()
@@ -227,7 +233,9 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
             bookingPolicy,
             branch.PhoneCountryCode,
             minimumPhoneLength,
-            maximumPhoneLength);
+            maximumPhoneLength,
+            features.EmployeeAvailabilityEnabled,
+            features.EmployeeShiftsEnabled);
     }
 
     public DateTime ConvertLocalToUtc(
@@ -402,7 +410,9 @@ public sealed record AppointmentBranchRuntime(
     CustomerBookingPolicyRuntime CustomerBookingPolicy,
     string PhoneCountryCode,
     int PhoneMinimumLength,
-    int PhoneMaximumLength);
+    int PhoneMaximumLength,
+    bool EmployeeAvailabilityEnabled,
+    bool EmployeeShiftsEnabled);
 
 public sealed record CustomerBookingPolicyRuntime(
     bool OnlineBookingEnabled,

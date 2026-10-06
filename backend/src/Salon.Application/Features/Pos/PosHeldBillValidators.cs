@@ -149,6 +149,29 @@ public static class PosHeldBillValidators
         ValidateOverrideRecord(value, errors);
         ValidatePayments(value, errors);
 
+        if (value.TryGetProperty("invoiceReservationKey", out var reservationKey) &&
+            reservationKey.ValueKind != JsonValueKind.Null &&
+            (reservationKey.ValueKind != JsonValueKind.String ||
+             string.IsNullOrWhiteSpace(reservationKey.GetString()) ||
+             reservationKey.GetString()!.Length > 100))
+        {
+            errors["context.invoiceReservationKey"] = ["Invoice reservation key is invalid."];
+        }
+        if (value.TryGetProperty("reservationOwnerUserId", out var reservationOwner) &&
+            reservationOwner.ValueKind != JsonValueKind.Null &&
+            (reservationOwner.ValueKind != JsonValueKind.Number ||
+             !reservationOwner.TryGetInt64(out var ownerId) || ownerId <= 0))
+        {
+            errors["context.reservationOwnerUserId"] = ["Invoice reservation owner is invalid."];
+        }
+        if (value.TryGetProperty("reservationPosNo", out var reservationPosNo) &&
+            reservationPosNo.ValueKind != JsonValueKind.Null &&
+            (reservationPosNo.ValueKind != JsonValueKind.Number ||
+             !reservationPosNo.TryGetInt32(out var posNo) || posNo <= 0))
+        {
+            errors["context.reservationPosNo"] = ["Invoice reservation POS number is invalid."];
+        }
+
         if (!value.TryGetProperty("isSplitPaymentOpen", out var split) ||
             split.ValueKind is not JsonValueKind.True and not JsonValueKind.False)
         {

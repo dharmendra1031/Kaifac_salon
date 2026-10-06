@@ -18,6 +18,7 @@ export interface CartLineProps {
   copy: CheckoutCopy;
   currency: string;
   digits: number;
+  discountReasons: string[];
   employeeId: number | null;
   employees: PosEmployeeSummary[];
   isLoadingEmployees: boolean;
@@ -41,6 +42,7 @@ export function CartLine({
   copy,
   currency,
   digits,
+  discountReasons,
   employeeId,
   employees,
   isLoadingEmployees,
@@ -149,6 +151,7 @@ export function CartLine({
         copy={copy}
         currency={currency}
         digits={digits}
+        discountReasons={discountReasons}
         eligibleEmployees={eligibleEmployees}
         employeeId={employeeId}
         isLoadingEmployees={isLoadingEmployees}

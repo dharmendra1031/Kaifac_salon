@@ -380,6 +380,14 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
 
     private static SettingDefinition[] BuildSettingDefinitions() =>
     [
+        Setting("pos.cash_register_required", "BOOLEAN", true,
+            branchOverridable: true, permission: "settings.branch.manage"),
+        Setting("appointments.enabled", "BOOLEAN", true,
+            branchOverridable: true, permission: "settings.branch.manage"),
+        Setting("employees.availability_enabled", "BOOLEAN", true,
+            branchOverridable: true, permission: "settings.branch.manage"),
+        Setting("employees.shifts_enabled", "BOOLEAN", true,
+            branchOverridable: true, permission: "settings.branch.manage"),
         Setting(
             "appointments.slot_interval_minutes",
             "INTEGER",
@@ -537,6 +545,12 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
             "pos.allow_manual_discount",
             "BOOLEAN",
             true,
+            branchOverridable: true,
+            permission: "pos.apply_discount"),
+        Setting(
+            "pos.discount_reasons",
+            "STRING_LIST",
+            new[] { "Promotion", "Service recovery", "Staff courtesy" },
             branchOverridable: true,
             permission: "pos.apply_discount"),
         Setting(

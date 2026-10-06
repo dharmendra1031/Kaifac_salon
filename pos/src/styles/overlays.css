@@ -82,6 +82,10 @@
   width: min(680px, 100%);
 }
 
+.modern-payment-modal--split {
+  width: min(980px, 100%);
+}
+
 .service-employee-picker {
   width: min(520px, 100%);
 }
@@ -199,6 +203,94 @@
   gap: var(--pos-space-3);
   overflow-y: auto;
   padding: var(--pos-space-4);
+}
+
+.modern-payment-body--split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'alert alert'
+    'toggle toggle'
+    'entry list'
+    'add balance';
+  align-items: start;
+}
+
+.modern-payment-body--split > .alert,
+.modern-payment-body--split > .field-error {
+  grid-area: alert;
+}
+
+.modern-payment-body--split > .modern-split-toggle {
+  grid-area: toggle;
+}
+
+.modern-payment-body--split > .split-payment-panel {
+  grid-area: list;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.modern-payment-body--split > .split-payment-entry {
+  grid-area: entry;
+}
+
+.modern-payment-body--split > .modern-add-payment {
+  grid-area: add;
+}
+
+.modern-payment-body--split > .modern-payment-balance {
+  grid-area: balance;
+}
+
+.split-payment-entry {
+  display: grid;
+  gap: var(--pos-space-3);
+}
+
+.split-payment-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pos-space-2);
+}
+
+.split-payment-methods button {
+  min-height: var(--pos-control-height);
+  border: 1px solid var(--pos-border-strong);
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-surface);
+  color: var(--pos-text);
+  font-weight: 700;
+}
+
+.split-payment-methods button[aria-pressed='true'] {
+  border-color: var(--pos-brand);
+  background: var(--pos-brand-soft);
+}
+
+.split-payment-methods button:disabled {
+  opacity: 0.45;
+}
+
+.split-payment-entry__amount {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .modern-payment-body--split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'alert'
+      'toggle'
+      'list'
+      'entry'
+      'add'
+      'balance';
+  }
+
+  .modern-payment-body--split > .split-payment-panel {
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 .payment-selected-method {
