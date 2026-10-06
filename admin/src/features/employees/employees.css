@@ -175,6 +175,19 @@
   min-height: 0;
   width: 17px;
 }
+.phase2-skill-toolbar {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.phase2-skill-toolbar > span {
+  color: #667085;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
 .phase2-skill-list {
   display: grid;
   gap: 0.6rem;
