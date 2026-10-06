@@ -235,6 +235,10 @@ export function EmployeesPage() {
     () => new Set(employeeDraft.branchIds),
     [employeeDraft.branchIds],
   );
+  const allServicesSelected = Boolean(
+    options?.services.length &&
+      options.services.every((service) => Boolean(employeeDraft.skills[service.id])),
+  );
   const directoryPageSize = 6;
   const directoryPageCount = Math.max(1, Math.ceil(employees.length / directoryPageSize));
   const visibleEmployees = employees.slice(
@@ -1284,6 +1288,37 @@ export function EmployeesPage() {
                           title={t('Service skills')}
                           description={t('Choose the services this employee can perform.')}
                         >
+                          {(options?.services.length ?? 0) > 0 && (
+                            <div className="phase2-skill-toolbar">
+                              <span>
+                                {Object.keys(employeeDraft.skills).length} / {options!.services.length}{' '}
+                                {t('selected')}
+                              </span>
+                              <ActionButton
+                                onClick={() =>
+                                  setEmployeeDraft((draft) => ({
+                                    ...draft,
+                                    skills: allServicesSelected
+                                      ? {}
+                                      : Object.fromEntries(
+                                          options!.services.map((service) => [
+                                            service.id,
+                                            draft.skills[service.id] ?? {
+                                              proficiencyLevel: 3,
+                                              customDurationMinutes: '',
+                                              isBookable: true,
+                                            },
+                                          ]),
+                                        ),
+                                  }))
+                                }
+                                type="button"
+                                variant="secondary"
+                              >
+                                {t(allServicesSelected ? 'Clear all' : 'Select all')}
+                              </ActionButton>
+                            </div>
+                          )}
                           {options?.services.length === 0 && (
                             <div className="employee-empty-state">
                               {t(
