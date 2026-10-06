@@ -75,6 +75,7 @@ public static class DependencyInjection
         services.AddScoped<FoundationDataSeeder>();
         services.AddScoped<MultiBranchSmokeSeeder>();
         services.AddScoped<KuwaitDemoSeeder>();
+        services.AddScoped<KuwaitOperationalDemoSeeder>();
         services.AddScoped<IInitialSetupService, InitialSetupService>();
         services.AddScoped<ModuleAccessResolver>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
