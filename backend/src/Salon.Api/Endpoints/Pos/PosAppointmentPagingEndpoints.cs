@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Salon.Application.Features.Pos;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Features.Pos;
+using Salon.Infrastructure.Features.Configuration;
 using Salon.Infrastructure.Persistence;
 
 namespace Salon.Api.Endpoints.Pos;
@@ -50,6 +51,14 @@ public static class PosAppointmentPagingEndpoints
             var scope = accessService.GetScope();
             var access = await accessService.GetAccessAsync(scope, token);
             PosAccessService.EnsureReadable(access, branchId!.Value);
+
+            var features = await BranchFeaturePolicyReader.ReadAsync(
+                dbContext,
+                scope.SalonId,
+                branchId.Value,
+                token);
+            if (!features.AppointmentsEnabled)
+                throw new PosConflictException("Appointments are disabled for this branch.");
 
             var pageNumber = page ?? 1;
             var take = pageSize ?? 100;
