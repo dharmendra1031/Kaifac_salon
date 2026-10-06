@@ -19,7 +19,7 @@ if (-not (Test-Path $databaseSchemaScript)) {
 $connectionString = Get-ConnectionStringFromEnvironmentFile -Path $environmentFile
 $builder = New-SqlConnectionStringBuilder -ConnectionString $connectionString
 
-if (-not $builder.DataSource.Contains("(localdb)", [System.StringComparison]::OrdinalIgnoreCase)) {
+if ($builder.DataSource.IndexOf("(localdb)", [System.StringComparison]::OrdinalIgnoreCase) -lt 0) {
     throw "Kuwait demo business data can only be seeded into SQL Server LocalDB."
 }
 if (-not $builder.InitialCatalog.Equals("KaifacSalon", [System.StringComparison]::OrdinalIgnoreCase)) {
