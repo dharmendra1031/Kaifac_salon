@@ -6,12 +6,32 @@ namespace Salon.Infrastructure.Persistence.Seeding;
 // Development-only, repeatable demo data. No real customer contacts or credentials.
 public sealed class KuwaitDemoSeeder(SalonDbContext db)
 {
-    public async Task<string> SeedAsync(CancellationToken token = default)
+    public Task<string> SeedAsync(CancellationToken token = default) =>
+        SeedCoreAsync(allowPrimaryLocalDatabase: false, token);
+
+    public Task<string> SeedLocalDevelopmentAsync(CancellationToken token = default) =>
+        SeedCoreAsync(allowPrimaryLocalDatabase: true, token);
+
+    private async Task<string> SeedCoreAsync(
+        bool allowPrimaryLocalDatabase,
+        CancellationToken token)
     {
         var connection = db.Database.GetDbConnection();
-        if (!connection.DataSource.Contains("(localdb)", StringComparison.OrdinalIgnoreCase) ||
-            !connection.Database.StartsWith("KaifacSalon_Audit_", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Kuwait demo data may only be seeded into an isolated LocalDB audit database.");
+        var isLocalDb = connection.DataSource.Contains("(localdb)", StringComparison.OrdinalIgnoreCase);
+        var isAuditDatabase = connection.Database.StartsWith(
+            "KaifacSalon_Audit_",
+            StringComparison.OrdinalIgnoreCase);
+        var isPrimaryLocalDatabase =
+            allowPrimaryLocalDatabase &&
+            connection.Database.Equals("KaifacSalon", StringComparison.OrdinalIgnoreCase);
+
+        if (!isLocalDb || (!isAuditDatabase && !isPrimaryLocalDatabase))
+        {
+            throw new InvalidOperationException(
+                allowPrimaryLocalDatabase
+                    ? "Kuwait demo data may only be seeded into LocalDB database 'KaifacSalon' or an isolated KaifacSalon_Audit_* database."
+                    : "Kuwait demo data may only be seeded into an isolated LocalDB audit database.");
+        }
 
         var owner = await db.AppUsers.Include(x => x.Salon).ThenInclude(x => x.Settings)
             .Where(x => x.UserType == "OWNER" && x.IsActive && x.DeletedAtUtc == null)
