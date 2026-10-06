@@ -226,22 +226,12 @@
   grid-area: toggle;
 }
 
-.modern-payment-body--split > .split-payment-panel {
-  grid-area: list;
-  max-height: 52vh;
-  overflow-y: auto;
-}
-
 .modern-payment-body--split > .split-payment-entry {
   grid-area: entry;
 }
 
 .modern-payment-body--split > .modern-add-payment {
   grid-area: add;
-}
-
-.modern-payment-body--split > .modern-payment-balance-wrap {
-  grid-area: balance;
 }
 
 .split-payment-entry {
@@ -255,6 +245,9 @@
 }
 
 .modern-payment-body--split > .split-payment-panel {
+  grid-area: list;
+  max-height: 52vh;
+  overflow-y: auto;
   border: 1px solid var(--pos-border);
   border-radius: var(--pos-radius-sm);
   background: var(--pos-surface);
@@ -262,6 +255,7 @@
 }
 
 .modern-payment-body--split > .modern-payment-balance-wrap {
+  grid-area: balance;
   align-self: stretch;
   display: grid;
   gap: var(--pos-space-2);
