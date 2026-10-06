@@ -19,7 +19,7 @@ export interface PaymentDialogProps {
   invoiceNumber: string | null;
   isPaymentReviewOpen: boolean;
   isSplitPaymentOpen: boolean;
-  onAddPayment: () => void;
+  onAddPayment: () => string | null;
   onAmountChange: (key: string, amount: string) => void;
   onClose: () => void;
   onConfirm: () => void;
@@ -258,6 +258,7 @@ export function PaymentDialog({
           </button>
 
           <SplitPaymentList
+            activePaymentKey={activeTarget?.key ?? null}
             copy={copy}
             currency={currency}
             digits={digits}
@@ -356,26 +357,38 @@ export function PaymentDialog({
               className="modern-add-payment"
               disabled={isLocked || isPaymentReviewOpen || payments.length >= 10 || payments.length >= methods.length}
               onClick={() => {
-                onAddPayment();
-                setKeypadTarget(null);
+                const key = onAddPayment();
+                if (key) setKeypadTarget({ key, field: 'amount' });
                 setReplaceOnNextKey(true);
+                setIsReferenceFocused(false);
               }}
               type="button"
             >
-              + {copy.splitPayment}
+              + {copy.addPayment}
             </button>
           )}
 
-          <dl className="modern-payment-balance">
-            <div>
-              <dt>{copy.paymentTotal}</dt>
-              <dd>{formatMoney(paymentTotal, currency, digits)}</dd>
-            </div>
-            <div>
-              <dt>{paymentDifference >= 0 ? copy.remaining : copy.overpaid}</dt>
-              <dd>{formatMoney(Math.abs(paymentDifference), currency, digits)}</dd>
-            </div>
-          </dl>
+          <div className="modern-payment-balance-wrap">
+            <dl className="modern-payment-balance">
+              <div>
+                <dt>{copy.total}</dt>
+                <dd>{formatMoney(billTotal, currency, digits)}</dd>
+              </div>
+              <div>
+                <dt>{copy.paymentTotal}</dt>
+                <dd>{formatMoney(paymentTotal, currency, digits)}</dd>
+              </div>
+              <div>
+                <dt>{paymentDifference >= 0 ? copy.remaining : copy.overpaid}</dt>
+                <dd>{formatMoney(Math.abs(paymentDifference), currency, digits)}</dd>
+              </div>
+            </dl>
+            {isSplitPaymentOpen && paymentTotal > 0 && paymentDifference === 0 && (
+              <div className="split-payment-complete" role="status">
+                ✓ {copy.paymentComplete}
+              </div>
+            )}
+          </div>
         </div>
 
         <footer className="modern-payment-actions">
