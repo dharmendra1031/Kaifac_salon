@@ -81,6 +81,7 @@ public sealed class KuwaitOperationalDemoSeeder(
                 paymentMethods,
                 commissionRule,
                 token);
+            var cashRegisterSessions = await SeedCashRegisterHistoryAsync(owner, token);
             var payrollPeriods = await SeedPayrollAsync(owner, employees, token);
 
             await _db.SaveChangesAsync(token);
@@ -100,6 +101,7 @@ public sealed class KuwaitOperationalDemoSeeder(
                 salesResult.Invoices,
                 salesResult.Payments,
                 salesResult.Commissions,
+                cashRegisterSessions,
                 payrollPeriods);
         });
     }
@@ -1174,6 +1176,76 @@ public sealed class KuwaitOperationalDemoSeeder(
         return new SalesSeedResult(invoiceCount, paymentCount, commissionCount);
     }
 
+    private async Task<int> SeedCashRegisterHistoryAsync(
+        AppUser owner,
+        CancellationToken token)
+    {
+        var cashRows = await (
+            from payment in _db.InvoicePayments.AsNoTracking()
+            join invoice in _db.SalonInvoices.AsNoTracking()
+                on payment.InvoiceId equals invoice.Id
+            where payment.SalonId == owner.SalonId &&
+                  payment.MethodCodeSnapshot == PosPaymentMethodCodes.Cash &&
+                  payment.Status == InvoicePaymentStatuses.Succeeded &&
+                  payment.Direction == InvoicePaymentDirections.Payment &&
+                  invoice.InvoiceNumber != null &&
+                  invoice.InvoiceNumber.StartsWith("DEMO-INV-")
+            group payment by new
+            {
+                invoice.BranchId,
+                invoice.LocalBusinessDate
+            }
+            into groupRow
+            select new
+            {
+                groupRow.Key.BranchId,
+                groupRow.Key.LocalBusinessDate,
+                CashReceived = groupRow.Sum(item => item.Amount),
+                CashChange = groupRow.Sum(item => item.CashChangeReturnedAmount ?? 0m)
+            })
+            .ToListAsync(token);
+
+        var created = 0;
+        foreach (var row in cashRows)
+        {
+            var exists = await _db.CashRegisterSessions.AnyAsync(
+                item =>
+                    item.SalonId == owner.SalonId &&
+                    item.BranchId == row.BranchId &&
+                    item.CashierUserId == owner.Id &&
+                    item.BusinessDate == row.LocalBusinessDate,
+                token);
+            if (exists)
+                continue;
+
+            var openingFloat = 20m;
+            var expected = openingFloat + row.CashReceived - row.CashChange;
+            _db.CashRegisterSessions.Add(new CashRegisterSession
+            {
+                SalonId = owner.SalonId,
+                BranchId = row.BranchId,
+                CashierUserId = owner.Id,
+                BusinessDate = row.LocalBusinessDate,
+                OpenedAtUtc = ToKuwaitUtc(row.LocalBusinessDate, 9, 30),
+                OpeningFloatAmount = openingFloat,
+                Status = CashRegisterStatuses.Closed,
+                ClosedAtUtc = ToKuwaitUtc(row.LocalBusinessDate, 20, 0),
+                CashReceivedAmount = row.CashReceived,
+                CashChangeAmount = row.CashChange,
+                CashRefundAmount = 0,
+                ExpectedCashAmount = expected,
+                DeclaredCashAmount = expected,
+                VarianceAmount = 0,
+                ApprovalStatus = CashRegisterApprovalStatuses.NotRequired,
+                CreatedByUserId = owner.Id
+            });
+            created++;
+        }
+
+        await _db.SaveChangesAsync(token);
+        return created;
+    }
+
     private async Task<int> SeedPayrollAsync(
         AppUser owner,
         IReadOnlyList<EmployeeProfile> employees,
@@ -1287,4 +1359,5 @@ public sealed record KuwaitOperationalDemoSeedResult(
     int Invoices,
     int Payments,
     int Commissions,
+    int CashRegisterSessions,
     int PayrollPeriods);
