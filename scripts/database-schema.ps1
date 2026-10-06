@@ -102,8 +102,11 @@ WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'salons' AND COLUMN_NAME = 'id';
 
     $idDataType = ([string]$result).ToLowerInvariant()
     if ($idDataType -eq "bigint") {
-        $historyCommand = $connection.CreateCommand()
-        $historyCommand.CommandText = @"
+        $historyConnection = [System.Data.SqlClient.SqlConnection]::new($builder.ConnectionString)
+        try {
+            $historyConnection.Open()
+            $historyCommand = $historyConnection.CreateCommand()
+            $historyCommand.CommandText = @"
 SELECT CASE
     WHEN OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NULL THEN 0
     WHEN EXISTS (
@@ -114,7 +117,11 @@ SELECT CASE
     ELSE 0
 END;
 "@
-        $hasCurrentBaseline = [int]$historyCommand.ExecuteScalar() -eq 1
+            $hasCurrentBaseline = [int]$historyCommand.ExecuteScalar() -eq 1
+        }
+        finally {
+            $historyConnection.Dispose()
+        }
 
         if (-not $hasCurrentBaseline) {
             return [pscustomobject]@{
