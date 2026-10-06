@@ -6,6 +6,7 @@ using Salon.Application.Features.InitialSetup;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Salon.Infrastructure.Features.Pos;
 
 namespace Salon.Infrastructure.Features.InitialSetup;
 
@@ -418,21 +419,27 @@ public sealed class InitialSetupService(
 
     private static bool IsApprovedPosPaymentMethod(string code, string countryCode)
     {
-        var normalizedCode = code.Trim().ToUpperInvariant();
-        return countryCode.Trim().ToUpperInvariant() switch
-        {
-            "IN" => normalizedCode is "CASH" or "CARD" or "UPI",
-            "KW" => normalizedCode is "CASH" or "CARD" or "WAMD",
-            _ => false
-        };
+        var normalizedCountry = countryCode.Trim().ToUpperInvariant();
+        if (normalizedCountry is not ("IN" or "KW"))
+            return false;
+
+        return PosPaymentMethodPolicy
+            .AllowedCodes(normalizedCountry)
+            .Contains(code.Trim().ToUpperInvariant());
     }
 
     private static int PaymentDisplayOrder(string code) =>
         code.ToUpperInvariant() switch
         {
             "CASH" => 0,
-            "UPI" or "WAMD" => 10,
-            "CARD" => 20,
+            "UPI" or "KNET" => 10,
+            "WAMD" => 20,
+            "CARD" => 30,
+            "VISA" => 40,
+            "MASTERCARD" => 50,
+            "APPLE_PAY" => 60,
+            "NET_BANKING" => 70,
+            "WALLET" => 80,
             _ => 100
         };
 
