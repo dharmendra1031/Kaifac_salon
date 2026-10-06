@@ -114,8 +114,8 @@ public static partial class AdministrationValidators
             Optional(item.SecretReference, nameof(item.SecretReference), "Secret reference", 250, errors);
             if (item.DisplayOrder is < 0 or > 9999)
                 errors[nameof(item.DisplayOrder)] = ["Payment display order must be between 0 and 9999."];
-            if (item.VersionNumber < 1)
-                errors[nameof(item.VersionNumber)] = ["A valid payment method version is required."];
+            if (item.VersionNumber < 0)
+                errors[nameof(item.VersionNumber)] = ["Payment method version cannot be negative."];
         }
 
         ThrowIfInvalid(errors);
