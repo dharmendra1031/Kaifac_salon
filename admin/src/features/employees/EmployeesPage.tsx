@@ -235,6 +235,14 @@ export function EmployeesPage() {
     () => new Set(employeeDraft.branchIds),
     [employeeDraft.branchIds],
   );
+  const assignedBranchOptions = useMemo(
+    () => (options?.branches ?? []).filter((branch) => selectedBranchIds.has(branch.id)),
+    [options?.branches, selectedBranchIds],
+  );
+  const availabilityEnabledForEmployee = assignedBranchOptions.some(
+    (branch) => branch.availabilityEnabled,
+  );
+  const shiftsEnabledForEmployee = assignedBranchOptions.some((branch) => branch.shiftsEnabled);
   const allServicesSelected = Boolean(
     options?.services.length &&
       options.services.every((service) => Boolean(employeeDraft.skills[service.id])),
@@ -525,7 +533,19 @@ export function EmployeesPage() {
       setEmployeeDraft(toEmployeeDraft(saved));
       await loadList();
       await loadSelected(saved.id);
-      if (workspaceTab === 'branches') setWorkspaceTab('availability');
+      if (workspaceTab === 'branches') {
+        const savedBranchIds = new Set(
+          saved.branches.filter((branch) => branch.isActive).map((branch) => branch.branchId),
+        );
+        const savedBranchOptions = options.branches.filter((branch) => savedBranchIds.has(branch.id));
+        setWorkspaceTab(
+          savedBranchOptions.some((branch) => branch.availabilityEnabled)
+            ? 'availability'
+            : savedBranchOptions.some((branch) => branch.shiftsEnabled)
+              ? 'shifts'
+              : 'profile',
+        );
+      }
     }
     //catch (requestError) {
     //  const apiError = asApiError(requestError, t('Unable to save employee'));
@@ -697,8 +717,12 @@ export function EmployeesPage() {
     workspaceTab === 'profile'
       ? 'branches'
       : workspaceTab === 'branches'
-        ? 'availability'
-        : workspaceTab === 'availability'
+        ? availabilityEnabledForEmployee
+          ? 'availability'
+          : shiftsEnabledForEmployee
+            ? 'shifts'
+            : null
+        : workspaceTab === 'availability' && shiftsEnabledForEmployee
           ? 'shifts'
           : null;
 
@@ -951,9 +975,13 @@ export function EmployeesPage() {
                   {
                     id: 'availability',
                     label: t('Availability'),
-                    disabled: !selected,
+                    disabled: !selected || !availabilityEnabledForEmployee,
                   },
-                  { id: 'shifts', label: t('Shifts'), disabled: !selected },
+                  {
+                    id: 'shifts',
+                    label: t('Shifts'),
+                    disabled: !selected || !shiftsEnabledForEmployee,
+                  },
                 ]}
                 label={t('Employee workspace')}
                 onChange={setWorkspaceTab}
@@ -1548,11 +1576,20 @@ export function EmployeesPage() {
                           <option value="">{t('All assigned branches')}</option>
                           {selected.branches
                             .filter((item) => item.isActive)
-                            .map((branch) => (
-                              <option key={branch.branchId} value={branch.branchId}>
-                                {branch.branchName}
-                              </option>
-                            ))}
+                            .map((branch) => {
+                              const option = options?.branches.find(
+                                (item) => item.id === branch.branchId,
+                              );
+                              return (
+                                <option
+                                  disabled={!option?.availabilityEnabled}
+                                  key={branch.branchId}
+                                  value={branch.branchId}
+                                >
+                                  {branch.branchName}
+                                </option>
+                              );
+                            })}
                         </SelectInput>
                       </label>
                       <label htmlFor="availability-day">
@@ -1742,11 +1779,20 @@ export function EmployeesPage() {
                           <option value="">{t('Select branch')}</option>
                           {selected.branches
                             .filter((item) => item.isActive)
-                            .map((branch) => (
-                              <option key={branch.branchId} value={branch.branchId}>
-                                {branch.branchName}
-                              </option>
-                            ))}
+                            .map((branch) => {
+                              const option = options?.branches.find(
+                                (item) => item.id === branch.branchId,
+                              );
+                              return (
+                                <option
+                                  disabled={!option?.shiftsEnabled}
+                                  key={branch.branchId}
+                                  value={branch.branchId}
+                                >
+                                  {branch.branchName}
+                                </option>
+                              );
+                            })}
                         </SelectInput>
                       </label>
                       <label htmlFor="shift-date">
@@ -1879,7 +1925,7 @@ export function EmployeesPage() {
             workspaceTab !== 'branches' && (
               <div className="employee-workspace-tab-actions">
                 <ActionButton
-                  disabled={nextWorkspaceTab === 'availability' && !selected}
+                  disabled={!selected}
                   onClick={() => setWorkspaceTab(nextWorkspaceTab)}
                   trailingIcon="arrow"
                   type="button"
