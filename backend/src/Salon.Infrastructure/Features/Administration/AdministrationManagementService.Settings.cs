@@ -125,25 +125,48 @@ public sealed partial class AdministrationManagementService
         AdministrationValidators.ValidateAndThrow(command);
         var scope = GetScope();
         await RequireSalonPermissionAsync(scope, AdministrationPermissionCodes.PaymentsManage, cancellationToken);
+        var countryCode = await _dbContext.SalonSettings
+            .AsNoTracking()
+            .Where(item => item.SalonId == scope.SalonId)
+            .Select(item => item.CountryCode)
+            .SingleAsync(cancellationToken);
         var methods = await _dbContext.SalonPaymentMethods
             .Include(item => item.PaymentMethod)
             .Where(item => item.SalonId == scope.SalonId)
             .ToListAsync(cancellationToken);
         var byId = methods.ToDictionary(item => item.PaymentMethodId);
-        if (command.PaymentMethods.Any(item => !byId.ContainsKey(item.PaymentMethodId)))
+        var requestedCatalogIds = command.PaymentMethods
+            .Select(item => item.PaymentMethodId)
+            .Distinct()
+            .ToArray();
+        var allowedCatalog = (await _dbContext.PaymentMethodCatalog
+                .AsNoTracking()
+                .Where(item =>
+                    requestedCatalogIds.Contains(item.Id) &&
+                    item.IsActive &&
+                    item.DeletedAtUtc == null)
+                .ToListAsync(cancellationToken))
+            .Where(item => PaymentMethodSupportsCountry(item.SupportedCountryCodesJson, countryCode))
+            .ToDictionary(item => item.Id);
+        if (command.PaymentMethods.Any(item =>
+                !byId.ContainsKey(item.PaymentMethodId) &&
+                !allowedCatalog.ContainsKey(item.PaymentMethodId)))
         {
             throw Validation(
                 "paymentMethods",
-                "One or more payment methods are not configured for this salon.");
+                "One or more payment methods are not available for this salon country.");
         }
 
         // POS workspace refuses to open when no effective salon payment method is enabled.
         // Protect that runtime invariant here so an administrator cannot save an unusable billing setup.
         var requestedById = command.PaymentMethods.ToDictionary(item => item.PaymentMethodId);
-        var hasEnabledMethodAfterUpdate = methods.Any(method =>
-            requestedById.TryGetValue(method.PaymentMethodId, out var input)
-                ? input.IsEnabled
-                : method.IsEnabled);
+        var hasEnabledMethodAfterUpdate =
+            methods.Any(method =>
+                requestedById.TryGetValue(method.PaymentMethodId, out var input)
+                    ? input.IsEnabled
+                    : method.IsEnabled) ||
+            command.PaymentMethods.Any(input =>
+                !byId.ContainsKey(input.PaymentMethodId) && input.IsEnabled);
         if (!hasEnabledMethodAfterUpdate)
         {
             throw Validation(
@@ -153,7 +176,30 @@ public sealed partial class AdministrationManagementService
 
         foreach (var input in command.PaymentMethods)
         {
-            var method = byId[input.PaymentMethodId];
+            if (!byId.TryGetValue(input.PaymentMethodId, out var method))
+            {
+                if (input.VersionNumber != 0)
+                    throw new AdministrationConcurrencyException();
+
+                method = new SalonPaymentMethod
+                {
+                    SalonId = scope.SalonId,
+                    PaymentMethodId = input.PaymentMethodId,
+                    DisplayName = NormalizeRequired(input.DisplayName),
+                    DisplayOrder = input.DisplayOrder,
+                    IsEnabled = input.IsEnabled,
+                    ProviderCode = NormalizeOptional(input.ProviderCode),
+                    SecretReference = NormalizeOptional(input.SecretReference),
+                    CreatedByUserId = scope.UserId
+                };
+                _dbContext.SalonPaymentMethods.Add(method);
+                byId[input.PaymentMethodId] = method;
+                continue;
+            }
+
+            if (input.VersionNumber < 1)
+                throw new AdministrationConcurrencyException();
+
             EnsureVersion(method.VersionNumber, input.VersionNumber);
             SetOriginalVersion(method, input.VersionNumber);
             method.DisplayName = NormalizeRequired(input.DisplayName);
