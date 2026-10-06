@@ -1,6 +1,7 @@
 using Salon.Application.Features.Employees;
 using Salon.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Salon.Infrastructure.Features.Configuration;
 
 namespace Salon.Infrastructure.Features.Employees;
 
@@ -177,6 +178,66 @@ public sealed partial class EmployeeManagementService
             throw new EmployeeManagementNotFoundException(
                 "Employee was not found or cannot be managed.");
         }
+    }
+
+    private async Task EnsureAvailabilityEnabledAsync(
+        long salonId,
+        long branchId,
+        CancellationToken cancellationToken)
+    {
+        var features = await BranchFeaturePolicyReader.ReadAsync(
+            _dbContext,
+            salonId,
+            branchId,
+            cancellationToken);
+        if (!features.EmployeeAvailabilityEnabled)
+        {
+            throw new EmployeeManagementConflictException(
+                "Employee availability is disabled for this branch.");
+        }
+    }
+
+    private async Task EnsureShiftsEnabledAsync(
+        long salonId,
+        long branchId,
+        CancellationToken cancellationToken)
+    {
+        var features = await BranchFeaturePolicyReader.ReadAsync(
+            _dbContext,
+            salonId,
+            branchId,
+            cancellationToken);
+        if (!features.EmployeeShiftsEnabled)
+        {
+            throw new EmployeeManagementConflictException(
+                "Employee shifts are disabled for this branch.");
+        }
+    }
+
+    private async Task EnsureAnyAvailabilityEnabledAsync(
+        long salonId,
+        EmployeeProfile employee,
+        CancellationToken cancellationToken)
+    {
+        var branchIds = employee.BranchAssignments
+            .Where(item => item.IsActive && item.DeletedAtUtc == null)
+            .Select(item => item.BranchId)
+            .Distinct()
+            .ToArray();
+
+        foreach (var branchId in branchIds)
+        {
+            var features = await BranchFeaturePolicyReader.ReadAsync(
+                _dbContext,
+                salonId,
+                branchId,
+                cancellationToken);
+            if (features.EmployeeAvailabilityEnabled)
+                return;
+        }
+
+        throw new EmployeeManagementConflictException(
+            "Employee availability is disabled for every active branch assigned to this employee.");
     }
 
     private async Task<DateOnly> GetTodayLocalDateAsync(
