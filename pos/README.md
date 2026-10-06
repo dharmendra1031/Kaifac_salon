@@ -23,11 +23,7 @@ Trusted totals, stock changes, loyalty, packages, payments and commission are va
 
 ## Environment
 
-From `pos/`:
-
-```powershell
-Copy-Item .env.example .env
-```
+Set the shared repository-root `.env` (or process environment) for both frontends:
 
 ```env
 VITE_API_BASE_URL=https://localhost:7001

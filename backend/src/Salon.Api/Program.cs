@@ -96,7 +96,7 @@ builder.Services.AddCors(options =>
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
 var jwtKey = builder.Configuration["Jwt:Key"];
-var accessTokenMinutes = 21_600;
+var accessTokenMinutes = 0;
 var accessTokenMinutesText = builder.Configuration["Jwt:AccessTokenMinutes"];
 
 if (
@@ -339,6 +339,20 @@ if (args.Any(argument => string.Equals(argument, "--seed-kuwait-demo-local", Str
         .GetRequiredService<KuwaitOperationalDemoSeeder>()
         .SeedAsync(ownerId);
 
+    // Only the guarded local demo command replaces a forgotten demo login.
+    if (generatedOwnerPassword is null)
+    {
+        var owner = await dbContext.AppUsers.Include(item => item.Salon)
+            .SingleAsync(item => item.Id == ownerId);
+        if (owner.Salon.Code != "KEIFAC" || owner.EmailNormalized != "owner@keifac.local")
+            throw new InvalidOperationException("Local demo owner identity does not match the expected account.");
+
+        generatedOwnerPassword = $"Kf!{Convert.ToHexString(RandomNumberGenerator.GetBytes(12))}a1";
+        owner.PasswordHash = scope.ServiceProvider.GetRequiredService<IPasswordHasher>()
+            .Hash(generatedOwnerPassword);
+        await dbContext.SaveChangesAsync();
+    }
+
     Console.WriteLine(
         $"Foundation demo prerequisites verified. Added: {foundationResult.Added}; updated: {foundationResult.Updated}.");
     Console.WriteLine(masterSummary);
@@ -348,7 +362,7 @@ if (args.Any(argument => string.Equals(argument, "--seed-kuwait-demo-local", Str
         Console.WriteLine("Local demo login:");
         Console.WriteLine("  Email: owner@keifac.local");
         Console.WriteLine($"  Password: {generatedOwnerPassword}");
-        Console.WriteLine("Store this local demo password now; it is printed only on first bootstrap.");
+        Console.WriteLine("Store this local demo password now; the next seed run will replace it.");
     }
     return;
 }

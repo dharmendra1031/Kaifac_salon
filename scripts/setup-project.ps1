@@ -22,8 +22,6 @@ $rootEnvironmentExample = Join-Path $repoRoot ".env.example"
 $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
 $backendSolution = Join-Path $repoRoot "backend/Salon.sln"
-$adminEnvironmentFile = Join-Path $adminPath ".env"
-$posEnvironmentFile = Join-Path $posPath ".env"
 $seedScript = Join-Path $PSScriptRoot "seed-foundation-data.ps1"
 $startScript = Join-Path $PSScriptRoot "start-development.ps1"
 $databaseSchemaScript = Join-Path $PSScriptRoot "database-schema.ps1"
@@ -446,32 +444,10 @@ else {
     Write-Host "Kept the existing configured setup key." -ForegroundColor Green
 }
 
-foreach ($frontend in @(
-    @{
-        Path    = $adminEnvironmentFile
-        Example = (Join-Path $adminPath ".env.example")
-        Name    = "Admin"
-    },
-    @{
-        Path    = $posEnvironmentFile
-        Example = (Join-Path $posPath ".env.example")
-        Name    = "POS"
-    }
-)) {
-    if (-not (Test-Path $frontend.Path)) {
-        if (-not (Test-Path $frontend.Example)) {
-            throw "$($frontend.Name) environment template was not found: $($frontend.Example)"
-        }
-
-        Copy-Item $frontend.Example $frontend.Path
-        Write-Host "Created $($frontend.Name) .env file." -ForegroundColor Green
-    }
-
-    Set-EnvironmentValue `
-        -Path $frontend.Path `
-        -Key "VITE_API_BASE_URL" `
-        -Value $ApiBaseUrl.TrimEnd('/')
-}
+Set-EnvironmentValue `
+    -Path $rootEnvironmentFile `
+    -Key "VITE_API_BASE_URL" `
+    -Value $ApiBaseUrl.TrimEnd('/')
 
 if (-not $SkipHttpsTrust) {
     try {

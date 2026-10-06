@@ -83,18 +83,6 @@ if (-not (Test-Path (Join-Path $repoRoot ".env"))) {
     Write-Host "Fresh checkout detected. Running the one-time developer setup first." -ForegroundColor Cyan
     & $setupScript
 }
-$adminEnvironmentFile = Join-Path $adminPath ".env"
-if (-not (Test-Path $adminEnvironmentFile)) {
-    Copy-Item (Join-Path $adminPath ".env.example") $adminEnvironmentFile
-    Write-Host "Created admin/.env from admin/.env.example."
-}
-
-$posEnvironmentFile = Join-Path $posPath ".env"
-if (-not (Test-Path $posEnvironmentFile)) {
-    Copy-Item (Join-Path $posPath ".env.example") $posEnvironmentFile
-    Write-Host "Created pos/.env from pos/.env.example."
-}
-
 $powerShellExecutable = Resolve-PowerShellExecutable
 $escapedRepoRoot = $repoRoot.Path.Replace("'", "''")
 $escapedAdminPath = $adminPath.Replace("'", "''")

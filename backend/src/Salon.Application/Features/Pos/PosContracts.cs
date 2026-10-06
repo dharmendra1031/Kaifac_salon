@@ -130,6 +130,10 @@ public sealed record PosSaleInput(
 
 public sealed record QuotePosSaleCommand(PosSaleInput Sale);
 
+public sealed record ReservePosInvoiceNumberCommand(long BranchId, string IdempotencyKey);
+
+public sealed record PosInvoiceNumberReservationResult(string InvoiceNumber);
+
 public sealed record CompletePosSaleCommand(
     PosSaleInput Sale,
     IReadOnlyCollection<PosPaymentInput> Payments,
@@ -266,6 +270,7 @@ public partial interface IPosManagementService
     Task<PosWorkspaceResult> GetWorkspaceAsync(long branchId, CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<PosCatalogItemResult>> GetCatalogAsync(PosCatalogQuery query, CancellationToken cancellationToken = default);
     Task<PosSaleQuoteResult> QuoteAsync(QuotePosSaleCommand command, CancellationToken cancellationToken = default);
+    Task<PosInvoiceNumberReservationResult> ReserveInvoiceNumberAsync(ReservePosInvoiceNumberCommand command, CancellationToken cancellationToken = default);
     Task<PosInvoiceResult> CompleteAsync(CompletePosSaleCommand command, CancellationToken cancellationToken = default);
     Task<PosInvoicePageResult> GetInvoicesAsync(PosInvoiceListQuery query, CancellationToken cancellationToken = default);
     Task<PosInvoiceResult> GetInvoiceAsync(long id, CancellationToken cancellationToken = default);

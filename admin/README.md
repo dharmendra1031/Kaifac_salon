@@ -36,11 +36,7 @@ New screens must reuse the existing API client, authentication provider, permiss
 
 ## Environment
 
-From `admin/`:
-
-```powershell
-Copy-Item .env.example .env
-```
+Set the shared repository-root `.env` (or process environment) for both frontends:
 
 ```env
 VITE_API_BASE_URL=https://localhost:7001

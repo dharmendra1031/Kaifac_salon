@@ -12,8 +12,6 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $rootEnvironmentFile = Join-Path $repoRoot ".env"
-$adminEnvironmentFile = Join-Path $repoRoot "admin/.env"
-$posEnvironmentFile = Join-Path $repoRoot "pos/.env"
 $seedScript = Join-Path $PSScriptRoot "seed-foundation-data.ps1"
 $verificationScript = Join-Path $PSScriptRoot "verify-development.ps1"
 $databaseSchemaScript = Join-Path $PSScriptRoot "database-schema.ps1"
@@ -117,8 +115,6 @@ Write-Host "Repository: $repoRoot"
 Write-Check "Check required files"
 foreach ($requiredFile in @(
     $rootEnvironmentFile,
-    $adminEnvironmentFile,
-    $posEnvironmentFile,
     $seedScript,
     $verificationScript,
     $databaseSchemaScript
@@ -143,7 +139,9 @@ if (Test-Path $rootEnvironmentFile) {
         "Jwt__Audience",
         "Jwt__Key",
         "InitialSetup__Key",
-        "Cors__AllowedOrigins__0"
+        "Cors__AllowedOrigins__0",
+        "Jwt__AccessTokenMinutes",
+        "VITE_API_BASE_URL"
     )) {
         if ($values.ContainsKey($requiredKey) -and -not [string]::IsNullOrWhiteSpace([string]$values[$requiredKey])) {
             Write-Pass "$requiredKey is configured"
@@ -192,20 +190,20 @@ if (Test-Path $rootEnvironmentFile) {
         Add-Failure "Jwt__Key and InitialSetup__Key must be different"
     }
     else { Write-Pass "JWT and setup keys are different" }
+
+    $tokenMinutes = 0
+    if (-not [int]::TryParse([string]$values["Jwt__AccessTokenMinutes"], [ref]$tokenMinutes) -or
+        $tokenMinutes -lt 5 -or $tokenMinutes -gt 21600) {
+        Add-Failure "Jwt__AccessTokenMinutes must be between 5 and 21600"
+    }
 }
 
-foreach ($frontendEnvironment in @(
-    @{ Name = "Admin"; Path = $adminEnvironmentFile },
-    @{ Name = "POS"; Path = $posEnvironmentFile }
-)) {
-    if (-not (Test-Path $frontendEnvironment.Path)) { continue }
-    $frontendValues = Get-EnvironmentValues -Path $frontendEnvironment.Path
-    $apiUrl = [string]$frontendValues["VITE_API_BASE_URL"]
-    if ($frontendValues.ContainsKey("VITE_API_BASE_URL") -and
-        ($apiUrl -match '^https?://' -or $apiUrl -eq '/')) {
-        Write-Pass "$($frontendEnvironment.Name) API URL is configured"
+if (Test-Path $rootEnvironmentFile) {
+    $apiUrl = [string]$values["VITE_API_BASE_URL"]
+    if ($apiUrl -match '^https?://' -or $apiUrl -eq '/') {
+        Write-Pass "Admin and POS API URL is configured"
     }
-    else { Add-Failure "$($frontendEnvironment.Name) VITE_API_BASE_URL is missing or invalid" }
+    else { Add-Failure "VITE_API_BASE_URL is missing or invalid in .env" }
 }
 
 if ($failures.Count -eq 0 -and -not $SkipDatabaseCheck) {

@@ -75,10 +75,6 @@ public sealed class KuwaitDemoSeeder(SalonDbContext db)
                 db.Branches.Add(second);
                 await db.SaveChangesAsync(token);
                 db.BranchSettings.Add(new BranchSettings { BranchId = second.Id, CreatedByUserId = owner.Id });
-                db.UserBranchAccess.Add(new UserBranchAccess
-                {
-                    UserId = owner.Id, BranchId = second.Id, IsActive = true
-                });
                 branches.Add(second);
             }
 

@@ -83,7 +83,6 @@ The installer uses the tracked LocalDB development default (or an existing/expli
 
 - checks .NET, Node.js and npm
 - creates `.env` from `.env.example` when missing
-- creates `admin/.env` and `pos/.env` when missing
 - stores the SQL Server connection string locally
 - generates a secure JWT key when needed
 - generates a different one-time setup key when needed
@@ -204,22 +203,18 @@ A stricter production deployment may use one privileged migration login and a se
 
 ## 6. Environment Files
 
-Local secret files:
+Local secret file:
 
 ```text
 .env
-admin/.env
-pos/.env
 ```
 
-These files are generated automatically and remain gitignored. The corresponding `.env.example` files are committed, so a developer does not need to create environment files manually. Real database passwords and generated JWT/setup keys are never committed.
+This file is generated automatically and remains gitignored. The `.env.example` template is committed, so a developer does not need to create it manually. Real database passwords and generated JWT/setup keys are never committed.
 
 Committed templates:
 
 ```text
 .env.example
-admin/.env.example
-pos/.env.example
 ```
 
 Important root `.env` values:
@@ -261,16 +256,16 @@ Use this only when the guided installer cannot be used.
 
 ```powershell
 Copy-Item .env.example .env
-Copy-Item admin/.env.example admin/.env
-Copy-Item pos/.env.example pos/.env
 ```
 
 Edit `.env` and configure:
 
 - database connection string
 - `Jwt__Key`
+- `Jwt__AccessTokenMinutes`
 - `InitialSetup__Key`
 - CORS origins
+- `VITE_API_BASE_URL` for Admin and POS
 
 Trust the development certificate:
 
@@ -752,8 +747,7 @@ Stop the old process or configure different ports and matching CORS/API URLs.
 Check:
 
 ```text
-admin/.env -> VITE_API_BASE_URL
-pos/.env   -> VITE_API_BASE_URL
+.env -> VITE_API_BASE_URL
 ```
 
 Restart frontend processes after changing these files.

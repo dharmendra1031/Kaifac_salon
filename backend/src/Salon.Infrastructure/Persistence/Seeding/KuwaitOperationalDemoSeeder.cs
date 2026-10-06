@@ -532,8 +532,8 @@ public sealed class KuwaitOperationalDemoSeeder(
 
         var supplierDefinitions = new[]
         {
-            new { Code = "DEMO-SUP-01", English = "Gulf Beauty Supplies", Arabic = "مستلزمات الخليج للتجميل" },
-            new { Code = "DEMO-SUP-02", English = "Pearl Salon Trading", Arabic = "تجارة صالون بيرل" }
+            new { Code = "DEMO-SUP-01", English = "Gulf Beauty Supplies", Arabic = "مستلزمات الخليج للتجميل", Mobile = "96550000001" },
+            new { Code = "DEMO-SUP-02", English = "Pearl Salon Trading", Arabic = "تجارة صالون بيرل", Mobile = "96550000002" }
         };
         var suppliers = await _db.Suppliers
             .Where(item => item.SalonId == owner.SalonId && item.Code.StartsWith("DEMO-SUP-"))
@@ -551,7 +551,7 @@ public sealed class KuwaitOperationalDemoSeeder(
                 NameEnglish = definition.English,
                 NameArabic = definition.Arabic,
                 ContactPerson = "Demo Contact",
-                MobileNormalized = "96550000000",
+                MobileNormalized = definition.Mobile,
                 AddressEnglish = "Kuwait",
                 AddressArabic = "الكويت",
                 PaymentTermsDays = 30,

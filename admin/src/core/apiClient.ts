@@ -1,6 +1,5 @@
 import type { ProblemDetails } from './types';
 
-const fallbackApiBaseUrl = 'https://localhost:7001';
 const defaultTimeoutMilliseconds = 30_000;
 
 export const unauthorizedSessionEvent = 'SALON:unauthorized-session';
@@ -16,13 +15,13 @@ let mutationRequestId = 0;
 
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() ?? '';
 
-if (import.meta.env.PROD && configuredApiBaseUrl.length === 0) {
-  throw new Error('VITE_API_BASE_URL must be configured for production builds.');
+if (configuredApiBaseUrl.length === 0) {
+  throw new Error('VITE_API_BASE_URL must be configured in admin/.env.');
 }
 
 export const apiBaseUrl = configuredApiBaseUrl === '/'
   ? window.location.origin
-  : (configuredApiBaseUrl || fallbackApiBaseUrl).replace(/\/+$/, '');
+  : configuredApiBaseUrl.replace(/\/+$/, '');
 
 interface ApiRequestOptions extends RequestInit {
   token?: string;

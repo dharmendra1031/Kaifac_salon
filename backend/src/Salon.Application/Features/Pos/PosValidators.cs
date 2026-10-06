@@ -22,6 +22,14 @@ public static class PosValidators
         Throw(errors);
     }
 
+    public static void ValidateAndThrow(ReservePosInvoiceNumberCommand command)
+    {
+        var errors = NewErrors();
+        RequiredId(command.BranchId, "branchId", errors);
+        RequiredText(command.IdempotencyKey, "idempotencyKey", 100, errors);
+        Throw(errors);
+    }
+
     public static void ValidateAndThrow(CompletePosSaleCommand command)
     {
         var errors = NewErrors();
