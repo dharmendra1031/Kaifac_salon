@@ -381,6 +381,13 @@ Automatic recreation is restricted to a local SQL Server connection.
             -ExpectedDatabaseName $schemaState.DatabaseName
         Write-Host "Removed legacy GUID database. The numeric BIGINT database will be created from committed migrations." -ForegroundColor Green
     }
+    "LegacyNumeric" {
+        throw @"
+Database '$($schemaState.DatabaseName)' uses an older numeric EF migration lineage.
+The current codebase starts from migration 20260902101735_InitialNumericIds and cannot safely replay that baseline over this existing schema.
+No data was changed. Keep this database as a backup and point .env to a new empty local database, or migrate the old data with a reviewed one-time migration.
+"@
+    }
     "Unsupported" {
         throw "Database '$($schemaState.DatabaseName)' has unsupported salons.id type '$($schemaState.IdDataType)'. Expected bigint."
     }
