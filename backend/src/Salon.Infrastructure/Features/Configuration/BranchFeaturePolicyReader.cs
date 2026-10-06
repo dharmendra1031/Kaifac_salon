@@ -10,7 +10,7 @@ public sealed record BranchFeaturePolicy(
     bool EmployeeAvailabilityEnabled,
     bool EmployeeShiftsEnabled);
 
-internal static class BranchFeaturePolicyReader
+public static class BranchFeaturePolicyReader
 {
     internal const string CashRegisterRequiredKey = "pos.cash_register_required";
     internal const string AppointmentsEnabledKey = "appointments.enabled";
@@ -25,7 +25,7 @@ internal static class BranchFeaturePolicyReader
         EmployeeShiftsEnabledKey
     ];
 
-    internal static async Task<BranchFeaturePolicy> ReadAsync(
+    public static async Task<BranchFeaturePolicy> ReadAsync(
         SalonDbContext db,
         long salonId,
         long branchId,
