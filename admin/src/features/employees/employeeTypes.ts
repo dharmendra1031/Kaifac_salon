@@ -3,6 +3,8 @@ export interface EmployeeBranchOption {
   code: string;
   name: string;
   canManage: boolean;
+  availabilityEnabled: boolean;
+  shiftsEnabled: boolean;
 }
 
 export interface EmployeeServiceOption {
