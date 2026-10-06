@@ -582,7 +582,9 @@ public sealed class KuwaitOperationalDemoSeeder(
 
                 var absent = (dayOffset + employeeIndex) % 17 == 0;
                 var halfDay = !absent && (dayOffset + employeeIndex) % 13 == 0;
-                var checkIn = absent ? null : ToKuwaitUtc(date, 10, employeeIndex % 4 * 3);
+                DateTime? checkIn = absent
+                    ? null
+                    : ToKuwaitUtc(date, 10, employeeIndex % 4 * 3);
                 var workedMinutes = absent ? 0 : halfDay ? 240 : 480;
                 var breakMinutes = absent || halfDay ? 0 : 60;
                 var checkOut = checkIn?.AddMinutes(workedMinutes + breakMinutes);
@@ -837,7 +839,7 @@ public sealed class KuwaitOperationalDemoSeeder(
                     InvoiceLineId = serviceLine.Id,
                     EmployeeId = employee.Id,
                     EmployeeCodeSnapshot = employee.Code,
-                    EmployeeNameEnglishSnapshot = employee.NameEnglish,
+                    EmployeeNameSnapshot = employee.NameEnglish,
                     EmployeeNameArabicSnapshot = employee.NameArabic,
                     IsPrimary = true,
                     ContributionMethod = "PERCENTAGE",
