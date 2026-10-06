@@ -82,6 +82,62 @@ public sealed class KuwaitDemoSeeder(SalonDbContext db)
                 branches.Add(second);
             }
 
+            var branchSequenceDefinitions = new (string DocumentType, string Prefix)[]
+            {
+                ("CUSTOMER", "CUS"),
+                ("EMPLOYEE", "EMP"),
+                ("APPOINTMENT", "APT"),
+                ("INVOICE", "INV"),
+                ("PURCHASE_ORDER", "PO")
+            };
+            foreach (var branch in branches)
+            {
+                var ownerAccess = await db.UserBranchAccess.SingleOrDefaultAsync(
+                    item => item.UserId == owner.Id && item.BranchId == branch.Id,
+                    token);
+                if (ownerAccess is null)
+                {
+                    db.UserBranchAccess.Add(new UserBranchAccess
+                    {
+                        UserId = owner.Id,
+                        BranchId = branch.Id,
+                        IsDefault = branch.Id == branches[0].Id,
+                        IsActive = true
+                    });
+                }
+                else
+                {
+                    ownerAccess.IsActive = true;
+                }
+
+                foreach (var (documentType, prefix) in branchSequenceDefinitions)
+                {
+                    if (!await db.DocumentSequences.AnyAsync(
+                            item =>
+                                item.SalonId == owner.SalonId &&
+                                item.BranchId == branch.Id &&
+                                item.ScopeType == "BRANCH" &&
+                                item.ScopeId == branch.Id &&
+                                item.DocumentType == documentType,
+                            token))
+                    {
+                        db.DocumentSequences.Add(new DocumentSequence
+                        {
+                            SalonId = owner.SalonId,
+                            BranchId = branch.Id,
+                            ScopeType = "BRANCH",
+                            ScopeId = branch.Id,
+                            DocumentType = documentType,
+                            Prefix = prefix,
+                            CurrentValue = 0,
+                            ResetPolicy = "NEVER",
+                            CreatedByUserId = owner.Id
+                        });
+                    }
+                }
+            }
+            await db.SaveChangesAsync(token);
+
             var demoModules = new HashSet<string>(StringComparer.Ordinal)
             {
                 "PRODUCTS", "INVENTORY", "PURCHASE", "MULTI_BRANCH", "REPORTS",
