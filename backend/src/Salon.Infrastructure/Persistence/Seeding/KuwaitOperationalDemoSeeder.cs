@@ -550,6 +550,7 @@ public sealed class KuwaitOperationalDemoSeeder(
         IReadOnlyList<EmployeeProfile> employees,
         CancellationToken token)
     {
+        var employeeIds = employees.Select(employee => employee.Id).ToArray();
         var primaryAssignments = await _db.EmployeeBranchAssignments
             .AsNoTracking()
             .Where(item =>
@@ -557,7 +558,7 @@ public sealed class KuwaitOperationalDemoSeeder(
                 item.IsPrimary &&
                 item.IsActive &&
                 item.DeletedAtUtc == null &&
-                employees.Select(employee => employee.Id).Contains(item.EmployeeId))
+                employeeIds.Contains(item.EmployeeId))
             .ToDictionaryAsync(item => item.EmployeeId, item => item.BranchId, token);
 
         var created = 0;
@@ -677,7 +678,7 @@ public sealed class KuwaitOperationalDemoSeeder(
             .Where(item => item.PaymentMethod is not null)
             .OrderBy(item => item.DisplayOrder)
             .ToArray();
-        var existingNumbers = (await _db.Invoices
+        var existingNumbers = (await _db.SalonInvoices
                 .AsNoTracking()
                 .Where(item => item.SalonId == owner.SalonId && item.InvoiceNumber!.StartsWith("DEMO-INV-"))
                 .Select(item => item.InvoiceNumber!)
@@ -819,7 +820,7 @@ public sealed class KuwaitOperationalDemoSeeder(
                     invoice.Lines.Add(productLine);
                 }
 
-                _db.Invoices.Add(invoice);
+                _db.SalonInvoices.Add(invoice);
                 await _db.SaveChangesAsync(token);
 
                 var lineEmployee = new InvoiceLineEmployee
