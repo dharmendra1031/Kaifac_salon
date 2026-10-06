@@ -198,7 +198,7 @@ export function PaymentDialog({
         <header>
           <div>
             <small>
-              {invoiceNumber ? `${t('invoice')} ${invoiceNumber}` : copy.collectPayment}
+              {invoiceNumber ? `${t('invoice')} ${invoiceNumber}` : copy.newSale}
             </small>
             <h2>{formatMoney(billTotal, currency, digits)}</h2>
           </div>
