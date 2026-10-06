@@ -101,22 +101,80 @@ public sealed partial class AdministrationManagementService
 
     private async Task<IReadOnlyCollection<AdministrationPaymentMethodResult>> GetPaymentMethodsAsync(
         long salonId,
-        CancellationToken cancellationToken) =>
-        await _dbContext.SalonPaymentMethods.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        var countryCode = await _dbContext.SalonSettings
+            .AsNoTracking()
             .Where(item => item.SalonId == salonId)
-            .OrderBy(item => item.DisplayOrder)
-            .ThenBy(item => item.DisplayName)
-            .Select(item => new AdministrationPaymentMethodResult(
-                item.PaymentMethodId,
-                item.PaymentMethod.Code,
-                item.PaymentMethod.Name,
-                item.DisplayName,
-                item.DisplayOrder,
-                item.IsEnabled,
-                item.ProviderCode,
-                item.SecretReference,
-                item.VersionNumber))
+            .Select(item => item.CountryCode)
+            .SingleAsync(cancellationToken);
+
+        var configured = await _dbContext.SalonPaymentMethods
+            .AsNoTracking()
+            .Include(item => item.PaymentMethod)
+            .Where(item => item.SalonId == salonId)
             .ToListAsync(cancellationToken);
+        var configuredByCatalogId = configured.ToDictionary(item => item.PaymentMethodId);
+
+        var catalog = await _dbContext.PaymentMethodCatalog
+            .AsNoTracking()
+            .Where(item => item.IsActive && item.DeletedAtUtc == null)
+            .OrderBy(item => item.Name)
+            .ToListAsync(cancellationToken);
+
+        return catalog
+            .Where(item =>
+                configuredByCatalogId.ContainsKey(item.Id) ||
+                PaymentMethodSupportsCountry(item.SupportedCountryCodesJson, countryCode))
+            .Select(item =>
+            {
+                configuredByCatalogId.TryGetValue(item.Id, out var salonMethod);
+                return new AdministrationPaymentMethodResult(
+                    item.Id,
+                    item.Code,
+                    item.Name,
+                    salonMethod?.DisplayName ?? item.Name,
+                    salonMethod?.DisplayOrder ?? DefaultPaymentDisplayOrder(item.Code),
+                    salonMethod?.IsEnabled ?? false,
+                    salonMethod?.ProviderCode,
+                    salonMethod?.SecretReference,
+                    salonMethod?.VersionNumber ?? 0);
+            })
+            .OrderBy(item => item.DisplayOrder)
+            .ThenBy(item => item.Code)
+            .ToArray();
+    }
+
+    private static bool PaymentMethodSupportsCountry(string? json, string countryCode)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return false;
+
+        try
+        {
+            return (JsonSerializer.Deserialize<string[]>(json) ?? [])
+                .Contains(countryCode, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static int DefaultPaymentDisplayOrder(string code) =>
+        code.ToUpperInvariant() switch
+        {
+            "CASH" => 0,
+            "UPI" or "KNET" => 10,
+            "WAMD" => 20,
+            "CARD" => 30,
+            "VISA" => 40,
+            "MASTERCARD" => 50,
+            "APPLE_PAY" => 60,
+            "NET_BANKING" => 70,
+            "WALLET" => 80,
+            _ => 100
+        };
 
     private async Task<T> ExecuteSerializableAsync<T>(
         Func<Task<T>> operation,
