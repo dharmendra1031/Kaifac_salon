@@ -1,6 +1,7 @@
 using Salon.Application.Features.Employees;
 using Salon.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Salon.Infrastructure.Features.Configuration;
 
 namespace Salon.Infrastructure.Features.Employees;
 
@@ -17,7 +18,7 @@ public sealed partial class EmployeeManagementService
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
 
-        var branches = await _dbContext.Branches
+        var branchRows = await _dbContext.Branches
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == scope.SalonId &&
@@ -25,12 +26,30 @@ public sealed partial class EmployeeManagementService
                 item.DeletedAtUtc == null &&
                 access.ReadableBranchIds.Contains(item.Id))
             .OrderBy(item => item.Name)
-            .Select(item => new EmployeeBranchOptionResult(
+            .Select(item => new
+            {
                 item.Id,
                 item.Code,
-                item.Name,
-                access.ManageableBranchIds.Contains(item.Id)))
+                item.Name
+            })
             .ToListAsync(cancellationToken);
+
+        var branches = new List<EmployeeBranchOptionResult>(branchRows.Count);
+        foreach (var branch in branchRows)
+        {
+            var features = await BranchFeaturePolicyReader.ReadAsync(
+                _dbContext,
+                scope.SalonId,
+                branch.Id,
+                cancellationToken);
+            branches.Add(new EmployeeBranchOptionResult(
+                branch.Id,
+                branch.Code,
+                branch.Name,
+                access.ManageableBranchIds.Contains(branch.Id),
+                features.EmployeeAvailabilityEnabled,
+                features.EmployeeShiftsEnabled));
+        }
 
         var services = await _dbContext.Services
             .AsNoTracking()
