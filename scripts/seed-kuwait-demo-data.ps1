@@ -27,36 +27,15 @@ if (-not $builder.InitialCatalog.Equals("KaifacSalon", [System.StringComparison]
 }
 
 $schemaState = Get-SalonDatabaseSchemaState -ConnectionString $connectionString
-if ($schemaState.State -ne "Numeric") {
-    throw "Database '$($schemaState.DatabaseName)' is not on the current numeric migration lineage. Run setup-project.ps1 first."
+if ($schemaState.State -notin @("Missing", "Empty", "Numeric")) {
+    throw "Database '$($schemaState.DatabaseName)' cannot be used for complete local demo seeding because its schema state is '$($schemaState.State)'."
 }
 
-$connection = [System.Data.SqlClient.SqlConnection]::new($builder.ConnectionString)
-try {
-    $connection.Open()
-    $command = $connection.CreateCommand()
-    $command.CommandText = @"
-SELECT COUNT_BIG(*)
-FROM dbo.app_users AS u
-INNER JOIN dbo.salons AS s ON s.id = u.salon_id
-INNER JOIN dbo.salon_settings AS ss ON ss.salon_id = s.id
-WHERE u.user_type = N'OWNER'
-  AND u.is_active = 1
-  AND u.deleted_at_utc IS NULL
-  AND ss.country_code = N'KW';
-"@
-    $ownerCount = [long]$command.ExecuteScalar()
+if ($schemaState.State -in @("Missing", "Empty")) {
+    Write-Host "KaifacSalon will be created and initialized from committed migrations." -ForegroundColor Yellow
 }
-finally {
-    $connection.Dispose()
-}
-
-if ($ownerCount -lt 1) {
-    throw @"
-No active Kuwait OWNER exists in KaifacSalon.
-Complete the Admin first-time setup wizard first (country Kuwait), then rerun:
-  .\scripts\seed-kuwait-demo-data.ps1
-"@
+else {
+    Write-Host "Verified current numeric KaifacSalon schema." -ForegroundColor Green
 }
 
 if (-not (Test-Path $sdkCheckScript)) {
@@ -74,7 +53,7 @@ try {
         throw "Backend build failed."
     }
 
-    Write-Host "Seeding Kuwait demo business data into KaifacSalon..." -ForegroundColor Cyan
+    Write-Host "Bootstrapping complete Kuwait demo business data into KaifacSalon..." -ForegroundColor Cyan
     & dotnet run `
         --project $apiProject `
         --configuration Release `
@@ -86,7 +65,7 @@ try {
         throw "Kuwait demo business data seed failed."
     }
 
-    Write-Host "PASS: Kuwait demo business data seeded successfully." -ForegroundColor Green
+    Write-Host "PASS: Complete Kuwait demo business data seeded successfully." -ForegroundColor Green
 }
 finally {
     Pop-Location
