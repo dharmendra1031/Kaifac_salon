@@ -12,11 +12,7 @@ import { loadInvoiceReport, openInvoicePreview } from '../invoices/useInvoiceRep
 import { isUncertainSaleCompletionError } from './completionState';
 import { restorableInvoiceReservationKey } from './invoiceReservationPolicy';
 import { getCheckoutPaymentSummary } from './checkoutDerivedState';
-import {
-  postCheckoutSale,
-  requestCheckoutQuote,
-  reserveCheckoutInvoiceNumber,
-} from './checkoutApi';
+import { postCheckoutSale, requestCheckoutQuote } from './checkoutApi';
 import {
   clearPendingSaleCompletion,
   readPendingSaleCompletion,
@@ -73,12 +69,11 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const payments = usePayments();
   const [restoredCompletion] = useState(() => readPendingSaleCompletion(options.sessionIdentity));
   const quoteRequestSequenceRef = useRef(0);
-  const reservationRequestSequenceRef = useRef(0);
-  const lastReservationErrorRef = useRef<string | null>(null);
+  // Completion idempotency is enough to make a financial retry safe. We do not
+  // reserve a fiscal invoice number before the sale commits because abandoned
+  // drafts and held bills must not consume invoice sequence values.
   const reservationStorageKey = `pos:invoice-number:${options.sessionIdentity}`;
   const saleIdempotencyKeyRef = useRef<string | null>(readReservationKey(reservationStorageKey));
-  const reservationBranchIdRef = useRef(options.draft.branchId);
-  const reservationSessionIdentityRef = useRef(options.sessionIdentity);
   const sessionIdentityRef = useRef(options.sessionIdentity);
   const pendingCompletionRef = useRef<PendingSaleCompletion | null>(
     restoredCompletion
@@ -94,9 +89,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     'payments' | 'isSplitPaymentOpen'
   > | null>(null);
   const [quote, setQuote] = useState<Awaited<ReturnType<typeof requestCheckoutQuote>> | null>(null);
-  const [invoiceNumber, setInvoiceNumber] = useState<string | null>(null);
-  const [invoiceReservationError, setInvoiceReservationError] = useState<string | null>(null);
-  const [reservationCycle, setReservationCycle] = useState(0);
+  const invoiceNumber = completedInvoice?.invoice.invoiceNumber ?? null;
+  const invoiceReservationError = null;
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [isCompletionUncertain, setIsCompletionUncertain] = useState(Boolean(restoredCompletion));
@@ -119,66 +113,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       : null;
     setIsCompletionUncertain(Boolean(stored));
   }, [options.accessToken, options.sessionIdentity]);
-
-  useEffect(() => {
-    if (
-      reservationBranchIdRef.current !== options.draft.branchId ||
-      reservationSessionIdentityRef.current !== options.sessionIdentity
-    ) {
-      saleIdempotencyKeyRef.current = null;
-      clearReservationKey(reservationStorageKey);
-      setInvoiceNumber(null);
-      setInvoiceReservationError(null);
-      lastReservationErrorRef.current = null;
-    }
-    reservationBranchIdRef.current = options.draft.branchId;
-    reservationSessionIdentityRef.current = options.sessionIdentity;
-    if (
-      pendingCompletionRef.current ||
-      !options.isDraftHydrated ||
-      !options.isCheckoutContextReady ||
-      !options.workspace?.branch.canCreateSale ||
-      options.workspace.branch.id !== options.draft.branchId
-    )
-      return;
-
-    const requestSequence = ++reservationRequestSequenceRef.current;
-    const key = saleIdempotencyKeyRef.current ?? createKey('pos');
-    saleIdempotencyKeyRef.current = key;
-    saveReservationKey(reservationStorageKey, key);
-    setInvoiceReservationError(null);
-    void reserveCheckoutInvoiceNumber(options.accessToken, options.draft.branchId, key)
-      .then((reservation) => {
-        if (requestSequence !== reservationRequestSequenceRef.current) return;
-        setInvoiceNumber(reservation.invoiceNumber);
-        setInvoiceReservationError(null);
-        const previousError = lastReservationErrorRef.current;
-        lastReservationErrorRef.current = null;
-        if (previousError)
-          options.setError((current) => (current === previousError ? null : current));
-      })
-      .catch((caught: unknown) => {
-        if (requestSequence !== reservationRequestSequenceRef.current) return;
-        const message = errorMessage(
-          caught,
-          'Invoice number could not be reserved. Retry before payment.',
-        );
-        lastReservationErrorRef.current = message;
-        setInvoiceReservationError(message);
-        options.setError(message);
-      });
-    return () => {
-      reservationRequestSequenceRef.current += 1;
-    };
-  }, [
-    options.accessToken,
-    options.draft.branchId,
-    options.isDraftHydrated,
-    options.isCheckoutContextReady,
-    options.sessionIdentity,
-    options.workspace,
-    reservationCycle,
-  ]);
 
   useEffect(() => {
     // Unknown payment outcome ko edit/requote karke nayi financial request me convert nahi karte.
@@ -240,7 +174,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       } else {
         payments.initializePayments(result, options.workspace.paymentMethods);
       }
-      if (!lastReservationErrorRef.current) options.setError(null);
+      options.setError(null);
     } catch (caught: unknown) {
       if (requestSequence !== quoteRequestSequenceRef.current) return;
       setQuote(null);
@@ -273,11 +207,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   function requestPaymentReview() {
     if (isCompletionLocked) return;
 
-    if (!invoiceNumber) {
-      options.setError(invoiceReservationError ?? 'Reserve an invoice number before payment.');
-      return;
-    }
-
     options.setValidationAttempted(true);
     if (!allPaymentsValid) {
       options.setError(
@@ -301,14 +230,14 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       !options.isCheckoutContextReady ||
       !quote ||
       !allPaymentsValid ||
-      !invoiceNumber ||
       !options.workspace.branch.canCreateSale
     ) {
       return null;
     }
 
-    const idempotencyKey = saleIdempotencyKeyRef.current;
-    if (!idempotencyKey) return null;
+    const idempotencyKey = saleIdempotencyKeyRef.current ?? createKey('pos');
+    saleIdempotencyKeyRef.current = idempotencyKey;
+    saveReservationKey(reservationStorageKey, idempotencyKey);
     const paymentRows = payments.payments.map((payment) => {
       const method = paymentMethod(payment.salonPaymentMethodId)!;
       return {
@@ -387,8 +316,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       setIsCompletionUncertain(false);
       saleIdempotencyKeyRef.current = null;
       clearReservationKey(reservationStorageKey);
-      setInvoiceNumber(null);
-      setReservationCycle((value) => value + 1);
 
       // Server commit confirm hone ke baad hi local checkout clear hota hai.
       options.onSaleCommitted();
@@ -431,12 +358,8 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     quoteRequestSequenceRef.current += 1;
     setQuote(null);
     if (!preserveInvoiceReservation) {
-      reservationRequestSequenceRef.current += 1;
-      setInvoiceNumber(null);
-      setInvoiceReservationError(null);
       saleIdempotencyKeyRef.current = null;
       clearReservationKey(reservationStorageKey);
-      setReservationCycle((value) => value + 1);
     }
     payments.resetPayments();
     setCompletedInvoice(null);
@@ -456,7 +379,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
 
   function restoreHeldReservation(context: HeldCheckoutContext) {
     if (pendingCompletionRef.current) return;
-    reservationRequestSequenceRef.current += 1;
     const key = restorableInvoiceReservationKey(
       context.invoiceReservationKey,
       context.reservationOwnerUserId,
@@ -467,9 +389,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     saleIdempotencyKeyRef.current = key;
     if (key) saveReservationKey(reservationStorageKey, key);
     else clearReservationKey(reservationStorageKey);
-    setInvoiceNumber(null);
-    setInvoiceReservationError(null);
-    setReservationCycle((value) => value + 1);
+
   }
 
   return {
@@ -496,7 +416,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     paymentTotal,
     quote,
     requestPaymentReview,
-    retryInvoiceReservation: () => setReservationCycle((value) => value + 1),
+    retryInvoiceReservation: () => undefined,
     resetPaymentFlow,
     selectSinglePayment: (methodId: number) => {
       if (isCompletionLocked) return;
