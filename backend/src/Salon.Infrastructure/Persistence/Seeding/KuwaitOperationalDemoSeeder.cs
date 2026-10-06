@@ -723,7 +723,7 @@ public sealed class KuwaitOperationalDemoSeeder(
                     BranchId = branch.Id,
                     PosNo = branch.PosNo,
                     CustomerId = customer.Id,
-                    InvoiceNumber = invoiceNumber,
+                    InvoiceNumber = null,
                     Source = "POS",
                     CountryCodeSnapshot = owner.Salon.Settings.CountryCode,
                     CurrencyCodeSnapshot = owner.Salon.Settings.CurrencyCode,
@@ -744,8 +744,8 @@ public sealed class KuwaitOperationalDemoSeeder(
                     CustomerNameSnapshot = customer.FullName,
                     CustomerMobileSnapshot = customer.MobileNormalized,
                     LocalBusinessDate = date,
-                    Status = InvoiceStatuses.Posted,
-                    SettlementStatus = InvoiceSettlementStatuses.Paid,
+                    Status = InvoiceStatuses.Draft,
+                    SettlementStatus = InvoiceSettlementStatuses.Unpaid,
                     GrossAmount = serviceGross + productTotal,
                     LineAdjustmentAmount = discount,
                     InvoiceAdjustmentAmount = 0,
@@ -753,11 +753,11 @@ public sealed class KuwaitOperationalDemoSeeder(
                     TaxAmount = 0,
                     RoundingAmount = 0,
                     GrandTotalAmount = grandTotal,
-                    PaidAmount = grandTotal,
+                    PaidAmount = 0,
                     RefundedAmount = 0,
-                    BalanceDueAmount = 0,
+                    BalanceDueAmount = grandTotal,
                     Notes = "Generated demo sale",
-                    PostedAtUtc = timestamp,
+                    PostedAtUtc = null,
                     CreatedAtUtc = timestamp,
                     CreatedByUserId = owner.Id
                 };
@@ -823,6 +823,13 @@ public sealed class KuwaitOperationalDemoSeeder(
                 _db.SalonInvoices.Add(invoice);
                 await _db.SaveChangesAsync(token);
 
+                invoice.InvoiceNumber = invoiceNumber;
+                invoice.Status = InvoiceStatuses.Posted;
+                invoice.SettlementStatus = InvoiceSettlementStatuses.Paid;
+                invoice.PaidAmount = grandTotal;
+                invoice.BalanceDueAmount = 0;
+                invoice.PostedAtUtc = timestamp;
+
                 var lineEmployee = new InvoiceLineEmployee
                 {
                     SalonId = owner.SalonId,
@@ -865,6 +872,7 @@ public sealed class KuwaitOperationalDemoSeeder(
                     BranchId = branch.Id,
                     InvoiceId = invoice.Id,
                     EventType = InvoiceStatusEventTypes.Commercial,
+                    FromCommercialStatus = InvoiceStatuses.Draft,
                     ToCommercialStatus = InvoiceStatuses.Posted,
                     ChangedAtUtc = timestamp,
                     ChangedByUserId = owner.Id
