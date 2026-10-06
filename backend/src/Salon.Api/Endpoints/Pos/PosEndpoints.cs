@@ -317,7 +317,6 @@ public static class PosEndpoints
                 .Where(item =>
                     item.SalonId == scope.SalonId &&
                     item.IsActive &&
-                    item.IsBookable &&
                     item.DeletedAtUtc == null &&
                     item.BranchAssignments.Any(assignment =>
                         assignment.BranchId == branchId.Value &&
