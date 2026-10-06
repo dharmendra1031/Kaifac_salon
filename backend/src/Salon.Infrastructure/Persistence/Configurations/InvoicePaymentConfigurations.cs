@@ -68,7 +68,9 @@ internal sealed class InvoicePaymentConfiguration : IEntityTypeConfiguration<Inv
         {
             table.HasCheckConstraint("ck_invoice_payments_direction", "[direction] IN ('PAYMENT','REFUND')");
             table.HasCheckConstraint("ck_invoice_payments_status", "[status] IN ('PENDING','SUCCEEDED','FAILED','CANCELLED')");
-            table.HasCheckConstraint("ck_invoice_payments_method_code", "[method_code_snapshot] IN ('CASH','CARD','UPI','WAMD')");
+            table.HasCheckConstraint(
+                "ck_invoice_payments_method_code",
+                "[method_code_snapshot] IN ('CASH','CARD','UPI','WAMD','KNET','VISA','MASTERCARD','APPLE_PAY','NET_BANKING','WALLET')");
             table.HasCheckConstraint("ck_invoice_payments_amount", "[amount] > 0");
             table.HasCheckConstraint("ck_invoice_payments_currency_digits", "[currency_decimal_digits_snapshot] BETWEEN 0 AND 4");
             table.HasCheckConstraint(
