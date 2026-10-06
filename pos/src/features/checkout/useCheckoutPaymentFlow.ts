@@ -395,8 +395,12 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   return {
     ...payments,
     addPayment: () => {
-      if (isCompletionLocked) return;
-      payments.addPayment(options.workspace?.paymentMethods ?? [], paymentDifference, digits);
+      if (isCompletionLocked) return null;
+      return payments.addPayment(
+        options.workspace?.paymentMethods ?? [],
+        paymentDifference,
+        digits,
+      );
     },
     allPaymentsValid,
     billTotal,
