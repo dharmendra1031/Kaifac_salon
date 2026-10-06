@@ -83,7 +83,7 @@
 }
 
 .modern-payment-modal--split {
-  width: min(980px, 100%);
+  width: min(940px, 100%);
 }
 
 .service-employee-picker {
@@ -206,13 +206,15 @@
 }
 
 .modern-payment-body--split {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   grid-template-areas:
     'alert alert'
     'toggle toggle'
     'entry list'
     'add balance';
   align-items: start;
+  gap: 12px;
+  background: #f7f9fb;
 }
 
 .modern-payment-body--split > .alert,
@@ -243,28 +245,51 @@
 }
 
 .split-payment-entry {
+  min-width: 0;
   display: grid;
   gap: var(--pos-space-3);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-surface);
+  padding: var(--pos-space-3);
+}
+
+.modern-payment-body--split > .split-payment-panel {
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-surface);
+  padding: var(--pos-space-3);
+}
+
+.modern-payment-body--split > .modern-payment-balance {
+  align-self: stretch;
+  border: 1px solid #cfe7dc;
+  border-radius: var(--pos-radius-sm);
+  background: #f2fbf6;
+  padding: var(--pos-space-3);
 }
 
 .split-payment-methods {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--pos-space-2);
 }
 
 .split-payment-methods button {
-  min-height: var(--pos-control-height);
+  min-height: 54px;
   border: 1px solid var(--pos-border-strong);
   border-radius: var(--pos-radius-sm);
   background: var(--pos-surface);
   color: var(--pos-text);
-  font-weight: 700;
+  padding: 6px;
+  font-weight: 750;
 }
 
 .split-payment-methods button[aria-pressed='true'] {
   border-color: var(--pos-brand);
   background: var(--pos-brand-soft);
+  color: var(--pos-brand-strong);
+  box-shadow: inset 0 0 0 1px var(--pos-brand);
 }
 
 .split-payment-methods button:disabled {
@@ -281,10 +306,14 @@
     grid-template-areas:
       'alert'
       'toggle'
-      'list'
       'entry'
       'add'
+      'list'
       'balance';
+  }
+
+  .split-payment-methods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .modern-payment-body--split > .split-payment-panel {
@@ -383,6 +412,21 @@
   gap: var(--pos-space-3);
 }
 
+.modern-payment-body--split .split-payment-row {
+  gap: var(--pos-space-2);
+  background: #fff;
+  padding: 10px;
+}
+
+.modern-payment-body--split .split-payment-row label {
+  gap: 5px;
+}
+
+.modern-payment-body--split .split-payment-row input,
+.modern-payment-body--split .split-payment-row select {
+  min-height: 38px;
+}
+
 :is(
   .modern-payment-row-heading,
   .modern-payment-balance > div,
@@ -402,7 +446,14 @@
 
 .modern-payment-balance dd {
   color: var(--pos-text);
+  font-size: var(--pos-font-md);
   font-weight: 800;
+}
+
+.modern-payment-body--split .modern-payment-balance > div {
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
 }
 
 .modern-payment-actions {
