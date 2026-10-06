@@ -221,7 +221,7 @@ export const english = {
       discountType: 'Discount type', discountValueLabel: 'Discount value', discountReasonLabel: 'Discount reason', saleNotesHelp: 'Visible to staff handling this sale. Optional.',
       noAppointment: 'No appointment', noCustomers: 'No matching customers found.', noItems: 'No matching items.', noPaymentMethods: 'No payment methods are available.',
       package: 'Packages', payNow: 'Pay now', paymentAmount: 'Payment amount', paymentAmountRequired: 'Enter a positive payment amount.', paymentMethod: 'Payment method',
-      paymentReferenceRequired: 'Reference is required for non-cash payment.', paymentRows: 'payment rows', paymentTotal: 'Payment total', paymentTotalMismatch: 'Payment total must exactly match the bill total.',
+      paymentReferenceRequired: 'Reference is required for non-cash payment.', paymentRows: 'payment rows', addPayment: 'Add payment', paymentComplete: 'Payment is complete', paymentTotal: 'Payment total', paymentTotalMismatch: 'Payment total must exactly match the bill total.',
       priceOverride: 'Price override', product: 'Products', reasonRequired: 'Reason is required.', refresh: 'Refresh', remaining: 'Remaining', removePayment: 'Remove payment',
       searchPlaceholder: 'Search services, products, memberships or packages', service: 'Services', simplePayment: 'Simple payment', splitPayment: 'Split payment',
       subtotal: 'Subtotal', tax: 'Tax', total: 'Total', unassigned: 'Unassigned', useRemaining: 'Use remaining', useWalkIn: 'Use walk-in', walkInCustomer: 'Walk-in customer',
