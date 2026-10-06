@@ -66,6 +66,7 @@ public sealed partial class EmployeeManagementService
             var scope = GetScope();
             var access = await GetBranchAccessAsync(scope, token);
             ValidateManageableBranch(access, command.BranchId);
+            await EnsureShiftsEnabledAsync(scope.SalonId, command.BranchId, token);
 
             var employee = await GetEmployeeEntityAsync(
                 scope.SalonId,
@@ -134,6 +135,7 @@ public sealed partial class EmployeeManagementService
             var scope = GetScope();
             var access = await GetBranchAccessAsync(scope, token);
             ValidateManageableBranch(access, command.BranchId);
+            await EnsureShiftsEnabledAsync(scope.SalonId, command.BranchId, token);
 
             var shift = await _dbContext.EmployeeShifts
                 .Include(item => item.Branch)
@@ -222,6 +224,7 @@ public sealed partial class EmployeeManagementService
             EnsureVersion(shift.VersionNumber, command.VersionNumber);
             if (command.IsActive)
             {
+                await EnsureShiftsEnabledAsync(scope.SalonId, shift.BranchId, token);
                 var employee = await GetEmployeeEntityAsync(
                     scope.SalonId,
                     shift.EmployeeId,
