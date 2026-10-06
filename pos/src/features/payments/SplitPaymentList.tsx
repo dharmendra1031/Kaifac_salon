@@ -8,6 +8,7 @@ import { isPaymentAmountText } from './paymentKeypad';
 export type NumericPaymentField = 'amount' | 'cashTendered';
 
 export interface SplitPaymentListProps {
+  activePaymentKey: string | null;
   copy: PaymentCopy;
   currency: string;
   digits: number;
@@ -28,6 +29,7 @@ export interface SplitPaymentListProps {
 }
 
 export function SplitPaymentList({
+  activePaymentKey,
   copy,
   currency,
   digits,
@@ -60,7 +62,7 @@ export function SplitPaymentList({
         const tender = safeNumber(payment.cashTenderedText);
         return (
           <article
-            className={`split-payment-row ${rowError ? 'field-invalid' : ''}`}
+            className={`split-payment-row ${rowError ? 'field-invalid' : ''} ${activePaymentKey === payment.key ? 'is-active' : ''}`}
             key={payment.key}
           >
             <div className="modern-payment-row-heading">
