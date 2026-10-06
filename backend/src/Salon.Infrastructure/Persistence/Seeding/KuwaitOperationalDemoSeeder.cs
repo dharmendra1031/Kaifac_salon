@@ -65,6 +65,8 @@ public sealed class KuwaitOperationalDemoSeeder(
             await using var transaction = await _db.Database.BeginTransactionAsync(token);
 
             var benefitResult = await SeedBenefitsAsync(owner, branches, customers, services, token);
+            var offerCount = await SeedOffersAsync(owner, branches, services, token);
+            var shiftCount = await SeedEmployeeShiftsAsync(owner, branches, employees, token);
             var purchaseResult = await SeedPurchasesAsync(owner, branches, products, token);
             var stockTransactions = await SeedOpeningStockAsync(owner, branches, products, token);
             var attendanceRecords = await SeedAttendanceAsync(owner, branches, employees, token);
@@ -89,6 +91,8 @@ public sealed class KuwaitOperationalDemoSeeder(
                 benefitResult.MembershipSubscriptions,
                 benefitResult.LoyaltyAccounts,
                 benefitResult.ServicePackages,
+                offerCount,
+                shiftCount,
                 purchaseResult.Suppliers,
                 purchaseResult.PurchaseOrders,
                 stockTransactions,
@@ -350,6 +354,168 @@ public sealed class KuwaitOperationalDemoSeeder(
             subscriptionCount,
             loyaltyCount,
             packages.Count);
+    }
+
+    private async Task<int> SeedOffersAsync(
+        AppUser owner,
+        IReadOnlyList<Branch> branches,
+        IReadOnlyList<SalonService> services,
+        CancellationToken token)
+    {
+        var todayUtc = DateTime.UtcNow;
+        var definitions = new[]
+        {
+            new
+            {
+                Code = "DEMO-WELCOME",
+                English = "Welcome Beauty Offer",
+                Arabic = "عرض الترحيب بالجمال",
+                DiscountType = "PERCENTAGE",
+                DiscountValue = 10m,
+                MaximumDiscount = (decimal?)8m,
+                MinimumSpend = 15m,
+                FirstBookingOnly = true
+            },
+            new
+            {
+                Code = "DEMO-WEEKDAY",
+                English = "Weekday Refresh",
+                Arabic = "انتعاش أيام الأسبوع",
+                DiscountType = "FIXED",
+                DiscountValue = 3m,
+                MaximumDiscount = (decimal?)null,
+                MinimumSpend = 20m,
+                FirstBookingOnly = false
+            }
+        };
+
+        var created = 0;
+        foreach (var definition in definitions)
+        {
+            var offer = await _db.CustomerOffers
+                .Include(item => item.Branches)
+                .Include(item => item.Services)
+                .SingleOrDefaultAsync(
+                    item => item.SalonId == owner.SalonId && item.Code == definition.Code,
+                    token);
+
+            if (offer is null)
+            {
+                offer = new CustomerOffer
+                {
+                    SalonId = owner.SalonId,
+                    Code = definition.Code,
+                    NameEnglish = definition.English,
+                    NameArabic = definition.Arabic,
+                    DescriptionEnglish = "Generated local demo offer.",
+                    DescriptionArabic = "عرض تجريبي محلي",
+                    DiscountType = definition.DiscountType,
+                    DiscountValue = definition.DiscountValue,
+                    MaximumDiscount = definition.MaximumDiscount,
+                    MinimumSpend = definition.MinimumSpend,
+                    StartsAtUtc = todayUtc.AddDays(-30),
+                    EndsAtUtc = todayUtc.AddDays(120),
+                    FirstBookingOnly = definition.FirstBookingOnly,
+                    MaximumUsesPerCustomer = definition.FirstBookingOnly ? 1 : 3,
+                    CreatedByUserId = owner.Id
+                };
+                _db.CustomerOffers.Add(offer);
+                await _db.SaveChangesAsync(token);
+                created++;
+            }
+
+            foreach (var branch in branches)
+            {
+                if (!offer.Branches.Any(item => item.BranchId == branch.Id))
+                {
+                    offer.Branches.Add(new CustomerOfferBranch
+                    {
+                        SalonId = owner.SalonId,
+                        BranchId = branch.Id,
+                        CreatedByUserId = owner.Id
+                    });
+                }
+            }
+
+            foreach (var service in services.Take(8))
+            {
+                if (!offer.Services.Any(item => item.ServiceId == service.Id))
+                {
+                    offer.Services.Add(new CustomerOfferService
+                    {
+                        SalonId = owner.SalonId,
+                        ServiceId = service.Id,
+                        CreatedByUserId = owner.Id
+                    });
+                }
+            }
+        }
+
+        await _db.SaveChangesAsync(token);
+        return created;
+    }
+
+    private async Task<int> SeedEmployeeShiftsAsync(
+        AppUser owner,
+        IReadOnlyList<Branch> branches,
+        IReadOnlyList<EmployeeProfile> employees,
+        CancellationToken token)
+    {
+        var employeeIds = employees.Select(item => item.Id).ToArray();
+        var primaryAssignments = await _db.EmployeeBranchAssignments
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == owner.SalonId &&
+                item.IsPrimary &&
+                item.IsActive &&
+                item.DeletedAtUtc == null &&
+                employeeIds.Contains(item.EmployeeId))
+            .ToDictionaryAsync(item => item.EmployeeId, item => item.BranchId, token);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+        var created = 0;
+        for (var dayOffset = 0; dayOffset < 14; dayOffset++)
+        {
+            var date = today.AddDays(dayOffset);
+            if ((int)date.DayOfWeek == 5)
+                continue;
+
+            for (var employeeIndex = 0; employeeIndex < employees.Count; employeeIndex++)
+            {
+                var employee = employees[employeeIndex];
+                var branchId = primaryAssignments.GetValueOrDefault(
+                    employee.Id,
+                    branches[employeeIndex % branches.Count].Id);
+
+                var exists = await _db.EmployeeShifts.AnyAsync(
+                    item =>
+                        item.SalonId == owner.SalonId &&
+                        item.EmployeeId == employee.Id &&
+                        item.BranchId == branchId &&
+                        item.ShiftDate == date &&
+                        item.IsActive &&
+                        item.DeletedAtUtc == null,
+                    token);
+                if (exists)
+                    continue;
+
+                _db.EmployeeShifts.Add(new EmployeeShift
+                {
+                    SalonId = owner.SalonId,
+                    EmployeeId = employee.Id,
+                    BranchId = branchId,
+                    ShiftDate = date,
+                    StartTime = new TimeOnly(10, 0),
+                    EndTime = new TimeOnly(19, 0),
+                    BreakMinutes = 60,
+                    CreatedByUserId = owner.Id
+                });
+                created++;
+            }
+        }
+
+        await _db.SaveChangesAsync(token);
+        return created;
     }
 
     private async Task<PurchaseSeedResult> SeedPurchasesAsync(
@@ -1112,6 +1278,8 @@ public sealed record KuwaitOperationalDemoSeedResult(
     int MembershipSubscriptions,
     int LoyaltyAccounts,
     int ServicePackages,
+    int CustomerOffers,
+    int EmployeeShifts,
     int Suppliers,
     int PurchaseOrders,
     int OpeningStockTransactions,
