@@ -30,6 +30,9 @@ try {
     if ($schemaState.State -eq "LegacyGuid") {
         throw "Database '$($schemaState.DatabaseName)' uses legacy GUID IDs. Run setup-project.ps1 with the explicit local recreation switches after taking any required backup."
     }
+    if ($schemaState.State -eq "LegacyNumeric") {
+        throw "Database '$($schemaState.DatabaseName)' uses an older numeric migration lineage. Point .env to a new empty database or migrate the old data with a reviewed one-time migration."
+    }
     if ($schemaState.State -eq "Unsupported") {
         throw "Database '$($schemaState.DatabaseName)' has unsupported salons.id type '$($schemaState.IdDataType)'. Expected bigint."
     }
