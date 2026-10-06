@@ -1,3 +1,4 @@
+using Salon.Application.Features.Pos;
 using System.Text.Json;
 using Salon.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
