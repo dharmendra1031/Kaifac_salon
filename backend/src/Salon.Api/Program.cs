@@ -1,5 +1,6 @@
 using System.Text;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Salon.Api.Authentication;
 using Salon.Api.Configuration;
@@ -26,6 +27,7 @@ using Salon.Api.Reports;
 using Salon.Application.Abstractions;
 using Salon.Application.Common.Security;
 using Salon.Application.Features.Authentication;
+using Salon.Application.Features.InitialSetup;
 using Salon.Application.Features.Reports;
 using Salon.Infrastructure;
 using Salon.Infrastructure.Configuration;
@@ -260,25 +262,94 @@ if (args.Any(argument => string.Equals(argument, "--seed-kuwait-demo-local", Str
 
     await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+    var demoConnection = dbContext.Database.GetDbConnection();
+    if (!demoConnection.DataSource.Contains("(localdb)", StringComparison.OrdinalIgnoreCase) ||
+        !demoConnection.Database.Equals("KaifacSalon", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            "Local Kuwait demo seeding requires the exact LocalDB database 'KaifacSalon'.");
+    }
+
     await dbContext.Database.MigrateAsync();
+
+    var foundationSeeder = scope.ServiceProvider.GetRequiredService<FoundationDataSeeder>();
+    var foundationResult = await foundationSeeder.SeedAsync();
+    await FoundationSeedIntegrityVerifier.VerifyAsync(dbContext, foundationResult);
+
+    var initialSetup = scope.ServiceProvider.GetRequiredService<IInitialSetupService>();
+    var setupStatus = await initialSetup.GetStatusAsync();
+    string? generatedOwnerPassword = null;
+    long ownerId;
+
+    if (!setupStatus.IsSetupCompleted)
+    {
+        generatedOwnerPassword =
+            $"Kf!{Convert.ToHexString(RandomNumberGenerator.GetBytes(12))}a1";
+
+        var setup = await initialSetup.InitializeAsync(
+            new InitializeSalonCommand(
+                CountryCode: "KW",
+                SalonCode: "KEIFAC",
+                SalonName: "Keifac Salon Demo",
+                BusinessPhone: "22224444",
+                BusinessEmail: "hello@keifac.local",
+                BranchCode: "SALMIYA",
+                BranchName: "Salmiya Marina",
+                BranchPhone: "22224445",
+                BranchEmail: "salmiya@keifac.local",
+                AddressLine1: "Salem Al Mubarak Street",
+                AddressLine2: null,
+                Locality: "Salmiya",
+                AdministrativeArea: "Hawalli",
+                PostalCode: null,
+                OwnerName: "Keifac Demo Owner",
+                OwnerEmail: "owner@keifac.local",
+                OwnerPhone: "50000001",
+                Password: generatedOwnerPassword,
+                EnabledLanguageCodes: ["ar", "en"]));
+        ownerId = setup.OwnerUserId;
+    }
+    else
+    {
+        ownerId = await dbContext.AppUsers
+            .AsNoTracking()
+            .Where(item =>
+                item.UserType == "OWNER" &&
+                item.IsActive &&
+                item.DeletedAtUtc == null &&
+                item.Salon.Settings.CountryCode == "KW")
+            .OrderBy(item => item.Id)
+            .Select(item => item.Id)
+            .FirstOrDefaultAsync();
+
+        if (ownerId <= 0)
+        {
+            throw new InvalidOperationException(
+                "Existing setup is not an active Kuwait salon with an OWNER account.");
+        }
+    }
+
+    await OwnerPermissionSynchronizer.SynchronizeAsync(dbContext);
+    await StarterRoleSynchronizer.SynchronizeAsync(dbContext);
+
     var masterSummary = await scope.ServiceProvider
         .GetRequiredService<KuwaitDemoSeeder>()
         .SeedLocalDevelopmentAsync();
-    var ownerId = await dbContext.AppUsers
-        .AsNoTracking()
-        .Where(item =>
-            item.UserType == "OWNER" &&
-            item.IsActive &&
-            item.DeletedAtUtc == null &&
-            item.Salon.Settings.CountryCode == "KW")
-        .OrderBy(item => item.Id)
-        .Select(item => item.Id)
-        .FirstAsync();
     var operationalSummary = await scope.ServiceProvider
         .GetRequiredService<KuwaitOperationalDemoSeeder>()
         .SeedAsync(ownerId);
+
+    Console.WriteLine(
+        $"Foundation demo prerequisites verified. Added: {foundationResult.Added}; updated: {foundationResult.Updated}.");
     Console.WriteLine(masterSummary);
     Console.WriteLine($"Operational demo: {operationalSummary}.");
+    if (generatedOwnerPassword is not null)
+    {
+        Console.WriteLine("Local demo login:");
+        Console.WriteLine("  Email: owner@keifac.local");
+        Console.WriteLine($"  Password: {generatedOwnerPassword}");
+        Console.WriteLine("Store this local demo password now; it is printed only on first bootstrap.");
+    }
     return;
 }
 
