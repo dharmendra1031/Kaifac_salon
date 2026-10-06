@@ -59,7 +59,12 @@ public sealed partial class EmployeeManagementService
             ValidateManageableOptionalBranch(access, command.BranchId);
             if (command.BranchId is long branchId)
             {
+                await EnsureAvailabilityEnabledAsync(scope.SalonId, branchId, token);
                 EnsureEmployeeAssignedToBranch(employee, branchId);
+            }
+            else
+            {
+                await EnsureAnyAvailabilityEnabledAsync(scope.SalonId, employee, token);
             }
 
             await EnsureNoAvailabilityOverlapAsync(
@@ -158,7 +163,12 @@ public sealed partial class EmployeeManagementService
             ValidateManageableOptionalBranch(access, command.BranchId);
             if (command.BranchId is long branchId)
             {
+                await EnsureAvailabilityEnabledAsync(scope.SalonId, branchId, token);
                 EnsureEmployeeAssignedToBranch(employee, branchId);
+            }
+            else
+            {
+                await EnsureAnyAvailabilityEnabledAsync(scope.SalonId, employee, token);
             }
 
             EnsureVersion(rule.VersionNumber, command.VersionNumber);
@@ -242,7 +252,12 @@ public sealed partial class EmployeeManagementService
                 EnsureActiveEmployeeForScheduling(employee);
                 if (rule.BranchId is long branchId)
                 {
+                    await EnsureAvailabilityEnabledAsync(scope.SalonId, branchId, token);
                     EnsureEmployeeAssignedToBranch(employee, branchId);
+                }
+                else
+                {
+                    await EnsureAnyAvailabilityEnabledAsync(scope.SalonId, employee, token);
                 }
 
                 await EnsureNoAvailabilityOverlapAsync(
