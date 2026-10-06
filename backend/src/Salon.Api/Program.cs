@@ -236,6 +236,21 @@ if (args.Any(argument => string.Equals(argument, "--seed-kuwait-demo", StringCom
     return;
 }
 
+if (args.Any(argument => string.Equals(argument, "--seed-kuwait-demo-local", StringComparison.OrdinalIgnoreCase)))
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Local Kuwait demo seeding is allowed only in Development.");
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+    await dbContext.Database.MigrateAsync();
+    Console.WriteLine(
+        await scope.ServiceProvider
+            .GetRequiredService<KuwaitDemoSeeder>()
+            .SeedLocalDevelopmentAsync());
+    return;
+}
+
 if (args.Any(argument =>
         string.Equals(argument, "--seed-multi-branch-smoke", StringComparison.OrdinalIgnoreCase)))
 {
