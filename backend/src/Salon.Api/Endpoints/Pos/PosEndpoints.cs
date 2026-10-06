@@ -9,6 +9,7 @@ namespace Salon.Api.Endpoints.Pos;
 
 public static class PosEndpoints
 {
+    private const string TempDraftContextLineKey = "__POS_DRAFT_CONTEXT__";
     public static IEndpointRouteBuilder MapPosEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var pos = endpoints.MapGroup("/api/pos")
@@ -228,9 +229,13 @@ public static class PosEndpoints
             .Where(item => item.SalonId == scope.SalonId && item.BranchId == branchId && item.PosNo == posNo && item.UserId == scope.UserId)
             .OrderBy(item => item.DisplayOrder)
             .ToListAsync(token);
+        var contextRow = rows.FirstOrDefault(item => item.LineKey == TempDraftContextLineKey);
+        var lineRows = rows.Where(item => item.LineKey != TempDraftContextLineKey).ToArray();
         return Results.Ok(new InvoiceLinesTempResponse(
-            branchId, posNo, rows.FirstOrDefault()?.DraftContextJson ?? "{}",
-            rows.Select(item => new InvoiceLineTempRequest(item.LineKey, item.LineJson)).ToArray()));
+            branchId,
+            posNo,
+            contextRow?.DraftContextJson ?? lineRows.FirstOrDefault()?.DraftContextJson ?? "{}",
+            lineRows.Select(item => new InvoiceLineTempRequest(item.LineKey, item.LineJson)).ToArray()));
     }
 
     private static async Task<IResult> SaveTempInvoiceLinesAsync(
@@ -247,14 +252,38 @@ public static class PosEndpoints
             item.Id == request.BranchId && item.SalonId == scope.SalonId && item.PosNo == request.PosNo && item.IsActive && item.DeletedAtUtc == null, token);
         if (!validPos) return Results.Problem(statusCode: 409, title: "Conflict", detail: "Branch POS number does not match.");
         var lines = request.Lines?.ToArray() ?? [];
-        if (lines.Length > 200 || lines.Any(item => string.IsNullOrWhiteSpace(item.LineKey) || item.LineKey.Length > 160 || string.IsNullOrWhiteSpace(item.LineJson)) || lines.Select(item => item.LineKey).Distinct(StringComparer.Ordinal).Count() != lines.Length)
+        if (lines.Length > 200 ||
+            lines.Any(item =>
+                string.IsNullOrWhiteSpace(item.LineKey) ||
+                item.LineKey.Length > 160 ||
+                item.LineKey == TempDraftContextLineKey ||
+                string.IsNullOrWhiteSpace(item.LineJson)) ||
+            lines.Select(item => item.LineKey).Distinct(StringComparer.Ordinal).Count() != lines.Length)
+        {
             return await ValidationProblemAsync("lines", "Temporary invoice lines are invalid.");
+        }
         if (string.IsNullOrWhiteSpace(request.DraftContextJson))
             return await ValidationProblemAsync("draftContextJson", "Temporary invoice context is required.");
 
         var existing = await dbContext.InvoiceLinesTemp.Where(item =>
             item.SalonId == scope.SalonId && item.BranchId == request.BranchId && item.PosNo == request.PosNo && item.UserId == scope.UserId).ToListAsync(token);
         dbContext.InvoiceLinesTemp.RemoveRange(existing);
+
+        // Keep checkout context even when the cart has no lines. The reserved row
+        // is filtered out on reads and avoids a schema migration for this temp-only table.
+        dbContext.InvoiceLinesTemp.Add(new InvoiceLineTemp
+        {
+            SalonId = scope.SalonId,
+            BranchId = request.BranchId,
+            PosNo = request.PosNo,
+            UserId = scope.UserId,
+            LineKey = TempDraftContextLineKey,
+            DisplayOrder = 0,
+            LineJson = "{}",
+            DraftContextJson = request.DraftContextJson,
+            CreatedByUserId = scope.UserId
+        });
+
         for (var index = 0; index < lines.Length; index++)
         {
             dbContext.InvoiceLinesTemp.Add(new InvoiceLineTemp
@@ -264,7 +293,7 @@ public static class PosEndpoints
                 PosNo = request.PosNo,
                 UserId = scope.UserId,
                 LineKey = lines[index].LineKey,
-                DisplayOrder = index,
+                DisplayOrder = index + 1,
                 LineJson = lines[index].LineJson,
                 DraftContextJson = request.DraftContextJson,
                 CreatedByUserId = scope.UserId
