@@ -8,6 +8,7 @@ import { SplitPaymentList, type NumericPaymentField } from './SplitPaymentList';
 import { applyPaymentKey, type PaymentKey } from './paymentKeypad';
 
 export interface PaymentDialogProps {
+  allPaymentsValid: boolean;
   billTotal: number;
   canCreateSale: boolean;
   copy: PaymentCopy;
@@ -41,6 +42,7 @@ export interface PaymentDialogProps {
 }
 
 export function PaymentDialog({
+  allPaymentsValid,
   billTotal,
   canCreateSale,
   copy,
@@ -403,7 +405,7 @@ export function PaymentDialog({
                 <dd>{formatMoney(Math.abs(paymentDifference), currency, digits)}</dd>
               </div>
             </dl>
-            {isSplitPaymentOpen && paymentTotal > 0 && paymentDifference === 0 && (
+            {isSplitPaymentOpen && allPaymentsValid && (
               <div className="split-payment-complete" role="status">
                 ✓ {copy.paymentComplete}
               </div>

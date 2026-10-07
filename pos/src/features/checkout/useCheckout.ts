@@ -487,6 +487,7 @@ export function useCheckout({
     mobileView,
     payment: {
       add: paymentFlow.addPayment,
+      allPaymentsValid: paymentFlow.allPaymentsValid,
       billTotal,
       close: () => {
         if (!isCompletionLocked) setIsPaymentOpen(false);

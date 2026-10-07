@@ -264,6 +264,7 @@ function CheckoutScreen({
 
       {checkout.payment.isOpen && checkout.quote && (
         <PaymentDialog
+          allPaymentsValid={checkout.payment.allPaymentsValid}
           billTotal={checkout.payment.billTotal}
           canCreateSale={checkout.canCreateSale}
           copy={checkout.copy}
