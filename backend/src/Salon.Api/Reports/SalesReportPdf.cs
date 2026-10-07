@@ -394,10 +394,18 @@ public static class SalesReportPdf
                     StringSplitOptions.RemoveEmptyEntries);
 
             var customerText = parts.ElementAtOrDefault(2) ?? string.Empty;
-            var mobileText = parts.ElementAtOrDefault(3) ?? string.Empty;
+            var fourthPart = parts.ElementAtOrDefault(3) ?? string.Empty;
+            var fourthIsEmployee = fourthPart.StartsWith(
+                "Employee:",
+                StringComparison.OrdinalIgnoreCase);
+            var mobileText = fourthIsEmployee
+                ? string.Empty
+                : fourthPart;
             var employeeText = string.Join(
                 " · ",
-                parts.Skip(4));
+                fourthIsEmployee
+                    ? parts.Skip(3)
+                    : parts.Skip(4));
 
             table.Rows.Add(
                 FormatReportDateText(parts.ElementAtOrDefault(0)),
