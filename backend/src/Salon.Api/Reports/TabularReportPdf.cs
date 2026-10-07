@@ -844,6 +844,9 @@ public static class TabularReportPdf
                 "staff-product-sales" =>
                     new("الموظف", "الموظف", "مبيعات المنتجات", "الكمية", "صافي المبيعات", "الخصم"),
 
+                "top-selling-products-report" =>
+                    new("رمز المنتج", "المنتج", "التفاصيل", "الكمية المباعة", "صافي المبيعات", "التكلفة"),
+
                 "slow-moving-products" =>
                     new("المنتج", "المنتج", "رمز المنتج", "الكمية المباعة", "صافي المبيعات", "المخزون"),
 
@@ -1186,6 +1189,9 @@ public static class TabularReportPdf
 
             "staff-product-sales" =>
                 new("Employee", "Employee", "Product Sales", "Quantity", "Net Sales", "Discount"),
+
+            "top-selling-products-report" =>
+                new("Product Code", "Product", "Details", "Sold Qty", "Net Sales", "Cost"),
 
             "slow-moving-products" =>
                 new("Product", "Product", "Product Code", "Sold Qty", "Net Sales", "Stock On Hand"),
