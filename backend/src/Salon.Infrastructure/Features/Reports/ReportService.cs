@@ -1187,8 +1187,17 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
 
             case "service-performance":
                 {
+                    var employeeNames =
+                        await GetPrimaryEmployeeNamesByServiceAsync(
+                            branch,
+                            from,
+                            to,
+                            asOfUtc,
+                            token);
+
                     var serviceQuery = _dbContext.InvoiceLines
-                        .AsNoTracking().Where(item =>
+                        .AsNoTracking()
+                        .Where(item =>
                             item.SalonId == branch.SalonId &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.Invoice.CreatedAtUtc <= asOfUtc &&
@@ -1205,34 +1214,171 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
 
                     totalCount = await serviceQuery.CountAsync(token);
 
-                    rows = await serviceQuery.OrderByDescending(group =>
-                            group.Sum(item => item.LineTotalAmount))
+                    var servicePage = await serviceQuery
+                        .Select(group => new
+                        {
+                            group.Key.ItemCodeSnapshot,
+                            group.Key.ItemNameEnglishSnapshot,
+                            Quantity = group.Sum(item => item.Quantity),
+                            NetSales = group.Sum(item => item.LineTotalAmount),
+                            Tax = group.Sum(item => item.TaxAmount)
+                        })
+                        .OrderByDescending(item => item.NetSales)
+                        .ThenBy(item => item.ItemNameEnglishSnapshot)
                         .Skip(skip)
                         .Take(pageSize)
-                        .Select(group =>
-                            new TabularReportRowResult(
-                                group.Key.ItemCodeSnapshot,
-
-                                group.Key.ItemNameEnglishSnapshot,
-
-                                "Service sales",
-
-                                (int)group.Sum(item =>
-                                    item.Quantity),
-
-                                // Grid ka Net Sales ab PDF ke NetSales ke same hai.
-                                group.Sum(item =>
-                                    item.LineTotalAmount),
-
-                                group.Sum(item =>
-                                    item.TaxAmount)))
                         .ToArrayAsync(token);
+
+                    rows = servicePage
+                        .Select(item => new TabularReportRowResult(
+                            item.ItemCodeSnapshot,
+                            item.ItemNameEnglishSnapshot,
+                            employeeNames.TryGetValue(
+                                item.ItemCodeSnapshot,
+                                out var names)
+                                ? $"Employee: {names}"
+                                : "Employee: Not assigned",
+                            (int)item.Quantity,
+                            item.NetSales,
+                            item.Tax))
+                        .ToArray();
+
+                    break;
+                }
+
+            case "service-wise-quantity":
+                {
+                    var employeeNames =
+                        await GetPrimaryEmployeeNamesByServiceAsync(
+                            branch,
+                            from,
+                            to,
+                            asOfUtc,
+                            token);
+
+                    var quantityQuery = _dbContext.InvoiceLines
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.BranchId == branch.BranchId &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.LineType == InvoiceLineTypes.Service &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to)
+                        .GroupBy(item => new
+                        {
+                            item.ItemCodeSnapshot,
+                            item.ItemNameEnglishSnapshot
+                        });
+
+                    totalCount = await quantityQuery.CountAsync(token);
+
+                    var quantityPage = await quantityQuery
+                        .Select(group => new
+                        {
+                            group.Key.ItemCodeSnapshot,
+                            group.Key.ItemNameEnglishSnapshot,
+                            Transactions = group.Count(),
+                            Quantity = group.Sum(item => item.Quantity),
+                            NetSales = group.Sum(item => item.LineTotalAmount)
+                        })
+                        .OrderByDescending(item => item.Quantity)
+                        .ThenByDescending(item => item.NetSales)
+                        .ThenBy(item => item.ItemNameEnglishSnapshot)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .ToArrayAsync(token);
+
+                    rows = quantityPage
+                        .Select(item => new TabularReportRowResult(
+                            item.ItemCodeSnapshot,
+                            item.ItemNameEnglishSnapshot,
+                            employeeNames.TryGetValue(
+                                item.ItemCodeSnapshot,
+                                out var names)
+                                ? $"Employee: {names}"
+                                : "Employee: Not assigned",
+                            item.Transactions,
+                            item.Quantity,
+                            item.NetSales))
+                        .ToArray();
+
+                    break;
+                }
+
+            case "service-wise-revenue":
+                {
+                    var employeeNames =
+                        await GetPrimaryEmployeeNamesByServiceAsync(
+                            branch,
+                            from,
+                            to,
+                            asOfUtc,
+                            token);
+
+                    var revenueQuery = _dbContext.InvoiceLines
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.BranchId == branch.BranchId &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.LineType == InvoiceLineTypes.Service &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to)
+                        .GroupBy(item => new
+                        {
+                            item.ItemCodeSnapshot,
+                            item.ItemNameEnglishSnapshot
+                        });
+
+                    totalCount = await revenueQuery.CountAsync(token);
+
+                    var revenuePage = await revenueQuery
+                        .Select(group => new
+                        {
+                            group.Key.ItemCodeSnapshot,
+                            group.Key.ItemNameEnglishSnapshot,
+                            Quantity = group.Sum(item => item.Quantity),
+                            Revenue = group.Sum(item => item.LineTotalAmount),
+                            Tax = group.Sum(item => item.TaxAmount)
+                        })
+                        .OrderByDescending(item => item.Revenue)
+                        .ThenBy(item => item.ItemNameEnglishSnapshot)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .ToArrayAsync(token);
+
+                    rows = revenuePage
+                        .Select(item => new TabularReportRowResult(
+                            item.ItemCodeSnapshot,
+                            item.ItemNameEnglishSnapshot,
+                            employeeNames.TryGetValue(
+                                item.ItemCodeSnapshot,
+                                out var names)
+                                ? $"Employee: {names}"
+                                : "Employee: Not assigned",
+                            (int)item.Quantity,
+                            item.Revenue,
+                            item.Tax))
+                        .ToArray();
 
                     break;
                 }
 
             case "service-wise-discount":
                 {
+                    var employeeNames =
+                        await GetPrimaryEmployeeNamesByServiceAsync(
+                            branch,
+                            from,
+                            to,
+                            asOfUtc,
+                            token);
+
                     var serviceDiscountQuery = _dbContext.InvoiceLines
                         .AsNoTracking()
                         .Where(item =>
@@ -1252,24 +1398,97 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
 
                     totalCount = await serviceDiscountQuery.CountAsync(token);
 
-                    rows = await serviceDiscountQuery
-                        .OrderByDescending(group =>
-                            group.Sum(item =>
-                                item.LineAdjustmentAmount +
-                                item.AllocatedInvoiceAdjustmentAmount))
-                        .ThenBy(group => group.Key.ItemNameEnglishSnapshot)
-                        .Skip(skip)
-                        .Take(pageSize)
-                        .Select(group => new TabularReportRowResult(
+                    var discountPage = await serviceDiscountQuery
+                        .Select(group => new
+                        {
                             group.Key.ItemCodeSnapshot,
                             group.Key.ItemNameEnglishSnapshot,
-                            "Service discount",
-                            (int)group.Sum(item => item.Quantity),
-                            group.Sum(item =>
+                            Quantity = group.Sum(item => item.Quantity),
+                            Discount = group.Sum(item =>
                                 item.LineAdjustmentAmount +
                                 item.AllocatedInvoiceAdjustmentAmount),
-                            group.Sum(item => item.LineTotalAmount)))
+                            NetSales = group.Sum(item => item.LineTotalAmount)
+                        })
+                        .OrderByDescending(item => item.Discount)
+                        .ThenBy(item => item.ItemNameEnglishSnapshot)
+                        .Skip(skip)
+                        .Take(pageSize)
                         .ToArrayAsync(token);
+
+                    rows = discountPage
+                        .Select(item => new TabularReportRowResult(
+                            item.ItemCodeSnapshot,
+                            item.ItemNameEnglishSnapshot,
+                            employeeNames.TryGetValue(
+                                item.ItemCodeSnapshot,
+                                out var names)
+                                ? $"Employee: {names}"
+                                : "Employee: Not assigned",
+                            (int)item.Quantity,
+                            item.Discount,
+                            item.NetSales))
+                        .ToArray();
+
+                    break;
+                }
+
+            case "service-wise-tax":
+                {
+                    var employeeNames =
+                        await GetPrimaryEmployeeNamesByServiceAsync(
+                            branch,
+                            from,
+                            to,
+                            asOfUtc,
+                            token);
+
+                    var taxQuery = _dbContext.InvoiceLines
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.BranchId == branch.BranchId &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.LineType == InvoiceLineTypes.Service &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to)
+                        .GroupBy(item => new
+                        {
+                            item.ItemCodeSnapshot,
+                            item.ItemNameEnglishSnapshot
+                        });
+
+                    totalCount = await taxQuery.CountAsync(token);
+
+                    var taxPage = await taxQuery
+                        .Select(group => new
+                        {
+                            group.Key.ItemCodeSnapshot,
+                            group.Key.ItemNameEnglishSnapshot,
+                            Quantity = group.Sum(item => item.Quantity),
+                            Tax = group.Sum(item => item.TaxAmount),
+                            Taxable = group.Sum(item => item.TaxableBaseAmount)
+                        })
+                        .OrderByDescending(item => item.Tax)
+                        .ThenBy(item => item.ItemNameEnglishSnapshot)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .ToArrayAsync(token);
+
+                    rows = taxPage
+                        .Select(item => new TabularReportRowResult(
+                            item.ItemCodeSnapshot,
+                            item.ItemNameEnglishSnapshot,
+                            employeeNames.TryGetValue(
+                                item.ItemCodeSnapshot,
+                                out var names)
+                                ? $"Employee: {names}"
+                                : "Employee: Not assigned",
+                            (int)item.Quantity,
+                            item.Tax,
+                            item.Taxable))
+                        .ToArray();
 
                     break;
                 }
