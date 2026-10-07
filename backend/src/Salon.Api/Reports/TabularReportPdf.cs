@@ -362,7 +362,7 @@ public static class TabularReportPdf
                 Definition("ProductTax", "ProductTaxRows",
                     new("ProductCode", "ProductName", "Detail", "Quantity", "Notes", "TaxAmount", "TaxableAmount", "CurrencyCode")),
 
-            "product-performance" =>
+            "product-performance" or "top-selling-products-report" =>
                 Definition("ProductPerformance", "ProductPerformanceRows",
                     new("ProductCode", "ProductName", "Detail", "Quantity", "Notes", "NetSales", "CostAmount", "CurrencyCode")),
 
@@ -623,11 +623,14 @@ public static class TabularReportPdf
                 "daily-closing-report" =>
                     new("الجلسة", "التاريخ", "الكاشير / الحالة", "العدد", "النقد المتوقع", "الفرق"),
 
-                "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" =>
+                "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" or "wamd-payment-collection" =>
                     new("الدفع", "طريقة الدفع", "التاريخ / الفاتورة", "العدد", "المبلغ", "إضافي"),
 
                 "cashier-wise-collection" =>
                     new("الكاشير", "الكاشير", "التحصيل", "الحركات", "المبلغ", "الفواتير"),
+
+                "staff-wise-collection" =>
+                    new("الموظف", "الموظف", "توزيع تحصيل الخدمات", "الحركات", "صافي التحصيل", "المرتجعات"),
 
                 "cash-short-excess-report" =>
                     new("الجلسة", "الكاشير", "التاريخ / النقد", "العدد", "الفرق", "القيمة المطلقة"),
@@ -734,8 +737,17 @@ public static class TabularReportPdf
                 "appointment-completion" =>
                     new("التاريخ", "التاريخ", "المكتملة", "المكتملة", "الإجمالي", "إضافي"),
 
+                "service-wise-quantity" =>
+                    new("رمز الخدمة", "الخدمة", "الموظف", "الحركات", "الكمية", "صافي المبيعات"),
+
+                "service-wise-revenue" =>
+                    new("رمز الخدمة", "الخدمة", "الموظف", "الكمية", "الإيراد", "الضريبة"),
+
                 "service-wise-discount" =>
-                    new("الخدمة", "الخدمة", "التفاصيل", "الكمية", "الخصم", "صافي المبيعات"),
+                    new("الخدمة", "الخدمة", "الموظف", "الكمية", "الخصم", "صافي المبيعات"),
+
+                "service-wise-tax" =>
+                    new("رمز الخدمة", "الخدمة", "الموظف", "الكمية", "الضريبة", "الخاضع للضريبة"),
 
                 "most-popular-services" or "least-popular-services" =>
                     new("الخدمة", "الخدمة", "الشعبية", "الكمية", "صافي المبيعات", "الضريبة"),
@@ -954,11 +966,14 @@ public static class TabularReportPdf
             "daily-closing-report" =>
                 new("Session", "Date", "Cashier / Status", "Count", "Expected Cash", "Variance"),
 
-            "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" =>
+            "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" or "wamd-payment-collection" =>
                 new("Payment", "Payment Method", "Date / Invoice", "Count", "Amount", "Secondary"),
 
             "cashier-wise-collection" =>
                 new("Cashier", "Cashier", "Collection", "Transactions", "Amount", "Invoices"),
+
+            "staff-wise-collection" =>
+                new("Employee", "Employee", "Service Collection Allocation", "Transactions", "Net Collection", "Refunds"),
 
             "cash-short-excess-report" =>
                 new("Session", "Cashier", "Date / Cash", "Count", "Variance", "Absolute Variance"),
@@ -1065,8 +1080,17 @@ public static class TabularReportPdf
             "appointment-completion" =>
                 new("Date", "Date", "Completed", "Completed", "Total", "Secondary"),
 
+            "service-wise-quantity" =>
+                new("Service Code", "Service", "Employee", "Transactions", "Quantity", "Net Sales"),
+
+            "service-wise-revenue" =>
+                new("Service Code", "Service", "Employee", "Quantity", "Revenue", "Tax"),
+
             "service-wise-discount" =>
-                new("Service", "Service", "Details", "Quantity", "Discount", "Net Sales"),
+                new("Service", "Service", "Employee", "Quantity", "Discount", "Net Sales"),
+
+            "service-wise-tax" =>
+                new("Service Code", "Service", "Employee", "Quantity", "Tax", "Taxable Amount"),
 
             "most-popular-services" or "least-popular-services" =>
                 new("Service", "Service", "Popularity", "Quantity", "Net Sales", "Tax"),
