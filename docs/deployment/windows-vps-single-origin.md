@@ -1,6 +1,6 @@
 # Windows VPS: one folder, one URL
 
-The published API is the **one IIS website**. Admin and POS are static files inside its `wwwroot`:
+The published API is the **one IIS website**. Admin and POS are static files inside its `wwwroot`. `C:\Sites\Salon` below is an example; on the VPS use the **new client's** website physical path shown in IIS (the screenshot shows a `C:\HostingSpaces\...\wwwroot` path):
 
 ```text
 C:\Sites\Salon\                 <- IIS website physical path
@@ -18,6 +18,21 @@ C:\Sites\Salon\                 <- IIS website physical path
 
 The API handles `https://YOUR-DOMAIN/api/*` and `/health/*`. The same API serves `/uploads/*`. Admin routes fall back to the Admin index; POS routes fall back to the POS index. Unknown API and upload paths return 404, not Admin HTML. No extra IIS applications, URL Rewrite rules, or second ports are needed.
 
+## Same VPS, another client already running
+
+The existing client site must remain untouched. Before copying or seeding, verify these are **different** for the new client:
+
+| Item | New client requirement |
+| --- | --- |
+| IIS website and HTTPS host binding | New domain bound to the new website |
+| IIS application pool | Separate pool and identity |
+| Website physical path | New client's `...\wwwroot`, never the existing client's folder |
+| SQL database | Separate database and preferably a separate SQL login |
+| `.env` | New file with unique JWT and setup keys; never copy the other client's file |
+| `wwwroot\uploads` | Directory inside the new client's site only |
+
+The .NET 8 Hosting Bundle is installed server-wide and can be shared. Database, files, app pool, domain binding, and secrets cannot be shared. The API's `.env` loader **does not override existing process environment variables**. Check IIS app-pool and machine environment settings for `ConnectionStrings__DefaultConnection`, `Jwt__Key`, `InitialSetup__Key`, and `Cors__AllowedOrigins__0`; do not let another client's global values override this site's `.env`. If either site's effective database name or physical path is unclear, do not run `--seed-foundation` yet: that command applies migrations to the effective configured database.
+
 ## 1. Build a clean package on the development machine
 
 Use Windows PowerShell from the repository root. Choose a **new empty** output folder each time:
@@ -30,24 +45,25 @@ The script builds Admin with `VITE_API_BASE_URL=/`, POS with `VITE_API_BASE_URL=
 
 ## 2. Prepare the Windows VPS
 
-1. Point the domain DNS at the VPS. Install IIS and the .NET 8 Hosting Bundle. In IIS, create **one website** with HTTPS binding and physical path `C:\Sites\Salon`. Use an application pool with **No Managed Code**. The certificate must match the site domain.
+1. Point the new domain DNS at the VPS. Install IIS and the .NET 8 Hosting Bundle if absent. In IIS, create **one new website** with the new domain's HTTPS binding and its own physical path (for example `C:\Sites\Salon`; use the screenshot's new-client path on this VPS). Use a **separate** application pool with **No Managed Code**. The certificate must match the new domain.
 2. Use a dedicated SQL Server database for this site. Before changing an existing database, take a backup and confirm its migration lineage. Do not point a new salon at another salon's database.
-3. Create `C:\Sites\Salon\.env` on the VPS with production values. Set `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__DefaultConnection`, `Jwt__Issuer`, `Jwt__Audience`, a unique strong `Jwt__Key`, `Jwt__AccessTokenMinutes=21600`, a different strong `InitialSetup__Key`, and `Cors__AllowedOrigins__0=https://YOUR-DOMAIN`. The CORS value is only the origin, without a path or trailing slash. Frontend API URLs are already built as `/`; `VITE_API_BASE_URL` is not needed on the VPS. Do not copy the repository's local `.env`. Give only the IIS app pool and server administrators read access to this file.
-4. Create `C:\Sites\Salon\wwwroot\uploads`. Grant the IIS app pool identity read access to the site and write access to `uploads`. Keep `uploads` and `.env` during every later deployment. PDF reports read the salon logo from this same upload directory.
+3. Create `.env` in the new website's **physical path** on the VPS with production values. Set `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__DefaultConnection`, `Jwt__Issuer`, `Jwt__Audience`, a unique strong `Jwt__Key`, `Jwt__AccessTokenMinutes=21600`, a different strong `InitialSetup__Key`, and `Cors__AllowedOrigins__0=https://YOUR-DOMAIN`. The CORS value is only the origin, without a path or trailing slash. Frontend API URLs are already built as `/`; `VITE_API_BASE_URL` is not needed on the VPS. Do not copy the repository's local `.env` or the other client's `.env`. Give only the new IIS app pool and server administrators read access to this file.
+4. Create `wwwroot\uploads` **inside that new physical path**. Grant the new IIS app pool identity read access to its site and write access to its uploads. Keep its `uploads` and `.env` during every later deployment. PDF reports read the salon logo from this same upload directory.
 5. Keep the IIS app pool stopped until the package is copied and the database seed below succeeds. Do not use `start-development.ps1` or demo seed commands on the VPS.
 
 ## 3. Deploy and check
 
-Copy the **contents** of the new package into the website folder while the app pool is stopped, preserving `.env` and `wwwroot\uploads`. For example, after transferring the package folder to `D:\Transfer\salon-site` on the VPS:
+Copy the **contents** of the new package into the new website folder while only its app pool is stopped, preserving its `.env` and `wwwroot\uploads`. Set `$siteRoot` to the **exact new-client physical path shown in IIS**; do not use the other client's path. For example, after transferring the package folder to `D:\Transfer\salon-site` on the VPS:
 
 ```powershell
-Copy-Item -Path 'D:\Transfer\salon-site\*' -Destination 'C:\Sites\Salon' -Recurse -Force
+$siteRoot = 'C:\HostingSpaces\...\wwwroot' # replace with exact new-client IIS physical path
+Copy-Item -Path 'D:\Transfer\salon-site\*' -Destination $siteRoot -Recurse -Force
 ```
 
 Apply the committed EF migrations and foundation seed to the **verified site database** from the published folder:
 
 ```powershell
-Push-Location C:\Sites\Salon
+Push-Location $siteRoot
 dotnet .\Salon.Api.dll --seed-foundation
 Pop-Location
 ```
