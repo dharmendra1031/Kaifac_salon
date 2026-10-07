@@ -4862,6 +4862,9 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         int pageSize,
         CancellationToken token = default)
     {
+        var requestedReportKey = reportKey;
+        reportKey = ReportKeys.Normalize(reportKey);
+
         ValidateRange(from, to);
         if (page < 1) throw new ArgumentException("Page must be at least 1.");
         if (pageSize is < 1 or > 200) throw new ArgumentException("Page size must be between 1 and 200.");
@@ -5202,7 +5205,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         }
 
         return new TabularReportResult(
-            reportKey,
+            requestedReportKey,
             "details",
             branch.BranchId,
             from,
