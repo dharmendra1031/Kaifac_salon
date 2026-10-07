@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Salon.Api.Authentication;
 using Salon.Api.Configuration;
+using Salon.Api.Development;
 using Salon.Api.Endpoints.Administration;
 using Salon.Api.Endpoints.Appointments;
 using Salon.Api.Endpoints.Authentication;
@@ -55,7 +56,9 @@ if (args.Any(argument =>
     return;
 }
 
-var builder = WebApplication.CreateBuilder(args);
+var resetDevelopmentPassword = DevelopmentPasswordResetCommand.IsRequested(args);
+var builder = WebApplication.CreateBuilder(
+    resetDevelopmentPassword ? Array.Empty<string>() : args);
 
 builder.Services.AddExceptionHandler<PosExceptionHandler>();
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
@@ -220,6 +223,12 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+if (resetDevelopmentPassword)
+{
+    await DevelopmentPasswordResetCommand.ExecuteAsync(app, args);
+    return;
+}
 
 ReportContractValidator.ValidateEmbeddedContracts();
 
