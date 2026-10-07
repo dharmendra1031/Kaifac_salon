@@ -9,6 +9,8 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
 $environmentFile = Join-Path $repoRoot ".env"
+$toolOutputPath = Join-Path $repoRoot "backend/.artifacts/dev-password-reset"
+$toolAssembly = Join-Path $toolOutputPath "Salon.Api.dll"
 
 function Convert-SecureStringToPlainText {
     param(
@@ -75,7 +77,21 @@ try {
         [EnvironmentVariableTarget]::Process
     )
 
-    & dotnet run --project $backendProject --no-launch-profile -- --reset-dev-password --login $Login
+    # Build into an isolated output folder so a running Salon.Api process
+    # never locks the files required by this development utility.
+    New-Item -ItemType Directory -Force -Path $toolOutputPath | Out-Null
+
+    & dotnet build $backendProject --output $toolOutputPath --nologo
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Development password reset build failed with exit code $LASTEXITCODE."
+    }
+
+    if (-not (Test-Path $toolAssembly)) {
+        throw "Development password reset assembly was not created: $toolAssembly"
+    }
+
+    & dotnet $toolAssembly --reset-dev-password --login $Login
 
     if ($LASTEXITCODE -ne 0) {
         throw "Development password reset failed with exit code $LASTEXITCODE."
