@@ -5141,7 +5141,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     break;
                 }
 
-            case "staff-wise-sales":
+            case "employee-sales":
                 {
                     var staffServiceLines = _dbContext.InvoiceLineEmployees
                         .AsNoTracking()
