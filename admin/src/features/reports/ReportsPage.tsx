@@ -288,7 +288,8 @@ export function ReportsPage() {
 
   const isSingleDateReport = singleDateReportKeys.has(reportKey);
   const supportsDetails = detailReportKeys.has(reportKey);
-  const usesBranchFilter = categoryKey === 'branch-reports';
+  const usesBranchFilter =
+    categoryKey === 'branch-reports' || reportKey === 'branch-wise-collection';
   const selectedBranchId = usesBranchFilter ? branchFilterId : null;
 
   useEffect(() => {
