@@ -1186,10 +1186,6 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             //    totalCount = await serviceQuery.CountAsync(token); rows = await serviceQuery.OrderByDescending(group => group.Sum(item => item.DiscountedAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.ItemCodeSnapshot, group.Key.ItemNameEnglishSnapshot, "Service sales", (int)group.Sum(item => item.Quantity), group.Sum(item => item.DiscountedAmount), group.Sum(item => item.TaxAmount))).ToArrayAsync(token); break;
 
             case "service-performance":
-            case "service-wise-quantity":
-            case "service-wise-revenue":
-            case "service-wise-discount":
-            case "service-wise-tax":
                 {
                     var employeeNames =
                         await GetPrimaryEmployeeNamesByServiceAsync(
@@ -5064,6 +5060,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 }
 
             case "service-performance":
+            case "service-wise-quantity":
+            case "service-wise-revenue":
+            case "service-wise-discount":
+            case "service-wise-tax":
                 {
                     var serviceLines = _dbContext.InvoiceLines
                         .AsNoTracking()
