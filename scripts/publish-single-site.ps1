@@ -56,6 +56,9 @@ try {
     if (Test-Path -LiteralPath (Join-Path $webRoot 'uploads')) {
         throw 'Publish output unexpectedly contains uploads.'
     }
+    if (Test-Path -LiteralPath (Join-Path $output '.env')) {
+        throw 'Publish output unexpectedly contains .env.'
+    }
 
     Write-Host "Single-site package ready: $output"
 }
