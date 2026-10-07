@@ -5289,7 +5289,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         reportKey == "top-selling-products-report" ||
                         reportKey == "slow-moving-products")
                     {
-                        var productQuery = _dbContext.BranchProductSettings
+                        var branchProducts = await _dbContext.BranchProductSettings
                             .AsNoTracking()
                             .Where(item =>
                                 item.SalonId == branch.SalonId &&
@@ -5297,22 +5297,49 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 item.IsActive &&
                                 item.DeletedAtUtc == null &&
                                 item.Product.IsActive &&
-                                item.Product.DeletedAtUtc == null);
+                                item.Product.DeletedAtUtc == null)
+                            .Select(item => new
+                            {
+                                item.ProductId,
+                                item.Product.Code,
+                                item.Product.NameEnglish,
+                                item.Product.CostPrice
+                            })
+                            .OrderBy(item => item.NameEnglish)
+                            .ToArrayAsync(token);
 
-                        totalCount = await productQuery.CountAsync(token);
+                        if (branchProducts.Length == 0)
+                        {
+                            branchProducts = await _dbContext.Products
+                                .AsNoTracking()
+                                .Where(item =>
+                                    item.SalonId == branch.SalonId &&
+                                    item.IsActive &&
+                                    item.DeletedAtUtc == null)
+                                .Select(item => new
+                                {
+                                    ProductId = item.Id,
+                                    item.Code,
+                                    item.NameEnglish,
+                                    item.CostPrice
+                                })
+                                .OrderBy(item => item.NameEnglish)
+                                .ToArrayAsync(token);
+                        }
 
-                        rows = await productQuery
-                            .OrderBy(item => item.Product.NameEnglish)
+                        totalCount = branchProducts.Length;
+
+                        rows = branchProducts
                             .Skip(skip)
                             .Take(pageSize)
                             .Select(item => new TabularReportRowResult(
                                 item.ProductId.ToString(),
-                                item.Product.NameEnglish,
-                                item.Product.Code + " · No sale transaction in selected period",
+                                item.NameEnglish,
+                                item.Code + " · No sale transaction in selected period",
                                 0,
                                 0m,
-                                item.Product.CostPrice))
-                            .ToArrayAsync(token);
+                                item.CostPrice))
+                            .ToArray();
                     }
                     else
                     {
