@@ -19,19 +19,15 @@ function Get-ConnectionStringFromEnvironmentFile {
         $values[$key] = $value
     }
 
-    $configured = [Environment]::GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
-    if ([string]::IsNullOrWhiteSpace($configured)) {
-        if (-not $values.ContainsKey("ConnectionStrings__DefaultConnection")) {
-            throw "ConnectionStrings__DefaultConnection is missing from '$Path'."
-        }
-        $configured = [string]$values["ConnectionStrings__DefaultConnection"]
+    if (-not $values.ContainsKey("ConnectionStrings__DefaultConnection")) {
+        throw "ConnectionStrings__DefaultConnection is missing from '$Path'."
     }
+    $configured = [string]$values["ConnectionStrings__DefaultConnection"]
 
     for ($pass = 0; $pass -lt 10; $pass++) {
         $before = $configured
         foreach ($key in $values.Keys) {
-            $replacement = [Environment]::GetEnvironmentVariable([string]$key)
-            if ([string]::IsNullOrWhiteSpace($replacement)) { $replacement = [string]$values[$key] }
+            $replacement = [string]$values[$key]
             $configured = $configured.Replace(('${' + [string]$key + '}'), $replacement)
         }
         if ($configured -eq $before) { break }

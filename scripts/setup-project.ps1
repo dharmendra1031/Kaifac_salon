@@ -143,11 +143,7 @@ function Resolve-EnvironmentValue {
         $before = $resolved
 
         foreach ($key in $Values.Keys) {
-            $replacement = [Environment]::GetEnvironmentVariable([string]$key)
-
-            if ([string]::IsNullOrWhiteSpace($replacement)) {
-                $replacement = [string]$Values[$key]
-            }
+            $replacement = [string]$Values[$key]
 
             $resolved = $resolved.Replace(
                 ('${' + [string]$key + '}'),

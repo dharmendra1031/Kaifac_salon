@@ -13,7 +13,7 @@ public static partial class EnvironmentFileLoader
             var path = Path.Combine(directory.FullName, fileName);
             if (File.Exists(path))
             {
-                Load(path);
+                Load(path, overrideExisting: true);
                 return path;
             }
 
@@ -25,7 +25,7 @@ public static partial class EnvironmentFileLoader
 
     public static IReadOnlySet<string> Load(string path, bool overrideExisting = false)
     {
-        var loadedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var rawLine in File.ReadLines(path))
         {
             var line = rawLine.Trim();
@@ -55,20 +55,33 @@ public static partial class EnvironmentFileLoader
                 value = value[1..^1];
             }
 
-            if (string.IsNullOrWhiteSpace(key) ||
-                (!overrideExisting &&
-                 !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(key))))
-            {
+            if (!string.IsNullOrWhiteSpace(key)) values[key] = value;
+        }
+
+        var loadedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, rawValue) in values)
+        {
+            if (!overrideExisting &&
+                !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(key)))
                 continue;
+
+            var value = rawValue;
+            for (var pass = 0; pass < 10; pass++)
+            {
+                var expanded = VariablePattern().Replace(value, match =>
+                {
+                    var reference = match.Groups[1].Value;
+                    if (overrideExisting && values.TryGetValue(reference, out var fileValue))
+                        return fileValue;
+                    return Environment.GetEnvironmentVariable(reference)
+                        ?? (values.TryGetValue(reference, out fileValue) ? fileValue : match.Value);
+                });
+                if (expanded == value) break;
+                value = expanded;
             }
 
-            value = VariablePattern().Replace(
-                value,
-                match => Environment.GetEnvironmentVariable(match.Groups[1].Value) ?? match.Value);
-
             Environment.SetEnvironmentVariable(key, value);
-            if (!string.IsNullOrWhiteSpace(value))
-                loadedKeys.Add(key);
+            if (!string.IsNullOrWhiteSpace(value)) loadedKeys.Add(key);
         }
 
         return loadedKeys;
