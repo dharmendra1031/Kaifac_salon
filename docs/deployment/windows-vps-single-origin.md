@@ -61,6 +61,8 @@ $siteRoot = 'C:\HostingSpaces\...\wwwroot' # replace with exact new-client IIS p
 Copy-Item -Path 'D:\Transfer\salon-site\*' -Destination $siteRoot -Recurse -Force
 ```
 
+If the new IIS site still contains its hosting provider's placeholder `default.aspx`, back it up or rename it after copying the package. Otherwise `/` may keep showing the provider's "under construction" page instead of Admin. A 200 response from `/` alone does not prove the app is deployed; check the page content and `/health/ready`.
+
 Apply the committed EF migrations and foundation seed to the **verified site database** from the published folder:
 
 ```powershell

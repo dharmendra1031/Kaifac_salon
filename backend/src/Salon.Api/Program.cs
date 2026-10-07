@@ -567,7 +567,6 @@ app.MapPosHeldBillEndpoints();
 app.MapPosAppointmentPagingEndpoints();
 app.MapReportEndpoints();
 
-app.MapGet("/pos", () => Results.Redirect("/pos/"));
 app.MapFallback((HttpContext context, IWebHostEnvironment environment) =>
 {
     var path = context.Request.Path;
