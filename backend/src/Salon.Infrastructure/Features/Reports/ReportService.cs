@@ -5212,6 +5212,375 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     break;
                 }
 
+            case "product-performance":
+            case "top-selling-products-report":
+            case "slow-moving-products":
+                {
+                    var productLines = _dbContext.InvoiceLines
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.BranchId == branch.BranchId &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.LineType == InvoiceLineTypes.Product &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to);
+
+                    totalCount = await productLines.CountAsync(token);
+
+                    if (totalCount > 0)
+                    {
+                        var productPage = await productLines
+                            .OrderBy(item => item.Invoice.LocalBusinessDate)
+                            .ThenBy(item => item.Invoice.InvoiceNumber)
+                            .ThenBy(item => item.Id)
+                            .Skip(skip)
+                            .Take(pageSize)
+                            .Select(item => new
+                            {
+                                item.Id,
+                                item.ItemCodeSnapshot,
+                                item.ItemNameEnglishSnapshot,
+                                item.Quantity,
+                                item.LineTotalAmount,
+                                item.ProductTotalCostSnapshot,
+                                item.Invoice.InvoiceNumber,
+                                item.Invoice.LocalBusinessDate,
+                                item.Invoice.CustomerNameSnapshot,
+                                item.Invoice.GuestName
+                            })
+                            .ToArrayAsync(token);
+
+                        var employeeNamesByLine =
+                            await GetPrimaryEmployeeNamesByLineAsync(
+                                productPage.Select(item => item.Id).ToArray(),
+                                token);
+
+                        rows = productPage
+                            .Select(item =>
+                            {
+                                var customerName =
+                                    item.CustomerNameSnapshot ??
+                                    item.GuestName ??
+                                    "Walk-in Customer";
+                                var employeeText =
+                                    employeeNamesByLine.TryGetValue(
+                                        item.Id,
+                                        out var employeeNames)
+                                        ? $" · Employee: {employeeNames}"
+                                        : string.Empty;
+
+                                return new TabularReportRowResult(
+                                    item.Id.ToString(),
+                                    item.ItemNameEnglishSnapshot,
+                                    $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemCodeSnapshot} · {customerName}{employeeText} · Qty {item.Quantity:0.###}",
+                                    1,
+                                    item.LineTotalAmount,
+                                    item.ProductTotalCostSnapshot ?? 0m);
+                            })
+                            .ToArray();
+                    }
+                    else if (
+                        reportKey == "top-selling-products-report" ||
+                        reportKey == "slow-moving-products")
+                    {
+                        var productQuery = _dbContext.BranchProductSettings
+                            .AsNoTracking()
+                            .Where(item =>
+                                item.SalonId == branch.SalonId &&
+                                item.BranchId == branch.BranchId &&
+                                item.IsActive &&
+                                item.DeletedAtUtc == null &&
+                                item.Product.IsActive &&
+                                item.Product.DeletedAtUtc == null);
+
+                        totalCount = await productQuery.CountAsync(token);
+
+                        rows = await productQuery
+                            .OrderBy(item => item.Product.NameEnglish)
+                            .Skip(skip)
+                            .Take(pageSize)
+                            .Select(item => new TabularReportRowResult(
+                                item.ProductId.ToString(),
+                                item.Product.NameEnglish,
+                                item.Product.Code + " · No sale transaction in selected period",
+                                0,
+                                0m,
+                                item.Product.CostPrice))
+                            .ToArrayAsync(token);
+                    }
+                    else
+                    {
+                        rows = [];
+                    }
+
+                    break;
+                }
+
+            case "discount-performance":
+                {
+                    var discountQuery = _dbContext.InvoiceAdjustments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.BranchId == branch.BranchId &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to &&
+                            item.CalculatedAmount > 0m);
+
+                    totalCount = await discountQuery.CountAsync(token);
+
+                    var discountPage = await discountQuery
+                        .OrderBy(item => item.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.Invoice.InvoiceNumber)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.InvoiceLineId,
+                            item.AdjustmentType,
+                            item.Scope,
+                            item.RequestedValue,
+                            item.CalculatedAmount,
+                            item.Reason,
+                            item.Invoice.InvoiceNumber,
+                            item.Invoice.LocalBusinessDate
+                        })
+                        .ToArrayAsync(token);
+
+                    var discountLineIds = discountPage
+                        .Where(item => item.InvoiceLineId.HasValue)
+                        .Select(item => item.InvoiceLineId!.Value)
+                        .Distinct()
+                        .ToArray();
+
+                    var employeeNamesByLine =
+                        await GetPrimaryEmployeeNamesByLineAsync(
+                            discountLineIds,
+                            token);
+
+                    rows = discountPage
+                        .Select(item =>
+                        {
+                            var employeeText =
+                                item.InvoiceLineId.HasValue &&
+                                employeeNamesByLine.TryGetValue(
+                                    item.InvoiceLineId.Value,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+
+                            return new TabularReportRowResult(
+                                item.Id.ToString(),
+                                item.AdjustmentType,
+                                $"{item.Invoice.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.Scope}{employeeText}" +
+                                (string.IsNullOrWhiteSpace(item.Reason)
+                                    ? string.Empty
+                                    : $" · {item.Reason}"),
+                                1,
+                                item.CalculatedAmount,
+                                item.RequestedValue);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
+            case "refund-return-report":
+                {
+                    var returnLines = _dbContext.SalesReturnLines
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.SalesReturn.Status == SalesReturnStatuses.Posted &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.SalesReturn.CreatedAtUtc <= asOfUtc &&
+                            item.SalesReturn.LocalBusinessDate >= from &&
+                            item.SalesReturn.LocalBusinessDate <= to);
+
+                    totalCount = await returnLines.CountAsync(token);
+
+                    var returnPage = await returnLines
+                        .OrderBy(item => item.SalesReturn.LocalBusinessDate)
+                        .ThenBy(item => item.SalesReturn.ReturnNumber)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.InvoiceLineId,
+                            item.ReturnedQuantity,
+                            item.ReturnTotalAmount,
+                            item.TaxAmount,
+                            item.Reason,
+                            item.InvoiceLine.ItemNameEnglishSnapshot,
+                            item.SalesReturn.ReturnNumber,
+                            item.SalesReturn.LocalBusinessDate,
+                            item.SalesReturn.Invoice.InvoiceNumber
+                        })
+                        .ToArrayAsync(token);
+
+                    var employeeNamesByLine =
+                        await GetPrimaryEmployeeNamesByLineAsync(
+                            returnPage.Select(item => item.InvoiceLineId).Distinct().ToArray(),
+                            token);
+
+                    rows = returnPage
+                        .Select(item =>
+                        {
+                            var employeeText =
+                                employeeNamesByLine.TryGetValue(
+                                    item.InvoiceLineId,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+
+                            return new TabularReportRowResult(
+                                item.Id.ToString(),
+                                item.ReturnNumber,
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemNameEnglishSnapshot}{employeeText} · Qty {item.ReturnedQuantity:0.###} · {item.Reason}",
+                                1,
+                                item.ReturnTotalAmount,
+                                item.TaxAmount);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
+            case "void-invoice-report":
+                {
+                    var voidInvoices = _dbContext.SalonInvoices
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.Status == InvoiceStatuses.Voided &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.LocalBusinessDate >= from &&
+                            item.LocalBusinessDate <= to);
+
+                    totalCount = await voidInvoices.CountAsync(token);
+
+                    var voidPage = await voidInvoices
+                        .OrderBy(item => item.LocalBusinessDate)
+                        .ThenBy(item => item.InvoiceNumber)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.InvoiceNumber,
+                            item.LocalBusinessDate,
+                            item.CustomerNameSnapshot,
+                            item.GuestName,
+                            item.VoidReason,
+                            item.GrandTotalAmount,
+                            item.RefundedAmount
+                        })
+                        .ToArrayAsync(token);
+
+                    var employeeNamesByInvoice =
+                        await GetPrimaryEmployeeNamesByInvoiceAsync(
+                            voidPage.Select(item => item.Id).ToArray(),
+                            token);
+
+                    rows = voidPage
+                        .Select(item =>
+                        {
+                            var employeeText =
+                                employeeNamesByInvoice.TryGetValue(
+                                    item.Id,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+
+                            return new TabularReportRowResult(
+                                item.Id.ToString(),
+                                item.InvoiceNumber ?? item.Id.ToString(),
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer"}{employeeText} · {item.VoidReason ?? "No reason recorded"}",
+                                1,
+                                item.GrandTotalAmount,
+                                item.RefundedAmount);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
+            case "tax-summary":
+                {
+                    var taxLines = _dbContext.InvoiceLineTaxComponents
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                            item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to);
+
+                    totalCount = await taxLines.CountAsync(token);
+
+                    var taxPage = await taxLines
+                        .OrderBy(item => item.InvoiceLine.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.InvoiceLine.Invoice.InvoiceNumber)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.InvoiceLineId,
+                            item.ComponentNameEnglishSnapshot,
+                            item.TaxRatePercentage,
+                            item.TaxableAmount,
+                            item.TaxAmount,
+                            item.InvoiceLine.ItemNameEnglishSnapshot,
+                            item.InvoiceLine.Invoice.InvoiceNumber,
+                            item.InvoiceLine.Invoice.LocalBusinessDate
+                        })
+                        .ToArrayAsync(token);
+
+                    var employeeNamesByLine =
+                        await GetPrimaryEmployeeNamesByLineAsync(
+                            taxPage.Select(item => item.InvoiceLineId).Distinct().ToArray(),
+                            token);
+
+                    rows = taxPage
+                        .Select(item =>
+                        {
+                            var employeeText =
+                                employeeNamesByLine.TryGetValue(
+                                    item.InvoiceLineId,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+
+                            return new TabularReportRowResult(
+                                item.Id.ToString(),
+                                item.ComponentNameEnglishSnapshot,
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemNameEnglishSnapshot}{employeeText} · Tax {item.TaxRatePercentage:0.###}%",
+                                1,
+                                item.TaxAmount,
+                                item.TaxableAmount);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
             case "branch-performance":
                 {
                     var branchSummary = await GetBranchPerformanceAsync(from, to, token);
