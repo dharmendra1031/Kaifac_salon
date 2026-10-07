@@ -5145,6 +5145,112 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             throw new ArgumentException("Report date range must be valid and no longer than 367 days.");
     }
 
+    private async Task<Dictionary<string, string>> GetPrimaryEmployeeNamesByServiceAsync(
+        ReportBranch branch,
+        DateOnly from,
+        DateOnly to,
+        DateTime asOfUtc,
+        CancellationToken token)
+    {
+        var employeeRows = await _dbContext.InvoiceLineEmployees
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == branch.SalonId &&
+                item.IsPrimary &&
+                item.CreatedAtUtc <= asOfUtc &&
+                item.InvoiceLine.CreatedAtUtc <= asOfUtc &&
+                item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+            .Select(item => new
+            {
+                item.InvoiceLine.ItemCodeSnapshot,
+                item.EmployeeNameEnglishSnapshot
+            })
+            .Distinct()
+            .ToArrayAsync(token);
+
+        return employeeRows
+            .Where(item => !string.IsNullOrWhiteSpace(item.EmployeeNameEnglishSnapshot))
+            .GroupBy(item => item.ItemCodeSnapshot)
+            .ToDictionary(
+                group => group.Key,
+                group => string.Join(
+                    ", ",
+                    group.Select(item => item.EmployeeNameEnglishSnapshot)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(name => name)));
+    }
+
+    private async Task<Dictionary<long, string>> GetPrimaryEmployeeNamesByLineAsync(
+        IReadOnlyCollection<long> lineIds,
+        CancellationToken token)
+    {
+        if (lineIds.Count == 0)
+        {
+            return new Dictionary<long, string>();
+        }
+
+        var employeeRows = await _dbContext.InvoiceLineEmployees
+            .AsNoTracking()
+            .Where(item =>
+                lineIds.Contains(item.InvoiceLineId) &&
+                item.IsPrimary)
+            .Select(item => new
+            {
+                item.InvoiceLineId,
+                item.EmployeeNameEnglishSnapshot
+            })
+            .ToArrayAsync(token);
+
+        return employeeRows
+            .Where(item => !string.IsNullOrWhiteSpace(item.EmployeeNameEnglishSnapshot))
+            .GroupBy(item => item.InvoiceLineId)
+            .ToDictionary(
+                group => group.Key,
+                group => string.Join(
+                    ", ",
+                    group.Select(item => item.EmployeeNameEnglishSnapshot)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(name => name)));
+    }
+
+    private async Task<Dictionary<long, string>> GetPrimaryEmployeeNamesByInvoiceAsync(
+        IReadOnlyCollection<long> invoiceIds,
+        CancellationToken token)
+    {
+        if (invoiceIds.Count == 0)
+        {
+            return new Dictionary<long, string>();
+        }
+
+        var employeeRows = await _dbContext.InvoiceLineEmployees
+            .AsNoTracking()
+            .Where(item =>
+                invoiceIds.Contains(item.InvoiceId) &&
+                item.IsPrimary)
+            .Select(item => new
+            {
+                item.InvoiceId,
+                item.EmployeeNameEnglishSnapshot
+            })
+            .ToArrayAsync(token);
+
+        return employeeRows
+            .Where(item => !string.IsNullOrWhiteSpace(item.EmployeeNameEnglishSnapshot))
+            .GroupBy(item => item.InvoiceId)
+            .ToDictionary(
+                group => group.Key,
+                group => string.Join(
+                    ", ",
+                    group.Select(item => item.EmployeeNameEnglishSnapshot)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(name => name)));
+    }
+
     private static string[] GetCollectionMethodCodes(
         string reportKey) =>
         reportKey switch
