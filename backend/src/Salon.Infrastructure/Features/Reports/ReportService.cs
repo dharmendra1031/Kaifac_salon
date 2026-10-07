@@ -4893,6 +4893,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             case "daily-sales":
             case "sales-summary":
             case "customer-wise-sales":
+            case "net-sales-vs-gross-sales":
                 {
                     var invoices = _dbContext.SalonInvoices
                         .AsNoTracking()
@@ -4923,6 +4924,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.CustomerMobileSnapshot,
                             item.GuestName,
                             item.GuestMobileNormalized,
+                            item.GrossAmount,
                             item.GrandTotalAmount,
                             item.RefundedAmount
                         })
@@ -4971,8 +4973,12 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 label,
                                 detail,
                                 1,
-                                item.GrandTotalAmount - item.RefundedAmount,
-                                item.RefundedAmount);
+                                reportKey == "net-sales-vs-gross-sales"
+                                    ? item.GrossAmount
+                                    : item.GrandTotalAmount - item.RefundedAmount,
+                                reportKey == "net-sales-vs-gross-sales"
+                                    ? item.GrandTotalAmount - item.RefundedAmount
+                                    : item.RefundedAmount);
                         })
                         .ToArray();
 
