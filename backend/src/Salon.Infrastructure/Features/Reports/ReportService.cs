@@ -2601,7 +2601,9 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         .Skip(skip)
                         .Take(pageSize)
                         .Select(item => new TabularReportRowResult(
-                            item.ProductId.ToString(),
+                            reportKey == "top-selling-products-report"
+                                ? item.Code
+                                : item.ProductId.ToString(),
                             item.NameEnglish,
                             item.SoldQuantity == 0m
                                 ? $"{item.Code} · No sales in selected period"
