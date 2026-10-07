@@ -7418,6 +7418,14 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 branch,
                 token);
 
+        var employeeNames =
+            await GetPrimaryEmployeeNamesByServiceAsync(
+                branch,
+                from,
+                to,
+                asOfUtc,
+                token);
+
         var data = await _dbContext.InvoiceLines
             .AsNoTracking()
             .Where(item =>
@@ -7490,7 +7498,11 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     string.Empty,
 
                     item.ItemCode,
-                    item.ItemName,
+                    employeeNames.TryGetValue(
+                        item.ItemCode,
+                        out var names)
+                        ? $"{item.ItemName} · Employee: {names}"
+                        : item.ItemName,
 
                     item.Quantity,
 
