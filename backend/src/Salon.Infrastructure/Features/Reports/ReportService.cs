@@ -1186,6 +1186,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             //    totalCount = await serviceQuery.CountAsync(token); rows = await serviceQuery.OrderByDescending(group => group.Sum(item => item.DiscountedAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.ItemCodeSnapshot, group.Key.ItemNameEnglishSnapshot, "Service sales", (int)group.Sum(item => item.Quantity), group.Sum(item => item.DiscountedAmount), group.Sum(item => item.TaxAmount))).ToArrayAsync(token); break;
 
             case "service-performance":
+            case "service-wise-quantity":
+            case "service-wise-revenue":
+            case "service-wise-discount":
+            case "service-wise-tax":
                 {
                     var employeeNames =
                         await GetPrimaryEmployeeNamesByServiceAsync(
@@ -5014,6 +5018,11 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         })
                         .ToArrayAsync(token);
 
+                    var employeeNamesByLine =
+                        await GetPrimaryEmployeeNamesByLineAsync(
+                            linePage.Select(item => item.Id).ToArray(),
+                            token);
+
                     rows = linePage
                         .Select(item =>
                         {
@@ -5023,13 +5032,19 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 : item.ItemNameEnglishSnapshot;
                             var customerName = item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer";
                             var mobile = item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty;
+                            var employeeText =
+                                employeeNamesByLine.TryGetValue(
+                                    item.Id,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
 
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 invoiceNumber,
                                 string.IsNullOrWhiteSpace(mobile)
-                                    ? $"{item.LocalBusinessDate:dd-MM-yyyy} · {itemName} · {customerName}"
-                                    : $"{item.LocalBusinessDate:dd-MM-yyyy} · {itemName} · {customerName} · {mobile}",
+                                    ? $"{item.LocalBusinessDate:dd-MM-yyyy} · {itemName} · {customerName}{employeeText}"
+                                    : $"{item.LocalBusinessDate:dd-MM-yyyy} · {itemName} · {customerName} · {mobile}{employeeText}",
                                 1,
                                 item.LineTotalAmount,
                                 item.TaxAmount);
@@ -5067,6 +5082,9 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.ItemCodeSnapshot,
                             item.ItemNameEnglishSnapshot,
                             item.Quantity,
+                            item.LineAdjustmentAmount,
+                            item.AllocatedInvoiceAdjustmentAmount,
+                            item.TaxableBaseAmount,
                             item.LineTotalAmount,
                             item.TaxAmount,
                             item.Invoice.InvoiceNumber,
@@ -5076,17 +5094,47 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         })
                         .ToArrayAsync(token);
 
+                    var employeeNamesByLine =
+                        await GetPrimaryEmployeeNamesByLineAsync(
+                            servicePage.Select(item => item.Id).ToArray(),
+                            token);
+
                     rows = servicePage
                         .Select(item =>
                         {
                             var customerName = item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer";
+                            var employeeName =
+                                employeeNamesByLine.TryGetValue(
+                                    item.Id,
+                                    out var names)
+                                    ? names
+                                    : "Not assigned";
+
+                            var value = reportKey switch
+                            {
+                                "service-wise-quantity" => item.Quantity,
+                                "service-wise-discount" =>
+                                    item.LineAdjustmentAmount +
+                                    item.AllocatedInvoiceAdjustmentAmount,
+                                "service-wise-tax" => item.TaxAmount,
+                                _ => item.LineTotalAmount
+                            };
+
+                            var secondaryValue = reportKey switch
+                            {
+                                "service-wise-quantity" => item.LineTotalAmount,
+                                "service-wise-discount" => item.LineTotalAmount,
+                                "service-wise-tax" => item.TaxableBaseAmount,
+                                _ => item.TaxAmount
+                            };
+
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.ItemNameEnglishSnapshot,
-                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {customerName} · Qty {item.Quantity:0.###}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · {customerName} · Qty {item.Quantity:0.###}",
                                 1,
-                                item.LineTotalAmount,
-                                item.TaxAmount);
+                                value,
+                                secondaryValue);
                         })
                         .ToArray();
 
