@@ -273,7 +273,9 @@ public static class SalesReportPdf
                     dateText = report.From.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
                     invoiceNumber = row.Label;
                     primaryText = parts.ElementAtOrDefault(0) ?? string.Empty;
-                    secondaryText = parts.ElementAtOrDefault(1) ?? string.Empty;
+                    secondaryText = string.Join(
+                        " · ",
+                        parts.Skip(1));
                     break;
 
                 case "customer-wise-sales":
@@ -282,14 +284,18 @@ public static class SalesReportPdf
                         parts.ElementAtOrDefault(1),
                         "Invoice ");
                     primaryText = row.Label;
-                    secondaryText = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    secondaryText = string.Join(
+                        " · ",
+                        parts.Skip(2));
                     break;
 
                 case "branch-performance":
                     primaryText = parts.ElementAtOrDefault(0) ?? string.Empty;
                     dateText = parts.ElementAtOrDefault(1) ?? string.Empty;
                     invoiceNumber = row.Label;
-                    secondaryText = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    secondaryText = string.Join(
+                        " · ",
+                        parts.Skip(2));
                     break;
 
                 case "service-performance":
@@ -299,14 +305,21 @@ public static class SalesReportPdf
                         "Invoice ");
                     primaryText = row.Label;
 
-                    var customer = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    var employee = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    var customer = parts.ElementAtOrDefault(3) ?? string.Empty;
                     var quantity = RemovePrefix(
-                        parts.ElementAtOrDefault(3),
+                        parts.ElementAtOrDefault(4),
                         "Qty ");
 
+                    var serviceContext = string.Join(
+                        " · ",
+                        new[] { employee, customer }
+                            .Where(value =>
+                                !string.IsNullOrWhiteSpace(value)));
+
                     secondaryText = string.IsNullOrWhiteSpace(quantity)
-                        ? customer
-                        : $"{customer} (Qty {quantity})";
+                        ? serviceContext
+                        : $"{serviceContext} (Qty {quantity})";
                     break;
 
                 case "staff-wise-sales":
@@ -380,12 +393,20 @@ public static class SalesReportPdf
                     StringSplitOptions.TrimEntries |
                     StringSplitOptions.RemoveEmptyEntries);
 
+            var customerText = parts.ElementAtOrDefault(2) ?? string.Empty;
+            var mobileText = parts.ElementAtOrDefault(3) ?? string.Empty;
+            var employeeText = string.Join(
+                " · ",
+                parts.Skip(4));
+
             table.Rows.Add(
                 FormatReportDateText(parts.ElementAtOrDefault(0)),
                 row.Label,
                 parts.ElementAtOrDefault(1) ?? string.Empty,
-                parts.ElementAtOrDefault(2) ?? string.Empty,
-                parts.ElementAtOrDefault(3) ?? string.Empty,
+                string.IsNullOrWhiteSpace(employeeText)
+                    ? customerText
+                    : $"{customerText} · {employeeText}",
+                mobileText,
                 row.Value,
                 row.SecondaryValue,
                 report.CurrencyCode);
@@ -418,9 +439,9 @@ public static class SalesReportPdf
         {
             return reportKey switch
             {
-                "service-performance" => ("الخدمة / الكمية", "العميل", "المبلغ", "الضريبة"),
+                "service-performance" => ("الخدمة / الكمية", "العميل / الموظف", "المبلغ", "الضريبة"),
                 "staff-wise-sales" => ("الموظف", "الخدمة / العميل", "المبلغ", "الضريبة"),
-                "branch-performance" => ("الفرع", "العميل", "صافي المبيعات", "المرتجعات"),
+                "branch-performance" => ("الفرع", "العميل / الموظف", "صافي المبيعات", "المرتجعات"),
                 _ => ("العميل", "الجوال", "صافي المبيعات", "المرتجعات")
             };
         }
@@ -429,7 +450,7 @@ public static class SalesReportPdf
         {
             "service-performance" => ("Service / Qty", "Customer", "Amount", "Tax"),
             "staff-wise-sales" => ("Staff", "Service / Customer", "Amount", "Tax"),
-            "branch-performance" => ("Branch", "Customer", "Net Sales", "Refunds"),
+            "branch-performance" => ("Branch", "Customer / Employee", "Net Sales", "Refunds"),
             _ => ("Customer", "Mobile", "Net Sales", "Refunds")
         };
     }
