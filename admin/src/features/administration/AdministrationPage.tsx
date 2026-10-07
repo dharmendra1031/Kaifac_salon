@@ -196,6 +196,7 @@ export function AdministrationPage() {
           )}
           {activeTab.id === 'settings' && (
             <SettingsAdministrationPanel
+              currentBranchId={session?.user.currentBranchId ?? session?.user.defaultBranchId ?? 0}
               languages={overview.languages}
               paymentMethods={overview.paymentMethods}
               permissions={grantedPermissions}

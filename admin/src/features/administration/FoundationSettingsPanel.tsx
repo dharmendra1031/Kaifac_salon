@@ -17,13 +17,21 @@ type FoundationTab = 'branch' | 'features' | 'booking' | 'signup' | 'tax' | 'not
 
 interface FoundationSettingsPanelProps {
   token: string;
+  currentBranchId: number;
   languages: AdministrationLanguage[];
   permissions: ReadonlySet<string>;
   refreshSignal?: number;
 }
 
+function currentBranchFirst<T extends { branchId: number }>(items: T[], branchId: number): T[] {
+  return [...items].sort(
+    (left, right) => Number(right.branchId === branchId) - Number(left.branchId === branchId),
+  );
+}
+
 export function FoundationSettingsPanel({
   token,
+  currentBranchId,
   languages,
   permissions,
   refreshSignal = 0,
@@ -144,21 +152,21 @@ export function FoundationSettingsPanel({
       )}
       {overview && tab === 'branch' && (
         <BranchOverrideSettingsPanel
-          settings={overview.branchSettings}
+          settings={currentBranchFirst(overview.branchSettings, currentBranchId)}
           token={token}
           onChanged={() => setRefreshKey((value) => value + 1)}
         />
       )}
       {overview && tab === 'booking' && (
         <BookingPolicySettingsPanel
-          policies={overview.bookingPolicies}
+          policies={currentBranchFirst(overview.bookingPolicies, currentBranchId)}
           token={token}
           onChanged={() => setRefreshKey((value) => value + 1)}
         />
       )}
       {overview && tab === 'features' && (
         <BranchFeatureSettingsPanel
-          features={overview.branchFeatures}
+          features={currentBranchFirst(overview.branchFeatures, currentBranchId)}
           token={token}
           onChanged={() => setRefreshKey((value) => value + 1)}
         />

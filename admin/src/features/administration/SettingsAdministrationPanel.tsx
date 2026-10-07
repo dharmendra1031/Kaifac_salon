@@ -25,6 +25,7 @@ import { FoundationSettingsPanel } from './FoundationSettingsPanel';
 
 interface SettingsAdministrationPanelProps {
   token: string;
+  currentBranchId: number;
   settings: AdministrationSalonSettings;
   languages: AdministrationLanguage[];
   paymentMethods: AdministrationPaymentMethod[];
@@ -55,6 +56,7 @@ function rebaseSettingsDraft(
 
 export function SettingsAdministrationPanel({
   token,
+  currentBranchId,
   settings,
   languages,
   paymentMethods,
@@ -673,7 +675,12 @@ export function SettingsAdministrationPanel({
       )}
 
       {canManageFoundation && (
-        <FoundationSettingsPanel token={token} languages={languages} permissions={permissions} />
+        <FoundationSettingsPanel
+          token={token}
+          currentBranchId={currentBranchId}
+          languages={languages}
+          permissions={permissions}
+        />
       )}
     </div>
   );
