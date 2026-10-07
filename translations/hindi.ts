@@ -58,7 +58,7 @@ const admin = new Map<string, string>([
   ['Hide password', 'पासवर्ड छिपाएँ'],
   ['Show password', 'पासवर्ड दिखाएँ'],
   ['Protected by signed JWT access', 'साइन किए गए JWT एक्सेस से सुरक्षित'],
-  ['Session ends when this browser tab session closes', 'ब्राउज़र टैब सेशन बंद होने पर सेशन समाप्त हो जाता है'],
+  ['Your session stays active after closing this tab until it expires or you sign out', 'टैब बंद करने के बाद भी आपका सेशन समाप्त होने या साइन आउट करने तक सक्रिय रहता है'],
   ['Sign in securely', 'सुरक्षित रूप से साइन इन करें'],
   ['Cannot sign in?', 'साइन इन नहीं हो रहा?'],
   ['Confirm that the API is running and use the owner account created during setup.', 'पुष्टि करें कि API चल रही है और सेटअप में बनाया गया ओनर अकाउंट उपयोग करें।'],

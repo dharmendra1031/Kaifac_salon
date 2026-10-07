@@ -459,7 +459,7 @@ export function LoginPage() {
 
             <span>
               {t(
-                'Session ends when this browser tab session closes',
+                'Your session stays active after closing this tab until it expires or you sign out',
               )}
             </span>
           </div>
