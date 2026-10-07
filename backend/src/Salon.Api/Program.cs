@@ -40,9 +40,10 @@ using Microsoft.IdentityModel.Tokens;
 
 var siteEnvironmentPath = Path.Combine(AppContext.BaseDirectory, ".env");
 string? loadedEnvironmentPath;
+IReadOnlySet<string>? siteEnvironmentKeys = null;
 if (File.Exists(siteEnvironmentPath))
 {
-    EnvironmentFileLoader.Load(siteEnvironmentPath, overrideExisting: true);
+    siteEnvironmentKeys = EnvironmentFileLoader.Load(siteEnvironmentPath, overrideExisting: true);
     loadedEnvironmentPath = siteEnvironmentPath;
 }
 else
@@ -75,6 +76,20 @@ if (!builder.Environment.IsDevelopment() &&
 {
     throw new InvalidOperationException(
         "Production .env must be in the published API folder. Refusing to use another site's configuration.");
+}
+
+if (!builder.Environment.IsDevelopment())
+{
+    var requiredKeys = new[]
+    {
+        "ASPNETCORE_ENVIRONMENT", "ConnectionStrings__DefaultConnection",
+        "Jwt__Issuer", "Jwt__Audience", "Jwt__Key", "Jwt__AccessTokenMinutes",
+        "InitialSetup__Key", "Cors__AllowedOrigins__0"
+    };
+    var missingKeys = requiredKeys.Where(key => !siteEnvironmentKeys!.Contains(key)).ToArray();
+    if (missingKeys.Length > 0)
+        throw new InvalidOperationException(
+            $"Production .env is missing required settings: {string.Join(", ", missingKeys)}.");
 }
 
 builder.Services.AddExceptionHandler<PosExceptionHandler>();

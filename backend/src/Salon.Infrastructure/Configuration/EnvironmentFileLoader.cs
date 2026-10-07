@@ -23,8 +23,9 @@ public static partial class EnvironmentFileLoader
         return null;
     }
 
-    public static void Load(string path, bool overrideExisting = false)
+    public static IReadOnlySet<string> Load(string path, bool overrideExisting = false)
     {
+        var loadedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var rawLine in File.ReadLines(path))
         {
             var line = rawLine.Trim();
@@ -66,7 +67,11 @@ public static partial class EnvironmentFileLoader
                 match => Environment.GetEnvironmentVariable(match.Groups[1].Value) ?? match.Value);
 
             Environment.SetEnvironmentVariable(key, value);
+            if (!string.IsNullOrWhiteSpace(value))
+                loadedKeys.Add(key);
         }
+
+        return loadedKeys;
     }
 
     [GeneratedRegex(@"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", RegexOptions.CultureInvariant)]
