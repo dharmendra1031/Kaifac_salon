@@ -117,8 +117,40 @@ public static class TabularReportPdf
                 headings.Label),
 
             new ReportParameter(
+                "BranchHeading",
+                isArabic ? "الفرع" : "Branch"),
+
+            new ReportParameter(
                 "DetailHeading",
                 headings.Detail),
+
+            new ReportParameter(
+                "ServiceCodeHeading",
+                isArabic ? "رمز الخدمة" : "Service Code"),
+
+            new ReportParameter(
+                "ServiceHeading",
+                isArabic ? "الخدمة" : "Service"),
+
+            new ReportParameter(
+                "QuantityHeading",
+                isArabic ? "الكمية" : "Quantity"),
+
+            new ReportParameter(
+                "InvoicesHeading",
+                isArabic ? "الفواتير" : "Invoices"),
+
+            new ReportParameter(
+                "GrossHeading",
+                isArabic ? "الإجمالي" : "Gross"),
+
+            new ReportParameter(
+                "DiscountHeading",
+                isArabic ? "الخصم" : "Discount"),
+
+            new ReportParameter(
+                "TaxHeading",
+                isArabic ? "الضريبة" : "Tax"),
 
             new ReportParameter(
                 "CountHeading",
