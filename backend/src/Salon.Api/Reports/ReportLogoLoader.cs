@@ -10,9 +10,6 @@ public static class ReportLogoLoader
 {
     private const long MaximumLogoBytes = 5 * 1024 * 1024;
 
-    private const string FallbackLogoResource =
-        "Salon.Api.Reports.salon-logo.png";
-
     public static async Task<(byte[]? Bytes, string Mime)> LoadAsync(
         string? logoUrl,
         long salonId,
@@ -21,7 +18,7 @@ public static class ReportLogoLoader
     {
         if (string.IsNullOrWhiteSpace(logoUrl))
         {
-            return LoadFallbackLogo();
+            return (null, "image/png");
         }
 
         var path = Uri.TryCreate(
@@ -41,7 +38,7 @@ public static class ReportLogoLoader
                 prefix,
                 StringComparison.OrdinalIgnoreCase))
         {
-            return LoadFallbackLogo();
+            return (null, "image/png");
         }
 
         var name = path[prefix.Length..];
@@ -51,7 +48,7 @@ public static class ReportLogoLoader
             name.Split('/').Any(segment =>
                 segment is "" or "." or ".."))
         {
-            return LoadFallbackLogo();
+            return (null, "image/png");
         }
 
         var mime = Path.GetExtension(name)
@@ -64,7 +61,7 @@ public static class ReportLogoLoader
 
         if (mime is null)
         {
-            return LoadFallbackLogo();
+            return (null, "image/png");
         }
 
         var webRoot = environment.WebRootPath ??
@@ -88,7 +85,7 @@ public static class ReportLogoLoader
                 directory,
                 StringComparison.OrdinalIgnoreCase))
         {
-            return LoadFallbackLogo();
+            return (null, "image/png");
         }
 
         var info = new FileInfo(file);
@@ -96,7 +93,7 @@ public static class ReportLogoLoader
         if (!info.Exists ||
             info.Length > MaximumLogoBytes)
         {
-            return LoadFallbackLogo();
+            return (null, "image/png");
         }
 
         return (
@@ -104,28 +101,6 @@ public static class ReportLogoLoader
                 file,
                 token),
             mime);
-    }
-
-    private static (byte[]? Bytes, string Mime) LoadFallbackLogo()
-    {
-        using var stream = typeof(ReportLogoLoader)
-            .Assembly
-            .GetManifestResourceStream(FallbackLogoResource);
-
-        if (stream is null ||
-            !stream.CanRead ||
-            stream.Length <= 0 ||
-            stream.Length > MaximumLogoBytes)
-        {
-            return (null, "image/png");
-        }
-
-        using var buffer = new MemoryStream();
-        stream.CopyTo(buffer);
-
-        return (
-            buffer.ToArray(),
-            "image/png");
     }
 
 }

@@ -54,7 +54,6 @@ public static class SystemEndpoints
     }
 
     private static async Task<IResult> GetPublicBrandingAsync(
-        HttpContext context,
         string? salonCode,
         SalonDbContext dbContext,
         CancellationToken cancellationToken)
@@ -99,19 +98,10 @@ public static class SystemEndpoints
             branding.salonId,
             branding.salonCode,
             branding.salonName,
-            logoUrl = ToAbsoluteUrl(context, branding.logoUrl),
+            branding.logoUrl,
             branding.businessPhone,
             branding.businessEmail
         });
-    }
-
-    private static string? ToAbsoluteUrl(HttpContext context, string? value)
-    {
-        var trimmed = value?.Trim();
-        if (string.IsNullOrWhiteSpace(trimmed)) return null;
-        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var absolute)) return absolute.ToString();
-        if (!trimmed.StartsWith('/')) trimmed = $"/{trimmed}";
-        return $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}{trimmed}";
     }
 
     private static IResult GetCurrentContext(ICurrentUserContext context) =>

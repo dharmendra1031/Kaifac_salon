@@ -8,9 +8,8 @@ type PublicBranding = {
   businessEmail: string | null;
 };
 
-const fallbackName = 'Saloon Burhan';
-const fallbackCode = 'BURHAN';
-const fallbackLogoUrl = new URL('/salon-logo.png', window.location.origin).toString();
+const fallbackName = 'Salon';
+const fallbackCode = 'SALON';
 const brandingSelector = '.brand-mark, .admin-brand, [data-salon-brand]';
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
@@ -19,7 +18,7 @@ export function startBrandingRuntime(): void {
   applyBranding({
     salonCode: fallbackCode,
     salonName: fallbackName,
-    logoUrl: fallbackLogoUrl,
+    logoUrl: null,
     businessPhone: null,
     businessEmail: null,
   });
@@ -27,7 +26,7 @@ export function startBrandingRuntime(): void {
   void loadBranding();
 }
 
-async function loadBranding(): Promise<void> {
+export async function loadBranding(): Promise<void> {
   try {
     const response = await fetch(`${apiBaseUrl}/api/public/branding`, {
       headers: { Accept: 'application/json' },
@@ -50,7 +49,7 @@ function observeBrandingNodes(): void {
       currentBranding ?? {
         salonCode: fallbackCode,
         salonName: fallbackName,
-        logoUrl: fallbackLogoUrl,
+        logoUrl: null,
         businessPhone: null,
         businessEmail: null,
       },
@@ -66,10 +65,7 @@ function applyBranding(branding: PublicBranding): void {
   document.documentElement.dataset.salonName = salonName;
   document.documentElement.dataset.salonCode = salonCode;
 
-  const logoUrl =
-    branding.logoUrl === fallbackLogoUrl
-      ? fallbackLogoUrl
-      : (resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl);
+  const logoUrl = resolveMediaUrl(branding.logoUrl);
   document.querySelectorAll<HTMLElement>(brandingSelector).forEach((brand) => {
     brand
       .querySelectorAll<HTMLElement>('.brand-mark__text strong, [data-brand-name]')
@@ -78,23 +74,20 @@ function applyBranding(branding: PublicBranding): void {
       .querySelectorAll<HTMLElement>('.brand-mark__text small, [data-brand-subtitle]')
       .forEach((element) => setText(element, 'Salon Admin'));
     brand.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
-      if (image.src !== logoUrl) image.src = logoUrl;
-      image.alt = salonName;
+      image.hidden = !logoUrl;
+      if (logoUrl && image.src !== logoUrl) image.src = logoUrl;
+      image.alt = logoUrl ? salonName : '';
       image.onerror = () => {
-        if (image.src !== fallbackLogoUrl) image.src = fallbackLogoUrl;
+        image.hidden = true;
       };
     });
   });
 
   document.querySelectorAll<HTMLElement>('.auth-brand-token').forEach((token) => {
-    // Setup/login me sirf letter nahi, real salon/fallback logo dikhna chahiye.
-    // Do background layers rakhte hain: configured image fail ho to local fallback blank box ko rokta hai.
-    setText(token, salonName.charAt(0).toUpperCase() || 'K');
+    setText(token, salonName.charAt(0).toUpperCase() || 'S');
     token.setAttribute('aria-label', salonName);
-    token.style.backgroundImage =
-      logoUrl === fallbackLogoUrl
-        ? `url(${JSON.stringify(fallbackLogoUrl)})`
-        : `url(${JSON.stringify(logoUrl)}), url(${JSON.stringify(fallbackLogoUrl)})`;
+    token.style.backgroundImage = logoUrl ? `url(${JSON.stringify(logoUrl)})` : '';
+    token.style.color = logoUrl ? 'transparent' : '';
   });
 
   document.querySelectorAll<HTMLElement>('.auth-layout__brand-panel h1').forEach((heading) => {

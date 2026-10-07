@@ -634,6 +634,10 @@
   object-fit: contain;
 }
 
+.login-card .brand-mark[hidden] {
+  display: none;
+}
+
 .eyebrow {
   color: var(--pos-brand-strong);
   font-size: var(--pos-font-sm);

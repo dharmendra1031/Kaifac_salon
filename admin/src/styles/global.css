@@ -148,6 +148,10 @@ code {
   box-shadow: 0 10px 28px rgb(184 138 74 / 0.26);
 }
 
+.brand-mark__symbol[hidden] {
+  display: none;
+}
+
 .brand-mark__text {
   display: grid;
   gap: 1px;

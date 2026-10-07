@@ -11,6 +11,7 @@ import {
   SelectInput,
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
+import { loadBranding } from '../../core/branding';
 import {
   updateAdministrationLanguages,
   updateAdministrationPaymentMethods,
@@ -199,6 +200,7 @@ export function SettingsAdministrationPanel({
         settingsDirtyFields.current.clear();
         settingsBase.current = result;
         setSettingsDraft(result);
+        void loadBranding();
       },
     );
   }

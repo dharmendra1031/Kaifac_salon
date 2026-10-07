@@ -4,7 +4,6 @@ import { usePosLocale } from '../../core/locale';
 import { saveSession } from '../../core/session';
 import type { LoginResponse, PosSession } from '../../core/types';
 
-const fallbackLogoUrl = '/salon-logo.png';
 
 type SetupState = 'checking' | 'ready' | 'required' | 'error';
 
@@ -136,7 +135,7 @@ export function LoginPage({
           <img
             className="brand-mark brand-mark--official"
             data-brand-logo
-            src={fallbackLogoUrl}
+            hidden
             alt="Salon"
           />
           <p className="eyebrow" data-brand-name>
@@ -175,7 +174,7 @@ export function LoginPage({
         <img
           className="brand-mark brand-mark--official"
           data-brand-logo
-          src={fallbackLogoUrl}
+          hidden
           alt="Salon"
         />
         <p className="eyebrow" data-brand-name>

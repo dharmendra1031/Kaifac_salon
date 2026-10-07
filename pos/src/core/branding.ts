@@ -10,7 +10,6 @@ type PublicBranding = {
 
 const fallbackName = 'Salon';
 const fallbackCode = 'SALON';
-const fallbackLogoUrl = new URL('/salon-logo.png', window.location.origin).toString();
 let currentBranding: PublicBranding | null = null;
 let observer: MutationObserver | null = null;
 
@@ -18,7 +17,7 @@ export function startBrandingRuntime(): void {
   applyBranding({
     salonCode: fallbackCode,
     salonName: fallbackName,
-    logoUrl: fallbackLogoUrl,
+    logoUrl: null,
     businessPhone: null,
     businessEmail: null,
   });
@@ -51,7 +50,7 @@ function observeBrandingNodes(): void {
       currentBranding ?? {
         salonCode: fallbackCode,
         salonName: fallbackName,
-        logoUrl: fallbackLogoUrl,
+        logoUrl: null,
         businessPhone: null,
         businessEmail: null,
       },
@@ -75,20 +74,17 @@ function applyBranding(branding: PublicBranding): void {
   const initial = salonName.charAt(0).toUpperCase();
   if (initial) setAllText('.figma-pos-rail__brand > span', initial);
 
-  const logoUrl =
-    branding.logoUrl === fallbackLogoUrl
-      ? fallbackLogoUrl
-      : (resolveMediaUrl(branding.logoUrl) ?? fallbackLogoUrl);
+  const logoUrl = resolveMediaUrl(branding.logoUrl);
   document
     .querySelectorAll<HTMLImageElement>(
       '.modern-pos-brand img, img[data-brand-logo], .login-card img.brand-mark',
     )
     .forEach((image) => {
-      if (image.src !== logoUrl) image.src = logoUrl;
-      image.alt = salonName;
+      image.hidden = !logoUrl;
+      if (logoUrl && image.src !== logoUrl) image.src = logoUrl;
+      image.alt = logoUrl ? salonName : '';
       image.onerror = () => {
-        // Cashier ko broken ya blank salon logo nahi dikhna chahiye.
-        if (image.src !== fallbackLogoUrl) image.src = fallbackLogoUrl;
+        image.hidden = true;
       };
     });
 }

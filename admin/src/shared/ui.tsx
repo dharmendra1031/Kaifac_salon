@@ -10,7 +10,6 @@ import type {
 import { forwardRef } from 'react';
 import { useAdminLocaleContext } from '../app/LocaleContext';
 
-const logoUrl = '/salon-logo.png';
 
 export type IconName =
   | 'alert'
@@ -227,7 +226,7 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
   const { t } = useAdminLocaleContext();
   return (
     <div className={`brand-mark ${compact ? 'brand-mark--compact' : ''}`} data-salon-brand>
-      <img className="brand-mark__symbol" src={logoUrl} alt="Salon" data-brand-logo />
+      <img className="brand-mark__symbol" alt="" data-brand-logo hidden />
       <span className="brand-mark__text">
         <strong data-brand-name>Salon</strong>
         {!compact && <small data-brand-subtitle>{t('Salon Admin')}</small>}

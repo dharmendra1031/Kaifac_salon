@@ -84,10 +84,10 @@
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.38);
   border-radius: 24px;
-  background: #08a3dc url('/salon-logo.png') center / contain no-repeat;
+  background: #08a3dc center / contain no-repeat;
   box-shadow: 0 16px 38px rgb(0 0 0 / 0.22);
-  color: transparent;
-  font-size: 0;
+  color: #fff;
+  font-size: 3rem;
 }
 
 .auth-layout:has(.form-container--compact) .brand-panel__headline {

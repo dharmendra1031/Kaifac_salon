@@ -259,9 +259,12 @@ export function AdminShell() {
         id="dashboard-navigation"
       >
         <div className="sidebar__header">
-          <div className="figma-admin-brand" aria-label="SALON Admin">
-            <img alt="SALON" src="/salon-logo.png" />
-            <small>{t('Admin · Salon operations')}</small>
+          <div className="figma-admin-brand" data-salon-brand>
+            <img alt="" data-brand-logo hidden />
+            <span className="figma-admin-brand__text">
+              <strong data-brand-name>Salon</strong>
+              <small>{t('Salon Admin')}</small>
+            </span>
           </div>
           <ActionButton
             aria-label={t('Close menu')}
