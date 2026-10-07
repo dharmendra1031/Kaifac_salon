@@ -40,13 +40,48 @@ import type {
 type ReportViewMode = 'summary' | 'details';
 
 const detailReportKeys = new Set([
+  // Sales reports.
   'daily-sales',
   'sales-summary',
   'invoice-wise-sales',
   'branch-performance',
   'service-performance',
-  'customer-wise-sales',
+  'product-wise-sales',
   'staff-wise-sales',
+  'customer-wise-sales',
+  'discount-report',
+  'refund-return-report',
+  'void-invoice-report',
+  'tax-vat-sales-report',
+  'net-sales-vs-gross-sales',
+
+  // Branch / staff / customer / service / product reports.
+  'branch-sales-comparison',
+  'branch-collection-report',
+  'branch-wise-payment-method',
+  'staff-incentive-report',
+  'staff-target-vs-achievement',
+  'customer-birthday-report',
+  'service-wise-quantity',
+  'service-wise-revenue',
+  'service-wise-discount',
+  'service-wise-tax',
+  'staff-wise-service-performance',
+  'branch-wise-service-performance',
+  'top-selling-products-report',
+  'slow-moving-products',
+
+  // Payment / collection reports.
+  'payment-collection-report',
+  'cash-collection',
+  'knet-collection',
+  'card-collection',
+  'online-payment-collection',
+  'wamd-payment-collection',
+  'payment-method-summary',
+  'cashier-wise-collection',
+  'branch-wise-collection',
+  'staff-wise-collection',
 ]);
 
 const singleDateReportKeys = new Set([
@@ -549,6 +584,25 @@ export function ReportsPage() {
       'refund-reconciliation',
       'sales-performance',
       'service-performance',
+      'service-wise-revenue',
+      'service-wise-discount',
+      'service-wise-tax',
+      'branch-service-performance',
+      'branch-wise-service-performance',
+      'top-selling-products-report',
+      'slow-moving-products',
+      'payment-collection-report',
+      'cash-collection',
+      'knet-collection',
+      'card-collection',
+      'online-payment-collection',
+      'wamd-payment-collection',
+      'payment-method-summary',
+      'cashier-wise-collection',
+      'branch-wise-collection',
+      'staff-wise-collection',
+      'staff-incentive-report',
+      'staff-target-vs-achievement',
       'service-category-performance',
       'package-performance',
       'new-customers',
@@ -597,15 +651,6 @@ export function ReportsPage() {
   }
   async function printPdf() {
     if (!token || printLock.current) return;
-    if (totalRows === 0) {
-      setError(null);
-      setPrintNotice(
-        t(
-          'No report data found for the selected filters. Please change the filters and try again.',
-        ),
-      );
-      return;
-    }
     setPrintNotice(null);
 
     printLock.current = true;
