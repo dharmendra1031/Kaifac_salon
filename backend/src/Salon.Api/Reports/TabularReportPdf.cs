@@ -599,6 +599,9 @@ public static class TabularReportPdf
                 "customer-membership-expiry" =>
                     new("العضوية", "العميل", "الخطة / الانتهاء", "العدد", "المدفوع", "السعر"),
 
+                "customer-birthday-report" =>
+                    new("رمز العميل", "العميل", "تاريخ الميلاد / الجوال", "العدد", "سنة الميلاد", "إضافي"),
+
                 "customer-frequency-report" =>
                     new("العميل", "العميل", "الجوال", "الزيارات", "صافي المبيعات", "متوسط الفاتورة"),
 
@@ -800,6 +803,9 @@ public static class TabularReportPdf
                 "loyalty-activity" =>
                     new("النوع", "النوع", "التفاصيل", "العدد", "النقاط", "الرصيد"),
 
+                "staff-target-vs-achievement" =>
+                    new("الموظف", "الموظف", "الهدف / نسبة الإنجاز", "الحركات", "الإنجاز", "الهدف"),
+
                 "employee-sales" =>
                     new("الموظف", "الموظف", "التفاصيل", "الكمية", "صافي المبيعات", "الخصم"),
 
@@ -923,6 +929,9 @@ public static class TabularReportPdf
 
             "customer-membership-expiry" =>
                 new("Membership", "Customer", "Plan / Expiry", "Count", "Paid", "Price"),
+
+            "customer-birthday-report" =>
+                new("Customer Code", "Customer", "Birthday / Mobile", "Count", "Birth Year", "Secondary"),
 
             "customer-frequency-report" =>
                 new("Customer", "Customer", "Mobile", "Visits", "Net Sales", "Average Bill"),
@@ -1124,6 +1133,9 @@ public static class TabularReportPdf
 
             "loyalty-activity" =>
                 new("Type", "Type", "Details", "Count", "Points", "Balance"),
+
+            "staff-target-vs-achievement" =>
+                new("Employee", "Employee", "Target / Achievement %", "Transactions", "Achievement", "Target"),
 
             "employee-sales" =>
                 new("Employee", "Employee", "Details", "Quantity", "Net Sales", "Discount"),
