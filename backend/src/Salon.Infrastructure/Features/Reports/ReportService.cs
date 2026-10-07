@@ -5620,14 +5620,26 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         })
                         .ToArrayAsync(token);
 
+                    var employeeNamesByInvoice =
+                        await GetPrimaryEmployeeNamesByInvoiceAsync(
+                            invoicePage.Select(item => item.Id).ToArray(),
+                            token);
+
                     rows = invoicePage
                         .Select(item =>
                         {
                             var customerName = item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer";
+                            var employeeText =
+                                employeeNamesByInvoice.TryGetValue(
+                                    item.Id,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+
                             return new TabularReportRowResult(
                                 $"{item.BranchId}:{item.Id}",
                                 item.InvoiceNumber ?? item.Id.ToString(),
-                                $"{item.BranchCode} - {item.BranchName} · {item.LocalBusinessDate:dd-MM-yyyy} · {customerName}",
+                                $"{item.BranchCode} - {item.BranchName} · {item.LocalBusinessDate:dd-MM-yyyy} · {customerName}{employeeText}",
                                 1,
                                 item.GrandTotalAmount - item.RefundedAmount,
                                 item.RefundedAmount);
