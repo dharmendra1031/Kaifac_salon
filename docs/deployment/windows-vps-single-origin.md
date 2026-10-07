@@ -69,7 +69,7 @@ dotnet .\Salon.Api.dll --seed-foundation --expected-database=NEW_CLIENT_DB_NAME
 Pop-Location
 ```
 
-Replace `NEW_CLIENT_DB_NAME` with the independently verified new client's database name. The API checks it against the effective connection string **before** applying pending forward migrations and seeding catalogs. Check the command's exit code before starting the app pool. On a new database, complete the one-time salon/owner setup in Admin after the API starts, using the server's setup key. For later releases, back up the database and uploads first; do not overwrite `uploads` with build output.
+Replace `NEW_CLIENT_DB_NAME` with the independently verified new client's database name. The API checks it against the effective connection string **before** applying pending forward migrations. Catalog seeding, owner permissions, starter roles, and integrity verification run in one transaction. Check the command's exit code before starting the app pool. On a new database, complete the one-time salon/owner setup in Admin after the API starts, using the server's setup key. For later releases, back up the database and uploads first; do not overwrite `uploads` with build output.
 
 Check these URLs on the VPS:
 

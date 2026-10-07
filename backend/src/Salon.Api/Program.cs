@@ -485,11 +485,19 @@ if (
 
     await dbContext.Database.MigrateAsync();
 
-    var seeder = scope.ServiceProvider.GetRequiredService<FoundationDataSeeder>();
-    var result = await seeder.SeedAsync();
-    var ownerPermissionsAdded = await OwnerPermissionSynchronizer.SynchronizeAsync(dbContext);
-    var starterRolesAdded = await StarterRoleSynchronizer.SynchronizeAsync(dbContext);
-    await FoundationSeedIntegrityVerifier.VerifyAsync(dbContext, result);
+    var executionStrategy = dbContext.Database.CreateExecutionStrategy();
+    var (result, ownerPermissionsAdded, starterRolesAdded) = await executionStrategy.ExecuteAsync(async () =>
+    {
+        await using var seedScope = app.Services.CreateAsyncScope();
+        var seedDb = seedScope.ServiceProvider.GetRequiredService<SalonDbContext>();
+        await using var transaction = await seedDb.Database.BeginTransactionAsync();
+        var seedResult = await seedScope.ServiceProvider.GetRequiredService<FoundationDataSeeder>().SeedAsync();
+        var ownerAdded = await OwnerPermissionSynchronizer.SynchronizeAsync(seedDb);
+        var starterAdded = await StarterRoleSynchronizer.SynchronizeAsync(seedDb);
+        await FoundationSeedIntegrityVerifier.VerifyAsync(seedDb, seedResult);
+        await transaction.CommitAsync();
+        return (seedResult, ownerAdded, starterAdded);
+    });
 
     Console.WriteLine(
         $"Foundation seed completed and verified. Added: {result.Added}; updated: {result.Updated}; "
