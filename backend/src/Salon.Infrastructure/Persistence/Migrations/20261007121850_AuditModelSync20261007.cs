@@ -21,6 +21,7 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     GROUP BY salon_id, name_english HAVING COUNT(*) > 1
                 ) OR EXISTS (
                     SELECT 1 FROM dbo.branches
+                    WHERE deleted_at_utc IS NULL
                     GROUP BY salon_id, name HAVING COUNT(*) > 1
                 )
                     THROW 51000, 'Duplicate branch or service category names must be resolved before this migration.', 1;
@@ -44,7 +45,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                 name: "IX_branches_salon_id_name",
                 table: "branches",
                 columns: new[] { "salon_id", "name" },
-                unique: true);
+                unique: true,
+                filter: "[deleted_at_utc] IS NULL");
         }
 
         /// <inheritdoc />

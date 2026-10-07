@@ -780,7 +780,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("SalonId", "Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
 
                     b.ToTable("branches", t =>
                         {

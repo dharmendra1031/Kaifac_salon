@@ -50,7 +50,6 @@ public sealed class ServiceManagementService(
     {
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
-        //var code = NormalizeCode(command.Code);
         var code = await GenerateNextCategoryCodeAsync(scope.SalonId, cancellationToken);
         var nameEnglish = NormalizeRequired(command.NameEnglish);
         var nameArabic = NormalizeRequired(command.NameArabic);
@@ -60,23 +59,27 @@ public sealed class ServiceManagementService(
             throw new ServiceManagementConflictException(
                 $"A service category with code '{code}' already exists.");
         }
-        if (await _dbContext.ServiceCategories.AnyAsync(
-    item =>
-        item.SalonId == scope.SalonId &&
-        item.DeletedAtUtc == null &&
-        item.NameEnglish == nameEnglish,
-    cancellationToken))
+        if (await _dbContext.ServiceCategories.AnyAsync(item =>
+                item.SalonId == scope.SalonId &&
+                item.DeletedAtUtc == null &&
+                item.NameEnglish == nameEnglish, cancellationToken))
         {
             throw new ServiceManagementConflictException(
-                $"A service category with name '{nameEnglish}' already exists.");
+                $"A service category with English name '{nameEnglish}' already exists.");
+        }
+        if (await _dbContext.ServiceCategories.AnyAsync(item =>
+                item.SalonId == scope.SalonId &&
+                item.DeletedAtUtc == null &&
+                item.NameArabic == nameArabic, cancellationToken))
+        {
+            throw new ServiceManagementConflictException(
+                $"A service category with Arabic name '{nameArabic}' already exists.");
         }
 
         var category = new ServiceCategory
         {
             SalonId = scope.SalonId,
             Code = code,
-            //NameEnglish = NormalizeRequired(command.NameEnglish),
-            //NameArabic = NormalizeRequired(command.NameArabic),
             NameEnglish = nameEnglish,
             NameArabic = nameArabic,
             DisplayOrder = command.DisplayOrder,
@@ -179,8 +182,6 @@ public sealed class ServiceManagementService(
         category.Code = code;
         category.NameEnglish = nameEnglish;
         category.NameArabic = nameArabic;
-        //category.NameEnglish = NormalizeRequired(command.NameEnglish);
-        //category.NameArabic = NormalizeRequired(command.NameArabic);
         category.DisplayOrder = command.DisplayOrder;
         category.UpdatedByUserId = scope.UserId;
 

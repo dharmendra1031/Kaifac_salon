@@ -90,7 +90,9 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         builder.ConfigureMasterEntity();
         builder.HasAlternateKey(x => new { x.Id, x.SalonId });
         builder.HasIndex(x => new { x.SalonId, x.Code }).IsUnique();
-        builder.HasIndex(x => new { x.SalonId, x.Name }).IsUnique();
+        builder.HasIndex(x => new { x.SalonId, x.Name })
+            .IsUnique()
+            .HasFilter("[deleted_at_utc] IS NULL");
         builder.Property(x => x.Code).HasMaxLength(50).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
         builder.Property(x => x.PosNo).HasDefaultValue(1).IsRequired();
