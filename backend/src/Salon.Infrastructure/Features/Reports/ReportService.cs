@@ -5380,7 +5380,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.AdjustmentType,
-                                $"{item.Invoice.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.Scope}{employeeText}" +
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.Scope}{employeeText}" +
                                 (string.IsNullOrWhiteSpace(item.Reason)
                                     ? string.Empty
                                     : $" · {item.Reason}"),
