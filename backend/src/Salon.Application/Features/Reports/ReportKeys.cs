@@ -36,6 +36,7 @@ public static class ReportKeys
             ["staff-wise-product-sales"] = "staff-product-sales",
             ["staff-wise-product-sales-retail"] = "staff-product-sales",
             ["staff-commission-report"] = "commission-performance",
+            ["staff-incentive-report"] = "commission-performance",
             ["staff-attendance-report"] = "attendance-summary",
             ["staff-working-hours"] = "attendance-summary",
 
