@@ -41,7 +41,12 @@ public static class TabularReportPdf
             0,
             6);
 
-        var rdlc = GetRdlcDefinition(report.ReportKey);
+        var rdlc = string.Equals(
+            report.ViewMode,
+            "details",
+            StringComparison.OrdinalIgnoreCase)
+            ? DefaultDefinition()
+            : GetRdlcDefinition(report.ReportKey);
 
         using var reportStream = typeof(TabularReportPdf)
             .Assembly
@@ -546,20 +551,23 @@ public static class TabularReportPdf
                 Definition("StockLedger", "StockLedgerRows",
                     new("MovementId", "ProductName", "LedgerDetail", "MovementCount", "Notes", "QuantityDelta", "QuantityAfter", "CurrencyCode")),
 
-            _ => new(
-                DefaultResourceName,
-                DefaultDataSourceName,
-                new(
-                    "KeyText",
-                    "LabelText",
-                    "DetailText",
-                    "CountText",
-                    "AuxiliaryText",
-                    "Value",
-                    "SecondaryValue",
-                    "CurrencyCode"))
+            _ => DefaultDefinition()
         };
     }
+
+    private static TabularRdlcDefinition DefaultDefinition() =>
+        new(
+            DefaultResourceName,
+            DefaultDataSourceName,
+            new(
+                "KeyText",
+                "LabelText",
+                "DetailText",
+                "CountText",
+                "AuxiliaryText",
+                "Value",
+                "SecondaryValue",
+                "CurrencyCode"));
 
     private static TabularRdlcDefinition Definition(
         string resourceFile,
