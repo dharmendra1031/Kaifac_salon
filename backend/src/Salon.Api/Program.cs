@@ -462,6 +462,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 app.UseExceptionHandler();
+app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseCors(CorsOptions.AdminFrontendPolicy);
 app.UseRateLimiter();
@@ -502,5 +503,21 @@ app.MapPosCashRegisterVarianceEndpoints();
 app.MapPosHeldBillEndpoints();
 app.MapPosAppointmentPagingEndpoints();
 app.MapReportEndpoints();
+
+app.MapGet("/pos", () => Results.Redirect("/pos/"));
+app.MapFallback((HttpContext context, IWebHostEnvironment environment) =>
+{
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/api") ||
+        path.StartsWithSegments("/health") ||
+        path.StartsWithSegments("/uploads"))
+    {
+        return Results.NotFound();
+    }
+
+    var webRoot = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
+    var index = Path.Combine(webRoot, path.StartsWithSegments("/pos") ? "pos" : "", "index.html");
+    return File.Exists(index) ? Results.File(index, "text/html") : Results.NotFound();
+});
 
 app.Run();
