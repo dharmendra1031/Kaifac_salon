@@ -66,6 +66,15 @@ function applyBranding(branding: PublicBranding): void {
   document.documentElement.dataset.salonCode = salonCode;
 
   const logoUrl = resolveMediaUrl(branding.logoUrl);
+  const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (logoUrl) {
+    const link = favicon ?? document.createElement('link');
+    link.rel = 'icon';
+    link.href = logoUrl;
+    if (!favicon) document.head.append(link);
+  } else {
+    favicon?.remove();
+  }
   document.querySelectorAll<HTMLElement>(brandingSelector).forEach((brand) => {
     brand
       .querySelectorAll<HTMLElement>('.brand-mark__text strong, [data-brand-name]')

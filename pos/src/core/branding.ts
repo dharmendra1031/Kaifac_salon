@@ -75,6 +75,15 @@ function applyBranding(branding: PublicBranding): void {
   if (initial) setAllText('.figma-pos-rail__brand > span', initial);
 
   const logoUrl = resolveMediaUrl(branding.logoUrl);
+  const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (logoUrl) {
+    const link = favicon ?? document.createElement('link');
+    link.rel = 'icon';
+    link.href = logoUrl;
+    if (!favicon) document.head.append(link);
+  } else {
+    favicon?.remove();
+  }
   document
     .querySelectorAll<HTMLImageElement>(
       '.modern-pos-brand img, img[data-brand-logo], .login-card img.brand-mark',
