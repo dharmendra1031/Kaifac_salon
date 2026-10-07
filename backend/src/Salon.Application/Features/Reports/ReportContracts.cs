@@ -71,7 +71,7 @@ public interface IReportService
         int pageSize,
         CancellationToken token = default,
         long? branchFilterId = null);
-    Task<TabularReportResult> GetSalesDetailReportAsync(string reportKey, DateOnly from, DateOnly to, DateTime asOfUtc, int page, int pageSize, CancellationToken token = default);
+    Task<TabularReportResult> GetSalesDetailReportAsync(string reportKey, DateOnly from, DateOnly to, DateTime asOfUtc, int page, int pageSize, CancellationToken token = default, long? branchFilterId = null);
 
     Task<SalesPrintReportResult> GetSalesPrintReportAsync(
         string reportKey,
