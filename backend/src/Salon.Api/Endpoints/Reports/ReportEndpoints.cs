@@ -21,7 +21,7 @@ public static class ReportEndpoints
             {
                 var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
                 var result = string.Equals(view, "details", StringComparison.OrdinalIgnoreCase)
-                    ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token)
+                    ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId)
                     : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId);
                 return Results.Ok(result);
             }
@@ -40,7 +40,7 @@ public static class ReportEndpoints
                 while (true)
                 {
                     var result = string.Equals(view, "details", StringComparison.OrdinalIgnoreCase)
-                        ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token)
+                        ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId)
                         : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId);
                     foreach (var row in result.Rows)
                         AppendCsv(csv, row.Key, row.Label, row.Detail, row.Count, row.Value, row.SecondaryValue);
@@ -229,7 +229,8 @@ public static class ReportEndpoints
                             snapshotUtc,
                             detailPageNumber,
                             200,
-                            token);
+                            token,
+                            branchId);
 
                         detailRows.AddRange(detailPage.Rows);
 
