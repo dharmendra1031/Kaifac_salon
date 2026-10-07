@@ -57,7 +57,6 @@ features/
 
   payments/
     PaymentDialog.tsx
-    SplitPaymentList.tsx
     usePayments.ts
     paymentTypes.ts         payment-owned editable contracts
 

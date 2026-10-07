@@ -757,12 +757,6 @@ body:has(.access-page) .keifac-attribution {
   background: #bd3245;
 }
 
-.pos-payment-methods .pos-split-payment {
-  grid-column: 1 / -1;
-  min-height: 30px;
-  background: #5752a2;
-}
-
 .pos-payment-methods button:disabled {
   opacity: 0.5;
   cursor: not-allowed;

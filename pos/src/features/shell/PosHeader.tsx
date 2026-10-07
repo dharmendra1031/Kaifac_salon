@@ -10,7 +10,7 @@ export interface PosHeaderProps {
   appointmentsEnabled: boolean;
   copy: CheckoutCopy;
   isCompleting: boolean;
-  invoiceNumber: string | null;
+  billReference: string | null;
   isOnline: boolean;
   isSwitchingBranch: boolean;
   languageControl: ReactNode;
@@ -32,7 +32,7 @@ export function PosHeader({
   appointmentsEnabled,
   copy,
   isCompleting,
-  invoiceNumber,
+  billReference,
   isOnline,
   isSwitchingBranch,
   languageControl,
@@ -91,8 +91,8 @@ export function PosHeader({
           <strong>{workspace.branch.posNo}</strong>
         </span>
         <span>
-          <small>{t('invoice')}</small>
-          <strong>{invoiceNumber ?? copy.newSale}</strong>
+          <small>Bill Ref</small>
+          <strong>{billReference ?? copy.newSale}</strong>
         </span>
         <span>
           <small>{t('date')}</small>

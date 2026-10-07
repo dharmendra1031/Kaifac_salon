@@ -80,7 +80,6 @@ export function useCheckout({
     isNewCustomerOpen,
     isOnline,
     isPaymentOpen,
-    isPaymentReviewOpen,
     mobileView,
     pendingCustomerRequiredItem,
     searchInputRef,
@@ -90,7 +89,6 @@ export function useCheckout({
     setIsCustomerPanelOpen,
     setIsNewCustomerOpen,
     setIsPaymentOpen,
-    setIsPaymentReviewOpen,
     setMobileView,
     setPendingCustomerRequiredItem,
     setValidationAttempted,
@@ -256,7 +254,6 @@ export function useCheckout({
     posNo,
     setError,
     setIsPaymentOpen,
-    setIsPaymentReviewOpen,
     setValidationAttempted,
     validateAdjustments: adjustmentErrors,
     workspace,
@@ -289,7 +286,7 @@ export function useCheckout({
   useCheckoutHeldSession({
     appointmentId: appointments.selectedAppointmentId,
     applyCustomerIdentity: customerSelection.applyIdentity,
-    isSplitPaymentOpen: paymentFlow.isSplitPaymentOpen,
+    isSplitPaymentOpen: paymentFlow.payments.length > 1,
     getInvoiceReservationKey: paymentFlow.getInvoiceReservationKey,
     reservationOwnerUserId: session.user.userId,
     reservationPosNo: posNo,
@@ -325,9 +322,7 @@ export function useCheckout({
 
   useEffect(() => {
     if (session.user.permissions.includes('pos.create_sale')) return;
-    setIsPaymentReviewOpen(false);
     setIsPaymentOpen(false);
-    paymentFlow.setIsSplitPaymentOpen(false);
   }, [session.user.permissions]);
 
   useEffect(() => {
@@ -482,7 +477,7 @@ export function useCheckout({
     isLoadingEmployees,
     isOnline,
     isQuoting,
-    invoiceNumber: paymentFlow.invoiceNumber,
+    billReference: paymentFlow.billReference,
     isSwitchingBranch: shellActions.isSwitchingBranch,
     mobileView,
     payment: {
@@ -494,29 +489,17 @@ export function useCheckout({
       },
       confirm: paymentFlow.completeSale,
       difference: paymentDifference,
+      preferredMethodId: paymentFlow.preferredMethodId,
       error: paymentFlow.paymentError,
       isLocked: isCompletionLocked,
       isOpen: isPaymentOpen,
-      invoiceNumber: paymentFlow.invoiceNumber,
-      invoiceReservationError: paymentFlow.invoiceReservationError,
-      isReviewOpen: isPaymentReviewOpen,
+      billReference: paymentFlow.billReference,
       method: paymentFlow.paymentMethod,
       open: () => {
         if (!isCompletionLocked) setIsPaymentOpen(true);
       },
-      requestReview: paymentFlow.requestPaymentReview,
-      retryInvoiceReservation: paymentFlow.retryInvoiceReservation,
-      reviewBack: () => {
-        if (!isCompletionLocked) setIsPaymentReviewOpen(false);
-      },
-      setSplitOpen: paymentFlow.setIsSplitPaymentOpen,
       selectSingleMethod: paymentFlow.selectSinglePayment,
-      toggleSplit: paymentFlow.toggleSplitPayment,
-      splitOpen: paymentFlow.isSplitPaymentOpen,
       total: paymentTotal,
-      update: paymentFlow.updatePayment,
-      updateAmount: paymentFlow.updatePaymentAmount,
-      useRemaining: (key: string) => paymentFlow.useRemaining(key, billTotal, digits),
       payments: paymentFlow.payments,
       remove: paymentFlow.removePayment,
     },

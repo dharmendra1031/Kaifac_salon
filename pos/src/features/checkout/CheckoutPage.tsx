@@ -116,7 +116,7 @@ function CheckoutScreen({
         appointmentsEnabled={checkout.workspace.branch.appointmentsEnabled}
         copy={checkout.copy}
         isCompleting={checkout.isCompletionLocked}
-        invoiceNumber={checkout.invoiceNumber}
+        billReference={checkout.billReference}
         isOnline={checkout.isOnline}
         isSwitchingBranch={checkout.isSwitchingBranch}
         languageControl={languageControl}
@@ -130,14 +130,9 @@ function CheckoutScreen({
         workspace={checkout.workspace}
       />
 
-      {(checkout.error || checkout.payment.invoiceReservationError) && (
+      {checkout.error && (
         <div className="modern-pos-alert" role="alert">
-          {checkout.payment.invoiceReservationError ?? checkout.error}
-          {checkout.payment.invoiceReservationError && (
-            <button onClick={checkout.payment.retryInvoiceReservation} type="button">
-              {t('retry')}
-            </button>
-          )}
+          {checkout.error}
         </div>
       )}
       {sale.saveError && (
@@ -215,7 +210,7 @@ function CheckoutScreen({
           isCartOptionsOpen={checkout.billOptions.isOpen}
           isLoadingEmployees={checkout.isLoadingEmployees}
           isQuoting={checkout.isQuoting}
-          invoiceNumber={checkout.invoiceNumber}
+          billReference={checkout.billReference}
           lineDiscounts={checkout.cart.lineDiscounts}
           lineEmployeeIds={checkout.cart.lineEmployeeIds}
           lineOverrides={checkout.cart.lineOverrides}
@@ -226,10 +221,6 @@ function CheckoutScreen({
           onOpenBillOptions={checkout.billOptions.open}
           onOpenLineOptions={checkout.cart.setActiveLineKey}
           onPay={checkout.payment.open}
-          onSplitPay={() => {
-            checkout.payment.setSplitOpen(true);
-            checkout.payment.open();
-          }}
           onPayWithMethod={(methodId) => {
             checkout.payment.selectSingleMethod(methodId);
             checkout.payment.open();
@@ -273,32 +264,20 @@ function CheckoutScreen({
           error={checkout.error}
           isCompleting={checkout.isCompleting}
           isLocked={checkout.payment.isLocked}
-          invoiceNumber={checkout.payment.invoiceNumber}
-          isPaymentReviewOpen={checkout.payment.isReviewOpen}
-          isSplitPaymentOpen={checkout.payment.splitOpen}
+          billReference={checkout.payment.billReference}
           onAddPayment={checkout.payment.add}
-          onAmountChange={checkout.payment.updateAmount}
           onClose={checkout.payment.close}
           onConfirm={() => void checkout.payment.confirm()}
-          onMethodChange={(key, methodId) =>
-            checkout.payment.update(key, { salonPaymentMethodId: methodId })
-          }
           onOpenRegister={() => {
             checkout.payment.close();
             checkout.shell.openTools('register');
           }}
-          onPaymentChange={checkout.payment.update}
           onRemovePayment={checkout.payment.remove}
-          onRequestReview={checkout.payment.requestReview}
-          onReviewBack={checkout.payment.reviewBack}
-          onSplitToggle={checkout.payment.toggleSplit}
-          onUseRemaining={checkout.payment.useRemaining}
           paymentDifference={checkout.payment.difference}
           paymentError={checkout.payment.error}
-          paymentMethod={checkout.payment.method}
           paymentTotal={checkout.payment.total}
           payments={checkout.payment.payments}
-          validationAttempted={checkout.validationAttempted}
+          preferredMethodId={checkout.payment.preferredMethodId}
           workspace={checkout.workspace}
         />
       )}

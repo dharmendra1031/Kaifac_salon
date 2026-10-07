@@ -77,12 +77,6 @@ internal sealed partial class PosManagementService
                     command.Payments,
                     cancellationToken);
 
-                var reservation = await FindInvoiceReservationAsync(
-                    scope.SalonId, key, cancellationToken);
-                var reservedNumber = reservation is null
-                    ? null
-                    : ReadReservedInvoiceNumber(reservation, scope, runtime.BranchId);
-
                 var invoice = await CreateInvoiceAsync(
                     scope,
                     runtime,
@@ -90,7 +84,6 @@ internal sealed partial class PosManagementService
                     command.Sale,
                     key,
                     requestHash,
-                    reservedNumber,
                     cancellationToken);
                 var invoiceLines = AddLines(invoice, priced, scope, runtime);
                 AddAdjustments(invoice, invoiceLines, priced, scope);

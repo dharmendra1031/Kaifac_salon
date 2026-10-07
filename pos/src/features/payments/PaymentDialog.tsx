@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePosLocale } from '../../core/locale';
-import type { PosPaymentMethod, PosWorkspace } from '../../core/types';
-import { SplitIcon } from '../../shared/components/PosIcons';
+import type { PosWorkspace } from '../../core/types';
 import type { PaymentCopy, PaymentDraft } from './paymentTypes';
 import { formatMoney } from '../../shared/utils/formatters';
-import { SplitPaymentList, type NumericPaymentField } from './SplitPaymentList';
-import { applyPaymentKey, type PaymentKey } from './paymentKeypad';
+import { roundCurrency } from '../../shared/utils/numbers';
+import { applyPaymentKey, isPaymentAmountText, type PaymentKey } from './paymentKeypad';
+import { PaymentKeypadButtons } from './PaymentKeypadButtons';
+import { PaymentMethodPicker } from './PaymentMethodPicker';
+import { PaymentSummary } from './PaymentSummary';
+import { AddedPayments } from './AddedPayments';
 
 export interface PaymentDialogProps {
   allPaymentsValid: boolean;
@@ -17,106 +20,110 @@ export interface PaymentDialogProps {
   error: string | null;
   isCompleting: boolean;
   isLocked: boolean;
-  invoiceNumber: string | null;
-  isPaymentReviewOpen: boolean;
-  isSplitPaymentOpen: boolean;
-  onAddPayment: () => string | null;
-  onAmountChange: (key: string, amount: string) => void;
+  billReference: string | null;
+  onAddPayment: (payment: Omit<PaymentDraft, 'key'>) => void;
   onClose: () => void;
   onConfirm: () => void;
-  onMethodChange: (key: string, methodId: number) => void;
   onOpenRegister: () => void;
-  onPaymentChange: (key: string, patch: Partial<PaymentDraft>) => void;
   onRemovePayment: (key: string) => void;
-  onRequestReview: () => void;
-  onReviewBack: () => void;
-  onSplitToggle: () => void;
-  onUseRemaining: (key: string) => void;
   paymentDifference: number;
   paymentError: (payment: PaymentDraft) => string | null;
-  paymentMethod: (id: number) => PosPaymentMethod | null;
   paymentTotal: number;
   payments: PaymentDraft[];
-  validationAttempted: boolean;
+  preferredMethodId: number | null;
   workspace: PosWorkspace;
 }
 
-export function PaymentDialog({
-  allPaymentsValid,
-  billTotal,
-  canCreateSale,
-  copy,
-  currency,
-  digits,
-  error,
-  isCompleting,
-  isLocked,
-  invoiceNumber,
-  isPaymentReviewOpen,
-  isSplitPaymentOpen,
-  onAddPayment,
-  onAmountChange,
-  onClose,
-  onConfirm,
-  onMethodChange,
-  onOpenRegister,
-  onPaymentChange,
-  onRemovePayment,
-  onRequestReview,
-  onReviewBack,
-  onSplitToggle,
-  onUseRemaining,
-  paymentDifference,
-  paymentError,
-  paymentMethod,
-  paymentTotal,
-  payments,
-  validationAttempted,
-  workspace,
-}: PaymentDialogProps) {
+export function PaymentDialog(props: PaymentDialogProps) {
   const { t } = usePosLocale();
+  const {
+    allPaymentsValid,
+    billTotal,
+    canCreateSale,
+    copy,
+    currency,
+    digits,
+    error,
+    isCompleting,
+    isLocked,
+    billReference,
+    onAddPayment,
+    onClose,
+    onConfirm,
+    onOpenRegister,
+    onRemovePayment,
+    paymentDifference,
+    paymentError,
+    paymentTotal,
+    payments,
+    preferredMethodId,
+    workspace,
+  } = props;
   const methods = workspace.paymentMethods;
+  const [methodId, setMethodId] = useState<number | undefined>(
+    [methods.find((item) => item.salonPaymentMethodId === preferredMethodId), ...methods].find(
+      (item) =>
+        item &&
+        !payments.some((payment) => payment.salonPaymentMethodId === item.salonPaymentMethodId),
+    )?.salonPaymentMethodId,
+  );
+  const [amountText, setAmountText] = useState(Math.max(paymentDifference, 0).toFixed(digits));
+  const [cashTenderedText, setCashTenderedText] = useState(
+    Math.max(paymentDifference, 0).toFixed(digits),
+  );
+  const [externalReference, setExternalReference] = useState('');
+  const [entryError, setEntryError] = useState<string | null>(null);
+  const [keypadField, setKeypadField] = useState<'amount' | 'cash'>('amount');
+  const [replaceOnNextKey, setReplaceOnNextKey] = useState(true);
   const modalRef = useRef<HTMLElement>(null);
   const lockedRef = useRef(isLocked);
   const closeRef = useRef(onClose);
-  const [keypadTarget, setKeypadTarget] = useState<{
-    key: string;
-    field: NumericPaymentField;
-  } | null>(null);
-  const [replaceOnNextKey, setReplaceOnNextKey] = useState(true);
-  const [isReferenceFocused, setIsReferenceFocused] = useState(false);
   lockedRef.current = isLocked;
   closeRef.current = onClose;
-  const needsCashRegister = error?.toLowerCase().includes('cash register') ?? false;
-  const selectedPayment = payments[0];
-  const targetPayment = payments.find((payment) => payment.key === keypadTarget?.key);
-  const targetMethod = targetPayment && paymentMethod(targetPayment.salonPaymentMethodId);
-  const activeTarget =
-    targetPayment && (keypadTarget?.field !== 'cashTendered' || targetMethod?.isCash)
-      ? keypadTarget
-      : selectedPayment
-        ? {
-            key: selectedPayment.key,
-            field:
-              !isSplitPaymentOpen && paymentMethod(selectedPayment.salonPaymentMethodId)?.isCash
-                ? ('cashTendered' as const)
-                : ('amount' as const),
-          }
-        : null;
+
+  const method = methods.find((item) => item.salonPaymentMethodId === methodId);
+  const remaining = Math.max(roundCurrency(paymentDifference, digits), 0);
 
   function pressKey(key: PaymentKey) {
-    if (!activeTarget || isLocked || isPaymentReviewOpen) return;
-    const payment = payments.find((item) => item.key === activeTarget.key);
-    if (!payment) return;
-    const current =
-      activeTarget.field === 'cashTendered' ? payment.cashTenderedText : payment.amountText;
+    if (isLocked) return;
+    const current = keypadField === 'cash' ? cashTenderedText : amountText;
     const next = applyPaymentKey(current, key, digits, replaceOnNextKey);
-    if (activeTarget.field === 'cashTendered') {
-      onPaymentChange(payment.key, { cashTenderedText: next });
-    } else {
-      onAmountChange(payment.key, next);
+    if (keypadField === 'cash') setCashTenderedText(next);
+    else {
+      setAmountText(next);
+      if (method?.isCash && cashTenderedText === amountText) setCashTenderedText(next);
     }
     setReplaceOnNextKey(false);
+    setEntryError(null);
+  }
+
+  function addPayment() {
+    if (!method || isLocked) return;
+    const amount = Number(amountText);
+    if (!Number.isFinite(amount) || amount > remaining) {
+      setEntryError(copy.paymentTotalMismatch);
+      return;
+    }
+    const payment = {
+      key: 'entry',
+      salonPaymentMethodId: method.salonPaymentMethodId,
+      amountText,
+      cashTenderedText: method.isCash ? cashTenderedText : '',
+      externalReference: method.isCash ? '' : externalReference.trim(),
+    };
+    const validationError = paymentError(payment);
+    if (validationError) {
+      setEntryError(validationError);
+      return;
+    }
+    onAddPayment(payment);
+    const nextAmount = roundCurrency(remaining - amount, digits).toFixed(digits);
+    setAmountText(nextAmount);
+    setCashTenderedText(nextAmount);
+    setExternalReference('');
+    setMethodId(undefined);
+    setReplaceOnNextKey(true);
+    setEntryError(null);
   }
 
   useEffect(() => {
@@ -124,50 +131,27 @@ export function PaymentDialog({
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
-    const frame = window.requestAnimationFrame(() => {
-      const first = focusableElements(modalRef.current)[0];
-      (first ?? modalRef.current)?.focus();
-    });
-
+    const frame = window.requestAnimationFrame(() => modalRef.current?.focus());
     function handleKeyDown(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (event.key === '/') {
-        // Checkout ka global '/' shortcut modal ke peeche search ko focus na kare.
-        event.stopPropagation();
-      }
-      if (event.key === 'Escape') {
-        if (lockedRef.current) {
-          event.preventDefault();
-          return;
-        }
+      if (event.key === 'Escape' && !lockedRef.current) {
         event.preventDefault();
         closeRef.current();
-        return;
       }
       if (event.key !== 'Tab') return;
-
-      const focusable = focusableElements(modalRef.current);
-      if (focusable.length === 0) {
+      const items = Array.from(
+        modalRef.current?.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), input:not(:disabled)',
+        ) ?? [],
+      ).filter((item) => item.getClientRects().length > 0);
+      if (!items.length) return;
+      if (event.shiftKey && document.activeElement === items[0]) {
         event.preventDefault();
-        modalRef.current?.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+        items[items.length - 1].focus();
+      } else if (!event.shiftKey && document.activeElement === items[items.length - 1]) {
         event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
+        items[0].focus();
       }
     }
-
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       window.cancelAnimationFrame(frame);
@@ -193,267 +177,187 @@ export function PaymentDialog({
       />
       <section
         aria-busy={isCompleting}
-        className={`modern-payment-modal ${isSplitPaymentOpen ? 'modern-payment-modal--split' : ''}`}
+        className="modern-payment-modal modern-payment-modal--split"
         ref={modalRef}
         tabIndex={-1}
       >
         <header>
           <div>
-            <small>{invoiceNumber ? `${t('invoice')} ${invoiceNumber}` : copy.newSale}</small>
+            <small>{billReference ? `Bill Ref ${billReference}` : copy.newSale}</small>
             <h2>{formatMoney(billTotal, currency, digits)}</h2>
           </div>
           <button aria-label={copy.close} disabled={isLocked} onClick={onClose} type="button">
             ×
           </button>
         </header>
-
-        <div
-          className={`modern-payment-body ${isSplitPaymentOpen ? 'modern-payment-body--split' : ''}`}
-        >
-          {error && (
+        <div className="payment-entry-layout">
+          {(error || entryError) && (
             <div className="alert" role="alert">
-              <span>{error}</span>
-              {needsCashRegister && (
-                <button disabled={isLocked} onClick={onOpenRegister} type="button">
+              {entryError ?? error}
+              {error?.toLowerCase().includes('cash register') && (
+                <button onClick={onOpenRegister} type="button">
                   Open cash register
                 </button>
               )}
             </div>
           )}
-
-          {methods.length === 0 && <small className="field-error">{copy.noPaymentMethods}</small>}
-          {!isSplitPaymentOpen && selectedPayment && (
-            <label className="payment-selected-method">
-              <span>{copy.paymentMethod}</span>
-              <select
-                disabled={isLocked || isPaymentReviewOpen}
-                onChange={(event) => {
-                  onMethodChange(selectedPayment.key, Number(event.target.value));
-                  setKeypadTarget(null);
+          <div className="payment-entry-card">
+            <h3>1 · {copy.addPayment}</h3>
+            <strong>{copy.paymentMethod}</strong>
+            <PaymentMethodPicker
+              disabled={isLocked}
+              methods={methods}
+              paymentsUsed={payments.map((payment) => payment.salonPaymentMethodId)}
+              selectedId={methodId}
+              onSelect={(id) => {
+                setMethodId(id);
+                setEntryError(null);
+                setKeypadField('amount');
+                setReplaceOnNextKey(true);
+              }}
+            />
+            {!method && remaining > 0 && (
+              <p className="payment-entry-hint">
+                Select a method for the remaining {formatMoney(remaining, currency, digits)}.
+              </p>
+            )}
+            <label>
+              <span>
+                {copy.paymentAmount} ({currency})
+              </span>
+              <input
+                inputMode="none"
+                disabled={isLocked || !method}
+                readOnly
+                onFocus={(event) => {
+                  event.currentTarget.select();
+                  setKeypadField('amount');
                   setReplaceOnNextKey(true);
-                  setIsReferenceFocused(false);
                 }}
-                value={selectedPayment.salonPaymentMethodId}
-              >
-                {methods.map((method) => (
-                  <option key={method.salonPaymentMethodId} value={method.salonPaymentMethodId}>
-                    {method.name}
-                  </option>
-                ))}
-              </select>
+                value={amountText}
+              />
             </label>
-          )}
-
-          <button
-            className="modern-split-toggle"
-            disabled={isLocked || isPaymentReviewOpen}
-            onClick={() => {
-              onSplitToggle();
-              setKeypadTarget(null);
-              setReplaceOnNextKey(true);
-              setIsReferenceFocused(false);
-            }}
-            type="button"
-          >
-            <SplitIcon />
-            <span>{isSplitPaymentOpen ? copy.simplePayment : copy.splitPayment}</span>
-          </button>
-
-          <SplitPaymentList
-            activePaymentKey={activeTarget?.key ?? null}
-            copy={copy}
-            currency={currency}
-            digits={digits}
-            disabled={isLocked || isPaymentReviewOpen}
-            isSplitPaymentOpen={isSplitPaymentOpen}
-            methods={methods}
-            onAmountChange={onAmountChange}
-            onNumericFocus={(key, field) => {
-              setKeypadTarget({ key, field });
-              setReplaceOnNextKey(true);
-              setIsReferenceFocused(false);
-            }}
-            onReferenceFocus={() => setIsReferenceFocused(true)}
-            onMethodChange={onMethodChange}
-            onPaymentChange={onPaymentChange}
-            onRemove={onRemovePayment}
-            onUseRemaining={onUseRemaining}
-            paymentError={paymentError}
-            paymentMethod={paymentMethod}
-            payments={payments}
-            validationAttempted={validationAttempted}
-          />
-
-          {activeTarget && !isPaymentReviewOpen && !isReferenceFocused && (
-            <div className="split-payment-entry">
-              {isSplitPaymentOpen && (
-                <>
-                  <strong>{copy.paymentMethod}</strong>
-                  <div className="split-payment-methods">
-                    {methods.map((method) => (
-                      <button
-                        aria-pressed={
-                          targetPayment?.salonPaymentMethodId === method.salonPaymentMethodId
-                        }
-                        disabled={
-                          isLocked ||
-                          payments.some(
-                            (payment) =>
-                              payment.key !== activeTarget.key &&
-                              payment.salonPaymentMethodId === method.salonPaymentMethodId,
-                          )
-                        }
-                        key={method.salonPaymentMethodId}
-                        onClick={() =>
-                          onMethodChange(activeTarget.key, method.salonPaymentMethodId)
-                        }
-                        type="button"
-                      >
-                        {method.name}
-                      </button>
-                    ))}
-                  </div>
-                  <strong className="split-payment-entry__amount">
-                    {activeTarget.field === 'cashTendered' ? t('cashTendered') : copy.paymentAmount}
-                    {' · '}
-                    {formatMoney(
-                      Number(
-                        activeTarget.field === 'cashTendered'
-                          ? targetPayment?.cashTenderedText || 0
-                          : targetPayment?.amountText || 0,
-                      ),
-                      currency,
-                      digits,
-                    )}
-                  </strong>
-                </>
-              )}
-              <div className="payment-keypad" aria-label="Payment keypad">
-                {(
-                  [
-                    '1',
-                    '2',
-                    '3',
-                    'backspace',
-                    '4',
-                    '5',
-                    '6',
-                    'clear',
-                    '7',
-                    '8',
-                    '9',
-                    '.',
-                    '0',
-                  ] as const
-                ).map((key) => (
-                  <button
-                    aria-label={
-                      key === 'clear'
-                        ? copy.clear
-                        : key === 'backspace'
-                          ? 'Backspace'
-                          : key === '.'
-                            ? 'Decimal point'
-                            : key
-                    }
-                    className={key === '0' ? 'payment-keypad__zero' : undefined}
-                    disabled={isLocked || (key === '.' && digits === 0)}
-                    key={key}
-                    onClick={() => pressKey(key)}
-                    type="button"
-                  >
-                    {key === 'clear' ? 'C' : key === 'backspace' ? '⌫' : key}
-                  </button>
-                ))}
+            {method && remaining > 0 && (
+              <div className="payment-quick-amounts" aria-label="Quick amounts">
+                {[0.5, 1, 5, 10]
+                  .filter((amount) => amount <= remaining)
+                  .map((amount) => (
+                    <button
+                      key={amount}
+                      onClick={() => {
+                        const value = amount.toFixed(digits);
+                        if (method.isCash && cashTenderedText === amountText)
+                          setCashTenderedText(value);
+                        setAmountText(value);
+                        setKeypadField('amount');
+                        setEntryError(null);
+                        setReplaceOnNextKey(true);
+                      }}
+                      type="button"
+                    >
+                      {amount.toFixed(digits)}
+                    </button>
+                  ))}
               </div>
-            </div>
-          )}
-
-          {isSplitPaymentOpen && (
+            )}
+            {method?.isCash ? (
+              <label>
+                <span>{t('cashTendered')}</span>
+                <input
+                  aria-label={t('cashTendered')}
+                  inputMode="decimal"
+                  disabled={isLocked}
+                  onChange={(event) => {
+                    if (isPaymentAmountText(event.target.value, digits))
+                      setCashTenderedText(event.target.value);
+                  }}
+                  onFocus={(event) => {
+                    event.currentTarget.select();
+                    setKeypadField('cash');
+                    setReplaceOnNextKey(true);
+                  }}
+                  value={cashTenderedText}
+                />
+                <small className="payment-cash-change" role="status">
+                  {t('cashChange')}:{' '}
+                  {formatMoney(
+                    Math.max(
+                      roundCurrency(Number(cashTenderedText) - Number(amountText), digits),
+                      0,
+                    ),
+                    currency,
+                    digits,
+                  )}
+                </small>
+              </label>
+            ) : method ? (
+              <label>
+                <span>
+                  {t('externalReference')} ({t('optional')})
+                </span>
+                <input
+                  disabled={isLocked}
+                  onChange={(event) => setExternalReference(event.target.value)}
+                  value={externalReference}
+                />
+              </label>
+            ) : null}
+            <PaymentKeypadButtons digits={digits} disabled={isLocked || !method} onKey={pressKey} />
             <button
               className="modern-add-payment"
-              disabled={
-                isLocked ||
-                isPaymentReviewOpen ||
-                payments.length >= 10 ||
-                payments.length >= methods.length
-              }
-              onClick={() => {
-                const key = onAddPayment();
-                if (key) setKeypadTarget({ key, field: 'amount' });
-                setReplaceOnNextKey(true);
-                setIsReferenceFocused(false);
-              }}
+              disabled={isLocked || !method || remaining <= 0 || !Number(amountText)}
+              onClick={addPayment}
               type="button"
             >
               + {copy.addPayment}
             </button>
-          )}
-
-          <div className="modern-payment-balance-wrap">
-            <dl className="modern-payment-balance">
-              <div>
-                <dt>{copy.total}</dt>
-                <dd>{formatMoney(billTotal, currency, digits)}</dd>
-              </div>
-              <div>
-                <dt>{copy.paymentTotal}</dt>
-                <dd>{formatMoney(paymentTotal, currency, digits)}</dd>
-              </div>
-              <div>
-                <dt>{paymentDifference >= 0 ? copy.remaining : copy.overpaid}</dt>
-                <dd>{formatMoney(Math.abs(paymentDifference), currency, digits)}</dd>
-              </div>
-            </dl>
-            {isSplitPaymentOpen && allPaymentsValid && (
+          </div>
+          <div className="payment-added-card">
+            <h3>2 · Payments Added</h3>
+            <AddedPayments
+              copy={copy}
+              currency={currency}
+              digits={digits}
+              disabled={isLocked}
+              methods={methods}
+              onRemove={(payment) => {
+                onRemovePayment(payment.key);
+                setMethodId(payment.salonPaymentMethodId);
+                setAmountText(payment.amountText);
+                setCashTenderedText(payment.cashTenderedText || payment.amountText);
+                setExternalReference(payment.externalReference);
+              }}
+              payments={payments}
+            />
+            <PaymentSummary
+              billTotal={billTotal}
+              copy={copy}
+              currency={currency}
+              digits={digits}
+              paymentDifference={paymentDifference}
+              paymentTotal={paymentTotal}
+            />
+            {allPaymentsValid && (
               <div className="split-payment-complete" role="status">
                 ✓ {copy.paymentComplete}
               </div>
             )}
           </div>
         </div>
-
         <footer className="modern-payment-actions">
-          {isPaymentReviewOpen ? (
-            <div className="modern-payment-confirm">
-              <p>{t('paymentReview')}</p>
-              <div>
-                <button disabled={isLocked} onClick={onReviewBack} type="button">
-                  {copy.cancel}
-                </button>
-                <button disabled={isCompleting || !canCreateSale} onClick={onConfirm} type="button">
-                  {isCompleting ? t('completingSale') : copy.confirmPayment}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              className="modern-confirm-payment"
-              disabled={isLocked || (billTotal > 0 && payments.length === 0)}
-              onClick={onRequestReview}
-              type="button"
-            >
-              <span>{copy.confirmPayment}</span>
-              <strong>{formatMoney(billTotal, currency, digits)}</strong>
-            </button>
-          )}
+          <button disabled={isLocked} onClick={onClose} type="button">
+            {copy.cancel}
+          </button>
+          <button
+            className="modern-confirm-payment"
+            disabled={isLocked || !allPaymentsValid || !canCreateSale}
+            onClick={onConfirm}
+            type="button"
+          >
+            {isCompleting ? 'Completing…' : copy.confirmPayment}
+          </button>
         </footer>
       </section>
     </div>
-  );
-}
-
-function focusableElements(container: HTMLElement | null): HTMLElement[] {
-  if (!container) return [];
-  const selector = [
-    'button:not(:disabled)',
-    'input:not(:disabled)',
-    'select:not(:disabled)',
-    'textarea:not(:disabled)',
-    'a[href]',
-    '[tabindex]:not([tabindex="-1"])',
-  ].join(',');
-  return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
-    (element) => element.getClientRects().length > 0,
   );
 }

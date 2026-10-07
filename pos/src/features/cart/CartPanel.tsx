@@ -30,7 +30,7 @@ export interface CartPanelProps {
   isCartOptionsOpen: boolean;
   isLoadingEmployees: boolean;
   isQuoting: boolean;
-  invoiceNumber: string | null;
+  billReference: string | null;
   lineDiscounts: Record<string, LineDiscountDraft>;
   lineEmployeeIds: Record<string, number>;
   lineOverrides: Record<string, LineOverrideDraft>;
@@ -41,7 +41,6 @@ export interface CartPanelProps {
   onOpenBillOptions: () => void;
   onOpenLineOptions: (lineKey: string | null) => void;
   onPay: () => void;
-  onSplitPay: () => void;
   onPayWithMethod: (methodId: number) => void;
   paymentMethods: PosPaymentMethod[];
   onQuantityChange: (line: PosSaleDraft['lines'][number], next: number) => void;
@@ -70,7 +69,7 @@ export function CartPanel(props: CartPanelProps) {
     isCartOptionsOpen,
     isLoadingEmployees,
     isQuoting,
-    invoiceNumber,
+    billReference,
     lineDiscounts,
     lineEmployeeIds,
     lineOverrides,
@@ -81,7 +80,6 @@ export function CartPanel(props: CartPanelProps) {
     onOpenBillOptions,
     onOpenLineOptions,
     onPay,
-    onSplitPay,
     onPayWithMethod,
     paymentMethods,
     onQuantityChange,
@@ -98,7 +96,7 @@ export function CartPanel(props: CartPanelProps) {
           <span className="enterprise-bill-status">{copy.newSale}</span>
           <h2>{copy.currentBill}</h2>
           <small>
-            {invoiceNumber ?? copy.newSale} · {todayLocalDate} · {draft.lines.length} {copy.items}
+            {billReference ?? copy.newSale} · {todayLocalDate} · {draft.lines.length} {copy.items}
           </small>
         </div>
         <button
@@ -205,16 +203,6 @@ export function CartPanel(props: CartPanelProps) {
               {method.name}
             </button>
           ))}
-          {paymentMethods.length > 0 && (
-            <button
-              className="pos-split-payment"
-              disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0}
-              onClick={onSplitPay}
-              type="button"
-            >
-              {copy.splitPayment}
-            </button>
-          )}
         </div>
         <button
           disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0}

@@ -172,12 +172,6 @@ internal sealed partial class PosManagementService
                         $"payments[{index}].cashTenderedAmount",
                         "Cash tender is allowed only for CASH payments.");
                 }
-                if (string.IsNullOrWhiteSpace(input.ExternalReference))
-                {
-                    throw Validation(
-                        $"payments[{index}].externalReference",
-                        "A safe external reference is required for a manual non-cash payment.");
-                }
             }
             index++;
         }

@@ -11,7 +11,6 @@ export function useCheckoutUiState(draft: Pick<PosSaleDraft, 'discount' | 'notes
   const billOptionsDialogRef = useRef<HTMLElement>(null);
 
   const [validationAttempted, setValidationAttempted] = useState(false);
-  const [isPaymentReviewOpen, setIsPaymentReviewOpen] = useState(false);
   const [isCustomerPanelOpen, setIsCustomerPanelOpen] = useState(false);
   const [isCartOptionsOpen, setIsCartOptionsOpen] = useState(false);
   const [billOptionsDraft, setBillOptionsDraft] = useState<BillOptionsDraft>(() => ({
@@ -90,7 +89,6 @@ export function useCheckoutUiState(draft: Pick<PosSaleDraft, 'discount' | 'notes
     isNewCustomerOpen,
     isOnline,
     isPaymentOpen,
-    isPaymentReviewOpen,
     mobileView,
     pendingCustomerRequiredItem,
     searchInputRef,
@@ -100,7 +98,6 @@ export function useCheckoutUiState(draft: Pick<PosSaleDraft, 'discount' | 'notes
     setIsCustomerPanelOpen,
     setIsNewCustomerOpen,
     setIsPaymentOpen,
-    setIsPaymentReviewOpen,
     setMobileView,
     setPendingCustomerRequiredItem,
     setValidationAttempted,

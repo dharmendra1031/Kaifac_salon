@@ -1,4 +1,4 @@
-export function restorableInvoiceReservationKey(
+export function restorableDraftKey(
   key: string | null | undefined,
   ownerUserId: number | null | undefined,
   currentUserId: number,

@@ -10,13 +10,9 @@ import type { PaymentDraft } from '../payments/paymentTypes';
 import { usePayments } from '../payments/usePayments';
 import { loadInvoiceReport, openInvoicePreview } from '../invoices/useInvoiceReport';
 import { isUncertainSaleCompletionError } from './completionState';
-import { restorableInvoiceReservationKey } from './invoiceReservationPolicy';
+import { restorableDraftKey } from './draftKeyPolicy';
 import { getCheckoutPaymentSummary } from './checkoutDerivedState';
-import {
-  postCheckoutSale,
-  requestCheckoutQuote,
-  reserveCheckoutInvoiceNumber,
-} from './checkoutApi';
+import { postCheckoutSale, requestCheckoutQuote } from './checkoutApi';
 import {
   clearPendingSaleCompletion,
   readPendingSaleCompletion,
@@ -46,7 +42,6 @@ interface CheckoutPaymentFlowOptions {
   posNo: number;
   setError: Dispatch<SetStateAction<string | null>>;
   setIsPaymentOpen: Dispatch<SetStateAction<boolean>>;
-  setIsPaymentReviewOpen: Dispatch<SetStateAction<boolean>>;
   setValidationAttempted: Dispatch<SetStateAction<boolean>>;
   validateAdjustments: () => string[];
   workspace: PosWorkspace | null;
@@ -73,8 +68,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const payments = usePayments();
   const [restoredCompletion] = useState(() => readPendingSaleCompletion(options.sessionIdentity));
   const quoteRequestSequenceRef = useRef(0);
-  const reservationRequestSequenceRef = useRef(0);
-  const lastReservationErrorRef = useRef<string | null>(null);
   const reservationStorageKey = `pos:invoice-number:${options.sessionIdentity}`;
   const saleIdempotencyKeyRef = useRef<string | null>(readReservationKey(reservationStorageKey));
   const reservationBranchIdRef = useRef(options.draft.branchId);
@@ -89,13 +82,9 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
         }
       : null,
   );
-  const pendingHeldPaymentStateRef = useRef<Pick<
-    HeldCheckoutContext,
-    'payments' | 'isSplitPaymentOpen'
-  > | null>(null);
+  const pendingHeldPaymentStateRef = useRef<HeldCheckoutContext['payments'] | null>(null);
   const [quote, setQuote] = useState<Awaited<ReturnType<typeof requestCheckoutQuote>> | null>(null);
-  const [invoiceNumber, setInvoiceNumber] = useState<string | null>(null);
-  const [invoiceReservationError, setInvoiceReservationError] = useState<string | null>(null);
+  const [billReference, setBillReference] = useState<string | null>(null);
   const [reservationCycle, setReservationCycle] = useState(0);
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
@@ -127,9 +116,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     ) {
       saleIdempotencyKeyRef.current = null;
       clearReservationKey(reservationStorageKey);
-      setInvoiceNumber(null);
-      setInvoiceReservationError(null);
-      lastReservationErrorRef.current = null;
+      setBillReference(null);
     }
     reservationBranchIdRef.current = options.draft.branchId;
     reservationSessionIdentityRef.current = options.sessionIdentity;
@@ -142,34 +129,10 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     )
       return;
 
-    const requestSequence = ++reservationRequestSequenceRef.current;
     const key = saleIdempotencyKeyRef.current ?? createKey('pos');
     saleIdempotencyKeyRef.current = key;
     saveReservationKey(reservationStorageKey, key);
-    setInvoiceReservationError(null);
-    void reserveCheckoutInvoiceNumber(options.accessToken, options.draft.branchId, key)
-      .then((reservation) => {
-        if (requestSequence !== reservationRequestSequenceRef.current) return;
-        setInvoiceNumber(reservation.invoiceNumber);
-        setInvoiceReservationError(null);
-        const previousError = lastReservationErrorRef.current;
-        lastReservationErrorRef.current = null;
-        if (previousError)
-          options.setError((current) => (current === previousError ? null : current));
-      })
-      .catch((caught: unknown) => {
-        if (requestSequence !== reservationRequestSequenceRef.current) return;
-        const message = errorMessage(
-          caught,
-          'Invoice number could not be reserved. Retry before payment.',
-        );
-        lastReservationErrorRef.current = message;
-        setInvoiceReservationError(message);
-        options.setError(message);
-      });
-    return () => {
-      reservationRequestSequenceRef.current += 1;
-    };
+    setBillReference(`BILL-${key.slice(-8).toUpperCase()}`);
   }, [
     options.accessToken,
     options.draft.branchId,
@@ -188,7 +151,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     setIsQuoting(false);
     setQuote(null);
     payments.resetPayments();
-    options.setIsPaymentReviewOpen(false);
     options.setIsPaymentOpen(false);
     if (!options.isCheckoutContextReady || !options.workspace || options.draft.lines.length === 0)
       return;
@@ -234,13 +196,12 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       setQuote(result);
       const heldPaymentState = pendingHeldPaymentStateRef.current;
       if (heldPaymentState) {
-        payments.setPayments(heldPaymentState.payments);
-        payments.setIsSplitPaymentOpen(heldPaymentState.isSplitPaymentOpen);
+        payments.setPayments(heldPaymentState);
         pendingHeldPaymentStateRef.current = null;
       } else {
         payments.initializePayments(result, options.workspace.paymentMethods);
       }
-      if (!lastReservationErrorRef.current) options.setError(null);
+      options.setError(null);
     } catch (caught: unknown) {
       if (requestSequence !== quoteRequestSequenceRef.current) return;
       setQuote(null);
@@ -270,30 +231,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
           roundCurrency(paymentTotal, digits) === roundCurrency(billTotal, digits)),
   );
 
-  function requestPaymentReview() {
-    if (isCompletionLocked) return;
-
-    if (!invoiceNumber) {
-      options.setError(invoiceReservationError ?? 'Reserve an invoice number before payment.');
-      return;
-    }
-
-    options.setValidationAttempted(true);
-    if (!allPaymentsValid) {
-      options.setError(
-        !payments.hasUniqueMethods
-          ? 'Use a different payment method for each split payment.'
-          : paymentDifference !== 0
-            ? options.copy.paymentTotalMismatch
-            : (payments.payments.map(paymentError).find(Boolean) ??
-              options.copy.paymentTotalMismatch),
-      );
-      return;
-    }
-    options.setError(null);
-    options.setIsPaymentReviewOpen(true);
-  }
-
   function buildPendingCompletion(): PendingSaleCompletion | null {
     if (
       !options.workspace ||
@@ -301,7 +238,6 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       !options.isCheckoutContextReady ||
       !quote ||
       !allPaymentsValid ||
-      !invoiceNumber ||
       !options.workspace.branch.canCreateSale
     ) {
       return null;
@@ -387,13 +323,12 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       setIsCompletionUncertain(false);
       saleIdempotencyKeyRef.current = null;
       clearReservationKey(reservationStorageKey);
-      setInvoiceNumber(null);
+      setBillReference(null);
       setReservationCycle((value) => value + 1);
 
       // Server commit confirm hone ke baad hi local checkout clear hota hai.
       options.onSaleCommitted();
       setCompletedInvoice(result);
-      options.setIsPaymentReviewOpen(false);
       options.setIsPaymentOpen(false);
       if (preview) {
         void loadInvoiceReport(preview, result.invoice.id, attempt.accessToken).catch(
@@ -431,9 +366,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     quoteRequestSequenceRef.current += 1;
     setQuote(null);
     if (!preserveInvoiceReservation) {
-      reservationRequestSequenceRef.current += 1;
-      setInvoiceNumber(null);
-      setInvoiceReservationError(null);
+      setBillReference(null);
       saleIdempotencyKeyRef.current = null;
       clearReservationKey(reservationStorageKey);
       setReservationCycle((value) => value + 1);
@@ -442,22 +375,17 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     setCompletedInvoice(null);
     setIsQuoting(false);
     setIsCompletionUncertain(false);
-    options.setIsPaymentReviewOpen(false);
     options.setIsPaymentOpen(false);
   }
 
   function restoreHeldPayments(context: HeldCheckoutContext) {
     if (pendingCompletionRef.current) return;
-    pendingHeldPaymentStateRef.current = {
-      payments: context.payments,
-      isSplitPaymentOpen: context.isSplitPaymentOpen,
-    };
+    pendingHeldPaymentStateRef.current = context.payments;
   }
 
   function restoreHeldReservation(context: HeldCheckoutContext) {
     if (pendingCompletionRef.current) return;
-    reservationRequestSequenceRef.current += 1;
-    const key = restorableInvoiceReservationKey(
+    const key = restorableDraftKey(
       context.invoiceReservationKey,
       context.reservationOwnerUserId,
       options.userId,
@@ -467,16 +395,15 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     saleIdempotencyKeyRef.current = key;
     if (key) saveReservationKey(reservationStorageKey, key);
     else clearReservationKey(reservationStorageKey);
-    setInvoiceNumber(null);
-    setInvoiceReservationError(null);
+    setBillReference(null);
     setReservationCycle((value) => value + 1);
   }
 
   return {
     ...payments,
-    addPayment: () => {
-      if (isCompletionLocked) return null;
-      return payments.addPayment(options.workspace?.paymentMethods ?? [], paymentDifference, digits);
+    addPayment: (payment: Omit<PaymentDraft, 'key'>) => {
+      if (isCompletionLocked) return;
+      payments.addPayment(payment);
     },
     allPaymentsValid,
     billTotal,
@@ -488,55 +415,24 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     isCompletionLocked,
     isCompletionUncertain,
     isQuoting,
-    invoiceNumber,
-    invoiceReservationError,
+    billReference,
     paymentDifference,
     paymentError,
     paymentMethod,
     paymentTotal,
+    preferredMethodId: payments.preferredMethodId,
     quote,
-    requestPaymentReview,
-    retryInvoiceReservation: () => setReservationCycle((value) => value + 1),
     resetPaymentFlow,
     selectSinglePayment: (methodId: number) => {
       if (isCompletionLocked) return;
-      payments.selectSinglePayment(
-        options.workspace?.paymentMethods ?? [],
-        methodId,
-        billTotal,
-        digits,
-      );
+      payments.selectSinglePayment(options.workspace?.paymentMethods ?? [], methodId);
     },
     restoreHeldPayments,
     restoreHeldReservation,
     getInvoiceReservationKey: () => saleIdempotencyKeyRef.current,
-    updatePayment: (key: string, patch: Partial<PaymentDraft>) => {
-      if (isCompletionLocked) return;
-      payments.updatePayment(options.workspace?.paymentMethods ?? [], key, patch);
-    },
-    updatePaymentAmount: (key: string, amountText: string) => {
-      if (isCompletionLocked) return;
-      payments.updatePaymentAmount(options.workspace?.paymentMethods ?? [], key, amountText);
-    },
-    useRemaining: (key: string, total: number, currencyDigits: number) => {
-      if (isCompletionLocked) return;
-      payments.useRemaining(options.workspace?.paymentMethods ?? [], key, total, currencyDigits);
-    },
     removePayment: (key: string) => {
       if (isCompletionLocked) return;
       payments.removePayment(key);
-    },
-    setIsSplitPaymentOpen: (open: boolean) => {
-      if (isCompletionLocked) return;
-      payments.setIsSplitPaymentOpen(open);
-    },
-    toggleSplitPayment: () => {
-      if (isCompletionLocked) return;
-      if (payments.isSplitPaymentOpen) {
-        payments.closeSplitPayment(options.workspace?.paymentMethods ?? [], billTotal, digits);
-      } else {
-        payments.setIsSplitPaymentOpen(true);
-      }
     },
   };
 }
