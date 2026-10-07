@@ -2474,70 +2474,139 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     break;
                 }
 
+            case "top-selling-products-report":
             case "slow-moving-products":
                 {
-                    var slowMovingQuery = _dbContext.InvoiceLines
+                    var branchProducts = await _dbContext.BranchProductSettings
                         .AsNoTracking()
                         .Where(item =>
                             item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.IsActive &&
+                            item.DeletedAtUtc == null &&
+                            item.Product.IsActive &&
+                            item.Product.DeletedAtUtc == null)
+                        .Select(item => new
+                        {
+                            item.ProductId,
+                            item.Product.Code,
+                            item.Product.NameEnglish
+                        })
+                        .OrderBy(item => item.NameEnglish)
+                        .ToArrayAsync(token);
+
+                    if (branchProducts.Length == 0)
+                    {
+                        branchProducts = await _dbContext.Products
+                            .AsNoTracking()
+                            .Where(item =>
+                                item.SalonId == branch.SalonId &&
+                                item.IsActive &&
+                                item.DeletedAtUtc == null)
+                            .Select(item => new
+                            {
+                                ProductId = item.Id,
+                                item.Code,
+                                item.NameEnglish
+                            })
+                            .OrderBy(item => item.NameEnglish)
+                            .ToArrayAsync(token);
+                    }
+
+                    var productIds = branchProducts
+                        .Select(item => item.ProductId)
+                        .ToArray();
+
+                    var sales = await _dbContext.InvoiceLines
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.ProductId != null &&
+                            productIds.Contains(item.ProductId.Value) &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.Invoice.CreatedAtUtc <= asOfUtc &&
                             item.Invoice.BranchId == branch.BranchId &&
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.LineType == InvoiceLineTypes.Product &&
-                            item.ProductId != null &&
                             item.Invoice.LocalBusinessDate >= from &&
                             item.Invoice.LocalBusinessDate <= to)
-                        .GroupBy(item => new
-                        {
-                            ProductId = item.ProductId!.Value,
-                            item.ItemCodeSnapshot,
-                            item.ItemNameEnglishSnapshot
-                        });
-
-                    totalCount = await slowMovingQuery.CountAsync(token);
-
-                    var slowMovingPage = await slowMovingQuery
+                        .GroupBy(item => item.ProductId!.Value)
                         .Select(group => new
                         {
-                            group.Key.ProductId,
-                            group.Key.ItemCodeSnapshot,
-                            group.Key.ItemNameEnglishSnapshot,
+                            ProductId = group.Key,
                             SoldQuantity = group.Sum(item => item.Quantity),
-                            NetSales = group.Sum(item => item.LineTotalAmount)
+                            NetSales = group.Sum(item => item.LineTotalAmount),
+                            Cost = group.Sum(item =>
+                                item.ProductTotalCostSnapshot ?? 0m)
                         })
-                        .OrderBy(item => item.SoldQuantity)
-                        .ThenBy(item => item.NetSales)
-                        .ThenBy(item => item.ItemNameEnglishSnapshot)
-                        .Skip(skip)
-                        .Take(pageSize)
                         .ToArrayAsync(token);
 
-                    var slowProductIds = slowMovingPage
-                        .Select(item => item.ProductId)
-                        .ToArray();
+                    var salesByProduct = sales
+                        .ToDictionary(item => item.ProductId);
 
                     var stockByProduct = await _dbContext.BranchStockBalances
                         .AsNoTracking()
                         .Where(item =>
                             item.SalonId == branch.SalonId &&
                             item.BranchId == branch.BranchId &&
-                            slowProductIds.Contains(item.ProductId))
+                            productIds.Contains(item.ProductId))
                         .ToDictionaryAsync(
                             item => item.ProductId,
                             item => item.QuantityOnHand,
                             token);
 
-                    rows = slowMovingPage
+                    var rankedProducts = branchProducts
+                        .Select(item =>
+                        {
+                            salesByProduct.TryGetValue(
+                                item.ProductId,
+                                out var sale);
+
+                            return new
+                            {
+                                item.ProductId,
+                                item.Code,
+                                item.NameEnglish,
+                                SoldQuantity = sale?.SoldQuantity ?? 0m,
+                                NetSales = sale?.NetSales ?? 0m,
+                                Cost = sale?.Cost ?? 0m,
+                                StockOnHand =
+                                    stockByProduct.TryGetValue(
+                                        item.ProductId,
+                                        out var stock)
+                                        ? stock
+                                        : 0m
+                            };
+                        });
+
+                    rankedProducts = reportKey == "top-selling-products-report"
+                        ? rankedProducts
+                            .OrderByDescending(item => item.SoldQuantity)
+                            .ThenByDescending(item => item.NetSales)
+                            .ThenBy(item => item.NameEnglish)
+                        : rankedProducts
+                            .OrderBy(item => item.SoldQuantity)
+                            .ThenBy(item => item.NetSales)
+                            .ThenBy(item => item.NameEnglish);
+
+                    var rankedProductArray = rankedProducts.ToArray();
+
+                    totalCount = rankedProductArray.Length;
+
+                    rows = rankedProductArray
+                        .Skip(skip)
+                        .Take(pageSize)
                         .Select(item => new TabularReportRowResult(
                             item.ProductId.ToString(),
-                            item.ItemNameEnglishSnapshot,
-                            item.ItemCodeSnapshot,
+                            item.NameEnglish,
+                            item.SoldQuantity == 0m
+                                ? $"{item.Code} · No sales in selected period"
+                                : item.Code,
                             (int)item.SoldQuantity,
                             item.NetSales,
-                            stockByProduct.TryGetValue(item.ProductId, out var stock)
-                                ? stock
-                                : 0m))
+                            reportKey == "slow-moving-products"
+                                ? item.StockOnHand
+                                : item.Cost))
                         .ToArray();
 
                     break;
