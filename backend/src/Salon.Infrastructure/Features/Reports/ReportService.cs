@@ -4864,7 +4864,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateTime asOfUtc,
         int page,
         int pageSize,
-        CancellationToken token = default)
+        CancellationToken token = default,
+        long? branchFilterId = null)
     {
         var requestedReportKey = reportKey;
         reportKey = ReportKeys.Normalize(reportKey);
@@ -5789,7 +5790,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             case "branch-wise-payment-method":
                 {
                     var reportBranches =
-                        await GetAuthorizedReportBranchesAsync(token);
+                        await GetFilteredAuthorizedReportBranchesAsync(branchFilterId, token);
                     var reportBranchIds = reportBranches
                         .Select(item => item.BranchId)
                         .ToArray();
@@ -6126,7 +6127,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             case "branch-service-performance":
                 {
                     var reportBranches =
-                        await GetAuthorizedReportBranchesAsync(token);
+                        await GetFilteredAuthorizedReportBranchesAsync(branchFilterId, token);
                     var reportBranchIds = reportBranches
                         .Select(item => item.BranchId)
                         .ToArray();
@@ -6196,8 +6197,13 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
 
             case "branch-performance":
                 {
-                    var branchSummary = await GetBranchPerformanceAsync(from, to, token);
-                    var authorizedBranchIds = branchSummary.Rows.Select(item => item.BranchId).ToArray();
+                    var reportBranches =
+                        await GetFilteredAuthorizedReportBranchesAsync(
+                            branchFilterId,
+                            token);
+                    var authorizedBranchIds = reportBranches
+                        .Select(item => item.BranchId)
+                        .ToArray();
 
                     var invoices = _dbContext.SalonInvoices
                         .AsNoTracking()
