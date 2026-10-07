@@ -71,6 +71,15 @@ var resetDevelopmentPassword = DevelopmentPasswordResetCommand.IsRequested(args)
 var builder = WebApplication.CreateBuilder(
     resetDevelopmentPassword ? Array.Empty<string>() : args);
 
+if (siteEnvironmentKeys?.Contains("ASPNETCORE_ENVIRONMENT") == true &&
+    !string.Equals(builder.Environment.EnvironmentName,
+        Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
+        StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException(
+        "The effective ASP.NET environment differs from this site's .env. Check DOTNET_ENVIRONMENT and startup arguments.");
+}
+
 if (!builder.Environment.IsDevelopment() &&
     !string.Equals(loadedEnvironmentPath, siteEnvironmentPath, StringComparison.OrdinalIgnoreCase))
 {

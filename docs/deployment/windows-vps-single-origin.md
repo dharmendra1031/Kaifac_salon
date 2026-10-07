@@ -31,7 +31,7 @@ The existing client site must remain untouched. Before copying or seeding, verif
 | `.env` | New file with unique JWT and setup keys; never copy the other client's file |
 | `wwwroot\uploads` | Directory inside the new client's site only |
 
-The .NET 8 Hosting Bundle is installed server-wide and can be shared. Database, files, app pool, domain binding, and secrets cannot be shared. Production API startup requires `.env` in its own published folder; it will not use an ancestor folder's `.env`. Values present in that file override matching process environment variables for this API process. Startup rejects a missing required site setting rather than using a machine-level value. If either site's effective database name or physical path is unclear, do not run `--seed-foundation` yet: that command applies migrations to the effective configured database.
+The .NET 8 Hosting Bundle is installed server-wide and can be shared. Database, files, app pool, domain binding, and secrets cannot be shared. Production API startup requires `.env` in its own published folder; it will not use an ancestor folder's `.env`. Values present in that file override matching process environment variables for this API process. Startup rejects a missing required site setting or an effective ASP.NET environment that differs from `ASPNETCORE_ENVIRONMENT` in this site's `.env`. If either site's effective database name or physical path is unclear, do not run `--seed-foundation` yet: that command applies migrations to the effective configured database.
 
 ## 1. Build a clean package on the development machine
 
