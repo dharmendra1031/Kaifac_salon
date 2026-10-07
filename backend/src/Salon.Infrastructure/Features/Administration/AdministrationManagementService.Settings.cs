@@ -1,6 +1,7 @@
 using Salon.Application.Features.Administration;
 using Salon.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 namespace Salon.Infrastructure.Features.Administration;
 
@@ -34,7 +35,7 @@ public sealed partial class AdministrationManagementService
 
         EnsureVersion(settings.VersionNumber, command.VersionNumber);
         SetOriginalVersion(settings, command.VersionNumber);
-        salon.LogoUrl = NormalizeOptional(command.LogoUrl);
+        salon.LogoUrl = NormalizeSalonLogoUrl(command.LogoUrl, scope.SalonId);
         settings.CurrencyCode = command.CurrencyCode.Trim().ToUpperInvariant();
         settings.CurrencySymbol = NormalizeRequired(command.CurrencySymbol);
         settings.CurrencyDecimalDigits = command.CurrencyDecimalDigits;
@@ -55,6 +56,22 @@ public sealed partial class AdministrationManagementService
             new { settings.CurrencyCode, settings.TimeZoneId, settings.IsTaxEnabled });
         await SaveWithHandlingAsync(cancellationToken);
         return MapSalonSettings(settings, salon.LogoUrl);
+    }
+
+    private static string? NormalizeSalonLogoUrl(string? value, long salonId)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+
+        var path = Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri)
+            ? uri.AbsolutePath
+            : value.Trim();
+        path = Uri.UnescapeDataString(path);
+        var pattern = $@"^/uploads/{salonId}/salon/[A-Za-z0-9_-]+\.(png|jpe?g)$";
+        if (path.Length > 500 ||
+            !Regex.IsMatch(path, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            throw Validation("logoUrl", "Upload a PNG or JPEG salon logo for this salon.");
+
+        return path;
     }
 
     public async Task<IReadOnlyCollection<AdministrationLanguageResult>> UpdateLanguagesAsync(
