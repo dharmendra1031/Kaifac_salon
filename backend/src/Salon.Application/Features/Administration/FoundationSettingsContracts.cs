@@ -261,6 +261,8 @@ public sealed record ChangeNotificationTemplateStatusCommand(
 public interface IFoundationSettingsManagementService
 {
     Task<FoundationSettingsOverviewResult> GetOverviewAsync(
+        bool includeTax,
+        bool includeNotifications,
         CancellationToken cancellationToken = default);
 
     Task<BranchSettingsOverrideResult> UpdateBranchSettingsAsync(

@@ -19,8 +19,10 @@ public sealed class SafeFoundationSettingsManagementService(
     private readonly FoundationSettingsManagementService _innerService = innerService;
 
     public Task<FoundationSettingsOverviewResult> GetOverviewAsync(
+        bool includeTax,
+        bool includeNotifications,
         CancellationToken cancellationToken = default) =>
-        _innerService.GetOverviewAsync(cancellationToken);
+        _innerService.GetOverviewAsync(includeTax, includeNotifications, cancellationToken);
 
     public Task<BranchSettingsOverrideResult> UpdateBranchSettingsAsync(
         UpdateBranchSettingsOverrideCommand command,

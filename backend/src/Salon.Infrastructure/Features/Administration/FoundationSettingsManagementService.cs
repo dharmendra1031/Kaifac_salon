@@ -19,12 +19,16 @@ public sealed partial class FoundationSettingsManagementService(
     private readonly ICurrentUserContext _currentUserContext = currentUserContext;
 
     public async Task<FoundationSettingsOverviewResult> GetOverviewAsync(
+        bool includeTax,
+        bool includeNotifications,
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
         await RequirePermissionAsync(scope, FoundationSettingsPermissionCodes.BranchSettingsManage, cancellationToken);
-        await RequirePermissionAsync(scope, FoundationSettingsPermissionCodes.TaxManage, cancellationToken);
-        await RequirePermissionAsync(scope, FoundationSettingsPermissionCodes.NotificationTemplatesManage, cancellationToken);
+        if (includeTax)
+            await RequirePermissionAsync(scope, FoundationSettingsPermissionCodes.TaxManage, cancellationToken);
+        if (includeNotifications)
+            await RequirePermissionAsync(scope, FoundationSettingsPermissionCodes.NotificationTemplatesManage, cancellationToken);
 
         var salonSettings = await GetSalonSettingsAsync(scope.SalonId, cancellationToken);
         var branches = await _dbContext.Branches
@@ -34,17 +38,21 @@ public sealed partial class FoundationSettingsManagementService(
             .OrderBy(item => item.Name)
             .ToListAsync(cancellationToken);
 
-        var taxSchemes = await TaxSchemeQuery(asTracking: false)
-            .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
-            .OrderBy(item => item.Name)
-            .ToListAsync(cancellationToken);
+        var taxSchemes = includeTax
+            ? await TaxSchemeQuery(asTracking: false)
+                .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
+                .OrderBy(item => item.Name)
+                .ToListAsync(cancellationToken)
+            : [];
 
-        var templates = await NotificationTemplateQuery(asTracking: false)
-            .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
-            .OrderBy(item => item.Code)
-            .ThenBy(item => item.Channel)
-            .ThenBy(item => item.Language.Code)
-            .ToListAsync(cancellationToken);
+        var templates = includeNotifications
+            ? await NotificationTemplateQuery(asTracking: false)
+                .Where(item => item.SalonId == scope.SalonId && item.DeletedAtUtc == null)
+                .OrderBy(item => item.Code)
+                .ThenBy(item => item.Channel)
+                .ThenBy(item => item.Language.Code)
+                .ToListAsync(cancellationToken)
+            : [];
         var bookingPolicies = await GetBookingPoliciesAsync(
             scope.SalonId, branches, cancellationToken);
         var branchFeatures = await GetBranchFeaturesAsync(

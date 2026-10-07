@@ -15,11 +15,7 @@ public static class FoundationSettingsEndpoints
         group.MapGet("/", GetOverviewAsync)
             .WithName("GetFoundationSettingsOverview")
             .RequireAuthorization(policy =>
-            {
-                policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage);
-                policy.RequireClaim("permission", FoundationSettingsPermissionCodes.TaxManage);
-                policy.RequireClaim("permission", FoundationSettingsPermissionCodes.NotificationTemplatesManage);
-            });
+                policy.RequireClaim("permission", FoundationSettingsPermissionCodes.BranchSettingsManage));
 
         group.MapPut("/branches/{branchId:long}", UpdateBranchSettingsAsync)
             .WithName("UpdateBranchSettingsOverrides")
@@ -102,9 +98,13 @@ public static class FoundationSettingsEndpoints
     }
 
     private static Task<IResult> GetOverviewAsync(
+        HttpContext context,
         IFoundationSettingsManagementService service,
         CancellationToken cancellationToken) =>
-        ExecuteAsync(async () => Results.Ok(await service.GetOverviewAsync(cancellationToken)));
+        ExecuteAsync(async () => Results.Ok(await service.GetOverviewAsync(
+            context.User.HasClaim("permission", FoundationSettingsPermissionCodes.TaxManage),
+            context.User.HasClaim("permission", FoundationSettingsPermissionCodes.NotificationTemplatesManage),
+            cancellationToken)));
 
     private static Task<IResult> UpdateBranchSettingsAsync(
         long branchId,

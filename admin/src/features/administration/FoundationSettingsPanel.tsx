@@ -18,15 +18,19 @@ type FoundationTab = 'branch' | 'features' | 'booking' | 'signup' | 'tax' | 'not
 interface FoundationSettingsPanelProps {
   token: string;
   languages: AdministrationLanguage[];
+  permissions: ReadonlySet<string>;
   refreshSignal?: number;
 }
 
 export function FoundationSettingsPanel({
   token,
   languages,
+  permissions,
   refreshSignal = 0,
 }: FoundationSettingsPanelProps) {
   const { t } = useLocale();
+  const canManageTax = permissions.has('settings.tax.manage');
+  const canManageNotifications = permissions.has('marketing.manage');
   const [tab, setTab] = useState<FoundationTab>('branch');
   const [overview, setOverview] = useState<FoundationSettingsOverview | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -61,7 +65,7 @@ export function FoundationSettingsPanel({
 
   return (
     <FormCard
-      title={t('Branch overrides, tax and notification templates')}
+      title={t('Advanced foundation')}
       description={t(
         'These records prepare later operational modules without enabling unfinished transactions.',
       )}
@@ -113,22 +117,26 @@ export function FoundationSettingsPanel({
         >
           {t('Customer signup')}
         </ActionButton>
-        <ActionButton
-          aria-selected={tab === 'tax'}
-          className={tab === 'tax' ? 'is-active' : ''}
-          onClick={() => setTab('tax')}
-          type="button"
-        >
-          {t('Tax structure')}
-        </ActionButton>
-        <ActionButton
-          aria-selected={tab === 'notifications'}
-          className={tab === 'notifications' ? 'is-active' : ''}
-          onClick={() => setTab('notifications')}
-          type="button"
-        >
-          {t('Notification templates')}
-        </ActionButton>
+        {canManageTax && (
+          <ActionButton
+            aria-selected={tab === 'tax'}
+            className={tab === 'tax' ? 'is-active' : ''}
+            onClick={() => setTab('tax')}
+            type="button"
+          >
+            {t('Tax structure')}
+          </ActionButton>
+        )}
+        {canManageNotifications && (
+          <ActionButton
+            aria-selected={tab === 'notifications'}
+            className={tab === 'notifications' ? 'is-active' : ''}
+            onClick={() => setTab('notifications')}
+            type="button"
+          >
+            {t('Notification templates')}
+          </ActionButton>
+        )}
       </PageTabs>
 
       {isLoading && !overview && (
@@ -156,7 +164,7 @@ export function FoundationSettingsPanel({
         />
       )}
       {overview && tab === 'signup' && <CustomerSignupSettingsPanel token={token} />}
-      {overview && tab === 'tax' && (
+      {overview && tab === 'tax' && canManageTax && (
         <TaxSettingsPanel
           branchSettings={overview.branchSettings}
           schemes={overview.taxSchemes}
@@ -164,7 +172,7 @@ export function FoundationSettingsPanel({
           onChanged={() => setRefreshKey((value) => value + 1)}
         />
       )}
-      {overview && tab === 'notifications' && (
+      {overview && tab === 'notifications' && canManageNotifications && (
         <NotificationTemplateSettingsPanel
           branchSettings={overview.branchSettings}
           languages={languages.filter((language) => language.isEnabled)}

@@ -41,11 +41,6 @@ const salonSettingsPermissions = [
   'settings.languages.manage',
   'settings.branch.manage',
 ] as const;
-const foundationPermissions = [
-  'settings.branch.manage',
-  'settings.tax.manage',
-  'marketing.manage',
-] as const;
 
 function rebaseSettingsDraft(
   latest: AdministrationSalonSettings,
@@ -72,9 +67,7 @@ export function SettingsAdministrationPanel({
   );
   const canManageLanguages = permissions.has('settings.languages.manage');
   const canManagePayments = permissions.has('settings.payments.manage');
-  const canManageFoundation = foundationPermissions.every((permission) =>
-    permissions.has(permission),
-  );
+  const canManageFoundation = permissions.has('settings.branch.manage');
   const hasVisibleSection =
     canManageSalonSettings || canManageLanguages || canManagePayments || canManageFoundation;
   const [settingsDraft, setSettingsDraft] = useState(settings);
@@ -679,7 +672,9 @@ export function SettingsAdministrationPanel({
         </form>
       )}
 
-      {canManageFoundation && <FoundationSettingsPanel token={token} languages={languages} />}
+      {canManageFoundation && (
+        <FoundationSettingsPanel token={token} languages={languages} permissions={permissions} />
+      )}
     </div>
   );
 }
