@@ -74,10 +74,6 @@ function optionalText(value: string | null | undefined): string | null {
   return normalized.length > 0 ? normalized : null;
 }
 
-function digitsOnly(value: string, maximumLength: number): string {
-  return value.replace(/\D/g, '').slice(0, maximumLength);
-}
-
 export function BranchAdministrationPanel({
   token,
   branches,
