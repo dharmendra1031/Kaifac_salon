@@ -23,7 +23,7 @@ public static partial class EnvironmentFileLoader
         return null;
     }
 
-    public static void Load(string path)
+    public static void Load(string path, bool overrideExisting = false)
     {
         foreach (var rawLine in File.ReadLines(path))
         {
@@ -55,7 +55,8 @@ public static partial class EnvironmentFileLoader
             }
 
             if (string.IsNullOrWhiteSpace(key) ||
-                !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(key)))
+                (!overrideExisting &&
+                 !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(key))))
             {
                 continue;
             }

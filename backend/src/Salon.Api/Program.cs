@@ -42,7 +42,7 @@ var siteEnvironmentPath = Path.Combine(AppContext.BaseDirectory, ".env");
 string? loadedEnvironmentPath;
 if (File.Exists(siteEnvironmentPath))
 {
-    EnvironmentFileLoader.Load(siteEnvironmentPath);
+    EnvironmentFileLoader.Load(siteEnvironmentPath, overrideExisting: true);
     loadedEnvironmentPath = siteEnvironmentPath;
 }
 else
