@@ -2116,29 +2116,27 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         .Select(item => item.EmployeeId)
                         .ToArray();
 
-                    var achievementRows = employeeIds.Length == 0
-                        ? []
-                        : await _dbContext.InvoiceLineEmployees
-                            .AsNoTracking()
-                            .Where(item =>
-                                item.SalonId == branch.SalonId &&
-                                employeeIds.Contains(item.EmployeeId) &&
-                                item.IsPrimary &&
-                                item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
-                                item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
-                                item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
-                                item.CreatedAtUtc <= asOfUtc &&
-                                item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
-                                item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                                item.InvoiceLine.Invoice.LocalBusinessDate <= to)
-                            .GroupBy(item => item.EmployeeId)
-                            .Select(group => new
-                            {
-                                EmployeeId = group.Key,
-                                Transactions = group.Count(),
-                                Achievement = group.Sum(item => item.InvoiceLine.LineTotalAmount)
-                            })
-                            .ToArrayAsync(token);
+                    var achievementRows = await _dbContext.InvoiceLineEmployees
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            employeeIds.Contains(item.EmployeeId) &&
+                            item.IsPrimary &&
+                            item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                            item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                        .GroupBy(item => item.EmployeeId)
+                        .Select(group => new
+                        {
+                            EmployeeId = group.Key,
+                            Transactions = group.Count(),
+                            Achievement = group.Sum(item => item.InvoiceLine.LineTotalAmount)
+                        })
+                        .ToArrayAsync(token);
 
                     var achievementByEmployee = achievementRows
                         .ToDictionary(item => item.EmployeeId);
