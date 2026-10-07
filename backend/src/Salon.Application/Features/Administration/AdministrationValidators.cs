@@ -128,8 +128,8 @@ public static partial class AdministrationValidators
     {
         var errors = version.HasValue ? ValidateVersion(version.Value) : new(StringComparer.OrdinalIgnoreCase);
         Required(code, nameof(code), "Branch code", 50, errors);
-        if (!string.IsNullOrWhiteSpace(code) && !NumericCodePattern().IsMatch(code.Trim()))
-            errors[nameof(code)] = ["Branch code must contain digits only."];
+        if (!string.IsNullOrWhiteSpace(code) && !BusinessCodePattern().IsMatch(code.Trim()))
+            errors[nameof(code)] = ["Branch code may contain letters, numbers, hyphens, and underscores only."];
         Required(name, nameof(name), "Branch name", 160, errors);
         if (posNo < 1 || posNo > 999999)
             errors[nameof(posNo)] = ["POS number must be between 1 and 999999."];
@@ -297,4 +297,7 @@ public static partial class AdministrationValidators
 
     [GeneratedRegex("^[0-9]+$", RegexOptions.CultureInvariant)]
     private static partial Regex NumericCodePattern();
+
+    [GeneratedRegex("^[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex BusinessCodePattern();
 }

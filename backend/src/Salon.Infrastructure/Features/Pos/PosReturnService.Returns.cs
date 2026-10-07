@@ -22,7 +22,7 @@ internal sealed partial class PosReturnService
             item.SalonId == scope.SalonId && item.IdempotencyKey == key,
             cancellationToken);
         if (existing is not null)
-            return await ReturnIdempotentAsync(existing, requestHash, cancellationToken);
+            return await ReturnIdempotentAsync(existing, requestHash, access, cancellationToken);
 
         try
         {
@@ -88,7 +88,7 @@ internal sealed partial class PosReturnService
                 item.SalonId == scope.SalonId && item.IdempotencyKey == key,
                 cancellationToken);
             if (existing is not null)
-                return await ReturnIdempotentAsync(existing, requestHash, cancellationToken);
+                return await ReturnIdempotentAsync(existing, requestHash, access, cancellationToken);
             throw new PosConflictException("The POS return could not be posted because related data changed.");
         }
     }

@@ -101,7 +101,7 @@ export function BranchAdministrationPanel({
   const normalizedPhone = draft.phone?.trim() ?? '';
   const canSubmit =
     canManage &&
-    /^\d+$/.test(draft.code.trim()) &&
+    /^[A-Za-z0-9_-]+$/.test(draft.code.trim()) &&
     draft.name.trim().length > 0 &&
     Number.isInteger(draft.posNo) &&
     draft.posNo >= 1 &&
@@ -342,14 +342,11 @@ export function BranchAdministrationPanel({
               <Field htmlFor="branch-code" label={t('Branch code')} error={fieldError('code')}>
                 <TextInput
                   id="branch-code"
-                  inputMode="numeric"
                   maxLength={50}
-                  pattern="[0-9]+"
+                  pattern="[A-Za-z0-9_-]+"
                   required
                   value={draft.code}
-                  onChange={(event) =>
-                    setDraft({ ...draft, code: digitsOnly(event.target.value, 50) })
-                  }
+                  onChange={(event) => setDraft({ ...draft, code: event.target.value })}
                 />
               </Field>
               <Field htmlFor="branch-name" label={t('Branch name')} error={fieldError('name')}>

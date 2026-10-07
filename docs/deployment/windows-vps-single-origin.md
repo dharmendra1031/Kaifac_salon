@@ -41,7 +41,7 @@ Use Windows PowerShell from the repository root. Choose a **new empty** output f
 .\scripts\publish-single-site.ps1 -OutputPath '.artifacts\salon-site-2026-10-07'
 ```
 
-The script builds Admin with `VITE_API_BASE_URL=/`, POS with `VITE_API_BASE_URL=/` and `POS_BASE_PATH=/pos/`, publishes the .NET API, and copies both frontends into one folder. It checks for `web.config`, both indexes, and accidentally included uploads. It does not include local `.env` or uploaded images. Copy the **contents** of this output folder to the IIS website folder, not the source repository or old `admin/dist` and `pos/dist` folders.
+The script builds Admin with `VITE_API_BASE_URL=/`, POS with `VITE_API_BASE_URL=/` and `POS_BASE_PATH=/pos/`, publishes the .NET API, and copies both frontends into one folder. It checks for `web.config`, both indexes, and accidentally included uploads. It does not include local `.env` or uploaded images. Use this script instead of an API-only Visual Studio folder publish. Copy the **contents** of this output folder to the IIS website folder, not the source repository or old `admin/dist` and `pos/dist` folders.
 
 ## 2. Prepare the Windows VPS
 

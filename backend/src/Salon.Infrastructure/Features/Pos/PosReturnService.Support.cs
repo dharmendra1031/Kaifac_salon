@@ -122,10 +122,12 @@ internal sealed partial class PosReturnService
     private async Task<PosInvoiceResult> ReturnIdempotentAsync(
         SalesReturn existing,
         string requestHash,
+        PosAccessSnapshot access,
         CancellationToken cancellationToken)
     {
         if (!string.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
             throw new PosConflictException("The idempotency key was used for a different POS return.");
+        PosAccessService.EnsureRefundable(access, existing.BranchId);
         return await _invoiceReader.GetAsync(existing.SalonId, existing.InvoiceId, cancellationToken);
     }
 
