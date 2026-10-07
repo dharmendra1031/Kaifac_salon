@@ -4924,12 +4924,23 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         })
                         .ToArrayAsync(token);
 
+                    var employeeNamesByInvoice =
+                        await GetPrimaryEmployeeNamesByInvoiceAsync(
+                            invoicePage.Select(item => item.Id).ToArray(),
+                            token);
+
                     rows = invoicePage
                         .Select(item =>
                         {
                             var invoiceNumber = item.InvoiceNumber ?? item.Id.ToString();
                             var customerName = item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer";
                             var mobile = item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty;
+                            var employeeText =
+                                employeeNamesByInvoice.TryGetValue(
+                                    item.Id,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
 
                             var label = reportKey == "customer-wise-sales"
                                 ? customerName
@@ -4939,13 +4950,16 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             {
                                 "customer-wise-sales" =>
                                     $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {invoiceNumber}" +
-                                    (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}"),
+                                    (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}") +
+                                    employeeText,
                                 "daily-sales" =>
                                     $"{customerName}" +
-                                    (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}"),
+                                    (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}") +
+                                    employeeText,
                                 _ =>
                                     $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName}" +
-                                    (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}")
+                                    (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}") +
+                                    employeeText
                             };
 
                             return new TabularReportRowResult(
