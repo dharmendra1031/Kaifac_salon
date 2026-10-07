@@ -437,6 +437,20 @@ if (
 {
     await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<SalonDbContext>();
+    const string expectedDatabaseOption = "--expected-database=";
+    var expectedDatabaseArgument = args.FirstOrDefault(argument =>
+        argument.StartsWith(expectedDatabaseOption, StringComparison.OrdinalIgnoreCase));
+    var expectedDatabase = expectedDatabaseArgument?[expectedDatabaseOption.Length..].Trim();
+    if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(expectedDatabase))
+        throw new InvalidOperationException("Production foundation seed requires --expected-database=<database-name>.");
+
+    var configuredDatabase = dbContext.Database.GetDbConnection().Database;
+    if (new[] { "master", "model", "msdb", "tempdb" }.Contains(configuredDatabase, StringComparer.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Foundation seed cannot target a SQL Server system database.");
+    if (!string.IsNullOrWhiteSpace(expectedDatabase) &&
+        !string.Equals(configuredDatabase, expectedDatabase, StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException($"Configured database '{configuredDatabase}' does not match expected database '{expectedDatabase}'.");
+
     await dbContext.Database.MigrateAsync();
 
     var seeder = scope.ServiceProvider.GetRequiredService<FoundationDataSeeder>();

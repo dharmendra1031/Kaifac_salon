@@ -36,6 +36,7 @@ npm --version
 |---|---|---|
 | First setup on a new computer | `.\scripts\setup-project.ps1` | Creates the configured DB only if missing; otherwise applies pending migrations. Never recreates a compatible existing DB. |
 | Existing project DB after pulling code | `.\scripts\seed-foundation-data.ps1` | Applies only pending forward migrations and synchronizes idempotent foundation data. Existing salon/business data is retained. |
+| Production database update | `.\scripts\seed-foundation-data.ps1 -ExpectedDatabase "NewClientDb"` | Requires the independently verified database name before applying migrations or seeding. |
 | Normal daily startup | `.\scripts\start-development.ps1` | Applies pending migrations before starting a stopped Backend, then starts Backend, Admin and POS. |
 | Validate an installed environment | `.\scripts\validate-installation.ps1` | Checks configuration and, unless skipped, applies pending migrations/seed before builds. |
 | Intentional EF model change | `.\scripts\create-initial-migration.ps1 -MigrationName "AddFeatureName"` | Creates a new migration; does not apply it unless `-ApplyDatabase` is supplied. The filename is historical. |

@@ -1,3 +1,5 @@
+param([string]$ExpectedDatabase)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
@@ -53,7 +55,7 @@ try {
     Invoke-DotNet -Arguments @("build", $apiProject, "--configuration", "Release", "--no-restore")
 
     Write-Host "Applying pending migrations, seeding catalogs, and verifying integrity..."
-    Invoke-DotNet -Arguments @(
+    $seedArguments = @(
         "run",
         "--project", $apiProject,
         "--configuration", "Release",
@@ -61,6 +63,10 @@ try {
         "--",
         "--seed-foundation"
     )
+    if (-not [string]::IsNullOrWhiteSpace($ExpectedDatabase)) {
+        $seedArguments += "--expected-database=$ExpectedDatabase"
+    }
+    Invoke-DotNet -Arguments $seedArguments
 
     Write-Host "Foundation seed and integrity verification completed successfully. The command is safe to run again."
 }

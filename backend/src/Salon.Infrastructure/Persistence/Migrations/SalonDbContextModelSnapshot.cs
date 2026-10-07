@@ -779,6 +779,9 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.HasIndex("SalonId", "Code")
                         .IsUnique();
 
+                    b.HasIndex("SalonId", "Name")
+                        .IsUnique();
+
                     b.ToTable("branches", t =>
                         {
                             t.HasCheckConstraint("ck_branches_pos_no", "[pos_no] > 0");
@@ -9902,6 +9905,14 @@ namespace Salon.Infrastructure.Persistence.Migrations
                     b.HasIndex("IsActive", "DeletedAtUtc");
 
                     b.HasIndex("SalonId", "Code")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "NameArabic")
+                        .IsUnique()
+                        .HasFilter("[deleted_at_utc] IS NULL");
+
+                    b.HasIndex("SalonId", "NameEnglish")
                         .IsUnique()
                         .HasFilter("[deleted_at_utc] IS NULL");
 

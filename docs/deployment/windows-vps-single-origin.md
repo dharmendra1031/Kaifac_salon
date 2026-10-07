@@ -47,6 +47,7 @@ The script builds Admin with `VITE_API_BASE_URL=/`, POS with `VITE_API_BASE_URL=
 
 1. Point the new domain DNS at the VPS. Install IIS and the .NET 8 Hosting Bundle if absent. In IIS, create **one new website** with the new domain's HTTPS binding and its own physical path (for example `C:\Sites\Salon`; use the screenshot's new-client path on this VPS). Use a **separate** application pool with **No Managed Code**. The certificate must match the new domain.
 2. Use a dedicated SQL Server database for this site. Before changing an existing database, take a backup and confirm its migration lineage. Do not point a new salon at another salon's database.
+   The latest migration adds unique indexes for branch names and service category English/Arabic names per salon. If upgrading an existing database, resolve duplicate names first; the migration stops with a clear error and does not rename records itself.
 3. Create `.env` in the new website's **physical path** on the VPS with production values. Set `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__DefaultConnection`, `Jwt__Issuer`, `Jwt__Audience`, a unique strong `Jwt__Key`, `Jwt__AccessTokenMinutes=21600`, a different strong `InitialSetup__Key`, and `Cors__AllowedOrigins__0=https://YOUR-DOMAIN`. The CORS value is only the origin, without a path or trailing slash. Frontend API URLs are already built as `/`; `VITE_API_BASE_URL` is not needed on the VPS. Do not copy the repository's local `.env` or the other client's `.env`. Give only the new IIS app pool and server administrators read access to this file.
 4. Create `wwwroot\uploads` **inside that new physical path**. Grant the new IIS app pool identity read access to its site and write access to its uploads. Keep its `uploads` and `.env` during every later deployment. PDF reports read the salon logo from this same upload directory.
 5. Keep the IIS app pool stopped until the package is copied and the database seed below succeeds. Do not use `start-development.ps1` or demo seed commands on the VPS.
@@ -64,11 +65,11 @@ Apply the committed EF migrations and foundation seed to the **verified site dat
 
 ```powershell
 Push-Location $siteRoot
-dotnet .\Salon.Api.dll --seed-foundation
+dotnet .\Salon.Api.dll --seed-foundation --expected-database=NEW_CLIENT_DB_NAME
 Pop-Location
 ```
 
-This command applies pending forward migrations and seeds the required catalogs. Check its exit code before starting the app pool. On a new database, complete the one-time salon/owner setup in Admin after the API starts, using the server's setup key. For later releases, back up the database and uploads first; do not overwrite `uploads` with build output.
+Replace `NEW_CLIENT_DB_NAME` with the independently verified new client's database name. The API checks it against the effective connection string **before** applying pending forward migrations and seeding catalogs. Check the command's exit code before starting the app pool. On a new database, complete the one-time salon/owner setup in Admin after the API starts, using the server's setup key. For later releases, back up the database and uploads first; do not overwrite `uploads` with build output.
 
 Check these URLs on the VPS:
 

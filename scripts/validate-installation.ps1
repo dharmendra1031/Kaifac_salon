@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$ApiBaseUrl = "https://localhost:7001",
+    [string]$ExpectedDatabase,
     [switch]$SkipDatabaseCheck,
     [switch]$SkipBuildChecks,
     [switch]$CheckRunningServices,
@@ -209,7 +210,7 @@ if (Test-Path $rootEnvironmentFile) {
 if ($failures.Count -eq 0 -and -not $SkipDatabaseCheck) {
     Write-Check "Apply pending migrations and verify foundation data"
     try {
-        & $seedScript
+        & $seedScript -ExpectedDatabase $ExpectedDatabase
         if ($LASTEXITCODE -ne 0) { throw "Seed command exited with code $LASTEXITCODE." }
         Write-Pass "Database migrations, seed and integrity verification completed"
     }
