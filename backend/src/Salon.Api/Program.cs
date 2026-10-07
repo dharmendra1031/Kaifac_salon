@@ -38,7 +38,17 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
-EnvironmentFileLoader.LoadFromCurrentDirectory();
+var siteEnvironmentPath = Path.Combine(AppContext.BaseDirectory, ".env");
+string? loadedEnvironmentPath;
+if (File.Exists(siteEnvironmentPath))
+{
+    EnvironmentFileLoader.Load(siteEnvironmentPath);
+    loadedEnvironmentPath = siteEnvironmentPath;
+}
+else
+{
+    loadedEnvironmentPath = EnvironmentFileLoader.LoadFromCurrentDirectory();
+}
 
 if (args.Any(argument =>
         string.Equals(
@@ -59,6 +69,13 @@ if (args.Any(argument =>
 var resetDevelopmentPassword = DevelopmentPasswordResetCommand.IsRequested(args);
 var builder = WebApplication.CreateBuilder(
     resetDevelopmentPassword ? Array.Empty<string>() : args);
+
+if (!builder.Environment.IsDevelopment() &&
+    !string.Equals(loadedEnvironmentPath, siteEnvironmentPath, StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException(
+        "Production .env must be in the published API folder. Refusing to use another site's configuration.");
+}
 
 builder.Services.AddExceptionHandler<PosExceptionHandler>();
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
