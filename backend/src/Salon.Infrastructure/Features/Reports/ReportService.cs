@@ -531,6 +531,85 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     break;
                 }
 
+            case "customer-birthday-report":
+                {
+                    var birthdayCustomers = await _dbContext.Customers
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.IsActive &&
+                            item.DeletedAtUtc == null &&
+                            item.DateOfBirth != null &&
+                            item.CreatedAtUtc <= asOfUtc)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.Code,
+                            item.FullName,
+                            item.MobileNormalized,
+                            DateOfBirth = item.DateOfBirth!.Value
+                        })
+                        .ToArrayAsync(token);
+
+                    var birthdayMatches = birthdayCustomers
+                        .Select(item =>
+                        {
+                            DateOnly? occurrence = null;
+
+                            for (var year = from.Year; year <= to.Year; year++)
+                            {
+                                if (item.DateOfBirth.Day >
+                                    DateTime.DaysInMonth(
+                                        year,
+                                        item.DateOfBirth.Month))
+                                {
+                                    continue;
+                                }
+
+                                var candidate = new DateOnly(
+                                    year,
+                                    item.DateOfBirth.Month,
+                                    item.DateOfBirth.Day);
+
+                                if (candidate >= from && candidate <= to)
+                                {
+                                    occurrence = candidate;
+                                    break;
+                                }
+                            }
+
+                            return new
+                            {
+                                item.Id,
+                                item.Code,
+                                item.FullName,
+                                item.MobileNormalized,
+                                item.DateOfBirth,
+                                Birthday = occurrence
+                            };
+                        })
+                        .Where(item => item.Birthday.HasValue)
+                        .OrderBy(item => item.Birthday)
+                        .ThenBy(item => item.FullName)
+                        .ToArray();
+
+                    totalCount = birthdayMatches.Length;
+
+                    rows = birthdayMatches
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new TabularReportRowResult(
+                            item.Code,
+                            item.FullName,
+                            $"{item.Birthday!.Value:dd-MM-yyyy} · {item.MobileNormalized}",
+                            1,
+                            item.DateOfBirth.Year,
+                            0m))
+                        .ToArray();
+
+                    break;
+                }
+
             case "customer-frequency-report":
                 {
                     var frequencyQuery = _dbContext.SalonInvoices
@@ -2005,6 +2084,91 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 var employeeSalesQuery = _dbContext.InvoiceLineEmployees.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.IsPrimary && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.LineType == InvoiceLineTypes.Service && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to)
                     .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
                 totalCount = await employeeSalesQuery.CountAsync(token); rows = await employeeSalesQuery.OrderByDescending(group => group.Sum(item => item.InvoiceLine.DiscountedAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.EmployeeCodeSnapshot, group.Key.EmployeeNameEnglishSnapshot, "Primary service sales", group.Count(), group.Sum(item => item.InvoiceLine.DiscountedAmount), 0)).ToArrayAsync(token); break;
+            case "staff-target-vs-achievement":
+                {
+                    var employeeQuery = _dbContext.EmployeeBranchAssignments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.IsActive &&
+                            item.DeletedAtUtc == null &&
+                            item.Employee.IsActive &&
+                            item.Employee.DeletedAtUtc == null &&
+                            item.CreatedAtUtc <= asOfUtc)
+                        .OrderBy(item => item.Employee.NameEnglish)
+                        .Select(item => new
+                        {
+                            item.EmployeeId,
+                            item.Employee.Code,
+                            item.Employee.NameEnglish,
+                            item.Employee.Target
+                        });
+
+                    totalCount = await employeeQuery.CountAsync(token);
+
+                    var employeePage = await employeeQuery
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .ToArrayAsync(token);
+
+                    var employeeIds = employeePage
+                        .Select(item => item.EmployeeId)
+                        .ToArray();
+
+                    var achievementRows = employeeIds.Length == 0
+                        ? []
+                        : await _dbContext.InvoiceLineEmployees
+                            .AsNoTracking()
+                            .Where(item =>
+                                item.SalonId == branch.SalonId &&
+                                employeeIds.Contains(item.EmployeeId) &&
+                                item.IsPrimary &&
+                                item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                                item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                                item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                                item.CreatedAtUtc <= asOfUtc &&
+                                item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                                item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                                item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                            .GroupBy(item => item.EmployeeId)
+                            .Select(group => new
+                            {
+                                EmployeeId = group.Key,
+                                Transactions = group.Count(),
+                                Achievement = group.Sum(item => item.InvoiceLine.LineTotalAmount)
+                            })
+                            .ToArrayAsync(token);
+
+                    var achievementByEmployee = achievementRows
+                        .ToDictionary(item => item.EmployeeId);
+
+                    rows = employeePage
+                        .Select(item =>
+                        {
+                            achievementByEmployee.TryGetValue(
+                                item.EmployeeId,
+                                out var achievement);
+
+                            var achieved = achievement?.Achievement ?? 0m;
+                            var target = (decimal)item.Target;
+                            var percentage = target > 0m
+                                ? (achieved / target) * 100m
+                                : 0m;
+
+                            return new TabularReportRowResult(
+                                item.Code,
+                                item.NameEnglish,
+                                $"Target {target:0.###} · Achievement {percentage:0.##}%",
+                                achievement?.Transactions ?? 0,
+                                achieved,
+                                target);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
             case "commission-performance":
                 var commissionQuery = _dbContext.EmployeeCommissions.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.LocalBusinessDate >= from && item.LocalBusinessDate <= to)
                     .GroupBy(item => new { item.Employee.Code, item.Employee.NameEnglish });
