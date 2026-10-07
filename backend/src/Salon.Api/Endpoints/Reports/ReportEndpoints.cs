@@ -270,12 +270,6 @@ public static class ReportEndpoints
             }
             else
             {
-                if (isDetails)
-                {
-                    throw new ArgumentException(
-                        "Details view is currently supported only for the sales report suite.");
-                }
-
                 var definition = requestedDefinition;
 
                 if (definition is null || !definition.IsAvailable)
@@ -290,15 +284,25 @@ public static class ReportEndpoints
 
                 while (true)
                 {
-                    var pageResult = await service.GetTabularReportAsync(
-                        reportKey,
-                        from.Value,
-                        to.Value,
-                        snapshotUtc,
-                        pageNumber,
-                        200,
-                        token,
-                        branchId);
+                    var pageResult = isDetails
+                        ? await service.GetSalesDetailReportAsync(
+                            reportKey,
+                            from.Value,
+                            to.Value,
+                            snapshotUtc,
+                            pageNumber,
+                            200,
+                            token,
+                            branchId)
+                        : await service.GetTabularReportAsync(
+                            reportKey,
+                            from.Value,
+                            to.Value,
+                            snapshotUtc,
+                            pageNumber,
+                            200,
+                            token,
+                            branchId);
 
                     firstPage ??= pageResult;
                     rows.AddRange(pageResult.Rows);
