@@ -51,7 +51,18 @@ internal sealed class PosDocumentNumberService(SalonDbContext dbContext)
         sequence.CurrentValue += 1;
         sequence.UpdatedByUserId = scope.UserId;
         var posSegment = posNo.HasValue ? $"-P{posNo.Value}" : string.Empty;
-        return $"{Segment(sequence.Prefix, 20)}-{Segment(runtime.BranchCode, 8)}{posSegment}-{sequence.CurrentValue:D8}";
+        if (documentType != "INVOICE")
+            return $"{Segment(sequence.Prefix, 20)}-{Segment(runtime.BranchCode, 8)}{posSegment}-{sequence.CurrentValue:D8}";
+
+        // Branch code can change or share its first eight characters with another branch.
+        var prefixSegment = Segment(sequence.Prefix, 20);
+        var serialSegment = $"-{sequence.CurrentValue:D8}";
+        var branchIdSegment = $"-B{runtime.BranchId}";
+        var codeLength = Math.Min(8,
+            60 - prefixSegment.Length - 1 - branchIdSegment.Length - posSegment.Length - serialSegment.Length);
+        if (codeLength < 1)
+            throw new PosConflictException($"{documentType} number is too long.");
+        return $"{prefixSegment}-{Segment(runtime.BranchCode, codeLength)}{branchIdSegment}{posSegment}{serialSegment}";
     }
 
     private static string Segment(string value, int maximumLength)

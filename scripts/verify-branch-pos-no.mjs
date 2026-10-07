@@ -183,7 +183,7 @@ const completed = await api('/api/pos/sales', {
     heldBillVersionNumber: null,
   }),
 });
-const expectedPrefix = `INV-${branch.code}-P${branch.posNo}-`;
+const expectedPrefix = `INV-${branch.code.slice(0, 8).toUpperCase()}-B${branch.id}-P${branch.posNo}-`;
 if (!completed.invoice.invoiceNumber.startsWith(expectedPrefix))
   throw new Error(`Invoice number ${completed.invoice.invoiceNumber} does not use ${expectedPrefix}.`);
 

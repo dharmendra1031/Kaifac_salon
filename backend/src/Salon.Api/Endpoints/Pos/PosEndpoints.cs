@@ -1,6 +1,7 @@
 ﻿using Salon.Application.Features.Pos;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Features.Pos;
+using Salon.Infrastructure.Features.Configuration;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Salon.Api.Reports;
@@ -399,6 +400,10 @@ public static class PosEndpoints
             var scope = accessService.GetScope();
             var access = await accessService.GetAccessAsync(scope, token);
             PosAccessService.EnsureReadable(access, branchId.Value);
+            var features = await BranchFeaturePolicyReader.ReadAsync(
+                dbContext, scope.SalonId, branchId.Value, token);
+            if (!features.AppointmentsEnabled)
+                throw new PosConflictException("Appointments are disabled for this branch.");
 
             var rows = await dbContext.Appointments
                 .AsNoTracking()
@@ -491,6 +496,10 @@ public static class PosEndpoints
                 ?? throw new PosNotFoundException("POS appointment was not found.");
 
             PosAccessService.EnsureReadable(access, item.BranchId);
+            var features = await BranchFeaturePolicyReader.ReadAsync(
+                dbContext, scope.SalonId, item.BranchId, token);
+            if (!features.AppointmentsEnabled)
+                throw new PosConflictException("Appointments are disabled for this branch.");
             if (item.Status is not AppointmentStatuses.CheckedIn and not AppointmentStatuses.InService)
                 throw new PosConflictException("Only checked-in or in-service appointments can be billed.");
 

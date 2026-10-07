@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { checkoutTranslations } from '../../core/i18n';
 import type { PosSession } from '../../core/types';
 import { ApiError } from '../../shared/api/apiClient';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import { errorMessage } from '../../shared/utils/errors';
 import { createKey } from '../../shared/utils/keys';
+import { hasCheckoutDraftData } from '../checkout/checkoutDerivedState';
 import { usePosSale } from '../sale/PosSaleProvider';
 import {
   createHeldBill,
@@ -41,12 +43,19 @@ export function useHeldBills(
   const initializedRef = useRef(false);
   const createIdempotencyKeyRef = useRef<string | null>(null);
 
-  const activeHasData = Boolean(
-    sale.draft.lines.length ||
-      sale.draft.guestMobile.trim() ||
-      sale.draft.notes.trim() ||
-      sale.draft.discount.valueText.trim(),
-  );
+  function activeHasData() {
+    const context = sale.captureCheckoutContext();
+    return hasCheckoutDraftData(sale.draft, {
+      appointmentId: context?.appointmentId ?? null,
+      hasSelectedCustomer: Boolean(context?.customer),
+      isDefaultWalkIn: Object.values(checkoutTranslations).some(
+        (translation) => sale.draft.guestName.trim() === translation.walkInCustomer,
+      ),
+      lineDiscounts: context?.lineDiscounts ?? {},
+      lineEmployeeIds: context?.lineEmployeeIds ?? {},
+      lineOverrides: context?.lineOverrides ?? {},
+    });
+  }
 
   useEffect(() => {
     initializedRef.current = false;
@@ -193,7 +202,7 @@ export function useHeldBills(
 
   async function restoreHeldBillToCheckout(bill: HeldBill): Promise<boolean> {
     if (isSaving) return false;
-    if (activeHasData && !window.confirm(copy.replaceBill)) return false;
+    if (activeHasData() && !window.confirm(copy.replaceBill)) return false;
 
     loadSequenceRef.current += 1;
     setIsSaving(true);
