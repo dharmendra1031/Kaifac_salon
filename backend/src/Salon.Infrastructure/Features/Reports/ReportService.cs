@@ -3416,6 +3416,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             case "knet-collection":
             case "card-collection":
             case "online-payment-collection":
+            case "wamd-payment-collection":
                 {
                     var methodCodes = GetCollectionMethodCodes(reportKey);
 
@@ -3489,6 +3490,129 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 .Distinct()
                                 .Count()))
                         .ToArrayAsync(token);
+
+                    break;
+                }
+
+            case "staff-wise-collection":
+                {
+                    var payments = await _dbContext.InvoicePayments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.Status == InvoicePaymentStatuses.Succeeded &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.InvoiceId,
+                            item.Direction,
+                            item.Amount,
+                            InvoiceTotal = item.Invoice.GrandTotalAmount
+                        })
+                        .ToArrayAsync(token);
+
+                    var invoiceIds = payments
+                        .Select(item => item.InvoiceId)
+                        .Distinct()
+                        .ToArray();
+
+                    var staffShares = await _dbContext.InvoiceLineEmployees
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            invoiceIds.Contains(item.InvoiceId) &&
+                            item.IsPrimary &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.CreatedAtUtc <= asOfUtc)
+                        .GroupBy(item => new
+                        {
+                            item.InvoiceId,
+                            item.EmployeeId,
+                            item.EmployeeCodeSnapshot,
+                            item.EmployeeNameEnglishSnapshot
+                        })
+                        .Select(group => new
+                        {
+                            group.Key.InvoiceId,
+                            group.Key.EmployeeId,
+                            group.Key.EmployeeCodeSnapshot,
+                            group.Key.EmployeeNameEnglishSnapshot,
+                            ServiceValue = group.Sum(item =>
+                                item.InvoiceLine.LineTotalAmount)
+                        })
+                        .ToArrayAsync(token);
+
+                    var allocations =
+                        from payment in payments
+                        join staff in staffShares
+                            on payment.InvoiceId equals staff.InvoiceId
+                        where payment.InvoiceTotal > 0m &&
+                              staff.ServiceValue > 0m
+                        let share =
+                            staff.ServiceValue /
+                            payment.InvoiceTotal
+                        let allocated =
+                            payment.Amount * share
+                        select new
+                        {
+                            staff.EmployeeId,
+                            staff.EmployeeCodeSnapshot,
+                            staff.EmployeeNameEnglishSnapshot,
+                            payment.Id,
+                            payment.Direction,
+                            Allocated = allocated
+                        };
+
+                    var staffRows = allocations
+                        .GroupBy(item => new
+                        {
+                            item.EmployeeId,
+                            item.EmployeeCodeSnapshot,
+                            item.EmployeeNameEnglishSnapshot
+                        })
+                        .Select(group => new
+                        {
+                            group.Key.EmployeeId,
+                            group.Key.EmployeeCodeSnapshot,
+                            group.Key.EmployeeNameEnglishSnapshot,
+                            PaymentCount = group
+                                .Select(item => item.Id)
+                                .Distinct()
+                                .Count(),
+                            Refunds = group
+                                .Where(item =>
+                                    item.Direction ==
+                                    InvoicePaymentDirections.Refund)
+                                .Sum(item => item.Allocated),
+                            NetCollection = group.Sum(item =>
+                                item.Direction ==
+                                InvoicePaymentDirections.Refund
+                                    ? -item.Allocated
+                                    : item.Allocated)
+                        })
+                        .OrderByDescending(item => item.NetCollection)
+                        .ThenBy(item => item.EmployeeNameEnglishSnapshot)
+                        .ToArray();
+
+                    totalCount = staffRows.Length;
+
+                    rows = staffRows
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new TabularReportRowResult(
+                            item.EmployeeCodeSnapshot,
+                            item.EmployeeNameEnglishSnapshot,
+                            "Allocated by primary service share",
+                            item.PaymentCount,
+                            item.NetCollection,
+                            item.Refunds))
+                        .ToArray();
 
                     break;
                 }
@@ -5546,8 +5670,9 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             "cash-collection" => ["CASH"],
             "knet-collection" => ["KNET"],
             "card-collection" => ["CARD", "VISA", "MASTERCARD"],
+            "wamd-payment-collection" => ["WAMD"],
             "online-payment-collection" =>
-                ["WAMD", "APPLE_PAY", "UPI", "WALLET", "NET_BANKING"],
+                ["APPLE_PAY", "UPI", "WALLET", "NET_BANKING"],
             _ => throw new KeyNotFoundException(
                 $"Payment collection report '{reportKey}' was not found.")
         };
