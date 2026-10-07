@@ -5581,6 +5581,619 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     break;
                 }
 
+            case "payment-reconciliation":
+                {
+                    var paymentQuery = _dbContext.InvoicePayments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.Status == InvoicePaymentStatuses.Succeeded &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to);
+
+                    totalCount = await paymentQuery.CountAsync(token);
+
+                    var paymentPage = await paymentQuery
+                        .OrderBy(item => item.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.PaymentNumber)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.InvoiceId,
+                            item.PaymentNumber,
+                            item.MethodNameSnapshot,
+                            item.Direction,
+                            item.Amount,
+                            item.Invoice.InvoiceNumber,
+                            item.Invoice.LocalBusinessDate,
+                            item.Invoice.CashierNameSnapshot
+                        })
+                        .ToArrayAsync(token);
+
+                    var employeeNamesByInvoice =
+                        await GetPrimaryEmployeeNamesByInvoiceAsync(
+                            paymentPage.Select(item => item.InvoiceId).Distinct().ToArray(),
+                            token);
+
+                    rows = paymentPage
+                        .Select(item =>
+                        {
+                            var employeeText =
+                                employeeNamesByInvoice.TryGetValue(
+                                    item.InvoiceId,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+                            var signedAmount =
+                                item.Direction == InvoicePaymentDirections.Refund
+                                    ? -item.Amount
+                                    : item.Amount;
+
+                            return new TabularReportRowResult(
+                                item.PaymentNumber,
+                                item.MethodNameSnapshot,
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · {item.Direction} · Cashier: {item.CashierNameSnapshot ?? "Unknown"}{employeeText}",
+                                1,
+                                signedAmount,
+                                item.Direction == InvoicePaymentDirections.Refund
+                                    ? item.Amount
+                                    : 0m);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
+            case "cash-collection":
+            case "knet-collection":
+            case "card-collection":
+            case "online-payment-collection":
+            case "wamd-payment-collection":
+                {
+                    var methodCodes = GetCollectionMethodCodes(reportKey);
+
+                    var paymentQuery = _dbContext.InvoicePayments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            methodCodes.Contains(item.MethodCodeSnapshot) &&
+                            item.Direction == InvoicePaymentDirections.Payment &&
+                            item.Status == InvoicePaymentStatuses.Succeeded &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to);
+
+                    totalCount = await paymentQuery.CountAsync(token);
+
+                    var paymentPage = await paymentQuery
+                        .OrderBy(item => item.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.PaymentNumber)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.InvoiceId,
+                            item.PaymentNumber,
+                            item.MethodNameSnapshot,
+                            item.Amount,
+                            item.Invoice.InvoiceNumber,
+                            item.Invoice.LocalBusinessDate,
+                            item.Invoice.CashierNameSnapshot
+                        })
+                        .ToArrayAsync(token);
+
+                    var employeeNamesByInvoice =
+                        await GetPrimaryEmployeeNamesByInvoiceAsync(
+                            paymentPage.Select(item => item.InvoiceId).Distinct().ToArray(),
+                            token);
+
+                    rows = paymentPage
+                        .Select(item =>
+                        {
+                            var employeeText =
+                                employeeNamesByInvoice.TryGetValue(
+                                    item.InvoiceId,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+
+                            return new TabularReportRowResult(
+                                item.PaymentNumber,
+                                item.MethodNameSnapshot,
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · Cashier: {item.CashierNameSnapshot ?? "Unknown"}{employeeText}",
+                                1,
+                                item.Amount,
+                                0m);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
+            case "cashier-wise-collection":
+                {
+                    var cashierPayments = _dbContext.InvoicePayments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.Direction == InvoicePaymentDirections.Payment &&
+                            item.Status == InvoicePaymentStatuses.Succeeded &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to);
+
+                    totalCount = await cashierPayments.CountAsync(token);
+
+                    var paymentPage = await cashierPayments
+                        .OrderBy(item => item.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.Invoice.CashierNameSnapshot)
+                        .ThenBy(item => item.PaymentNumber)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.InvoiceId,
+                            item.PaymentNumber,
+                            item.MethodNameSnapshot,
+                            item.Amount,
+                            item.Invoice.InvoiceNumber,
+                            item.Invoice.LocalBusinessDate,
+                            item.Invoice.CashierNameSnapshot
+                        })
+                        .ToArrayAsync(token);
+
+                    var employeeNamesByInvoice =
+                        await GetPrimaryEmployeeNamesByInvoiceAsync(
+                            paymentPage.Select(item => item.InvoiceId).Distinct().ToArray(),
+                            token);
+
+                    rows = paymentPage
+                        .Select(item =>
+                        {
+                            var employeeText =
+                                employeeNamesByInvoice.TryGetValue(
+                                    item.InvoiceId,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+                            var cashier =
+                                item.CashierNameSnapshot ??
+                                "Unknown Cashier";
+
+                            return new TabularReportRowResult(
+                                item.PaymentNumber,
+                                cashier,
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · {item.MethodNameSnapshot}{employeeText}",
+                                1,
+                                item.Amount,
+                                0m);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
+            case "branch-collection-report":
+            case "branch-wise-payment-method":
+                {
+                    var reportBranches =
+                        await GetAuthorizedReportBranchesAsync(token);
+                    var reportBranchIds = reportBranches
+                        .Select(item => item.BranchId)
+                        .ToArray();
+
+                    var branchPayments = _dbContext.InvoicePayments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            reportBranchIds.Contains(item.BranchId) &&
+                            item.Status == InvoicePaymentStatuses.Succeeded &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to);
+
+                    totalCount = await branchPayments.CountAsync(token);
+
+                    var paymentPage = await branchPayments
+                        .OrderBy(item => item.BranchId)
+                        .ThenBy(item => item.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.PaymentNumber)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.InvoiceId,
+                            item.PaymentNumber,
+                            item.MethodNameSnapshot,
+                            item.Direction,
+                            item.Amount,
+                            BranchCode = item.Invoice.Branch.Code,
+                            BranchName = item.Invoice.Branch.Name,
+                            item.Invoice.InvoiceNumber,
+                            item.Invoice.LocalBusinessDate
+                        })
+                        .ToArrayAsync(token);
+
+                    var employeeNamesByInvoice =
+                        await GetPrimaryEmployeeNamesByInvoiceAsync(
+                            paymentPage.Select(item => item.InvoiceId).Distinct().ToArray(),
+                            token);
+
+                    rows = paymentPage
+                        .Select(item =>
+                        {
+                            var employeeText =
+                                employeeNamesByInvoice.TryGetValue(
+                                    item.InvoiceId,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+                            var signedAmount =
+                                item.Direction == InvoicePaymentDirections.Refund
+                                    ? -item.Amount
+                                    : item.Amount;
+
+                            return new TabularReportRowResult(
+                                item.PaymentNumber,
+                                $"{item.BranchCode} - {item.BranchName}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · {item.MethodNameSnapshot} · {item.Direction}{employeeText}",
+                                1,
+                                signedAmount,
+                                item.Direction == InvoicePaymentDirections.Refund
+                                    ? item.Amount
+                                    : 0m);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
+            case "staff-wise-collection":
+                {
+                    var payments = await _dbContext.InvoicePayments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.Status == InvoicePaymentStatuses.Succeeded &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.InvoiceId,
+                            item.PaymentNumber,
+                            item.MethodNameSnapshot,
+                            item.Direction,
+                            item.Amount,
+                            InvoiceNumber =
+                                item.Invoice.InvoiceNumber ??
+                                item.InvoiceId.ToString(),
+                            item.Invoice.LocalBusinessDate,
+                            InvoiceTotal = item.Invoice.GrandTotalAmount
+                        })
+                        .ToArrayAsync(token);
+
+                    var invoiceIds = payments
+                        .Select(item => item.InvoiceId)
+                        .Distinct()
+                        .ToArray();
+
+                    var staffShares = await _dbContext.InvoiceLineEmployees
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            invoiceIds.Contains(item.InvoiceId) &&
+                            item.IsPrimary &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.CreatedAtUtc <= asOfUtc)
+                        .GroupBy(item => new
+                        {
+                            item.InvoiceId,
+                            item.EmployeeId,
+                            item.EmployeeCodeSnapshot,
+                            item.EmployeeNameEnglishSnapshot
+                        })
+                        .Select(group => new
+                        {
+                            group.Key.InvoiceId,
+                            group.Key.EmployeeId,
+                            group.Key.EmployeeCodeSnapshot,
+                            group.Key.EmployeeNameEnglishSnapshot,
+                            ServiceValue = group.Sum(item =>
+                                item.InvoiceLine.LineTotalAmount)
+                        })
+                        .ToArrayAsync(token);
+
+                    var allocations =
+                        (from payment in payments
+                         join staff in staffShares
+                             on payment.InvoiceId equals staff.InvoiceId
+                         where payment.InvoiceTotal > 0m &&
+                               staff.ServiceValue > 0m
+                         let allocated =
+                             payment.Amount *
+                             (staff.ServiceValue /
+                              payment.InvoiceTotal)
+                         select new
+                         {
+                             payment.Id,
+                             payment.PaymentNumber,
+                             payment.MethodNameSnapshot,
+                             payment.Direction,
+                             payment.InvoiceNumber,
+                             payment.LocalBusinessDate,
+                             staff.EmployeeCodeSnapshot,
+                             staff.EmployeeNameEnglishSnapshot,
+                             Allocated = allocated
+                         })
+                        .OrderBy(item => item.LocalBusinessDate)
+                        .ThenBy(item => item.EmployeeNameEnglishSnapshot)
+                        .ThenBy(item => item.PaymentNumber)
+                        .ToArray();
+
+                    totalCount = allocations.Length;
+
+                    rows = allocations
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new TabularReportRowResult(
+                            $"{item.PaymentNumber}:{item.EmployeeCodeSnapshot}",
+                            item.EmployeeNameEnglishSnapshot,
+                            $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.MethodNameSnapshot} · {item.Direction} · Allocated by primary service share",
+                            1,
+                            item.Direction == InvoicePaymentDirections.Refund
+                                ? -item.Allocated
+                                : item.Allocated,
+                            item.Direction == InvoicePaymentDirections.Refund
+                                ? item.Allocated
+                                : 0m))
+                        .ToArray();
+
+                    break;
+                }
+
+            case "commission-performance":
+                {
+                    var commissionQuery = _dbContext.EmployeeCommissions
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.LocalBusinessDate >= from &&
+                            item.LocalBusinessDate <= to);
+
+                    totalCount = await commissionQuery.CountAsync(token);
+
+                    rows = await commissionQuery
+                        .OrderBy(item => item.LocalBusinessDate)
+                        .ThenBy(item => item.Employee.NameEnglish)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new TabularReportRowResult(
+                            item.Id.ToString(),
+                            item.Employee.NameEnglish,
+                            item.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                                " · Invoice " +
+                                (item.Invoice.InvoiceNumber ?? item.InvoiceId.ToString()) +
+                                " · " + item.Status,
+                            1,
+                            item.CommissionAmount,
+                            item.BasisAmount))
+                        .ToArrayAsync(token);
+
+                    break;
+                }
+
+            case "staff-target-vs-achievement":
+                {
+                    var staffLines = _dbContext.InvoiceLineEmployees
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.IsPrimary &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                            item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to);
+
+                    totalCount = await staffLines.CountAsync(token);
+
+                    rows = await staffLines
+                        .OrderBy(item => item.InvoiceLine.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.EmployeeNameEnglishSnapshot)
+                        .ThenBy(item => item.InvoiceLine.Id)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new TabularReportRowResult(
+                            item.Id.ToString(),
+                            item.EmployeeNameEnglishSnapshot,
+                            item.InvoiceLine.Invoice.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                                " · " + item.InvoiceLine.ItemNameEnglishSnapshot +
+                                " · Invoice " +
+                                (item.InvoiceLine.Invoice.InvoiceNumber ??
+                                 item.InvoiceId.ToString()) +
+                                " · Target " + item.Employee.Target,
+                            1,
+                            item.InvoiceLine.LineTotalAmount,
+                            item.Employee.Target))
+                        .ToArrayAsync(token);
+
+                    break;
+                }
+
+            case "customer-birthday-report":
+                {
+                    var customers = await _dbContext.Customers
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.IsActive &&
+                            item.DeletedAtUtc == null &&
+                            item.DateOfBirth != null &&
+                            item.CreatedAtUtc <= asOfUtc)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.Code,
+                            item.FullName,
+                            item.MobileNormalized,
+                            DateOfBirth = item.DateOfBirth!.Value
+                        })
+                        .ToArrayAsync(token);
+
+                    var matches = customers
+                        .Select(item =>
+                        {
+                            DateOnly? birthday = null;
+                            for (var year = from.Year; year <= to.Year; year++)
+                            {
+                                if (item.DateOfBirth.Day >
+                                    DateTime.DaysInMonth(
+                                        year,
+                                        item.DateOfBirth.Month))
+                                {
+                                    continue;
+                                }
+
+                                var candidate = new DateOnly(
+                                    year,
+                                    item.DateOfBirth.Month,
+                                    item.DateOfBirth.Day);
+
+                                if (candidate >= from &&
+                                    candidate <= to)
+                                {
+                                    birthday = candidate;
+                                    break;
+                                }
+                            }
+
+                            return new
+                            {
+                                item.Id,
+                                item.Code,
+                                item.FullName,
+                                item.MobileNormalized,
+                                item.DateOfBirth,
+                                Birthday = birthday
+                            };
+                        })
+                        .Where(item => item.Birthday.HasValue)
+                        .OrderBy(item => item.Birthday)
+                        .ThenBy(item => item.FullName)
+                        .ToArray();
+
+                    totalCount = matches.Length;
+
+                    rows = matches
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new TabularReportRowResult(
+                            item.Code,
+                            item.FullName,
+                            $"{item.Birthday!.Value:dd-MM-yyyy} · Mobile {item.MobileNormalized} · DOB {item.DateOfBirth:dd-MM-yyyy}",
+                            1,
+                            0m,
+                            0m))
+                        .ToArray();
+
+                    break;
+                }
+
+            case "branch-service-performance":
+                {
+                    var reportBranches =
+                        await GetAuthorizedReportBranchesAsync(token);
+                    var reportBranchIds = reportBranches
+                        .Select(item => item.BranchId)
+                        .ToArray();
+
+                    var serviceLines = _dbContext.InvoiceLines
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            reportBranchIds.Contains(item.Invoice.BranchId) &&
+                            item.LineType == InvoiceLineTypes.Service &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to);
+
+                    totalCount = await serviceLines.CountAsync(token);
+
+                    var servicePage = await serviceLines
+                        .OrderBy(item => item.Invoice.BranchId)
+                        .ThenBy(item => item.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.Invoice.InvoiceNumber)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.ItemNameEnglishSnapshot,
+                            item.Quantity,
+                            item.LineTotalAmount,
+                            item.TaxAmount,
+                            BranchCode = item.Invoice.Branch.Code,
+                            BranchName = item.Invoice.Branch.Name,
+                            item.Invoice.InvoiceNumber,
+                            item.Invoice.LocalBusinessDate
+                        })
+                        .ToArrayAsync(token);
+
+                    var employeeNamesByLine =
+                        await GetPrimaryEmployeeNamesByLineAsync(
+                            servicePage.Select(item => item.Id).ToArray(),
+                            token);
+
+                    rows = servicePage
+                        .Select(item =>
+                        {
+                            var employeeName =
+                                employeeNamesByLine.TryGetValue(
+                                    item.Id,
+                                    out var names)
+                                    ? names
+                                    : "Not assigned";
+
+                            return new TabularReportRowResult(
+                                item.Id.ToString(),
+                                item.ItemNameEnglishSnapshot,
+                                $"{item.BranchCode} - {item.BranchName} · {item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · Qty {item.Quantity:0.###}",
+                                1,
+                                item.LineTotalAmount,
+                                item.TaxAmount);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
             case "branch-performance":
                 {
                     var branchSummary = await GetBranchPerformanceAsync(from, to, token);
