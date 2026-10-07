@@ -18,7 +18,7 @@ public static class ReportKeys
             ["cash-card-knet-online-summary"] = "payment-reconciliation",
             ["top-performing-staff"] = "employee-sales",
             ["top-selling-services"] = "service-performance",
-            ["top-selling-products"] = "product-performance",
+            ["top-selling-products"] = "top-selling-products-report",
             ["outstanding-receivable-summary"] = "receivable-report",
 
             // Sales aliases.
@@ -46,9 +46,6 @@ public static class ReportKeys
 
             // Service aliases.
             ["service-sales-report"] = "service-performance",
-            ["service-wise-quantity"] = "service-performance",
-            ["service-wise-revenue"] = "service-performance",
-            ["service-wise-tax"] = "service-performance",
             ["service-category-wise-sales"] = "service-category-performance",
             ["staff-wise-service-performance"] = "employee-sales",
             ["branch-wise-service-performance"] = "branch-service-performance",
@@ -56,7 +53,6 @@ public static class ReportKeys
             // Product aliases.
             ["product-sales-report"] = "product-performance",
             ["product-sales"] = "product-performance",
-            ["top-selling-products-report"] = "product-performance",
             ["branch-wise-product-sales"] = "branch-product-sales",
             ["staff-wise-product-sales"] = "staff-product-sales",
             ["staff-wise-product-sales-retail"] = "staff-product-sales",
