@@ -328,11 +328,13 @@ export function ReportsPage() {
     "daily-sales": [
         "invoiceId",
         "serviceId",
+        "productId",
         "employeeId"
     ],
     "sales-summary": [
         "invoiceId",
         "serviceId",
+        "productId",
         "employeeId"
     ],
     "invoice-wise-sales": [
