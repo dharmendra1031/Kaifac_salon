@@ -38,7 +38,8 @@ public sealed record SalesPrintReportResult(
     DateOnly To,
     string CurrencyCode,
     int CurrencyDecimalDigits,
-    IReadOnlyCollection<SalesPrintRowResult> Rows);
+    IReadOnlyCollection<SalesPrintRowResult> Rows,
+    string? BranchDisplay = null);
 
 public sealed record OperationalReportResult(long BranchId, string BranchCode, string BranchName,
     DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal GrossSales,
