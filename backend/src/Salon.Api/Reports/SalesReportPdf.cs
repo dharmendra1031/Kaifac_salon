@@ -235,7 +235,7 @@ public static class SalesReportPdf
 
         return localReport.Render(
             "PDF",
-            CreatePdfDeviceInfo(report, rows.Count));
+            CreatePdfDeviceInfo(report, rows.Count, isInvoiceWiseDetails));
     }
 
     private static DataTable CreateDetailTable(
@@ -1018,15 +1018,17 @@ public static class SalesReportPdf
 
     private static string CreatePdfDeviceInfo(
         SalesPrintReportResult report,
-        int? rowCountOverride = null)
+        int? rowCountOverride = null,
+        bool landscape = false)
     {
         _ = report;
         _ = rowCountOverride;
 
         return
             "<DeviceInfo>" +
-            "<PageWidth>8.27in</PageWidth>" +
-            "<PageHeight>11.69in</PageHeight>" +
+            (landscape
+                ? "<PageWidth>11.69in</PageWidth><PageHeight>8.27in</PageHeight>"
+                : "<PageWidth>8.27in</PageWidth><PageHeight>11.69in</PageHeight>") +
             "<MarginTop>0.24in</MarginTop>" +
             "<MarginBottom>0.24in</MarginBottom>" +
             "<MarginLeft>0.24in</MarginLeft>" +
