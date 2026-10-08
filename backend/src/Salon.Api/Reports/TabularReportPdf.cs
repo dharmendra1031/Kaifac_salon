@@ -108,7 +108,7 @@ public static class TabularReportPdf
                 GetLocalizedTitle(
                     report.ReportKey,
                     title,
-                    isArabic)),
+                    false)),
             new ReportParameter("ArabicReportTitle", GetLocalizedTitle(report.ReportKey, title, true)),
 
 
