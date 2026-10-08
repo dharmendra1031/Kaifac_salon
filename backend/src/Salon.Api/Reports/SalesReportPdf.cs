@@ -757,7 +757,7 @@ public static class SalesReportPdf
         var firstRow = report.Rows.FirstOrDefault();
 
         var branchValue = !string.IsNullOrWhiteSpace(report.BranchDisplay)
-            ? report.BranchDisplay
+            ? LocalizeBranchDisplay(report.BranchDisplay, isArabic)
             : firstRow is null
                 ? string.Empty
                 : BuildBranchValue(
@@ -860,7 +860,7 @@ public static class SalesReportPdf
             StringComparison.OrdinalIgnoreCase);
 
         var branchValue = !string.IsNullOrWhiteSpace(report.BranchDisplay)
-            ? report.BranchDisplay
+            ? LocalizeBranchDisplay(report.BranchDisplay, isArabic)
             : string.Equals(
                 report.ReportKey,
                 "branch-performance",
@@ -999,6 +999,19 @@ public static class SalesReportPdf
                 "Language",
                 isArabic ? "ar" : "en")
         ];
+    }
+
+    private static string LocalizeBranchDisplay(
+        string branchDisplay,
+        bool isArabic)
+    {
+        return isArabic &&
+            string.Equals(
+                branchDisplay,
+                "All Branches",
+                StringComparison.OrdinalIgnoreCase)
+            ? "جميع الفروع"
+            : branchDisplay;
     }
 
     private static string CreatePdfDeviceInfo(
