@@ -7975,6 +7975,11 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             })
             .ToArrayAsync(token);
 
+        var employeeNamesByInvoice =
+            await GetPrimaryEmployeeNamesByInvoiceAsync(
+                data.Select(item => item.Id).ToArray(),
+                token);
+
         var rows = data
             .Select(item =>
             {
@@ -7997,7 +8002,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     branchInfo.Code,
                     branchInfo.Name,
 
-                    customerName,
+                    customerName + " · " +
+                    (employeeNamesByInvoice.TryGetValue(item.Id, out var staffNames)
+                        ? staffNames
+                        : "—"),
                     customerMobile,
 
                     string.Empty,
