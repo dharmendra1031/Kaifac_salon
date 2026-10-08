@@ -68,7 +68,7 @@
             <MIMEType>=First(Fields!LogoMimeType.Value, "ReportBranding")</MIMEType>
             <Sizing>FitProportional</Sizing>
             <Top>0.20cm</Top>
-            <Left>12.55cm</Left>
+            <Left>0.40cm</Left>
             <Height>1.35cm</Height>
             <Width>2.35cm</Width>
             <Visibility><Hidden>=Not First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
@@ -78,7 +78,7 @@
             <Top>1.60cm</Top>
             <Left>0cm</Left>
             <Height>0cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <Style>
               <Border>
                 <Color>#214C74</Color>
@@ -111,7 +111,7 @@
             <Top>0.46cm</Top>
             <Left>2.80cm</Left>
             <Height>0.64cm</Height>
-            <Width>27.2cm</Width>
+            <Width>21.60cm</Width>
             <ZIndex>1</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -177,7 +177,7 @@
             <Top>2.29cm</Top>
             <Left>0cm</Left>
             <Height>0.39cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
               <PaddingLeft>3pt</PaddingLeft>
