@@ -930,7 +930,9 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "CustomerHeading",
-                isArabic ? "العميل" : "Customer"),
+                string.Equals(report.ReportKey, "invoice-wise-sales", StringComparison.OrdinalIgnoreCase)
+                    ? (isArabic ? "العميل / الموظف" : "Customer / Staff")
+                    : (isArabic ? "العميل" : "Customer")),
 
             new ReportParameter(
                 "MobileHeading",
