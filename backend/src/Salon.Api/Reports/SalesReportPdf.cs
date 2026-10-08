@@ -1001,37 +1001,19 @@ public static class SalesReportPdf
         SalesPrintReportResult report,
         int? rowCountOverride = null)
     {
-        // Keep short reports compact. The page grows with the actual row count
-        // and caps at A4 landscape height for longer reports.
-        var rowCount = Math.Max(1, rowCountOverride ?? report.Rows.Count);
-        var isDetailReport = rowCountOverride.HasValue;
-
-        var estimatedHeightCm = isDetailReport
-            ? 8.4d + (0.94d * rowCount)
-            : 7.0d + (0.72d * rowCount);
-
-        var pageHeightCm = Math.Clamp(
-            estimatedHeightCm,
-            10.5d,
-            21.0d);
-
-        var pageHeightInches = pageHeightCm / 2.54d;
-
-        var pageHeight = pageHeightInches.ToString(
-            "0.###",
-            CultureInfo.InvariantCulture);
+        _ = report;
+        _ = rowCountOverride;
 
         return
-            $"<DeviceInfo>" +
-            $"<PageWidth>11.69in</PageWidth>" +
-            $"<PageHeight>{pageHeight}in</PageHeight>" +
-            $"<MarginTop>0.20in</MarginTop>" +
-            $"<MarginBottom>0.20in</MarginBottom>" +
-            $"<MarginLeft>0.20in</MarginLeft>" +
-            $"<MarginRight>0.20in</MarginRight>" +
-            $"</DeviceInfo>";
+            "<DeviceInfo>" +
+            "<PageWidth>8.27in</PageWidth>" +
+            "<PageHeight>11.69in</PageHeight>" +
+            "<MarginTop>0.24in</MarginTop>" +
+            "<MarginBottom>0.24in</MarginBottom>" +
+            "<MarginLeft>0.24in</MarginLeft>" +
+            "<MarginRight>0.24in</MarginRight>" +
+            "</DeviceInfo>";
     }
-
 
     private static string FormatReportDateText(string? value)
     {
