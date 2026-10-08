@@ -628,6 +628,15 @@ public static class TabularReportPdf
         {
             return reportKey switch
             {
+                // Sales Summary and Details use clear report-specific headings.
+                "daily-sales" or "sales-summary" =>
+                    new("التاريخ / الرقم", "التاريخ / الفاتورة", "الموظف / التفاصيل", "الفواتير", "صافي المبيعات", "المرتجعات"),
+                "invoice-wise-sales" =>
+                    new("رقم الفاتورة", "الفاتورة", "التاريخ / العميل / الموظف", "الفواتير", "الصافي", "المرتجعات"),
+                "service-performance" =>
+                    new("رمز الخدمة", "الخدمة", "الموظف / التفاصيل", "الكمية", "صافي المبيعات", "الضريبة"),
+                "customer-wise-sales" =>
+                    new("رمز العميل", "العميل", "الجوال / تفاصيل الفاتورة", "الفواتير", "الصافي", "المرتجعات"),
                 "existing-customer-report" =>
                     new("رمز العميل", "العميل", "الجوال", "الزيارات", "صافي المبيعات", "إضافي"),
 
@@ -977,6 +986,14 @@ public static class TabularReportPdf
 
         return reportKey switch
         {
+            "daily-sales" or "sales-summary" =>
+                new("Date / ID", "Date / Invoice", "Employee / Details", "Invoices", "Net Sales", "Refunds"),
+            "invoice-wise-sales" =>
+                new("Invoice ID", "Invoice No.", "Date / Customer / Employee", "Invoices", "Net Sales", "Refunds"),
+            "service-performance" =>
+                new("Service Code", "Service", "Employee / Details", "Qty", "Net Sales", "Tax"),
+            "customer-wise-sales" =>
+                new("Customer ID", "Customer", "Mobile / Invoice Details", "Invoices", "Net Sales", "Refunds"),
             "existing-customer-report" =>
                 new("Customer Code", "Customer", "Mobile", "Visits", "Net Sales", "Secondary"),
 
