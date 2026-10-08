@@ -25,7 +25,7 @@ public sealed record SalesPerformanceRowResult(string Type, string Code, string 
 public sealed record SalesPerformanceResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal NetSales, IReadOnlyCollection<SalesPerformanceRowResult> Rows);
 public sealed record ReportBrandingResult(long SalonId, string SalonName, string? LogoUrl);
 public sealed record TabularReportRowResult(string Key, string Label, string Detail, int Count, decimal Value, decimal SecondaryValue);
-public sealed record TabularReportResult(string ReportKey, string ViewMode, long BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows);
+public sealed record TabularReportResult(string ReportKey, string ViewMode, long BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows, string? BranchDisplay = null);
 
 public sealed record SalesPrintRowResult(string Date, string InvoiceNumber, string BranchCode, string BranchName, string CustomerName, string CustomerMobile, string ItemCode, string ItemName,
     decimal Quantity, int InvoiceCount, decimal GrossSales, decimal Discounts, decimal Tax,
@@ -78,6 +78,7 @@ public interface IReportService
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token = default);
+        CancellationToken token = default,
+        long? branchFilterId = null);
 
 }
