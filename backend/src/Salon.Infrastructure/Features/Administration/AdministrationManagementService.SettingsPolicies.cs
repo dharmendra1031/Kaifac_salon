@@ -10,8 +10,7 @@ public sealed partial class AdministrationManagementService
     [
         AdministrationPermissionCodes.CurrencyManage,
         AdministrationPermissionCodes.TaxManage,
-        AdministrationPermissionCodes.LanguagesManage,
-        AdministrationPermissionCodes.BranchSettingsManage
+        AdministrationPermissionCodes.LanguagesManage
     ];
 
     private static readonly IReadOnlySet<string> RoundingModes = new HashSet<string>(
