@@ -172,7 +172,8 @@ public static class SalesReportPdf
             isInvoiceWiseDetails
                 ? InvoiceWiseDetailsResource
                 : isDailySalesDetails ? DailySalesDetailsResource : SalesDetailsResource,
-            isDailySalesDetails ? "DailySalesDetailRows" : "SalesDetailRows",
+            isInvoiceWiseDetails ? "InvoiceWiseDetailRows" :
+                isDailySalesDetails ? "DailySalesDetailRows" : "SalesDetailRows",
             $"{baseDefinition.EnglishTitle} - Details",
             $"{baseDefinition.ArabicTitle} - تفاصيل");
 
@@ -444,6 +445,7 @@ public static class SalesReportPdf
         table.Columns.Add("MobileText", typeof(string));
         table.Columns.Add("Value", typeof(decimal));
         table.Columns.Add("SecondaryValue", typeof(decimal));
+        table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("CurrencyCode", typeof(string));
 
         foreach (var row in rows)
@@ -456,9 +458,29 @@ public static class SalesReportPdf
             var customerHeader = itemsStart >= 0
                 ? row.Detail[..itemsStart]
                 : row.Detail;
-            var invoiceItems = itemsStart >= 0
-                ? "Items: " + row.Detail[(itemsStart + itemsMarker.Length)..]
+            var rawItems = itemsStart >= 0
+                ? row.Detail[(itemsStart + itemsMarker.Length)..]
                 : string.Empty;
+            // Each invoice line already carries its assigned employees.
+            // Show invoice items and staff separately, preserving line order.
+            var invoiceLineDescriptions = rawItems.Split(
+                "; ", StringSplitOptions.TrimEntries |
+                StringSplitOptions.RemoveEmptyEntries);
+            var itemNames = new List<string>();
+            var staffNames = new List<string>();
+            foreach (var entry in invoiceLineDescriptions)
+            {
+                const string staffMarker = " · Employee: ";
+                var staffStart = entry.IndexOf(staffMarker, StringComparison.Ordinal);
+                var itemLabel = staffStart >= 0 ? entry[..staffStart] : entry;
+                var assignedName = staffStart >= 0
+                    ? entry[(staffStart + staffMarker.Length)..] : string.Empty;
+                itemNames.Add(itemLabel);
+                if (!string.IsNullOrWhiteSpace(assignedName) && assignedName != "—")
+                    staffNames.Add(itemLabel + ": " + assignedName);
+            }
+            var invoiceItems = string.Join(Environment.NewLine, itemNames);
+            var invoiceStaff = string.Join(Environment.NewLine, staffNames);
             var headerFields = customerHeader.Split(
                 " · ", StringSplitOptions.None);
             var customerText = headerFields.ElementAtOrDefault(1) ?? string.Empty;
@@ -470,6 +492,7 @@ public static class SalesReportPdf
                 invoiceItems,
                 customerText,
                 mobileText,
+                invoiceStaff,
                 row.Value,
                 row.SecondaryValue,
                 report.CurrencyCode);
