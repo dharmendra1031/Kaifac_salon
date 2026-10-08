@@ -301,9 +301,14 @@ public static class ReportEndpoints
                 filters.EmployeeId.HasValue || filters.CustomerId.HasValue ||
                 filters.ProductId.HasValue ||
                 !string.IsNullOrWhiteSpace(filters.PaymentMethodCode);
+            var isSalesReport = ReportCatalog.All
+                .First(category => category.Key == "sales-reports")
+                .Reports.Any(item => string.Equals(
+                    item.Key, reportKey, StringComparison.OrdinalIgnoreCase));
+
             // Print filters show database labels from existing report dropdowns.
-            var selectedFiltersText = string.Empty;
-            if (salesPrintKey == "daily-sales" && hasSalesSelection)
+            var selectedFiltersText = isSalesReport ? "All" : string.Empty;
+            if (isSalesReport && hasSalesSelection)
             {
                 var choices = await service.GetReportFilterOptionsAsync(
                     salesPrintKey, from.Value, to.Value, snapshotUtc, branchId, token);
@@ -479,7 +484,8 @@ public static class ReportEndpoints
                     definition.Title,
                     branding,
                     printLanguage,
-                    generatedByText);
+                    generatedByText,
+                    selectedFiltersText);
             }
 
             var fileName =
