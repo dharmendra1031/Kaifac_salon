@@ -293,6 +293,15 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         var resultCurrencyCode = branch.CurrencyCode;
         var resultCurrencyDigits = branch.CurrencyDigits;
         var skip = (page - 1) * pageSize;
+        var hasActiveSalesFilters = filters.InvoiceId.HasValue ||
+            filters.ServiceId.HasValue || filters.EmployeeId.HasValue ||
+            filters.CustomerId.HasValue || filters.ProductId.HasValue ||
+            !string.IsNullOrWhiteSpace(filters.PaymentMethodCode);
+        var matchingSalesInvoiceIds = MatchingSalesInvoiceIds(filters);
+        var serviceFilterId = filters.ServiceId;
+        var employeeFilterId = filters.EmployeeId;
+        var productFilterId = filters.ProductId;
+
         var appointments = _dbContext.Appointments.AsNoTracking().Where(item => item.SalonId == branch.SalonId &&
             item.BranchId == branch.BranchId && item.DeletedAtUtc == null && item.CreatedAtUtc <= asOfUtc && item.LocalAppointmentDate >= from && item.LocalAppointmentDate <= to);
         TabularReportRowResult[] rows;
@@ -1432,7 +1441,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.LineType == InvoiceLineTypes.Service &&
                             item.Invoice.LocalBusinessDate >= from &&
-                            item.Invoice.LocalBusinessDate <= to)
+                            item.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!serviceFilterId.HasValue || item.ServiceId == serviceFilterId.Value) && (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(emp => emp.InvoiceLineId == item.Id && emp.IsPrimary && emp.EmployeeId == employeeFilterId.Value)))
                         .GroupBy(item => new
                         {
                             item.ItemCodeSnapshot,
@@ -2527,7 +2536,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     .GroupBy(item => item.TransactionType);
                 totalCount = await loyaltyActivityQuery.CountAsync(token); rows = await loyaltyActivityQuery.OrderByDescending(group => group.Count()).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key, group.Key, "Loyalty transactions", group.Count(), group.Sum(item => item.PointsDelta), 0)).ToArrayAsync(token); break;
             case "employee-sales":
-                var employeeSalesQuery = _dbContext.InvoiceLineEmployees.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.IsPrimary && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.LineType == InvoiceLineTypes.Service && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                var employeeSalesQuery = _dbContext.InvoiceLineEmployees.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.IsPrimary && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.LineType == InvoiceLineTypes.Service && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value))
                     .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
                 totalCount = await employeeSalesQuery.CountAsync(token); rows = await employeeSalesQuery.OrderByDescending(group => group.Sum(item => item.InvoiceLine.DiscountedAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.EmployeeCodeSnapshot, group.Key.EmployeeNameEnglishSnapshot, "Primary service sales", group.Count(), group.Sum(item => item.InvoiceLine.DiscountedAmount), 0)).ToArrayAsync(token); break;
             case "staff-target-vs-achievement":
@@ -3010,7 +3019,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 }
 
             case "product-performance":
-                var productQuery = _dbContext.InvoiceLines.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.Invoice.CreatedAtUtc <= asOfUtc && item.Invoice.BranchId == branch.BranchId && item.Invoice.Status == InvoiceStatuses.Posted && item.LineType == InvoiceLineTypes.Product && item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to)
+                var productQuery = _dbContext.InvoiceLines.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.Invoice.CreatedAtUtc <= asOfUtc && item.Invoice.BranchId == branch.BranchId && item.Invoice.Status == InvoiceStatuses.Posted && item.LineType == InvoiceLineTypes.Product && item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!productFilterId.HasValue || item.ProductId == productFilterId.Value))
                     .GroupBy(item => new { item.ItemCodeSnapshot, item.ItemNameEnglishSnapshot });
                 totalCount = await productQuery.CountAsync(token); rows = await productQuery.OrderByDescending(group => group.Sum(item => item.DiscountedAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.ItemCodeSnapshot, group.Key.ItemNameEnglishSnapshot, "Product sales", (int)group.Sum(item => item.Quantity), group.Sum(item => item.DiscountedAmount), group.Sum(item => item.ProductTotalCostSnapshot ?? 0))).ToArrayAsync(token); break;
             case "current-stock-report":
@@ -4681,7 +4690,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Status == SalesReturnStatuses.Posted &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to);
+                            item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)));
 
                     totalCount = await returnQuery.CountAsync(token);
 
@@ -4716,7 +4725,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Status == InvoiceStatuses.Voided &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to);
+                            item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
                     totalCount = await cancelledQuery.CountAsync(token);
 
@@ -4787,7 +4796,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Status == InvoiceStatuses.Voided &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to);
+                            item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
                     totalCount = await voidQuery.CountAsync(token);
 
@@ -4852,7 +4861,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Status == InvoiceStatuses.Posted &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to)
+                            item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)))
                         .GroupBy(item => item.LocalBusinessDate);
 
                     totalCount = await netGrossQuery.CountAsync(token);
@@ -4895,7 +4904,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 item.CreatedAtUtc <= asOfUtc &&
                                 item.BranchId == branch.BranchId &&
                                 item.Status == InvoiceStatuses.Posted &&
-                                item.LocalBusinessDate == from);
+                                item.LocalBusinessDate == from).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
                     var dailyTotal = await dailyInvoiceQuery
                         .GroupBy(_ => 1)
@@ -4947,7 +4956,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 item.BranchId == branch.BranchId &&
                                 item.Status == InvoiceStatuses.Posted &&
                                 item.LocalBusinessDate >= from &&
-                                item.LocalBusinessDate <= to);
+                                item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
                     if (filters.InvoiceId is long invoiceId)
                     {
@@ -5034,7 +5043,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 item.BranchId == branch.BranchId &&
                                 item.Status == InvoiceStatuses.Posted &&
                                 item.LocalBusinessDate >= from &&
-                                item.LocalBusinessDate <= to)
+                                item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)))
                             .GroupBy(item => new
                             {
                                 item.CustomerId,
@@ -5100,18 +5109,18 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 }
 
             case "sales-summary":
-                var dailyGroups = _dbContext.SalonInvoices.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.Status == InvoiceStatuses.Posted && item.LocalBusinessDate >= from && item.LocalBusinessDate <= to).GroupBy(item => item.LocalBusinessDate);
+                var dailyGroups = _dbContext.SalonInvoices.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.Status == InvoiceStatuses.Posted && item.LocalBusinessDate >= from && item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id))).GroupBy(item => item.LocalBusinessDate);
                 totalCount = await dailyGroups.CountAsync(token);
                 var dailyPage = await dailyGroups.Select(group => new { Date = group.Key, Count = group.Count(), Net = group.Sum(item => item.GrandTotalAmount - item.RefundedAmount), Refunds = group.Sum(item => item.RefundedAmount) }).OrderBy(item => item.Date).Skip(skip).Take(pageSize).ToArrayAsync(token);
                 rows = dailyPage.Select(item => new TabularReportRowResult(item.Date.ToString("dd-MM-yyyy"), item.Date.ToString("dd-MM-yyyy"), "Daily sales", item.Count, item.Net, item.Refunds)).ToArray(); break;
             case "tax-summary":
-                var taxPageGroups = _dbContext.InvoiceLineTaxComponents.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                var taxPageGroups = _dbContext.InvoiceLineTaxComponents.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceLine.InvoiceId)) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value) && (!productFilterId.HasValue || item.InvoiceLine.ProductId == productFilterId.Value))
                     .GroupBy(item => new { item.ComponentCodeSnapshot, item.ComponentNameEnglishSnapshot, item.TaxRatePercentage });
                 totalCount = await taxPageGroups.CountAsync(token);
                 rows = await taxPageGroups.OrderBy(group => group.Key.ComponentCodeSnapshot).ThenBy(group => group.Key.TaxRatePercentage).Skip(skip).Take(pageSize)
                     .Select(group => new TabularReportRowResult(group.Key.ComponentCodeSnapshot, group.Key.ComponentNameEnglishSnapshot, group.Key.ComponentCodeSnapshot, group.Count(), group.Sum(item => item.TaxAmount), group.Sum(item => item.TaxableAmount))).ToArrayAsync(token); break;
             case "discount-performance":
-                var discountPageQuery = _dbContext.InvoiceAdjustments.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.Invoice.CreatedAtUtc <= asOfUtc && item.Invoice.BranchId == branch.BranchId && item.Invoice.Status == InvoiceStatuses.Posted && item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to && item.CalculatedAmount > 0)
+                var discountPageQuery = _dbContext.InvoiceAdjustments.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.Invoice.CreatedAtUtc <= asOfUtc && item.Invoice.BranchId == branch.BranchId && item.Invoice.Status == InvoiceStatuses.Posted && item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to && item.CalculatedAmount > 0).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)))
                     .GroupBy(item => item.AdjustmentType);
                 totalCount = await discountPageQuery.CountAsync(token); rows = await discountPageQuery.OrderByDescending(group => group.Sum(item => item.CalculatedAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key, group.Key, "Discount source", group.Count(), group.Sum(item => item.CalculatedAmount), group.Select(item => item.InvoiceId).Distinct().Count())).ToArrayAsync(token); break;
             case "payment-reconciliation":
@@ -5224,6 +5233,15 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
 
         var branch = await GetReportBranchAsync(branchFilterId, token);
         var skip = (page - 1) * pageSize;
+        var hasActiveSalesFilters = filters.InvoiceId.HasValue ||
+            filters.ServiceId.HasValue || filters.EmployeeId.HasValue ||
+            filters.CustomerId.HasValue || filters.ProductId.HasValue ||
+            !string.IsNullOrWhiteSpace(filters.PaymentMethodCode);
+        var matchingSalesInvoiceIds = MatchingSalesInvoiceIds(filters);
+        var serviceFilterId = filters.ServiceId;
+        var employeeFilterId = filters.EmployeeId;
+        var productFilterId = filters.ProductId;
+
         TabularReportRowResult[] rows;
         int totalCount;
 
@@ -5240,7 +5258,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.SalonId == branch.SalonId &&
                             item.BranchId == branch.BranchId &&
                             item.Status == InvoiceStatuses.Posted &&
-                            item.CreatedAtUtc <= asOfUtc);
+                            item.CreatedAtUtc <= asOfUtc).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
                     invoices = reportKey == "daily-sales"
                         ? invoices.Where(item => item.LocalBusinessDate == from)
@@ -5334,7 +5352,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Status == InvoiceStatuses.Posted &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to);
+                            item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
                     if (filters.InvoiceId is long invoiceId)
                     {
@@ -5474,7 +5492,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.LineType == InvoiceLineTypes.Service &&
                             item.Invoice.LocalBusinessDate >= from &&
-                            item.Invoice.LocalBusinessDate <= to);
+                            item.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!serviceFilterId.HasValue || item.ServiceId == serviceFilterId.Value) && (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(emp => emp.InvoiceLineId == item.Id && emp.IsPrimary && emp.EmployeeId == employeeFilterId.Value)));
 
                     totalCount = await serviceLines.CountAsync(token);
 
@@ -5563,7 +5581,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                             item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                            item.InvoiceLine.Invoice.LocalBusinessDate <= to);
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value));
 
                     totalCount = await staffServiceLines.CountAsync(token);
 
@@ -5628,7 +5646,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.LineType == InvoiceLineTypes.Product &&
                             item.Invoice.LocalBusinessDate >= from &&
-                            item.Invoice.LocalBusinessDate <= to);
+                            item.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!productFilterId.HasValue || item.ProductId == productFilterId.Value));
 
                     totalCount = await productLines.CountAsync(token);
 
@@ -5760,7 +5778,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.Invoice.LocalBusinessDate >= from &&
                             item.Invoice.LocalBusinessDate <= to &&
-                            item.CalculatedAmount > 0m);
+                            item.CalculatedAmount > 0m).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)));
 
                     totalCount = await discountQuery.CountAsync(token);
 
@@ -5833,7 +5851,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.CreatedAtUtc <= asOfUtc &&
                             item.SalesReturn.CreatedAtUtc <= asOfUtc &&
                             item.SalesReturn.LocalBusinessDate >= from &&
-                            item.SalesReturn.LocalBusinessDate <= to);
+                            item.SalesReturn.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.SalesReturn.InvoiceId)));
 
                     totalCount = await returnLines.CountAsync(token);
 
@@ -5896,7 +5914,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Status == InvoiceStatuses.Voided &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to);
+                            item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
                     // Keep cancelled details at invoice level. This prevents
                     // one cancelled invoice with multiple items from inflating
@@ -6016,7 +6034,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Status == InvoiceStatuses.Voided &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to);
+                            item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
                     totalCount = await voidInvoices.CountAsync(token);
 
@@ -6078,7 +6096,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
                             item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                            item.InvoiceLine.Invoice.LocalBusinessDate <= to);
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceLine.InvoiceId)) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value) && (!productFilterId.HasValue || item.InvoiceLine.ProductId == productFilterId.Value));
 
                     totalCount = await taxLines.CountAsync(token);
 
@@ -6761,7 +6779,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.Status == InvoiceStatuses.Posted &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to);
+                            item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
                     totalCount = await invoices.CountAsync(token);
 
@@ -7260,6 +7278,34 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     group.Select(item => item.EmployeeNameEnglishSnapshot)
                         .Distinct(StringComparer.OrdinalIgnoreCase)
                         .OrderBy(name => name)));
+    }
+
+
+    // Only read/report filtering; original invoices, services and payments are never modified.
+    private IQueryable<long> MatchingSalesInvoiceIds(ReportFilterSelection filters)
+    {
+        var invoices = _dbContext.SalonInvoices.AsNoTracking();
+        if (filters.InvoiceId is long invoiceId)
+            invoices = invoices.Where(item => item.Id == invoiceId);
+        if (filters.CustomerId is long customerId)
+            invoices = invoices.Where(item => item.CustomerId == customerId);
+        if (filters.ServiceId is long serviceId)
+            invoices = invoices.Where(item => _dbContext.InvoiceLines.Any(line =>
+                line.InvoiceId == item.Id && line.ServiceId == serviceId));
+        if (filters.ProductId is long productId)
+            invoices = invoices.Where(item => _dbContext.InvoiceLines.Any(line =>
+                line.InvoiceId == item.Id && line.ProductId == productId));
+        if (filters.EmployeeId is long employeeId)
+            invoices = invoices.Where(item => _dbContext.InvoiceLineEmployees.Any(employee =>
+                employee.InvoiceId == item.Id && employee.IsPrimary && employee.EmployeeId == employeeId));
+        if (!string.IsNullOrWhiteSpace(filters.PaymentMethodCode))
+        {
+            var methodCode = filters.PaymentMethodCode;
+            invoices = invoices.Where(item => _dbContext.InvoicePayments.Any(payment =>
+                payment.InvoiceId == item.Id && payment.MethodCodeSnapshot == methodCode &&
+                payment.Status == InvoicePaymentStatuses.Succeeded));
+        }
+        return invoices.Select(item => item.Id);
     }
 
     private async Task<Dictionary<long, string>> GetPrimaryEmployeeNamesByInvoiceAsync(
