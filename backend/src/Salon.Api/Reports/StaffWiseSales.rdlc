@@ -175,6 +175,7 @@
       <Prompt>Language</Prompt>
     </ReportParameter>
     <ReportParameter Name="GeneratedByText"><DataType>String</DataType><Prompt>GeneratedByText</Prompt></ReportParameter>
+    <ReportParameter Name="SelectedFiltersText"><DataType>String</DataType><Prompt>SelectedFiltersText</Prompt></ReportParameter>
   </ReportParameters>
   <ReportSections>
     <ReportSection>
@@ -246,6 +247,15 @@
               </TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
               <Top>2.54cm</Top><Left>0cm</Left><Height>0.29cm</Height><Width>18.8cm</Width>
               <Style><VerticalAlign>Middle</VerticalAlign></Style>
+            </Textbox>
+            <Textbox Name="HeaderSelectedFilters">
+              <CanGrow>true</CanGrow><KeepTogether>true</KeepTogether>
+              <Paragraphs><Paragraph><TextRuns><TextRun>
+                <Value>="Filters / عوامل التصفية: " &amp; Parameters!SelectedFiltersText.Value</Value>
+                <Style><FontSize>8pt</FontSize><Color>#214C74</Color></Style>
+              </TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+              <Top>3.55cm</Top><Left>0.15cm</Left><Height>1.06cm</Height><Width>18.5cm</Width>
+              <Style><VerticalAlign>Top</VerticalAlign></Style>
             </Textbox>
             <Textbox Name="ReportTitleText">
             <CanGrow>true</CanGrow>
@@ -1462,7 +1472,7 @@
               </TablixMembers>
             </TablixRowHierarchy>
             <DataSetName>StaffWiseSalesRows</DataSetName>
-            <Top>3.55cm</Top>
+            <Top>4.75cm</Top>
             <Left>0cm</Left>
             <Height>2.32cm</Height>
             <Width>18.8cm</Width>
