@@ -78,6 +78,14 @@
             <Width>2.30cm</Width>
             <Style />
           </Image>
+          <Textbox Name="MissingCompanyLogo">
+            <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>Company Logo / شعار الشركة</Value><Style><FontSize>7pt</FontSize><Color>#64748b</Color></Style></TextRun></TextRuns>
+            <Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
+            <Visibility><Hidden>=First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
+            <Top>0.15cm</Top><Left>0.40cm</Left><Height>1.25cm</Height><Width>2.30cm</Width>
+            <Style><Border><Color>#9EB4C7</Color><Style>Solid</Style><Width>0.5pt</Width></Border><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight></Style>
+          </Textbox>
           <Line Name="SalonHeaderRule">
             <Top>1.55cm</Top><Left>0cm</Left><Height>0cm</Height><Width>18.8cm</Width>
             <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
@@ -220,7 +228,7 @@
             <TablixBody>
               <TablixColumns>
                 <TablixColumn>
-                  <Width>0.691cm</Width>
+                  <Width>1.16cm</Width>
                 </TablixColumn>
                 <TablixColumn>
                   <Width>1.659cm</Width>
@@ -229,7 +237,7 @@
                   <Width>3.11cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>4.838cm</Width>
+                  <Width>4.369cm</Width>
                 </TablixColumn>
                 <TablixColumn>
                   <Width>2.765cm</Width>
@@ -1203,6 +1211,14 @@
           <PrintOnFirstPage>true</PrintOnFirstPage>
           <PrintOnLastPage>true</PrintOnLastPage>
           <ReportItems>
+            <Textbox Name="PrintAuditText">
+              <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+              <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Parameters!GeneratedByText.Value</Value>
+              <Style><FontSize>7pt</FontSize><Color>#64748b</Color></Style></TextRun></TextRuns>
+              <Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+              <Top>0cm</Top><Left>0.1cm</Left><Height>0.5cm</Height><Width>13.9cm</Width>
+              <Style><VerticalAlign>Middle</VerticalAlign></Style>
+            </Textbox>
             <Textbox Name="PageNumberText">
               <CanGrow>true</CanGrow>
               <KeepTogether>true</KeepTogether>
@@ -1349,6 +1365,7 @@
       <DataType>String</DataType>
       <Prompt>Language</Prompt>
     </ReportParameter>
+    <ReportParameter Name="GeneratedByText"><DataType>String</DataType><Prompt>GeneratedByText</Prompt></ReportParameter>
   </ReportParameters>
   <Language>=IIF(Parameters!Language.Value = "ar", "ar-KW", "en-KW")</Language>
   <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
