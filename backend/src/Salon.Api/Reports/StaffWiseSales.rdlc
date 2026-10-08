@@ -238,7 +238,16 @@
               <PaddingBottom>1pt</PaddingBottom>
             </Style>
           </Textbox>
-          <Textbox Name="ReportTitleText">
+          <Textbox Name="HeaderPrintedBy">
+              <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+              <Paragraphs><Paragraph><TextRuns><TextRun>
+                <Value>=Parameters!GeneratedByText.Value</Value>
+                <Style><FontSize>7.5pt</FontSize><Color>#334155</Color></Style>
+              </TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
+              <Top>2.54cm</Top><Left>0cm</Left><Height>0.29cm</Height><Width>18.8cm</Width>
+              <Style><VerticalAlign>Middle</VerticalAlign></Style>
+            </Textbox>
+            <Textbox Name="ReportTitleText">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
             <Paragraphs>
@@ -1472,7 +1481,7 @@
           <ReportItems>
             <Textbox Name="PrintAuditText">
               <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
-              <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Parameters!GeneratedByText.Value</Value>
+              <Paragraphs><Paragraph><TextRuns><TextRun><Value>=""</Value>
               <Style><FontSize>7pt</FontSize><Color>#64748b</Color></Style></TextRun></TextRuns>
               <Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
               <Top>0cm</Top><Left>0.1cm</Left><Height>0.5cm</Height><Width>13.9cm</Width>
