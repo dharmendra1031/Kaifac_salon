@@ -51,7 +51,8 @@ public static class TabularReportPdf
         string title,
         ReportBrandingData branding,
         string? language,
-        string generatedByText)
+        string generatedByText,
+        string selectedFiltersText = "")
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
@@ -71,6 +72,8 @@ public static class TabularReportPdf
             6);
 
         var normalizedReportKey = ReportKeys.Normalize(report.ReportKey);
+        var isSalesReport = SalesReportKeys.Contains(report.ReportKey) ||
+            SalesReportKeys.Contains(normalizedReportKey);
 
         var useStandardPortraitLayout =
             string.Equals(
@@ -80,9 +83,16 @@ public static class TabularReportPdf
             StandardPortraitReportKeys.Contains(report.ReportKey) ||
             StandardPortraitReportKeys.Contains(normalizedReportKey);
 
-        var rdlc = useStandardPortraitLayout
-            ? DefaultDefinition()
-            : GetRdlcDefinition(report.ReportKey);
+        // Sales category gets its own copy of the portrait template:
+        // do not move any other report category's layout.
+        var rdlc = isSalesReport
+            ? DefaultDefinition() with
+            {
+                ResourceName = "Salon.Api.Reports.SalesTabularReport.rdlc"
+            }
+            : useStandardPortraitLayout
+                ? DefaultDefinition()
+                : GetRdlcDefinition(report.ReportKey);
 
         using var reportStream = typeof(TabularReportPdf)
             .Assembly
@@ -109,10 +119,9 @@ public static class TabularReportPdf
                 rdlc.DataSourceName,
                 table));
 
-        var isSalesReport = SalesReportKeys.Contains(normalizedReportKey);
         var viewLabel = string.Equals(report.ViewMode, "details", StringComparison.OrdinalIgnoreCase)
             ? " - Details / تفاصيل" : " - Summary / ملخص";
-        var headings = SalesReportKeys.Contains(normalizedReportKey)
+        var headings = isSalesReport
             ? GetBilingualSalesHeadings(normalizedReportKey, isArabic)
             : GetHeadings(normalizedReportKey, isArabic);
 
@@ -127,7 +136,7 @@ public static class TabularReportPdf
 
             new ReportParameter(
                 "BranchLabel",
-                SalesReportKeys.Contains(normalizedReportKey) ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
+                isSalesReport ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
 
             new ReportParameter(
                 "BranchValue",
@@ -137,7 +146,7 @@ public static class TabularReportPdf
 
             new ReportParameter(
                 "FromLabel",
-                SalesReportKeys.Contains(normalizedReportKey) ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
+                isSalesReport ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
 
             new ReportParameter(
                 "FromValue",
@@ -147,7 +156,7 @@ public static class TabularReportPdf
 
             new ReportParameter(
                 "ToLabel",
-                SalesReportKeys.Contains(normalizedReportKey) ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
+                isSalesReport ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
 
             new ReportParameter(
                 "ToValue",
@@ -234,9 +243,13 @@ public static class TabularReportPdf
         ]);
 
         // Only the shared portrait RDLC declares the audit field.
-        if (useStandardPortraitLayout)
+        if (useStandardPortraitLayout || isSalesReport)
         {
             localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
+        }
+        if (isSalesReport)
+        {
+            localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
         }
 
         return localReport.Render(
