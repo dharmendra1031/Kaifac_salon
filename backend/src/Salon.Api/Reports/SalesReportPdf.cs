@@ -53,7 +53,8 @@ public static class SalesReportPdf
     public static byte[] Render(
         SalesPrintReportResult report,
         ReportBrandingData branding,
-        string? language)
+        string? language,
+        string generatedByText)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(branding);
@@ -116,8 +117,14 @@ public static class SalesReportPdf
             isArabic,
             culture,
             decimalDigits);
+        // The view is explicit even when the selected report title contains "Summary".
+        parameters = parameters.Select(parameter =>
+            parameter.Name == "ReportTitle"
+                ? new ReportParameter("ReportTitle", parameter.Values[0] + " - Summary / ملخص")
+                : parameter).ToArray();
 
         localReport.SetParameters(parameters);
+        localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
 
         var deviceInfo = CreatePdfDeviceInfo(report);
         return localReport.Render("PDF", deviceInfo);
@@ -127,7 +134,8 @@ public static class SalesReportPdf
         SalesPrintReportResult report,
         IReadOnlyCollection<TabularReportRowResult> rows,
         ReportBrandingData branding,
-        string? language)
+        string? language,
+        string generatedByText)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
@@ -196,6 +204,8 @@ public static class SalesReportPdf
                 isArabic,
                 culture,
                 decimalDigits));
+
+        localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
 
         if (isInvoiceWiseDetails)
         {
