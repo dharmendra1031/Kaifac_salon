@@ -50,7 +50,8 @@ public static class TabularReportPdf
         IReadOnlyCollection<TabularReportRowResult> rows,
         string title,
         ReportBrandingData branding,
-        string? language)
+        string? language,
+        string generatedByText)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
@@ -108,6 +109,9 @@ public static class TabularReportPdf
                 rdlc.DataSourceName,
                 table));
 
+        var isSalesReport = SalesReportKeys.Contains(normalizedReportKey);
+        var viewLabel = string.Equals(report.ViewMode, "details", StringComparison.OrdinalIgnoreCase)
+            ? " - Details / تفاصيل" : " - Summary / ملخص";
         var headings = SalesReportKeys.Contains(normalizedReportKey)
             ? GetBilingualSalesHeadings(normalizedReportKey, isArabic)
             : GetHeadings(normalizedReportKey, isArabic);
@@ -116,9 +120,9 @@ public static class TabularReportPdf
         [
             new ReportParameter(
                 "ReportTitle",
-                SalesReportKeys.Contains(report.ReportKey)
+                isSalesReport
                     ? GetLocalizedTitle(report.ReportKey, title, false) +
-                      " / " + GetLocalizedTitle(report.ReportKey, title, true)
+                      " / " + GetLocalizedTitle(report.ReportKey, title, true) + viewLabel
                     : GetLocalizedTitle(report.ReportKey, title, isArabic)),
 
             new ReportParameter(
@@ -228,6 +232,12 @@ public static class TabularReportPdf
                 "Language",
                 isArabic ? "ar" : "en")
         ]);
+
+        // Only the shared portrait RDLC declares the audit field.
+        if (useStandardPortraitLayout)
+        {
+            localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
+        }
 
         return localReport.Render(
             "PDF",
