@@ -8170,6 +8170,9 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 ItemName =
                     group.Key.ItemNameEnglishSnapshot,
 
+                ItemNameArabic =
+                    group.Max(item => item.ItemNameArabicSnapshot),
+
                 Quantity =
                     group.Sum(item =>
                         item.Quantity),
@@ -8208,11 +8211,12 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     string.Empty,
 
                     item.ItemCode,
-                    employeeNames.TryGetValue(
-                        item.ItemCode,
-                        out var names)
-                        ? $"{item.ItemName} · Employee: {names}"
-                        : item.ItemName,
+                    (string.IsNullOrWhiteSpace(item.ItemNameArabic)
+                        ? item.ItemName
+                        : item.ItemName + Environment.NewLine + item.ItemNameArabic) +
+                    (employeeNames.TryGetValue(item.ItemCode, out var names)
+                        ? Environment.NewLine + "Employee / الموظف: " + names
+                        : string.Empty),
 
                     item.Quantity,
 
@@ -8278,6 +8282,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             {
                 StaffCode = group.Key.EmployeeCodeSnapshot,
                 StaffName = group.Key.EmployeeNameEnglishSnapshot,
+                StaffNameArabic = group.Max(item => item.EmployeeNameArabicSnapshot),
                 ServiceQuantity = group.Sum(item => item.InvoiceLine.Quantity),
                 GrossSales = group.Sum(item => item.InvoiceLine.GrossAmount),
                 Discounts = group.Sum(item =>
@@ -8299,7 +8304,9 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 string.Empty,
                 string.Empty,
                 item.StaffCode,
-                item.StaffName,
+                string.IsNullOrWhiteSpace(item.StaffNameArabic)
+                    ? item.StaffName
+                    : item.StaffName + Environment.NewLine + item.StaffNameArabic,
                 item.ServiceQuantity,
                 0,
                 item.GrossSales,
