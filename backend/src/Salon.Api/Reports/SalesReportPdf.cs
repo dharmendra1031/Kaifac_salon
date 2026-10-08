@@ -756,11 +756,13 @@ public static class SalesReportPdf
     {
         var firstRow = report.Rows.FirstOrDefault();
 
-        var branchValue = firstRow is null
-            ? string.Empty
-            : BuildBranchValue(
-                firstRow.BranchCode,
-                firstRow.BranchName);
+        var branchValue = !string.IsNullOrWhiteSpace(report.BranchDisplay)
+            ? report.BranchDisplay
+            : firstRow is null
+                ? string.Empty
+                : BuildBranchValue(
+                    firstRow.BranchCode,
+                    firstRow.BranchName);
 
         var dateValue = report.From.ToString(
             "dd-MM-yyyy",
@@ -857,18 +859,20 @@ public static class SalesReportPdf
             "staff-wise-sales",
             StringComparison.OrdinalIgnoreCase);
 
-        var branchValue = string.Equals(
-            report.ReportKey,
-            "branch-performance",
-            StringComparison.OrdinalIgnoreCase)
-            ? isArabic
-                ? "جميع الفروع المصرح بها"
-                : "All authorized branches"
-            : firstRow is null
-                ? string.Empty
-                : BuildBranchValue(
-                    firstRow.BranchCode,
-                    firstRow.BranchName);
+        var branchValue = !string.IsNullOrWhiteSpace(report.BranchDisplay)
+            ? report.BranchDisplay
+            : string.Equals(
+                report.ReportKey,
+                "branch-performance",
+                StringComparison.OrdinalIgnoreCase)
+                ? isArabic
+                    ? "جميع الفروع المصرح بها"
+                    : "All authorized branches"
+                : firstRow is null
+                    ? string.Empty
+                    : BuildBranchValue(
+                        firstRow.BranchCode,
+                        firstRow.BranchName);
 
         var fromValue = report.From.ToString(
             "dd-MM-yyyy",
