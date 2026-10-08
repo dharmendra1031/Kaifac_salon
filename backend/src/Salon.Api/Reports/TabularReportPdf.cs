@@ -123,7 +123,7 @@ public static class TabularReportPdf
 
             new ReportParameter(
                 "BranchLabel",
-                isArabic ? "الفرع" : "Branch"),
+                SalesReportKeys.Contains(normalizedReportKey) ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
 
             new ReportParameter(
                 "BranchValue",
@@ -133,7 +133,7 @@ public static class TabularReportPdf
 
             new ReportParameter(
                 "FromLabel",
-                isArabic ? "من تاريخ" : "From"),
+                SalesReportKeys.Contains(normalizedReportKey) ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
 
             new ReportParameter(
                 "FromValue",
@@ -143,7 +143,7 @@ public static class TabularReportPdf
 
             new ReportParameter(
                 "ToLabel",
-                isArabic ? "إلى تاريخ" : "To"),
+                SalesReportKeys.Contains(normalizedReportKey) ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
 
             new ReportParameter(
                 "ToValue",
