@@ -350,7 +350,7 @@ export function ReportsPage() {
     let mounted = true;
     const finishLoading = beginLoading();
     setError(null);
-    getOperationalReport(token, range.from, range.to)
+    getOperationalReport(token, range.from, range.to, selectedBranchId)
       .then((result) => {
         if (mounted && selectedReportKeyRef.current === reportKey) {
           setReport(result);
@@ -369,7 +369,7 @@ export function ReportsPage() {
       mounted = false;
       finishLoading();
     };
-  }, [beginLoading, range, reportKey, t, token]);
+  }, [beginLoading, range, reportKey, selectedBranchId, t, token]);
   useEffect(() => {
     if (!token || reportKey !== 'branch-performance') return;
     let mounted = true;
@@ -564,12 +564,20 @@ export function ReportsPage() {
       (!usesBranchFilter || tabularReport.branchId === (selectedBranchId ?? 0))
       ? tabularReport
       : null;
+
+  const scopedBranchRows =
+    branchReport?.rows.filter(
+      (row) => selectedBranchId === null || row.branchId === selectedBranchId,
+    ) ?? [];
+
   const money = (value: number) =>
     new Intl.NumberFormat(numberLocale, {
       style: 'currency',
-      currency: report?.currencyCode ?? 'KWD',
-      minimumFractionDigits: report?.currencyDecimalDigits ?? 3,
-      maximumFractionDigits: report?.currencyDecimalDigits ?? 3,
+      currency: activeTabularReport?.currencyCode ?? report?.currencyCode ?? 'KWD',
+      minimumFractionDigits:
+        activeTabularReport?.currencyDecimalDigits ?? report?.currencyDecimalDigits ?? 3,
+      maximumFractionDigits:
+        activeTabularReport?.currencyDecimalDigits ?? report?.currencyDecimalDigits ?? 3,
     }).format(value);
   const totalRows = activeTabularReport?.totalCount ?? 0;
   const hasActiveReportData = activeTabularReport !== null && totalRows > 0;
@@ -1000,14 +1008,14 @@ export function ReportsPage() {
                           : reportKey === 'branch-performance'
                             ? [
                               //['Authorized branches', String(branchReport?.rows.length ?? 0)],
-                              ['Branches with sales', String(branchReport?.rows.length ?? 0)],
+                              ['Branches with sales', String(scopedBranchRows.length)],
                               [
                                 'Invoices',
                                 String(
-                                  branchReport?.rows.reduce(
+                                  scopedBranchRows.reduce(
                                     (sum, item) => sum + item.invoiceCount,
                                     0,
-                                  ) ?? 0,
+                                  ),
                                 ),
                               ],
                             ]
