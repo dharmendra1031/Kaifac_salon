@@ -109,6 +109,8 @@ public static class TabularReportPdf
                     report.ReportKey,
                     title,
                     isArabic)),
+            new ReportParameter("ArabicReportTitle", GetLocalizedTitle(report.ReportKey, title, true)),
+
 
             new ReportParameter(
                 "BranchLabel",
