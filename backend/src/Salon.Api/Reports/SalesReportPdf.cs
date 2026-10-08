@@ -777,6 +777,8 @@ public static class SalesReportPdf
                     : string.IsNullOrWhiteSpace(report.Title)
                         ? definition.EnglishTitle
                         : report.Title),
+            new ReportParameter("ArabicReportTitle", definition.ArabicTitle),
+
 
             new ReportParameter(
                 "BranchLabel",
@@ -891,6 +893,8 @@ public static class SalesReportPdf
                     : string.IsNullOrWhiteSpace(report.Title)
                         ? definition.EnglishTitle
                         : report.Title),
+            new ReportParameter("ArabicReportTitle", definition.ArabicTitle),
+
 
             new ReportParameter(
                 "BranchLabel",
