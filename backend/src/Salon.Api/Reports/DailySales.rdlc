@@ -94,13 +94,7 @@
             <Left>0cm</Left>
             <Height>0cm</Height>
             <Width>18.8cm</Width>
-            <Style>
-              <Border>
-                <Color>#214C74</Color>
-                <Style>Solid</Style>
-                <Width>0.9pt</Width>
-              </Border>
-            </Style>
+            <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
           </Line>
           <Textbox Name="ReportTitleText">
             <CanGrow>true</CanGrow>
@@ -125,7 +119,7 @@
             <Top>1.73cm</Top>
             <Left>0cm</Left>
             <Height>0.80cm</Height>
-            <Width>27.2cm</Width>
+            <Width>18.8cm</Width>
             <ZIndex>1</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -188,9 +182,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>1.50cm</Left>
+            <Left>1.037cm</Left>
             <Height>0.56cm</Height>
-            <Width>11.95cm</Width>
+            <Width>8.26cm</Width>
             <ZIndex>3</ZIndex>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
@@ -221,9 +215,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>13.75cm</Left>
+            <Left>9.504cm</Left>
             <Height>0.56cm</Height>
-            <Width>11.95cm</Width>
+            <Width>8.26cm</Width>
             <ZIndex>4</ZIndex>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
@@ -239,34 +233,34 @@
             <TablixBody>
               <TablixColumns>
                 <TablixColumn>
-                  <Width>1.000cm</Width>
+                  <Width>0.691cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.447cm</Width>
+                  <Width>1.691cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>4.791cm</Width>
+                  <Width>3.311cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>1.835cm</Width>
+                  <Width>1.268cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>3.160cm</Width>
+                  <Width>2.184cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>3.160cm</Width>
+                  <Width>2.184cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.651cm</Width>
+                  <Width>1.832cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.854cm</Width>
+                  <Width>1.973cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>3.262cm</Width>
+                  <Width>2.255cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.040cm</Width>
+                  <Width>1.41cm</Width>
                 </TablixColumn>
               </TablixColumns>
               <TablixRows>
@@ -1051,7 +1045,7 @@
             <Top>3.55cm</Top>
             <Left>0cm</Left>
             <Height>1.7cm</Height>
-            <Width>27.2cm</Width>
+            <Width>18.8cm</Width>
             <ZIndex>5</ZIndex>
             <Style />
           </Tablix>
@@ -1059,7 +1053,7 @@
         <Height>6.6cm</Height>
         <Style />
       </Body>
-      <Width>27.2cm</Width>
+      <Width>18.8cm</Width>
       <Page>
         <PageFooter>
           <Height>0.7cm</Height>
@@ -1086,16 +1080,16 @@
                 </Paragraph>
               </Paragraphs>
               <Top>0cm</Top>
-              <Left>22cm</Left>
+              <Left>15.206cm</Left>
               <Height>0.5cm</Height>
-              <Width>5.2cm</Width>
+              <Width>3.594cm</Width>
               <Style />
             </Textbox>
           </ReportItems>
           <Style />
         </PageFooter>
-        <PageHeight>21cm</PageHeight>
-        <PageWidth>29.7cm</PageWidth>
+        <PageHeight>29.7cm</PageHeight>
+        <PageWidth>21cm</PageWidth>
         <LeftMargin>1cm</LeftMargin>
         <RightMargin>1cm</RightMargin>
         <TopMargin>0.5cm</TopMargin>
