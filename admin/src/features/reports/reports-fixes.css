@@ -178,6 +178,10 @@
   font-weight: 750;
 }
 
+.reports-page .reports-filter-control--searchable {
+  flex: 0 0 208px;
+}
+
 .reports-page .reports-filter-control--report {
   width: 230px !important;
   min-width: 230px !important;
