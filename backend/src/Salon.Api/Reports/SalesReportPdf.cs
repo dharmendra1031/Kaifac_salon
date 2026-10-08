@@ -220,7 +220,7 @@ public static class SalesReportPdf
         }
         else
         {
-            var headings = GetDetailHeadings(
+            var headings = GetBilingualDetailHeadings(
                 report.ReportKey,
                 isArabic);
 
@@ -270,7 +270,7 @@ public static class SalesReportPdf
             switch (report.ReportKey)
             {
                 case "daily-sales":
-                    dateText = report.From.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+                    dateText = report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
                     invoiceNumber = row.Label;
                     primaryText = parts.ElementAtOrDefault(0) ?? string.Empty;
                     secondaryText = string.Join(
@@ -437,6 +437,23 @@ public static class SalesReportPdf
             StringComparison.OrdinalIgnoreCase)
             ? value[prefix.Length..].Trim()
             : value.Trim();
+    }
+
+    private static (string Label, string Detail, string Value, string Secondary) GetBilingualDetailHeadings(
+        string reportKey,
+        bool isArabic)
+    {
+        var english = GetDetailHeadings(reportKey, false);
+        var arabic = GetDetailHeadings(reportKey, true);
+
+        string Both(string en, string ar) =>
+            isArabic ? ar + "\n" + en : en + "\n" + ar;
+
+        return (
+            Both(english.Label, arabic.Label),
+            Both(english.Detail, arabic.Detail),
+            Both(english.Value, arabic.Value),
+            Both(english.Secondary, arabic.Secondary));
     }
 
     private static (string Label, string Detail, string Value, string Secondary) GetDetailHeadings(
@@ -765,7 +782,7 @@ public static class SalesReportPdf
                     firstRow.BranchName);
 
         var dateValue = report.From.ToString(
-            "dd-MM-yyyy",
+            "dd/MM/yyyy",
             culture);
 
         return
@@ -875,11 +892,11 @@ public static class SalesReportPdf
                         firstRow.BranchName);
 
         var fromValue = report.From.ToString(
-            "dd-MM-yyyy",
+            "dd/MM/yyyy",
             culture);
 
         var toValue = report.To.ToString(
-            "dd-MM-yyyy",
+            "dd/MM/yyyy",
             culture);
 
         return
