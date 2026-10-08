@@ -31,6 +31,8 @@ public static class SalesReportPdf
 
     private const string SalesDetailsResource =
         "Salon.Api.Reports.SalesDetails.rdlc";
+    private const string DailySalesDetailsResource =
+        "Salon.Api.Reports.DailySalesDetails.rdlc";
 
     private const string InvoiceWiseDetailsResource =
         "Salon.Api.Reports.InvoiceWiseDetails.rdlc";
@@ -158,11 +160,15 @@ public static class SalesReportPdf
             report.ReportKey,
             "invoice-wise-sales",
             StringComparison.OrdinalIgnoreCase);
+        var isDailySalesDetails = string.Equals(
+            report.ReportKey,
+            "daily-sales",
+            StringComparison.OrdinalIgnoreCase);
 
         var definition = new ReportDefinition(
             isInvoiceWiseDetails
                 ? InvoiceWiseDetailsResource
-                : SalesDetailsResource,
+                : isDailySalesDetails ? DailySalesDetailsResource : SalesDetailsResource,
             "SalesDetailRows",
             $"{baseDefinition.EnglishTitle} - Details",
             $"{baseDefinition.ArabicTitle} - تفاصيل");
@@ -186,10 +192,12 @@ public static class SalesReportPdf
                 report,
                 rows,
                 definition.DataSourceName)
-            : CreateDetailTable(
-                report,
-                rows,
-                definition.DataSourceName);
+            : isDailySalesDetails
+                ? CreateDailySalesDetailTable(rows, definition.DataSourceName, report.CurrencyCode)
+                : CreateDetailTable(
+                    report,
+                    rows,
+                    definition.DataSourceName);
 
         localReport.DataSources.Add(
             new ReportDataSource(
@@ -247,6 +255,42 @@ public static class SalesReportPdf
         return localReport.Render(
             "PDF",
             CreatePdfDeviceInfo(report, rows.Count, isInvoiceWiseDetails));
+    }
+
+    private static DataTable CreateDailySalesDetailTable(
+        IReadOnlyCollection<TabularReportRowResult> rows,
+        string tableName,
+        string currencyCode)
+    {
+        var table = new DataTable(tableName) { Locale = CultureInfo.InvariantCulture };
+        table.Columns.Add("DateText", typeof(string));
+        table.Columns.Add("InvoiceNumber", typeof(string));
+        table.Columns.Add("PrimaryText", typeof(string));
+        table.Columns.Add("SecondaryText", typeof(string));
+        table.Columns.Add("MobileText", typeof(string));
+        table.Columns.Add("Value", typeof(decimal));
+        table.Columns.Add("SecondaryValue", typeof(decimal));
+        table.Columns.Add("CurrencyCode", typeof(string));
+
+        foreach (var row in rows)
+        {
+            var fields = row.Detail.Split(" | ", StringSplitOptions.None);
+            // Preserve the required independent columns. Value = unit price;
+            // SecondaryValue = line total; CurrencyCode slot carries mobile
+            // in this dedicated report and is never interpreted as currency.
+            table.Rows.Add(
+                fields.ElementAtOrDefault(0) ?? string.Empty,
+                row.Label,
+                fields.ElementAtOrDefault(1) ?? string.Empty,
+                fields.ElementAtOrDefault(2) ?? string.Empty,
+                string.Empty,
+                row.SecondaryValue,
+                row.Value,
+                fields.ElementAtOrDefault(3) ?? string.Empty);
+        }
+
+        _ = currencyCode;
+        return table;
     }
 
     private static DataTable CreateDetailTable(
