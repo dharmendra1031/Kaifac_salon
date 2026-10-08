@@ -5295,6 +5295,64 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         switch (reportKey)
         {
             case "daily-sales":
+                {
+                    // Detail mode is line-wise. Service and retail product items
+                    // retain their real type, price, employee and customer mobile.
+                    var filteredLines = _dbContext.InvoiceLines.AsNoTracking()
+                        .Where(item => item.SalonId == branch.SalonId &&
+                            item.Invoice.BranchId == branch.BranchId &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.LocalBusinessDate == from)
+                        .Where(item =>
+                            (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) &&
+                            (!filters.InvoiceId.HasValue || item.InvoiceId == filters.InvoiceId.Value) &&
+                            (!serviceFilterId.HasValue || item.ServiceId == serviceFilterId.Value) &&
+                            (!productFilterId.HasValue || item.ProductId == productFilterId.Value) &&
+                            (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(employee =>
+                                employee.InvoiceLineId == item.Id &&
+                                employee.IsPrimary &&
+                                employee.EmployeeId == employeeFilterId.Value)));
+                    totalCount = await filteredLines.CountAsync(token);
+                    var pageLines = await filteredLines
+                        .OrderBy(item => item.Invoice.InvoiceNumber)
+                        .ThenBy(item => item.DisplayOrder)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip).Take(pageSize)
+                        .Select(item => new {
+                            item.Id, item.Invoice.InvoiceNumber,
+                            item.Invoice.LocalBusinessDate,
+                            item.Invoice.CustomerMobileSnapshot,
+                            item.Invoice.GuestMobileNormalized,
+                            item.ItemNameEnglishSnapshot,
+                            item.ItemNameArabicSnapshot,
+                            item.ItemCodeSnapshot, item.LineType,
+                            item.UnitPriceSnapshot, item.Quantity, item.LineTotalAmount
+                        }).ToArrayAsync(token);
+                    var employees = await GetPrimaryEmployeeNamesByLineAsync(
+                        pageLines.Select(item => item.Id).ToArray(), token);
+                    rows = pageLines.Select(item => {
+                        var employee = employees.TryGetValue(item.Id, out var name)
+                            ? name : "Not assigned";
+                        var serviceName = string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
+                            ? item.ItemCodeSnapshot : item.ItemNameEnglishSnapshot;
+                        var nameBoth = string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
+                            ? serviceName : serviceName + " / " + item.ItemNameArabicSnapshot;
+                        var itemType = item.LineType == InvoiceLineTypes.Service
+                            ? "Service / خدمة" : item.LineType == InvoiceLineTypes.Product
+                                ? "Product / منتج" : "Item / صنف";
+                        var customerMobile = item.CustomerMobileSnapshot ??
+                            item.GuestMobileNormalized ?? string.Empty;
+                        return new TabularReportRowResult(
+                            item.Id.ToString(),
+                            item.InvoiceNumber ?? item.Id.ToString(),
+                            $"{item.LocalBusinessDate:dd/MM/yyyy} | {employee} | {itemType}: {nameBoth} | {customerMobile} | Price: {item.UnitPriceSnapshot:0.000} | Qty: {item.Quantity:0.###}",
+                            1, item.LineTotalAmount, item.UnitPriceSnapshot);
+                    }).ToArray();
+                    break;
+                }
+
             case "sales-summary":
             case "customer-wise-sales":
             case "net-sales-vs-gross-sales":
