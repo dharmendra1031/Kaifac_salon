@@ -53,6 +53,7 @@
         <Field Name="SalonName"><DataField>SalonName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="Logo"><DataField>Logo</DataField><rd:TypeName>System.Byte[]</rd:TypeName></Field>
         <Field Name="LogoMimeType"><DataField>LogoMimeType</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="HasLogo"><DataField>HasLogo</DataField><rd:TypeName>System.Boolean</rd:TypeName></Field>
         </Fields>
       <rd:DataSetInfo><rd:DataSetName>ReportsDataSet</rd:DataSetName><rd:TableName>ReportBranding</rd:TableName></rd:DataSetInfo>
     </DataSet>
@@ -66,6 +67,7 @@
             <Value>=First(Fields!Logo.Value, "ReportBranding")</Value>
             <MIMEType>=First(Fields!LogoMimeType.Value, "ReportBranding")</MIMEType>
             <Sizing>FitProportional</Sizing>
+            <Visibility><Hidden>=Not First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
             <Top>0.15cm</Top>
             <Left>0.40cm</Left>
             <Height>1.25cm</Height>
@@ -252,7 +254,7 @@
               </TablixColumns>
               <TablixRows>
                 <TablixRow>
-                  <Height>0.75cm</Height>
+                  <Height>0.98cm</Height>
                   <TablixCells>
                     <TablixCell>
                       <CellContents>
@@ -263,7 +265,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "م", "S.No.")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "م" &amp; vbCrLf &amp; "S.No.", "S.No." &amp; vbCrLf &amp; "م")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -301,7 +303,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!DateHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "التاريخ" &amp; vbCrLf &amp; "Date", "Date" &amp; vbCrLf &amp; "التاريخ")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -339,7 +341,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!InvoiceHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "رقم الفاتورة" &amp; vbCrLf &amp; "Invoice No.", "Invoice No." &amp; vbCrLf &amp; "رقم الفاتورة")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -377,7 +379,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!ServiceHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الخدمة / الصنف" &amp; vbCrLf &amp; "Item / Service", "Item / Service" &amp; vbCrLf &amp; "الخدمة / الصنف")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -415,7 +417,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!CustomerHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "العميل" &amp; vbCrLf &amp; "Customer", "Customer" &amp; vbCrLf &amp; "العميل")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -453,7 +455,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!MobileHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الجوال" &amp; vbCrLf &amp; "Mobile", "Mobile" &amp; vbCrLf &amp; "الجوال")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -491,7 +493,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!NetHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "إجمالي السطر" &amp; vbCrLf &amp; "Line Total", "Line Total" &amp; vbCrLf &amp; "إجمالي السطر")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -529,7 +531,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!RefundHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الضريبة" &amp; vbCrLf &amp; "Tax", "Tax" &amp; vbCrLf &amp; "الضريبة")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -567,7 +569,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!CurrencyHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "العملة" &amp; vbCrLf &amp; "Currency", "Currency" &amp; vbCrLf &amp; "العملة")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1313,7 +1315,7 @@
           </Tablix>
         </ReportItems>
         <Height>6.5cm</Height>
-        <Style />
+        <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
       </Body>
       <Width>27.2cm</Width>
       <Page>
