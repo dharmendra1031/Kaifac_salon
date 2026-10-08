@@ -11,7 +11,7 @@
     </DataSource>
   </DataSources>
   <DataSets>
-    <DataSet Name="SalesDetailRows">
+    <DataSet Name="InvoiceWiseDetailRows">
       <Query>
         <DataSourceName>LocalData</DataSourceName>
         <CommandText>/* Local Query */</CommandText>
@@ -33,7 +33,8 @@
           <DataField>SecondaryText</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
-        <Field Name="MobileText"><DataField>MobileText</DataField><rd:TypeName>System.String</rd:TypeName></Field><Field Name="Value">
+        <Field Name="MobileText"><DataField>MobileText</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="EmployeeNames"><DataField>EmployeeNames</DataField><rd:TypeName>System.String</rd:TypeName></Field><Field Name="Value">
           <DataField>Value</DataField>
           <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
@@ -249,40 +250,11 @@
           </Textbox>
           <Tablix Name="SalesDetailsTable">
             <TablixBody>
-              <TablixColumns>
-                <TablixColumn>
-                  <Width>1.16cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.3cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>4cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>4.3cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>4.24cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>3.2cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.7cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.5cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.8cm</Width>
-                </TablixColumn>
-              </TablixColumns>
+              <TablixColumns><TablixColumn><Width>1.16cm</Width></TablixColumn><TablixColumn><Width>2cm</Width></TablixColumn><TablixColumn><Width>3.1cm</Width></TablixColumn><TablixColumn><Width>3.2cm</Width></TablixColumn><TablixColumn><Width>2.3cm</Width></TablixColumn><TablixColumn><Width>5.2cm</Width></TablixColumn><TablixColumn><Width>3.6cm</Width></TablixColumn><TablixColumn><Width>2.3cm</Width></TablixColumn><TablixColumn><Width>2cm</Width></TablixColumn><TablixColumn><Width>2.34cm</Width></TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
-                  <TablixCells>
-                    <TablixCell>
+                  <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="H_SNo">
                           <CanGrow>true</CanGrow>
@@ -319,8 +291,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="H_Date">
                           <CanGrow>true</CanGrow>
@@ -357,8 +328,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="H_Invoice">
                           <CanGrow>true</CanGrow>
@@ -395,46 +365,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="H_Primary">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "بنود الفاتورة" &amp; vbCrLf &amp; "Invoice Items", "Invoice Items" &amp; vbCrLf &amp; "بنود الفاتورة")</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Left</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="H_Customer">
                           <CanGrow>true</CanGrow>
@@ -471,8 +402,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="H_Mobile">
                           <CanGrow>true</CanGrow>
@@ -509,8 +439,81 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="H_Primary">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "بنود الفاتورة" &amp; vbCrLf &amp; "Invoice Items", "Invoice Items" &amp; vbCrLf &amp; "بنود الفاتورة")</Value>
+                                  <Style>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <BackgroundColor>#214C74</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="H_Staff">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Staff / الموظف</Value>
+                                  <Style>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <BackgroundColor>#214C74</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="H_Value">
                           <CanGrow>true</CanGrow>
@@ -547,8 +550,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="H_SecondaryValue">
                           <CanGrow>true</CanGrow>
@@ -585,8 +587,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="H_Currency">
                           <CanGrow>true</CanGrow>
@@ -623,13 +624,11 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                  </TablixCells>
+                    </TablixCell></TablixCells>
                 </TablixRow>
                 <TablixRow>
                   <Height>0.68cm</Height>
-                  <TablixCells>
-                    <TablixCell>
+                  <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="D_SNo">
                           <CanGrow>true</CanGrow>
@@ -664,8 +663,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="D_Date">
                           <CanGrow>true</CanGrow>
@@ -700,8 +698,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="D_Invoice">
                           <CanGrow>true</CanGrow>
@@ -736,44 +733,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="D_Primary">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=Fields!PrimaryText.Value</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Left</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="D_Customer">
                           <CanGrow>true</CanGrow>
@@ -808,8 +768,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="D_Mobile">
                           <CanGrow>true</CanGrow>
@@ -844,8 +803,77 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="D_Primary">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!PrimaryText.Value</Value>
+                                  <Style>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="D_Staff">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!EmployeeNames.Value</Value>
+                                  <Style>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="D_Value">
                           <CanGrow>true</CanGrow>
@@ -880,8 +908,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="D_SecondaryValue">
                           <CanGrow>true</CanGrow>
@@ -916,8 +943,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="D_Currency">
                           <CanGrow>true</CanGrow>
@@ -952,13 +978,11 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                  </TablixCells>
+                    </TablixCell></TablixCells>
                 </TablixRow>
                 <TablixRow>
                   <Height>0.75cm</Height>
-                  <TablixCells>
-                    <TablixCell>
+                  <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="T_SNo">
                           <CanGrow>true</CanGrow>
@@ -995,8 +1019,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="T_Date">
                           <CanGrow>true</CanGrow>
@@ -1033,8 +1056,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="T_Invoice">
                           <CanGrow>true</CanGrow>
@@ -1071,46 +1093,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="T_Primary">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=""</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Left</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="T_Customer">
                           <CanGrow>true</CanGrow>
@@ -1147,8 +1130,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="T_Mobile">
                           <CanGrow>true</CanGrow>
@@ -1185,8 +1167,81 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="T_Primary">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=""</Value>
+                                  <Style>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="T_Staff">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=""</Value>
+                                  <Style>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="T_Value">
                           <CanGrow>true</CanGrow>
@@ -1223,8 +1278,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="T_SecondaryValue">
                           <CanGrow>true</CanGrow>
@@ -1261,8 +1315,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="T_Currency">
                           <CanGrow>true</CanGrow>
@@ -1299,24 +1352,11 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                  </TablixCells>
+                    </TablixCell></TablixCells>
                 </TablixRow>
               </TablixRows>
             </TablixBody>
-            <TablixColumnHierarchy>
-              <TablixMembers>
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-              </TablixMembers>
-            </TablixColumnHierarchy>
+            <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
             <TablixRowHierarchy>
               <TablixMembers>
                 <TablixMember>
@@ -1331,7 +1371,7 @@
                 </TablixMember>
               </TablixMembers>
             </TablixRowHierarchy>
-            <DataSetName>SalesDetailRows</DataSetName>
+            <DataSetName>InvoiceWiseDetailRows</DataSetName>
             <Top>4.75cm</Top>
             <Left>0cm</Left>
             <Height>2.18cm</Height>
