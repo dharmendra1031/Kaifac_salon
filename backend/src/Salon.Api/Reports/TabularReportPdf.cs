@@ -17,6 +17,23 @@ public static class TabularReportPdf
     private const string DefaultDataSourceName =
         "TabularReportRows";
 
+    private static readonly IReadOnlySet<string> StandardPortraitReportKeys =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "daily-sales", "sales-summary", "invoice-wise-sales", "branch-performance",
+            "service-performance", "product-wise-sales", "staff-wise-sales", "customer-wise-sales",
+            "discount-report", "cancelled-invoice-report", "refund-return-report",
+            "void-invoice-report", "tax-vat-sales-report", "net-sales-vs-gross-sales",
+            "branch-sales-comparison", "branch-collection-report", "branch-wise-payment-method",
+            "staff-incentive-report", "staff-target-vs-achievement", "customer-birthday-report",
+            "service-wise-quantity", "service-wise-revenue", "service-wise-discount", "service-wise-tax",
+            "staff-wise-service-performance", "branch-wise-service-performance",
+            "top-selling-products-report", "slow-moving-products", "payment-collection-report",
+            "cash-collection", "knet-collection", "card-collection", "online-payment-collection",
+            "wamd-payment-collection", "payment-method-summary", "cashier-wise-collection",
+            "branch-wise-collection", "staff-wise-collection"
+        };
+
     public static byte[] Render(
         TabularReportResult report,
         IReadOnlyCollection<TabularReportRowResult> rows,
@@ -41,10 +58,17 @@ public static class TabularReportPdf
             0,
             6);
 
-        var rdlc = string.Equals(
-            report.ViewMode,
-            "details",
-            StringComparison.OrdinalIgnoreCase)
+        var normalizedReportKey = ReportKeys.Normalize(report.ReportKey);
+
+        var useStandardPortraitLayout =
+            string.Equals(
+                report.ViewMode,
+                "details",
+                StringComparison.OrdinalIgnoreCase) ||
+            StandardPortraitReportKeys.Contains(report.ReportKey) ||
+            StandardPortraitReportKeys.Contains(normalizedReportKey);
+
+        var rdlc = useStandardPortraitLayout
             ? DefaultDefinition()
             : GetRdlcDefinition(report.ReportKey);
 
@@ -81,7 +105,10 @@ public static class TabularReportPdf
         [
             new ReportParameter(
                 "ReportTitle",
-                title),
+                GetLocalizedTitle(
+                    report.ReportKey,
+                    title,
+                    isArabic)),
 
             new ReportParameter(
                 "BranchLabel",
@@ -89,9 +116,11 @@ public static class TabularReportPdf
 
             new ReportParameter(
                 "BranchValue",
-                report.BranchId > 0
-                    ? report.BranchId.ToString(CultureInfo.InvariantCulture)
-                    : (isArabic ? "جميع الفروع" : "All Branches")),
+                !string.IsNullOrWhiteSpace(report.BranchDisplay)
+                    ? report.BranchDisplay
+                    : report.BranchId > 0
+                        ? report.BranchId.ToString(CultureInfo.InvariantCulture)
+                        : (isArabic ? "جميع الفروع" : "All Branches")),
 
             new ReportParameter(
                 "FromLabel",
@@ -688,6 +717,9 @@ public static class TabularReportPdf
                 "refund-return-report" =>
                     new("المرتجع", "الفاتورة", "التاريخ / السبب", "الأسطر", "قيمة المرتجع", "الضريبة"),
 
+                "cancelled-invoice-report" =>
+                    new("السطر", "الفاتورة / الخدمة", "الفرع / التاريخ / العميل / الموظف / السبب", "العدد", "المبلغ", "الضريبة"),
+
                 "void-invoice-report" =>
                     new("الرقم", "الفاتورة", "العميل / السبب", "العدد", "قيمة الفاتورة", "المرتجع"),
 
@@ -1034,6 +1066,9 @@ public static class TabularReportPdf
             "refund-return-report" =>
                 new("Return", "Invoice", "Date / Reason", "Lines", "Return Amount", "Tax"),
 
+            "cancelled-invoice-report" =>
+                new("Line", "Invoice / Service", "Branch / Date / Customer / Employee / Reason", "Count", "Amount", "Tax"),
+
             "void-invoice-report" =>
                 new("ID", "Invoice", "Customer / Reason", "Count", "Invoice Amount", "Refunded"),
 
@@ -1279,28 +1314,63 @@ public static class TabularReportPdf
     private static string CreatePdfDeviceInfo(
         int rowCount)
     {
-        var estimatedHeightCm =
-            7.2d + (0.78d * Math.Max(1, rowCount));
-
-        var pageHeightCm = Math.Clamp(
-            estimatedHeightCm,
-            10.5d,
-            21.0d);
-
-        var pageHeight = (pageHeightCm / 2.54d)
-            .ToString(
-                "0.###",
-                CultureInfo.InvariantCulture);
+        _ = rowCount;
 
         return
-            $"<DeviceInfo>" +
-            $"<PageWidth>11.69in</PageWidth>" +
-            $"<PageHeight>{pageHeight}in</PageHeight>" +
-            $"<MarginTop>0.20in</MarginTop>" +
-            $"<MarginBottom>0.20in</MarginBottom>" +
-            $"<MarginLeft>0.20in</MarginLeft>" +
-            $"<MarginRight>0.20in</MarginRight>" +
-            $"</DeviceInfo>";
+            "<DeviceInfo>" +
+            "<PageWidth>8.27in</PageWidth>" +
+            "<PageHeight>11.69in</PageHeight>" +
+            "<MarginTop>0.24in</MarginTop>" +
+            "<MarginBottom>0.24in</MarginBottom>" +
+            "<MarginLeft>0.24in</MarginLeft>" +
+            "<MarginRight>0.24in</MarginRight>" +
+            "</DeviceInfo>";
+    }
+
+    private static string GetLocalizedTitle(
+        string reportKey,
+        string fallbackTitle,
+        bool isArabic)
+    {
+        if (!isArabic)
+        {
+            return fallbackTitle;
+        }
+
+        return reportKey switch
+        {
+            "branch-wise-payment-method" => "طريقة الدفع حسب الفرع",
+            "branch-sales-comparison" or "branch-performance" => "مقارنة مبيعات الفروع",
+            "branch-collection-report" or "branch-wise-collection" => "تقرير تحصيل الفروع",
+            "service-wise-discount" => "الخصم حسب الخدمة",
+            "branch-wise-service-performance" or "branch-service-performance" => "أداء الخدمات حسب الفرع",
+            "slow-moving-products" => "المنتجات بطيئة الحركة",
+            "payment-collection-report" => "تقرير تحصيل المدفوعات",
+            "cash-collection" => "التحصيل النقدي",
+            "knet-collection" => "تحصيل كي نت",
+            "card-collection" => "تحصيل بطاقات الائتمان / الخصم",
+            "online-payment-collection" => "تحصيل المدفوعات الإلكترونية",
+            "payment-method-summary" => "ملخص طرق الدفع",
+            "cashier-wise-collection" => "التحصيل حسب الكاشير",
+            "service-wise-quantity" => "كمية الخدمات حسب الخدمة",
+            "service-wise-revenue" => "إيراد الخدمات حسب الخدمة",
+            "service-wise-tax" => "ضريبة الخدمات حسب الخدمة",
+            "staff-wise-service-performance" => "أداء الخدمات حسب الموظف",
+            "top-selling-products-report" => "المنتجات الأكثر مبيعاً",
+            "wamd-payment-collection" => "تحصيل WAMD",
+            "staff-incentive-report" => "تقرير حوافز الموظفين",
+            "staff-target-vs-achievement" => "هدف الموظف مقابل الإنجاز",
+            "customer-birthday-report" => "تقرير أعياد ميلاد العملاء",
+            "staff-wise-collection" => "التحصيل حسب الموظف",
+            "cancelled-invoice-report" => "تقرير الفواتير الملغاة",
+            "discount-report" => "تقرير الخصومات",
+            "refund-return-report" => "تقرير الاسترداد / المرتجعات",
+            "void-invoice-report" => "تقرير الفواتير المبطلّة",
+            "tax-vat-sales-report" => "تقرير ضريبة / ضريبة القيمة المضافة للمبيعات",
+            "net-sales-vs-gross-sales" => "صافي المبيعات مقابل إجمالي المبيعات",
+            "product-wise-sales" => "تقرير المبيعات حسب المنتج",
+            _ => fallbackTitle
+        };
     }
 
     private sealed record TabularRdlcDefinition(
