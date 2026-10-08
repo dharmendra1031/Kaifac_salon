@@ -328,7 +328,6 @@ export function ReportsPage() {
     "daily-sales": [
         "invoiceId",
         "serviceId",
-        "productId",
         "employeeId"
     ],
     "sales-summary": [
