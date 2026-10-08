@@ -70,6 +70,7 @@
         <Field Name="SalonName"><DataField>SalonName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="Logo"><DataField>Logo</DataField><rd:TypeName>System.Byte[]</rd:TypeName></Field>
         <Field Name="LogoMimeType"><DataField>LogoMimeType</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="HasLogo"><DataField>HasLogo</DataField><rd:TypeName>System.Boolean</rd:TypeName></Field>
       </Fields>
       <rd:DataSetInfo><rd:DataSetName>ReportsDataSet</rd:DataSetName><rd:TableName>ReportBranding</rd:TableName></rd:DataSetInfo>
     </DataSet>
@@ -83,12 +84,26 @@
             <Value>=First(Fields!Logo.Value, "ReportBranding")</Value>
             <MIMEType>=First(Fields!LogoMimeType.Value, "ReportBranding")</MIMEType>
             <Sizing>FitProportional</Sizing>
-            <Top>0.08cm</Top>
-            <Left>8.35cm</Left>
+            <Top>0.20cm</Top>
+            <Left>0.40cm</Left>
             <Height>1.35cm</Height>
-            <Width>2.1cm</Width>
+            <Width>2.35cm</Width>
+            <Visibility><Hidden>=Not First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
             <Style />
           </Image>
+          <Line Name="SalonReportHeaderRule">
+            <Top>1.60cm</Top>
+            <Left>0cm</Left>
+            <Height>0cm</Height>
+            <Width>18.8cm</Width>
+            <Style>
+              <Border>
+                <Color>#214C74</Color>
+                <Style>Solid</Style>
+                <Width>1pt</Width>
+              </Border>
+            </Style>
+          </Line>
           <Textbox Name="ReportTitleText">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
@@ -100,7 +115,7 @@
                     <Style>
                       <FontSize>14pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#009ee2</Color>
+                      <Color>#214C74</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -109,9 +124,9 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>2.12cm</Top>
+            <Top>1.73cm</Top>
             <Left>0cm</Left>
-            <Height>0.62cm</Height>
+            <Height>0.49cm</Height>
             <Width>18.8cm</Width>
             <ZIndex>1</ZIndex>
             <Style>
@@ -120,6 +135,37 @@
               <PaddingRight>4pt</PaddingRight>
               <PaddingTop>2pt</PaddingTop>
               <PaddingBottom>2pt</PaddingBottom>
+            </Style>
+          </Textbox>
+          <Textbox Name="ReportArabicTitleText">
+            <CanGrow>false</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=Parameters!ArabicReportTitle.Value</Value>
+                    <Style>
+                      <FontFamily>Arial</FontFamily>
+                      <FontSize>11pt</FontSize>
+                      <FontWeight>Bold</FontWeight>
+                      <Color>#214C74</Color>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style>
+                  <TextAlign>Center</TextAlign>
+                </Style>
+              </Paragraph>
+            </Paragraphs>
+            <Top>2.29cm</Top>
+            <Left>0cm</Left>
+            <Height>0.39cm</Height>
+            <Width>18.8cm</Width>
+            <Style>
+              <VerticalAlign>Middle</VerticalAlign>
+              <PaddingLeft>3pt</PaddingLeft>
+              <PaddingRight>3pt</PaddingRight>
             </Style>
           </Textbox>
           <Textbox Name="ReportSalonName">
@@ -132,9 +178,9 @@
                     <Value>=First(Fields!SalonName.Value, "ReportBranding")</Value>
                     <Style>
                       <FontFamily>Georgia</FontFamily>
-                      <FontSize>14pt</FontSize>
+                      <FontSize>16pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#009ee2</Color>
+                      <Color>#214C74</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -143,10 +189,10 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>1.50cm</Top>
-            <Left>0cm</Left>
-            <Height>0.56cm</Height>
-            <Width>18.8cm</Width>
+            <Top>0.46cm</Top>
+            <Left>2.80cm</Left>
+            <Height>0.64cm</Height>
+            <Width>13.20cm</Width>
             <ZIndex>2</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -271,9 +317,9 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "م", "S.No.")</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -288,10 +334,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -309,9 +355,9 @@
                                 <TextRun>
                                   <Value>=Parameters!DateHeading.Value</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -326,10 +372,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -347,9 +393,9 @@
                                 <TextRun>
                                   <Value>=Parameters!BranchHeading.Value</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -364,10 +410,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -385,9 +431,9 @@
                                 <TextRun>
                                   <Value>=Parameters!InvoicesHeading.Value</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -402,10 +448,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -423,9 +469,9 @@
                                 <TextRun>
                                   <Value>=Parameters!GrossHeading.Value</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -440,10 +486,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -461,9 +507,9 @@
                                 <TextRun>
                                   <Value>=Parameters!DiscountHeading.Value</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -478,10 +524,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -499,9 +545,9 @@
                                 <TextRun>
                                   <Value>=Parameters!TaxHeading.Value</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -516,10 +562,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -537,9 +583,9 @@
                                 <TextRun>
                                   <Value>=Parameters!RefundHeading.Value</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -554,10 +600,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -575,9 +621,9 @@
                                 <TextRun>
                                   <Value>=Parameters!NetHeading.Value</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -592,10 +638,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -613,9 +659,9 @@
                                 <TextRun>
                                   <Value>=Parameters!CurrencyHeading.Value</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -630,10 +676,10 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
@@ -1093,6 +1139,10 @@
     </ReportSection>
   </ReportSections>
   <ReportParameters>
+    <ReportParameter Name="ArabicReportTitle">
+      <DataType>String</DataType>
+      <Prompt>ArabicReportTitle</Prompt>
+    </ReportParameter>
     <ReportParameter Name="ReportTitle">
       <DataType>String</DataType>
       <Prompt>ReportTitle</Prompt>
