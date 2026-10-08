@@ -291,7 +291,18 @@ export function ReportsPage() {
   const supportsDetails = detailReportKeys.has(reportKey);
   const usesBranchFilter =
     supportsDetails || categoryKey === 'branch-reports';
-  const selectedBranchId = usesBranchFilter ? branchFilterId : null;
+
+  const allowsAllBranches =
+    categoryKey === 'branch-reports' ||
+    reportKey === 'branch-performance' ||
+    reportKey === 'branch-sales-comparison' ||
+    reportKey === 'branch-wise-collection';
+
+  const selectedBranchId = usesBranchFilter
+    ? allowsAllBranches
+      ? branchFilterId
+      : branchFilterId ?? session?.user.currentBranchId ?? null
+    : null;
 
   useEffect(() => {
     if (!token) return;
@@ -550,7 +561,7 @@ export function ReportsPage() {
       tabularReport.to === range.to &&
       tabularReport.page === page &&
       tabularReport.pageSize === pageSize &&
-      (!usesBranchFilter || tabularReport.branchId === (branchFilterId ?? 0))
+      (!usesBranchFilter || tabularReport.branchId === (selectedBranchId ?? 0))
       ? tabularReport
       : null;
   const money = (value: number) =>
@@ -842,7 +853,9 @@ export function ReportsPage() {
                 );
               }}
             >
-              <option value="">{t('All Branches')}</option>
+              <option value="">
+                {t(allowsAllBranches ? 'All Branches' : 'Current Branch')}
+              </option>
               {(session?.user.branches ?? []).map((branch) => (
                 <option key={branch.branchId} value={branch.branchId}>
                   {branch.code} · {branch.name}
