@@ -5338,7 +5338,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         var serviceName = string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
                             ? item.ItemCodeSnapshot : item.ItemNameEnglishSnapshot;
                         var nameBoth = string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
-                            ? serviceName : serviceName + " / " + item.ItemNameArabicSnapshot;
+                            ? serviceName : serviceName + Environment.NewLine + item.ItemNameArabicSnapshot;
                         var itemType = item.LineType == InvoiceLineTypes.Service
                             ? "Service / خدمة" : item.LineType == InvoiceLineTypes.Product
                                 ? "Product / منتج" : "Item / صنف";
