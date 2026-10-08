@@ -50,6 +50,7 @@ const detailReportKeys = new Set([
   'staff-wise-sales',
   'customer-wise-sales',
   'discount-report',
+  'cancelled-invoice-report',
   'refund-return-report',
   'void-invoice-report',
   'tax-vat-sales-report',
@@ -289,7 +290,7 @@ export function ReportsPage() {
   const isSingleDateReport = singleDateReportKeys.has(reportKey);
   const supportsDetails = detailReportKeys.has(reportKey);
   const usesBranchFilter =
-    categoryKey === 'branch-reports' || reportKey === 'branch-wise-collection';
+    supportsDetails || categoryKey === 'branch-reports';
   const selectedBranchId = usesBranchFilter ? branchFilterId : null;
 
   useEffect(() => {
@@ -581,6 +582,7 @@ export function ReportsPage() {
       'product-wise-sales',
       'customer-wise-sales',
       'discount-report',
+      'cancelled-invoice-report',
       'refund-return-report',
       'void-invoice-report',
       'tax-vat-sales-report',
