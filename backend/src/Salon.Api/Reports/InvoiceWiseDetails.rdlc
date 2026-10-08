@@ -387,7 +387,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "الخدمة / الصنف" &amp; vbCrLf &amp; "Item / Service", "Item / Service" &amp; vbCrLf &amp; "الخدمة / الصنف")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "بنود الفاتورة" &amp; vbCrLf &amp; "Invoice Items", "Invoice Items" &amp; vbCrLf &amp; "بنود الفاتورة")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -501,7 +501,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "إجمالي السطر" &amp; vbCrLf &amp; "Line Total", "Line Total" &amp; vbCrLf &amp; "إجمالي السطر")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "صافي المبيعات" &amp; vbCrLf &amp; "Net Sales", "Net Sales" &amp; vbCrLf &amp; "صافي المبيعات")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -539,7 +539,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "الضريبة" &amp; vbCrLf &amp; "Tax", "Tax" &amp; vbCrLf &amp; "الضريبة")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "المرتجعات" &amp; vbCrLf &amp; "Refunds", "Refunds" &amp; vbCrLf &amp; "المرتجعات")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
