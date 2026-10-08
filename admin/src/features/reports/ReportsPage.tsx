@@ -258,6 +258,7 @@ export function ReportsPage() {
   const [refundReport, setRefundReport] = useState<RefundReconciliationReport | null>(null);
   const [salesReport, setSalesReport] = useState<SalesPerformanceReport | null>(null);
   const [tabularReport, setTabularReport] = useState<TabularReport | null>(null);
+  const [loadedTabularScope, setLoadedTabularScope] = useState('');
   const [error, setError] = useState<ApiError | null>(null);
   const [printNotice, setPrintNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -383,6 +384,16 @@ export function ReportsPage() {
     ? (salesFilterFields[reportKey] ?? [])
     : [];
   const usesSalesSpecificFilters = activeSalesFilterFields.length > 0;
+  const isDateSelectionPending =
+    from !== range.from || (isSingleDateReport ? from !== range.to : to !== range.to);
+  const hasSelectedSalesFilters =
+    categoryKey === 'sales-reports' &&
+    Object.values(reportFilters).some((value) => value !== null && value !== undefined && value !== '');
+  // Each response is scoped to the complete filter set and view.
+  const currentTabularScope = JSON.stringify({
+    categoryKey, reportKey, from: range.from, to: range.to, selectedBranchId,
+    viewMode, page, pageSize, reportFilters,
+  });
   const salesFilterControls = [
     { field: 'invoiceId', title: 'Invoice', placeholder: 'All Invoices', search: 'Search invoice', options: reportFilterOptions.invoices },
     { field: 'serviceId', title: 'Service', placeholder: 'All Services', search: 'Search service', options: reportFilterOptions.services },
@@ -635,6 +646,7 @@ export function ReportsPage() {
     let mounted = true;
     const finishLoading = beginLoading();
     setError(null);
+    const requestScope = currentTabularScope;
     getTabularReport(
       token,
       reportKey,
@@ -654,6 +666,7 @@ export function ReportsPage() {
           result.reportKey === reportKey
         ) {
           setTabularReport(result);
+          setLoadedTabularScope(requestScope);
         }
       })
       .catch((reason) => {
@@ -670,6 +683,7 @@ export function ReportsPage() {
   }, [
     beginLoading,
     categoryKey,
+    currentTabularScope,
     definition.isAvailable,
     page,
     pageSize,
@@ -684,7 +698,9 @@ export function ReportsPage() {
 
   // Current controls ke saath response metadata match na kare to purane rows/total render nahi karne hain.
   const activeTabularReport =
-    tabularReport &&
+    !isDateSelectionPending &&
+      loadedTabularScope === currentTabularScope &&
+      tabularReport &&
       tabularReport.reportKey === reportKey &&
       tabularReport.viewMode === viewMode &&
       tabularReport.from === range.from &&
@@ -783,7 +799,7 @@ export function ReportsPage() {
       : new Intl.NumberFormat(numberLocale).format(item.value || item.count);
   };
   async function exportCsv() {
-    if (!token || exportLock.current) return;
+    if (!token || exportLock.current || !activeTabularReport || loading) return;
     exportLock.current = true;
     setIsExporting(true);
     setError(null);
@@ -812,7 +828,7 @@ export function ReportsPage() {
     }
   }
   async function printPdf() {
-    if (!token || printLock.current) return;
+    if (!token || printLock.current || !activeTabularReport || loading) return;
     setPrintNotice(null);
 
     printLock.current = true;
@@ -882,7 +898,7 @@ export function ReportsPage() {
         definition.isAvailable &&
           session?.user.permissions.includes('reports.export') ? (
           <ActionButton
-            disabled={isPrinting || loading}
+            disabled={isPrinting || loading || !activeTabularReport}
             isLoading={isPrinting}
             onClick={() => void printPdf()}
             variant="secondary"
@@ -895,7 +911,7 @@ export function ReportsPage() {
       primaryAction={
         definition.isAvailable && session?.user.permissions.includes('reports.export') ? (
           <ActionButton
-            disabled={isExporting}
+            disabled={isExporting || loading || !activeTabularReport}
             isLoading={isExporting}
             onClick={() => void exportCsv()}
           >
@@ -957,7 +973,7 @@ export function ReportsPage() {
           </ActionButton>
         ))}
       </PageTabs>
-      <FilterBar summary={loading ? t('Loading…') : `${totalRows} ${t('rows')}`}>
+      <FilterBar summary={isDateSelectionPending ? t('Apply valid date filters') : loading ? t('Loading…') : `${totalRows} ${t('rows')}`}>
         <label className="reports-filter-control reports-filter-control--report">
           {t('Report')}{' '}
           <SelectInput
@@ -1021,6 +1037,8 @@ export function ReportsPage() {
                 options={options}
                 onChange={(value) => {
                   setTabularReport(null);
+                  setError(null);
+                  setPrintNotice(null);
                   setPage(1);
                   reportSnapshotUtc.current = new Date().toISOString();
                   setReportFilters((current) => ({
@@ -1039,13 +1057,35 @@ export function ReportsPage() {
           <InputControl
             type="date"
             value={from}
-            onChange={(event) => setFrom(event.target.value)}
+            onChange={(event) => {
+              const nextFrom = event.target.value;
+              setFrom(nextFrom);
+              setTabularReport(null);
+              setPage(1);
+              setReportFilters({});
+              setReportFilterOptions(emptyReportFilterOptions());
+              if (nextFrom && (isSingleDateReport || (to && nextFrom <= to))) {
+                reportSnapshotUtc.current = new Date().toISOString();
+                setRange({ from: nextFrom, to: isSingleDateReport ? nextFrom : to });
+              }
+            }}
           />
         </label>
         {!isSingleDateReport && (
           <label className="reports-filter-control reports-filter-control--date">
             {t('To')}{' '}
-            <InputControl type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+            <InputControl type="date" value={to} onChange={(event) => {
+              const nextTo = event.target.value;
+              setTo(nextTo);
+              setTabularReport(null);
+              setPage(1);
+              setReportFilters({});
+              setReportFilterOptions(emptyReportFilterOptions());
+              if (from && nextTo && from <= nextTo) {
+                reportSnapshotUtc.current = new Date().toISOString();
+                setRange({ from, to: nextTo });
+              }
+            }} />
           </label>
         )}
         {supportsDetails && (
@@ -1087,6 +1127,8 @@ export function ReportsPage() {
           disabled={!from || (!isSingleDateReport && (!to || from > to)) || loading}
           onClick={() => {
             setPrintNotice(null);
+            setTabularReport(null);
+            setPage(1);
             reportSnapshotUtc.current = new Date().toISOString();
             setRange({
               from,
@@ -1128,7 +1170,7 @@ export function ReportsPage() {
       )}
       {report && definition.isAvailable && (
         <>
-          {viewMode === 'summary' && hasActiveReportData && (
+          {viewMode === 'summary' && hasActiveReportData && !hasSelectedSalesFilters && (
             <section className="shopify-summary-grid">
               {(categoryKey !== 'sales' && categoryKey !== 'sales-reports'
                 ? [
@@ -1265,7 +1307,7 @@ export function ReportsPage() {
                 value={formatTabularValue(item)}
               />
             ))}
-            {totalRows === 0 && !loading && (
+            {totalRows === 0 && !loading && !isDateSelectionPending && (
               <div className="report-empty-state">
                 <span className="report-empty-state__icon">
                   <Icon name="reports" size={22} />
