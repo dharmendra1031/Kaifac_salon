@@ -173,7 +173,7 @@ public static class SalesReportPdf
             isInvoiceWiseDetails
                 ? InvoiceWiseDetailsResource
                 : isDailySalesDetails ? DailySalesDetailsResource : SalesDetailsResource,
-            "SalesDetailRows",
+            isDailySalesDetails ? "DailySalesDetailRows" : "SalesDetailRows",
             $"{baseDefinition.EnglishTitle} - Details",
             $"{baseDefinition.ArabicTitle} - تفاصيل");
 
