@@ -108,9 +108,9 @@ public static class TabularReportPdf
                 rdlc.DataSourceName,
                 table));
 
-        var headings = GetHeadings(
-            ReportKeys.Normalize(report.ReportKey),
-            isArabic);
+        var headings = SalesReportKeys.Contains(normalizedReportKey)
+            ? GetBilingualSalesHeadings(normalizedReportKey, isArabic)
+            : GetHeadings(normalizedReportKey, isArabic);
 
         localReport.SetParameters(
         [
@@ -138,7 +138,7 @@ public static class TabularReportPdf
             new ReportParameter(
                 "FromValue",
                 report.From.ToString(
-                    "dd-MM-yyyy",
+                    "dd/MM/yyyy",
                     culture)),
 
             new ReportParameter(
@@ -148,7 +148,7 @@ public static class TabularReportPdf
             new ReportParameter(
                 "ToValue",
                 report.To.ToString(
-                    "dd-MM-yyyy",
+                    "dd/MM/yyyy",
                     culture)),
 
             new ReportParameter(
@@ -615,6 +615,26 @@ public static class TabularReportPdf
             $"Salon.Api.Reports.{resourceFile}.rdlc",
             dataSourceName,
             fields);
+
+    // Use both existing translations for sales columns; no data/API changes.
+    private static ReportHeadings GetBilingualSalesHeadings(
+        string reportKey,
+        bool isArabic)
+    {
+        var english = GetHeadings(reportKey, false);
+        var arabic = GetHeadings(reportKey, true);
+
+        string Both(string en, string ar) =>
+            isArabic ? ar + "\n" + en : en + "\n" + ar;
+
+        return new ReportHeadings(
+            Both(english.Key, arabic.Key),
+            Both(english.Label, arabic.Label),
+            Both(english.Detail, arabic.Detail),
+            Both(english.Count, arabic.Count),
+            Both(english.Value, arabic.Value),
+            Both(english.Secondary, arabic.Secondary));
+    }
 
     private static ReportHeadings GetHeadings(
         string reportKey,
