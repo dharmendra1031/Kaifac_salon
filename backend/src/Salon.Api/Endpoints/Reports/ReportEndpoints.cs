@@ -280,7 +280,25 @@ public static class ReportEndpoints
                 ? reportKey
                 : ReportKeys.Normalize(reportKey);
 
-            if (SalesReportPdf.Supports(salesPrintKey))
+            // For report-specific selections, print the same filtered result that
+            // the screen and CSV use. Dedicated sales PDFs do not accept all
+            // service/staff/customer/product filters.
+            var hasSalesSelection =
+                filters.InvoiceId.HasValue || filters.ServiceId.HasValue ||
+                filters.EmployeeId.HasValue || filters.CustomerId.HasValue ||
+                filters.ProductId.HasValue ||
+                !string.IsNullOrWhiteSpace(filters.PaymentMethodCode);
+            var onlyInvoiceSelection =
+                filters.InvoiceId.HasValue &&
+                !filters.ServiceId.HasValue && !filters.EmployeeId.HasValue &&
+                !filters.CustomerId.HasValue && !filters.ProductId.HasValue &&
+                string.IsNullOrWhiteSpace(filters.PaymentMethodCode);
+            var useDedicatedSalesLayout =
+                SalesReportPdf.Supports(salesPrintKey) &&
+                (!hasSalesSelection ||
+                    (salesPrintKey == "invoice-wise-sales" && onlyInvoiceSelection));
+
+            if (useDedicatedSalesLayout)
             {
                 var report =
                     await service.GetSalesPrintReportAsync(
