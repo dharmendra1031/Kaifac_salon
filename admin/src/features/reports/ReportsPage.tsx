@@ -341,9 +341,7 @@ export function ReportsPage() {
         "customerId",
         "productId"
     ],
-    "branch-performance": [
-        "invoiceId"
-    ],
+    "branch-performance": [],
     "service-performance": [
         "serviceId",
         "employeeId",
@@ -362,10 +360,7 @@ export function ReportsPage() {
         "customerId",
         "invoiceId"
     ],
-    "discount-report": [
-        "invoiceId",
-        "employeeId"
-    ],
+    "discount-report": ["invoiceId"],
     "cancelled-invoice-report": [
         "invoiceId"
     ],
