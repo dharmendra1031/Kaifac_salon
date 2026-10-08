@@ -218,21 +218,6 @@ public static class TabularReportPdf
                 isArabic ? "ar" : "en")
         ]);
 
-        // Dedicated legacy RDLCs do not declare ArabicReportTitle.
-        // Send this extra parameter only to the common bilingual template,
-        // avoiding regressions in unrelated report PDF printing.
-        if (string.Equals(
-                rdlc.ResourceName,
-                DefaultResourceName,
-                StringComparison.OrdinalIgnoreCase))
-        {
-            localReport.SetParameters([
-                new ReportParameter(
-                    "ArabicReportTitle",
-                    GetLocalizedTitle(report.ReportKey, title, true))
-            ]);
-        }
-
         return localReport.Render(
             "PDF",
             CreatePdfDeviceInfo(rows.Count));
