@@ -210,6 +210,7 @@ public static class ReportEndpoints
         string? paymentMethodCode,
         IReportService service,
         IWebHostEnvironment environment,
+        HttpContext httpContext,
         CancellationToken token) =>
     {
         if (from is null || to is null)
@@ -240,6 +241,18 @@ public static class ReportEndpoints
                 StringComparison.OrdinalIgnoreCase);
 
             var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
+            // Read the actual authenticated principal; never trust a client-sent name/role.
+            var printedBy = httpContext.User.FindFirst("name")?.Value ?? "Unknown user";
+            var principalRoles = httpContext.User.FindAll("role")
+                .Select(claim => claim.Value)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            var printedRole = principalRoles.Length > 0
+                ? string.Join(", ", principalRoles)
+                : httpContext.User.FindFirst("user_type")?.Value ?? "User";
+            var generatedByText =
+                $"Printed By / طُبع بواسطة: {printedBy} · Role / الدور: {printedRole} · " +
+                $"Generated / تاريخ الطباعة: {DateTime.UtcNow.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} UTC";
             var filters = new ReportFilterSelection(
                 invoiceId,
                 serviceId,
@@ -342,7 +355,8 @@ public static class ReportEndpoints
                         report,
                         detailRows,
                         branding,
-                        printLanguage);
+                        printLanguage,
+                        generatedByText);
                 }
                 else
                 {
@@ -361,7 +375,8 @@ public static class ReportEndpoints
                     pdf = SalesReportPdf.Render(
                         printableReport,
                         branding,
-                        printLanguage);
+                        printLanguage,
+                        generatedByText);
                 }
             }
             else
@@ -424,7 +439,8 @@ public static class ReportEndpoints
                     rows,
                     definition.Title,
                     branding,
-                    printLanguage);
+                    printLanguage,
+                    generatedByText);
             }
 
             var fileName =
