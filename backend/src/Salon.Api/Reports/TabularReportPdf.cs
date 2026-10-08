@@ -17,6 +17,17 @@ public static class TabularReportPdf
     private const string DefaultDataSourceName =
         "TabularReportRows";
 
+    // Keep bilingual report titles limited to the 14 Sales reports only.
+    private static readonly IReadOnlySet<string> SalesReportKeys =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "daily-sales", "sales-summary", "invoice-wise-sales", "branch-performance",
+            "service-performance", "product-wise-sales", "staff-wise-sales",
+            "customer-wise-sales", "discount-report", "cancelled-invoice-report",
+            "refund-return-report", "void-invoice-report", "tax-vat-sales-report",
+            "net-sales-vs-gross-sales"
+        };
+
     private static readonly IReadOnlySet<string> StandardPortraitReportKeys =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -105,10 +116,10 @@ public static class TabularReportPdf
         [
             new ReportParameter(
                 "ReportTitle",
-                GetLocalizedTitle(
-                    report.ReportKey,
-                    title,
-                    false)),
+                SalesReportKeys.Contains(report.ReportKey)
+                    ? GetLocalizedTitle(report.ReportKey, title, false) +
+                      " / " + GetLocalizedTitle(report.ReportKey, title, true)
+                    : GetLocalizedTitle(report.ReportKey, title, isArabic)),
 
             new ReportParameter(
                 "BranchLabel",
@@ -1376,6 +1387,12 @@ public static class TabularReportPdf
 
         return reportKey switch
         {
+            "daily-sales" => "تقرير المبيعات اليومية",
+            "sales-summary" => "تقرير المبيعات حسب التاريخ",
+            "invoice-wise-sales" => "تقرير المبيعات حسب الفاتورة",
+            "service-performance" => "تقرير المبيعات حسب الخدمة",
+            "staff-wise-sales" => "تقرير المبيعات حسب الموظف",
+            "customer-wise-sales" => "تقرير المبيعات حسب العميل",
             "branch-wise-payment-method" => "طريقة الدفع حسب الفرع",
             "branch-sales-comparison" or "branch-performance" => "مقارنة مبيعات الفروع",
             "branch-collection-report" or "branch-wise-collection" => "تقرير تحصيل الفروع",
