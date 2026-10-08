@@ -854,7 +854,7 @@ export function ReportsPage() {
               }}
             >
               <option value="">
-                {t(allowsAllBranches ? 'All Branches' : 'Current Branch')}
+                {t(allowsAllBranches ? 'All Branches' : 'Current branch')}
               </option>
               {(session?.user.branches ?? []).map((branch) => (
                 <option key={branch.branchId} value={branch.branchId}>
