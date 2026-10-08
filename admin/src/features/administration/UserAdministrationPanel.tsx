@@ -1626,50 +1626,88 @@ export function UserAdministrationPanel({
               <div className="role-assignment-list">
                 {draft.roleAssignments.map(
                   (assignment) => (
-                      <div
-                        className="role-assignment-row"
-                        key={
-                          assignment.key
+                    <div
+                      className="role-assignment-row"
+                      key={
+                        assignment.key
+                      }
+                    >
+                      <SearchableSelect
+                        id={`admin-user-role-${assignment.key}`}
+                        onChange={(
+                          value,
+                        ) =>
+                          updateRoleAssignment(
+                            assignment.key,
+                            {
+                              roleId:
+                                Number(
+                                  value,
+                                ),
+                            },
+                          )
+                        }
+                        options={assignableRoles.map(
+                          (role) => ({
+                            value: String(
+                              role.id,
+                            ),
+
+                            label: `${role.code} · ${role.name}`,
+                          }),
+                        )}
+                        placeholder={t(
+                          'Select role',
+                        )}
+                        searchPlaceholder={t(
+                          'Search roles',
+                        )}
+                        value={String(
+                          assignment.roleId,
+                        )}
+                      />
+
+                      <SelectInput
+                        value={
+                          assignment.scopeType
+                        }
+                        onChange={(
+                          event,
+                        ) =>
+                          updateRoleAssignment(
+                            assignment.key,
+                            {
+                              scopeType:
+                                event
+                                  .target
+                                  .value as
+                                | 'SALON'
+                                | 'BRANCH',
+                            },
+                          )
                         }
                       >
-                        <SearchableSelect
-                          id={`admin-user-role-${assignment.key}`}
-                          onChange={(
-                            value,
-                          ) =>
-                            updateRoleAssignment(
-                              assignment.key,
-                              {
-                                roleId:
-                                  Number(
-                                    value,
-                                  ),
-                              },
-                            )
-                          }
-                          options={assignableRoles.map(
-                            (role) => ({
-                              value: String(
-                                role.id,
-                              ),
+                        <option value="BRANCH">
+                          {t(
+                            'Branch scope',
+                          )}
+                        </option>
 
-                              label: `${role.code} · ${role.name}`,
-                            }),
+                        <option value="SALON">
+                          {t(
+                            'Salon scope',
                           )}
-                          placeholder={t(
-                            'Select role',
-                          )}
-                          searchPlaceholder={t(
-                            'Search roles',
-                          )}
-                          value={String(
-                            assignment.roleId,
-                          )}
-                        />
+                        </option>
+                      </SelectInput>
 
-                        <SelectInput
+                      {assignment.scopeType ===
+                        'BRANCH' &&
+                        hasMultipleSelectedBranches && (
+                          <SelectInput
+                            required
                             value={
-                              assignment.scopeType
+                              assignment.branchId ??
+                              ''
                             }
                             onChange={(
                               event,
@@ -1677,104 +1715,66 @@ export function UserAdministrationPanel({
                               updateRoleAssignment(
                                 assignment.key,
                                 {
-                                  scopeType:
+                                  branchId:
                                     event
                                       .target
-                                      .value as
-                                    | 'SALON'
-                                    | 'BRANCH',
+                                      .value
+                                      ? Number(
+                                        event
+                                          .target
+                                          .value,
+                                      )
+                                      : null,
                                 },
                               )
                             }
                           >
-                            <option value="BRANCH">
+                            <option value="">
                               {t(
-                                'Branch scope',
+                                'Select branch',
                               )}
                             </option>
 
-                            <option value="SALON">
-                              {t(
-                                'Salon scope',
-                              )}
-                            </option>
-                        </SelectInput>
-
-                        {assignment.scopeType ===
-                          'BRANCH' &&
-                          hasMultipleSelectedBranches && (
-                            <SelectInput
-                              required
-                              value={
-                                assignment.branchId ??
-                                ''
-                              }
-                              onChange={(
-                                event,
-                              ) =>
-                                updateRoleAssignment(
-                                  assignment.key,
-                                  {
-                                    branchId:
-                                      event
-                                        .target
-                                        .value
-                                        ? Number(
-                                          event
-                                            .target
-                                            .value,
-                                        )
-                                        : null,
-                                  },
-                                )
-                              }
-                            >
-                              <option value="">
-                                {t(
-                                  'Select branch',
-                                )}
-                              </option>
-
-                              {assignableBranches
-                                .filter(
-                                  (branch) =>
-                                    draft.selectedBranchIds.includes(
-                                      branch.id,
-                                    ),
-                                )
-                                .map(
-                                  (
-                                    branch,
-                                  ) => (
-                                    <option
-                                      key={
-                                        branch.id
-                                      }
-                                      value={
-                                        branch.id
-                                      }
-                                    >
-                                      {
-                                        branch.name
-                                      }
-                                    </option>
+                            {assignableBranches
+                              .filter(
+                                (branch) =>
+                                  draft.selectedBranchIds.includes(
+                                    branch.id,
                                   ),
-                                )}
-                            </SelectInput>
-                          )}
+                              )
+                              .map(
+                                (
+                                  branch,
+                                ) => (
+                                  <option
+                                    key={
+                                      branch.id
+                                    }
+                                    value={
+                                      branch.id
+                                    }
+                                  >
+                                    {
+                                      branch.name
+                                    }
+                                  </option>
+                                ),
+                              )}
+                          </SelectInput>
+                        )}
 
-                        <ActionButton
-                          onClick={() =>
-                            removeRoleAssignment(
-                              assignment.key,
-                            )
-                          }
-                          type="button"
-                          variant="ghost"
-                        >
-                          {t('Remove')}
-                        </ActionButton>
-                      </div>
+                      <ActionButton
+                        onClick={() =>
+                          removeRoleAssignment(
+                            assignment.key,
+                          )
+                        }
+                        type="button"
+                        variant="ghost"
+                      >
+                        {t('Remove')}
+                      </ActionButton>
+                    </div>
                   ),
                 )}
 
