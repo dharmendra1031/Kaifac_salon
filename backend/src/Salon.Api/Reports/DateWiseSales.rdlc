@@ -62,7 +62,6 @@
         <Field Name="SalonName"><DataField>SalonName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="Logo"><DataField>Logo</DataField><rd:TypeName>System.Byte[]</rd:TypeName></Field>
         <Field Name="LogoMimeType"><DataField>LogoMimeType</DataField><rd:TypeName>System.String</rd:TypeName></Field>
-        <Field Name="HasLogo"><DataField>HasLogo</DataField><rd:TypeName>System.Boolean</rd:TypeName></Field>
       </Fields>
       <rd:DataSetInfo><rd:DataSetName>ReportsDataSet</rd:DataSetName><rd:TableName>ReportBranding</rd:TableName></rd:DataSetInfo>
     </DataSet>
@@ -76,26 +75,12 @@
             <Value>=First(Fields!Logo.Value, "ReportBranding")</Value>
             <MIMEType>=First(Fields!LogoMimeType.Value, "ReportBranding")</MIMEType>
             <Sizing>FitProportional</Sizing>
-            <Top>0.20cm</Top>
-            <Left>0.40cm</Left>
+            <Top>0.08cm</Top>
+            <Left>12.55cm</Left>
             <Height>1.35cm</Height>
-            <Width>2.35cm</Width>
-            <Visibility><Hidden>=Not First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
+            <Width>2.1cm</Width>
             <Style />
           </Image>
-          <Line Name="SalonReportHeaderRule">
-            <Top>1.60cm</Top>
-            <Left>0cm</Left>
-            <Height>0cm</Height>
-            <Width>18.8cm</Width>
-            <Style>
-              <Border>
-                <Color>#214C74</Color>
-                <Style>Solid</Style>
-                <Width>1pt</Width>
-              </Border>
-            </Style>
-          </Line>
           <Textbox Name="ReportTitleText">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
@@ -107,7 +92,7 @@
                     <Style>
                       <FontSize>14pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#214C74</Color>
+                      <Color>#009ee2</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -116,10 +101,10 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>1.73cm</Top>
+            <Top>2.12cm</Top>
             <Left>0cm</Left>
-            <Height>0.49cm</Height>
-            <Width>18.8cm</Width>
+            <Height>0.62cm</Height>
+            <Width>27.2cm</Width>
             <ZIndex>1</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -127,37 +112,6 @@
               <PaddingRight>3pt</PaddingRight>
               <PaddingTop>1pt</PaddingTop>
               <PaddingBottom>1pt</PaddingBottom>
-            </Style>
-          </Textbox>
-          <Textbox Name="ReportArabicTitleText">
-            <CanGrow>false</CanGrow>
-            <KeepTogether>true</KeepTogether>
-            <Paragraphs>
-              <Paragraph>
-                <TextRuns>
-                  <TextRun>
-                    <Value>=Parameters!ArabicReportTitle.Value</Value>
-                    <Style>
-                      <FontFamily>Arial</FontFamily>
-                      <FontSize>11pt</FontSize>
-                      <FontWeight>Bold</FontWeight>
-                      <Color>#214C74</Color>
-                    </Style>
-                  </TextRun>
-                </TextRuns>
-                <Style>
-                  <TextAlign>Center</TextAlign>
-                </Style>
-              </Paragraph>
-            </Paragraphs>
-            <Top>2.29cm</Top>
-            <Left>0cm</Left>
-            <Height>0.39cm</Height>
-            <Width>18.8cm</Width>
-            <Style>
-              <VerticalAlign>Middle</VerticalAlign>
-              <PaddingLeft>3pt</PaddingLeft>
-              <PaddingRight>3pt</PaddingRight>
             </Style>
           </Textbox>
           <Textbox Name="ReportSalonName">
@@ -170,9 +124,9 @@
                     <Value>=First(Fields!SalonName.Value, "ReportBranding")</Value>
                     <Style>
                       <FontFamily>Georgia</FontFamily>
-                      <FontSize>16pt</FontSize>
+                      <FontSize>14pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#214C74</Color>
+                      <Color>#009ee2</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -181,10 +135,10 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>0.46cm</Top>
-            <Left>2.80cm</Left>
-            <Height>0.64cm</Height>
-            <Width>13.20cm</Width>
+            <Top>1.50cm</Top>
+            <Left>0cm</Left>
+            <Height>0.56cm</Height>
+            <Width>27.2cm</Width>
             <ZIndex>2</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -214,9 +168,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>1.037cm</Left>
+            <Left>1.50cm</Left>
             <Height>0.56cm</Height>
-            <Width>8.26cm</Width>
+            <Width>11.95cm</Width>
             <ZIndex>3</ZIndex>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
@@ -248,9 +202,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>9.504cm</Left>
+            <Left>13.75cm</Left>
             <Height>0.56cm</Height>
-            <Width>8.26cm</Width>
+            <Width>11.95cm</Width>
             <ZIndex>4</ZIndex>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
@@ -266,31 +220,31 @@
             <TablixBody>
               <TablixColumns>
                 <TablixColumn>
-                  <Width>0.691cm</Width>
+                  <Width>1.000cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.254cm</Width>
+                  <Width>3.261cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>1.771cm</Width>
+                  <Width>2.562cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.656cm</Width>
+                  <Width>3.842cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.495cm</Width>
+                  <Width>3.610cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.173cm</Width>
+                  <Width>3.144cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.415cm</Width>
+                  <Width>3.494cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.736cm</Width>
+                  <Width>3.959cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>1.609cm</Width>
+                  <Width>2.328cm</Width>
                 </TablixColumn>
               </TablixColumns>
               <TablixRows>
@@ -310,7 +264,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
+                                    <Color>#222222</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -325,7 +279,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
+                            <BackgroundColor>#ddf3fc</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -348,7 +302,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
+                                    <Color>#222222</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -363,7 +317,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
+                            <BackgroundColor>#ddf3fc</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -386,7 +340,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
+                                    <Color>#222222</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -401,7 +355,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
+                            <BackgroundColor>#ddf3fc</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -424,7 +378,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
+                                    <Color>#222222</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -439,7 +393,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
+                            <BackgroundColor>#ddf3fc</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -462,7 +416,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
+                                    <Color>#222222</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -477,7 +431,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
+                            <BackgroundColor>#ddf3fc</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -500,7 +454,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
+                                    <Color>#222222</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -515,7 +469,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
+                            <BackgroundColor>#ddf3fc</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -538,7 +492,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
+                                    <Color>#222222</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -553,7 +507,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
+                            <BackgroundColor>#ddf3fc</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -576,7 +530,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
+                                    <Color>#222222</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -591,7 +545,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
+                            <BackgroundColor>#ddf3fc</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -614,7 +568,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
+                                    <Color>#222222</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -629,7 +583,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
+                            <BackgroundColor>#ddf3fc</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -1350,7 +1304,7 @@
             <Top>3.55cm</Top>
             <Left>0cm</Left>
             <Height>2.32cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <ZIndex>5</ZIndex>
             <Style />
           </Tablix>
@@ -1358,7 +1312,7 @@
         <Height>7.2cm</Height>
         <Style />
       </Body>
-      <Width>18.8cm</Width>
+      <Width>27.2cm</Width>
       <Page>
         <PageFooter>
           <Height>0.5cm</Height>
@@ -1385,9 +1339,9 @@
                 </Paragraph>
               </Paragraphs>
               <Top>0cm</Top>
-              <Left>14.515cm</Left>
+              <Left>21cm</Left>
               <Height>0.5cm</Height>
-              <Width>4.285cm</Width>
+              <Width>6.2cm</Width>
               <Style>
                 <VerticalAlign>Middle</VerticalAlign>
               </Style>
@@ -1395,8 +1349,8 @@
           </ReportItems>
           <Style />
         </PageFooter>
-        <PageHeight>29.7cm</PageHeight>
-        <PageWidth>21cm</PageWidth>
+        <PageHeight>21cm</PageHeight>
+        <PageWidth>29.7cm</PageWidth>
         <LeftMargin>1cm</LeftMargin>
         <RightMargin>1cm</RightMargin>
         <TopMargin>0.5cm</TopMargin>
@@ -1407,10 +1361,6 @@
     </ReportSection>
   </ReportSections>
   <ReportParameters>
-    <ReportParameter Name="ArabicReportTitle">
-      <DataType>String</DataType>
-      <Prompt>ArabicReportTitle</Prompt>
-    </ReportParameter>
     <ReportParameter Name="ReportTitle">
       <DataType>String</DataType>
       <Prompt>ReportTitle</Prompt>
