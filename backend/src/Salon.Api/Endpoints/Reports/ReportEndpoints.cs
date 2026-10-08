@@ -307,7 +307,7 @@ public static class ReportEndpoints
                     item.Key, reportKey, StringComparison.OrdinalIgnoreCase));
 
             // Print filters show database labels from existing report dropdowns.
-            var selectedFiltersText = isSalesReport ? "All" : string.Empty;
+            var selectedFiltersText = isSalesReport ? "All / الكل" : string.Empty;
             if (isSalesReport && hasSalesSelection)
             {
                 var choices = await service.GetReportFilterOptionsAsync(
@@ -315,27 +315,27 @@ public static class ReportEndpoints
                 var active = new List<string>();
 
                 if (filters.InvoiceId is long invoiceKey)
-                    active.Add("Invoice: " + (choices.Invoices.FirstOrDefault(item =>
+                    active.Add("Invoice No. / رقم الفاتورة: " + (choices.Invoices.FirstOrDefault(item =>
                         item.Value == invoiceKey.ToString(CultureInfo.InvariantCulture))?.Label ??
                         invoiceKey.ToString(CultureInfo.InvariantCulture)));
                 if (filters.ServiceId is long serviceKey)
-                    active.Add("Service: " + (choices.Services.FirstOrDefault(item =>
+                    active.Add("Service / الخدمة: " + (choices.Services.FirstOrDefault(item =>
                         item.Value == serviceKey.ToString(CultureInfo.InvariantCulture))?.Label ??
                         serviceKey.ToString(CultureInfo.InvariantCulture)));
                 if (filters.EmployeeId is long employeeKey)
-                    active.Add("Employee: " + (choices.Employees.FirstOrDefault(item =>
+                    active.Add("Staff / الموظف: " + (choices.Employees.FirstOrDefault(item =>
                         item.Value == employeeKey.ToString(CultureInfo.InvariantCulture))?.Label ??
                         employeeKey.ToString(CultureInfo.InvariantCulture)));
                 if (filters.CustomerId is long customerKey)
-                    active.Add("Customer: " + (choices.Customers.FirstOrDefault(item =>
+                    active.Add("Customer / العميل: " + (choices.Customers.FirstOrDefault(item =>
                         item.Value == customerKey.ToString(CultureInfo.InvariantCulture))?.Label ??
                         customerKey.ToString(CultureInfo.InvariantCulture)));
                 if (filters.ProductId is long productKey)
-                    active.Add("Product: " + (choices.Products.FirstOrDefault(item =>
+                    active.Add("Product / المنتج: " + (choices.Products.FirstOrDefault(item =>
                         item.Value == productKey.ToString(CultureInfo.InvariantCulture))?.Label ??
                         productKey.ToString(CultureInfo.InvariantCulture)));
                 if (!string.IsNullOrWhiteSpace(filters.PaymentMethodCode))
-                    active.Add("Payment: " + (choices.PaymentMethods.FirstOrDefault(item =>
+                    active.Add("Payment / الدفع: " + (choices.PaymentMethods.FirstOrDefault(item =>
                         item.Value == filters.PaymentMethodCode)?.Label ??
                         filters.PaymentMethodCode));
 
