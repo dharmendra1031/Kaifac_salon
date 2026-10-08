@@ -1029,7 +1029,7 @@ export function ReportsPage() {
         {salesFilterControls
           .filter(({ field }) => activeSalesFilterFields.includes(field))
           .map(({ field, title, placeholder, search, options }) => (
-            <label className="reports-filter-control" key={field}>
+            <label className="reports-filter-control reports-filter-control--searchable" key={field}>
               {t(title)}{' '}
               <SearchableSelect
                 id={`reports-${field}-filter`}
