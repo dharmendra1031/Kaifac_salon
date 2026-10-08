@@ -6,6 +6,8 @@ import type {
   PaymentReconciliationReport,
   RefundReconciliationReport,
   ReportCategory,
+  ReportFilterOptions,
+  ReportFilterSelection,
   SalesPerformanceReport,
   TabularReport,
   TaxSummaryReport,
@@ -13,6 +15,31 @@ import type {
 
 export function getReportCatalog(token: string): Promise<ReportCategory[]> {
   return apiRequest<ReportCategory[]>('/api/reports/catalog', { token });
+}
+
+export function getReportFilterOptions(
+  token: string,
+  reportKey: string,
+  from: string,
+  to: string,
+  asOfUtc: string,
+  branchId: number | null = null,
+): Promise<ReportFilterOptions> {
+  const query = new URLSearchParams({ reportKey, from, to, asOfUtc });
+  if (branchId !== null) query.set('branchId', String(branchId));
+  return apiRequest<ReportFilterOptions>(`/api/reports/filter-options?${query}`, { token });
+}
+
+function appendReportFilters(
+  query: URLSearchParams,
+  filters: ReportFilterSelection = {},
+): void {
+  if (filters.invoiceId != null) query.set('invoiceId', String(filters.invoiceId));
+  if (filters.serviceId != null) query.set('serviceId', String(filters.serviceId));
+  if (filters.employeeId != null) query.set('employeeId', String(filters.employeeId));
+  if (filters.customerId != null) query.set('customerId', String(filters.customerId));
+  if (filters.productId != null) query.set('productId', String(filters.productId));
+  if (filters.paymentMethodCode) query.set('paymentMethodCode', filters.paymentMethodCode);
 }
 export function getBranchPerformance(
   token: string,
@@ -74,6 +101,7 @@ export function getTabularReport(
   pageSize: number,
   view: 'summary' | 'details' = 'summary',
   branchId: number | null = null,
+  filters: ReportFilterSelection = {},
 ): Promise<TabularReport> {
   const query = new URLSearchParams({
     from,
@@ -84,6 +112,7 @@ export function getTabularReport(
     view,
   });
   if (branchId !== null) query.set('branchId', String(branchId));
+  appendReportFilters(query, filters);
   return apiRequest<TabularReport>(
     `/api/reports/detail/${encodeURIComponent(reportKey)}?${query}`,
     { token },
@@ -114,9 +143,11 @@ export function exportReport(
   asOfUtc: string,
   view: 'summary' | 'details' = 'summary',
   branchId: number | null = null,
+  filters: ReportFilterSelection = {},
 ): Promise<Blob> {
   const query = new URLSearchParams({ from, to, asOfUtc, view });
   if (branchId !== null) query.set('branchId', String(branchId));
+  appendReportFilters(query, filters);
   return apiBlobRequest(`/api/reports/export/${encodeURIComponent(reportKey)}?${query}`, { token });
 }
 
@@ -129,6 +160,7 @@ export function printReport(
   view: 'summary' | 'details',
   language: 'en' | 'ar',
   branchId: number | null = null,
+  filters: ReportFilterSelection = {},
 ): Promise<Blob> {
   const query = new URLSearchParams({
     from,
@@ -138,6 +170,7 @@ export function printReport(
     language,
   });
   if (branchId !== null) query.set('branchId', String(branchId));
+  appendReportFilters(query, filters);
 
   return apiBlobRequest(`/api/reports/print/${encodeURIComponent(reportKey)}?${query}`, { token });
 }

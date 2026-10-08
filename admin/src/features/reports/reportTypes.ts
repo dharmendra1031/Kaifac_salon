@@ -3,6 +3,29 @@ export interface ReportValue {
   value: number;
   count: number;
 }
+export interface ReportFilterOption {
+  value: string;
+  label: string;
+}
+
+export interface ReportFilterOptions {
+  invoices: ReportFilterOption[];
+  services: ReportFilterOption[];
+  employees: ReportFilterOption[];
+  customers: ReportFilterOption[];
+  products: ReportFilterOption[];
+  paymentMethods: ReportFilterOption[];
+}
+
+export interface ReportFilterSelection {
+  invoiceId?: number | null;
+  serviceId?: number | null;
+  employeeId?: number | null;
+  customerId?: number | null;
+  productId?: number | null;
+  paymentMethodCode?: string | null;
+}
+
 export interface ReportDefinition {
   key: string;
   title: string;

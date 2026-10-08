@@ -37,6 +37,231 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
     }
 
 
+    public async Task<ReportFilterOptionsResult> GetReportFilterOptionsAsync(
+        string reportKey,
+        DateOnly from,
+        DateOnly to,
+        DateTime asOfUtc,
+        long? branchFilterId = null,
+        CancellationToken token = default)
+    {
+        ValidateRange(from, to);
+
+        asOfUtc = asOfUtc.Kind switch
+        {
+            DateTimeKind.Utc => asOfUtc,
+            DateTimeKind.Local => asOfUtc.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(asOfUtc, DateTimeKind.Utc)
+        };
+
+        if (asOfUtc > DateTime.UtcNow.AddMinutes(1))
+        {
+            throw new ArgumentException("Report snapshot time cannot be in the future.");
+        }
+
+        var branch = await GetReportBranchAsync(branchFilterId, token);
+        var canonicalKey = ReportKeys.Normalize(reportKey);
+        var invoiceStatus =
+            canonicalKey is "cancelled-invoice-report" or "void-invoice-report"
+                ? InvoiceStatuses.Voided
+                : InvoiceStatuses.Posted;
+
+        var invoiceRows = await _dbContext.SalonInvoices
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == branch.SalonId &&
+                item.BranchId == branch.BranchId &&
+                item.Status == invoiceStatus &&
+                item.CreatedAtUtc <= asOfUtc &&
+                item.LocalBusinessDate >= from &&
+                item.LocalBusinessDate <= to)
+            .OrderByDescending(item => item.LocalBusinessDate)
+            .ThenBy(item => item.InvoiceNumber)
+            .Select(item => new
+            {
+                item.Id,
+                item.InvoiceNumber,
+                item.LocalBusinessDate,
+                item.CustomerNameSnapshot,
+                item.GuestName
+            })
+            .ToArrayAsync(token);
+
+        var invoices = invoiceRows
+            .Select(item => new ReportFilterOption(
+                item.Id.ToString(),
+                (item.InvoiceNumber ?? item.Id.ToString()) +
+                " · " + item.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                " · " + (item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer")))
+            .ToArray();
+
+        var serviceRows = await _dbContext.InvoiceLines
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == branch.SalonId &&
+                item.Invoice.BranchId == branch.BranchId &&
+                item.Invoice.Status == InvoiceStatuses.Posted &&
+                item.LineType == InvoiceLineTypes.Service &&
+                item.ServiceId != null &&
+                item.CreatedAtUtc <= asOfUtc &&
+                item.Invoice.CreatedAtUtc <= asOfUtc &&
+                item.Invoice.LocalBusinessDate >= from &&
+                item.Invoice.LocalBusinessDate <= to)
+            .Select(item => new
+            {
+                Id = item.ServiceId!.Value,
+                item.ItemCodeSnapshot,
+                item.ItemNameEnglishSnapshot,
+                item.ItemNameArabicSnapshot
+            })
+            .Distinct()
+            .OrderBy(item => item.ItemNameEnglishSnapshot)
+            .ToArrayAsync(token);
+
+        var services = serviceRows
+            .Select(item => new ReportFilterOption(
+                item.Id.ToString(),
+                item.ItemCodeSnapshot + " · " +
+                item.ItemNameEnglishSnapshot +
+                (string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
+                    ? string.Empty
+                    : " · " + item.ItemNameArabicSnapshot)))
+            .ToArray();
+
+        var employeeRows = await _dbContext.InvoiceLineEmployees
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == branch.SalonId &&
+                item.IsPrimary &&
+                item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                item.CreatedAtUtc <= asOfUtc &&
+                item.InvoiceLine.CreatedAtUtc <= asOfUtc &&
+                item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+            .Select(item => new
+            {
+                item.EmployeeId,
+                item.EmployeeCodeSnapshot,
+                item.EmployeeNameEnglishSnapshot,
+                item.EmployeeNameArabicSnapshot
+            })
+            .Distinct()
+            .OrderBy(item => item.EmployeeNameEnglishSnapshot)
+            .ToArrayAsync(token);
+
+        var employees = employeeRows
+            .Select(item => new ReportFilterOption(
+                item.EmployeeId.ToString(),
+                item.EmployeeCodeSnapshot + " · " +
+                item.EmployeeNameEnglishSnapshot +
+                (string.IsNullOrWhiteSpace(item.EmployeeNameArabicSnapshot)
+                    ? string.Empty
+                    : " · " + item.EmployeeNameArabicSnapshot)))
+            .ToArray();
+
+        var customerRows = await _dbContext.SalonInvoices
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == branch.SalonId &&
+                item.BranchId == branch.BranchId &&
+                item.Status == InvoiceStatuses.Posted &&
+                item.CustomerId != null &&
+                item.CreatedAtUtc <= asOfUtc &&
+                item.LocalBusinessDate >= from &&
+                item.LocalBusinessDate <= to)
+            .Select(item => new
+            {
+                Id = item.CustomerId!.Value,
+                Code = item.CustomerCodeSnapshot ?? string.Empty,
+                Name = item.CustomerNameSnapshot ?? "Customer",
+                Mobile = item.CustomerMobileSnapshot ?? string.Empty
+            })
+            .Distinct()
+            .OrderBy(item => item.Name)
+            .ToArrayAsync(token);
+
+        var customers = customerRows
+            .Select(item => new ReportFilterOption(
+                item.Id.ToString(),
+                (string.IsNullOrWhiteSpace(item.Code)
+                    ? item.Name
+                    : item.Code + " · " + item.Name) +
+                (string.IsNullOrWhiteSpace(item.Mobile)
+                    ? string.Empty
+                    : " · " + item.Mobile)))
+            .ToArray();
+
+        var productRows = await _dbContext.InvoiceLines
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == branch.SalonId &&
+                item.Invoice.BranchId == branch.BranchId &&
+                item.Invoice.Status == InvoiceStatuses.Posted &&
+                item.LineType == InvoiceLineTypes.Product &&
+                item.ProductId != null &&
+                item.CreatedAtUtc <= asOfUtc &&
+                item.Invoice.CreatedAtUtc <= asOfUtc &&
+                item.Invoice.LocalBusinessDate >= from &&
+                item.Invoice.LocalBusinessDate <= to)
+            .Select(item => new
+            {
+                Id = item.ProductId!.Value,
+                item.ItemCodeSnapshot,
+                item.ItemNameEnglishSnapshot,
+                item.ItemNameArabicSnapshot
+            })
+            .Distinct()
+            .OrderBy(item => item.ItemNameEnglishSnapshot)
+            .ToArrayAsync(token);
+
+        var products = productRows
+            .Select(item => new ReportFilterOption(
+                item.Id.ToString(),
+                item.ItemCodeSnapshot + " · " +
+                item.ItemNameEnglishSnapshot +
+                (string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
+                    ? string.Empty
+                    : " · " + item.ItemNameArabicSnapshot)))
+            .ToArray();
+
+        var paymentRows = await _dbContext.InvoicePayments
+            .AsNoTracking()
+            .Where(item =>
+                item.SalonId == branch.SalonId &&
+                item.BranchId == branch.BranchId &&
+                item.Status == InvoicePaymentStatuses.Succeeded &&
+                item.Invoice.Status == InvoiceStatuses.Posted &&
+                item.CreatedAtUtc <= asOfUtc &&
+                item.Invoice.CreatedAtUtc <= asOfUtc &&
+                item.Invoice.LocalBusinessDate >= from &&
+                item.Invoice.LocalBusinessDate <= to)
+            .Select(item => new
+            {
+                Code = item.MethodCodeSnapshot,
+                Name = item.MethodNameSnapshot
+            })
+            .Distinct()
+            .OrderBy(item => item.Name)
+            .ToArrayAsync(token);
+
+        var paymentMethods = paymentRows
+            .Select(item => new ReportFilterOption(
+                item.Code,
+                item.Code + " · " + item.Name))
+            .ToArray();
+
+        return new ReportFilterOptionsResult(
+            invoices,
+            services,
+            employees,
+            customers,
+            products,
+            paymentMethods);
+    }
+
+
     public async Task<TabularReportResult> GetTabularReportAsync(
         string reportKey,
         DateOnly from,
@@ -45,10 +270,12 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         int page,
         int pageSize,
         CancellationToken token = default,
-        long? branchFilterId = null)
+        long? branchFilterId = null,
+        ReportFilterSelection? filters = null)
     {
         var requestedReportKey = reportKey;
         reportKey = ReportKeys.Normalize(reportKey);
+        filters ??= new ReportFilterSelection();
 
         ValidateRange(from, to);
         if (page < 1) throw new ArgumentException("Page must be at least 1.");
@@ -4722,6 +4949,11 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 item.LocalBusinessDate >= from &&
                                 item.LocalBusinessDate <= to);
 
+                    if (filters.InvoiceId is long invoiceId)
+                    {
+                        invoiceQuery = invoiceQuery.Where(item => item.Id == invoiceId);
+                    }
+
                     totalCount =
                         await invoiceQuery.CountAsync(token);
 
@@ -4969,10 +5201,12 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         int page,
         int pageSize,
         CancellationToken token = default,
-        long? branchFilterId = null)
+        long? branchFilterId = null,
+        ReportFilterSelection? filters = null)
     {
         var requestedReportKey = reportKey;
         reportKey = ReportKeys.Normalize(reportKey);
+        filters ??= new ReportFilterSelection();
 
         ValidateRange(from, to);
         if (page < 1) throw new ArgumentException("Page must be at least 1.");
@@ -5101,6 +5335,11 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
                             item.LocalBusinessDate <= to);
+
+                    if (filters.InvoiceId is long invoiceId)
+                    {
+                        invoices = invoices.Where(item => item.Id == invoiceId);
+                    }
 
                     // Details stay invoice-level so the invoice count always
                     // reconciles with the summary. Line items are folded into
@@ -7299,8 +7538,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly to,
         DateTime asOfUtc,
         CancellationToken token = default,
-        long? branchFilterId = null)
+        long? branchFilterId = null,
+        ReportFilterSelection? filters = null)
     {
+        filters ??= new ReportFilterSelection();
         ValidateRange(from, to);
 
         asOfUtc = asOfUtc.Kind switch
@@ -7338,7 +7579,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     to,
                     asOfUtc,
                     token,
-                    branchFilterId),
+                    branchFilterId,
+                    filters),
 
             "branch-performance" =>
                 await GetBranchWiseSalesPrintAsync(
@@ -7592,7 +7834,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly to,
         DateTime asOfUtc,
         CancellationToken token,
-        long? branchFilterId)
+        long? branchFilterId,
+        ReportFilterSelection filters)
     {
         var branch = await GetReportBranchAsync(branchFilterId, token);
         var branchInfo = await GetPrintBranchInfoAsync(branch, token);
@@ -7605,7 +7848,9 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 item.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
                 item.LocalBusinessDate >= from &&
-                item.LocalBusinessDate <= to)
+                item.LocalBusinessDate <= to &&
+                (filters.InvoiceId == null ||
+                    item.Id == filters.InvoiceId.Value))
             .OrderBy(item => item.LocalBusinessDate)
             .ThenBy(item => item.InvoiceNumber)
             .Select(item => new
