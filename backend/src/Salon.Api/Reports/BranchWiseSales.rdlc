@@ -164,7 +164,7 @@
               <Paragraph>
                 <TextRuns>
                   <TextRun>
-                    <Value>=Parameters!FromLabel.Value &amp; ": " &amp; Parameters!FromValue.Value &amp; "    " &amp; Parameters!ToLabel.Value &amp; ": " &amp; Parameters!ToValue.Value</Value>
+                    <Value>=Parameters!BranchLabel.Value &amp; ": " &amp; Parameters!BranchValue.Value &amp; "    " &amp; Parameters!FromLabel.Value &amp; ": " &amp; Parameters!FromValue.Value &amp; "    " &amp; Parameters!ToLabel.Value &amp; ": " &amp; Parameters!ToValue.Value</Value>
                     <Style>
                       <FontWeight>Bold</FontWeight>
                       <Color>#111827</Color>
