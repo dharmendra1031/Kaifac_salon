@@ -56,7 +56,8 @@ public static class SalesReportPdf
         SalesPrintReportResult report,
         ReportBrandingData branding,
         string? language,
-        string generatedByText)
+        string generatedByText,
+        string selectedFiltersText = "")
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(branding);
@@ -126,6 +127,8 @@ public static class SalesReportPdf
         localReport.SetParameters(parameters);
         localReport.SetParameters(new ReportParameter("ReportTitle", summaryTitle));
         localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
+        if (string.Equals(report.ReportKey, "daily-sales", StringComparison.OrdinalIgnoreCase))
+            localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
 
         var deviceInfo = CreatePdfDeviceInfo(report);
         return localReport.Render("PDF", deviceInfo);
@@ -136,7 +139,8 @@ public static class SalesReportPdf
         IReadOnlyCollection<TabularReportRowResult> rows,
         ReportBrandingData branding,
         string? language,
-        string generatedByText)
+        string generatedByText,
+        string selectedFiltersText = "")
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
@@ -193,7 +197,7 @@ public static class SalesReportPdf
                 rows,
                 definition.DataSourceName)
             : isDailySalesDetails
-                ? CreateDailySalesDetailTable(rows, definition.DataSourceName, report.CurrencyCode)
+                ? CreateDailySalesDetailTable(rows, definition.DataSourceName)
                 : CreateDetailTable(
                     report,
                     rows,
@@ -215,6 +219,8 @@ public static class SalesReportPdf
         localReport.SetParameters(new ReportParameter(
             "ReportTitle", definition.EnglishTitle + " / " + definition.ArabicTitle));
         localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
+        if (isDailySalesDetails)
+            localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
 
         if (isInvoiceWiseDetails)
         {
@@ -259,37 +265,34 @@ public static class SalesReportPdf
 
     private static DataTable CreateDailySalesDetailTable(
         IReadOnlyCollection<TabularReportRowResult> rows,
-        string tableName,
-        string currencyCode)
+        string tableName)
     {
         var table = new DataTable(tableName) { Locale = CultureInfo.InvariantCulture };
         table.Columns.Add("DateText", typeof(string));
         table.Columns.Add("InvoiceNumber", typeof(string));
-        table.Columns.Add("PrimaryText", typeof(string));
-        table.Columns.Add("SecondaryText", typeof(string));
-        table.Columns.Add("MobileText", typeof(string));
-        table.Columns.Add("Value", typeof(decimal));
-        table.Columns.Add("SecondaryValue", typeof(decimal));
-        table.Columns.Add("CurrencyCode", typeof(string));
+        table.Columns.Add("CustomerName", typeof(string));
+        table.Columns.Add("CustomerMobile", typeof(string));
+        table.Columns.Add("ServiceName", typeof(string));
+        table.Columns.Add("EmployeeNames", typeof(string));
+        table.Columns.Add("UnitPrice", typeof(decimal));
+        table.Columns.Add("LineTotal", typeof(decimal));
 
         foreach (var row in rows)
         {
-            var fields = row.Detail.Split(" | ", StringSplitOptions.None);
-            // Preserve the required independent columns. Value = unit price;
-            // SecondaryValue = line total; CurrencyCode slot carries mobile
-            // in this dedicated report and is never interpreted as currency.
+            // One invoice service line = one monetary row, irrespective of
+            // how many employees are assigned to provide that service.
+            var fields = row.Detail.Split(" | ", 5, StringSplitOptions.None);
             table.Rows.Add(
                 fields.ElementAtOrDefault(0) ?? string.Empty,
                 row.Label,
                 fields.ElementAtOrDefault(1) ?? string.Empty,
                 fields.ElementAtOrDefault(2) ?? string.Empty,
-                string.Empty,
+                fields.ElementAtOrDefault(3) ?? string.Empty,
+                fields.ElementAtOrDefault(4) ?? string.Empty,
                 row.SecondaryValue,
-                row.Value,
-                fields.ElementAtOrDefault(3) ?? string.Empty);
+                row.Value);
         }
 
-        _ = currencyCode;
         return table;
     }
 
