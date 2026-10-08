@@ -804,7 +804,7 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "BranchLabel",
-                isArabic ? "الفرع" : "Branch"),
+                "Branch / الفرع"),
 
             new ReportParameter(
                 "BranchValue",
@@ -812,7 +812,7 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "DateLabel",
-                isArabic ? "التاريخ" : "Date"),
+                "Date / التاريخ"),
 
             new ReportParameter(
                 "DateValue",
@@ -926,7 +926,7 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "FromLabel",
-                isArabic ? "من تاريخ" : "From"),
+                "From / من تاريخ"),
 
             new ReportParameter(
                 "FromValue",
@@ -934,7 +934,7 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "ToLabel",
-                isArabic ? "إلى تاريخ" : "To"),
+                "To / إلى تاريخ"),
 
             new ReportParameter(
                 "ToValue",
