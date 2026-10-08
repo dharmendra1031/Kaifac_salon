@@ -772,10 +772,10 @@ public static class SalesReportPdf
         [
             new ReportParameter(
                 "ReportTitle",
-                string.IsNullOrWhiteSpace(report.Title)
+                (string.IsNullOrWhiteSpace(report.Title)
                     ? definition.EnglishTitle
-                    : report.Title),
-            new ReportParameter("ArabicReportTitle", definition.ArabicTitle),
+                    : report.Title) + " / " + definition.ArabicTitle),
+            
 
 
             new ReportParameter(
@@ -886,10 +886,10 @@ public static class SalesReportPdf
         [
             new ReportParameter(
                 "ReportTitle",
-                string.IsNullOrWhiteSpace(report.Title)
+                (string.IsNullOrWhiteSpace(report.Title)
                     ? definition.EnglishTitle
-                    : report.Title),
-            new ReportParameter("ArabicReportTitle", definition.ArabicTitle),
+                    : report.Title) + " / " + definition.ArabicTitle),
+            
 
 
             new ReportParameter(
