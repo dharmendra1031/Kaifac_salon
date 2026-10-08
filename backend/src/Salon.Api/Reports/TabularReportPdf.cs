@@ -716,7 +716,7 @@ public static class TabularReportPdf
                     new("المرتجع", "الفاتورة", "التاريخ / السبب", "الأسطر", "قيمة المرتجع", "الضريبة"),
 
                 "cancelled-invoice-report" =>
-                    new("السطر", "الفاتورة / الخدمة", "الفرع / التاريخ / العميل / الموظف / السبب", "العدد", "المبلغ", "الضريبة"),
+                    new("الفاتورة", "الفاتورة", "الفرع / التاريخ / العميل / الخدمات / الموظف / السبب", "الفواتير", "قيمة الفاتورة", "المرتجع"),
 
                 "void-invoice-report" =>
                     new("الرقم", "الفاتورة", "العميل / السبب", "العدد", "قيمة الفاتورة", "المرتجع"),
@@ -1065,7 +1065,7 @@ public static class TabularReportPdf
                 new("Return", "Invoice", "Date / Reason", "Lines", "Return Amount", "Tax"),
 
             "cancelled-invoice-report" =>
-                new("Line", "Invoice / Service", "Branch / Date / Customer / Employee / Reason", "Count", "Amount", "Tax"),
+                new("Invoice", "Invoice", "Branch / Date / Customer / Items / Employee / Reason", "Invoices", "Invoice Amount", "Refunded"),
 
             "void-invoice-report" =>
                 new("ID", "Invoice", "Customer / Reason", "Count", "Invoice Amount", "Refunded"),

@@ -72,9 +72,9 @@
             <MIMEType>=First(Fields!LogoMimeType.Value, "ReportBranding")</MIMEType>
             <Sizing>FitProportional</Sizing>
             <Top>0.08cm</Top>
-            <Left>8.674cm</Left>
+            <Left>8.35cm</Left>
             <Height>1.35cm</Height>
-            <Width>1.451cm</Width>
+            <Width>2.1cm</Width>
             <Style />
           </Image>
           <Textbox Name="ReportSalonName">
