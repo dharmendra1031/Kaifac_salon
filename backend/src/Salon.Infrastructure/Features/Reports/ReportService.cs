@@ -1429,7 +1429,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             from,
                             to,
                             asOfUtc,
-                            token);
+                            token,
+                            filters);
 
                     var serviceQuery = _dbContext.InvoiceLines
                         .AsNoTracking()
@@ -7258,8 +7259,12 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token)
+        CancellationToken token,
+        ReportFilterSelection? salesFilters = null)
     {
+        var selectedInvoiceId = salesFilters?.InvoiceId;
+        var selectedEmployeeId = salesFilters?.EmployeeId;
+        var selectedServiceId = salesFilters?.ServiceId;
         var employeeRows = await _dbContext.InvoiceLineEmployees
             .AsNoTracking()
             .Where(item =>
@@ -7273,6 +7278,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
                 item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
                 item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+            .Where(item =>
+                (!selectedInvoiceId.HasValue || item.InvoiceId == selectedInvoiceId.Value) &&
+                (!selectedEmployeeId.HasValue || item.EmployeeId == selectedEmployeeId.Value) &&
+                (!selectedServiceId.HasValue || item.InvoiceLine.ServiceId == selectedServiceId.Value))
             .Select(item => new
             {
                 item.InvoiceLine.ItemCodeSnapshot,
