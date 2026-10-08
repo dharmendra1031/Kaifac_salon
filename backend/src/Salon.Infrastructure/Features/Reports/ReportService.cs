@@ -61,7 +61,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         };
         if (asOfUtc > DateTime.UtcNow.AddMinutes(1))
             throw new ArgumentException("Report snapshot time cannot be in the future.");
-        var branch = await GetCurrentReportBranchAsync(token);
+        var branch = await GetReportBranchAsync(branchFilterId, token);
         var resultBranchId = branch.BranchId;
         var resultCurrencyCode = branch.CurrencyCode;
         var resultCurrencyDigits = branch.CurrencyDigits;
@@ -4476,6 +4476,80 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                     break;
                 }
 
+            case "cancelled-invoice-report":
+                {
+                    // The invoice domain keeps commercial states as DRAFT / POSTED / VOIDED.
+                    // A cancelled posted invoice is therefore represented by a VOIDED invoice;
+                    // keep this report separate so its title, filters and detail view remain explicit.
+                    var cancelledQuery = _dbContext.SalonInvoices
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.Status == InvoiceStatuses.Voided &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.LocalBusinessDate >= from &&
+                            item.LocalBusinessDate <= to);
+
+                    totalCount = await cancelledQuery.CountAsync(token);
+
+                    var cancelledPage = await cancelledQuery
+                        .OrderByDescending(item => item.LocalBusinessDate)
+                        .ThenBy(item => item.InvoiceNumber)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.InvoiceNumber,
+                            item.LocalBusinessDate,
+                            item.CustomerNameSnapshot,
+                            item.GuestName,
+                            item.VoidReason,
+                            item.GrandTotalAmount,
+                            item.RefundedAmount,
+                            BranchCode = item.Branch.Code,
+                            BranchName = item.Branch.Name
+                        })
+                        .ToArrayAsync(token);
+
+                    var cancelledEmployees =
+                        await GetPrimaryEmployeeNamesByInvoiceAsync(
+                            cancelledPage.Select(item => item.Id).ToArray(),
+                            token);
+
+                    rows = cancelledPage
+                        .Select(item =>
+                        {
+                            var customerName =
+                                item.CustomerNameSnapshot ??
+                                item.GuestName ??
+                                "Walk-in Customer";
+
+                            var employeeText =
+                                cancelledEmployees.TryGetValue(
+                                    item.Id,
+                                    out var employeeNames)
+                                    ? $" · Employee: {employeeNames}"
+                                    : string.Empty;
+
+                            return new TabularReportRowResult(
+                                item.Id.ToString(),
+                                item.InvoiceNumber ?? item.Id.ToString(),
+                                $"{item.BranchCode} - {item.BranchName} · " +
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName}" +
+                                employeeText +
+                                $" · {item.VoidReason ?? "Cancelled"}",
+                                1,
+                                item.GrandTotalAmount,
+                                item.RefundedAmount);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
             case "void-invoice-report":
                 {
                     var voidQuery = _dbContext.SalonInvoices
@@ -4852,7 +4926,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             page,
             pageSize,
             totalCount,
-            rows);
+            rows,
+            resultBranchId > 0
+                ? $"{branch.Code} - {branch.Name}"
+                : "All Branches");
     }
 
     public async Task<TabularReportResult> GetSalesDetailReportAsync(
@@ -4882,7 +4959,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         if (asOfUtc > DateTime.UtcNow.AddMinutes(1))
             throw new ArgumentException("Report snapshot time cannot be in the future.");
 
-        var branch = await GetCurrentReportBranchAsync(token);
+        var branch = await GetReportBranchAsync(branchFilterId, token);
         var skip = (page - 1) * pageSize;
         TabularReportRowResult[] rows;
         int totalCount;
@@ -5480,6 +5557,85 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemNameEnglishSnapshot}{employeeText} · Qty {item.ReturnedQuantity:0.###} · {item.Reason}",
                                 1,
                                 item.ReturnTotalAmount,
+                                item.TaxAmount);
+                        })
+                        .ToArray();
+
+                    break;
+                }
+
+            case "cancelled-invoice-report":
+                {
+                    var cancelledLines = _dbContext.InvoiceLines
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.Invoice.BranchId == branch.BranchId &&
+                            item.Invoice.Status == InvoiceStatuses.Voided &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to);
+
+                    totalCount = await cancelledLines.CountAsync(token);
+
+                    var cancelledLinePage = await cancelledLines
+                        .OrderBy(item => item.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.Invoice.InvoiceNumber)
+                        .ThenBy(item => item.DisplayOrder)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip)
+                        .Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.InvoiceId,
+                            item.ItemCodeSnapshot,
+                            item.ItemNameEnglishSnapshot,
+                            item.Quantity,
+                            item.LineTotalAmount,
+                            item.TaxAmount,
+                            item.Invoice.InvoiceNumber,
+                            item.Invoice.LocalBusinessDate,
+                            item.Invoice.CustomerNameSnapshot,
+                            item.Invoice.GuestName,
+                            item.Invoice.VoidReason,
+                            BranchCode = item.Invoice.Branch.Code,
+                            BranchName = item.Invoice.Branch.Name
+                        })
+                        .ToArrayAsync(token);
+
+                    var cancelledLineEmployees =
+                        await GetPrimaryEmployeeNamesByLineAsync(
+                            cancelledLinePage.Select(item => item.Id).ToArray(),
+                            token);
+
+                    rows = cancelledLinePage
+                        .Select(item =>
+                        {
+                            var customerName =
+                                item.CustomerNameSnapshot ??
+                                item.GuestName ??
+                                "Walk-in Customer";
+
+                            var employeeName =
+                                cancelledLineEmployees.TryGetValue(
+                                    item.Id,
+                                    out var employeeNames)
+                                    ? employeeNames
+                                    : "Not assigned";
+
+                            return new TabularReportRowResult(
+                                item.Id.ToString(),
+                                item.ItemNameEnglishSnapshot,
+                                $"{item.BranchCode} - {item.BranchName} · " +
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · " +
+                                $"Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · " +
+                                $"{customerName} · Employee: {employeeName} · " +
+                                $"Qty {item.Quantity:0.###} · " +
+                                $"{item.VoidReason ?? "Cancelled"}",
+                                1,
+                                item.LineTotalAmount,
                                 item.TaxAmount);
                         })
                         .ToArray();
@@ -6304,7 +6460,13 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         return new TabularReportResult(
             requestedReportKey,
             "details",
-            branch.BranchId,
+            ((reportKey == "branch-performance" ||
+              reportKey == "branch-collection-report" ||
+              reportKey == "branch-wise-payment-method" ||
+              reportKey == "branch-service-performance") &&
+             branchFilterId is null)
+                ? 0
+                : branch.BranchId,
             from,
             to,
             asOfUtc,
@@ -6313,7 +6475,14 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             page,
             pageSize,
             totalCount,
-            rows);
+            rows,
+            ((reportKey == "branch-performance" ||
+              reportKey == "branch-collection-report" ||
+              reportKey == "branch-wise-payment-method" ||
+              reportKey == "branch-service-performance") &&
+             branchFilterId is null)
+                ? "All Branches"
+                : $"{branch.Code} - {branch.Name}");
     }
 
     public async Task<RefundReconciliationResult> GetRefundReconciliationAsync(DateOnly from, DateOnly to, CancellationToken token = default)
@@ -6928,15 +7097,56 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         }
     }
 
+    private async Task<ReportBranch> GetReportBranchAsync(
+        long? branchFilterId,
+        CancellationToken token)
+    {
+        var currentBranch = await GetCurrentReportBranchAsync(token);
+
+        if (branchFilterId is not long selectedBranchId ||
+            selectedBranchId == currentBranch.BranchId)
+        {
+            return currentBranch;
+        }
+
+        var selectedBranch = (await GetFilteredAuthorizedReportBranchesAsync(
+            selectedBranchId,
+            token)).Single();
+
+        return new ReportBranch(
+            selectedBranch.BranchId,
+            currentBranch.SalonId,
+            selectedBranch.CurrencyCode,
+            selectedBranch.CurrencyDigits,
+            selectedBranch.Code,
+            selectedBranch.Name);
+    }
+
     private async Task<ReportBranch> GetCurrentReportBranchAsync(CancellationToken token)
     {
         if (!_currentUserContext.IsAuthenticated || _currentUserContext.UserId is not long userId ||
             _currentUserContext.SalonId is not long salonId || _currentUserContext.BranchId is not long branchId)
             throw new UnauthorizedAccessException("An authenticated branch context is required.");
-        return await _dbContext.Branches.AsNoTracking().Where(item => item.Id == branchId && item.SalonId == salonId && item.IsActive &&
-                item.DeletedAtUtc == null && _dbContext.UserBranchAccess.Any(access => access.UserId == userId && access.BranchId == item.Id && access.IsActive))
-            .Select(item => new ReportBranch(item.Id, item.SalonId, item.Settings.CurrencyCode ?? item.Salon.Settings.CurrencyCode,
-                item.Settings.CurrencyDecimalDigits ?? item.Salon.Settings.CurrencyDecimalDigits)).SingleOrDefaultAsync(token)
+
+        return await _dbContext.Branches
+            .AsNoTracking()
+            .Where(item =>
+                item.Id == branchId &&
+                item.SalonId == salonId &&
+                item.IsActive &&
+                item.DeletedAtUtc == null &&
+                _dbContext.UserBranchAccess.Any(access =>
+                    access.UserId == userId &&
+                    access.BranchId == item.Id &&
+                    access.IsActive))
+            .Select(item => new ReportBranch(
+                item.Id,
+                item.SalonId,
+                item.Settings.CurrencyCode ?? item.Salon.Settings.CurrencyCode,
+                item.Settings.CurrencyDecimalDigits ?? item.Salon.Settings.CurrencyDecimalDigits,
+                item.Code,
+                item.Name))
+            .SingleOrDefaultAsync(token)
             ?? throw new KeyNotFoundException("Report branch was not found.");
     }
 
@@ -6964,7 +7174,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token = default)
+        CancellationToken token = default,
+        long? branchFilterId = null)
     {
         ValidateRange(from, to);
 
@@ -6986,49 +7197,56 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 await GetDailySalesPrintAsync(
                     from,
                     asOfUtc,
-                    token),
+                    token,
+                    branchFilterId),
 
             "sales-summary" =>
                 await GetDateWiseSalesPrintAsync(
                     from,
                     to,
                     asOfUtc,
-                    token),
+                    token,
+                    branchFilterId),
 
             "invoice-wise-sales" =>
                 await GetInvoiceWiseSalesPrintAsync(
                     from,
                     to,
                     asOfUtc,
-                    token),
+                    token,
+                    branchFilterId),
 
             "branch-performance" =>
                 await GetBranchWiseSalesPrintAsync(
                     from,
                     to,
                     asOfUtc,
-                    token),
+                    token,
+                    branchFilterId),
 
             "service-performance" =>
                 await GetServiceWiseSalesPrintAsync(
                     from,
                     to,
                     asOfUtc,
-                    token),
+                    token,
+                    branchFilterId),
 
             "staff-wise-sales" =>
                 await GetStaffWiseSalesPrintAsync(
                     from,
                     to,
                     asOfUtc,
-                    token),
+                    token,
+                    branchFilterId),
 
             "customer-wise-sales" =>
                 await GetCustomerWiseSalesPrintAsync(
                     from,
                     to,
                     asOfUtc,
-                    token),
+                    token,
+                    branchFilterId),
 
             _ => throw new KeyNotFoundException(
                 $"Sales report '{reportKey}' was not found.")
@@ -7038,9 +7256,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
     private async Task<SalesPrintReportResult> GetDailySalesPrintAsync(
         DateOnly date,
         DateTime asOfUtc,
-        CancellationToken token)
+        CancellationToken token,
+        long? branchFilterId)
     {
-        var branch = await GetCurrentReportBranchAsync(token);
+        var branch = await GetReportBranchAsync(branchFilterId, token);
 
         var branchInfo = await _dbContext.Branches
             .AsNoTracking()
@@ -7158,9 +7377,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token)
+        CancellationToken token,
+        long? branchFilterId)
     {
-        var branch = await GetCurrentReportBranchAsync(token);
+        var branch = await GetReportBranchAsync(branchFilterId, token);
         var branchInfo = await GetPrintBranchInfoAsync(branch, token);
 
         var data = await _dbContext.SalonInvoices
@@ -7245,9 +7465,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token)
+        CancellationToken token,
+        long? branchFilterId)
     {
-        var branch = await GetCurrentReportBranchAsync(token);
+        var branch = await GetReportBranchAsync(branchFilterId, token);
         var branchInfo = await GetPrintBranchInfoAsync(branch, token);
 
         var data = await _dbContext.SalonInvoices
@@ -7348,10 +7569,11 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token)
+        CancellationToken token,
+        long? branchFilterId)
     {
         var currentBranch =
-            await GetCurrentReportBranchAsync(token);
+            await GetReportBranchAsync(branchFilterId, token);
 
         // Existing authorization + branch calculation ko reuse kar rahe hain.
         var report =
@@ -7362,6 +7584,9 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 token);
 
         var rows = report.Rows
+            .Where(item =>
+                branchFilterId is null ||
+                item.BranchId == branchFilterId.Value)
             .Select(item =>
                 new SalesPrintRowResult(
                     string.Empty,
@@ -7408,10 +7633,11 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token)
+        CancellationToken token,
+        long? branchFilterId)
     {
         var branch =
-            await GetCurrentReportBranchAsync(token);
+            await GetReportBranchAsync(branchFilterId, token);
 
         var branchInfo =
             await GetPrintBranchInfoAsync(
@@ -7539,9 +7765,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token)
+        CancellationToken token,
+        long? branchFilterId)
     {
-        var branch = await GetCurrentReportBranchAsync(token);
+        var branch = await GetReportBranchAsync(branchFilterId, token);
         var branchInfo = await GetPrintBranchInfoAsync(branch, token);
 
         var data = await _dbContext.InvoiceLineEmployees
@@ -7613,10 +7840,11 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token)
+        CancellationToken token,
+        long? branchFilterId)
     {
         var branch =
-            await GetCurrentReportBranchAsync(token);
+            await GetReportBranchAsync(branchFilterId, token);
 
         var branchInfo =
             await GetPrintBranchInfoAsync(
@@ -7759,5 +7987,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
         long BranchId,
         long SalonId,
         string CurrencyCode,
-        int CurrencyDigits);
+        int CurrencyDigits,
+        string Code,
+        string Name);
 }
