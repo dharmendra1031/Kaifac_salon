@@ -127,8 +127,7 @@ public static class SalesReportPdf
         localReport.SetParameters(parameters);
         localReport.SetParameters(new ReportParameter("ReportTitle", summaryTitle));
         localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
-        if (string.Equals(report.ReportKey, "daily-sales", StringComparison.OrdinalIgnoreCase))
-            localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
+        localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
 
         var deviceInfo = CreatePdfDeviceInfo(report);
         return localReport.Render("PDF", deviceInfo);
@@ -219,8 +218,7 @@ public static class SalesReportPdf
         localReport.SetParameters(new ReportParameter(
             "ReportTitle", definition.EnglishTitle + " / " + definition.ArabicTitle));
         localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
-        if (isDailySalesDetails)
-            localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
+        localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
 
         if (isInvoiceWiseDetails)
         {
