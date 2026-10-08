@@ -109,8 +109,6 @@ public static class TabularReportPdf
                     report.ReportKey,
                     title,
                     false)),
-            new ReportParameter("ArabicReportTitle", GetLocalizedTitle(report.ReportKey, title, true)),
-
 
             new ReportParameter(
                 "BranchLabel",
@@ -219,6 +217,21 @@ public static class TabularReportPdf
                 "Language",
                 isArabic ? "ar" : "en")
         ]);
+
+        // Dedicated legacy RDLCs do not declare ArabicReportTitle.
+        // Send this extra parameter only to the common bilingual template,
+        // avoiding regressions in unrelated report PDF printing.
+        if (string.Equals(
+                rdlc.ResourceName,
+                DefaultResourceName,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            localReport.SetParameters([
+                new ReportParameter(
+                    "ArabicReportTitle",
+                    GetLocalizedTitle(report.ReportKey, title, true))
+            ]);
+        }
 
         return localReport.Render(
             "PDF",
