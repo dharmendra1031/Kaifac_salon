@@ -5155,6 +5155,51 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         ref resultCurrencyCode,
                         ref resultCurrencyDigits);
 
+                    if (hasActiveSalesFilters)
+                    {
+                        // Filtered branch totals must use the SAME invoice set
+                        // as invoice-level Details and filtered PDF/CSV.
+                        var matched = await _dbContext.SalonInvoices
+                            .AsNoTracking()
+                            .Where(item =>
+                                item.SalonId == branch.SalonId &&
+                                reportBranchIds.Contains(item.BranchId) &&
+                                item.Status == InvoiceStatuses.Posted &&
+                                item.CreatedAtUtc <= asOfUtc &&
+                                item.LocalBusinessDate >= from &&
+                                item.LocalBusinessDate <= to &&
+                                matchingSalesInvoiceIds.Contains(item.Id))
+                            .GroupBy(item => new
+                            {
+                                item.BranchId,
+                                item.Branch.Code,
+                                item.Branch.Name
+                            })
+                            .Select(group => new
+                            {
+                                group.Key.BranchId,
+                                group.Key.Code,
+                                group.Key.Name,
+                                InvoiceCount = group.Count(),
+                                Net = group.Sum(item => item.GrandTotalAmount - item.RefundedAmount),
+                                Refunds = group.Sum(item => item.RefundedAmount)
+                            })
+                            .OrderBy(item => item.BranchId)
+                            .ToArrayAsync(token);
+
+                        totalCount = matched.Length;
+                        rows = matched.Skip(skip).Take(pageSize)
+                            .Select(item => new TabularReportRowResult(
+                                item.BranchId.ToString(),
+                                item.Code + " - " + item.Name,
+                                "Filtered branch sales",
+                                item.InvoiceCount,
+                                item.Net,
+                                item.Refunds))
+                            .ToArray();
+                    }
+                    else
+                    {
                     var branchRows = (await GetBranchPerformanceCoreAsync(
                             from,
                             to,
@@ -5179,6 +5224,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                 item.NetSales,
                                 item.Refunds))
                         .ToArray();
+                    }
 
                     break;
                 }
