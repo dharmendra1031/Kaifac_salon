@@ -7365,7 +7365,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
      date,
      branch.CurrencyCode,
      branch.CurrencyDigits,
-     rows);
+     rows,
+            BuildBranchValue(branchInfo.Code, branchInfo.Name));
     }
 
     // ============================================================
@@ -7452,7 +7453,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             to,
             branch.CurrencyCode,
             branch.CurrencyDigits,
-            rows);
+            rows,
+            BuildBranchValue(branchInfo.Code, branchInfo.Name));
     }
 
 
@@ -7556,7 +7558,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             to,
             branch.CurrencyCode,
             branch.CurrencyDigits,
-            rows);
+            rows,
+            BuildBranchValue(branchInfo.Code, branchInfo.Name));
     }
 
 
@@ -7620,7 +7623,10 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             to,
             currentBranch.CurrencyCode,
             currentBranch.CurrencyDigits,
-            rows);
+            rows,
+            branchFilterId is null
+                ? "All Branches"
+                : BuildBranchValue(currentBranch.Code, currentBranch.Name));
     }
 
 
@@ -7752,7 +7758,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             to,
             branch.CurrencyCode,
             branch.CurrencyDigits,
-            rows);
+            rows,
+            BuildBranchValue(branchInfo.Code, branchInfo.Name));
     }
 
 
@@ -7832,7 +7839,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             to,
             branch.CurrencyCode,
             branch.CurrencyDigits,
-            rows);
+            rows,
+            BuildBranchValue(branchInfo.Code, branchInfo.Name));
     }
 
 
@@ -7943,7 +7951,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             to,
             branch.CurrencyCode,
             branch.CurrencyDigits,
-            rows);
+            rows,
+            BuildBranchValue(branchInfo.Code, branchInfo.Name));
     }
 
 
