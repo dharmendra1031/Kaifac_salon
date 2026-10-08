@@ -53,7 +53,7 @@ public static class ReportCatalog
                 Ready("staff-wise-sales", "Staff-wise Sales Report"),
                 Ready("customer-wise-sales", "Customer-wise Sales Report"),
                 Ready("discount-report", "Discount Report"),
-                Setup("cancelled-invoice-report", "Cancelled Invoice Report"),
+                Ready("cancelled-invoice-report", "Cancelled Invoice Report"),
                 Ready("refund-return-report", "Refund / Return Report"),
                 Ready("void-invoice-report", "Void Invoice Report"),
                 Ready("tax-vat-sales-report", "Tax/VAT Sales Report"),
