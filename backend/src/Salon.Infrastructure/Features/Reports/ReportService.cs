@@ -5328,7 +5328,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                             item.ItemNameEnglishSnapshot,
                             item.ItemNameArabicSnapshot,
                             item.ItemCodeSnapshot, item.LineType,
-                            item.UnitPriceSnapshot, item.Quantity, item.LineTotalAmount
+                            UnitPriceSnapshot = item.ChargedUnitPriceSnapshot, item.Quantity, item.LineTotalAmount
                         }).ToArrayAsync(token);
                     var employees = await GetPrimaryEmployeeNamesByLineAsync(
                         pageLines.Select(item => item.Id).ToArray(), token);
