@@ -11,7 +11,7 @@
     </DataSource>
   </DataSources>
   <DataSets>
-    <DataSet Name="SalesDetailRows">
+    <DataSet Name="DailySalesDetailRows">
       <Query>
         <DataSourceName>LocalData</DataSourceName>
         <CommandText>/* Local Query */</CommandText>
@@ -1223,7 +1223,7 @@
                 </TablixMember>
               </TablixMembers>
             </TablixRowHierarchy>
-            <DataSetName>SalesDetailRows</DataSetName>
+            <DataSetName>DailySalesDetailRows</DataSetName>
             <Top>4.60cm</Top>
             <Left>0cm</Left>
             <Height>2.18cm</Height>
