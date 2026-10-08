@@ -7866,6 +7866,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             })
             .SingleAsync(token);
 
+        var matchingSalesInvoiceIds = MatchingSalesInvoiceIds(filters);
         var total = await _dbContext.SalonInvoices
             .AsNoTracking()
             .Where(item =>
@@ -7874,7 +7875,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 item.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
                 item.LocalBusinessDate == date &&
-                MatchingSalesInvoiceIds(filters).Contains(item.Id))
+                matchingSalesInvoiceIds.Contains(item.Id))
             .GroupBy(_ => 1)
             .Select(group => new
             {
