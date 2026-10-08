@@ -490,6 +490,41 @@ public static class ReportContractValidator
             resourceName,
             $"{lowerName}.Top");
 
+        // Header items are allowed to share vertical space when they are
+        // intentionally placed side-by-side (for example logo + salon name).
+        // Only enforce vertical ordering when their horizontal areas overlap.
+        var upperLeft = ReadLengthCm(
+            ChildValue(upper, "Left"),
+            resourceName,
+            $"{upperName}.Left");
+
+        var upperWidth = ReadLengthCm(
+            ChildValue(upper, "Width"),
+            resourceName,
+            $"{upperName}.Width");
+
+        var lowerLeft = ReadLengthCm(
+            ChildValue(lower, "Left"),
+            resourceName,
+            $"{lowerName}.Left");
+
+        var lowerWidth = ReadLengthCm(
+            ChildValue(lower, "Width"),
+            resourceName,
+            $"{lowerName}.Width");
+
+        var upperRight = upperLeft + upperWidth;
+        var lowerRight = lowerLeft + lowerWidth;
+
+        var horizontallySeparate =
+            upperRight <= lowerLeft + toleranceCm ||
+            lowerRight <= upperLeft + toleranceCm;
+
+        if (horizontallySeparate)
+        {
+            return;
+        }
+
         if (upperTop + upperHeight >
             lowerTop + toleranceCm)
         {
