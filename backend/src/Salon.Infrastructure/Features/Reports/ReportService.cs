@@ -7960,6 +7960,26 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
     // COMMON PRINT HELPER
     // ============================================================
 
+    private static string BuildBranchValue(
+        string? branchCode,
+        string? branchName)
+    {
+        var code = branchCode?.Trim() ?? string.Empty;
+        var name = branchName?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return name;
+        }
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return code;
+        }
+
+        return $"{code} - {name}";
+    }
+
     private async Task<PrintBranchInfo> GetPrintBranchInfoAsync(
         ReportBranch branch,
         CancellationToken token)
