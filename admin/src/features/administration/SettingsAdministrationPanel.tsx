@@ -41,7 +41,6 @@ const salonSettingsPermissions = [
   'settings.currency.manage',
   'settings.tax.manage',
   'settings.languages.manage',
-  'settings.branch.manage',
 ] as const;
 
 function rebaseSettingsDraft(
