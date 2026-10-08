@@ -7867,6 +7867,16 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             .SingleAsync(token);
 
         var matchingSalesInvoiceIds = MatchingSalesInvoiceIds(filters);
+        var hasLineSelection = filters.ServiceId.HasValue ||
+            filters.EmployeeId.HasValue || filters.ProductId.HasValue;
+        var selectedLines = _dbContext.InvoiceLines.AsNoTracking()
+            .Where(line =>
+                (!filters.ServiceId.HasValue || line.ServiceId == filters.ServiceId.Value) &&
+                (!filters.ProductId.HasValue || line.ProductId == filters.ProductId.Value) &&
+                (!filters.EmployeeId.HasValue || _dbContext.InvoiceLineEmployees.Any(employee =>
+                    employee.InvoiceLineId == line.Id &&
+                    employee.EmployeeId == filters.EmployeeId.Value)));
+
         var total = await _dbContext.SalonInvoices
             .AsNoTracking()
             .Where(item =>
@@ -7875,7 +7885,8 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                 item.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
                 item.LocalBusinessDate == date &&
-                matchingSalesInvoiceIds.Contains(item.Id))
+                matchingSalesInvoiceIds.Contains(item.Id) &&
+                (!hasLineSelection || selectedLines.Any(line => line.InvoiceId == item.Id)))
             .GroupBy(_ => 1)
             .Select(group => new
             {
