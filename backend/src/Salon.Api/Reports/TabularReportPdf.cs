@@ -116,11 +116,9 @@ public static class TabularReportPdf
 
             new ReportParameter(
                 "BranchValue",
-                !string.IsNullOrWhiteSpace(report.BranchDisplay)
-                    ? report.BranchDisplay
-                    : report.BranchId > 0
-                        ? report.BranchId.ToString(CultureInfo.InvariantCulture)
-                        : (isArabic ? "جميع الفروع" : "All Branches")),
+                GetBranchDisplay(
+                    report,
+                    isArabic)),
 
             new ReportParameter(
                 "FromLabel",
@@ -1325,6 +1323,28 @@ public static class TabularReportPdf
             "<MarginLeft>0.24in</MarginLeft>" +
             "<MarginRight>0.24in</MarginRight>" +
             "</DeviceInfo>";
+    }
+
+    private static string GetBranchDisplay(
+        TabularReportResult report,
+        bool isArabic)
+    {
+        if (!string.IsNullOrWhiteSpace(report.BranchDisplay))
+        {
+            return isArabic &&
+                string.Equals(
+                    report.BranchDisplay,
+                    "All Branches",
+                    StringComparison.OrdinalIgnoreCase)
+                ? "جميع الفروع"
+                : report.BranchDisplay;
+        }
+
+        return report.BranchId > 0
+            ? report.BranchId.ToString(CultureInfo.InvariantCulture)
+            : isArabic
+                ? "جميع الفروع"
+                : "All Branches";
     }
 
     private static string GetLocalizedTitle(
