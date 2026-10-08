@@ -599,6 +599,11 @@ public static class ReportContractValidator
                 .Except(
                     xsdFields,
                     StringComparer.OrdinalIgnoreCase)
+                // HasLogo is a runtime-only boolean derived from the already
+                // validated ReportBranding logo bytes, not a persisted DB column.
+                .Where(name =>
+                    !string.Equals(dataSetName, ReportBrandingData.DataSourceName, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(name, "HasLogo", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(
                     name => name,
                     StringComparer.OrdinalIgnoreCase)
