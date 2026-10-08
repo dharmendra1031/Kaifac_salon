@@ -450,33 +450,27 @@ public static class SalesReportPdf
 
         foreach (var row in rows)
         {
-            var parts = row.Detail
-                .Split(
-                    " · ",
-                    StringSplitOptions.TrimEntries |
-                    StringSplitOptions.RemoveEmptyEntries);
-
-            var customerText = parts.ElementAtOrDefault(2) ?? string.Empty;
-            var fourthPart = parts.ElementAtOrDefault(3) ?? string.Empty;
-            var fourthIsEmployee = fourthPart.StartsWith(
-                "Employee:",
-                StringComparison.OrdinalIgnoreCase);
-            var mobileText = fourthIsEmployee
-                ? string.Empty
-                : fourthPart;
-            var employeeText = string.Join(
-                " · ",
-                fourthIsEmployee
-                    ? parts.Skip(3)
-                    : parts.Skip(4));
+            // Invoice-wise details remain one row per invoice. The service
+            // field lists the actual invoice items; customer and mobile are
+            // independent invoice snapshots, not positional guesses.
+            const string itemsMarker = " · Items: ";
+            var itemsStart = row.Detail.IndexOf(itemsMarker, StringComparison.Ordinal);
+            var customerHeader = itemsStart >= 0
+                ? row.Detail[..itemsStart]
+                : row.Detail;
+            var invoiceItems = itemsStart >= 0
+                ? "Items: " + row.Detail[(itemsStart + itemsMarker.Length)..]
+                : string.Empty;
+            var headerFields = customerHeader.Split(
+                " · ", StringSplitOptions.None);
+            var customerText = headerFields.ElementAtOrDefault(1) ?? string.Empty;
+            var mobileText = headerFields.ElementAtOrDefault(2) ?? string.Empty;
 
             table.Rows.Add(
-                FormatReportDateText(parts.ElementAtOrDefault(0)),
+                FormatReportDateText(headerFields.ElementAtOrDefault(0)),
                 row.Label,
-                parts.ElementAtOrDefault(1) ?? string.Empty,
-                string.IsNullOrWhiteSpace(employeeText)
-                    ? customerText
-                    : $"{customerText} · {employeeText}",
+                invoiceItems,
+                customerText,
                 mobileText,
                 row.Value,
                 row.SecondaryValue,
