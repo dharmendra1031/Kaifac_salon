@@ -14,34 +14,96 @@ public static class ReportEndpoints
         endpoints.MapGet("/api/reports/catalog", () => Results.Ok(ReportCatalog.All))
             .WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));
 
-        endpoints.MapGet("/api/reports/detail/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, int? page, int? pageSize, string? view, long? branchId, IReportService service, CancellationToken token) =>
+        endpoints.MapGet(
+            "/api/reports/filter-options",
+            async (
+                string reportKey,
+                DateOnly? from,
+                DateOnly? to,
+                DateTime? asOfUtc,
+                long? branchId,
+                IReportService service,
+                CancellationToken token) =>
+            {
+                if (from is null || to is null)
+                {
+                    return Results.ValidationProblem(
+                        new Dictionary<string, string[]>
+                        {
+                            ["dateRange"] = ["From and to dates are required."]
+                        });
+                }
+
+                try
+                {
+                    return Results.Ok(
+                        await service.GetReportFilterOptionsAsync(
+                            reportKey,
+                            from.Value,
+                            to.Value,
+                            asOfUtc ?? DateTime.UtcNow,
+                            branchId,
+                            token));
+                }
+                catch (ArgumentException exception)
+                {
+                    return Results.ValidationProblem(
+                        new Dictionary<string, string[]>
+                        {
+                            ["request"] = [exception.Message]
+                        });
+                }
+                catch (KeyNotFoundException)
+                {
+                    return Results.NotFound();
+                }
+            })
+            .WithTags("Reports")
+            .RequireAuthorization(policy =>
+                policy.RequireClaim("permission", ReportPermissionCodes.View));
+
+        endpoints.MapGet("/api/reports/detail/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, int? page, int? pageSize, string? view, long? branchId, long? invoiceId, long? serviceId, long? employeeId, long? customerId, long? productId, string? paymentMethodCode, IReportService service, CancellationToken token) =>
         {
             if (from is null || to is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["dateRange"] = ["From and to dates are required."] });
             try
             {
                 var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
+                var filters = new ReportFilterSelection(
+                    invoiceId,
+                    serviceId,
+                    employeeId,
+                    customerId,
+                    productId,
+                    paymentMethodCode);
                 var result = string.Equals(view, "details", StringComparison.OrdinalIgnoreCase)
-                    ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId)
-                    : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId);
+                    ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId, filters)
+                    : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId, filters);
                 return Results.Ok(result);
             }
             catch (ArgumentException exception) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["request"] = [exception.Message] }); }
             catch (KeyNotFoundException) { return Results.NotFound(); }
         }).WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));
 
-        endpoints.MapGet("/api/reports/export/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, string? view, long? branchId, IReportService service, CancellationToken token) =>
+        endpoints.MapGet("/api/reports/export/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, string? view, long? branchId, long? invoiceId, long? serviceId, long? employeeId, long? customerId, long? productId, string? paymentMethodCode, IReportService service, CancellationToken token) =>
         {
             if (from is null || to is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["dateRange"] = ["From and to dates are required."] });
             try
             {
                 var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
+                var filters = new ReportFilterSelection(
+                    invoiceId,
+                    serviceId,
+                    employeeId,
+                    customerId,
+                    productId,
+                    paymentMethodCode);
                 var csv = new StringBuilder("Key,Label,Detail,Count,Value,Secondary Value\r\n");
                 var page = 1;
                 while (true)
                 {
                     var result = string.Equals(view, "details", StringComparison.OrdinalIgnoreCase)
-                        ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId)
-                        : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId);
+                        ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId, filters)
+                        : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId, filters);
                     foreach (var row in result.Rows)
                         AppendCsv(csv, row.Key, row.Label, row.Detail, row.Count, row.Value, row.SecondaryValue);
                     if (page * result.PageSize >= result.TotalCount) break;
@@ -140,6 +202,12 @@ public static class ReportEndpoints
         string? view,
         string? language,
         long? branchId,
+        long? invoiceId,
+        long? serviceId,
+        long? employeeId,
+        long? customerId,
+        long? productId,
+        string? paymentMethodCode,
         IReportService service,
         IWebHostEnvironment environment,
         CancellationToken token) =>
@@ -172,6 +240,13 @@ public static class ReportEndpoints
                 StringComparison.OrdinalIgnoreCase);
 
             var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
+            var filters = new ReportFilterSelection(
+                invoiceId,
+                serviceId,
+                employeeId,
+                customerId,
+                productId,
+                paymentMethodCode);
 
             var brandingInfo =
                 await service.GetReportBrandingAsync(token);
@@ -214,7 +289,8 @@ public static class ReportEndpoints
                         to.Value,
                         snapshotUtc,
                         token,
-                        branchId);
+                        branchId,
+                        filters);
 
                 if (isDetails)
                 {
@@ -231,7 +307,8 @@ public static class ReportEndpoints
                             detailPageNumber,
                             200,
                             token,
-                            branchId);
+                            branchId,
+                            filters);
 
                         detailRows.AddRange(detailPage.Rows);
 
@@ -294,7 +371,8 @@ public static class ReportEndpoints
                             pageNumber,
                             200,
                             token,
-                            branchId)
+                            branchId,
+                            filters)
                         : await service.GetTabularReportAsync(
                             reportKey,
                             from.Value,
@@ -303,7 +381,8 @@ public static class ReportEndpoints
                             pageNumber,
                             200,
                             token,
-                            branchId);
+                            branchId,
+                            filters);
 
                     firstPage ??= pageResult;
                     rows.AddRange(pageResult.Rows);

@@ -4,6 +4,7 @@ import { adminLocaleTag } from '../../app/localeFormatting';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { AdminPage, FilterBar, PageTabs } from '../../shared/AdminSystem';
+import { SearchableSelect } from '../../shared/SearchableSelect';
 import {
   InlineAlert,
   Icon,
@@ -21,6 +22,7 @@ import {
   getPaymentReconciliation,
   getRefundReconciliation,
   getReportCatalog,
+  getReportFilterOptions,
   getSalesPerformance,
   getTabularReport,
   getTaxSummary,
@@ -32,6 +34,8 @@ import type {
   PaymentReconciliationReport,
   RefundReconciliationReport,
   ReportCategory,
+  ReportFilterOptions,
+  ReportFilterSelection,
   SalesPerformanceReport,
   TabularReport,
   TaxSummaryReport,
@@ -217,6 +221,17 @@ function monthStart(): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
+function emptyReportFilterOptions(): ReportFilterOptions {
+  return {
+    invoices: [],
+    services: [],
+    employees: [],
+    customers: [],
+    products: [],
+    paymentMethods: [],
+  };
+}
+
 export function ReportsPage() {
   const { session } = useAuth();
   const { locale, t } = useLocale();
@@ -232,6 +247,9 @@ export function ReportsPage() {
   const [pageSize, setPageSize] = useState(25);
   const [viewMode, setViewMode] = useState<ReportViewMode>('summary');
   const [branchFilterId, setBranchFilterId] = useState<number | null>(null);
+  const [reportFilters, setReportFilters] = useState<ReportFilterSelection>({});
+  const [reportFilterOptions, setReportFilterOptions] =
+    useState<ReportFilterOptions>(emptyReportFilterOptions);
   const [report, setReport] = useState<OperationalReport | null>(null);
   const [branchReport, setBranchReport] = useState<BranchPerformanceReport | null>(null);
   const [taxReport, setTaxReport] = useState<TaxSummaryReport | null>(null);
@@ -303,6 +321,8 @@ export function ReportsPage() {
       ? branchFilterId
       : branchFilterId ?? session?.user.currentBranchId ?? null
     : null;
+
+  const usesInvoiceFilter = reportKey === 'invoice-wise-sales';
 
   useEffect(() => {
     if (!token) return;
@@ -498,6 +518,49 @@ export function ReportsPage() {
   }, [beginLoading, range, reportKey, t, token]);
 
   useEffect(() => {
+    if (!token || !definition.isAvailable || !usesInvoiceFilter) {
+      setReportFilterOptions(emptyReportFilterOptions());
+      return;
+    }
+
+    let mounted = true;
+    getReportFilterOptions(
+      token,
+      reportKey,
+      range.from,
+      range.to,
+      reportSnapshotUtc.current,
+      selectedBranchId,
+    )
+      .then((result) => {
+        if (mounted && selectedReportKeyRef.current === reportKey) {
+          setReportFilterOptions(result);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (mounted) {
+          setError(
+            reason instanceof ApiError
+              ? reason
+              : new ApiError(0, t('Unable to load report filters')),
+          );
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [
+    definition.isAvailable,
+    range,
+    reportKey,
+    selectedBranchId,
+    t,
+    token,
+    usesInvoiceFilter,
+  ]);
+
+  useEffect(() => {
     if (!token || !definition.isAvailable) {
       setTabularReport(null);
       setError(null);
@@ -517,6 +580,7 @@ export function ReportsPage() {
       pageSize,
       viewMode,
       selectedBranchId,
+      reportFilters,
     )
       .then((result) => {
         if (
@@ -546,6 +610,7 @@ export function ReportsPage() {
     pageSize,
     range,
     reportKey,
+    reportFilters,
     selectedBranchId,
     t,
     token,
@@ -666,6 +731,7 @@ export function ReportsPage() {
         reportSnapshotUtc.current,
         viewMode,
         selectedBranchId,
+        reportFilters,
       );
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -713,6 +779,7 @@ export function ReportsPage() {
         viewMode,
         language,
         selectedBranchId,
+        reportFilters,
       );
 
       const url = URL.createObjectURL(blob);
@@ -809,6 +876,8 @@ export function ReportsPage() {
               setPage(1);
               setViewMode('summary');
               setBranchFilterId(null);
+              setReportFilters({});
+              setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
               setCategoryKey(item.key);
               setReportKey(nextReportKey);
@@ -835,6 +904,8 @@ export function ReportsPage() {
               setLoading(true);
               setPage(1);
               setViewMode('summary');
+              setReportFilters({});
+              setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
               setReportKey(nextReportKey);
             }}
@@ -859,6 +930,8 @@ export function ReportsPage() {
                 setBranchFilterId(
                   event.target.value === '' ? null : Number(event.target.value),
                 );
+                setReportFilters({});
+                setReportFilterOptions(emptyReportFilterOptions());
               }}
             >
               <option value="">
@@ -870,6 +943,27 @@ export function ReportsPage() {
                 </option>
               ))}
             </SelectInput>
+          </label>
+        )}
+        {usesInvoiceFilter && (
+          <label className="reports-filter-control">
+            {t('Invoice')}{' '}
+            <SearchableSelect
+              id="reports-invoice-filter"
+              value={reportFilters.invoiceId ? String(reportFilters.invoiceId) : ''}
+              options={reportFilterOptions.invoices}
+              onChange={(value) => {
+                setTabularReport(null);
+                setPage(1);
+                reportSnapshotUtc.current = new Date().toISOString();
+                setReportFilters((current) => ({
+                  ...current,
+                  invoiceId: value ? Number(value) : null,
+                }));
+              }}
+              placeholder={t('All Invoices')}
+              searchPlaceholder={t('Search invoice')}
+            />
           </label>
         )}
         <label className="reports-filter-control reports-filter-control--date">
@@ -927,6 +1021,8 @@ export function ReportsPage() {
           disabled={!from || (!isSingleDateReport && (!to || from > to)) || loading}
           onClick={() => {
             setPrintNotice(null);
+            setReportFilters({});
+            setReportFilterOptions(emptyReportFilterOptions());
             setRange({
               from,
               to: isSingleDateReport ? from : to,
