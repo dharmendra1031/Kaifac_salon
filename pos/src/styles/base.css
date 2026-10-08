@@ -154,6 +154,12 @@ svg {
   padding: 10px var(--pos-space-3);
 }
 
+.modern-pos-alert--success {
+  border-color: #b8e7c9;
+  background: #e9f8ee;
+  color: #17673a;
+}
+
 .field-error,
 .has-error,
 .field-invalid {

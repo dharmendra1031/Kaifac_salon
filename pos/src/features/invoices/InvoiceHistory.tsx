@@ -27,6 +27,7 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const detailRef = useRef<HTMLElement>(null);
+  const actionFormRef = useRef<HTMLElement>(null);
   const actionModeRef = useRef(invoice.actionMode);
   const processingRef = useRef(invoice.isProcessing);
   actionModeRef.current = invoice.actionMode;
@@ -101,6 +102,20 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
       detailRef.current?.focus({ preventScroll: true });
     });
   }
+
+  useEffect(() => {
+    if (!invoice.isOpen || !invoice.actionMode) return;
+    const focusFrame = window.requestAnimationFrame(() => {
+      const form = actionFormRef.current;
+      if (!form) return;
+      form.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      form.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(focusFrame);
+  }, [invoice.actionMode, invoice.isOpen]);
 
   return (
     <div className="invoice-history-shell">
@@ -296,6 +311,7 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
                 ) : (
                   <InvoiceDetail
                     actionMode={invoice.actionMode}
+                    actionFormRef={actionFormRef}
                     canRefund={invoice.canRefund}
                     canVoid={invoice.canVoid}
                     cashierName={session.user.fullName}

@@ -1035,6 +1035,11 @@
   padding: var(--pos-space-3);
 }
 
+.invoice-action-form:focus {
+  outline: 3px solid var(--pos-focus);
+  outline-offset: 2px;
+}
+
 .invoice-action-form label {
   display: grid;
   gap: var(--pos-space-2);

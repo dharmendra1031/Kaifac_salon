@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type { PosLocale } from '../../core/locale';
 import type { PosInvoice, PosSaleLineResult, PosWorkspace } from '../../core/types';
 import { PrintableReceipt } from './PrintableReceipt';
@@ -6,6 +7,7 @@ import { formatMoney } from './invoiceUtils';
 
 export function InvoiceDetail({
   actionMode,
+  actionFormRef,
   canRefund,
   canVoid,
   cashierName,
@@ -32,6 +34,7 @@ export function InvoiceDetail({
   onVoid,
 }: {
   actionMode: InvoiceActionMode;
+  actionFormRef: Ref<HTMLElement>;
   canRefund: boolean;
   canVoid: boolean;
   cashierName: string;
@@ -102,7 +105,12 @@ export function InvoiceDetail({
       )}
 
       {actionMode === 'refund' && (
-        <section className="invoice-action-form no-print">
+        <section
+          aria-label={copy.refund}
+          className="invoice-action-form no-print"
+          ref={actionFormRef}
+          tabIndex={-1}
+        >
           <div className="invoice-action-heading">
             <h3>{copy.refund}</h3>
             <strong>{formatMoney(selectedRefundTotal, currency, locale)}</strong>
@@ -166,7 +174,12 @@ export function InvoiceDetail({
       )}
 
       {actionMode === 'void' && (
-        <section className="invoice-action-form no-print">
+        <section
+          aria-label={copy.voidInvoice}
+          className="invoice-action-form no-print"
+          ref={actionFormRef}
+          tabIndex={-1}
+        >
           <div className="invoice-action-heading">
             <h3>{copy.voidInvoice}</h3>
             <strong>{formatMoney(invoice.totals.grandTotalAmount, currency, locale)}</strong>

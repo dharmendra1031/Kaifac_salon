@@ -130,7 +130,7 @@ function CheckoutScreen({
         workspace={checkout.workspace}
       />
 
-      {checkout.error && (
+      {checkout.error && !checkout.payment.isOpen && (
         <div className="modern-pos-alert" role="alert">
           {checkout.error}
         </div>
@@ -145,7 +145,7 @@ function CheckoutScreen({
       )}
 
       {checkout.completedInvoice && (
-        <div className="modern-pos-alert" role="status">
+        <div className="modern-pos-alert modern-pos-alert--success" role="status">
           {t('saleCompleted')}: {checkout.completedInvoice.invoice.invoiceNumber}
           <button
             disabled={isOpeningReport}
@@ -154,7 +154,11 @@ function CheckoutScreen({
           >
             {isOpeningReport ? 'Preparing PDF...' : t('print')}
           </button>
-          {reportError && <span role="alert">{reportError}</span>}
+        </div>
+      )}
+      {reportError && (
+        <div className="modern-pos-alert" role="alert">
+          {reportError}
         </div>
       )}
       {checkout.isCompletionUncertain && (

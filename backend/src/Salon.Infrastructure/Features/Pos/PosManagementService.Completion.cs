@@ -2,6 +2,7 @@ using System.Data;
 using Salon.Application.Features.Inventory;
 using Salon.Application.Features.Pos;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Salon.Infrastructure.Features.Pos;
 
@@ -145,7 +146,7 @@ internal sealed partial class PosManagementService
         {
             throw new PosConcurrencyException();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
             _dbContext.ChangeTracker.Clear();
             existing = await FindIdempotentInvoiceAsync(
@@ -154,6 +155,11 @@ internal sealed partial class PosManagementService
                 cancellationToken);
             if (existing is not null)
                 return await ReturnIdempotentAsync(existing, requestHash, cancellationToken);
+            _logger.LogError(
+                exception,
+                "POS sale database save failed for salon {SalonId} and branch {BranchId}.",
+                scope.SalonId,
+                command.Sale.BranchId);
             throw new PosConflictException(
                 "The POS sale could not be completed because related data changed.");
         }
