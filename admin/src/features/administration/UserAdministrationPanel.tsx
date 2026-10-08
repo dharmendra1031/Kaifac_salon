@@ -87,7 +87,6 @@ const emptyDraft: UserDraft = {
 
 const userFieldIds = {
   fullName: 'admin-user-name',
-  userType: 'admin-user-type',
   employeeId: 'admin-user-employee',
   email: 'admin-user-email',
   phone: 'admin-user-phone',
@@ -107,25 +106,6 @@ function assignmentKey(
   branchId?: number | null,
 ) {
   return `${roleId}|${scopeType}|${branchId ?? ''}|${uniqueKey()}`;
-}
-
-function userTypeLabel(value: string): string {
-  switch (value.toUpperCase()) {
-    case 'ADMIN':
-      return 'Admin';
-
-    case 'BRANCH_MANAGER':
-      return 'Branch manager';
-
-    case 'RECEPTIONIST':
-      return 'Receptionist';
-
-    case 'EMPLOYEE':
-      return 'Employee';
-
-    default:
-      return value.replaceAll('_', ' ');
-  }
 }
 
 export function UserAdministrationPanel({
@@ -1080,12 +1060,6 @@ export function UserAdministrationPanel({
                   </strong>
 
                   <small>
-                    {t(
-                      userTypeLabel(
-                        user.userType,
-                      ),
-                    )}{' '}
-                    ·{' '}
                     {t('{count} roles', {
                       count: roleCount,
                     })}
@@ -1308,46 +1282,6 @@ export function UserAdministrationPanel({
                     });
                   }}
                 />
-              </Field>
-
-              <Field
-                htmlFor="admin-user-type"
-                label={t('Account type')}
-                error={fieldError(
-                  'userType',
-                )}
-              >
-                <SelectInput
-                  id="admin-user-type"
-                  value={draft.userType}
-                  onChange={(event) => {
-                    clearClientError();
-
-                    setDraft({
-                      ...draft,
-                      userType:
-                        event.target.value,
-                    });
-                  }}
-                >
-                  <option value="ADMIN">
-                    {t('Admin')}
-                  </option>
-
-                  <option value="BRANCH_MANAGER">
-                    {t(
-                      'Branch manager',
-                    )}
-                  </option>
-
-                  <option value="RECEPTIONIST">
-                    {t('Receptionist')}
-                  </option>
-
-                  <option value="EMPLOYEE">
-                    {t('Employee')}
-                  </option>
-                </SelectInput>
               </Field>
 
               <Field
@@ -1691,15 +1625,7 @@ export function UserAdministrationPanel({
 
               <div className="role-assignment-list">
                 {draft.roleAssignments.map(
-                  (assignment) => {
-                    const showScope =
-                      hasMultipleSelectedBranches ||
-                      assignment.scopeType ===
-                      'SALON' ||
-                      draft.userType ===
-                      'ADMIN';
-
-                    return (
+                  (assignment) => (
                       <div
                         className="role-assignment-row"
                         key={
@@ -1741,8 +1667,7 @@ export function UserAdministrationPanel({
                           )}
                         />
 
-                        {showScope && (
-                          <SelectInput
+                        <SelectInput
                             value={
                               assignment.scopeType
                             }
@@ -1773,8 +1698,7 @@ export function UserAdministrationPanel({
                                 'Salon scope',
                               )}
                             </option>
-                          </SelectInput>
-                        )}
+                        </SelectInput>
 
                         {assignment.scopeType ===
                           'BRANCH' &&
@@ -1851,8 +1775,7 @@ export function UserAdministrationPanel({
                           {t('Remove')}
                         </ActionButton>
                       </div>
-                    );
-                  },
+                  ),
                 )}
 
                 {draft.roleAssignments
