@@ -251,8 +251,8 @@ public static class ReportEndpoints
                 ? string.Join(", ", principalRoles)
                 : httpContext.User.FindFirst("user_type")?.Value ?? "User";
             var generatedByText =
-                $"Printed By / طُبع بواسطة: {printedBy} · Role / الدور: {printedRole} · " +
-                $"Generated / تاريخ الطباعة: {DateTime.UtcNow.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} UTC";
+                $"Printed By: {printedBy}   |   Role: {printedRole}   |   " +
+                $"Generated: {DateTime.UtcNow.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} UTC";
             var filters = new ReportFilterSelection(
                 invoiceId,
                 serviceId,
@@ -301,6 +301,42 @@ public static class ReportEndpoints
                 filters.EmployeeId.HasValue || filters.CustomerId.HasValue ||
                 filters.ProductId.HasValue ||
                 !string.IsNullOrWhiteSpace(filters.PaymentMethodCode);
+            // Print filters show database labels from existing report dropdowns.
+            var selectedFiltersText = string.Empty;
+            if (salesPrintKey == "daily-sales" && hasSalesSelection)
+            {
+                var choices = await service.GetReportFilterOptionsAsync(
+                    salesPrintKey, from.Value, to.Value, snapshotUtc, branchId, token);
+                var active = new List<string>();
+
+                if (filters.InvoiceId is long invoiceKey)
+                    active.Add("Invoice: " + (choices.Invoices.FirstOrDefault(item =>
+                        item.Value == invoiceKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        invoiceKey.ToString(CultureInfo.InvariantCulture)));
+                if (filters.ServiceId is long serviceKey)
+                    active.Add("Service: " + (choices.Services.FirstOrDefault(item =>
+                        item.Value == serviceKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        serviceKey.ToString(CultureInfo.InvariantCulture)));
+                if (filters.EmployeeId is long employeeKey)
+                    active.Add("Employee: " + (choices.Employees.FirstOrDefault(item =>
+                        item.Value == employeeKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        employeeKey.ToString(CultureInfo.InvariantCulture)));
+                if (filters.CustomerId is long customerKey)
+                    active.Add("Customer: " + (choices.Customers.FirstOrDefault(item =>
+                        item.Value == customerKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        customerKey.ToString(CultureInfo.InvariantCulture)));
+                if (filters.ProductId is long productKey)
+                    active.Add("Product: " + (choices.Products.FirstOrDefault(item =>
+                        item.Value == productKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        productKey.ToString(CultureInfo.InvariantCulture)));
+                if (!string.IsNullOrWhiteSpace(filters.PaymentMethodCode))
+                    active.Add("Payment: " + (choices.PaymentMethods.FirstOrDefault(item =>
+                        item.Value == filters.PaymentMethodCode)?.Label ??
+                        filters.PaymentMethodCode));
+
+                selectedFiltersText = string.Join("   |   ", active);
+            }
+
             var onlyInvoiceSelection =
                 filters.InvoiceId.HasValue &&
                 !filters.ServiceId.HasValue && !filters.EmployeeId.HasValue &&
@@ -309,7 +345,7 @@ public static class ReportEndpoints
             var useDedicatedSalesLayout =
                 SalesReportPdf.Supports(salesPrintKey) &&
                 (!hasSalesSelection ||
-                    (salesPrintKey == "daily-sales" && isDetails) ||
+                    salesPrintKey == "daily-sales" ||
                     (salesPrintKey == "invoice-wise-sales" && onlyInvoiceSelection));
 
             if (useDedicatedSalesLayout)
@@ -357,7 +393,8 @@ public static class ReportEndpoints
                         detailRows,
                         branding,
                         printLanguage,
-                        generatedByText);
+                        generatedByText,
+                        selectedFiltersText);
                 }
                 else
                 {
@@ -377,7 +414,8 @@ public static class ReportEndpoints
                         printableReport,
                         branding,
                         printLanguage,
-                        generatedByText);
+                        generatedByText,
+                        selectedFiltersText);
                 }
             }
             else
