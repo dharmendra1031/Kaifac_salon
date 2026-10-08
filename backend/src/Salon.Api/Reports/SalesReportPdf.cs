@@ -443,9 +443,9 @@ public static class SalesReportPdf
         table.Columns.Add("PrimaryText", typeof(string));
         table.Columns.Add("SecondaryText", typeof(string));
         table.Columns.Add("MobileText", typeof(string));
+        table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("Value", typeof(decimal));
         table.Columns.Add("SecondaryValue", typeof(decimal));
-        table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("CurrencyCode", typeof(string));
 
         foreach (var row in rows)
