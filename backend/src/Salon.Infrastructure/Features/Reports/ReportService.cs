@@ -5533,7 +5533,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                         .ToArrayAsync(token);
 
                     var employeeNamesByLine =
-                        await GetPrimaryEmployeeNamesByLineAsync(
+                        await GetAssignedEmployeeNamesByLineAsync(
                             detailLines.Select(item => item.Id).ToArray(),
                             token);
 
@@ -5555,7 +5555,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
                                             line.Id,
                                             out var employeeNames)
                                             ? $" · Employee: {employeeNames}"
-                                            : " · Employee: Not assigned";
+                                            : " · Employee: —";
 
                                     return $"{itemName} x {line.Quantity:0.###}{employeeText}";
                                 })));
