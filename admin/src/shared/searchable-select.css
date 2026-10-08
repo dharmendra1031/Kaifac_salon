@@ -173,3 +173,15 @@
     max-width: calc(100vw - 28px);
   }
 }
+
+/* Keep report filter options readable without changing other dropdowns. */
+.reports-page .searchable-select__panel {
+  width: min(340px, calc(100vw - 36px));
+  min-width: 100%;
+}
+
+.reports-page .searchable-select__option > span:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
