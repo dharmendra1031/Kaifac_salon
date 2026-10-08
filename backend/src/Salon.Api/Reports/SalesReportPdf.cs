@@ -117,13 +117,12 @@ public static class SalesReportPdf
             isArabic,
             culture,
             decimalDigits);
-        // The view is explicit even when the selected report title contains "Summary".
-        parameters = parameters.Select(parameter =>
-            parameter.Name == "ReportTitle"
-                ? new ReportParameter("ReportTitle", parameter.Values[0] + " - Summary / ملخص")
-                : parameter).ToArray();
+        var summaryTitle =
+            (string.IsNullOrWhiteSpace(report.Title) ? definition.EnglishTitle : report.Title) +
+            " / " + definition.ArabicTitle + " - Summary / ملخص";
 
         localReport.SetParameters(parameters);
+        localReport.SetParameters(new ReportParameter("ReportTitle", summaryTitle));
         localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
 
         var deviceInfo = CreatePdfDeviceInfo(report);
@@ -205,6 +204,8 @@ public static class SalesReportPdf
                 culture,
                 decimalDigits));
 
+        localReport.SetParameters(new ReportParameter(
+            "ReportTitle", definition.EnglishTitle + " / " + definition.ArabicTitle));
         localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
 
         if (isInvoiceWiseDetails)
