@@ -322,7 +322,79 @@ export function ReportsPage() {
       : branchFilterId ?? session?.user.currentBranchId ?? null
     : null;
 
-  const usesInvoiceFilter = reportKey === 'invoice-wise-sales';
+  // Sales-only filters; unrelated report screens retain their existing behavior.
+  const salesFilterFields: Record<string, readonly (keyof ReportFilterSelection)[]> = {
+    "daily-sales": [
+        "invoiceId",
+        "serviceId",
+        "employeeId"
+    ],
+    "sales-summary": [
+        "invoiceId",
+        "serviceId",
+        "employeeId"
+    ],
+    "invoice-wise-sales": [
+        "invoiceId",
+        "serviceId",
+        "employeeId",
+        "customerId",
+        "productId"
+    ],
+    "branch-performance": [
+        "invoiceId"
+    ],
+    "service-performance": [
+        "serviceId",
+        "employeeId",
+        "invoiceId"
+    ],
+    "product-wise-sales": [
+        "productId",
+        "invoiceId"
+    ],
+    "staff-wise-sales": [
+        "employeeId",
+        "serviceId",
+        "invoiceId"
+    ],
+    "customer-wise-sales": [
+        "customerId",
+        "invoiceId"
+    ],
+    "discount-report": [
+        "invoiceId",
+        "employeeId"
+    ],
+    "cancelled-invoice-report": [
+        "invoiceId"
+    ],
+    "refund-return-report": [
+        "invoiceId"
+    ],
+    "void-invoice-report": [
+        "invoiceId"
+    ],
+    "tax-vat-sales-report": [
+        "invoiceId",
+        "serviceId",
+        "productId"
+    ],
+    "net-sales-vs-gross-sales": [
+        "invoiceId"
+    ]
+};
+  const activeSalesFilterFields = categoryKey === 'sales-reports'
+    ? (salesFilterFields[reportKey] ?? [])
+    : [];
+  const usesSalesSpecificFilters = activeSalesFilterFields.length > 0;
+  const salesFilterControls = [
+    { field: 'invoiceId', title: 'Invoice', placeholder: 'All Invoices', search: 'Search invoice', options: reportFilterOptions.invoices },
+    { field: 'serviceId', title: 'Service', placeholder: 'All Services', search: 'Search service', options: reportFilterOptions.services },
+    { field: 'employeeId', title: 'Staff', placeholder: 'All Staff', search: 'Search staff', options: reportFilterOptions.employees },
+    { field: 'customerId', title: 'Customer', placeholder: 'All Customers', search: 'Search customer', options: reportFilterOptions.customers },
+    { field: 'productId', title: 'Product', placeholder: 'All Products', search: 'Search product', options: reportFilterOptions.products },
+  ] as const;
 
   useEffect(() => {
     if (!token) return;
@@ -353,7 +425,6 @@ export function ReportsPage() {
   }, [clearVisibleReportData, range, reportKey]);
 
   useEffect(() => {
-    reportSnapshotUtc.current = new Date().toISOString();
     setPage(1);
     setTabularReport(null);
     setError(null);
@@ -361,7 +432,6 @@ export function ReportsPage() {
   }, [viewMode]);
 
   useEffect(() => {
-    reportSnapshotUtc.current = new Date().toISOString();
     setPage(1);
     setTabularReport(null);
   }, [pageSize]);
@@ -518,7 +588,7 @@ export function ReportsPage() {
   }, [beginLoading, range, reportKey, t, token]);
 
   useEffect(() => {
-    if (!token || !definition.isAvailable || !usesInvoiceFilter) {
+    if (!token || !definition.isAvailable || !usesSalesSpecificFilters) {
       setReportFilterOptions(emptyReportFilterOptions());
       return;
     }
@@ -557,7 +627,7 @@ export function ReportsPage() {
     selectedBranchId,
     t,
     token,
-    usesInvoiceFilter,
+    usesSalesSpecificFilters,
   ]);
 
   useEffect(() => {
@@ -945,27 +1015,29 @@ export function ReportsPage() {
             </SelectInput>
           </label>
         )}
-        {usesInvoiceFilter && (
-          <label className="reports-filter-control">
-            {t('Invoice')}{' '}
-            <SearchableSelect
-              id="reports-invoice-filter"
-              value={reportFilters.invoiceId ? String(reportFilters.invoiceId) : ''}
-              options={reportFilterOptions.invoices}
-              onChange={(value) => {
-                setTabularReport(null);
-                setPage(1);
-                reportSnapshotUtc.current = new Date().toISOString();
-                setReportFilters((current) => ({
-                  ...current,
-                  invoiceId: value ? Number(value) : null,
-                }));
-              }}
-              placeholder={t('All Invoices')}
-              searchPlaceholder={t('Search invoice')}
-            />
-          </label>
-        )}
+        {salesFilterControls
+          .filter(({ field }) => activeSalesFilterFields.includes(field))
+          .map(({ field, title, placeholder, search, options }) => (
+            <label className="reports-filter-control" key={field}>
+              {t(title)}{' '}
+              <SearchableSelect
+                id={`reports-${field}-filter`}
+                value={reportFilters[field] ? String(reportFilters[field]) : ''}
+                options={options}
+                onChange={(value) => {
+                  setTabularReport(null);
+                  setPage(1);
+                  reportSnapshotUtc.current = new Date().toISOString();
+                  setReportFilters((current) => ({
+                    ...current,
+                    [field]: value ? Number(value) : null,
+                  }));
+                }}
+                placeholder={t(placeholder)}
+                searchPlaceholder={t(search)}
+              />
+            </label>
+          ))}
         <label className="reports-filter-control reports-filter-control--date">
           {/*//{t('From')}{' '}*/}
           {t(isSingleDateReport ? 'Date' : 'From')}{' '}
@@ -989,7 +1061,6 @@ export function ReportsPage() {
               onChange={(event) => {
                 setTabularReport(null);
                 setPage(1);
-                reportSnapshotUtc.current = new Date().toISOString();
                 setViewMode(event.target.value as ReportViewMode);
               }}
             >
@@ -1021,8 +1092,7 @@ export function ReportsPage() {
           disabled={!from || (!isSingleDateReport && (!to || from > to)) || loading}
           onClick={() => {
             setPrintNotice(null);
-            setReportFilters({});
-            setReportFilterOptions(emptyReportFilterOptions());
+            reportSnapshotUtc.current = new Date().toISOString();
             setRange({
               from,
               to: isSingleDateReport ? from : to,
