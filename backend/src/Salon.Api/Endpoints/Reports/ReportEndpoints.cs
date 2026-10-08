@@ -213,7 +213,8 @@ public static class ReportEndpoints
                         from.Value,
                         to.Value,
                         snapshotUtc,
-                        token);
+                        token,
+                        branchId);
 
                 if (isDetails)
                 {
