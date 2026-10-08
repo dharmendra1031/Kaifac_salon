@@ -132,7 +132,7 @@ public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext 
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
-                item.IsPrimary &&
+                (canonicalKey == "daily-sales" || item.IsPrimary) &&
                 item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
                 item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
