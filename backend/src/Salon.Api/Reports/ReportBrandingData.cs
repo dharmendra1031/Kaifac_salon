@@ -18,19 +18,16 @@ public sealed class ReportBrandingData
     private ReportBrandingData(
         string salonName,
         byte[] logoBytes,
-        string logoMimeType,
-        bool hasLogo)
+        string logoMimeType)
     {
         SalonName = salonName;
         LogoBytes = logoBytes;
         LogoMimeType = logoMimeType;
-        HasLogo = hasLogo;
     }
 
     public string SalonName { get; }
     public byte[] LogoBytes { get; }
     public string LogoMimeType { get; }
-    public bool HasLogo { get; }
 
     public static ReportBrandingData Create(
         string? salonName,
@@ -48,8 +45,7 @@ public sealed class ReportBrandingData
                 : TransparentPixel,
             hasLogo && !string.IsNullOrWhiteSpace(logoMimeType)
                 ? logoMimeType
-                : "image/png",
-            hasLogo);
+                : "image/png");
     }
 
     public void AddTo(LocalReport report)
@@ -64,13 +60,11 @@ public sealed class ReportBrandingData
         table.Columns.Add("SalonName", typeof(string));
         table.Columns.Add("Logo", typeof(byte[]));
         table.Columns.Add("LogoMimeType", typeof(string));
-        table.Columns.Add("HasLogo", typeof(bool));
 
         table.Rows.Add(
             SalonName,
             LogoBytes,
-            LogoMimeType,
-            HasLogo);
+            LogoMimeType);
 
         report.DataSources.Add(
             new ReportDataSource(
