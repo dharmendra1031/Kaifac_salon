@@ -273,9 +273,14 @@ public static class SalesReportPdf
                     dateText = report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
                     invoiceNumber = row.Label;
                     primaryText = parts.ElementAtOrDefault(0) ?? string.Empty;
+                    // Mobile and already-resolved employee names come from the
+                    // existing report detail; do not change its query or contract.
                     secondaryText = string.Join(
-                        " · ",
-                        parts.Skip(1));
+                        Environment.NewLine,
+                        parts.Skip(1).Select(part => part.StartsWith(
+                                "Employee:", StringComparison.OrdinalIgnoreCase)
+                            ? "Employee / الموظف:" + part["Employee:".Length..]
+                            : part));
                     break;
 
                 case "customer-wise-sales":
@@ -467,6 +472,7 @@ public static class SalesReportPdf
                 "service-performance" => ("الخدمة / الكمية", "العميل / الموظف", "المبلغ", "الضريبة"),
                 "staff-wise-sales" => ("الموظف", "الخدمة / العميل", "المبلغ", "الضريبة"),
                 "branch-performance" => ("الفرع", "العميل / الموظف", "صافي المبيعات", "المرتجعات"),
+                "daily-sales" => ("العميل", "الجوال / الموظف", "صافي المبيعات", "المرتجعات"),
                 _ => ("العميل", "الجوال", "صافي المبيعات", "المرتجعات")
             };
         }
@@ -476,6 +482,7 @@ public static class SalesReportPdf
             "service-performance" => ("Service / Qty", "Customer", "Amount", "Tax"),
             "staff-wise-sales" => ("Staff", "Service / Customer", "Amount", "Tax"),
             "branch-performance" => ("Branch", "Customer / Employee", "Net Sales", "Refunds"),
+            "daily-sales" => ("Customer", "Mobile / Employee", "Net Sales", "Refunds"),
             _ => ("Customer", "Mobile", "Net Sales", "Refunds")
         };
     }
