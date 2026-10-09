@@ -15,7 +15,7 @@ Run these commands in PowerShell **from the repository root**, with Node.js 22.1
 - **Full** calls the existing `verify-development.ps1`, preserving Backend Release build, Admin/POS lint, CSS audit and production builds, and adding the existing Admin/POS Node unit tests.
 - Both commands write `.artifacts/test-results/latest.json` (ignored by Git). Use `-ReportPath` to choose a different path.
 - A nonzero process exit code represents a failed implemented check. `PASS` means that exact check completed successfully. `NOT_TESTED` means the corresponding coverage has not been implemented or was outside the selected mode.
-- Browser/end-to-end, SQL integration, business workflow and changed-file impact checks are **not implemented by Phase 1**. Never present a green Quick/Full result as proof of those workflows.
+- Backend-connected browser/end-to-end, SQL integration, business workflow and changed-file impact checks are **not implemented by Phase 1**. Separate mocked cloud browser smoke tests are documented below. Never present a green Quick/Full result as proof of those workflows.
 
 The Node unit test entrypoint is `npm run test:unit` in each frontend. Tests are discovered automatically from the existing `*.test.mjs` files. Node 22 is needed because these tests import TypeScript sources using the native strip-types support. The existing application build can still use its separately declared runtime requirements.
 
@@ -31,11 +31,22 @@ The Node unit test entrypoint is `npm run test:unit` in each frontend. Tests are
 
 These are *unit* tests, not complete bill posting or payment transaction tests.
 
+## Cloud UI screen checks (GitHub Actions)
+
+Workflow: `.github/workflows/cloud-ui.yml` — **Cloud UI Screen Tests**. GitHub cloud runner installs Chromium, starts Admin and POS Vite dev servers, and runs responsive Playwright checks with deterministic mocked API responses.
+
+- Trigger: relevant Admin/POS/UI-test changes to `development`, relevant pull requests, or manual **Actions → Cloud UI Screen Tests → Run workflow**.
+- Initial 6 scenarios, each at 1440px desktop and 390px mobile: Admin login and dashboard, first-time setup, Admin New User/Role area, Services, POS login and catalog, restricted-role navigation.
+- Results: **Actions → Workflow run → Artifacts → cloud-ui-report-...**. Open `playwright-report/index.html` in the downloaded artifact for screenshots, assertion failures, browser traces and video on failure.
+- Screenshots are captured even for passing tests and attached to the HTML report. Responsive overflow and JavaScript page errors are checked; screenshot pixel-to-pixel baselines are **not yet implemented**.
+- **Important boundary:** API responses are intentionally mocked in browser. The cloud UI suite verifies components, navigation and fixture-based interactions, **not live backend authorization, SQL persistence, real sales or RDLC correctness**. Production `saloonshams` is never contacted.
+- Expand screen coverage incrementally with real fixture shapes. New unrecognized fixture API requests return 501 so tests don't silently pass without data.
+
 ## Planned phases (NOT TESTED until implemented)
 
 1. **Isolated test database** — separate SQL Server database with deterministic salon/branch/users and repeatable cleanup. Never point tests at `saloonshams`.
 2. **Backend integration** — ASP.NET Core requests, effective module permissions, role and branch isolation, transactions, invoice posting/discount/refund, migration correctness.
-3. **Browser smoke tests** — Admin/POS login, user creation, role assignments, module visibility, services, appointments, billing, payments, reports. Screenshots and console/network failures should be captured.
+3. **Backend-connected browser smoke tests** — Extend the mocked UI checks to exercise real API/SQL flows: user creation, role assignments, module visibility, appointments, billing, payments, and reports. Screenshots and console/network failures should be captured.
 4. **Change impact selection** — map changed source files to responsible feature suites, always test cross-feature dependencies.
 5. **Full business regression** — run all implemented suites before production publish, including SQL persistence, report datasets, and RDLC PDF output.
 
