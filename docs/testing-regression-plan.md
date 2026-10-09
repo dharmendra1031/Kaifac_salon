@@ -36,11 +36,14 @@ These are *unit* tests, not complete bill posting or payment transaction tests.
 Workflow: `.github/workflows/cloud-ui.yml` — **Cloud UI Screen Tests**. GitHub cloud runner installs Chromium, starts Admin and POS Vite dev servers, and runs responsive Playwright checks with deterministic mocked API responses.
 
 - Trigger: **every push to `development`**, every pull request, or manual **Actions → Cloud UI Screen Tests → Run workflow**. This keeps UI screenshots current even for backend-only changes; API contract testing is still separate.
-- Initial 6 scenarios, each at 1440px desktop and 390px mobile: Admin login and dashboard, first-time setup, Admin New User/Role area, Services, POS login and catalog, restricted-role navigation.
+- Initial screen suite plus 10 new interaction scenarios, primarily at 1440px desktop and 390px mobile: Admin login, setup, dashboard, users, services, roles editor, branch editor, module toggle/reset, salon settings, category modal, POS login/catalog, held bills, invoice history, permission navigation, Arabic RTL and mobile navigation (desktop-only mobile-menu test is skipped by design).
 - Results: **Actions → Workflow run → Artifacts → cloud-ui-report-...**. Open `playwright-report/index.html` in the downloaded artifact for screenshots, assertion failures, browser traces and video on failure.
 - Screenshots are captured even for passing tests and attached to the HTML report. Responsive overflow and JavaScript page errors are checked; screenshot pixel-to-pixel baselines are **not yet implemented**.
 - **Important boundary:** API responses are intentionally mocked in browser. The cloud UI suite verifies components, navigation and fixture-based interactions, **not live backend authorization, SQL persistence, real sales or RDLC correctness**. Production `saloonshams` is never contacted.
 - Expand screen coverage incrementally with real fixture shapes. New unrecognized fixture API requests return 501 so tests don't silently pass without data.
+- Current fixtures and test selectors are maintained in `tests/cloud-ui/fixtures.mjs`, `screens.spec.mjs` and `interactions.spec.mjs`. Each newly added page must test meaningful controls rather than treating a rendered error banner as successful page coverage.
+- **Remaining Admin pages not yet covered in depth:** Customers, Employees, Appointments, Attendance, Inventory, Products, Membership Plans, Subscriptions, Loyalty, Commissions, Payroll, Service Packages and Reports. POS payments, refund/void, barcode, register and narrow-tablet workflows also remain NOT TESTED.
+
 
 ## Planned phases (NOT TESTED until implemented)
 
