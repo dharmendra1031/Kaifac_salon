@@ -65,6 +65,7 @@ export const modules = [
 ];
 
 export const workspace = {
+  enabledModuleCodes: ['CUSTOMERS', 'SERVICES', 'APPOINTMENTS', 'POS', 'EMPLOYEES', 'PRODUCTS', 'MEMBERSHIP', 'PACKAGES', 'LOYALTY'],
   discountReasons: ['Promotion'],
   branch: {
     id: 1, code: 'MAIN', name: 'Cloud Test Branch', posNo: 1, salonName: 'Cloud UI Demo',
