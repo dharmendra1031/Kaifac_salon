@@ -16,6 +16,9 @@ internal sealed partial class PosSalePricingService
         bool canApplyDiscount,
         CancellationToken cancellationToken)
     {
+        var enabledModules = await _moduleAccessResolver.GetEnabledModuleCodesAsync(
+            scope.SalonId, runtime.BranchId, cancellationToken);
+
         var normalizedLines = sale.Lines.Select((line, index) => new
         {
             Input = line,
@@ -28,6 +31,21 @@ internal sealed partial class PosSalePricingService
         {
             throw new PosConflictException(
                 "Memberships and packages require a saved customer.");
+        }
+
+        // Direct quote/sale API requests must follow the same branch module rules as the catalog.
+        foreach (var line in normalizedLines)
+        {
+            var requiredModule = line.Type switch
+            {
+                InvoiceLineTypes.Product => "PRODUCTS",
+                InvoiceLineTypes.Membership => "MEMBERSHIP",
+                InvoiceLineTypes.Package => "PACKAGES",
+                _ => null
+            };
+            if (requiredModule is not null && !enabledModules.Contains(requiredModule))
+                throw new PosConflictException(
+                    $"The {requiredModule} module is disabled for this POS branch.");
         }
 
         var serviceIds = normalizedLines
@@ -59,7 +77,12 @@ internal sealed partial class PosSalePricingService
                 item.DeletedAtUtc == null &&
                 // Catalog bypass karke inactive category ki service bill na ho sake.
                 item.Category.IsActive &&
-                item.Category.DeletedAtUtc == null)
+                item.Category.DeletedAtUtc == null &&
+                // Catalog visibility is not an authorization boundary: repeat branch validation on posting.
+                item.BranchAvailability.Any(availability =>
+                    availability.BranchId == runtime.BranchId &&
+                    availability.IsActive &&
+                    availability.DeletedAtUtc == null))
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         var serviceOverrides = await _dbContext.BranchServicePriceOverrides.AsNoTracking()
             .Where(item =>
