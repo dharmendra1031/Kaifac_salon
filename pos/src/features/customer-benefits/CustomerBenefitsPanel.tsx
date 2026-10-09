@@ -4,6 +4,7 @@ import type { BenefitCustomer, CustomerBenefits } from './useCustomerBenefits';
 
 export function CustomerBenefitsPanel({
   benefits,
+  enabledModuleCodes,
   copy,
   isLoading,
   isSearching,
@@ -17,6 +18,7 @@ export function CustomerBenefitsPanel({
   selectedCustomer,
 }: {
   benefits: CustomerBenefits | null;
+  enabledModuleCodes: string[];
   copy: PosOperationsCopy;
   isLoading: boolean;
   isSearching: boolean;
@@ -93,7 +95,7 @@ export function CustomerBenefitsPanel({
           ) : (
             benefits && (
               <div className="benefit-groups">
-                <section className="loyalty-card">
+                {enabledModuleCodes.includes('LOYALTY') && <section className="loyalty-card">
                   <small>{copy.loyaltyPoints}</small>
                   <strong>
                     {benefits.loyalty.currentPoints.toLocaleString(numberLocale(locale))}
@@ -104,9 +106,9 @@ export function CustomerBenefitsPanel({
                       ? formatDateTime(benefits.loyalty.lastTransactionAtUtc, locale)
                       : '—'}
                   </span>
-                </section>
+                </section>}
 
-                <section className="benefit-group">
+                {enabledModuleCodes.includes('MEMBERSHIP') && <section className="benefit-group">
                   <div className="pos-tool-heading">
                     <h3>{copy.memberships}</h3>
                     <small>{benefits.memberships.length}</small>
@@ -137,9 +139,9 @@ export function CustomerBenefitsPanel({
                       </article>
                     ))
                   )}
-                </section>
+                </section>}
 
-                <section className="benefit-group">
+                {enabledModuleCodes.includes('PACKAGES') && <section className="benefit-group">
                   <div className="pos-tool-heading">
                     <h3>{copy.packages}</h3>
                     <small>{benefits.packages.length}</small>
@@ -187,7 +189,7 @@ export function CustomerBenefitsPanel({
                       </article>
                     ))
                   )}
-                </section>
+                </section>}
               </div>
             )
           )}
