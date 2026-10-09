@@ -6,9 +6,10 @@ using Salon.Infrastructure.Features.Configuration;
 
 namespace Salon.Infrastructure.Features.Pos;
 
-internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
+internal sealed class PosWorkspaceReader(SalonDbContext dbContext, ModuleAccessResolver moduleAccessResolver)
 {
     private readonly SalonDbContext _dbContext = dbContext;
+    private readonly ModuleAccessResolver _moduleAccessResolver = moduleAccessResolver;
 
     public async Task<PosWorkspaceResult> GetWorkspaceAsync(
         PosScope scope,
@@ -90,7 +91,12 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
 
         var discountReasons = await DiscountReasonCatalog.ReadAsync(
             _dbContext, scope.SalonId, runtime.BranchId, cancellationToken);
-        return new PosWorkspaceResult(branch, effectiveMethods, discountReasons);
+        var enabledModuleCodes = await _moduleAccessResolver.GetEnabledModuleCodesAsync(
+            scope.SalonId, runtime.BranchId, cancellationToken);
+        return new PosWorkspaceResult(branch, effectiveMethods, discountReasons)
+        {
+            EnabledModuleCodes = enabledModuleCodes.OrderBy(code => code).ToArray()
+        };
     }
 
     public async Task<IReadOnlyCollection<PosCatalogItemResult>> GetCatalogAsync(
@@ -99,6 +105,8 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
         PosCatalogQuery query,
         CancellationToken cancellationToken)
     {
+        var enabledModules = await _moduleAccessResolver.GetEnabledModuleCodesAsync(
+            scope.SalonId, runtime.BranchId, cancellationToken);
         var search = NormalizeOptional(query.Search);
         var servicesQuery = _dbContext.Services.AsNoTracking().Where(item =>
             item.SalonId == scope.SalonId &&
@@ -112,11 +120,11 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext)
                 availability.IsActive &&
                 availability.DeletedAtUtc == null));
         var productsQuery = _dbContext.Products.AsNoTracking().Where(item =>
-            item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
+            item.SalonId == scope.SalonId && enabledModules.Contains("PRODUCTS") && item.IsActive && item.DeletedAtUtc == null);
         var membershipsQuery = _dbContext.MembershipPlans.AsNoTracking().Where(item =>
-            item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
+            item.SalonId == scope.SalonId && enabledModules.Contains("MEMBERSHIP") && item.IsActive && item.DeletedAtUtc == null);
         var packagesQuery = _dbContext.ServicePackages.AsNoTracking().Where(item =>
-            item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
+            item.SalonId == scope.SalonId && enabledModules.Contains("PACKAGES") && item.IsActive && item.DeletedAtUtc == null);
 
         if (search is not null)
         {
