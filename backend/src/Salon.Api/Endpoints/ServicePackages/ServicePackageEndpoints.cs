@@ -16,40 +16,42 @@ public static class ServicePackageEndpoints
         packages.MapGet("/options", GetOptionsAsync)
             .WithName("GetServicePackageOptions")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.View));
+                policy.RequireAssertion(context =>
+                    context.User.HasClaim("permission", "packages.view") ||
+                    context.User.HasClaim("permission", ServicePermissionCodes.View)));
 
         packages.MapGet("/", GetPackagesAsync)
             .WithName("GetServicePackages")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.View));
+                policy.RequireClaim("permission", "packages.view"));
 
         packages.MapGet("/{id:long}", GetPackageAsync)
             .WithName("GetServicePackage")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.View));
+                policy.RequireClaim("permission", "packages.view"));
 
         packages.MapPost("/", CreatePackageAsync)
             .WithName("CreateServicePackage")
             .RequireAuthorization(policy =>
             {
-                policy.RequireClaim("permission", ServicePermissionCodes.View);
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+                policy.RequireClaim("permission", "packages.view");
+                policy.RequireClaim("permission", "packages.manage");
             });
 
         packages.MapPut("/{id:long}", UpdatePackageAsync)
             .WithName("UpdateServicePackage")
             .RequireAuthorization(policy =>
             {
-                policy.RequireClaim("permission", ServicePermissionCodes.View);
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+                policy.RequireClaim("permission", "packages.view");
+                policy.RequireClaim("permission", "packages.manage");
             });
 
         packages.MapPatch("/{id:long}/status", ChangePackageStatusAsync)
             .WithName("ChangeServicePackageStatus")
             .RequireAuthorization(policy =>
             {
-                policy.RequireClaim("permission", ServicePermissionCodes.View);
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+                policy.RequireClaim("permission", "packages.view");
+                policy.RequireClaim("permission", "packages.manage");
             });
 
         var branchPrices = endpoints
