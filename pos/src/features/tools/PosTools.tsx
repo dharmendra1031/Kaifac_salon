@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { posToolsTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
-import type { PosSession } from '../../core/types';
+import type { PosSession, PosWorkspace } from '../../core/types';
+import { apiRequest } from '../../shared/api/apiClient';
 import type { PosOpenRequest, PosToolTab } from '../../shared/types/posOperations';
 import { BarcodePanel } from '../barcode/BarcodePanel';
 import { useBarcode } from '../barcode/useBarcode';
@@ -23,6 +24,12 @@ export function PosTools({
   const copy = posToolsTranslations[locale];
   const branchId = session.user.currentBranchId || session.user.defaultBranchId;
   const [isOpen, setIsOpen] = useState(false);
+  // POS features depend on the effective modules of the current branch, not the user role alone.
+  const [enabledModuleCodes, setEnabledModuleCodes] = useState<string[]>([]);
+  const productsEnabled = enabledModuleCodes.includes('PRODUCTS');
+  const benefitsEnabled = ['LOYALTY', 'MEMBERSHIP', 'PACKAGES'].some((code) =>
+    enabledModuleCodes.includes(code),
+  );
   const [activeTab, setActiveTab] = useState<PosToolTab>('held');
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -34,7 +41,7 @@ export function PosTools({
   const benefits = useCustomerBenefits({
     branchId,
     copy,
-    enabled: isOpen && activeTab === 'benefits',
+    enabled: benefitsEnabled && isOpen && activeTab === 'benefits',
     session,
   });
   const register = useRegister({
@@ -42,6 +49,21 @@ export function PosTools({
     branchId,
     session,
   });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setEnabledModuleCodes([]); // Fail closed while switching/loading branch permissions.
+    void apiRequest<PosWorkspace>(
+      `/api/pos/workspace?branchId=${encodeURIComponent(branchId)}`,
+      { signal: controller.signal },
+      session.accessToken,
+    ).then((workspace) => {
+      if (!controller.signal.aborted) setEnabledModuleCodes(workspace.enabledModuleCodes ?? []);
+    }).catch(() => {
+      if (!controller.signal.aborted) setEnabledModuleCodes([]);
+    });
+    return () => controller.abort();
+  }, [branchId, session.accessToken]);
 
   useEffect(() => {
     setIsOpen(false);
@@ -115,6 +137,8 @@ export function PosTools({
   }, [isOpen]);
 
   function openTools(tab: PosToolTab) {
+    if (tab === 'barcode' && !productsEnabled) return;
+    if (tab === 'benefits' && !benefitsEnabled) return;
     setActiveTab(tab);
     setIsOpen(true);
     if (tab === 'barcode') barcode.focus();
@@ -177,7 +201,7 @@ export function PosTools({
                 onClick={() => setActiveTab('held')}
                 count={heldBills.heldBills.length}
               />
-              <ToolTab
+              {productsEnabled && <ToolTab
                 active={activeTab === 'barcode'}
                 label={copy.barcode}
                 onClick={() => {
@@ -185,12 +209,12 @@ export function PosTools({
                   barcode.focus();
                 }}
                 shortcut={copy.shortcut}
-              />
-              <ToolTab
+              />}
+              {benefitsEnabled && <ToolTab
                 active={activeTab === 'benefits'}
                 label={copy.benefits}
                 onClick={() => setActiveTab('benefits')}
-              />
+              />}
               <ToolTab
                 active={activeTab === 'register'}
                 label="Cash register"
@@ -229,7 +253,7 @@ export function PosTools({
                   }}
                 />
               )}
-              {activeTab === 'barcode' && (
+              {activeTab === 'barcode' && productsEnabled && (
                 <BarcodePanel
                   copy={copy}
                   inputRef={barcode.inputRef}
@@ -242,9 +266,10 @@ export function PosTools({
                   value={barcode.value}
                 />
               )}
-              {activeTab === 'benefits' && (
+              {activeTab === 'benefits' && benefitsEnabled && (
                 <CustomerBenefitsPanel
                   benefits={benefits.benefits}
+                  enabledModuleCodes={enabledModuleCodes}
                   copy={copy}
                   isLoading={benefits.isLoading}
                   isSearching={benefits.isSearching}
