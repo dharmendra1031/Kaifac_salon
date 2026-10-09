@@ -35,7 +35,7 @@ These are *unit* tests, not complete bill posting or payment transaction tests.
 
 Workflow: `.github/workflows/cloud-ui.yml` — **Cloud UI Screen Tests**. GitHub cloud runner installs Chromium, starts Admin and POS Vite dev servers, and runs responsive Playwright checks with deterministic mocked API responses.
 
-- Trigger: relevant Admin/POS/UI-test changes to `development`, relevant pull requests, or manual **Actions → Cloud UI Screen Tests → Run workflow**.
+- Trigger: **every push to `development`**, every pull request, or manual **Actions → Cloud UI Screen Tests → Run workflow**. This keeps UI screenshots current even for backend-only changes; API contract testing is still separate.
 - Initial 6 scenarios, each at 1440px desktop and 390px mobile: Admin login and dashboard, first-time setup, Admin New User/Role area, Services, POS login and catalog, restricted-role navigation.
 - Results: **Actions → Workflow run → Artifacts → cloud-ui-report-...**. Open `playwright-report/index.html` in the downloaded artifact for screenshots, assertion failures, browser traces and video on failure.
 - Screenshots are captured even for passing tests and attached to the HTML report. Responsive overflow and JavaScript page errors are checked; screenshot pixel-to-pixel baselines are **not yet implemented**.
