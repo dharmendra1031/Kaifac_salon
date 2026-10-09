@@ -1,4 +1,6 @@
 using Salon.Application.Features.Reports;
+using Salon.Application.Abstractions;
+using Salon.Infrastructure.Features.Configuration;
 using System.Globalization;
 using System.Text;
 using Salon.Api.Reports;
@@ -11,7 +13,37 @@ public static class ReportEndpoints
 {
     public static IEndpointRouteBuilder MapReportEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/reports/catalog", () => Results.Ok(ReportCatalog.All))
+        endpoints.MapGet("/api/reports/catalog", async (
+            ICurrentUserContext currentUser,
+            ModuleAccessResolver moduleAccessResolver,
+            CancellationToken token) =>
+        {
+            if (currentUser.SalonId is not long salonId || currentUser.BranchId is not long branchId)
+                return Results.Unauthorized();
+
+            var enabledModules = await moduleAccessResolver.GetEnabledModuleCodesAsync(
+                salonId, branchId, token);
+
+            // A report category must not advertise a module disabled for the active branch.
+            var moduleByCategory = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["branch-reports"] = "MULTI_BRANCH",
+                ["staff-reports"] = "EMPLOYEES",
+                ["appointment-reports"] = "APPOINTMENTS",
+                ["service-reports"] = "SERVICES",
+                ["product-retail-reports"] = "PRODUCTS",
+                ["inventory-reports"] = "INVENTORY",
+                ["purchase-reports"] = "PURCHASE",
+                ["membership-reports"] = "MEMBERSHIP",
+                ["package-reports"] = "PACKAGES",
+                ["marketing-reports"] = "MARKETING"
+            };
+            var availableCategories = ReportCatalog.All
+                .Where(category => !moduleByCategory.TryGetValue(category.Key, out var module)
+                    || enabledModules.Contains(module))
+                .ToArray();
+            return Results.Ok(availableCategories);
+        })
             .WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));
 
         endpoints.MapGet("/api/reports/detail/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, int? page, int? pageSize, string? view, long? branchId, IReportService service, CancellationToken token) =>
