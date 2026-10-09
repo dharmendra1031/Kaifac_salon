@@ -26,7 +26,11 @@ public sealed record AdministrationPermissionResult(
     string Name,
     string? ModuleCode,
     string? Description,
-    IReadOnlyCollection<string> RequiredPermissionCodes);
+    IReadOnlyCollection<string> RequiredPermissionCodes)
+{
+    // Keep stored role permissions visible even if their module was disabled later.
+    public bool IsAvailable { get; init; } = true;
+}
 
 public sealed record AdministrationBranchResult(
     long Id,
