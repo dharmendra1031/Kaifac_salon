@@ -65,7 +65,11 @@ public sealed record PosPaymentMethodResult(
 public sealed record PosWorkspaceResult(
     PosBranchResult Branch,
     IReadOnlyCollection<PosPaymentMethodResult> PaymentMethods,
-    IReadOnlyCollection<string> DiscountReasons);
+    IReadOnlyCollection<string> DiscountReasons)
+{
+    // Effective branch modules for POS tabs; calculated on the server, never trusted for billing.
+    public IReadOnlyCollection<string> EnabledModuleCodes { get; init; } = [];
+}
 
 public sealed record PosCatalogQuery(long BranchId, string? Search, int Limit = 100);
 
