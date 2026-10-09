@@ -166,6 +166,8 @@ export function RoleAdministrationPanel({
   }
 
   function togglePermission(permissionId: number) {
+    const permission = permissionsById.get(permissionId);
+    if (permission?.isAvailable === false && !draft.permissionIds.includes(permissionId)) return;
     setDraft((current) => {
       const selected = new Set(current.permissionIds);
       if (selected.has(permissionId)) {
@@ -375,12 +377,17 @@ export function RoleAdministrationPanel({
                     <label className="administration-check" key={permission.id}>
                       <InputControl
                         checked={draft.permissionIds.includes(permission.id)}
+                        disabled={permission.isAvailable === false &&
+                          !draft.permissionIds.includes(permission.id)}
                         onChange={() => togglePermission(permission.id)}
                         type="checkbox"
                       />
                       <span>
                         <strong>{t(permission.name)}</strong>
                         <small>{permission.code}</small>
+                        {permission.isAvailable === false && (
+                          <small>{t('Module disabled for this branch')}</small>
+                        )}
                       </span>
                     </label>
                   ))}
