@@ -106,6 +106,7 @@ function CheckoutScreen({
       <PosSidebar
         copy={checkout.copy}
         mobileView={checkout.mobileView}
+        productsEnabled={checkout.workspace.enabledModuleCodes?.includes('PRODUCTS') ?? false}
         onCart={() => checkout.shell.setMobileView('cart')}
         onCatalog={() => checkout.shell.setMobileView('catalog')}
         onOpenInvoices={checkout.shell.openInvoices}
