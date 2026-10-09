@@ -49,7 +49,7 @@ const initialPackageFilters: ServicePackageFilters = {
 export function ServicePackagesPage() {
   const { session } = useAuth();
   const { t } = useLocale();
-  const [activeTab, setActiveTab] = useState<PackageTab>('packages');
+  const [selectedTab, setSelectedTab] = useState<PackageTab>('packages');
   const [options, setOptions] = useState<ServicePackageOptions | null>(null);
   const [packageList, setPackageList] = useState<ServicePackageListResponse | null>(null);
   const [priceList, setPriceList] = useState<BranchServicePriceListResponse | null>(null);
@@ -69,11 +69,20 @@ export function ServicePackagesPage() {
 
   const token = session?.accessToken;
   const permissions = session?.user.permissions ?? [];
-  const canView = permissions.includes('services.view');
-  const hasManagePermission = permissions.includes('services.manage');
-  const canManagePackageMaster = hasManagePermission && options?.canManagePackageMaster === true;
+  const canViewPackages = permissions.includes('packages.view');
+  const canViewPrices = permissions.includes('services.view');
+  const canView = canViewPackages || canViewPrices;
+  // Permission changes must never leave the hidden packages tab active.
+  const activeTab: PackageTab = !canViewPackages
+    ? 'prices'
+    : !canViewPrices
+      ? 'packages'
+      : selectedTab;
+  const canManagePackageMaster =
+    permissions.includes('packages.manage') && options?.canManagePackageMaster === true;
   const canManagePrices =
-    hasManagePermission && options?.branches.some((branch) => branch.canManage) === true;
+    permissions.includes('services.manage') &&
+    options?.branches.some((branch) => branch.canManage) === true;
   const canManage = activeTab === 'packages' ? canManagePackageMaster : canManagePrices;
   const isBusy = isLoading || isDetailLoading || isMutating;
 
@@ -181,7 +190,7 @@ export function ServicePackagesPage() {
         <section className="panel permission-panel">
           <Icon name="shield" size={30} />
           <h2>{t('Service package access is not available')}</h2>
-          <p>{t('Your role does not include the services.view permission.')}</p>
+          <p>{t('Your role does not include packages.view or services.view permission.')}</p>
         </section>
       </AdminPage>
     );
@@ -197,7 +206,8 @@ export function ServicePackagesPage() {
     requestSequence.current += 1;
     setError(null);
     setIsLoading(true);
-    setActiveTab(next);
+    if ((next === 'packages' && !canViewPackages) || (next === 'prices' && !canViewPrices)) return;
+    setSelectedTab(next);
   }
 
   function updatePackageFilters(change: Partial<ServicePackageFilters>) {
@@ -313,7 +323,7 @@ export function ServicePackagesPage() {
     >
       {error && <InlineAlert title={error.title} message={error.message} />}
       {activeTab === 'packages' &&
-        hasManagePermission &&
+        permissions.includes('packages.manage') &&
         options &&
         !options.canManagePackageMaster && (
           <InlineAlert
@@ -326,7 +336,7 @@ export function ServicePackagesPage() {
         )}
 
       <PageTabs label={t('Package management sections')}>
-        <ActionButton
+        {canViewPackages && <ActionButton
           aria-selected={activeTab === 'packages'}
           className={activeTab === 'packages' ? 'is-active' : ''}
           disabled={isMutating}
@@ -334,8 +344,8 @@ export function ServicePackagesPage() {
           type="button"
         >
           {t('Service Packages')}
-        </ActionButton>
-        <ActionButton
+        </ActionButton>}
+        {canViewPrices && <ActionButton
           aria-selected={activeTab === 'prices'}
           className={activeTab === 'prices' ? 'is-active' : ''}
           disabled={isMutating}
@@ -343,7 +353,7 @@ export function ServicePackagesPage() {
           type="button"
         >
           {t('Branch Service Prices')}
-        </ActionButton>
+        </ActionButton>}
       </PageTabs>
 
       {activeTab === 'packages' ? (
