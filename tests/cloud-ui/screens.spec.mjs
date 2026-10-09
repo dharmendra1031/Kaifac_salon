@@ -128,6 +128,8 @@ async function mockApi(page, { setupCompleted = true, grants = permissions } = {
       value = catalog;
     else if (method === 'GET' && path === '/api/pos/employees')
       value = [];
+    else if (method === 'GET' && path === '/api/pos/held-bills')
+      value = [];
     else if (method === 'GET' && path === '/api/pos/temp-invoice-lines')
       value = { branchId: 1, posNo: 1, draftContextJson: '{}', lines: [] };
     else if (method === 'PUT' && path === '/api/pos/temp-invoice-lines') {
