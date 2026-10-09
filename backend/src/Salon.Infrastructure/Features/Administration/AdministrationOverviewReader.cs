@@ -2,13 +2,15 @@ using Salon.Application.Abstractions;
 using Salon.Application.Features.Administration;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Persistence;
+using Salon.Infrastructure.Features.Configuration;
 using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Features.Administration;
 
 public sealed class AdministrationOverviewReader(
     SalonDbContext dbContext,
-    ICurrentUserContext currentUserContext)
+    ICurrentUserContext currentUserContext,
+    ModuleAccessResolver moduleAccessResolver)
 {
     private static readonly string[] ConsolePermissions =
     [
@@ -37,6 +39,7 @@ public sealed class AdministrationOverviewReader(
 
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly ICurrentUserContext _currentUserContext = currentUserContext;
+    private readonly ModuleAccessResolver _moduleAccessResolver = moduleAccessResolver;
 
     public async Task<AdministrationOverviewResult> GetAsync(
         CancellationToken cancellationToken = default)
@@ -97,6 +100,15 @@ public sealed class AdministrationOverviewReader(
             Array.Empty<AdministrationPermissionResult>();
         if (canManageRoles)
         {
+            var roleEditorBranchId = _currentUserContext.BranchId ?? await _dbContext.Branches
+                .AsNoTracking()
+                .Where(branch => branch.SalonId == scope.SalonId &&
+                                 branch.IsActive && branch.DeletedAtUtc == null)
+                .Select(branch => branch.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            var availableModules = await _moduleAccessResolver.GetEnabledModuleCodesAsync(
+                scope.SalonId, roleEditorBranchId, cancellationToken);
+
             var permissionRows = await _dbContext.Permissions
                 .AsNoTracking()
                 .Where(item => item.IsActive && item.DeletedAtUtc == null)
@@ -119,7 +131,10 @@ public sealed class AdministrationOverviewReader(
                     item.Name,
                     item.ModuleCode,
                     item.Description,
-                    AdministrationPermissionPrerequisites.GetRequired(item.Code)))
+                    AdministrationPermissionPrerequisites.GetRequired(item.Code))
+                {
+                    IsAvailable = item.ModuleCode is null || availableModules.Contains(item.ModuleCode)
+                })
                 .ToArray();
         }
 
