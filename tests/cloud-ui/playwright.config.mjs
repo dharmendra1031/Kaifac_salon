@@ -6,10 +6,10 @@ const apiOrigin = 'http://127.0.0.1:4010';
 export default defineConfig({
   testDir: '.',
   testMatch: '**/*.spec.mjs',
-  timeout: 45_000,
+  timeout: 25_000,
   expect: { timeout: 12_000 },
-  retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  retries: 0,
+  workers: process.env.CI ? 4 : undefined,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   outputDir: 'test-results',
   use: {
