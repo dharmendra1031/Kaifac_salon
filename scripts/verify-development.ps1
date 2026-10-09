@@ -11,6 +11,7 @@ $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $backendProject = Join-Path $repoRoot "backend/src/Salon.Api/Salon.Api.csproj"
 $adminPath = Join-Path $repoRoot "admin"
 $posPath = Join-Path $repoRoot "pos"
+$npmExecutable = if (Get-Command "npm.cmd" -ErrorAction SilentlyContinue) { "npm.cmd" } else { "npm" }
 $flutterApps = @(
     (Join-Path $repoRoot "apps/salon_customer"),
     (Join-Path $repoRoot "apps/salon_owner")
@@ -70,19 +71,19 @@ function Invoke-FrontendVerification {
     Push-Location $Path
     try {
         if (Test-Path "node_modules") {
-            Invoke-CheckedCommand -Executable "npm" -Arguments @(
+            Invoke-CheckedCommand -Executable $npmExecutable -Arguments @(
                 "install", "--prefer-offline", "--no-audit", "--no-fund"
             ) -Description "$Name dependency check"
         }
         elseif (Test-Path "package-lock.json") {
-            Invoke-CheckedCommand -Executable "npm" -Arguments @("ci") -Description "$Name dependency install"
+            Invoke-CheckedCommand -Executable $npmExecutable -Arguments @("ci") -Description "$Name dependency install"
         }
         else {
-            Invoke-CheckedCommand -Executable "npm" -Arguments @("install") -Description "$Name dependency install"
+            Invoke-CheckedCommand -Executable $npmExecutable -Arguments @("install") -Description "$Name dependency install"
         }
 
-        Invoke-CheckedCommand -Executable "npm" -Arguments @("run", "check") -Description "$Name lint and production build"
-        Invoke-CheckedCommand -Executable "npm" -Arguments @("run", "test:unit") -Description "$Name unit regression tests"
+        Invoke-CheckedCommand -Executable $npmExecutable -Arguments @("run", "check") -Description "$Name lint and production build"
+        Invoke-CheckedCommand -Executable $npmExecutable -Arguments @("run", "test:unit") -Description "$Name unit regression tests"
 
     }
     finally {
