@@ -96,7 +96,11 @@ export const catalog = [
  * UI-only deterministic backend fixture. No SQL Server, VPS, or real customer data.
  * Unexpected API requests fail with 501 rather than silently pretending success.
  */
-export async function mockApi(page, { setupCompleted = true, grants = permissions } = {}) {
+export async function mockApi(page, {
+  setupCompleted = true,
+  grants = permissions,
+  enabledModuleCodes = workspace.enabledModuleCodes,
+} = {}) {
   const missing = [];
   await page.route('http://127.0.0.1:4010/**', async (route) => {
     const request = route.request();
@@ -139,8 +143,15 @@ export async function mockApi(page, { setupCompleted = true, grants = permission
       value = [];
     else if (method === 'GET' && path === '/api/services')
       value = { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 };
+    else if (method === 'GET' && path === '/api/service-packages/options')
+      value = {
+        currencyCode: 'KWD', currencySymbol: 'KWD', currencyDecimalDigits: 3,
+        todayLocalDate: '2026-10-09', services: [], branches: [], canManagePackageMaster: false,
+      };
+    else if (method === 'GET' && path === '/api/branch-service-prices')
+      value = { currencyCode: 'KWD', currencySymbol: 'KWD', currencyDecimalDigits: 3, items: [] };
     else if (method === 'GET' && path === '/api/pos/workspace')
-      value = workspace;
+      value = { ...workspace, enabledModuleCodes };
     else if (method === 'GET' && path === '/api/pos/catalog')
       value = catalog;
     else if (method === 'GET' && path === '/api/pos/employees')
