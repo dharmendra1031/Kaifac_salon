@@ -545,6 +545,7 @@ public static class PosEndpoints
         SalonDbContext dbContext,
         PosAccessService accessService,
         PosBranchRuntimeResolver runtimeResolver,
+        ModuleAccessResolver moduleAccessResolver,
         CancellationToken token)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
@@ -560,6 +561,10 @@ public static class PosEndpoints
             var scope = accessService.GetScope();
             var access = await accessService.GetAccessAsync(scope, token);
             PosAccessService.EnsureReadable(access, branchId!.Value);
+            var enabledModules = await moduleAccessResolver.GetEnabledModuleCodesAsync(
+                scope.SalonId, branchId.Value, token);
+            if (!enabledModules.Overlaps(["LOYALTY", "MEMBERSHIP", "PACKAGES"]))
+                throw new PosNotFoundException("Customer benefit modules are disabled at this branch.");
             var runtime = await runtimeResolver.ResolveAsync(
                 scope.SalonId,
                 branchId.Value,
@@ -586,6 +591,7 @@ public static class PosEndpoints
                 .AsNoTracking()
                 .Where(item =>
                     item.SalonId == scope.SalonId &&
+                    enabledModules.Contains("LOYALTY") &&
                     item.CustomerId == customer.Id)
                 .Select(item => new
                 {
@@ -598,6 +604,7 @@ public static class PosEndpoints
                 .AsNoTracking()
                 .Where(item =>
                     item.SalonId == scope.SalonId &&
+                    enabledModules.Contains("MEMBERSHIP") &&
                     item.CustomerId == customer.Id)
                 .OrderByDescending(item => item.ExpiryDate)
                 .ThenByDescending(item => item.CreatedAtUtc)
@@ -611,6 +618,7 @@ public static class PosEndpoints
                     .ThenInclude(item => item.Service)
                 .Where(item =>
                     item.SalonId == scope.SalonId &&
+                    enabledModules.Contains("PACKAGES") &&
                     item.CustomerId == customer.Id)
                 .OrderByDescending(item => item.ExpiryDate)
                 .ThenByDescending(item => item.CreatedAtUtc)
