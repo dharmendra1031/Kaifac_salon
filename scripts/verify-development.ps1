@@ -82,6 +82,7 @@ function Invoke-FrontendVerification {
         }
 
         Invoke-CheckedCommand -Executable "npm" -Arguments @("run", "check") -Description "$Name lint and production build"
+        Invoke-CheckedCommand -Executable "npm" -Arguments @("run", "test:unit") -Description "$Name unit regression tests"
 
     }
     finally {
