@@ -58,6 +58,12 @@ export const overview = {
   phoneMaxLength: 8,
 };
 
+export const modules = [
+  { id: 1, code: 'SERVICES', name: 'Services', description: 'Service catalog', isCore: true, isAllowed: true, isEnabled: true, requiredModuleCodes: [], versionNumber: 1 },
+  { id: 2, code: 'PRODUCTS', name: 'Products', description: 'Retail stock', isCore: false, isAllowed: true, isEnabled: true, requiredModuleCodes: [], versionNumber: 1 },
+  { id: 3, code: 'LOYALTY', name: 'Loyalty', description: 'Reward points', isCore: false, isAllowed: true, isEnabled: false, requiredModuleCodes: [], versionNumber: 1 },
+];
+
 export const workspace = {
   discountReasons: ['Promotion'],
   branch: {
@@ -118,6 +124,16 @@ export async function mockApi(page, { setupCompleted = true, grants = permission
       value = session(grants);
     else if (method === 'GET' && path === '/api/administration/overview')
       value = overview;
+    else if (method === 'GET' && path === '/api/administration/modules')
+      value = modules;
+    else if (method === 'PUT' && path === '/api/administration/modules') {
+      const requested = JSON.parse(request.postData() || '{}');
+      value = modules.map((module) => ({
+        ...module,
+        isEnabled: requested.modules?.find((entry) => entry.moduleId === module.id)?.isEnabled ?? module.isEnabled,
+        versionNumber: module.versionNumber + 1,
+      }));
+    }
     else if (method === 'GET' && path === '/api/service-categories')
       value = [];
     else if (method === 'GET' && path === '/api/services')
@@ -130,6 +146,8 @@ export async function mockApi(page, { setupCompleted = true, grants = permission
       value = [];
     else if (method === 'GET' && path === '/api/pos/held-bills')
       value = [];
+    else if (method === 'GET' && path === '/api/pos/invoices')
+      value = { items: [], page: 1, pageSize: 30, totalCount: 0, totalPages: 0 };
     else if (method === 'GET' && path === '/api/pos/temp-invoice-lines')
       value = { branchId: 1, posNo: 1, draftContextJson: '{}', lines: [] };
     else if (method === 'PUT' && path === '/api/pos/temp-invoice-lines') {
