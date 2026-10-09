@@ -10,6 +10,7 @@ import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy
 export interface PosSidebarProps {
   copy: CheckoutCopy;
   mobileView: 'catalog' | 'cart';
+  productsEnabled: boolean;
   onCart: () => void;
   onCatalog: () => void;
   onOpenInvoices: () => void;
@@ -20,6 +21,7 @@ export interface PosSidebarProps {
 export function PosSidebar({
   copy,
   mobileView,
+  productsEnabled,
   onCart,
   onCatalog,
   onOpenInvoices,
@@ -68,7 +70,7 @@ export function PosSidebar({
           <PauseIcon />
           <span>{copy.holdBill}</span>
         </button>
-        <button
+        {productsEnabled && <button
           aria-label={copy.barcode}
           onClick={() => onOpenTools('barcode')}
           title={copy.barcode}
@@ -76,7 +78,7 @@ export function PosSidebar({
         >
           <BarcodeIcon />
           <span>{copy.barcode}</span>
-        </button>
+        </button>}
       </nav>
     </aside>
   );
