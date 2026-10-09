@@ -96,7 +96,12 @@ test('POS held-bills Tools modal opens and Escape closes it', async ({ page }, i
   await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);
   await page.goto(posBase);
   await expect(page.locator('.enterprise-pos-workspace')).toBeVisible();
-  await page.locator('[aria-controls="pos-tools-dialog"]').first().click();
+  // Header tools action is hidden on mobile; the mobile rail owns the Hold Bill launcher.
+  if (info.project.name === 'mobile') {
+    await page.locator('.figma-pos-rail nav button').nth(3).click();
+  } else {
+    await page.locator('[aria-controls="pos-tools-dialog"]').first().click();
+  }
   await expect(page.locator('#pos-tools-dialog')).toBeVisible();
   await expect(page.locator('.held-bills-panel')).toBeVisible();
   await screenshot(page, info, 'pos-held-bills-tools-modal');
