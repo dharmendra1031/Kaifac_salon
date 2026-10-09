@@ -60,13 +60,19 @@ export function CatalogPanel({
 }: CatalogPanelProps) {
   const { locale, t } = usePosLocale();
   const digits = workspace.branch.currencyDecimalDigits ?? 2;
-  const hasConfiguredCatalog = displayCatalog.length > 0;
+  const enabledModules = new Set(workspace.enabledModuleCodes ?? []);
+  const enabledItems = (items: PosCatalogItem[]) =>
+    items.filter((item) =>
+      item.type === 'SERVICE' ||
+      enabledModules.has(item.type === 'PRODUCT' ? 'PRODUCTS' : item.type === 'MEMBERSHIP' ? 'MEMBERSHIP' : 'PACKAGES'),
+    );
+  const hasConfiguredCatalog = enabledItems(displayCatalog).length > 0;
   const [pendingService, setPendingService] = useState<PosCatalogItem | null>(null);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const categories = Array.from(
     new Map(
-      displayCatalog
+      enabledItems(displayCatalog)
         .filter((item) => item.type === 'SERVICE' && item.categoryId != null)
         .map((item) => [item.categoryId, item] as const),
     ).values(),
@@ -75,7 +81,7 @@ export function CatalogPanel({
       (a.categoryDisplayOrder ?? 0) - (b.categoryDisplayOrder ?? 0) ||
       (a.categoryNameEnglish ?? '').localeCompare(b.categoryNameEnglish ?? ''),
   );
-  const visibleCatalog = filteredCatalog
+  const visibleCatalog = enabledItems(filteredCatalog)
     .filter(
       (item) => typeFilter !== 'SERVICE' || categoryId === null || item.categoryId === categoryId,
     )
@@ -142,6 +148,9 @@ export function CatalogPanel({
               ['MEMBERSHIP', copy.membership],
               ['PACKAGE', copy.package],
             ] as const
+          ).filter(([value]) =>
+            value === 'ALL' || value === 'SERVICE' ||
+            enabledModules.has(value === 'PRODUCT' ? 'PRODUCTS' : value)
           ).map(([value, label]) => (
             <button
               aria-current={typeFilter === value ? 'page' : undefined}
@@ -155,8 +164,8 @@ export function CatalogPanel({
               <span>{label}</span>
               <small>
                 {value === 'ALL'
-                  ? displayCatalog.length
-                  : displayCatalog.filter((item) => item.type === value).length}
+                  ? enabledItems(displayCatalog).length
+                  : enabledItems(displayCatalog).filter((item) => item.type === value).length}
               </small>
             </button>
           ))}
