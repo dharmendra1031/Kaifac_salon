@@ -1,0 +1,94 @@
+name: Cloud UI Screen Tests
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'admin/**'
+      - 'pos/**'
+      - 'tests/cloud-ui/**'
+      - '.github/workflows/cloud-ui.yml'
+  pull_request:
+    paths:
+      - 'admin/**'
+      - 'pos/**'
+      - 'tests/cloud-ui/**'
+      - '.github/workflows/cloud-ui.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-ui-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-screens:
+    name: Admin & POS screens (desktop + mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout development code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            pos/package-lock.json
+
+      - name: Install Admin dependencies
+        run: npm ci
+        working-directory: admin
+
+      - name: Install POS dependencies
+        run: npm ci
+        working-directory: pos
+
+      - name: Install isolated UI test dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: tests/cloud-ui
+
+      - name: Install Chromium browser and OS dependencies
+        run: npx playwright install --with-deps chromium
+        working-directory: tests/cloud-ui
+
+      - name: Run desktop and mobile UI smoke tests
+        id: ui
+        run: npm test
+        working-directory: tests/cloud-ui
+        env:
+          CI: 'true'
+          VITE_API_BASE_URL: http://127.0.0.1:4010
+
+      - name: Upload screenshots, HTML results, and failed traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-ui-report-${{ github.run_id }}
+          path: |
+            tests/cloud-ui/playwright-report/
+            tests/cloud-ui/test-results/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Summarize UI results
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '## Keifac Salon — Cloud UI Screens'
+            echo ''
+            echo 'Checked with real Chromium on desktop (1440px) and mobile (390px).'
+            echo 'API data is isolated and mocked. No production database or VPS is contacted.'
+            echo ''
+            echo 'Screens: Admin Login, First-Time Setup, Dashboard, New User, Services, POS Login, POS Workspace, Permission-based navigation.'
+            echo ''
+            echo 'Full screenshots and HTML report: **Actions → this run → Artifacts**.'
+            echo 'Backend/database/invoice transaction verification: **NOT TESTED** in this workflow.'
+          } >> "$GITHUB_STEP_SUMMARY"
