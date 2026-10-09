@@ -95,101 +95,107 @@ export function CustomerBenefitsPanel({
           ) : (
             benefits && (
               <div className="benefit-groups">
-                {enabledModuleCodes.includes('LOYALTY') && <section className="loyalty-card">
-                  <small>{copy.loyaltyPoints}</small>
-                  <strong>
-                    {benefits.loyalty.currentPoints.toLocaleString(numberLocale(locale))}
-                  </strong>
-                  <span>
-                    {copy.lastActivity}:{' '}
-                    {benefits.loyalty.lastTransactionAtUtc
-                      ? formatDateTime(benefits.loyalty.lastTransactionAtUtc, locale)
-                      : '—'}
-                  </span>
-                </section>}
+                {enabledModuleCodes.includes('LOYALTY') && (
+                  <section className="loyalty-card">
+                    <small>{copy.loyaltyPoints}</small>
+                    <strong>
+                      {benefits.loyalty.currentPoints.toLocaleString(numberLocale(locale))}
+                    </strong>
+                    <span>
+                      {copy.lastActivity}:{' '}
+                      {benefits.loyalty.lastTransactionAtUtc
+                        ? formatDateTime(benefits.loyalty.lastTransactionAtUtc, locale)
+                        : '—'}
+                    </span>
+                  </section>
+                )}
 
-                {enabledModuleCodes.includes('MEMBERSHIP') && <section className="benefit-group">
-                  <div className="pos-tool-heading">
-                    <h3>{copy.memberships}</h3>
-                    <small>{benefits.memberships.length}</small>
-                  </div>
-                  {benefits.memberships.length === 0 ? (
-                    <div className="empty-state">
-                      <strong>{copy.noMemberships}</strong>
+                {enabledModuleCodes.includes('MEMBERSHIP') && (
+                  <section className="benefit-group">
+                    <div className="pos-tool-heading">
+                      <h3>{copy.memberships}</h3>
+                      <small>{benefits.memberships.length}</small>
                     </div>
-                  ) : (
-                    benefits.memberships.map((membership) => (
-                      <article className="membership-card" key={membership.id}>
-                        <div>
-                          <strong>
-                            {localizedName(membership.nameEnglish, membership.nameArabic, locale)}
-                          </strong>
-                          <small>{membership.code}</small>
-                        </div>
-                        <span
-                          className={`benefit-status status-${membership.status.toLowerCase()}`}
-                        >
-                          {statusLabel(membership.status, copy)}
-                        </span>
-                        <small>
-                          {membership.discountPercentageSnapshot}% {copy.discount}
-                          {' · '}
-                          {copy.valid}: {membership.startDate} – {membership.expiryDate}
-                        </small>
-                      </article>
-                    ))
-                  )}
-                </section>}
-
-                {enabledModuleCodes.includes('PACKAGES') && <section className="benefit-group">
-                  <div className="pos-tool-heading">
-                    <h3>{copy.packages}</h3>
-                    <small>{benefits.packages.length}</small>
-                  </div>
-                  {benefits.packages.length === 0 ? (
-                    <div className="empty-state">
-                      <strong>{copy.noPackages}</strong>
-                    </div>
-                  ) : (
-                    benefits.packages.map((item) => (
-                      <article className="package-card" key={item.id}>
-                        <header>
+                    {benefits.memberships.length === 0 ? (
+                      <div className="empty-state">
+                        <strong>{copy.noMemberships}</strong>
+                      </div>
+                    ) : (
+                      benefits.memberships.map((membership) => (
+                        <article className="membership-card" key={membership.id}>
                           <div>
                             <strong>
-                              {localizedName(item.nameEnglish, item.nameArabic, locale)}
+                              {localizedName(membership.nameEnglish, membership.nameArabic, locale)}
                             </strong>
-                            <small>
-                              {item.code} · {item.startDate} – {item.expiryDate}
-                            </small>
+                            <small>{membership.code}</small>
                           </div>
-                          <span className={`benefit-status status-${item.status.toLowerCase()}`}>
-                            {statusLabel(item.status, copy)}
+                          <span
+                            className={`benefit-status status-${membership.status.toLowerCase()}`}
+                          >
+                            {statusLabel(membership.status, copy)}
                           </span>
-                        </header>
-                        <div className="package-balance-list">
-                          {item.balances.map((balance) => (
-                            <div key={balance.serviceId}>
-                              <span>
-                                {localizedName(
-                                  balance.serviceNameEnglish,
-                                  balance.serviceNameArabic,
-                                  locale,
-                                )}
-                              </span>
+                          <small>
+                            {membership.discountPercentageSnapshot}% {copy.discount}
+                            {' · '}
+                            {copy.valid}: {membership.startDate} – {membership.expiryDate}
+                          </small>
+                        </article>
+                      ))
+                    )}
+                  </section>
+                )}
+
+                {enabledModuleCodes.includes('PACKAGES') && (
+                  <section className="benefit-group">
+                    <div className="pos-tool-heading">
+                      <h3>{copy.packages}</h3>
+                      <small>{benefits.packages.length}</small>
+                    </div>
+                    {benefits.packages.length === 0 ? (
+                      <div className="empty-state">
+                        <strong>{copy.noPackages}</strong>
+                      </div>
+                    ) : (
+                      benefits.packages.map((item) => (
+                        <article className="package-card" key={item.id}>
+                          <header>
+                            <div>
                               <strong>
-                                {balance.remainingQuantity} {copy.remaining}
+                                {localizedName(item.nameEnglish, item.nameArabic, locale)}
                               </strong>
                               <small>
-                                {balance.consumedQuantity} {copy.used} /{' '}
-                                {balance.allowedQuantitySnapshot}
+                                {item.code} · {item.startDate} – {item.expiryDate}
                               </small>
                             </div>
-                          ))}
-                        </div>
-                      </article>
-                    ))
-                  )}
-                </section>}
+                            <span className={`benefit-status status-${item.status.toLowerCase()}`}>
+                              {statusLabel(item.status, copy)}
+                            </span>
+                          </header>
+                          <div className="package-balance-list">
+                            {item.balances.map((balance) => (
+                              <div key={balance.serviceId}>
+                                <span>
+                                  {localizedName(
+                                    balance.serviceNameEnglish,
+                                    balance.serviceNameArabic,
+                                    locale,
+                                  )}
+                                </span>
+                                <strong>
+                                  {balance.remainingQuantity} {copy.remaining}
+                                </strong>
+                                <small>
+                                  {balance.consumedQuantity} {copy.used} /{' '}
+                                  {balance.allowedQuantitySnapshot}
+                                </small>
+                              </div>
+                            ))}
+                          </div>
+                        </article>
+                      ))
+                    )}
+                  </section>
+                )}
               </div>
             )
           )}

@@ -4,7 +4,6 @@ import { usePosLocale } from '../../core/locale';
 import { saveSession } from '../../core/session';
 import type { LoginResponse, PosSession } from '../../core/types';
 
-
 type SetupState = 'checking' | 'ready' | 'required' | 'error';
 
 export function LoginPage({
@@ -132,12 +131,7 @@ export function LoginPage({
       <main className="login-page">
         <section className="login-card">
           <div className="login-card__toolbar">{languageControl}</div>
-          <img
-            className="brand-mark brand-mark--official"
-            data-brand-logo
-            hidden
-            alt="Salon"
-          />
+          <img className="brand-mark brand-mark--official" data-brand-logo hidden alt="Salon" />
           <p className="eyebrow" data-brand-name>
             Salon
           </p>
@@ -171,12 +165,7 @@ export function LoginPage({
     <main className="login-page">
       <section className="login-card">
         <div className="login-card__toolbar">{languageControl}</div>
-        <img
-          className="brand-mark brand-mark--official"
-          data-brand-logo
-          hidden
-          alt="Salon"
-        />
+        <img className="brand-mark brand-mark--official" data-brand-logo hidden alt="Salon" />
         <p className="eyebrow" data-brand-name>
           Salon
         </p>

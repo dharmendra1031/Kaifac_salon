@@ -62,9 +62,16 @@ export function CatalogPanel({
   const digits = workspace.branch.currencyDecimalDigits ?? 2;
   const enabledModules = new Set(workspace.enabledModuleCodes ?? []);
   const enabledItems = (items: PosCatalogItem[]) =>
-    items.filter((item) =>
-      item.type === 'SERVICE' ||
-      enabledModules.has(item.type === 'PRODUCT' ? 'PRODUCTS' : item.type === 'MEMBERSHIP' ? 'MEMBERSHIP' : 'PACKAGES'),
+    items.filter(
+      (item) =>
+        item.type === 'SERVICE' ||
+        enabledModules.has(
+          item.type === 'PRODUCT'
+            ? 'PRODUCTS'
+            : item.type === 'MEMBERSHIP'
+              ? 'MEMBERSHIP'
+              : 'PACKAGES',
+        ),
     );
   const hasConfiguredCatalog = enabledItems(displayCatalog).length > 0;
   const [pendingService, setPendingService] = useState<PosCatalogItem | null>(null);
@@ -148,27 +155,31 @@ export function CatalogPanel({
               ['MEMBERSHIP', copy.membership],
               ['PACKAGE', copy.package],
             ] as const
-          ).filter(([value]) =>
-            value === 'ALL' || value === 'SERVICE' ||
-            enabledModules.has(value === 'PRODUCT' ? 'PRODUCTS' : value)
-          ).map(([value, label]) => (
-            <button
-              aria-current={typeFilter === value ? 'page' : undefined}
-              key={value}
-              onClick={() => {
-                setCategoryId(null);
-                onTypeFilterChange(value);
-              }}
-              type="button"
-            >
-              <span>{label}</span>
-              <small>
-                {value === 'ALL'
-                  ? enabledItems(displayCatalog).length
-                  : enabledItems(displayCatalog).filter((item) => item.type === value).length}
-              </small>
-            </button>
-          ))}
+          )
+            .filter(
+              ([value]) =>
+                value === 'ALL' ||
+                value === 'SERVICE' ||
+                enabledModules.has(value === 'PRODUCT' ? 'PRODUCTS' : value),
+            )
+            .map(([value, label]) => (
+              <button
+                aria-current={typeFilter === value ? 'page' : undefined}
+                key={value}
+                onClick={() => {
+                  setCategoryId(null);
+                  onTypeFilterChange(value);
+                }}
+                type="button"
+              >
+                <span>{label}</span>
+                <small>
+                  {value === 'ALL'
+                    ? enabledItems(displayCatalog).length
+                    : enabledItems(displayCatalog).filter((item) => item.type === value).length}
+                </small>
+              </button>
+            ))}
           <span className="enterprise-result-count">
             {isSearchingCatalog ? '…' : visibleCatalog.length} {copy.items}
           </span>

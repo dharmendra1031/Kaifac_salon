@@ -57,11 +57,13 @@ export function PosTools({
       `/api/pos/workspace?branchId=${encodeURIComponent(branchId)}`,
       { signal: controller.signal },
       session.accessToken,
-    ).then((workspace) => {
-      if (!controller.signal.aborted) setEnabledModuleCodes(workspace.enabledModuleCodes ?? []);
-    }).catch(() => {
-      if (!controller.signal.aborted) setEnabledModuleCodes([]);
-    });
+    )
+      .then((workspace) => {
+        if (!controller.signal.aborted) setEnabledModuleCodes(workspace.enabledModuleCodes ?? []);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setEnabledModuleCodes([]);
+      });
     return () => controller.abort();
   }, [branchId, session.accessToken]);
 
@@ -201,20 +203,24 @@ export function PosTools({
                 onClick={() => setActiveTab('held')}
                 count={heldBills.heldBills.length}
               />
-              {productsEnabled && <ToolTab
-                active={activeTab === 'barcode'}
-                label={copy.barcode}
-                onClick={() => {
-                  setActiveTab('barcode');
-                  barcode.focus();
-                }}
-                shortcut={copy.shortcut}
-              />}
-              {benefitsEnabled && <ToolTab
-                active={activeTab === 'benefits'}
-                label={copy.benefits}
-                onClick={() => setActiveTab('benefits')}
-              />}
+              {productsEnabled && (
+                <ToolTab
+                  active={activeTab === 'barcode'}
+                  label={copy.barcode}
+                  onClick={() => {
+                    setActiveTab('barcode');
+                    barcode.focus();
+                  }}
+                  shortcut={copy.shortcut}
+                />
+              )}
+              {benefitsEnabled && (
+                <ToolTab
+                  active={activeTab === 'benefits'}
+                  label={copy.benefits}
+                  onClick={() => setActiveTab('benefits')}
+                />
+              )}
               <ToolTab
                 active={activeTab === 'register'}
                 label="Cash register"

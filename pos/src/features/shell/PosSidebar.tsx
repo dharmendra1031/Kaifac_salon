@@ -70,15 +70,17 @@ export function PosSidebar({
           <PauseIcon />
           <span>{copy.holdBill}</span>
         </button>
-        {productsEnabled && <button
-          aria-label={copy.barcode}
-          onClick={() => onOpenTools('barcode')}
-          title={copy.barcode}
-          type="button"
-        >
-          <BarcodeIcon />
-          <span>{copy.barcode}</span>
-        </button>}
+        {productsEnabled && (
+          <button
+            aria-label={copy.barcode}
+            onClick={() => onOpenTools('barcode')}
+            title={copy.barcode}
+            type="button"
+          >
+            <BarcodeIcon />
+            <span>{copy.barcode}</span>
+          </button>
+        )}
       </nav>
     </aside>
   );
