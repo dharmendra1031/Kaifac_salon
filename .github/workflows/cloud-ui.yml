@@ -3,17 +3,7 @@ name: Cloud UI Screen Tests
 on:
   push:
     branches: [development]
-    paths:
-      - 'admin/**'
-      - 'pos/**'
-      - 'tests/cloud-ui/**'
-      - '.github/workflows/cloud-ui.yml'
   pull_request:
-    paths:
-      - 'admin/**'
-      - 'pos/**'
-      - 'tests/cloud-ui/**'
-      - '.github/workflows/cloud-ui.yml'
   workflow_dispatch:
 
 permissions:
