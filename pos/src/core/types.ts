@@ -70,6 +70,7 @@ export interface PosPaymentMethod {
 }
 
 export interface PosWorkspace {
+  enabledModuleCodes: string[];
   discountReasons: string[];
   branch: PosBranch;
   paymentMethods: PosPaymentMethod[];
