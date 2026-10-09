@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   ui-screens:
-    name: Admin & POS screens (desktop + mobile)
+    name: Admin & POS screen interactions (desktop + mobile)
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -77,8 +77,8 @@ jobs:
             echo 'Checked with real Chromium on desktop (1440px) and mobile (390px).'
             echo 'API data is isolated and mocked. No production database or VPS is contacted.'
             echo ''
-            echo 'Screens: Admin Login, First-Time Setup, Dashboard, New User, Services, POS Login, POS Workspace, Permission-based navigation.'
+            echo 'Scenes: Admin login, setup, dashboard, users, roles, branches, module/settings tabs, service category form, POS catalog, held bills, invoice history, permission navigation, Arabic RTL, and mobile menu.'
             echo ''
-            echo 'Full screenshots and HTML report: **Actions → this run → Artifacts**.'
+            echo 'Each implemented scenario captures screenshots. Full HTML report: **Actions → this run → Artifacts**. Visual pixel baselines and untested screens remain out of scope.'
             echo 'Backend/database/invoice transaction verification: **NOT TESTED** in this workflow.'
           } >> "$GITHUB_STEP_SUMMARY"
