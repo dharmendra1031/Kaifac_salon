@@ -81,6 +81,15 @@ assert.ok(ws.enabledModuleCodes.includes('PRODUCTS'));
 const date = ws.branch.todayLocalDate;
 const cash = ws.paymentMethods.find((item) => item.code === 'CASH');
 assert.ok(cash);
+if (ws.branch.cashRegisterRequired) {
+  const currentRegister = await request('/api/pos/register/current?branchId=' + branchId, { token });
+  expectStatus(currentRegister, 200, 'Check owner register for stock sale');
+  if (!currentRegister.data) {
+    expectStatus(await request('/api/pos/register/open', {
+      method: 'POST', token, body: { branchId, openingFloatAmount: 0 },
+    }), 200, 'Open owner register for stock sale');
+  }
+}
 
 const product = expectStatus(await request('/api/products/', {
   method: 'POST', token,

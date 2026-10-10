@@ -112,11 +112,14 @@ expectStatus(quote, 200, 'Cashier can quote ordinary sale');
 
 const cash = workspace.data.paymentMethods.find((item) => item.code === 'CASH');
 assert.ok(cash);
+let cashierRegisterId = null;
 if (workspace.data.branch.cashRegisterRequired) {
-  expectStatus(await request('/api/pos/register/open', {
+  const register = await request('/api/pos/register/open', {
     method: 'POST', token: cashier.accessToken,
     body: { branchId, openingFloatAmount: 20 },
-  }), 200, 'Cashier opens register');
+  });
+  expectStatus(register, 200, 'Cashier opens register');
+  cashierRegisterId = register.data.id;
 }
 const payment = {
   salonPaymentMethodId: cash.salonPaymentMethodId, amount: quote.data.totals.grandTotalAmount,
@@ -415,6 +418,28 @@ const unchanged = await request('/api/pos/invoices/' + protectedInvoice.invoice.
 expectStatus(unchanged, 200, 'Denied operations leave invoice unchanged');
 assert.equal(unchanged.data.invoice.status, 'POSTED');
 assert.equal(unchanged.data.invoice.refundedAmount, 0);
+
+if (cashierRegisterId !== null) {
+  const query = new URLSearchParams({
+    date: workspace.data.branch.todayLocalDate, branchId: String(branchId),
+  });
+  const branchClosing = await request('/api/reports/day-closing?' + query, {
+    token: owner.accessToken,
+  });
+  expectStatus(branchClosing, 200, 'Owner reads combined day closing');
+  query.set('registerSessionId', String(cashierRegisterId));
+  const cashierClosing = await request('/api/reports/day-closing?' + query, {
+    token: owner.accessToken,
+  });
+  expectStatus(cashierClosing, 200, 'Owner reads cashier register closing');
+  assert.equal(cashierClosing.data.cashier, 'Cloud Test Cashier');
+  assert.equal(cashierClosing.data.cashReconciliationComplete, false);
+  assert.equal(branchClosing.data.sessions.length, 3, 'Branch report includes both owner sessions and cashier session');
+  assert.equal(branchClosing.data.cashReconciliationComplete, false, 'Open cashier register keeps branch cash pending');
+  const collection = (report) => report.paymentModes.find((row) => row.label === 'Total Collection')?.amount;
+  assert.equal(collection(cashierClosing.data), 56, 'Cashier scope excludes owner sales');
+  assert.equal(collection(branchClosing.data), 76, 'Branch scope combines owner and cashier sales');
+}
 
 console.log('CASHIER ROLE SQL REGRESSION PASSED: denied, granted, refunded, voided, retried and revoked.');
 
