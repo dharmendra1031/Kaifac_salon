@@ -24,24 +24,7 @@ public static class ReportEndpoints
             var enabledModules = await moduleAccessResolver.GetEnabledModuleCodesAsync(
                 salonId, branchId, token);
 
-            // A report category must not advertise a module disabled for the active branch.
-            var moduleByCategory = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["branch-reports"] = "MULTI_BRANCH",
-                ["staff-reports"] = "EMPLOYEES",
-                ["appointment-reports"] = "APPOINTMENTS",
-                ["service-reports"] = "SERVICES",
-                ["product-retail-reports"] = "PRODUCTS",
-                ["inventory-reports"] = "INVENTORY",
-                ["purchase-reports"] = "PURCHASE",
-                ["membership-reports"] = "MEMBERSHIP",
-                ["package-reports"] = "PACKAGES",
-                ["marketing-reports"] = "MARKETING"
-            };
-            var availableCategories = ReportCatalog.All
-                .Where(category => !moduleByCategory.TryGetValue(category.Key, out var module)
-                    || enabledModules.Contains(module))
-                .ToArray();
+            var availableCategories = ReportModuleAccessPolicy.GetAvailableCatalog(enabledModules);
             return Results.Ok(availableCategories);
         })
             .WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));
@@ -59,7 +42,8 @@ public static class ReportEndpoints
             }
             catch (ArgumentException exception) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["request"] = [exception.Message] }); }
             catch (KeyNotFoundException) { return Results.NotFound(); }
-        }).WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));
+        }).WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View))
+            .RequireAvailableReportModule();
 
         endpoints.MapGet("/api/reports/export/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, string? view, long? branchId, IReportService service, CancellationToken token) =>
         {
@@ -83,7 +67,8 @@ public static class ReportEndpoints
             }
             catch (ArgumentException exception) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["request"] = [exception.Message] }); }
             catch (KeyNotFoundException) { return Results.NotFound(); }
-        }).WithTags("Reports").RequireAuthorization(policy => { policy.RequireClaim("permission", ReportPermissionCodes.View); policy.RequireClaim("permission", ReportPermissionCodes.Export); });
+        }).WithTags("Reports").RequireAuthorization(policy => { policy.RequireClaim("permission", ReportPermissionCodes.View); policy.RequireClaim("permission", ReportPermissionCodes.Export); })
+            .RequireAvailableReportModule();
 
         endpoints.MapGet("/api/reports/payment-reconciliation", async (DateOnly? from, DateOnly? to, IReportService service, CancellationToken token) =>
         {
@@ -390,7 +375,8 @@ public static class ReportEndpoints
         policy.RequireClaim(
             "permission",
             ReportPermissionCodes.Export);
-    });
+    })
+    .RequireAvailableReportModule();
 
 
 
