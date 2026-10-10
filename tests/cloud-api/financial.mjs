@@ -199,16 +199,20 @@ const postedClosing = await dayClosing(workspace.branch.todayLocalDate, branchId
 expectMoney(amount(postedClosing.salesSummary, 'Gross Sales'), 20, 'Closing gross sales');
 expectMoney(amount(postedClosing.salesSummary, 'Discount'), -2, 'Closing discounts');
 expectMoney(amount(postedClosing.paymentModes, 'Total Collection'), 18, 'Closing payments');
-const closingPdfQuery = new URLSearchParams({
-  date: workspace.branch.todayLocalDate, branchId: String(branchId),
-});
-const closingPdf = await fetch(new URL('/api/reports/day-closing/pdf?' + closingPdfQuery, origin), {
-  headers: { Authorization: 'Bearer ' + token },
-  signal: AbortSignal.timeout(45000),
-});
-assert.equal(closingPdf.status, 200, 'Day closing RDLC PDF renders for owner');
-assert.match(closingPdf.headers.get('content-type') ?? '', /application\/pdf/);
-assert.equal(Buffer.from(await closingPdf.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
+if (process.platform === 'win32') {
+  const closingPdfQuery = new URLSearchParams({
+    date: workspace.branch.todayLocalDate, branchId: String(branchId),
+  });
+  const closingPdf = await fetch(new URL('/api/reports/day-closing/pdf?' + closingPdfQuery, origin), {
+    headers: { Authorization: 'Bearer ' + token },
+    signal: AbortSignal.timeout(45000),
+  });
+  assert.equal(closingPdf.status, 200, 'Day closing RDLC PDF renders for owner');
+  assert.match(closingPdf.headers.get('content-type') ?? '', /application\/pdf/);
+  assert.equal(Buffer.from(await closingPdf.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
+} else {
+  console.log('SKIP: RDLC PDF rendering requires Windows; Windows RDLC workflow verifies it.');
+}
 assert.equal(postedClosing.employeeServiceSummary[0].employee, 'Not assigned');
 
 const replay = await api('/api/pos/sales', { method: 'POST', token, payload: command });

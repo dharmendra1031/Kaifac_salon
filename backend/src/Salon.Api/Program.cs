@@ -51,6 +51,15 @@ else
     loadedEnvironmentPath = EnvironmentFileLoader.LoadFromCurrentDirectory();
 }
 
+if (args.Any(argument => string.Equals(
+        argument, "--verify-day-closing-rdlc", StringComparison.OrdinalIgnoreCase)))
+{
+    ReportContractValidator.ValidateEmbeddedContracts();
+    RdlcRenderVerifier.VerifyDayClosing();
+    Console.WriteLine("Day Closing RDLC PDF verification passed.");
+    return;
+}
+
 if (args.Any(argument =>
         string.Equals(
             argument,

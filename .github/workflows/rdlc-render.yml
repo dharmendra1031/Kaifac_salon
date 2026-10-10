@@ -38,3 +38,6 @@ jobs:
 
       - name: Render every RDLC with zero and sample data
         run: dotnet run --project src/Salon.Api/Salon.Api.csproj --no-build --configuration Release -- --verify-rdlc-rendering
+
+      - name: Render Day Closing through its production PDF mapper
+        run: dotnet run --project src/Salon.Api/Salon.Api.csproj --no-build --configuration Release -- --verify-day-closing-rdlc
