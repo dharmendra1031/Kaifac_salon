@@ -33,7 +33,6 @@ jobs:
       Jwt__Audience: Keifac.Test.Clients
       Jwt__Key: ${{ secrets.CLOUD_TEST_JWT_KEY }}
       Jwt__AccessTokenMinutes: '60'
-      Cors__AllowedOrigins__0: 'http://localhost:5173'
       InitialSetup__Key: ${{ secrets.CLOUD_TEST_SETUP_KEY }}
       Cors__AllowedOrigins__0: http://localhost:5173
 
