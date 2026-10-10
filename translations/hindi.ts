@@ -250,6 +250,8 @@ export const hindi = {
       paymentMethodVisa: 'वीज़ा', paymentMethodMastercard: 'मास्टरकार्ड', paymentMethodApplePay: 'एप्पल पे', paymentMethodUpi: 'UPI', paymentMethodWallet: 'वॉलेट', paymentMethodNetBanking: 'नेट बैंकिंग',
     },
     checkout: {
+      holdCustomer: 'ग्राहक का बिल होल्ड करें', heldCustomers: 'होल्ड पर ग्राहक', resumeBill: 'बिल खोलें',
+      lastInvoiceToday: 'आज का आखिरी इनवॉइस', noInvoiceToday: 'अभी कोई नहीं',
       add: 'जोड़ें', all: 'सभी', appointment: 'अपॉइंटमेंट', appointmentDetailsFailed: 'अपॉइंटमेंट विवरण लोड नहीं हो सका।', appointmentHelp: 'केवल चेक-इन या सेवा में चल रहे अपॉइंटमेंट का बिल बनाया जा सकता है।',
       appointmentLoadFailed: 'इस अकाउंट के लिए अपॉइंटमेंट उपलब्ध नहीं हैं।', appointmentServicesAdded: 'अपॉइंटमेंट सेवाएँ बिल में जोड़ दी गईं और मौजूदा आइटम रखे गए।',
       appointmentCustomerChangeConfirm: 'यह अपॉइंटमेंट जोड़कर बिल का ग्राहक {customer} करना है? मौजूदा आइटम रखे जाएँगे।', appointmentCustomerConflict: 'इस बिल में दूसरे ग्राहक की मेंबरशिप या पैकेज है। अपॉइंटमेंट जोड़ने से पहले उसे हटाएँ या नया बिल शुरू करें।',

@@ -111,6 +111,30 @@ test('POS held-bills Tools modal opens and Escape closes it', async ({ page }, i
   assertNoUnexpectedErrors(state);
 });
 
+test('POS shows held customers and the latest completed invoice at checkout', async ({ page }, info) => {
+  const state = { missing: await mockApi(page, { grants: ['pos.view', 'pos.create_sale'] }), errors: catchPageErrors(page) };
+  await page.route('**/api/pos/held-bills?**', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify([{
+      id: 45, branchId: 1, label: 'Chair 4 - Amina', itemCount: 2,
+      guestName: 'Amina', guestMobile: '55512345', createdAtUtc: '2026-10-09T09:00:00Z', versionNumber: 1,
+    }]),
+  }));
+  await page.route('**/api/pos/invoices?**', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({
+      items: [{ invoiceNumber: 'INV-1042' }], page: 1, pageSize: 30, totalCount: 1, totalPages: 1,
+    }),
+  }));
+  await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);
+  await page.goto(posBase);
+  await expect(page.locator('.held-customers-bar__card')).toContainText('Chair 4 - Amina');
+  await expect(page.locator('.held-customers-bar')).toContainText('INV-1042');
+  if (info.project.name === 'mobile') await page.locator('.figma-pos-rail nav button').nth(1).click();
+  await expect(page.locator('.enterprise-cart-toolbar__hold')).toBeVisible();
+  await expect(page.locator('.enterprise-cart-toolbar__hold')).toBeDisabled();
+  await checkResponsive(page);
+  assertNoUnexpectedErrors(state);
+});
+
 test('POS invoice history opens empty-state and closes safely', async ({ page }, info) => {
   const state = { missing: await mockApi(page, { grants: ['pos.view', 'pos.create_sale'] }), errors: catchPageErrors(page) };
   await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);

@@ -406,8 +406,21 @@
 }
 
 .enterprise-cart-toolbar {
+  display: flex;
+  gap: 8px;
   border-top: 1px solid var(--pos-border);
   padding: 4px var(--pos-space-3);
+}
+
+.enterprise-cart-toolbar .enterprise-cart-toolbar__hold {
+  min-height: 44px;
+  border: 0;
+  background: #176b60;
+  color: #fff;
+}
+
+.enterprise-cart-toolbar .enterprise-cart-toolbar__hold:disabled {
+  opacity: 0.55;
 }
 
 .enterprise-cart-toolbar button {

@@ -14,9 +14,11 @@ import { RegisterPanel } from '../register/RegisterPanel';
 import { useRegister } from '../register/useRegister';
 
 export function PosTools({
+  heldBills,
   openRequest,
   session,
 }: {
+  heldBills: ReturnType<typeof useHeldBills>;
   openRequest?: PosOpenRequest<PosToolTab> | null;
   session: PosSession;
 }) {
@@ -36,7 +38,6 @@ export function PosTools({
   const activeTabRef = useRef<PosToolTab>(activeTab);
   activeTabRef.current = activeTab;
 
-  const heldBills = useHeldBills(session, branchId, copy, isOpen && activeTab === 'held');
   const barcode = useBarcode(session, branchId, locale, copy);
   const benefits = useCustomerBenefits({
     branchId,
@@ -94,6 +95,8 @@ export function PosTools({
     const previousBodyOverflow = document.body.style.overflow;
     const focusFrame = window.requestAnimationFrame(() => {
       if (activeTabRef.current === 'barcode') barcode.focus();
+      else if (activeTabRef.current === 'held' && heldBills.activeDraft.lines.length > 0)
+        overlayRef.current?.querySelector<HTMLInputElement>('.hold-current-card input')?.focus();
       else closeButtonRef.current?.focus();
     });
 
@@ -143,6 +146,7 @@ export function PosTools({
     if (tab === 'benefits' && !benefitsEnabled) return;
     setActiveTab(tab);
     setIsOpen(true);
+    if (tab === 'held') void heldBills.refreshHeldBills(false);
     if (tab === 'barcode') barcode.focus();
   }
 
@@ -200,7 +204,10 @@ export function PosTools({
               <ToolTab
                 active={activeTab === 'held'}
                 label={copy.heldBills}
-                onClick={() => setActiveTab('held')}
+                onClick={() => {
+                  setActiveTab('held');
+                  void heldBills.refreshHeldBills(false);
+                }}
                 count={heldBills.heldBills.length}
               />
               {productsEnabled && (
@@ -250,7 +257,11 @@ export function PosTools({
                   isSaving={heldBills.isSaving}
                   locale={locale}
                   onDelete={heldBills.deleteHeldBill}
-                  onHold={heldBills.holdCurrentBill}
+                  onHold={async () => {
+                    const held = await heldBills.holdCurrentBill();
+                    if (held) setIsOpen(false);
+                    return held;
+                  }}
                   onHoldLabelChange={heldBills.setHoldLabel}
                   onRestore={async (bill) => {
                     const restored = await heldBills.restoreHeldBill(bill);

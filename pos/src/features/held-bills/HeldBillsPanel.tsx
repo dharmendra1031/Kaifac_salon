@@ -24,7 +24,7 @@ export function HeldBillsPanel({
   isSaving: boolean;
   locale: PosLocale;
   onDelete: (bill: HeldBill) => Promise<void>;
-  onHold: () => Promise<void>;
+  onHold: () => Promise<boolean>;
   onHoldLabelChange: (value: string) => void;
   onRestore: (bill: HeldBill) => Promise<boolean>;
 }) {
@@ -40,7 +40,13 @@ export function HeldBillsPanel({
         </div>
       </div>
 
-      <div className="hold-current-card">
+      <form
+        className="hold-current-card"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void onHold();
+        }}
+      >
         <label>
           <span>{copy.holdName}</span>
           <input
@@ -53,12 +59,11 @@ export function HeldBillsPanel({
         <button
           className="button-primary"
           disabled={!activeDraft?.lines.length || isSaving}
-          onClick={() => void onHold()}
-          type="button"
+          type="submit"
         >
           {copy.holdBill}
         </button>
-      </div>
+      </form>
 
       <small className="pos-tool-help">{copy.restoreNote}</small>
 

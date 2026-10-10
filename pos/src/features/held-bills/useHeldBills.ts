@@ -141,15 +141,15 @@ export function useHeldBills(
   }
 
   async function holdCurrentBill() {
-    if (isSaving) return;
+    if (isSaving) return false;
     const draft = sale.draft;
     if (!draft || draft.lines.length === 0) {
       setError(copy.noActiveBill);
-      return;
+      return false;
     }
     if (!sale.heldBillOrigin && heldBills.length >= 25) {
       setError(copy.holdLimit);
-      return;
+      return false;
     }
 
     const label =
@@ -185,10 +185,12 @@ export function useHeldBills(
       setHoldLabel('');
       sale.reset();
       setNotice(copy.heldSuccess);
+      return true;
     } catch (caught: unknown) {
       if (!isUncertainWriteError(caught)) createIdempotencyKeyRef.current = null;
       setError(errorMessage(caught, 'Unable to save the held bill on the server.'));
       void refreshHeldBills(false);
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -273,6 +275,7 @@ export function useHeldBills(
     isSaving,
     notice,
     restoreHeldBill: restoreHeldBillToCheckout,
+    refreshHeldBills,
     setHoldLabel,
   };
 }

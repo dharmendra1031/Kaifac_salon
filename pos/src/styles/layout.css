@@ -230,9 +230,73 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(370px, 38%);
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
   overflow: hidden;
   padding: 10px;
+}
+
+.held-customers-bar {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius);
+  background: var(--pos-surface);
+  padding: 8px 12px;
+}
+
+.held-customers-bar__heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.held-customers-bar__heading > span {
+  margin-inline-start: auto;
+}
+
+.held-customers-bar__heading button {
+  border: 0;
+  background: transparent;
+  color: var(--pos-accent, #176b60);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.held-customers-bar__list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.held-customers-bar__card {
+  min-width: 150px;
+  max-width: 220px;
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--pos-border-strong);
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-surface-soft);
+  color: var(--pos-text);
+  padding: 8px 10px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.held-customers-bar__card strong,
+.held-customers-bar__card span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.held-customers-bar__card small {
+  color: var(--pos-accent, #176b60);
+  font-weight: 700;
 }
 
 :is(.modern-pos-catalog, .modern-pos-cart) {

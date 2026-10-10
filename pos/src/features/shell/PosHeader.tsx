@@ -11,6 +11,8 @@ export interface PosHeaderProps {
   copy: CheckoutCopy;
   isCompleting: boolean;
   billReference: string | null;
+  lastInvoiceNumber: string | null;
+  lastInvoiceError: boolean;
   isOnline: boolean;
   isSwitchingBranch: boolean;
   languageControl: ReactNode;
@@ -33,6 +35,8 @@ export function PosHeader({
   copy,
   isCompleting,
   billReference,
+  lastInvoiceNumber,
+  lastInvoiceError,
   isOnline,
   isSwitchingBranch,
   languageControl,
@@ -93,6 +97,10 @@ export function PosHeader({
         <span>
           <small>Bill Ref</small>
           <strong>{billReference ?? copy.newSale}</strong>
+        </span>
+        <span className="pos-header-meta__last-invoice">
+          <small>{copy.lastInvoiceToday}</small>
+          <strong>{lastInvoiceError ? '—' : (lastInvoiceNumber ?? copy.noInvoiceToday)}</strong>
         </span>
         <span>
           <small>{t('date')}</small>

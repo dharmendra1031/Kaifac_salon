@@ -205,6 +205,8 @@ export const english = {
       paymentMethodNetBanking: 'Net Banking',
     },
     checkout: {
+      holdCustomer: 'Hold this customer', heldCustomers: 'Customers on hold', resumeBill: 'Resume bill',
+      lastInvoiceToday: 'Last invoice today', noInvoiceToday: 'None yet',
       add: 'Add', all: 'All', appointment: 'Appointment', appointmentDetailsFailed: 'Unable to load appointment details.',
       appointmentHelp: 'Only checked-in or in-service appointments can be billed.', appointmentLoadFailed: 'Appointments are unavailable for this account.',
       appointmentServicesAdded: 'Appointment services were merged. Existing bill items were kept.',

@@ -31,6 +31,8 @@ export interface CartPanelProps {
   isLoadingEmployees: boolean;
   isQuoting: boolean;
   billReference: string | null;
+  heldBillsCount: number;
+  onHoldBill: () => void;
   lineDiscounts: Record<string, LineDiscountDraft>;
   lineEmployeeIds: Record<string, number>;
   lineOverrides: Record<string, LineOverrideDraft>;
@@ -70,6 +72,8 @@ export function CartPanel(props: CartPanelProps) {
     isLoadingEmployees,
     isQuoting,
     billReference,
+    heldBillsCount,
+    onHoldBill,
     lineDiscounts,
     lineEmployeeIds,
     lineOverrides,
@@ -153,6 +157,15 @@ export function CartPanel(props: CartPanelProps) {
       </div>
 
       <div className="enterprise-cart-toolbar">
+        <button
+          className="enterprise-cart-toolbar__hold"
+          disabled={draft.lines.length === 0}
+          onClick={onHoldBill}
+          type="button"
+        >
+          <span>{copy.holdCustomer}</span>
+          {heldBillsCount > 0 && <strong>{heldBillsCount}</strong>}
+        </button>
         <button
           aria-controls="bill-options-dialog"
           aria-expanded={isCartOptionsOpen}

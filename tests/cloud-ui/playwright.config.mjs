@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const host = '127.0.0.1';
 const adminPort = process.env.CLOUD_UI_ADMIN_PORT || '5173';
+const posPort = process.env.CLOUD_UI_POS_PORT || '5174';
 const apiOrigin = 'http://127.0.0.1:4010';
 
 export default defineConfig({
@@ -33,8 +34,8 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'npm --prefix ../../pos run dev -- --host ' + host + ' --port 5174 --strictPort',
-      url: 'http://' + host + ':5174',
+      command: 'npm --prefix ../../pos run dev -- --host ' + host + ' --port ' + posPort + ' --strictPort',
+      url: 'http://' + host + ':' + posPort,
       env: { VITE_API_BASE_URL: apiOrigin },
       timeout: 120_000,
       reuseExistingServer: !process.env.CI,

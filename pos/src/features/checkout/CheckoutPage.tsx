@@ -13,6 +13,9 @@ import { PosHeader } from '../shell/PosHeader';
 import { PosSidebar } from '../shell/PosSidebar';
 import { useCheckout } from './useCheckout';
 import { useInvoiceReport } from '../invoices/useInvoiceReport';
+import { useLatestInvoiceNumber } from '../invoices/useLatestInvoiceNumber';
+import { HeldCustomersBar } from '../held-bills/HeldCustomersBar';
+import type { useHeldBills } from '../held-bills/useHeldBills';
 
 export interface CheckoutPageProps {
   languageControl: ReactNode;
@@ -21,6 +24,7 @@ export interface CheckoutPageProps {
   onOpenInvoices: () => void;
   onOpenTools: (tab: PosToolTab) => void;
   onSwitchBranch: (branchId: string) => Promise<void>;
+  heldBills: ReturnType<typeof useHeldBills>;
 }
 
 /**
@@ -40,6 +44,7 @@ function CheckoutScreen({
   onOpenInvoices,
   onOpenTools,
   onSwitchBranch,
+  heldBills,
 }: CheckoutPageProps) {
   const { locale, t } = usePosLocale();
   const sale = usePosSale();
@@ -52,6 +57,12 @@ function CheckoutScreen({
   });
 
   const { isOpeningReport, reportError, openInvoiceReport } = useInvoiceReport(session.accessToken);
+  const latestInvoice = useLatestInvoiceNumber(
+    session.user.currentBranchId || session.user.defaultBranchId,
+    checkout.workspace?.branch.todayLocalDate ?? '',
+    session.accessToken,
+    checkout.completedInvoice?.invoice.invoiceNumber,
+  );
 
   if (sale.loadError) {
     return <WorkspaceUnavailable message={sale.loadError} onRetry={sale.retryLoad} />;
@@ -118,6 +129,8 @@ function CheckoutScreen({
         copy={checkout.copy}
         isCompleting={checkout.isCompletionLocked}
         billReference={checkout.billReference}
+        lastInvoiceNumber={latestInvoice.number}
+        lastInvoiceError={latestInvoice.error}
         isOnline={checkout.isOnline}
         isSwitchingBranch={checkout.isSwitchingBranch}
         languageControl={languageControl}
@@ -180,6 +193,16 @@ function CheckoutScreen({
         className="modern-pos-workspace enterprise-pos-workspace"
         inert={checkout.isCompletionLocked}
       >
+        <HeldCustomersBar
+          bills={heldBills.heldBills}
+          copy={checkout.copy}
+          error={heldBills.error}
+          isSaving={heldBills.isSaving}
+          lastInvoiceNumber={latestInvoice.number}
+          lastInvoiceError={latestInvoice.error}
+          onOpenAll={() => checkout.shell.openTools('held')}
+          onRestore={heldBills.restoreHeldBill}
+        />
         <CatalogPanel
           copy={checkout.copy}
           displayCatalog={checkout.catalog.displayCatalog}
@@ -216,6 +239,8 @@ function CheckoutScreen({
           isLoadingEmployees={checkout.isLoadingEmployees}
           isQuoting={checkout.isQuoting}
           billReference={checkout.billReference}
+          heldBillsCount={heldBills.heldBills.length}
+          onHoldBill={() => checkout.shell.openTools('held')}
           lineDiscounts={checkout.cart.lineDiscounts}
           lineEmployeeIds={checkout.cart.lineEmployeeIds}
           lineOverrides={checkout.cart.lineOverrides}
