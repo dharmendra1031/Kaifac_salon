@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 
-export const adminBase = 'http://127.0.0.1:5173';
+export const adminBase = 'http://127.0.0.1:' + (process.env.CLOUD_UI_ADMIN_PORT || '5173');
 export const posBase = 'http://127.0.0.1:5174';
 
 export const permissions = [

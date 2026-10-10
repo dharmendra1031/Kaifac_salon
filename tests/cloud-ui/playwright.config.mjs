@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const host = '127.0.0.1';
+const adminPort = process.env.CLOUD_UI_ADMIN_PORT || '5173';
 const apiOrigin = 'http://127.0.0.1:4010';
 
 export default defineConfig({
@@ -14,6 +15,7 @@ export default defineConfig({
   outputDir: 'test-results',
   use: {
     browserName: 'chromium',
+    ...(process.env.CLOUD_UI_CHROME_CHANNEL ? { channel: process.env.CLOUD_UI_CHROME_CHANNEL } : {}),
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -24,8 +26,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npm --prefix ../../admin run dev -- --host ' + host + ' --port 5173 --strictPort',
-      url: 'http://' + host + ':5173/login',
+      command: 'npm --prefix ../../admin run dev -- --host ' + host + ' --port ' + adminPort + ' --strictPort',
+      url: 'http://' + host + ':' + adminPort + '/login',
       env: { VITE_API_BASE_URL: apiOrigin },
       timeout: 120_000,
       reuseExistingServer: !process.env.CI,

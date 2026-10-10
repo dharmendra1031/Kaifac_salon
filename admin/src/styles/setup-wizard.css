@@ -233,9 +233,7 @@
 
 @media (min-width: 1181px) {
   .auth-layout:has(.setup-wizard) {
-    height: 100vh;
-    min-height: 720px;
-    overflow: hidden;
+    min-height: 100vh;
   }
 
   :is(
@@ -243,12 +241,10 @@
     .auth-layout:has(.setup-wizard) .brand-panel__content,
     .auth-layout:has(.setup-wizard) .auth-layout__form-panel
   ) {
-    height: 100vh;
     min-height: 720px;
   }
 
   .auth-layout:has(.setup-wizard) .auth-layout__form-panel {
-    overflow: hidden;
     padding: 18px clamp(24px, 3vw, 46px);
   }
 
@@ -271,6 +267,33 @@
 
   .setup-wizard .form-grid--three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1180px) {
+  .auth-layout:has(.setup-wizard) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+  }
+
+  .auth-layout:has(.setup-wizard) > .auth-layout__brand-panel,
+  .auth-layout:has(.setup-wizard) > .auth-layout__form-panel {
+    width: min(100%, 930px);
+    min-height: 0;
+  }
+
+  .auth-layout:has(.setup-wizard) .brand-panel__content {
+    min-height: 0;
+    padding: 20px 24px;
+  }
+
+  .auth-layout:has(.setup-wizard) .brand-panel__headline {
+    margin: 0;
+  }
+
+  .auth-layout:has(.setup-wizard) .brand-panel__points {
+    display: none;
   }
 }
 

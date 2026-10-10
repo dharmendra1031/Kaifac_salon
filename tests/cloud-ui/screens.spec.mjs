@@ -30,11 +30,104 @@ test('Admin login form renders and logs in through the UI', async ({ page }, tes
 test('First-time setup wizard renders safely without touching a database', async ({ page }, testInfo) => {
   const missing = await mockApi(page, { setupCompleted: false });
   const errors = catchPageErrors(page);
+  await page.route('**/api/setup/status', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ isSetupCompleted: false }),
+  }));
   await page.goto(adminBase + '/setup');
   await expect(page.getByRole('heading', { name: 'Create your salon workspace' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
   await screenshot(page, testInfo, 'admin-initial-setup');
   await checkResponsive(page);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Salon code is required.')).toBeVisible();
+  await page.locator('#salonCode').fill('TESTSALON');
+  await page.locator('#salonName').fill('Test Salon');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Main branch' }).last()).toBeVisible();
+  await checkResponsive(page);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Owner security' })).toBeVisible();
+  await checkResponsive(page);
+  await page.getByRole('button', { name: 'Create salon workspace' }).click();
+  await expect(page.getByText('Owner name is required.')).toBeVisible();
+  expect(errors).toEqual([]);
+  expect(missing).toEqual([]);
+});
+
+test('Setup already completed during submission returns to owner sign in', async ({ page }) => {
+  const missing = await mockApi(page, { setupCompleted: false });
+  const errors = catchPageErrors(page);
+  let completed = false;
+  await page.route('**/api/setup/status', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ isSetupCompleted: completed }),
+  }));
+  await page.route('**/api/setup/initialize', (route) => {
+    completed = true;
+    return route.fulfill({
+      status: 409,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ title: 'Initial setup already completed' }),
+    });
+  });
+  await page.goto(adminBase + '/setup');
+  await page.locator('#salonCode').fill('TESTSALON');
+  await page.locator('#salonName').fill('Test Salon');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('#ownerName').fill('Test Owner');
+  await page.locator('#ownerEmail').fill('owner@example.com');
+  await page.locator('#password').fill('TestPassword123!');
+  await page.locator('#setupKey').fill('placeholder-secret-for-mocked-test');
+  await page.getByRole('button', { name: 'Create salon workspace' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(errors).toEqual([]);
+  expect(missing).toEqual([]);
+});
+
+test('Initial setup submits once and shows the created workspace', async ({ page }) => {
+  const missing = await mockApi(page, { setupCompleted: false });
+  const errors = catchPageErrors(page);
+  let submitted = 0;
+  await page.route('**/api/setup/status', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ isSetupCompleted: false }),
+  }));
+  await page.route('**/api/setup/initialize', (route) => {
+    submitted += 1;
+    const request = route.request();
+    const body = request.postDataJSON();
+    expect(request.headers()['x-setup-key']).toBe('mock-setup-key');
+    expect(body.setupKey).toBeUndefined();
+    expect(body.salonCode).toBe('TESTSALON');
+    expect(body.branchCode).toBe('MAIN');
+    return route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        salonCode: 'TESTSALON',
+        branchCode: 'MAIN',
+        defaultLanguageCode: 'ar',
+        countryCode: 'KW',
+      }),
+    });
+  });
+  await page.goto(adminBase + '/setup');
+  await page.locator('#salonCode').fill('TESTSALON');
+  await page.locator('#salonName').fill('Test Salon');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('#ownerName').fill('Test Owner');
+  await page.locator('#ownerEmail').fill('owner@example.com');
+  await page.locator('#password').fill('TestPassword123!');
+  await page.locator('#setupKey').fill('mock-setup-key');
+  await page.getByRole('button', { name: 'Create salon workspace' }).click();
+  await expect(page.getByRole('heading', { name: 'TESTSALON is ready' })).toBeVisible();
+  expect(submitted).toBe(1);
   expect(errors).toEqual([]);
   expect(missing).toEqual([]);
 });
