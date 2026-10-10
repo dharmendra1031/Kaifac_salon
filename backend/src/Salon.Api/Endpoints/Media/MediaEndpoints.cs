@@ -37,7 +37,7 @@ public static class MediaEndpoints
             ["customer"] = [CustomerPermissionCodes.Manage],
             ["product"] = [ProductPermissionCodes.Manage],
             ["service"] = [ServicePermissionCodes.Manage],
-            ["package"] = [ServicePermissionCodes.Manage],
+            ["package"] = ["packages.manage"],
             ["membership"] = [MembershipPermissionCodes.Manage],
             ["salon"] =
             [
@@ -96,7 +96,7 @@ public static class MediaEndpoints
             .FindAll("permission")
             .Select(claim => claim.Value)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (!requiredPermissions.Any(grantedPermissions.Contains)) return Results.Forbid();
+        if (!IsPurposeAuthorized(normalizedPurpose, grantedPermissions)) return Results.Forbid();
 
         var userKey = context.User.FindFirstValue("sub")
             ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -208,6 +208,17 @@ public static class MediaEndpoints
         {
             uploadLock.Release();
         }
+    }
+
+    // Share the exact authorization rule with security regression tests.
+    // The caller still checks that the purpose itself is supported.
+    public static bool IsPurposeAuthorized(string purpose, IEnumerable<string> permissions)
+    {
+        if (!PurposePermissions.TryGetValue(purpose, out var required))
+            return false;
+
+        var granted = permissions.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return required.Any(granted.Contains);
     }
 
     private static bool TryConsumeUploadPermit(
