@@ -54,7 +54,7 @@
 
 | ID | Priority | Gap | Status | Completion evidence / next action | Area |
 |---|---|---|---|---|---|
-| 21 | P1 | Complete UI Screen Coverage | PARTIAL | All Admin/POS forms, CRUD, errors, loading, branch switch tests | UI |
+| 21 | P1 | Complete UI Screen Coverage | PARTIAL | Mocked Cloud UI 39 PASS / 1 expected skip, including POS product quote/payment dialog and denied sale action on desktop/mobile. Full Admin/POS forms, CRUD, errors, loading and branch switching still pending | UI |
 | 22 | P2 | Visual Regression | NOT TESTED | Approved screenshot baselines and drift review | UI |
 | 23 | P2 | Tablet/Cross-Browser | NOT TESTED | Tablet, Edge, Firefox, Safari support matrix and tests | UI |
 | 24 | P2 | Arabic/Hindi Localization | PARTIAL | All labels, currencies, dates and RTL including register | UI |
@@ -102,6 +102,7 @@
 
 - [Project CI including .NET report policy tests (4/4 jobs passed)](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991398).
 - [Cloud UI Screens 35 passed, 1 expected skip](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991426). These are mocked browser fixtures, not real SQL invoicing.
+- [Expanded Cloud UI 39 PASS, 1 expected skip](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38039936023): desktop/mobile POS product quote → payment modal, sale-permission-disabled payment, previous Admin/POS screens; isolated mock APIs, not live backend invoicing.
 - [Cloud API + isolated SQL real HTTP smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991401): Setup 201/409, SQL persistence, JWT login 200/401, unauthorized branch 403/404 and real POS reads. **Financial invoice posting and refunds remain NOT TESTED.**
 - [Windows isolated LocalDB multi-branch/150 report SQL smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562): migrations, synthetic operations, authorized and denied branch switching, 150 Ready reports. **Not** full 9-branch UAT or POS financial reversal certification.
 - [Previous production-readiness audit](../production-audit/production-readiness-master.md) and [testing-regression-plan](../testing-regression-plan.md).
@@ -125,3 +126,4 @@
 | 2026-10-10 | #01 isolated LocalDB business seeding and 150 Ready report SQL smoke | [Windows SQL run PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562); financial/refund/9-branch load untested |
 | 2026-10-10 | #03 partial branch and ready-report SQL smoke | [Windows LocalDB Business Smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562): two branches, 150 ready report queries; not complete 9-branch/financial UAT |
 | 2026-10-10 | #02 scoped real SQL financial regression; fixed duplicate PAYMENT sequence on split tender | [Cloud Financial SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939069) and [Project CI 4/4 PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939097); cashier roles, stock, external KNET settlement still pending |
+
