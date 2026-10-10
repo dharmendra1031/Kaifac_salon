@@ -92,6 +92,8 @@ public static class ReportModuleAccessPolicy
         route.AddEndpointFilter(async (context, next) =>
         {
             var key = Convert.ToString(context.HttpContext.Request.RouteValues["reportKey"]);
+            if (string.IsNullOrWhiteSpace(key))
+                key = context.HttpContext.Request.Query["reportKey"].ToString();
             var currentUser = context.HttpContext.RequestServices.GetRequiredService<ICurrentUserContext>();
             if (currentUser.SalonId is not long salonId ||
                 currentUser.BranchId is not long currentBranchId)

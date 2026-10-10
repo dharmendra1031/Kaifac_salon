@@ -144,6 +144,18 @@ async function smoke() {
     verifyStatus(denied, 404, 'Disabled PRODUCTS blocks direct report ' + endpoint + ' route');
   }
 
+  const deniedFilterOptions = await request(
+    '/api/reports/filter-options?reportKey=product-wise-sales&from=' + businessDate + '&to=' + businessDate,
+    { token: reportsToken },
+  );
+  verifyStatus(deniedFilterOptions, 404, 'Disabled PRODUCTS blocks report filter options');
+
+  const salesFilterOptions = await request(
+    '/api/reports/filter-options?reportKey=daily-sales&from=' + businessDate + '&to=' + businessDate,
+    { token: reportsToken },
+  );
+  verifyStatus(salesFilterOptions, 200, 'Enabled sales report filter options remain available');
+
   console.log('CLOUD SQL API SMOKE PASSED: setup, SQL persistence, auth, branch, POS reads and negative report module rules.');
 }
 await smoke();

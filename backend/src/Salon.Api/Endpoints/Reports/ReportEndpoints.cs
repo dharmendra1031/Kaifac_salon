@@ -75,7 +75,8 @@ public static class ReportEndpoints
             })
             .WithTags("Reports")
             .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ReportPermissionCodes.View));
+                policy.RequireClaim("permission", ReportPermissionCodes.View))
+            .RequireAvailableReportModule();
 
         endpoints.MapGet("/api/reports/detail/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, int? page, int? pageSize, string? view, long? branchId, long? invoiceId, long? serviceId, long? employeeId, long? customerId, long? productId, string? paymentMethodCode, IReportService service, CancellationToken token) =>
         {
