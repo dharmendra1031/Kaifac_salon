@@ -218,6 +218,88 @@ assert.equal(discountedReload.data.totals.discountAmount, 2);
 assert.equal(discountedReload.data.totals.grandTotalAmount, 18);
 assert.equal(discountedReload.data.payments[0].amount, 18);
 
+// Split tender must persist both payments for a real discount-authorized cashier.
+const noncash = workspace.data.paymentMethods.find((item) =>
+  item.code === 'KNET' || item.code === 'CARD');
+assert.ok(noncash, 'KNET/CARD method required for cashier split payment');
+
+const splitSale = {
+  ...discounted,
+  guestName: 'Cashier Split ' + key().slice(0, 12),
+};
+const splitAmount = allowed.data.totals.grandTotalAmount / 2;
+const splitPayments = [
+  {
+    salonPaymentMethodId: cash.salonPaymentMethodId,
+    amount: splitAmount, cashTenderedAmount: splitAmount + 1,
+    externalReference: null, maskedDisplayData: null,
+  },
+  {
+    salonPaymentMethodId: noncash.salonPaymentMethodId,
+    amount: splitAmount, cashTenderedAmount: null,
+    externalReference: 'CASHIER-SPLIT-TEST', maskedDisplayData: '**** 0000',
+  },
+];
+const splitListPath = '/api/pos/invoices?' + new URLSearchParams({
+  branchId: String(branchId),
+  from: splitSale.localBusinessDate,
+  to: splitSale.localBusinessDate,
+  search: splitSale.guestName,
+  page: '1',
+  pageSize: '10',
+});
+const splitKey = key();
+const splitCommand = { sale: splitSale, payments: splitPayments, idempotencyKey: splitKey };
+
+const initialList = await request(splitListPath, { token: cashier.accessToken });
+expectStatus(initialList, 200, 'Read cashier split invoice baseline');
+assert.equal(initialList.data.totalCount, 0);
+
+expectStatus(await request('/api/pos/sales', {
+  method: 'POST', token: cashier.accessToken,
+  body: {
+    ...splitCommand,
+    payments: [splitPayments[0], { ...splitPayments[1], amount: splitAmount - 1 }],
+  },
+}), 409, 'Cashier invalid split total rejected');
+
+const rejectedList = await request(splitListPath, { token: cashier.accessToken });
+expectStatus(rejectedList, 200, 'Read SQL invoices after rejected split');
+assert.equal(rejectedList.data.totalCount, 0,
+  'Rejected cashier payment must not create a partial invoice');
+
+const splitPosted = await request('/api/pos/sales', {
+  method: 'POST', token: cashier.accessToken, body: splitCommand,
+});
+expectStatus(splitPosted, 200, 'Cashier discounted Cash + KNET/Card invoice posted');
+assert.equal(splitPosted.data.totals.discountAmount, 2);
+assert.equal(splitPosted.data.totals.grandTotalAmount, 18);
+assert.equal(splitPosted.data.payments.length, 2);
+assert.equal(splitPosted.data.payments.reduce((sum, item) => sum + item.amount, 0), 18);
+assert.equal(new Set(splitPosted.data.payments.map((item) => item.paymentNumber)).size, 2);
+
+const splitReload = await request('/api/pos/invoices/' + splitPosted.data.invoice.id, {
+  token: cashier.accessToken,
+});
+expectStatus(splitReload, 200, 'Reload cashier split payments from SQL');
+assert.equal(splitReload.data.payments.length, 2);
+assert.equal(splitReload.data.totals.discountAmount, 2);
+assert.equal(splitReload.data.totals.grandTotalAmount, 18);
+assert.deepEqual(
+  splitReload.data.payments.map((item) => item.methodCode).sort(),
+  splitPayments.map((item, index) => index === 0 ? 'CASH' : noncash.code).sort(),
+);
+assert.equal(splitReload.data.payments.reduce((sum, item) => sum + item.amount, 0), 18);
+
+const splitReplay = await request('/api/pos/sales', {
+  method: 'POST', token: cashier.accessToken, body: splitCommand,
+});
+expectStatus(splitReplay, 200, 'Cashier split invoice replay');
+assert.equal(splitReplay.data.invoice.id, splitPosted.data.invoice.id);
+const postedList = await request(splitListPath, { token: cashier.accessToken });
+expectStatus(postedList, 200, 'Read cashier split invoice count from SQL');
+assert.equal(postedList.data.totalCount, 1, 'Split payment retry must not create a second invoice');
+
 const refundPermission = admin.data.permissions.find((item) => item.code === 'pos.refund');
 const voidPermission = admin.data.permissions.find((item) => item.code === 'pos.void');
 assert.ok(refundPermission && voidPermission);
