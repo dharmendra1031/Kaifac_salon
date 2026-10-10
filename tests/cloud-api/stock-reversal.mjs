@@ -123,7 +123,7 @@ expectStatus(await request('/api/inventory/adjustments', {
     lines: [{ productId: product.id, quantityDelta: 10, unitCost: 1, notes: null }],
     idempotencyKey: makeKey(),
   },
-}), 200, 'Seed 10 stock units in SQL');
+}), 201, 'Seed 10 stock units in SQL');
 await expectStock(10, 'Initial stock adjustment persisted');
 
 const sale = (quantity) => ({
