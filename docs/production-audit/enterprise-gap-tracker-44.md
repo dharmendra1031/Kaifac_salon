@@ -25,7 +25,7 @@
 | ID | Priority | Gap | Status | Completion evidence / next action | Area |
 |---|---|---|---|---|---|
 | 01 | P1 | Backend Integration Testing | IN PROGRESS | ASP.NET+SQL isolated real API tests; financial, permissions and branch scopes | Testing |
-| 02 | P1 | POS Billing Regression | NOT TESTED | Discount, split payment, refund, void, uncertain retry and invoice/stock DB invariants | Financial |
+| 02 | P1 | POS Billing Regression | PARTIAL — CLOUD VERIFIED | Real SQL owner sale: 10% discount, CASH+KNET/CARD split, refund, void, retry all PASS. Cashier role-specific negative/positive tests, stock and gateway settlement still missing. | Financial |
 | 03 | P1 | 9-Branch Data Isolation | PARTIAL | Two-branch SQL smoke passed; all sensitive endpoints and 9-branch role combinations still require adversarial tests | Security |
 | 04 | P1 | Reports Direct API Permissions | CLOUD VERIFIED (targeted) | Real ASP.NET + disposable SQL confirmed PRODUCTS OFF → catalog hidden and direct detail/export/PDF HTTP 404; unit tests also PASS. Extend module/branch matrix later. | Security |
 | 05 | P1 | Customer/Employee Image Privacy | SOURCE RISK | Image GET privacy/access policy reviewed; protected media not anonymous | Security |
@@ -108,6 +108,10 @@
 - The existing RDLC workflow verifies rendering but does not cover every service-code change that might affect report output.
 - Production SQL/hosting status requires independently collected evidence. Avoid destructive testing or prod credentials in GitHub logs.
 
+## Financial regression evidence
+
+- [Financial Cloud SQL regression PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939069): real SQL service invoice, 10% discount, KWD split tender, persisted totals, key replay, full service return/refund, void. Fix: `PosDocumentNumberService` now reuses EF-tracked unsaved branch payment sequence. These tests run as synthetic OWNER; cashier-role and live payment-gateway settlement are still NOT TESTED.
+
 ## Change log
 
 | Date | Change | Verification |
@@ -118,3 +122,4 @@
 | 2026-10-10 | #04 direct report Detail, CSV, PDF negative security regression with PRODUCTS disabled | [Real SQL API run PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38029300974): each route HTTP 404, report catalog hidden |
 | 2026-10-10 | #01 isolated LocalDB business seeding and 150 Ready report SQL smoke | [Windows SQL run PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562); financial/refund/9-branch load untested |
 | 2026-10-10 | #03 partial branch and ready-report SQL smoke | [Windows LocalDB Business Smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562): two branches, 150 ready report queries; not complete 9-branch/financial UAT |
+| 2026-10-10 | #02 scoped real SQL financial regression; fixed duplicate PAYMENT sequence on split tender | [Cloud Financial SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939069) and [Project CI 4/4 PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939097); cashier roles, stock, external KNET settlement still pending |
