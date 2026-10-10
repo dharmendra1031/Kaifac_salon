@@ -1169,7 +1169,7 @@ export function ReportsPage() {
           tone="info"
         />
       )}
-      {report && definition.isAvailable && (
+      {definition.isAvailable && (
         <>
           {viewMode === 'summary' && hasActiveReportData && !hasSelectedSalesFilters && (
             <section className="shopify-summary-grid">
@@ -1245,7 +1245,9 @@ export function ReportsPage() {
                                 ],
                                 ['Staff', String(activeTabularReport?.totalCount ?? 0)],
                               ]
-                              : metrics(report, reportKey, money)
+                              : report
+                                ? metrics(report, reportKey, money)
+                                : []
               ).map(([label, value], index) => (
                 <article
                   className={`shopify-summary-card reports-kpi reports-kpi--${index % 4}`}
