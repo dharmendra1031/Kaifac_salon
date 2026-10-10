@@ -129,6 +129,15 @@ jobs:
       - name: Verify real SQL financial sale, discount, split tender, refund and void
         run: node tests/cloud-api/financial.mjs
 
+      - name: Show isolated API SQL error diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          set +e
+          echo '## Synthetic financial SQL failure diagnostics'
+          # Never print connection strings or secrets. The API output contains only synthetic test data.
+          grep -E -i 'POS sale database save failed|SqlException|DbUpdateException|constraint|Cannot insert|foreign key|duplicate key|Cannot insert the value NULL|error number|InvalidOperationException|InnerException|StackTrace' "$RUNNER_TEMP/api.log" | tail -n 65 || true
+
       - name: Report tested vs untested
         if: always()
         shell: bash
