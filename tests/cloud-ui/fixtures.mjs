@@ -151,9 +151,43 @@ export async function mockApi(page, {
     else if (method === 'GET' && path === '/api/branch-service-prices')
       value = { currencyCode: 'KWD', currencySymbol: 'KWD', currencyDecimalDigits: 3, items: [] };
     else if (method === 'GET' && path === '/api/pos/workspace')
-      value = { ...workspace, enabledModuleCodes };
+      value = {
+        ...workspace,
+        enabledModuleCodes,
+        branch: {
+          ...workspace.branch,
+          canCreateSale: grants.includes('pos.create_sale'),
+          canApplyDiscount: grants.includes('pos.apply_discount'),
+          canRefund: grants.includes('pos.refund'),
+          canVoid: grants.includes('pos.void'),
+        },
+      };
     else if (method === 'GET' && path === '/api/pos/catalog')
       value = catalog;
+    else if (method === 'POST' && path === '/api/pos/quote') {
+      const sale = JSON.parse(request.postData() || '{}').sale;
+      const lines = sale.lines.map((entry, index) => {
+        const item = catalog.find((row) => row.type === entry.type && row.id === entry.itemId);
+        if (!item) throw new Error('Unexpected POS quote item in UI fixture');
+        const gross = entry.quantity * item.unitPrice;
+        return {
+          id: null, displayOrder: index + 1, type: item.type, itemId: item.id,
+          code: item.code, nameEnglish: item.nameEnglish, nameArabic: item.nameArabic,
+          quantity: entry.quantity, unitPrice: item.unitPrice, grossAmount: gross,
+          discountAmount: 0, taxAmount: 0, totalAmount: gross,
+        };
+      });
+      const grossAmount = lines.reduce((total, line) => total + line.grossAmount, 0);
+      value = {
+        localBusinessDate: sale.localBusinessDate,
+        lines,
+        totals: {
+          grossAmount, discountAmount: 0, taxableAmount: grossAmount,
+          taxAmount: 0, roundingAmount: 0, grandTotalAmount: grossAmount,
+          currencyCode: 'KWD', currencyDecimalDigits: 3,
+        },
+      };
+    }
     else if (method === 'GET' && path === '/api/pos/employees')
       value = [];
     else if (method === 'GET' && path === '/api/pos/held-bills')
