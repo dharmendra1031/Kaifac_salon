@@ -132,6 +132,9 @@ jobs:
       - name: Verify cashier financial permission boundaries on real SQL
         run: node tests/cloud-api/cashier-permissions.mjs
 
+      - name: Verify tracked product sale, return, and void stock balances
+        run: node tests/cloud-api/stock-reversal.mjs
+
       - name: Show isolated API SQL error diagnostics on failure
         if: failure()
         shell: bash
@@ -159,7 +162,7 @@ jobs:
           {
             echo '## Real API and disposable SQL smoke'
             echo 'Uses ASP.NET Core with a fresh SQL Server database on the GitHub runner.'
-            echo 'Setup, SQL persistence, JWT auth, branch scope, POS reads, discounted financial sale, split tender, idempotency, return/refund and void tested.'
+            echo 'Setup, SQL persistence, JWT auth, branch scope, POS reads, discounted financial sale, split tender, idempotency, cashier permissions, tracked product sale, return/refund, and void stock reversal tested.'
             echo ''
             echo 'Cashier basic permission denials and allowed billing tested. Extended cashier matrix, external gateway settlement, nine-branch stress and browser-linked real SQL E2E: NOT TESTED.'
             echo 'Production SQL and VPS are never contacted.'
