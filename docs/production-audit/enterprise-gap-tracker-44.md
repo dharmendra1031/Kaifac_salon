@@ -1,0 +1,113 @@
+# Keifac Salon — Enterprise Gap Tracker (44 checkpoints)
+
+**Branch:** `development` · **Created:** 2026-10-10 · **Scope:** Admin + POS + ASP.NET Core + SQL Server · **Client:** nine-branch Kuwait salon
+
+**Important:** These are **44 checkpoints, not 44 proven bugs**. Status terms distinguish confirmed source gaps, partial implementations, unverified hosting controls, and missing tests. Older notes can become stale: re-check the latest source before changing a row. Do not assume screenshots from mocked Playwright prove the database, transactions or access control.
+
+## Status policy
+
+- `CONFIRMED GAP` / `SOURCE GAP` — directly observed source behavior contrary to defined requirements.
+- `SOURCE RISK` — potential security/quality weakness to reproduce or policy-review.
+- `PARTIAL` — useful implementation already exists but acceptance is incomplete.
+- `REQUIREMENTS` / `CONDITIONAL` — customer/product decision required; not automatically a bug.
+- `NOT TESTED` / `NOT VERIFIED` / `NOT IMPLEMENTED` — insufficient evidence, not proof of failure.
+- `IN PROGRESS` — actively being worked, without completion claims.
+- `FIXED — VERIFICATION PENDING` — source change committed, acceptance still needs CI/API tests.
+- `CLOUD VERIFIED` — specific test and run URL identified, including test boundaries.
+- `PRODUCTION VERIFIED` — deployment and representative DB/runtime acceptance signed off.
+
+**Release rule:** Build green is necessary but not sufficient. P1 financial/security gates need isolated SQL + API negative tests and nine-branch sign-off; deployment requires backup and rollback rehearsal.
+
+## Checkpoints
+
+### Financial & Security
+
+| ID | Priority | Gap | Status | Completion evidence / next action | Area |
+|---|---|---|---|---|---|
+| 01 | P1 | Backend Integration Testing | IN PROGRESS | ASP.NET+SQL isolated real API tests; financial, permissions and branch scopes | Testing |
+| 02 | P1 | POS Billing Regression | NOT TESTED | Discount, split payment, refund, void, uncertain retry and invoice/stock DB invariants | Financial |
+| 03 | P1 | 9-Branch Data Isolation | NOT TESTED | Unauthorized branch IDs rejected for every sensitive API; scoped roles tested | Security |
+| 04 | P1 | Reports Direct API Permissions | IN PROGRESS | Category-disabled report detail/export/print blocked, including aliases | Security |
+| 05 | P1 | Customer/Employee Image Privacy | SOURCE RISK | Image GET privacy/access policy reviewed; protected media not anonymous | Security |
+| 06 | P1 | Backup and Disaster Recovery | NOT VERIFIED | Automatic SQL backups, uploads backups and restore-test evidence | Operations |
+| 07 | P1 | Deployment Rollback | NOT VERIFIED | Repeatable signed release bundle, rollback and smoke evidence | Operations |
+| 08 | P1 | Branch Protection | CONFIRMED GAP | Required CI and reviews enforced on development; currently unprotected | Governance |
+| 09 | P1 | Multi-Branch Performance | NOT TESTED | 9-branch concurrent booking/payments/stock load results and thresholds | Performance |
+| 10 | P1 | Payment Reconciliation | NOT TESTED | Cash/KNET/card settlement, mismatch and failed provider cases | Financial |
+
+### Business Completeness
+
+| ID | Priority | Gap | Status | Completion evidence / next action | Area |
+|---|---|---|---|---|---|
+| 11 | P1 | POS Catalog Pagination | CONFIRMED GAP | Browse >200 items, total counts, reliable search with paging | POS |
+| 12 | P1 | Appointment Add-on Service | CONFIRMED GAP | Add-on linked atomically to appointment/invoice/commission | Appointments |
+| 13 | P1 | Report Catalogue Completeness | PARTIAL | 239 catalog definitions; 150 Ready tagged, 89 setup placeholders; verify PDFs | Reports |
+| 14 | P1* | Product Expiry/Batch Tracking | REQUIREMENTS | Batch expiry and stock FIFO/FEFO policy if client requires it | Inventory |
+| 15 | P2 | Brand Master | CONFIRMED GAP | Salon-scoped brand CRUD, product FK and non-destructive migration | Products |
+| 16 | P2 | Product Supplier Linking | REQUIREMENTS | Preferred/multiple supplier design, branch-scoped selection | Products |
+| 17 | P2 | Inventory/Purchase Pagination | PARTIAL | Complete paging and server aggregates for 200+ rows | Inventory |
+| 18 | P1* | Loyalty Auto Earn/Redeem | REQUIREMENTS | Approved earn/redeem formulas, ledger + refund reversal tests | POS |
+| 19 | P2 | POS Search Failure UX | SOURCE GAP | Visible retry/failed-search state not a silent fallback | POS |
+| 20 | P2 | Legacy GUID Migration | CONDITIONAL | Rehearsed GUID→BIGINT migration only if legacy DB needs conversion | Database |
+
+### Admin/POS UI and UX
+
+| ID | Priority | Gap | Status | Completion evidence / next action | Area |
+|---|---|---|---|---|---|
+| 21 | P1 | Complete UI Screen Coverage | PARTIAL | All Admin/POS forms, CRUD, errors, loading, branch switch tests | UI |
+| 22 | P2 | Visual Regression | NOT TESTED | Approved screenshot baselines and drift review | UI |
+| 23 | P2 | Tablet/Cross-Browser | NOT TESTED | Tablet, Edge, Firefox, Safari support matrix and tests | UI |
+| 24 | P2 | Arabic/Hindi Localization | PARTIAL | All labels, currencies, dates and RTL including register | UI |
+| 25 | P2 | Accessibility | NOT TESTED | Keyboard, contrast, focus, semantics, axe audits | UI |
+| 26 | P2 | Forms/Dialogs Consistency | PARTIAL | Standardized prompts, errors, loading/empty/success and confirmations | UI |
+| 27 | P2 | Branch Timezone | SOURCE GAP | Business dates and attendance UTC conversions use branch zone | UI |
+| 28 | P2 | User Administration UX | PARTIAL | Role/branch scope defaults and linked employee workflow tested | Admin |
+| 29 | P2 | Module Management UX | PARTIAL | Scoped permissions, reauthentication and sensitive confirmations | Admin |
+
+### Architecture & Test Automation
+
+| ID | Priority | Gap | Status | Completion evidence / next action | Area |
+|---|---|---|---|---|---|
+| 30 | P1 | Real Cloud End-to-End | IN PROGRESS | Cloud browser + live isolated API + SQL, no production data | Testing |
+| 31 | P2 | Code Maintainability | SOURCE RISK | Incrementally split huge services without changing behavior | Code |
+| 32 | P2 | RDLC Regression Triggers | CONFIRMED GAP | Changes to report service, data mapping and RDLC trigger rendering | CI |
+| 33 | P2 | Package Media Permission | SOURCE GAP | Package image upload checks packages.manage permission | Security |
+| 34 | P2 | Security Checks | PARTIAL | NuGet advisory, SAST, secret scan, security regression suite | Security |
+| 35 | P2 | Observability | NOT VERIFIED | Metrics, traces, actionable errors, alerts and alert tests | Operations |
+| 36 | P2 | Session Hardening | SOURCE RISK | Token storage/XSS/CSP, expiry/revocation, MFA decision | Security |
+| 37 | P2 | Change Impact Testing | NOT IMPLEMENTED | Related regression suites selected from changed source files | Testing |
+
+### Production Operations
+
+| ID | Priority | Gap | Status | Completion evidence / next action | Area |
+|---|---|---|---|---|---|
+| 38 | P1 | SQL Backups/Restore Drills | NOT VERIFIED | Full/diff/log backup schedule and time-measured restoration | Operations |
+| 39 | P1 | SQL + Uploads Recovery | NOT VERIFIED | Coordinated restore and recovery time point objectives | Operations |
+| 40 | P1 | Release Control | PARTIAL | Tagged/staged release approval and rollback packages | Operations |
+| 41 | P1 | Nine-Branch UAT | NOT VERIFIED | Role matrix, cashier concurrency, payment, reporting UAT sign-off | Operations |
+| 42 | P2 | Centralized Alerts | NOT VERIFIED | Service, error and settlement alerts tested | Operations |
+| 43 | P2 | Host/SQL Security Review | NOT VERIFIED | IIS TLS headers SQL privileges secrets rotation review | Security |
+| 44 | P2 | Support Runbook | PARTIAL | Operator training, incident escalation and support SLAs | Operations |
+
+## Execution batches (no new branch)
+
+1. **Security API gate:** enforce category-aware module access on direct report detail/export/print. Add tests and keep pre-existing sales reports compatible.
+2. **SQL-backed cloud verification:** isolated ephemeral database, real backend, API/branch/payment smoke; separate from mocked UI suite. Do not use VPS or `saloonshams`.
+3. **High-risk financial scenarios:** cashier discount, payment split, repeated submission/idempotency, cancel/refund/void and branch scopes.
+4. **Every-screen browser coverage:** login, setup, core Admin/POS CRUD, keyboard/mobile/RTL, view states; then visual baselines and accessibility.
+5. **Business gaps:** POS >200 pagination, appointment add-on, report placeholders, optional product/loyalty requirements.
+6. **Operations:** backup/restore, controlled release/rollback, load testing and UAT.
+
+## Cloud baseline and limitations
+
+- [Latest Project CI (4/4 jobs passed)](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/37883586532).
+- [Latest Cloud UI Screens (35 passed, 1 intentionally skipped)](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/37883586566). The browser fixtures mock backend responses; no SQL invoicing validation.
+- [Previous production-readiness audit](../production-audit/production-readiness-master.md) and [testing-regression-plan](../testing-regression-plan.md).
+- The existing RDLC workflow verifies rendering but does not cover every service-code change that might affect report output.
+- Production SQL/hosting status requires independently collected evidence. Avoid destructive testing or prod credentials in GitHub logs.
+
+## Change log
+
+| Date | Change | Verification |
+|---|---|---|
+| 2026-10-10 | 44-point tracker created, priority and scope documented | Tracker committed; functional tests not implied |
