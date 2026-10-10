@@ -3,7 +3,15 @@ name: Cloud SQL API Smoke
 on:
   push:
     branches: [development]
+    paths:
+      - 'backend/**'
+      - 'tests/cloud-api/**'
+      - '.github/workflows/cloud-sql-api.yml'
   pull_request:
+    paths:
+      - 'backend/**'
+      - 'tests/cloud-api/**'
+      - '.github/workflows/cloud-sql-api.yml'
   workflow_dispatch:
 
 permissions:
