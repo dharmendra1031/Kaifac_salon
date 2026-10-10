@@ -34,11 +34,17 @@ function expectStatus(result, expected, name) {
 }
 
 async function login(email, password) {
-  const response = await request('/api/auth/login', {
-    method: 'POST', body: { login: email, password },
-  });
-  expectStatus(response, 200, 'Sign in ' + email);
-  return response.data;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await request('/api/auth/login', {
+      method: 'POST', body: { login: email, password },
+    });
+    if (response.status !== 429) {
+      expectStatus(response, 200, 'Sign in ' + email);
+      return response.data;
+    }
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 65000));
+  }
+  throw new Error('Authentication is still rate-limited after the reset window.');
 }
 
 const owner = await login('owner@example.invalid', process.env.CI_OWNER_PASSWORD);
@@ -170,4 +176,122 @@ const allowed = await request('/api/pos/quote', {
 expectStatus(allowed, 200, 'Cashier discount granted');
 assert.equal(allowed.data.totals.discountAmount, 2);
 assert.equal(allowed.data.totals.grandTotalAmount, 18);
-console.log('CASHIER ROLE SQL REGRESSION PASSED');
+
+const refundPermission = admin.data.permissions.find((item) => item.code === 'pos.refund');
+const voidPermission = admin.data.permissions.find((item) => item.code === 'pos.void');
+assert.ok(refundPermission && voidPermission);
+
+const authorized = await request('/api/administration/roles/' + role.id, {
+  method: 'PUT', token: owner.accessToken,
+  body: {
+    name: role.name, description: role.description,
+    permissionIds: [...updated.data.permissionIds, refundPermission.id, voidPermission.id],
+    versionNumber: updated.data.versionNumber,
+  },
+});
+expectStatus(authorized, 200, 'Grant cashier refund and void permissions');
+cashier = await login(email, password);
+const authorizedWorkspace = await request('/api/pos/workspace?branchId=' + branchId, {
+  token: cashier.accessToken,
+});
+expectStatus(authorizedWorkspace, 200, 'Refresh cashier permissions');
+assert.equal(authorizedWorkspace.data.branch.canRefund, true);
+assert.equal(authorizedWorkspace.data.branch.canVoid, true);
+
+function refundFor(invoice) {
+  return {
+    invoiceId: invoice.invoice.id, reason: 'Authorized cashier return',
+    lines: [{
+      invoiceLineId: invoice.lines[0].id, quantity: 1,
+      restockQuantity: 0, disposition: 'NO_STOCK_EFFECT', reason: 'Cashier regression',
+    }],
+    refunds: [{
+      parentPaymentId: invoice.payments[0].id,
+      salonPaymentMethodId: cash.salonPaymentMethodId,
+      amount: invoice.payments[0].amount,
+      externalReference: null, maskedDisplayData: null,
+    }],
+    idempotencyKey: key(),
+  };
+}
+
+function voidFor(invoice) {
+  return {
+    versionNumber: invoice.invoice.versionNumber,
+    reason: 'Authorized cashier void',
+    refunds: [{
+      parentPaymentId: invoice.payments[0].id,
+      salonPaymentMethodId: cash.salonPaymentMethodId,
+      amount: invoice.payments[0].amount,
+      externalReference: null, maskedDisplayData: null,
+    }],
+    idempotencyKey: key(),
+  };
+}
+
+const refundCommand = refundFor(posted.data);
+const refunded = await request('/api/pos/returns', {
+  method: 'POST', token: cashier.accessToken, body: refundCommand,
+});
+expectStatus(refunded, 200, 'Cashier refund succeeds after permission grant');
+assert.equal(refunded.data.invoice.refundedAmount, payment.amount);
+expectStatus(await request('/api/pos/returns', {
+  method: 'POST', token: cashier.accessToken, body: refundCommand,
+}), 200, 'Authorized cashier refund retry');
+
+async function sellAsCashier() {
+  const result = await request('/api/pos/sales', {
+    method: 'POST', token: cashier.accessToken,
+    body: { sale, payments: [payment], idempotencyKey: key() },
+  });
+  expectStatus(result, 200, 'Cashier posts new sale for void test');
+  return result.data;
+}
+
+const voidInvoice = await sellAsCashier();
+const voidCommand = voidFor(voidInvoice);
+const voidPath = '/api/pos/invoices/' + voidInvoice.invoice.id + '/void';
+const voided = await request(voidPath, {
+  method: 'POST', token: cashier.accessToken, body: voidCommand,
+});
+expectStatus(voided, 200, 'Cashier void succeeds after permission grant');
+assert.equal(voided.data.invoice.status, 'VOIDED');
+assert.equal(voided.data.invoice.refundedAmount, payment.amount);
+expectStatus(await request(voidPath, {
+  method: 'POST', token: cashier.accessToken, body: voidCommand,
+}), 200, 'Authorized cashier void retry');
+
+const protectedInvoice = await sellAsCashier();
+const revoked = await request('/api/administration/roles/' + role.id, {
+  method: 'PUT', token: owner.accessToken,
+  body: {
+    name: role.name, description: role.description,
+    permissionIds: role.permissionIds,
+    versionNumber: authorized.data.versionNumber,
+  },
+});
+expectStatus(revoked, 200, 'Revoke cashier extra permissions');
+cashier = await login(email, password);
+
+const revokedWorkspace = await request('/api/pos/workspace?branchId=' + branchId, {
+  token: cashier.accessToken,
+});
+expectStatus(revokedWorkspace, 200, 'Refresh revoked cashier permissions');
+assert.equal(revokedWorkspace.data.branch.canApplyDiscount, false);
+assert.equal(revokedWorkspace.data.branch.canRefund, false);
+assert.equal(revokedWorkspace.data.branch.canVoid, false);
+expectStatus(await request('/api/pos/returns', {
+  method: 'POST', token: cashier.accessToken, body: refundFor(protectedInvoice),
+}), 403, 'Revoked cashier refund rejected');
+expectStatus(await request('/api/pos/invoices/' + protectedInvoice.invoice.id + '/void', {
+  method: 'POST', token: cashier.accessToken, body: voidFor(protectedInvoice),
+}), 403, 'Revoked cashier void rejected');
+const unchanged = await request('/api/pos/invoices/' + protectedInvoice.invoice.id, {
+  token: owner.accessToken,
+});
+expectStatus(unchanged, 200, 'Denied operations leave invoice unchanged');
+assert.equal(unchanged.data.invoice.status, 'POSTED');
+assert.equal(unchanged.data.invoice.refundedAmount, 0);
+
+console.log('CASHIER ROLE SQL REGRESSION PASSED: denied, granted, refunded, voided, retried and revoked.');
+
