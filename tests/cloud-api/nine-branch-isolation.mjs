@@ -46,7 +46,30 @@ async function login(email, password) {
   throw new Error('Authentication rate limit did not clear.');
 }
 
-const owner = await login('owner@example.invalid', process.env.CI_OWNER_PASSWORD);
+let owner = await login('owner@example.invalid', process.env.CI_OWNER_PASSWORD);
+const modules = expectStatus(await api('/api/administration/modules', {
+  token: owner.accessToken,
+}), 200, 'Read isolated module configuration');
+const multiBranch = modules.find((item) => item.code === 'MULTI_BRANCH');
+assert.ok(multiBranch?.isAllowed, 'MULTI_BRANCH must be entitled for the nine-branch test');
+if (!multiBranch.isEnabled) {
+  expectStatus(await api('/api/administration/modules', {
+    method: 'PUT', token: owner.accessToken,
+    body: {
+      modules: modules.map((item) => ({
+        moduleId: item.id,
+        isEnabled: item.code === 'MULTI_BRANCH' ? true : item.isEnabled,
+        versionNumber: item.versionNumber,
+      })),
+    },
+  }), 200, 'Enable entitled MULTI_BRANCH module in disposable SQL');
+  owner = expectStatus(await api('/api/auth/switch-branch', {
+    method: 'POST', token: owner.accessToken,
+    body: { branchId: owner.user.currentBranchId },
+  }), 200, 'Refresh owner module permissions without another login');
+}
+assert.ok(owner.user.permissions.includes('branches.manage'),
+  'Multi-branch management permission must be active');
 const ownerToken = owner.accessToken;
 const ownerBranchId = owner.user.currentBranchId;
 const branchIds = [ownerBranchId];
