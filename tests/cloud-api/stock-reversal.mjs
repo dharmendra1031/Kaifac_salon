@@ -36,10 +36,18 @@ function expectStatus(result, expected, name) {
 }
 
 async function loginOwner() {
-  return expectStatus(await request('/api/auth/login', {
-    method: 'POST',
-    body: { login: 'owner@example.invalid', password: process.env.CI_OWNER_PASSWORD },
-  }), 200, 'Owner sign in');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await request('/api/auth/login', {
+      method: 'POST',
+      body: { login: 'owner@example.invalid', password: process.env.CI_OWNER_PASSWORD },
+    });
+    if (response.status !== 429)
+      return expectStatus(response, 200, 'Owner sign in');
+
+    // Prior isolated tests share the backend's 10-request, one-minute auth window.
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 65000));
+  }
+  throw new Error('Authentication is still rate-limited after the reset window.');
 }
 
 let owner = await loginOwner();
