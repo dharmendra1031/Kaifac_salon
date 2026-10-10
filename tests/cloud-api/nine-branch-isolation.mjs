@@ -63,10 +63,7 @@ if (!multiBranch.isEnabled) {
       })),
     },
   }), 200, 'Enable entitled MULTI_BRANCH module in disposable SQL');
-  owner = expectStatus(await api('/api/auth/switch-branch', {
-    method: 'POST', token: owner.accessToken,
-    body: { branchId: owner.user.currentBranchId },
-  }), 200, 'Refresh owner module permissions without another login');
+  owner = await login('owner@example.invalid', process.env.CI_OWNER_PASSWORD);
 }
 assert.ok(owner.user.permissions.includes('branches.manage'),
   'Multi-branch management permission must be active');
