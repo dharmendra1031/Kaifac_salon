@@ -17,12 +17,42 @@ public static class TabularReportPdf
     private const string DefaultDataSourceName =
         "TabularReportRows";
 
+    // Keep bilingual report titles limited to the 14 Sales reports only.
+    private static readonly IReadOnlySet<string> SalesReportKeys =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "daily-sales", "sales-summary", "invoice-wise-sales", "branch-performance",
+            "service-performance", "product-wise-sales", "staff-wise-sales",
+            "customer-wise-sales", "discount-report", "cancelled-invoice-report",
+            "refund-return-report", "void-invoice-report", "tax-vat-sales-report",
+            "net-sales-vs-gross-sales"
+        };
+
+    private static readonly IReadOnlySet<string> StandardPortraitReportKeys =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "daily-sales", "sales-summary", "invoice-wise-sales", "branch-performance",
+            "service-performance", "product-wise-sales", "staff-wise-sales", "customer-wise-sales",
+            "discount-report", "cancelled-invoice-report", "refund-return-report",
+            "void-invoice-report", "tax-vat-sales-report", "net-sales-vs-gross-sales",
+            "branch-sales-comparison", "branch-collection-report", "branch-wise-payment-method",
+            "staff-incentive-report", "staff-target-vs-achievement", "customer-birthday-report",
+            "service-wise-quantity", "service-wise-revenue", "service-wise-discount", "service-wise-tax",
+            "staff-wise-service-performance", "branch-wise-service-performance",
+            "top-selling-products-report", "slow-moving-products", "payment-collection-report",
+            "cash-collection", "knet-collection", "card-collection", "online-payment-collection",
+            "wamd-payment-collection", "payment-method-summary", "cashier-wise-collection",
+            "branch-wise-collection", "staff-wise-collection"
+        };
+
     public static byte[] Render(
         TabularReportResult report,
         IReadOnlyCollection<TabularReportRowResult> rows,
         string title,
         ReportBrandingData branding,
-        string? language)
+        string? language,
+        string generatedByText,
+        string selectedFiltersText = "")
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
@@ -41,7 +71,28 @@ public static class TabularReportPdf
             0,
             6);
 
-        var rdlc = GetRdlcDefinition(report.ReportKey);
+        var normalizedReportKey = ReportKeys.Normalize(report.ReportKey);
+        var isSalesReport = SalesReportKeys.Contains(report.ReportKey) ||
+            SalesReportKeys.Contains(normalizedReportKey);
+
+        var useStandardPortraitLayout =
+            string.Equals(
+                report.ViewMode,
+                "details",
+                StringComparison.OrdinalIgnoreCase) ||
+            StandardPortraitReportKeys.Contains(report.ReportKey) ||
+            StandardPortraitReportKeys.Contains(normalizedReportKey);
+
+        // Sales category gets its own copy of the portrait template:
+        // do not move any other report category's layout.
+        var rdlc = isSalesReport
+            ? DefaultDefinition() with
+            {
+                ResourceName = "Salon.Api.Reports.SalesTabularReport.rdlc"
+            }
+            : useStandardPortraitLayout
+                ? DefaultDefinition()
+                : GetRdlcDefinition(report.ReportKey);
 
         using var reportStream = typeof(TabularReportPdf)
             .Assembly
@@ -68,44 +119,49 @@ public static class TabularReportPdf
                 rdlc.DataSourceName,
                 table));
 
-        var headings = GetHeadings(
-            ReportKeys.Normalize(report.ReportKey),
-            isArabic);
+        var viewLabel = string.Equals(report.ViewMode, "details", StringComparison.OrdinalIgnoreCase)
+            ? " - Details / تفاصيل" : " - Summary / ملخص";
+        var headings = isSalesReport
+            ? GetBilingualSalesHeadings(normalizedReportKey, isArabic)
+            : GetHeadings(normalizedReportKey, isArabic);
 
         localReport.SetParameters(
         [
             new ReportParameter(
                 "ReportTitle",
-                title),
+                isSalesReport
+                    ? GetLocalizedTitle(report.ReportKey, title, false) +
+                      " / " + GetLocalizedTitle(report.ReportKey, title, true) + viewLabel
+                    : GetLocalizedTitle(report.ReportKey, title, isArabic)),
 
             new ReportParameter(
                 "BranchLabel",
-                isArabic ? "الفرع" : "Branch"),
+                isSalesReport ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
 
             new ReportParameter(
                 "BranchValue",
-                report.BranchId > 0
-                    ? report.BranchId.ToString(CultureInfo.InvariantCulture)
-                    : (isArabic ? "جميع الفروع" : "All Branches")),
+                GetBranchDisplay(
+                    report,
+                    isArabic)),
 
             new ReportParameter(
                 "FromLabel",
-                isArabic ? "من تاريخ" : "From"),
+                isSalesReport ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
 
             new ReportParameter(
                 "FromValue",
                 report.From.ToString(
-                    "dd-MM-yyyy",
+                    "dd/MM/yyyy",
                     culture)),
 
             new ReportParameter(
                 "ToLabel",
-                isArabic ? "إلى تاريخ" : "To"),
+                isSalesReport ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
 
             new ReportParameter(
                 "ToValue",
                 report.To.ToString(
-                    "dd-MM-yyyy",
+                    "dd/MM/yyyy",
                     culture)),
 
             new ReportParameter(
@@ -117,8 +173,40 @@ public static class TabularReportPdf
                 headings.Label),
 
             new ReportParameter(
+                "BranchHeading",
+                isArabic ? "الفرع" : "Branch"),
+
+            new ReportParameter(
                 "DetailHeading",
                 headings.Detail),
+
+            new ReportParameter(
+                "ServiceCodeHeading",
+                isArabic ? "رمز الخدمة" : "Service Code"),
+
+            new ReportParameter(
+                "ServiceHeading",
+                isArabic ? "الخدمة" : "Service"),
+
+            new ReportParameter(
+                "QuantityHeading",
+                isArabic ? "الكمية" : "Quantity"),
+
+            new ReportParameter(
+                "InvoicesHeading",
+                isArabic ? "الفواتير" : "Invoices"),
+
+            new ReportParameter(
+                "GrossHeading",
+                isArabic ? "الإجمالي" : "Gross"),
+
+            new ReportParameter(
+                "DiscountHeading",
+                isArabic ? "الخصم" : "Discount"),
+
+            new ReportParameter(
+                "TaxHeading",
+                isArabic ? "الضريبة" : "Tax"),
 
             new ReportParameter(
                 "CountHeading",
@@ -153,6 +241,16 @@ public static class TabularReportPdf
                 "Language",
                 isArabic ? "ar" : "en")
         ]);
+
+        // Only the shared portrait RDLC declares the audit field.
+        if (useStandardPortraitLayout || isSalesReport)
+        {
+            localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
+        }
+        if (isSalesReport)
+        {
+            localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
+        }
 
         return localReport.Render(
             "PDF",
@@ -330,7 +428,7 @@ public static class TabularReportPdf
                 Definition("ProductTax", "ProductTaxRows",
                     new("ProductCode", "ProductName", "Detail", "Quantity", "Notes", "TaxAmount", "TaxableAmount", "CurrencyCode")),
 
-            "product-performance" =>
+            "product-performance" or "top-selling-products-report" =>
                 Definition("ProductPerformance", "ProductPerformanceRows",
                     new("ProductCode", "ProductName", "Detail", "Quantity", "Notes", "NetSales", "CostAmount", "CurrencyCode")),
 
@@ -514,20 +612,23 @@ public static class TabularReportPdf
                 Definition("StockLedger", "StockLedgerRows",
                     new("MovementId", "ProductName", "LedgerDetail", "MovementCount", "Notes", "QuantityDelta", "QuantityAfter", "CurrencyCode")),
 
-            _ => new(
-                DefaultResourceName,
-                DefaultDataSourceName,
-                new(
-                    "KeyText",
-                    "LabelText",
-                    "DetailText",
-                    "CountText",
-                    "AuxiliaryText",
-                    "Value",
-                    "SecondaryValue",
-                    "CurrencyCode"))
+            _ => DefaultDefinition()
         };
     }
+
+    private static TabularRdlcDefinition DefaultDefinition() =>
+        new(
+            DefaultResourceName,
+            DefaultDataSourceName,
+            new(
+                "KeyText",
+                "LabelText",
+                "DetailText",
+                "CountText",
+                "AuxiliaryText",
+                "Value",
+                "SecondaryValue",
+                "CurrencyCode"));
 
     private static TabularRdlcDefinition Definition(
         string resourceFile,
@@ -538,6 +639,26 @@ public static class TabularReportPdf
             dataSourceName,
             fields);
 
+    // Use both existing translations for sales columns; no data/API changes.
+    private static ReportHeadings GetBilingualSalesHeadings(
+        string reportKey,
+        bool isArabic)
+    {
+        var english = GetHeadings(reportKey, false);
+        var arabic = GetHeadings(reportKey, true);
+
+        string Both(string en, string ar) =>
+            isArabic ? ar + "\n" + en : en + "\n" + ar;
+
+        return new ReportHeadings(
+            Both(english.Key, arabic.Key),
+            Both(english.Label, arabic.Label),
+            Both(english.Detail, arabic.Detail),
+            Both(english.Count, arabic.Count),
+            Both(english.Value, arabic.Value),
+            Both(english.Secondary, arabic.Secondary));
+    }
+
     private static ReportHeadings GetHeadings(
         string reportKey,
         bool isArabic)
@@ -546,6 +667,15 @@ public static class TabularReportPdf
         {
             return reportKey switch
             {
+                // Sales Summary and Details use clear report-specific headings.
+                "daily-sales" or "sales-summary" =>
+                    new("التاريخ / الرقم", "التاريخ / الفاتورة", "الموظف / التفاصيل", "الفواتير", "صافي المبيعات", "المرتجعات"),
+                "invoice-wise-sales" =>
+                    new("رقم الفاتورة", "الفاتورة", "التاريخ / العميل / الموظف", "الفواتير", "الصافي", "المرتجعات"),
+                "service-performance" =>
+                    new("رمز الخدمة", "الخدمة", "الموظف / التفاصيل", "الكمية", "صافي المبيعات", "الضريبة"),
+                "customer-wise-sales" =>
+                    new("رمز العميل", "العميل", "الجوال / تفاصيل الفاتورة", "الفواتير", "الصافي", "المرتجعات"),
                 "existing-customer-report" =>
                     new("رمز العميل", "العميل", "الجوال", "الزيارات", "صافي المبيعات", "إضافي"),
 
@@ -566,6 +696,9 @@ public static class TabularReportPdf
 
                 "customer-membership-expiry" =>
                     new("العضوية", "العميل", "الخطة / الانتهاء", "العدد", "المدفوع", "السعر"),
+
+                "customer-birthday-report" =>
+                    new("رمز العميل", "العميل", "تاريخ الميلاد / الجوال", "العدد", "سنة الميلاد", "إضافي"),
 
                 "customer-frequency-report" =>
                     new("العميل", "العميل", "الجوال", "الزيارات", "صافي المبيعات", "متوسط الفاتورة"),
@@ -588,11 +721,14 @@ public static class TabularReportPdf
                 "daily-closing-report" =>
                     new("الجلسة", "التاريخ", "الكاشير / الحالة", "العدد", "النقد المتوقع", "الفرق"),
 
-                "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" =>
+                "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" or "wamd-payment-collection" =>
                     new("الدفع", "طريقة الدفع", "التاريخ / الفاتورة", "العدد", "المبلغ", "إضافي"),
 
                 "cashier-wise-collection" =>
                     new("الكاشير", "الكاشير", "التحصيل", "الحركات", "المبلغ", "الفواتير"),
+
+                "staff-wise-collection" =>
+                    new("الموظف", "الموظف", "توزيع تحصيل الخدمات", "الحركات", "صافي التحصيل", "المرتجعات"),
 
                 "cash-short-excess-report" =>
                     new("الجلسة", "الكاشير", "التاريخ / النقد", "العدد", "الفرق", "القيمة المطلقة"),
@@ -641,6 +777,9 @@ public static class TabularReportPdf
 
                 "refund-return-report" =>
                     new("المرتجع", "الفاتورة", "التاريخ / السبب", "الأسطر", "قيمة المرتجع", "الضريبة"),
+
+                "cancelled-invoice-report" =>
+                    new("الفاتورة", "الفاتورة", "الفرع / التاريخ / العميل / الخدمات / الموظف / السبب", "الفواتير", "قيمة الفاتورة", "المرتجع"),
 
                 "void-invoice-report" =>
                     new("الرقم", "الفاتورة", "العميل / السبب", "العدد", "قيمة الفاتورة", "المرتجع"),
@@ -699,8 +838,17 @@ public static class TabularReportPdf
                 "appointment-completion" =>
                     new("التاريخ", "التاريخ", "المكتملة", "المكتملة", "الإجمالي", "إضافي"),
 
+                "service-wise-quantity" =>
+                    new("رمز الخدمة", "الخدمة", "الموظف", "الحركات", "الكمية", "صافي المبيعات"),
+
+                "service-wise-revenue" =>
+                    new("رمز الخدمة", "الخدمة", "الموظف", "الكمية", "الإيراد", "الضريبة"),
+
                 "service-wise-discount" =>
-                    new("الخدمة", "الخدمة", "التفاصيل", "الكمية", "الخصم", "صافي المبيعات"),
+                    new("الخدمة", "الخدمة", "الموظف", "الكمية", "الخصم", "صافي المبيعات"),
+
+                "service-wise-tax" =>
+                    new("رمز الخدمة", "الخدمة", "الموظف", "الكمية", "الضريبة", "الخاضع للضريبة"),
 
                 "most-popular-services" or "least-popular-services" =>
                     new("الخدمة", "الخدمة", "الشعبية", "الكمية", "صافي المبيعات", "الضريبة"),
@@ -768,6 +916,9 @@ public static class TabularReportPdf
                 "loyalty-activity" =>
                     new("النوع", "النوع", "التفاصيل", "العدد", "النقاط", "الرصيد"),
 
+                "staff-target-vs-achievement" =>
+                    new("الموظف", "الموظف", "الهدف / نسبة الإنجاز", "الحركات", "الإنجاز", "الهدف"),
+
                 "employee-sales" =>
                     new("الموظف", "الموظف", "التفاصيل", "الكمية", "صافي المبيعات", "الخصم"),
 
@@ -785,6 +936,9 @@ public static class TabularReportPdf
 
                 "staff-product-sales" =>
                     new("الموظف", "الموظف", "مبيعات المنتجات", "الكمية", "صافي المبيعات", "الخصم"),
+
+                "top-selling-products-report" =>
+                    new("رمز المنتج", "المنتج", "التفاصيل", "الكمية المباعة", "صافي المبيعات", "التكلفة"),
 
                 "slow-moving-products" =>
                     new("المنتج", "المنتج", "رمز المنتج", "الكمية المباعة", "صافي المبيعات", "المخزون"),
@@ -871,6 +1025,14 @@ public static class TabularReportPdf
 
         return reportKey switch
         {
+            "daily-sales" or "sales-summary" =>
+                new("Date / ID", "Date / Invoice", "Employee / Details", "Invoices", "Net Sales", "Refunds"),
+            "invoice-wise-sales" =>
+                new("Invoice ID", "Invoice No.", "Date / Customer / Employee", "Invoices", "Net Sales", "Refunds"),
+            "service-performance" =>
+                new("Service Code", "Service", "Employee / Details", "Qty", "Net Sales", "Tax"),
+            "customer-wise-sales" =>
+                new("Customer ID", "Customer", "Mobile / Invoice Details", "Invoices", "Net Sales", "Refunds"),
             "existing-customer-report" =>
                 new("Customer Code", "Customer", "Mobile", "Visits", "Net Sales", "Secondary"),
 
@@ -891,6 +1053,9 @@ public static class TabularReportPdf
 
             "customer-membership-expiry" =>
                 new("Membership", "Customer", "Plan / Expiry", "Count", "Paid", "Price"),
+
+            "customer-birthday-report" =>
+                new("Customer Code", "Customer", "Birthday / Mobile", "Count", "Birth Year", "Secondary"),
 
             "customer-frequency-report" =>
                 new("Customer", "Customer", "Mobile", "Visits", "Net Sales", "Average Bill"),
@@ -913,11 +1078,14 @@ public static class TabularReportPdf
             "daily-closing-report" =>
                 new("Session", "Date", "Cashier / Status", "Count", "Expected Cash", "Variance"),
 
-            "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" =>
+            "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" or "wamd-payment-collection" =>
                 new("Payment", "Payment Method", "Date / Invoice", "Count", "Amount", "Secondary"),
 
             "cashier-wise-collection" =>
                 new("Cashier", "Cashier", "Collection", "Transactions", "Amount", "Invoices"),
+
+            "staff-wise-collection" =>
+                new("Employee", "Employee", "Service Collection Allocation", "Transactions", "Net Collection", "Refunds"),
 
             "cash-short-excess-report" =>
                 new("Session", "Cashier", "Date / Cash", "Count", "Variance", "Absolute Variance"),
@@ -966,6 +1134,9 @@ public static class TabularReportPdf
 
             "refund-return-report" =>
                 new("Return", "Invoice", "Date / Reason", "Lines", "Return Amount", "Tax"),
+
+            "cancelled-invoice-report" =>
+                new("Invoice", "Invoice", "Branch / Date / Customer / Items / Employee / Reason", "Invoices", "Invoice Amount", "Refunded"),
 
             "void-invoice-report" =>
                 new("ID", "Invoice", "Customer / Reason", "Count", "Invoice Amount", "Refunded"),
@@ -1024,8 +1195,17 @@ public static class TabularReportPdf
             "appointment-completion" =>
                 new("Date", "Date", "Completed", "Completed", "Total", "Secondary"),
 
+            "service-wise-quantity" =>
+                new("Service Code", "Service", "Employee", "Transactions", "Quantity", "Net Sales"),
+
+            "service-wise-revenue" =>
+                new("Service Code", "Service", "Employee", "Quantity", "Revenue", "Tax"),
+
             "service-wise-discount" =>
-                new("Service", "Service", "Details", "Quantity", "Discount", "Net Sales"),
+                new("Service", "Service", "Employee", "Quantity", "Discount", "Net Sales"),
+
+            "service-wise-tax" =>
+                new("Service Code", "Service", "Employee", "Quantity", "Tax", "Taxable Amount"),
 
             "most-popular-services" or "least-popular-services" =>
                 new("Service", "Service", "Popularity", "Quantity", "Net Sales", "Tax"),
@@ -1093,6 +1273,9 @@ public static class TabularReportPdf
             "loyalty-activity" =>
                 new("Type", "Type", "Details", "Count", "Points", "Balance"),
 
+            "staff-target-vs-achievement" =>
+                new("Employee", "Employee", "Target / Achievement %", "Transactions", "Achievement", "Target"),
+
             "employee-sales" =>
                 new("Employee", "Employee", "Details", "Quantity", "Net Sales", "Discount"),
 
@@ -1110,6 +1293,9 @@ public static class TabularReportPdf
 
             "staff-product-sales" =>
                 new("Employee", "Employee", "Product Sales", "Quantity", "Net Sales", "Discount"),
+
+            "top-selling-products-report" =>
+                new("Product Code", "Product", "Details", "Sold Qty", "Net Sales", "Cost"),
 
             "slow-moving-products" =>
                 new("Product", "Product", "Product Code", "Sold Qty", "Net Sales", "Stock On Hand"),
@@ -1197,28 +1383,91 @@ public static class TabularReportPdf
     private static string CreatePdfDeviceInfo(
         int rowCount)
     {
-        var estimatedHeightCm =
-            7.2d + (0.78d * Math.Max(1, rowCount));
-
-        var pageHeightCm = Math.Clamp(
-            estimatedHeightCm,
-            10.5d,
-            21.0d);
-
-        var pageHeight = (pageHeightCm / 2.54d)
-            .ToString(
-                "0.###",
-                CultureInfo.InvariantCulture);
+        _ = rowCount;
 
         return
-            $"<DeviceInfo>" +
-            $"<PageWidth>11.69in</PageWidth>" +
-            $"<PageHeight>{pageHeight}in</PageHeight>" +
-            $"<MarginTop>0.20in</MarginTop>" +
-            $"<MarginBottom>0.20in</MarginBottom>" +
-            $"<MarginLeft>0.20in</MarginLeft>" +
-            $"<MarginRight>0.20in</MarginRight>" +
-            $"</DeviceInfo>";
+            "<DeviceInfo>" +
+            "<PageWidth>8.27in</PageWidth>" +
+            "<PageHeight>11.69in</PageHeight>" +
+            "<MarginTop>0.24in</MarginTop>" +
+            "<MarginBottom>0.24in</MarginBottom>" +
+            "<MarginLeft>0.24in</MarginLeft>" +
+            "<MarginRight>0.24in</MarginRight>" +
+            "</DeviceInfo>";
+    }
+
+    private static string GetBranchDisplay(
+        TabularReportResult report,
+        bool isArabic)
+    {
+        if (!string.IsNullOrWhiteSpace(report.BranchDisplay))
+        {
+            return isArabic &&
+                string.Equals(
+                    report.BranchDisplay,
+                    "All Branches",
+                    StringComparison.OrdinalIgnoreCase)
+                ? "جميع الفروع"
+                : report.BranchDisplay;
+        }
+
+        return report.BranchId > 0
+            ? report.BranchId.ToString(CultureInfo.InvariantCulture)
+            : isArabic
+                ? "جميع الفروع"
+                : "All Branches";
+    }
+
+    private static string GetLocalizedTitle(
+        string reportKey,
+        string fallbackTitle,
+        bool isArabic)
+    {
+        if (!isArabic)
+        {
+            return fallbackTitle;
+        }
+
+        return reportKey switch
+        {
+            "daily-sales" => "تقرير المبيعات اليومية",
+            "sales-summary" => "تقرير المبيعات حسب التاريخ",
+            "invoice-wise-sales" => "تقرير المبيعات حسب الفاتورة",
+            "service-performance" => "تقرير المبيعات حسب الخدمة",
+            "staff-wise-sales" => "تقرير المبيعات حسب الموظف",
+            "customer-wise-sales" => "تقرير المبيعات حسب العميل",
+            "branch-wise-payment-method" => "طريقة الدفع حسب الفرع",
+            "branch-sales-comparison" or "branch-performance" => "مقارنة مبيعات الفروع",
+            "branch-collection-report" or "branch-wise-collection" => "تقرير تحصيل الفروع",
+            "service-wise-discount" => "الخصم حسب الخدمة",
+            "branch-wise-service-performance" or "branch-service-performance" => "أداء الخدمات حسب الفرع",
+            "slow-moving-products" => "المنتجات بطيئة الحركة",
+            "payment-collection-report" => "تقرير تحصيل المدفوعات",
+            "cash-collection" => "التحصيل النقدي",
+            "knet-collection" => "تحصيل كي نت",
+            "card-collection" => "تحصيل بطاقات الائتمان / الخصم",
+            "online-payment-collection" => "تحصيل المدفوعات الإلكترونية",
+            "payment-method-summary" => "ملخص طرق الدفع",
+            "cashier-wise-collection" => "التحصيل حسب الكاشير",
+            "service-wise-quantity" => "كمية الخدمات حسب الخدمة",
+            "service-wise-revenue" => "إيراد الخدمات حسب الخدمة",
+            "service-wise-tax" => "ضريبة الخدمات حسب الخدمة",
+            "staff-wise-service-performance" => "أداء الخدمات حسب الموظف",
+            "top-selling-products-report" => "المنتجات الأكثر مبيعاً",
+            "wamd-payment-collection" => "تحصيل WAMD",
+            "staff-incentive-report" => "تقرير حوافز الموظفين",
+            "staff-target-vs-achievement" => "هدف الموظف مقابل الإنجاز",
+            "customer-birthday-report" => "تقرير أعياد ميلاد العملاء",
+            "staff-wise-collection" => "التحصيل حسب الموظف",
+            "cancelled-invoice-report" => "تقرير الفواتير الملغاة",
+            "discount-report" => "تقرير الخصومات",
+            "refund-return-report" => "تقرير الاسترداد / المرتجعات",
+            "void-invoice-report" => "تقرير الفواتير المبطلّة",
+            "tax-vat-sales-report" => "تقرير ضريبة / ضريبة القيمة المضافة للمبيعات",
+            "net-sales-vs-gross-sales" => "صافي المبيعات مقابل إجمالي المبيعات",
+            "product-wise-sales" => "تقرير المبيعات حسب المنتج",
+            _ => fallbackTitle
+        };
     }
 
     private sealed record TabularRdlcDefinition(

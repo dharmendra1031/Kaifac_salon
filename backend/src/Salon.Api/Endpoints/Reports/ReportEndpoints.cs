@@ -29,15 +29,70 @@ public static class ReportEndpoints
         })
             .WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View));
 
-        endpoints.MapGet("/api/reports/detail/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, int? page, int? pageSize, string? view, long? branchId, IReportService service, CancellationToken token) =>
+        endpoints.MapGet(
+            "/api/reports/filter-options",
+            async (
+                string reportKey,
+                DateOnly? from,
+                DateOnly? to,
+                DateTime? asOfUtc,
+                long? branchId,
+                IReportService service,
+                CancellationToken token) =>
+            {
+                if (from is null || to is null)
+                {
+                    return Results.ValidationProblem(
+                        new Dictionary<string, string[]>
+                        {
+                            ["dateRange"] = ["From and to dates are required."]
+                        });
+                }
+
+                try
+                {
+                    return Results.Ok(
+                        await service.GetReportFilterOptionsAsync(
+                            reportKey,
+                            from.Value,
+                            to.Value,
+                            asOfUtc ?? DateTime.UtcNow,
+                            branchId,
+                            token));
+                }
+                catch (ArgumentException exception)
+                {
+                    return Results.ValidationProblem(
+                        new Dictionary<string, string[]>
+                        {
+                            ["request"] = [exception.Message]
+                        });
+                }
+                catch (KeyNotFoundException)
+                {
+                    return Results.NotFound();
+                }
+            })
+            .WithTags("Reports")
+            .RequireAuthorization(policy =>
+                policy.RequireClaim("permission", ReportPermissionCodes.View));
+
+        endpoints.MapGet("/api/reports/detail/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, int? page, int? pageSize, string? view, long? branchId, long? invoiceId, long? serviceId, long? employeeId, long? customerId, long? productId, string? paymentMethodCode, IReportService service, CancellationToken token) =>
         {
             if (from is null || to is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["dateRange"] = ["From and to dates are required."] });
             try
             {
                 var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
+                var filters = new ReportFilterSelection(
+                    invoiceId,
+                    serviceId,
+                    employeeId,
+                    customerId,
+                    productId,
+                    paymentMethodCode);
                 var result = string.Equals(view, "details", StringComparison.OrdinalIgnoreCase)
-                    ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token)
-                    : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId);
+                    ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId, filters)
+                    : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page ?? 1, pageSize ?? 25, token, branchId, filters);
                 return Results.Ok(result);
             }
             catch (ArgumentException exception) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["request"] = [exception.Message] }); }
@@ -45,19 +100,26 @@ public static class ReportEndpoints
         }).WithTags("Reports").RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View))
             .RequireAvailableReportModule();
 
-        endpoints.MapGet("/api/reports/export/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, string? view, long? branchId, IReportService service, CancellationToken token) =>
+        endpoints.MapGet("/api/reports/export/{reportKey}", async (string reportKey, DateOnly? from, DateOnly? to, DateTime? asOfUtc, string? view, long? branchId, long? invoiceId, long? serviceId, long? employeeId, long? customerId, long? productId, string? paymentMethodCode, IReportService service, CancellationToken token) =>
         {
             if (from is null || to is null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["dateRange"] = ["From and to dates are required."] });
             try
             {
                 var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
+                var filters = new ReportFilterSelection(
+                    invoiceId,
+                    serviceId,
+                    employeeId,
+                    customerId,
+                    productId,
+                    paymentMethodCode);
                 var csv = new StringBuilder("Key,Label,Detail,Count,Value,Secondary Value\r\n");
                 var page = 1;
                 while (true)
                 {
                     var result = string.Equals(view, "details", StringComparison.OrdinalIgnoreCase)
-                        ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token)
-                        : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId);
+                        ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId, filters)
+                        : await service.GetTabularReportAsync(reportKey, from.Value, to.Value, snapshotUtc, page, 200, token, branchId, filters);
                     foreach (var row in result.Rows)
                         AppendCsv(csv, row.Key, row.Label, row.Detail, row.Count, row.Value, row.SecondaryValue);
                     if (page * result.PageSize >= result.TotalCount) break;
@@ -157,8 +219,15 @@ public static class ReportEndpoints
         string? view,
         string? language,
         long? branchId,
+        long? invoiceId,
+        long? serviceId,
+        long? employeeId,
+        long? customerId,
+        long? productId,
+        string? paymentMethodCode,
         IReportService service,
         IWebHostEnvironment environment,
+        HttpContext httpContext,
         CancellationToken token) =>
     {
         if (from is null || to is null)
@@ -189,6 +258,25 @@ public static class ReportEndpoints
                 StringComparison.OrdinalIgnoreCase);
 
             var snapshotUtc = asOfUtc ?? DateTime.UtcNow;
+            // Read the actual authenticated principal; never trust a client-sent name/role.
+            var printedBy = httpContext.User.FindFirst("name")?.Value ?? "Unknown user";
+            var principalRoles = httpContext.User.FindAll("role")
+                .Select(claim => claim.Value)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            var printedRole = principalRoles.Length > 0
+                ? string.Join(", ", principalRoles)
+                : httpContext.User.FindFirst("user_type")?.Value ?? "User";
+            var generatedByText =
+                $"Printed By: {printedBy}   |   Role: {printedRole}   |   " +
+                $"Generated: {DateTime.UtcNow.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} UTC";
+            var filters = new ReportFilterSelection(
+                invoiceId,
+                serviceId,
+                employeeId,
+                customerId,
+                productId,
+                paymentMethodCode);
 
             var brandingInfo =
                 await service.GetReportBrandingAsync(token);
@@ -222,7 +310,67 @@ public static class ReportEndpoints
                 ? reportKey
                 : ReportKeys.Normalize(reportKey);
 
-            if (SalesReportPdf.Supports(salesPrintKey))
+            // For report-specific selections, print the same filtered result that
+            // the screen and CSV use. Dedicated sales PDFs do not accept all
+            // service/staff/customer/product filters.
+            var hasSalesSelection =
+                filters.InvoiceId.HasValue || filters.ServiceId.HasValue ||
+                filters.EmployeeId.HasValue || filters.CustomerId.HasValue ||
+                filters.ProductId.HasValue ||
+                !string.IsNullOrWhiteSpace(filters.PaymentMethodCode);
+            var isSalesReport = ReportCatalog.All
+                .First(category => category.Key == "sales-reports")
+                .Reports.Any(item => string.Equals(
+                    item.Key, reportKey, StringComparison.OrdinalIgnoreCase));
+
+            // Print filters show database labels from existing report dropdowns.
+            var selectedFiltersText = isSalesReport ? "All / الكل" : string.Empty;
+            if (isSalesReport && hasSalesSelection)
+            {
+                var choices = await service.GetReportFilterOptionsAsync(
+                    salesPrintKey, from.Value, to.Value, snapshotUtc, branchId, token);
+                var active = new List<string>();
+
+                if (filters.InvoiceId is long invoiceKey)
+                    active.Add("Invoice No. / رقم الفاتورة: " + (choices.Invoices.FirstOrDefault(item =>
+                        item.Value == invoiceKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        invoiceKey.ToString(CultureInfo.InvariantCulture)));
+                if (filters.ServiceId is long serviceKey)
+                    active.Add("Service / الخدمة: " + (choices.Services.FirstOrDefault(item =>
+                        item.Value == serviceKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        serviceKey.ToString(CultureInfo.InvariantCulture)));
+                if (filters.EmployeeId is long employeeKey)
+                    active.Add("Staff / الموظف: " + (choices.Employees.FirstOrDefault(item =>
+                        item.Value == employeeKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        employeeKey.ToString(CultureInfo.InvariantCulture)));
+                if (filters.CustomerId is long customerKey)
+                    active.Add("Customer / العميل: " + (choices.Customers.FirstOrDefault(item =>
+                        item.Value == customerKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        customerKey.ToString(CultureInfo.InvariantCulture)));
+                if (filters.ProductId is long productKey)
+                    active.Add("Product / المنتج: " + (choices.Products.FirstOrDefault(item =>
+                        item.Value == productKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                        productKey.ToString(CultureInfo.InvariantCulture)));
+                if (!string.IsNullOrWhiteSpace(filters.PaymentMethodCode))
+                    active.Add("Payment / الدفع: " + (choices.PaymentMethods.FirstOrDefault(item =>
+                        item.Value == filters.PaymentMethodCode)?.Label ??
+                        filters.PaymentMethodCode));
+
+                selectedFiltersText = string.Join("   |   ", active);
+            }
+
+            var onlyInvoiceSelection =
+                filters.InvoiceId.HasValue &&
+                !filters.ServiceId.HasValue && !filters.EmployeeId.HasValue &&
+                !filters.CustomerId.HasValue && !filters.ProductId.HasValue &&
+                string.IsNullOrWhiteSpace(filters.PaymentMethodCode);
+            var useDedicatedSalesLayout =
+                SalesReportPdf.Supports(salesPrintKey) &&
+                (!hasSalesSelection ||
+                    salesPrintKey == "daily-sales" ||
+                    (salesPrintKey == "invoice-wise-sales" && onlyInvoiceSelection));
+
+            if (useDedicatedSalesLayout)
             {
                 var report =
                     await service.GetSalesPrintReportAsync(
@@ -230,7 +378,9 @@ public static class ReportEndpoints
                         from.Value,
                         to.Value,
                         snapshotUtc,
-                        token);
+                        token,
+                        branchId,
+                        filters);
 
                 if (isDetails)
                 {
@@ -246,7 +396,9 @@ public static class ReportEndpoints
                             snapshotUtc,
                             detailPageNumber,
                             200,
-                            token);
+                            token,
+                            branchId,
+                            filters);
 
                         detailRows.AddRange(detailPage.Rows);
 
@@ -262,7 +414,9 @@ public static class ReportEndpoints
                         report,
                         detailRows,
                         branding,
-                        printLanguage);
+                        printLanguage,
+                        generatedByText,
+                        selectedFiltersText);
                 }
                 else
                 {
@@ -281,17 +435,13 @@ public static class ReportEndpoints
                     pdf = SalesReportPdf.Render(
                         printableReport,
                         branding,
-                        printLanguage);
+                        printLanguage,
+                        generatedByText,
+                        selectedFiltersText);
                 }
             }
             else
             {
-                if (isDetails)
-                {
-                    throw new ArgumentException(
-                        "Details view is currently supported only for the sales report suite.");
-                }
-
                 var definition = requestedDefinition;
 
                 if (definition is null || !definition.IsAvailable)
@@ -306,15 +456,27 @@ public static class ReportEndpoints
 
                 while (true)
                 {
-                    var pageResult = await service.GetTabularReportAsync(
-                        reportKey,
-                        from.Value,
-                        to.Value,
-                        snapshotUtc,
-                        pageNumber,
-                        200,
-                        token,
-                        branchId);
+                    var pageResult = isDetails
+                        ? await service.GetSalesDetailReportAsync(
+                            reportKey,
+                            from.Value,
+                            to.Value,
+                            snapshotUtc,
+                            pageNumber,
+                            200,
+                            token,
+                            branchId,
+                            filters)
+                        : await service.GetTabularReportAsync(
+                            reportKey,
+                            from.Value,
+                            to.Value,
+                            snapshotUtc,
+                            pageNumber,
+                            200,
+                            token,
+                            branchId,
+                            filters);
 
                     firstPage ??= pageResult;
                     rows.AddRange(pageResult.Rows);
@@ -338,7 +500,9 @@ public static class ReportEndpoints
                     rows,
                     definition.Title,
                     branding,
-                    printLanguage);
+                    printLanguage,
+                    generatedByText,
+                    selectedFiltersText);
             }
 
             var fileName =

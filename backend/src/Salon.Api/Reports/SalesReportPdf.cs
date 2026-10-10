@@ -31,6 +31,8 @@ public static class SalesReportPdf
 
     private const string SalesDetailsResource =
         "Salon.Api.Reports.SalesDetails.rdlc";
+    private const string DailySalesDetailsResource =
+        "Salon.Api.Reports.DailySalesDetails.rdlc";
 
     private const string InvoiceWiseDetailsResource =
         "Salon.Api.Reports.InvoiceWiseDetails.rdlc";
@@ -53,7 +55,9 @@ public static class SalesReportPdf
     public static byte[] Render(
         SalesPrintReportResult report,
         ReportBrandingData branding,
-        string? language)
+        string? language,
+        string generatedByText,
+        string selectedFiltersText = "")
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(branding);
@@ -116,8 +120,14 @@ public static class SalesReportPdf
             isArabic,
             culture,
             decimalDigits);
+        var summaryTitle =
+            (string.IsNullOrWhiteSpace(report.Title) ? definition.EnglishTitle : report.Title) +
+            " / " + definition.ArabicTitle + " - Summary / ملخص";
 
         localReport.SetParameters(parameters);
+        localReport.SetParameters(new ReportParameter("ReportTitle", summaryTitle));
+        localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
+        localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
 
         var deviceInfo = CreatePdfDeviceInfo(report);
         return localReport.Render("PDF", deviceInfo);
@@ -127,7 +137,9 @@ public static class SalesReportPdf
         SalesPrintReportResult report,
         IReadOnlyCollection<TabularReportRowResult> rows,
         ReportBrandingData branding,
-        string? language)
+        string? language,
+        string generatedByText,
+        string selectedFiltersText = "")
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
@@ -151,12 +163,17 @@ public static class SalesReportPdf
             report.ReportKey,
             "invoice-wise-sales",
             StringComparison.OrdinalIgnoreCase);
+        var isDailySalesDetails = string.Equals(
+            report.ReportKey,
+            "daily-sales",
+            StringComparison.OrdinalIgnoreCase);
 
         var definition = new ReportDefinition(
             isInvoiceWiseDetails
                 ? InvoiceWiseDetailsResource
-                : SalesDetailsResource,
-            "SalesDetailRows",
+                : isDailySalesDetails ? DailySalesDetailsResource : SalesDetailsResource,
+            isInvoiceWiseDetails ? "InvoiceWiseDetailRows" :
+                isDailySalesDetails ? "DailySalesDetailRows" : "SalesDetailRows",
             $"{baseDefinition.EnglishTitle} - Details",
             $"{baseDefinition.ArabicTitle} - تفاصيل");
 
@@ -179,10 +196,12 @@ public static class SalesReportPdf
                 report,
                 rows,
                 definition.DataSourceName)
-            : CreateDetailTable(
-                report,
-                rows,
-                definition.DataSourceName);
+            : isDailySalesDetails
+                ? CreateDailySalesDetailTable(rows, definition.DataSourceName)
+                : CreateDetailTable(
+                    report,
+                    rows,
+                    definition.DataSourceName);
 
         localReport.DataSources.Add(
             new ReportDataSource(
@@ -196,6 +215,11 @@ public static class SalesReportPdf
                 isArabic,
                 culture,
                 decimalDigits));
+
+        localReport.SetParameters(new ReportParameter(
+            "ReportTitle", definition.EnglishTitle + " / " + definition.ArabicTitle));
+        localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
+        localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
 
         if (isInvoiceWiseDetails)
         {
@@ -220,7 +244,7 @@ public static class SalesReportPdf
         }
         else
         {
-            var headings = GetDetailHeadings(
+            var headings = GetBilingualDetailHeadings(
                 report.ReportKey,
                 isArabic);
 
@@ -235,7 +259,40 @@ public static class SalesReportPdf
 
         return localReport.Render(
             "PDF",
-            CreatePdfDeviceInfo(report, rows.Count));
+            CreatePdfDeviceInfo(report, rows.Count, isInvoiceWiseDetails));
+    }
+
+    private static DataTable CreateDailySalesDetailTable(
+        IReadOnlyCollection<TabularReportRowResult> rows,
+        string tableName)
+    {
+        var table = new DataTable(tableName) { Locale = CultureInfo.InvariantCulture };
+        table.Columns.Add("DateText", typeof(string));
+        table.Columns.Add("InvoiceNumber", typeof(string));
+        table.Columns.Add("CustomerName", typeof(string));
+        table.Columns.Add("CustomerMobile", typeof(string));
+        table.Columns.Add("ServiceName", typeof(string));
+        table.Columns.Add("EmployeeNames", typeof(string));
+        table.Columns.Add("UnitPrice", typeof(decimal));
+        table.Columns.Add("LineTotal", typeof(decimal));
+
+        foreach (var row in rows)
+        {
+            // One invoice service line = one monetary row, irrespective of
+            // how many employees are assigned to provide that service.
+            var fields = row.Detail.Split(" | ", 5, StringSplitOptions.None);
+            table.Rows.Add(
+                fields.ElementAtOrDefault(0) ?? string.Empty,
+                row.Label,
+                fields.ElementAtOrDefault(1) ?? string.Empty,
+                fields.ElementAtOrDefault(2) ?? string.Empty,
+                fields.ElementAtOrDefault(3) ?? string.Empty,
+                fields.ElementAtOrDefault(4) ?? string.Empty,
+                row.SecondaryValue,
+                row.Value);
+        }
+
+        return table;
     }
 
     private static DataTable CreateDetailTable(
@@ -270,10 +327,17 @@ public static class SalesReportPdf
             switch (report.ReportKey)
             {
                 case "daily-sales":
-                    dateText = report.From.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+                    dateText = report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
                     invoiceNumber = row.Label;
                     primaryText = parts.ElementAtOrDefault(0) ?? string.Empty;
-                    secondaryText = parts.ElementAtOrDefault(1) ?? string.Empty;
+                    // Mobile and already-resolved employee names come from the
+                    // existing report detail; do not change its query or contract.
+                    secondaryText = string.Join(
+                        Environment.NewLine,
+                        parts.Skip(1).Select(part => part.StartsWith(
+                                "Employee:", StringComparison.OrdinalIgnoreCase)
+                            ? "Employee / الموظف:" + part["Employee:".Length..]
+                            : part));
                     break;
 
                 case "customer-wise-sales":
@@ -282,14 +346,18 @@ public static class SalesReportPdf
                         parts.ElementAtOrDefault(1),
                         "Invoice ");
                     primaryText = row.Label;
-                    secondaryText = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    secondaryText = string.Join(
+                        " · ",
+                        parts.Skip(2));
                     break;
 
                 case "branch-performance":
                     primaryText = parts.ElementAtOrDefault(0) ?? string.Empty;
                     dateText = parts.ElementAtOrDefault(1) ?? string.Empty;
                     invoiceNumber = row.Label;
-                    secondaryText = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    secondaryText = string.Join(
+                        " · ",
+                        parts.Skip(2));
                     break;
 
                 case "service-performance":
@@ -299,14 +367,21 @@ public static class SalesReportPdf
                         "Invoice ");
                     primaryText = row.Label;
 
-                    var customer = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    var employee = parts.ElementAtOrDefault(2) ?? string.Empty;
+                    var customer = parts.ElementAtOrDefault(3) ?? string.Empty;
                     var quantity = RemovePrefix(
-                        parts.ElementAtOrDefault(3),
+                        parts.ElementAtOrDefault(4),
                         "Qty ");
 
+                    var serviceContext = string.Join(
+                        " · ",
+                        new[] { employee, customer }
+                            .Where(value =>
+                                !string.IsNullOrWhiteSpace(value)));
+
                     secondaryText = string.IsNullOrWhiteSpace(quantity)
-                        ? customer
-                        : $"{customer} (Qty {quantity})";
+                        ? serviceContext
+                        : $"{serviceContext} (Qty {quantity})";
                     break;
 
                 case "staff-wise-sales":
@@ -368,24 +443,56 @@ public static class SalesReportPdf
         table.Columns.Add("PrimaryText", typeof(string));
         table.Columns.Add("SecondaryText", typeof(string));
         table.Columns.Add("MobileText", typeof(string));
+        table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("Value", typeof(decimal));
         table.Columns.Add("SecondaryValue", typeof(decimal));
         table.Columns.Add("CurrencyCode", typeof(string));
 
         foreach (var row in rows)
         {
-            var parts = row.Detail
-                .Split(
-                    " · ",
-                    StringSplitOptions.TrimEntries |
-                    StringSplitOptions.RemoveEmptyEntries);
+            // Invoice-wise details remain one row per invoice. The service
+            // field lists the actual invoice items; customer and mobile are
+            // independent invoice snapshots, not positional guesses.
+            const string itemsMarker = " · Items: ";
+            var itemsStart = row.Detail.IndexOf(itemsMarker, StringComparison.Ordinal);
+            var customerHeader = itemsStart >= 0
+                ? row.Detail[..itemsStart]
+                : row.Detail;
+            var rawItems = itemsStart >= 0
+                ? row.Detail[(itemsStart + itemsMarker.Length)..]
+                : string.Empty;
+            // Each invoice line already carries its assigned employees.
+            // Show invoice items and staff separately, preserving line order.
+            var invoiceLineDescriptions = rawItems.Split(
+                "; ", StringSplitOptions.TrimEntries |
+                StringSplitOptions.RemoveEmptyEntries);
+            var itemNames = new List<string>();
+            var staffNames = new List<string>();
+            foreach (var entry in invoiceLineDescriptions)
+            {
+                const string staffMarker = " · Employee: ";
+                var staffStart = entry.IndexOf(staffMarker, StringComparison.Ordinal);
+                var itemLabel = staffStart >= 0 ? entry[..staffStart] : entry;
+                var assignedName = staffStart >= 0
+                    ? entry[(staffStart + staffMarker.Length)..] : string.Empty;
+                itemNames.Add(itemLabel);
+                if (!string.IsNullOrWhiteSpace(assignedName) && assignedName != "—")
+                    staffNames.Add(itemLabel + ": " + assignedName);
+            }
+            var invoiceItems = string.Join(Environment.NewLine, itemNames);
+            var invoiceStaff = string.Join(Environment.NewLine, staffNames);
+            var headerFields = customerHeader.Split(
+                " · ", StringSplitOptions.None);
+            var customerText = headerFields.ElementAtOrDefault(1) ?? string.Empty;
+            var mobileText = headerFields.ElementAtOrDefault(2) ?? string.Empty;
 
             table.Rows.Add(
-                FormatReportDateText(parts.ElementAtOrDefault(0)),
+                FormatReportDateText(headerFields.ElementAtOrDefault(0)),
                 row.Label,
-                parts.ElementAtOrDefault(1) ?? string.Empty,
-                parts.ElementAtOrDefault(2) ?? string.Empty,
-                parts.ElementAtOrDefault(3) ?? string.Empty,
+                invoiceItems,
+                customerText,
+                mobileText,
+                invoiceStaff,
                 row.Value,
                 row.SecondaryValue,
                 report.CurrencyCode);
@@ -410,6 +517,23 @@ public static class SalesReportPdf
             : value.Trim();
     }
 
+    private static (string Label, string Detail, string Value, string Secondary) GetBilingualDetailHeadings(
+        string reportKey,
+        bool isArabic)
+    {
+        var english = GetDetailHeadings(reportKey, false);
+        var arabic = GetDetailHeadings(reportKey, true);
+
+        string Both(string en, string ar) =>
+            isArabic ? ar + "\n" + en : en + "\n" + ar;
+
+        return (
+            Both(english.Label, arabic.Label),
+            Both(english.Detail, arabic.Detail),
+            Both(english.Value, arabic.Value),
+            Both(english.Secondary, arabic.Secondary));
+    }
+
     private static (string Label, string Detail, string Value, string Secondary) GetDetailHeadings(
         string reportKey,
         bool isArabic)
@@ -418,9 +542,10 @@ public static class SalesReportPdf
         {
             return reportKey switch
             {
-                "service-performance" => ("الخدمة / الكمية", "العميل", "المبلغ", "الضريبة"),
+                "service-performance" => ("الخدمة / الكمية", "العميل / الموظف", "المبلغ", "الضريبة"),
                 "staff-wise-sales" => ("الموظف", "الخدمة / العميل", "المبلغ", "الضريبة"),
-                "branch-performance" => ("الفرع", "العميل", "صافي المبيعات", "المرتجعات"),
+                "branch-performance" => ("الفرع", "العميل / الموظف", "صافي المبيعات", "المرتجعات"),
+                "daily-sales" => ("العميل", "الجوال / الموظف", "صافي المبيعات", "المرتجعات"),
                 _ => ("العميل", "الجوال", "صافي المبيعات", "المرتجعات")
             };
         }
@@ -429,7 +554,8 @@ public static class SalesReportPdf
         {
             "service-performance" => ("Service / Qty", "Customer", "Amount", "Tax"),
             "staff-wise-sales" => ("Staff", "Service / Customer", "Amount", "Tax"),
-            "branch-performance" => ("Branch", "Customer", "Net Sales", "Refunds"),
+            "branch-performance" => ("Branch", "Customer / Employee", "Net Sales", "Refunds"),
+            "daily-sales" => ("Customer", "Mobile / Employee", "Net Sales", "Refunds"),
             _ => ("Customer", "Mobile", "Net Sales", "Refunds")
         };
     }
@@ -727,29 +853,31 @@ public static class SalesReportPdf
     {
         var firstRow = report.Rows.FirstOrDefault();
 
-        var branchValue = firstRow is null
-            ? string.Empty
-            : BuildBranchValue(
-                firstRow.BranchCode,
-                firstRow.BranchName);
+        var branchValue = !string.IsNullOrWhiteSpace(report.BranchDisplay)
+            ? LocalizeBranchDisplay(report.BranchDisplay, isArabic)
+            : firstRow is null
+                ? string.Empty
+                : BuildBranchValue(
+                    firstRow.BranchCode,
+                    firstRow.BranchName);
 
         var dateValue = report.From.ToString(
-            "dd-MM-yyyy",
+            "dd/MM/yyyy",
             culture);
 
         return
         [
             new ReportParameter(
                 "ReportTitle",
-                isArabic
-                    ? definition.ArabicTitle
-                    : string.IsNullOrWhiteSpace(report.Title)
-                        ? definition.EnglishTitle
-                        : report.Title),
+                (string.IsNullOrWhiteSpace(report.Title)
+                    ? definition.EnglishTitle
+                    : report.Title) + " / " + definition.ArabicTitle),
+            
+
 
             new ReportParameter(
                 "BranchLabel",
-                isArabic ? "الفرع" : "Branch"),
+                "Branch / الفرع"),
 
             new ReportParameter(
                 "BranchValue",
@@ -757,7 +885,7 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "DateLabel",
-                isArabic ? "التاريخ" : "Date"),
+                "Date / التاريخ"),
 
             new ReportParameter(
                 "DateValue",
@@ -828,36 +956,38 @@ public static class SalesReportPdf
             "staff-wise-sales",
             StringComparison.OrdinalIgnoreCase);
 
-        var branchValue = string.Equals(
-            report.ReportKey,
-            "branch-performance",
-            StringComparison.OrdinalIgnoreCase)
-            ? isArabic
-                ? "جميع الفروع المصرح بها"
-                : "All authorized branches"
-            : firstRow is null
-                ? string.Empty
-                : BuildBranchValue(
-                    firstRow.BranchCode,
-                    firstRow.BranchName);
+        var branchValue = !string.IsNullOrWhiteSpace(report.BranchDisplay)
+            ? LocalizeBranchDisplay(report.BranchDisplay, isArabic)
+            : string.Equals(
+                report.ReportKey,
+                "branch-performance",
+                StringComparison.OrdinalIgnoreCase)
+                ? isArabic
+                    ? "جميع الفروع المصرح بها"
+                    : "All authorized branches"
+                : firstRow is null
+                    ? string.Empty
+                    : BuildBranchValue(
+                        firstRow.BranchCode,
+                        firstRow.BranchName);
 
         var fromValue = report.From.ToString(
-            "dd-MM-yyyy",
+            "dd/MM/yyyy",
             culture);
 
         var toValue = report.To.ToString(
-            "dd-MM-yyyy",
+            "dd/MM/yyyy",
             culture);
 
         return
         [
             new ReportParameter(
                 "ReportTitle",
-                isArabic
-                    ? definition.ArabicTitle
-                    : string.IsNullOrWhiteSpace(report.Title)
-                        ? definition.EnglishTitle
-                        : report.Title),
+                (string.IsNullOrWhiteSpace(report.Title)
+                    ? definition.EnglishTitle
+                    : report.Title) + " / " + definition.ArabicTitle),
+            
+
 
             new ReportParameter(
                 "BranchLabel",
@@ -869,7 +999,7 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "FromLabel",
-                isArabic ? "من تاريخ" : "From"),
+                "From / من تاريخ"),
 
             new ReportParameter(
                 "FromValue",
@@ -877,7 +1007,7 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "ToLabel",
-                isArabic ? "إلى تاريخ" : "To"),
+                "To / إلى تاريخ"),
 
             new ReportParameter(
                 "ToValue",
@@ -897,7 +1027,9 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "CustomerHeading",
-                isArabic ? "العميل" : "Customer"),
+                string.Equals(report.ReportKey, "invoice-wise-sales", StringComparison.OrdinalIgnoreCase)
+                    ? (isArabic ? "العميل / الموظف" : "Customer / Staff")
+                    : (isArabic ? "العميل" : "Customer")),
 
             new ReportParameter(
                 "MobileHeading",
@@ -968,41 +1100,38 @@ public static class SalesReportPdf
         ];
     }
 
-    private static string CreatePdfDeviceInfo(
-        SalesPrintReportResult report,
-        int? rowCountOverride = null)
+    private static string LocalizeBranchDisplay(
+        string branchDisplay,
+        bool isArabic)
     {
-        // Keep short reports compact. The page grows with the actual row count
-        // and caps at A4 landscape height for longer reports.
-        var rowCount = Math.Max(1, rowCountOverride ?? report.Rows.Count);
-        var isDetailReport = rowCountOverride.HasValue;
-
-        var estimatedHeightCm = isDetailReport
-            ? 8.4d + (0.94d * rowCount)
-            : 7.0d + (0.72d * rowCount);
-
-        var pageHeightCm = Math.Clamp(
-            estimatedHeightCm,
-            10.5d,
-            21.0d);
-
-        var pageHeightInches = pageHeightCm / 2.54d;
-
-        var pageHeight = pageHeightInches.ToString(
-            "0.###",
-            CultureInfo.InvariantCulture);
-
-        return
-            $"<DeviceInfo>" +
-            $"<PageWidth>11.69in</PageWidth>" +
-            $"<PageHeight>{pageHeight}in</PageHeight>" +
-            $"<MarginTop>0.20in</MarginTop>" +
-            $"<MarginBottom>0.20in</MarginBottom>" +
-            $"<MarginLeft>0.20in</MarginLeft>" +
-            $"<MarginRight>0.20in</MarginRight>" +
-            $"</DeviceInfo>";
+        return isArabic &&
+            string.Equals(
+                branchDisplay,
+                "All Branches",
+                StringComparison.OrdinalIgnoreCase)
+            ? "جميع الفروع"
+            : branchDisplay;
     }
 
+    private static string CreatePdfDeviceInfo(
+        SalesPrintReportResult report,
+        int? rowCountOverride = null,
+        bool landscape = false)
+    {
+        _ = report;
+        _ = rowCountOverride;
+
+        return
+            "<DeviceInfo>" +
+            (landscape
+                ? "<PageWidth>11.69in</PageWidth><PageHeight>8.27in</PageHeight>"
+                : "<PageWidth>8.27in</PageWidth><PageHeight>11.69in</PageHeight>") +
+            "<MarginTop>0.24in</MarginTop>" +
+            "<MarginBottom>0.24in</MarginBottom>" +
+            "<MarginLeft>0.24in</MarginLeft>" +
+            "<MarginRight>0.24in</MarginRight>" +
+            "</DeviceInfo>";
+    }
 
     private static string FormatReportDateText(string? value)
     {

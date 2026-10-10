@@ -24,8 +24,26 @@ public sealed record RefundReconciliationResult(long BranchId, DateOnly From, Da
 public sealed record SalesPerformanceRowResult(string Type, string Code, string Name, decimal Quantity, decimal GrossSales, decimal Discounts, decimal NetSales);
 public sealed record SalesPerformanceResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal NetSales, IReadOnlyCollection<SalesPerformanceRowResult> Rows);
 public sealed record ReportBrandingResult(long SalonId, string SalonName, string? LogoUrl);
+
+public sealed record ReportFilterSelection(
+    long? InvoiceId = null,
+    long? ServiceId = null,
+    long? EmployeeId = null,
+    long? CustomerId = null,
+    long? ProductId = null,
+    string? PaymentMethodCode = null);
+
+public sealed record ReportFilterOption(string Value, string Label);
+
+public sealed record ReportFilterOptionsResult(
+    IReadOnlyCollection<ReportFilterOption> Invoices,
+    IReadOnlyCollection<ReportFilterOption> Services,
+    IReadOnlyCollection<ReportFilterOption> Employees,
+    IReadOnlyCollection<ReportFilterOption> Customers,
+    IReadOnlyCollection<ReportFilterOption> Products,
+    IReadOnlyCollection<ReportFilterOption> PaymentMethods);
 public sealed record TabularReportRowResult(string Key, string Label, string Detail, int Count, decimal Value, decimal SecondaryValue);
-public sealed record TabularReportResult(string ReportKey, string ViewMode, long BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows);
+public sealed record TabularReportResult(string ReportKey, string ViewMode, long BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows, string? BranchDisplay = null);
 
 public sealed record SalesPrintRowResult(string Date, string InvoiceNumber, string BranchCode, string BranchName, string CustomerName, string CustomerMobile, string ItemCode, string ItemName,
     decimal Quantity, int InvoiceCount, decimal GrossSales, decimal Discounts, decimal Tax,
@@ -38,7 +56,8 @@ public sealed record SalesPrintReportResult(
     DateOnly To,
     string CurrencyCode,
     int CurrencyDecimalDigits,
-    IReadOnlyCollection<SalesPrintRowResult> Rows);
+    IReadOnlyCollection<SalesPrintRowResult> Rows,
+    string? BranchDisplay = null);
 
 public sealed record OperationalReportResult(long BranchId, string BranchCode, string BranchName,
     DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal GrossSales,
@@ -62,6 +81,13 @@ public interface IReportService
     Task<RefundReconciliationResult> GetRefundReconciliationAsync(DateOnly from, DateOnly to, CancellationToken token = default);
     Task<SalesPerformanceResult> GetSalesPerformanceAsync(DateOnly from, DateOnly to, CancellationToken token = default);
     Task<ReportBrandingResult> GetReportBrandingAsync(CancellationToken token = default);
+    Task<ReportFilterOptionsResult> GetReportFilterOptionsAsync(
+        string reportKey,
+        DateOnly from,
+        DateOnly to,
+        DateTime asOfUtc,
+        long? branchFilterId = null,
+        CancellationToken token = default);
     Task<TabularReportResult> GetTabularReportAsync(
         string reportKey,
         DateOnly from,
@@ -70,14 +96,26 @@ public interface IReportService
         int page,
         int pageSize,
         CancellationToken token = default,
-        long? branchFilterId = null);
-    Task<TabularReportResult> GetSalesDetailReportAsync(string reportKey, DateOnly from, DateOnly to, DateTime asOfUtc, int page, int pageSize, CancellationToken token = default);
+        long? branchFilterId = null,
+        ReportFilterSelection? filters = null);
+    Task<TabularReportResult> GetSalesDetailReportAsync(
+        string reportKey,
+        DateOnly from,
+        DateOnly to,
+        DateTime asOfUtc,
+        int page,
+        int pageSize,
+        CancellationToken token = default,
+        long? branchFilterId = null,
+        ReportFilterSelection? filters = null);
 
     Task<SalesPrintReportResult> GetSalesPrintReportAsync(
         string reportKey,
         DateOnly from,
         DateOnly to,
         DateTime asOfUtc,
-        CancellationToken token = default);
+        CancellationToken token = default,
+        long? branchFilterId = null,
+        ReportFilterSelection? filters = null);
 
 }

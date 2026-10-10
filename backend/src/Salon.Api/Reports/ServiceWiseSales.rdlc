@@ -49,6 +49,7 @@
         <Field Name="SalonName"><DataField>SalonName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="Logo"><DataField>Logo</DataField><rd:TypeName>System.Byte[]</rd:TypeName></Field>
         <Field Name="LogoMimeType"><DataField>LogoMimeType</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="HasLogo"><DataField>HasLogo</DataField><rd:TypeName>System.Boolean</rd:TypeName></Field>
       </Fields>
       <rd:DataSetInfo><rd:DataSetName>ReportsDataSet</rd:DataSetName><rd:TableName>ReportBranding</rd:TableName></rd:DataSetInfo>
     </DataSet>
@@ -158,6 +159,8 @@
       <DataType>String</DataType>
       <Prompt>Language</Prompt>
     </ReportParameter>
+    <ReportParameter Name="GeneratedByText"><DataType>String</DataType><Prompt>GeneratedByText</Prompt></ReportParameter>
+    <ReportParameter Name="SelectedFiltersText"><DataType>String</DataType><Prompt>SelectedFiltersText</Prompt></ReportParameter>
   </ReportParameters>
   <ReportSections>
     <ReportSection>
@@ -168,12 +171,28 @@
             <Value>=First(Fields!Logo.Value, "ReportBranding")</Value>
             <MIMEType>=First(Fields!LogoMimeType.Value, "ReportBranding")</MIMEType>
             <Sizing>FitProportional</Sizing>
-            <Top>0.08cm</Top>
-            <Left>12.55cm</Left>
-            <Height>1.35cm</Height>
-            <Width>2.1cm</Width>
+            <Visibility><Hidden>=Not First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
+            <Top>0.15cm</Top>
+            <Left>0.40cm</Left>
+            <Height>1.25cm</Height>
+            <Width>2.30cm</Width>
             <Style />
           </Image>
+          <Textbox Name="MissingCompanyLogo">
+            <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>Company Logo / شعار الشركة</Value><Style><FontSize>7pt</FontSize><Color>#64748b</Color></Style></TextRun></TextRuns>
+            <Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
+            <Visibility><Hidden>=First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
+            <Top>0.15cm</Top><Left>0.40cm</Left><Height>1.25cm</Height><Width>2.30cm</Width>
+            <Style><Border><Color>#9EB4C7</Color><Style>Solid</Style><Width>0.5pt</Width></Border><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight></Style>
+          </Textbox>
+          <Line Name="SalonHeaderRule">
+            <Top>1.55cm</Top>
+            <Left>0cm</Left>
+            <Height>0cm</Height>
+            <Width>18.8cm</Width>
+            <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
+          </Line>
           <Textbox Name="ReportSalonName">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
@@ -184,9 +203,9 @@
                     <Value>=First(Fields!SalonName.Value, "ReportBranding")</Value>
                     <Style>
                       <FontFamily>Georgia</FontFamily>
-                      <FontSize>14pt</FontSize>
+                      <FontSize>16pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#009ee2</Color>
+                      <Color>#214C74</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -195,10 +214,10 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>1.50cm</Top>
-            <Left>0cm</Left>
-            <Height>0.56cm</Height>
-            <Width>27.2cm</Width>
+            <Top>0.43cm</Top>
+            <Left>2.85cm</Left>
+            <Height>0.68cm</Height>
+            <Width>13.20cm</Width>
             <ZIndex>1</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -208,7 +227,25 @@
               <PaddingBottom>1pt</PaddingBottom>
             </Style>
           </Textbox>
-          <Textbox Name="ReportTitleText">
+          <Textbox Name="HeaderPrintedBy">
+              <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+              <Paragraphs><Paragraph><TextRuns><TextRun>
+                <Value>=Parameters!GeneratedByText.Value</Value>
+                <Style><FontSize>7.5pt</FontSize><Color>#334155</Color></Style>
+              </TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
+              <Top>2.54cm</Top><Left>0cm</Left><Height>0.29cm</Height><Width>18.8cm</Width>
+              <Style><VerticalAlign>Middle</VerticalAlign></Style>
+            </Textbox>
+            <Textbox Name="HeaderSelectedFilters">
+              <CanGrow>true</CanGrow><KeepTogether>true</KeepTogether>
+              <Paragraphs><Paragraph><TextRuns><TextRun>
+                <Value>="Filters / عوامل التصفية: " &amp; Parameters!SelectedFiltersText.Value</Value>
+                <Style><FontSize>8pt</FontSize><Color>#214C74</Color></Style>
+              </TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+              <Top>3.55cm</Top><Left>0.15cm</Left><Height>1.06cm</Height><Width>18.5cm</Width>
+              <Style><VerticalAlign>Top</VerticalAlign></Style>
+            </Textbox>
+            <Textbox Name="ReportTitleText">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
             <Paragraphs>
@@ -218,9 +255,9 @@
                     <Value>=Parameters!ReportTitle.Value</Value>
                     <Style>
                       <FontFamily>Arial</FontFamily>
-                      <FontSize>14pt</FontSize>
+                      <FontSize>11pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#009ee2</Color>
+                      <Color>#214C74</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -229,10 +266,10 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>2.12cm</Top>
+            <Top>1.73cm</Top>
             <Left>0cm</Left>
-            <Height>0.62cm</Height>
-            <Width>27.2cm</Width>
+            <Height>0.80cm</Height>
+            <Width>18.8cm</Width>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
               <PaddingLeft>3pt</PaddingLeft>
@@ -263,9 +300,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>1.50cm</Left>
+            <Left>1.037cm</Left>
             <Height>0.56cm</Height>
-            <Width>11.95cm</Width>
+            <Width>8.26cm</Width>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
               <VerticalAlign>Middle</VerticalAlign>
@@ -298,9 +335,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>13.75cm</Left>
+            <Left>9.504cm</Left>
             <Height>0.56cm</Height>
-            <Width>11.95cm</Width>
+            <Width>8.26cm</Width>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
               <VerticalAlign>Middle</VerticalAlign>
@@ -315,36 +352,36 @@
             <TablixBody>
               <TablixColumns>
                 <TablixColumn>
-                  <Width>1.000cm</Width>
+                  <Width>1.16cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>3.144cm</Width>
+                  <Width>2.173cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>5.554cm</Width>
+                  <Width>3.37cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.306cm</Width>
+                  <Width>1.594cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>3.563cm</Width>
+                  <Width>2.463cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>3.249cm</Width>
+                  <Width>2.246cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.830cm</Width>
+                  <Width>1.956cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>3.668cm</Width>
+                  <Width>2.535cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>1.886cm</Width>
+                  <Width>1.304cm</Width>
                 </TablixColumn>
               </TablixColumns>
               <TablixRows>
                 <TablixRow>
-                  <Height>0.8cm</Height>
+                  <Height>0.98cm</Height>
                   <TablixCells>
                     <TablixCell>
                       <CellContents>
@@ -355,12 +392,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "م", "S.No.")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "م" &amp; vbCrLf &amp; "S.No.", "S.No." &amp; vbCrLf &amp; "م")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -375,7 +412,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -394,12 +431,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!ServiceCodeHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "رمز الخدمة" &amp; vbCrLf &amp; "Service Code", "Service Code" &amp; vbCrLf &amp; "رمز الخدمة")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -414,7 +451,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -433,12 +470,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!ServiceHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الخدمة" &amp; vbCrLf &amp; "Service", "Service" &amp; vbCrLf &amp; "الخدمة")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -453,7 +490,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -472,12 +509,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!QuantityHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الكمية" &amp; vbCrLf &amp; "Quantity", "Quantity" &amp; vbCrLf &amp; "الكمية")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -492,7 +529,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -511,12 +548,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!GrossHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "إجمالي المبيعات" &amp; vbCrLf &amp; "Gross Sales", "Gross Sales" &amp; vbCrLf &amp; "إجمالي المبيعات")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -531,7 +568,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -550,12 +587,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!DiscountHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الخصم" &amp; vbCrLf &amp; "Discount", "Discount" &amp; vbCrLf &amp; "الخصم")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -570,7 +607,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -589,12 +626,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!TaxHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الضريبة" &amp; vbCrLf &amp; "Tax", "Tax" &amp; vbCrLf &amp; "الضريبة")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -609,7 +646,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -628,12 +665,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!NetHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "صافي المبيعات" &amp; vbCrLf &amp; "Net Sales", "Net Sales" &amp; vbCrLf &amp; "صافي المبيعات")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -648,7 +685,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -667,12 +704,12 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!CurrencyHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "العملة" &amp; vbCrLf &amp; "Currency", "Currency" &amp; vbCrLf &amp; "العملة")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -687,7 +724,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>2pt</PaddingLeft>
                             <PaddingRight>2pt</PaddingRight>
@@ -1423,23 +1460,31 @@
               </TablixMembers>
             </TablixRowHierarchy>
             <DataSetName>ServiceWiseSalesRows</DataSetName>
-            <Top>3.55cm</Top>
+            <Top>4.75cm</Top>
             <Left>0cm</Left>
             <Height>2.32cm</Height>
-            <Width>27.2cm</Width>
+            <Width>18.8cm</Width>
             <Style />
           </Tablix>
         </ReportItems>
         <Height>7.2cm</Height>
-        <Style />
+        <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
       </Body>
-      <Width>27.2cm</Width>
+      <Width>18.8cm</Width>
       <Page>
         <PageFooter>
           <Height>0.7cm</Height>
           <PrintOnFirstPage>true</PrintOnFirstPage>
           <PrintOnLastPage>true</PrintOnLastPage>
           <ReportItems>
+            <Textbox Name="PrintAuditText">
+              <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+              <Paragraphs><Paragraph><TextRuns><TextRun><Value>=""</Value>
+              <Style><FontSize>7pt</FontSize><Color>#64748b</Color></Style></TextRun></TextRuns>
+              <Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+              <Top>0cm</Top><Left>0.1cm</Left><Height>0.5cm</Height><Width>13.9cm</Width>
+              <Style><VerticalAlign>Middle</VerticalAlign></Style>
+            </Textbox>
             <Textbox Name="PageNumberText">
               <CanGrow>true</CanGrow>
               <KeepTogether>true</KeepTogether>
@@ -1461,9 +1506,9 @@
                 </Paragraph>
               </Paragraphs>
               <Top>0cm</Top>
-              <Left>21.0cm</Left>
+              <Left>14.515cm</Left>
               <Height>0.5cm</Height>
-              <Width>6.2cm</Width>
+              <Width>4.285cm</Width>
               <Style>
                 <VerticalAlign>Middle</VerticalAlign>
                 <PaddingLeft>0pt</PaddingLeft>
@@ -1475,8 +1520,8 @@
           </ReportItems>
           <Style />
         </PageFooter>
-        <PageHeight>21cm</PageHeight>
-        <PageWidth>29.7cm</PageWidth>
+        <PageHeight>29.7cm</PageHeight>
+        <PageWidth>21cm</PageWidth>
         <LeftMargin>1cm</LeftMargin>
         <RightMargin>1cm</RightMargin>
         <TopMargin>0.5cm</TopMargin>

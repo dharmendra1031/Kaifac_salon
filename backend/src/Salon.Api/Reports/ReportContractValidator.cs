@@ -386,11 +386,12 @@ public static class ReportContractValidator
             ?? throw new InvalidOperationException(
                 $"RDLC '{resourceName}' is missing ReportTitleText.");
 
-        ValidateVerticalOrder(
+        // The approved A4 header positions the logo to the LEFT of the salon
+        // name. Overlapping vertical ranges are valid if their X ranges do
+        // not intersect; all other vertical ordering rules remain enforced.
+        ValidateLogoAndSalonSeparation(
             logo,
             salonName,
-            "ReportSalonLogo",
-            "ReportSalonName",
             resourceName,
             toleranceCm);
 
@@ -465,6 +466,38 @@ public static class ReportContractValidator
                 resourceName,
                 toleranceCm);
         }
+    }
+
+    private static void ValidateLogoAndSalonSeparation(
+        XElement logo,
+        XElement salonName,
+        string resourceName,
+        decimal toleranceCm)
+    {
+        var logoTop = ReadLengthCm(ChildValue(logo, "Top"), resourceName, "ReportSalonLogo.Top");
+        var logoHeight = ReadLengthCm(ChildValue(logo, "Height"), resourceName, "ReportSalonLogo.Height");
+        var salonTop = ReadLengthCm(ChildValue(salonName, "Top"), resourceName, "ReportSalonName.Top");
+        var salonHeight = ReadLengthCm(ChildValue(salonName, "Height"), resourceName, "ReportSalonName.Height");
+
+        if (logoTop + logoHeight <= salonTop + toleranceCm ||
+            salonTop + salonHeight <= logoTop + toleranceCm)
+        {
+            return;
+        }
+
+        var logoLeft = ReadLengthCm(ChildValue(logo, "Left"), resourceName, "ReportSalonLogo.Left");
+        var logoWidth = ReadLengthCm(ChildValue(logo, "Width"), resourceName, "ReportSalonLogo.Width");
+        var salonLeft = ReadLengthCm(ChildValue(salonName, "Left"), resourceName, "ReportSalonName.Left");
+        var salonWidth = ReadLengthCm(ChildValue(salonName, "Width"), resourceName, "ReportSalonName.Width");
+
+        if (logoLeft + logoWidth <= salonLeft + toleranceCm ||
+            salonLeft + salonWidth <= logoLeft + toleranceCm)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"RDLC '{resourceName}' logo and salon name rectangles overlap.");
     }
 
     private static void ValidateVerticalOrder(
@@ -566,6 +599,11 @@ public static class ReportContractValidator
                 .Except(
                     xsdFields,
                     StringComparer.OrdinalIgnoreCase)
+                // HasLogo is a runtime-only boolean derived from the already
+                // validated ReportBranding logo bytes, not a persisted DB column.
+                .Where(name =>
+                    !string.Equals(dataSetName, ReportBrandingData.DataSourceName, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(name, "HasLogo", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(
                     name => name,
                     StringComparer.OrdinalIgnoreCase)

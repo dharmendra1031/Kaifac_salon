@@ -312,6 +312,39 @@
         <!-- InvoiceWiseDetails.rdlc        -->
         <!-- ============================== -->
 
+        <!-- Dedicated Daily Sales service-line detail layout. Do not change shared SalesDetailRows. -->
+        <xs:element name="DailySalesDetailRows">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="DateText" type="xs:string" minOccurs="0" />
+              <xs:element name="InvoiceNumber" type="xs:string" minOccurs="0" />
+              <xs:element name="CustomerName" type="xs:string" minOccurs="0" />
+              <xs:element name="CustomerMobile" type="xs:string" minOccurs="0" />
+              <xs:element name="ServiceName" type="xs:string" minOccurs="0" />
+              <xs:element name="EmployeeNames" type="xs:string" minOccurs="0" />
+              <xs:element name="UnitPrice" type="xs:decimal" minOccurs="0" />
+              <xs:element name="LineTotal" type="xs:decimal" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        <!-- Dedicated Invoice-wise Details print. Shared SalesDetailRows remains untouched. -->
+        <xs:element name="InvoiceWiseDetailRows">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="DateText" type="xs:string" minOccurs="0" />
+              <xs:element name="InvoiceNumber" type="xs:string" minOccurs="0" />
+              <xs:element name="PrimaryText" type="xs:string" minOccurs="0" />
+              <xs:element name="SecondaryText" type="xs:string" minOccurs="0" />
+              <xs:element name="MobileText" type="xs:string" minOccurs="0" />
+              <xs:element name="EmployeeNames" type="xs:string" minOccurs="0" />
+              <xs:element name="Value" type="xs:decimal" minOccurs="0" />
+              <xs:element name="SecondaryValue" type="xs:decimal" minOccurs="0" />
+              <xs:element name="CurrencyCode" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
         <xs:element name="SalesDetailRows">
           <xs:complexType>
             <xs:sequence>

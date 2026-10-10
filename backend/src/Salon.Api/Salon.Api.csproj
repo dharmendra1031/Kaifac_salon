@@ -57,11 +57,17 @@
     <EmbeddedResource Include="Reports/SalesDetails.rdlc">
       <LogicalName>Salon.Api.Reports.SalesDetails.rdlc</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Reports/DailySalesDetails.rdlc">
+      <LogicalName>Salon.Api.Reports.DailySalesDetails.rdlc</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Reports/InvoiceWiseDetails.rdlc">
       <LogicalName>Salon.Api.Reports.InvoiceWiseDetails.rdlc</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Reports/TabularReport.rdlc">
       <LogicalName>Salon.Api.Reports.TabularReport.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/SalesTabularReport.rdlc">
+      <LogicalName>Salon.Api.Reports.SalesTabularReport.rdlc</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Reports/DailyAppointment.rdlc">
       <LogicalName>Salon.Api.Reports.DailyAppointment.rdlc</LogicalName>

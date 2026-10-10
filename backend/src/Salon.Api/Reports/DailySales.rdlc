@@ -70,6 +70,7 @@
         <Field Name="SalonName"><DataField>SalonName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="Logo"><DataField>Logo</DataField><rd:TypeName>System.Byte[]</rd:TypeName></Field>
         <Field Name="LogoMimeType"><DataField>LogoMimeType</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="HasLogo"><DataField>HasLogo</DataField><rd:TypeName>System.Boolean</rd:TypeName></Field>
       </Fields>
       <rd:DataSetInfo><rd:DataSetName>ReportsDataSet</rd:DataSetName><rd:TableName>ReportBranding</rd:TableName></rd:DataSetInfo>
     </DataSet>
@@ -83,12 +84,28 @@
             <Value>=First(Fields!Logo.Value, "ReportBranding")</Value>
             <MIMEType>=First(Fields!LogoMimeType.Value, "ReportBranding")</MIMEType>
             <Sizing>FitProportional</Sizing>
-            <Top>0.08cm</Top>
-            <Left>12.55cm</Left>
-            <Height>1.35cm</Height>
-            <Width>2.1cm</Width>
+            <Visibility><Hidden>=Not First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
+            <Top>0.15cm</Top>
+            <Left>0.40cm</Left>
+            <Height>1.25cm</Height>
+            <Width>2.30cm</Width>
             <Style />
           </Image>
+          <Textbox Name="MissingCompanyLogo">
+            <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>Company Logo / شعار الشركة</Value><Style><FontSize>7pt</FontSize><Color>#64748b</Color></Style></TextRun></TextRuns>
+            <Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
+            <Visibility><Hidden>=First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
+            <Top>0.15cm</Top><Left>0.40cm</Left><Height>1.25cm</Height><Width>2.30cm</Width>
+            <Style><Border><Color>#9EB4C7</Color><Style>Solid</Style><Width>0.5pt</Width></Border><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight></Style>
+          </Textbox>
+          <Line Name="SalonHeaderRule">
+            <Top>1.55cm</Top>
+            <Left>0cm</Left>
+            <Height>0cm</Height>
+            <Width>18.8cm</Width>
+            <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
+          </Line>
           <Textbox Name="ReportTitleText">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
@@ -98,9 +115,9 @@
                   <TextRun>
                     <Value>=Parameters!ReportTitle.Value</Value>
                     <Style>
-                      <FontSize>14pt</FontSize>
+                      <FontSize>11pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#009ee2</Color>
+                      <Color>#214C74</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -109,10 +126,10 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>2.12cm</Top>
+            <Top>1.73cm</Top>
             <Left>0cm</Left>
-            <Height>0.62cm</Height>
-            <Width>27.2cm</Width>
+            <Height>0.80cm</Height>
+            <Width>18.8cm</Width>
             <ZIndex>1</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -132,9 +149,9 @@
                     <Value>=First(Fields!SalonName.Value, "ReportBranding")</Value>
                     <Style>
                       <FontFamily>Georgia</FontFamily>
-                      <FontSize>14pt</FontSize>
+                      <FontSize>16pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#009ee2</Color>
+                      <Color>#214C74</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -143,10 +160,10 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>1.50cm</Top>
-            <Left>0cm</Left>
-            <Height>0.56cm</Height>
-            <Width>27.2cm</Width>
+            <Top>0.43cm</Top>
+            <Left>2.85cm</Left>
+            <Height>0.68cm</Height>
+            <Width>13.20cm</Width>
             <ZIndex>2</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -155,6 +172,24 @@
               <PaddingTop>1pt</PaddingTop>
               <PaddingBottom>1pt</PaddingBottom>
             </Style>
+          </Textbox>
+          <Textbox Name="HeaderPrintedBy">
+            <CanGrow>true</CanGrow><KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+            <Value>=Parameters!GeneratedByText.Value</Value>
+            <Style><FontSize>8pt</FontSize><Color>#334155</Color></Style>
+            </TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
+            <Top>2.54cm</Top><Left>0cm</Left><Height>0.38cm</Height><Width>18.8cm</Width>
+            <Style><VerticalAlign>Middle</VerticalAlign></Style>
+          </Textbox>
+          <Textbox Name="HeaderSelectedFilters">
+            <CanGrow>true</CanGrow><KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+            <Value>=IIF(Len(Parameters!SelectedFiltersText.Value) = 0, "", "Filters: " &amp; Parameters!SelectedFiltersText.Value)</Value>
+            <Style><FontSize>8pt</FontSize><Color>#214C74</Color></Style>
+            </TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+            <Top>3.66cm</Top><Left>0.12cm</Left><Height>0.86cm</Height><Width>18.55cm</Width>
+            <Style><VerticalAlign>Top</VerticalAlign></Style>
           </Textbox>
           <Textbox Name="BranchInfoText">
             <CanGrow>true</CanGrow>
@@ -174,10 +209,10 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>2.86cm</Top>
-            <Left>1.50cm</Left>
+            <Top>3.02cm</Top>
+            <Left>1.037cm</Left>
             <Height>0.56cm</Height>
-            <Width>11.95cm</Width>
+            <Width>8.26cm</Width>
             <ZIndex>3</ZIndex>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
@@ -207,10 +242,10 @@
                 </Style>
               </Paragraph>
             </Paragraphs>
-            <Top>2.86cm</Top>
-            <Left>13.75cm</Left>
+            <Top>3.02cm</Top>
+            <Left>9.504cm</Left>
             <Height>0.56cm</Height>
-            <Width>11.95cm</Width>
+            <Width>8.26cm</Width>
             <ZIndex>4</ZIndex>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
@@ -224,43 +259,11 @@
           </Textbox>
           <Tablix Name="DailySalesTable">
             <TablixBody>
-              <TablixColumns>
-                <TablixColumn>
-                  <Width>1.000cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.447cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>4.791cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.835cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>3.160cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>3.160cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.651cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.854cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>3.262cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.040cm</Width>
-                </TablixColumn>
-              </TablixColumns>
+              <TablixColumns><TablixColumn><Width>1.16cm</Width></TablixColumn><TablixColumn><Width>2.15cm</Width></TablixColumn><TablixColumn><Width>1.85cm</Width></TablixColumn><TablixColumn><Width>2.45cm</Width></TablixColumn><TablixColumn><Width>2.4cm</Width></TablixColumn><TablixColumn><Width>2.05cm</Width></TablixColumn><TablixColumn><Width>2.05cm</Width></TablixColumn><TablixColumn><Width>2.6cm</Width></TablixColumn><TablixColumn><Width>2.09cm</Width></TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
-                  <Height>0.9cm</Height>
-                  <TablixCells>
-                    <TablixCell>
+                  <Height>0.98cm</Height>
+                  <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="DailySalesTable_Serial_0">
                           <CanGrow>true</CanGrow>
@@ -269,11 +272,11 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "م", "S.No.")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "م" &amp; vbCrLf &amp; "S.No.", "S.No." &amp; vbCrLf &amp; "م")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -288,17 +291,16 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="DateHeadingText">
                           <CanGrow>true</CanGrow>
@@ -307,11 +309,11 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!DateHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "التاريخ" &amp; vbCrLf &amp; "Date", "Date" &amp; vbCrLf &amp; "التاريخ")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -326,55 +328,16 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="BranchHeadingText">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=Parameters!BranchHeading.Value</Value>
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
-                            <PaddingTop>3pt</PaddingTop>
-                            <PaddingBottom>3pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoicesHeadingText">
                           <CanGrow>true</CanGrow>
@@ -383,11 +346,11 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!InvoicesHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الفواتير" &amp; vbCrLf &amp; "Invoices", "Invoices" &amp; vbCrLf &amp; "الفواتير")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -402,17 +365,16 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="GrossHeadingText">
                           <CanGrow>true</CanGrow>
@@ -421,11 +383,11 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!GrossHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "إجمالي المبيعات" &amp; vbCrLf &amp; "Gross Sales", "Gross Sales" &amp; vbCrLf &amp; "إجمالي المبيعات")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -440,17 +402,16 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="DiscountHeadingText">
                           <CanGrow>true</CanGrow>
@@ -459,11 +420,11 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!DiscountHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الخصم" &amp; vbCrLf &amp; "Discount", "Discount" &amp; vbCrLf &amp; "الخصم")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -478,17 +439,16 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="TaxHeadingText">
                           <CanGrow>true</CanGrow>
@@ -497,11 +457,11 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!TaxHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الضريبة" &amp; vbCrLf &amp; "Tax", "Tax" &amp; vbCrLf &amp; "الضريبة")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -516,17 +476,16 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="RefundHeadingText">
                           <CanGrow>true</CanGrow>
@@ -535,11 +494,11 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!RefundHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "المرتجعات" &amp; vbCrLf &amp; "Refunds", "Refunds" &amp; vbCrLf &amp; "المرتجعات")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -554,17 +513,16 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="NetHeadingText">
                           <CanGrow>true</CanGrow>
@@ -573,11 +531,11 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!NetHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "صافي المبيعات" &amp; vbCrLf &amp; "Net Sales", "Net Sales" &amp; vbCrLf &amp; "صافي المبيعات")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -592,17 +550,16 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="CurrencyHeadingText">
                           <CanGrow>true</CanGrow>
@@ -611,11 +568,11 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!CurrencyHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "العملة" &amp; vbCrLf &amp; "Currency", "Currency" &amp; vbCrLf &amp; "العملة")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#222222</Color>
+                                    <Color>#FFFFFF</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -630,22 +587,20 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
-                            <BackgroundColor>#ddf3fc</BackgroundColor>
+                            <BackgroundColor>#214C74</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingLeft>1pt</PaddingLeft>
+                            <PaddingRight>1pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                  </TablixCells>
+                    </TablixCell></TablixCells>
                 </TablixRow>
                 <TablixRow>
                   <Height>0.8cm</Height>
-                  <TablixCells>
-                    <TablixCell>
+                  <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="DailySalesTable_Serial_1">
                           <CanGrow>true</CanGrow>
@@ -680,8 +635,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="DateValueText">
                           <CanGrow>true</CanGrow>
@@ -716,44 +670,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="BranchValueText">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=Fields!BranchCode.Value &amp; " - " &amp; Fields!BranchName.Value</Value>
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>=IIF(Parameters!IsRtl.Value, "Right", "Left")</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#e2e8f0</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
-                            <PaddingTop>3pt</PaddingTop>
-                            <PaddingBottom>3pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceCountValueText">
                           <CanGrow>true</CanGrow>
@@ -788,8 +705,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="GrossSalesValueText">
                           <CanGrow>true</CanGrow>
@@ -824,8 +740,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="DiscountsValueText">
                           <CanGrow>true</CanGrow>
@@ -860,8 +775,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="TaxValueText">
                           <CanGrow>true</CanGrow>
@@ -896,8 +810,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="RefundsValueText">
                           <CanGrow>true</CanGrow>
@@ -932,8 +845,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="NetSalesValueText">
                           <CanGrow>true</CanGrow>
@@ -968,8 +880,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="CurrencyCodeValueText">
                           <CanGrow>true</CanGrow>
@@ -1004,25 +915,330 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                  </TablixCells>
+                    </TablixCell></TablixCells>
+                </TablixRow>
+<TablixRow>
+                  <Height>0.9cm</Height>
+                  <TablixCells><TablixCell>
+                      <CellContents>
+                        <Textbox Name="DailySalesGrandTotal0">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=""</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#e2e8f0</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="DailySalesGrandTotal1">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Total / الإجمالي</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#e2e8f0</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="DailySalesGrandTotal2">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!InvoiceCount.Value, "DailySalesRows")</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#e2e8f0</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="DailySalesGrandTotal3">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=FormatNumber(Sum(Fields!GrossSales.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#e2e8f0</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="DailySalesGrandTotal4">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=FormatNumber(Sum(Fields!Discounts.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#e2e8f0</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="DailySalesGrandTotal5">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=FormatNumber(Sum(Fields!Tax.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#e2e8f0</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="DailySalesGrandTotal6">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=FormatNumber(Sum(Fields!Refunds.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#e2e8f0</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="DailySalesGrandTotal7">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=FormatNumber(Sum(Fields!NetSales.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#e2e8f0</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="DailySalesGrandTotal8">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!CurrencyCode.Value, "DailySalesRows")</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#e2e8f0</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>3pt</PaddingTop>
+                            <PaddingBottom>3pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell></TablixCells>
                 </TablixRow>
               </TablixRows>
             </TablixBody>
-            <TablixColumnHierarchy>
-              <TablixMembers>
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-              </TablixMembers>
-            </TablixColumnHierarchy>
+            <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
             <TablixRowHierarchy>
               <TablixMembers>
                 <TablixMember>
@@ -1032,27 +1248,35 @@
                 <TablixMember>
                   <Group Name="DailySalesDetails" />
                 </TablixMember>
-              </TablixMembers>
+              <TablixMember><KeepWithGroup>Before</KeepWithGroup></TablixMember></TablixMembers>
             </TablixRowHierarchy>
             <DataSetName>DailySalesRows</DataSetName>
-            <Top>3.55cm</Top>
+            <Top>4.60cm</Top>
             <Left>0cm</Left>
-            <Height>1.7cm</Height>
-            <Width>27.2cm</Width>
+            <Height>2.68cm</Height>
+            <Width>18.8cm</Width>
             <ZIndex>5</ZIndex>
             <Style />
           </Tablix>
         </ReportItems>
         <Height>6.6cm</Height>
-        <Style />
+        <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
       </Body>
-      <Width>27.2cm</Width>
+      <Width>18.8cm</Width>
       <Page>
         <PageFooter>
           <Height>0.7cm</Height>
           <PrintOnFirstPage>true</PrintOnFirstPage>
           <PrintOnLastPage>true</PrintOnLastPage>
           <ReportItems>
+            <Textbox Name="PrintAuditText">
+              <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
+              <Paragraphs><Paragraph><TextRuns><TextRun><Value>=""</Value>
+              <Style><FontSize>7pt</FontSize><Color>#64748b</Color></Style></TextRun></TextRuns>
+              <Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
+              <Top>0cm</Top><Left>0.1cm</Left><Height>0.5cm</Height><Width>13.9cm</Width>
+              <Style><VerticalAlign>Middle</VerticalAlign></Style>
+            </Textbox>
             <Textbox Name="PageNumberText">
               <CanGrow>true</CanGrow>
               <KeepTogether>true</KeepTogether>
@@ -1073,16 +1297,16 @@
                 </Paragraph>
               </Paragraphs>
               <Top>0cm</Top>
-              <Left>22cm</Left>
+              <Left>15.206cm</Left>
               <Height>0.5cm</Height>
-              <Width>5.2cm</Width>
+              <Width>3.594cm</Width>
               <Style />
             </Textbox>
           </ReportItems>
           <Style />
         </PageFooter>
-        <PageHeight>21cm</PageHeight>
-        <PageWidth>29.7cm</PageWidth>
+        <PageHeight>29.7cm</PageHeight>
+        <PageWidth>21cm</PageWidth>
         <LeftMargin>1cm</LeftMargin>
         <RightMargin>1cm</RightMargin>
         <TopMargin>0.5cm</TopMargin>
@@ -1161,6 +1385,8 @@
       <DataType>Integer</DataType>
       <Prompt>CurrencyDecimalDigits</Prompt>
     </ReportParameter>
+    <ReportParameter Name="GeneratedByText"><DataType>String</DataType><Prompt>GeneratedByText</Prompt></ReportParameter>
+    <ReportParameter Name="SelectedFiltersText"><DataType>String</DataType><Prompt>SelectedFiltersText</Prompt></ReportParameter>
   </ReportParameters>
   <Language>=Parameters!Language.Value</Language>
   <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
