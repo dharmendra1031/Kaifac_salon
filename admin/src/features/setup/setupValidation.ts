@@ -1,6 +1,19 @@
 import { setupCountryRules, setupFieldSteps, setupLanguageOptions } from './setupConfig';
 import type { SetupFormState, SetupStep, ValidationErrors } from './setupTypes';
 
+export function normalizeLocalPhone(
+  value: string,
+  countryCode: SetupFormState['countryCode'],
+): string {
+  const rules = setupCountryRules[countryCode];
+  let digits = value.replace(/\D/g, '');
+  const prefix = rules.phoneCountryCode.replace(/\D/g, '');
+  if (digits.startsWith(prefix) && digits.length > rules.phoneDigits) {
+    digits = digits.slice(prefix.length);
+  }
+  return digits.slice(0, rules.phoneDigits);
+}
+
 export function validateSetupStep(step: SetupStep, form: SetupFormState): ValidationErrors {
   const errors: ValidationErrors = {};
 

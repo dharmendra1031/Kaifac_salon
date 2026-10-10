@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import type { CountryCode } from '../../core/types';
-import { Field, Icon, TextInput, InputControl, ActionButton, SelectInput } from '../../shared/ui';
+import { Field, Icon, TextInput, InputControl, SelectInput } from '../../shared/ui';
 import { setupCountryRules, setupLanguageOptions } from './setupConfig';
+import { StepSection } from './StepSection';
+import { OwnerStep } from './OwnerStep';
 import type { SetupFormState, SetupStep } from './setupTypes';
+import { normalizeLocalPhone } from './setupValidation';
 
-interface SetupStepContentProps {
+export interface SetupStepContentProps {
   currentStep: SetupStep;
   form: SetupFormState;
   showPassword: boolean;
@@ -20,16 +22,6 @@ export function SetupStepContent(props: SetupStepContentProps) {
   if (props.currentStep === 0) return <BusinessStep {...props} />;
   if (props.currentStep === 1) return <BranchStep {...props} />;
   return <OwnerStep {...props} />;
-}
-
-function localPhone(value: string, countryCode: CountryCode): string {
-  const rules = setupCountryRules[countryCode];
-  let digits = value.replace(/\D/g, '');
-  const prefix = rules.phoneCountryCode.replace(/\D/g, '');
-  if (digits.startsWith(prefix) && digits.length > rules.phoneDigits) {
-    digits = digits.slice(prefix.length);
-  }
-  return digits.slice(0, rules.phoneDigits);
 }
 
 function BusinessStep({
@@ -101,7 +93,12 @@ function BusinessStep({
             maxLength={setupCountryRules[form.countryCode].phoneDigits}
             pattern="[0-9]*"
             value={form.businessPhone}
-            onChange={(event) => onFieldChange('businessPhone', localPhone(event.target.value, form.countryCode))}
+            onChange={(event) =>
+              onFieldChange(
+                'businessPhone',
+                normalizeLocalPhone(event.target.value, form.countryCode),
+              )
+            }
           />
         </Field>
         <Field
@@ -198,7 +195,12 @@ function BranchStep({ form, fieldError, onFieldChange }: SetupStepContentProps) 
             maxLength={setupCountryRules[form.countryCode].phoneDigits}
             pattern="[0-9]*"
             value={form.branchPhone}
-            onChange={(event) => onFieldChange('branchPhone', localPhone(event.target.value, form.countryCode))}
+            onChange={(event) =>
+              onFieldChange(
+                'branchPhone',
+                normalizeLocalPhone(event.target.value, form.countryCode),
+              )
+            }
           />
         </Field>
         <Field
@@ -282,146 +284,5 @@ function BranchStep({ form, fieldError, onFieldChange }: SetupStepContentProps) 
         </Field>
       </div>
     </StepSection>
-  );
-}
-
-function OwnerStep({
-  form,
-  showPassword,
-  fieldError,
-  onPasswordVisibilityToggle,
-  onFieldChange,
-}: SetupStepContentProps) {
-  const { t } = useLocale();
-  return (
-    <StepSection
-      number="03"
-      title={t('Owner security')}
-      description={t('Create the first protected account and authorize this deployment.')}
-      titleId="owner-step-title"
-    >
-      <div className="form-grid form-grid--three">
-        <Field htmlFor="ownerName" label={t('Owner name')} error={fieldError('OwnerName')}>
-          <TextInput
-            id="ownerName"
-            icon="user"
-            maxLength={160}
-            value={form.ownerName}
-            onChange={(event) => onFieldChange('ownerName', event.target.value)}
-            required
-          />
-        </Field>
-        <Field
-          htmlFor="ownerEmail"
-          label={t('Owner email')}
-          hint={t('Email or phone is required.')}
-          error={fieldError('OwnerEmail')}
-        >
-          <TextInput
-            id="ownerEmail"
-            icon="mail"
-            maxLength={254}
-            type="email"
-            value={form.ownerEmail}
-            onChange={(event) => onFieldChange('ownerEmail', event.target.value)}
-          />
-        </Field>
-        <Field
-          htmlFor="ownerPhone"
-          label={t('Owner phone')}
-          hint={t('Local or international format.')}
-          error={fieldError('OwnerPhone')}
-        >
-          <TextInput
-            id="ownerPhone"
-            icon="phone"
-            inputMode="numeric"
-            maxLength={setupCountryRules[form.countryCode].phoneDigits}
-            pattern="[0-9]*"
-            value={form.ownerPhone}
-            onChange={(event) => onFieldChange('ownerPhone', localPhone(event.target.value, form.countryCode))}
-          />
-        </Field>
-        <Field
-          htmlFor="password"
-          label={t('Owner password')}
-          hint={t('10+ chars: upper, lower, number and special.')}
-          error={fieldError('Password')}
-        >
-          <TextInput
-            id="password"
-            icon="lock"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            maxLength={128}
-            value={form.password}
-            onChange={(event) => onFieldChange('password', event.target.value)}
-            action={
-              <ActionButton
-                className="icon-button"
-                type="button"
-                onClick={onPasswordVisibilityToggle}
-                aria-label={t(showPassword ? 'Hide password' : 'Show password')}
-              >
-                <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
-              </ActionButton>
-            }
-            required
-          />
-        </Field>
-        <Field
-          htmlFor="setupKey"
-          label={t('Deployment setup key')}
-          hint={t(
-            'Use the one-time key printed by setup-project.ps1 or the InitialSetup__Key value from the local .env file. The browser never stores it.',
-          )}
-          error={fieldError('SetupKey')}
-        >
-          <TextInput
-            id="setupKey"
-            icon="shield"
-            type="password"
-            autoComplete="off"
-            value={form.setupKey}
-            onChange={(event) => onFieldChange('setupKey', event.target.value)}
-            required
-          />
-        </Field>
-        <div className="setup-wizard__security-card">
-          <Icon name="shield" size={20} />
-          <span>
-            <strong>{t('Protected one-time action')}</strong>
-            <small>{t('A second salon cannot be created after completion.')}</small>
-          </span>
-        </div>
-      </div>
-    </StepSection>
-  );
-}
-
-function StepSection({
-  number,
-  title,
-  description,
-  titleId,
-  children,
-}: {
-  number: string;
-  title: string;
-  description: string;
-  titleId: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="setup-wizard__stage" aria-labelledby={titleId}>
-      <div className="form-section__heading setup-wizard__stage-heading">
-        <span>{number}</span>
-        <div>
-          <h3 id={titleId}>{title}</h3>
-          <p>{description}</p>
-        </div>
-      </div>
-      {children}
-    </section>
   );
 }
