@@ -42,6 +42,7 @@ export const initialSetupForm: SetupFormState = {
   password: '',
   setupKey: '',
   enabledLanguageCodes: ['ar', 'en'],
+  createStarterRoles: true,
 };
 
 export const setupLanguageOptions = {

@@ -216,6 +216,11 @@ public sealed class InitialSetupService(
                 _dbContext.Roles.AddRange(ownerRole, cashierRole);
                 await _dbContext.SaveChangesAsync(cancellationToken);
 
+                var additionalRoles = command.CreateStarterRoles
+                    ? SetupRoleTemplates.Create(salon.Id, ownerUser.Id, permissionsByCode)
+                    : [];
+                _dbContext.Roles.AddRange(additionalRoles);
+
                 _dbContext.SalonSettings.Add(salonSettings);
                 _dbContext.BranchSettings.Add(branchSettings);
 
@@ -316,6 +321,7 @@ public sealed class InitialSetupService(
                         EnabledLanguages = enabledLanguages.Select(item => item.Code).ToArray(),
                         EnabledCoreModules = modules.Where(item => item.IsCore).Select(item => item.Code).ToArray(),
                         StarterRoles = new[] { ownerRole.Code, cashierRole.Code }
+                            .Concat(additionalRoles.Select(item => item.Code)).ToArray()
                     })
                 });
 

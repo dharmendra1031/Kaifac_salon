@@ -49,6 +49,7 @@ async function smoke() {
     administrativeArea: 'Capital', postalCode: null, ownerName: 'Cloud Test Owner',
     ownerEmail: 'owner@example.invalid', ownerPhone: '55550001', password,
     enabledLanguageCodes: ['en', 'ar'],
+    createStarterRoles: true,
   };
 
   verifyStatus(await request('/api/setup/initialize', { method: 'POST', payload: salon }),
@@ -82,6 +83,13 @@ async function smoke() {
 
   result = await request('/api/administration/overview', { token });
   verifyStatus(result, 200, 'Owner administration overview');
+  const roles = new Map(result.data.roles.map((role) => [role.code, role]));
+  for (const code of ['OWNER', 'CASHIER', 'BRANCH_MANAGER', 'RECEPTIONIST',
+    'SERVICE_STAFF', 'INVENTORY_MANAGER', 'ACCOUNTANT', 'HR_PAYROLL_MANAGER']) {
+    assert.ok(roles.has(code), 'Setup must create ' + code + ' role');
+  }
+  assert.equal(roles.get('SERVICE_STAFF').permissionIds.length, 0,
+    'Service staff must not inherit branch-wide appointment access');
 
   result = await request('/api/auth/switch-branch', {
     method: 'POST', token, payload: { branchId: 99999999 },

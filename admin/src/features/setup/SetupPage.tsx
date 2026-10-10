@@ -362,6 +362,7 @@ function toInitializeRequest(form: SetupFormState): InitializeSalonRequest {
     ownerPhone: emptyToNull(form.ownerPhone),
     password: form.password,
     enabledLanguageCodes: [...form.enabledLanguageCodes],
+    createStarterRoles: form.createStarterRoles,
   };
 }
 

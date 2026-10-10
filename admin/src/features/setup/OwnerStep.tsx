@@ -116,6 +116,20 @@ export function OwnerStep({
             <small>{t('A second salon cannot be created after completion.')}</small>
           </span>
         </div>
+        <fieldset className="setup-wizard__security-card">
+          <legend>{t('Create staff role templates?')}</legend>
+          <p>{t('Creates branch manager, receptionist, service staff, inventory manager, accountant and payroll manager roles. Staff accounts are added later.')}</p>
+          <label>
+            <input type="radio" name="createStarterRoles" checked={form.createStarterRoles}
+              onChange={() => onFieldChange('createStarterRoles', true)} />
+            {t('Yes, create roles')}
+          </label>
+          <label>
+            <input type="radio" name="createStarterRoles" checked={!form.createStarterRoles}
+              onChange={() => onFieldChange('createStarterRoles', false)} />
+            {t('No, I will add them later')}
+          </label>
+        </fieldset>
       </div>
     </StepSection>
   );
