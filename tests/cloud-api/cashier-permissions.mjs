@@ -177,6 +177,47 @@ expectStatus(allowed, 200, 'Cashier discount granted');
 assert.equal(allowed.data.totals.discountAmount, 2);
 assert.equal(allowed.data.totals.grandTotalAmount, 18);
 
+// Previous regression only verified the discounted quote. The actual cashier sale
+// must commit its discount and payment to SQL, otherwise the original billing bug
+// can return even when an Owner-only financial regression is green.
+const discountedCashPayment = {
+  salonPaymentMethodId: cash.salonPaymentMethodId,
+  amount: allowed.data.totals.grandTotalAmount,
+  cashTenderedAmount: allowed.data.totals.grandTotalAmount,
+  externalReference: null, maskedDisplayData: null,
+};
+const discountedCommand = {
+  sale: discounted,
+  payments: [discountedCashPayment],
+  idempotencyKey: key(),
+};
+const discountedPosted = await request('/api/pos/sales', {
+  method: 'POST', token: cashier.accessToken, body: discountedCommand,
+});
+expectStatus(discountedPosted, 200, 'Discount-authorized CASHIER posts invoice to SQL');
+assert.ok(discountedPosted.data.invoice.id > 0);
+assert.equal(discountedPosted.data.totals.discountAmount, 2);
+assert.equal(discountedPosted.data.totals.grandTotalAmount, 18);
+assert.equal(discountedPosted.data.payments.length, 1);
+assert.equal(discountedPosted.data.payments[0].amount, 18);
+
+const discountedReplay = await request('/api/pos/sales', {
+  method: 'POST', token: cashier.accessToken, body: discountedCommand,
+});
+expectStatus(discountedReplay, 200, 'Cashier discounted sale idempotent retry');
+assert.equal(discountedReplay.data.invoice.id, discountedPosted.data.invoice.id,
+  'Retry must not create a duplicate cashier invoice');
+
+const discountedReload = await request(
+  '/api/pos/invoices/' + discountedPosted.data.invoice.id,
+  { token: cashier.accessToken },
+);
+expectStatus(discountedReload, 200, 'Read cashier discounted invoice back from SQL');
+assert.equal(discountedReload.data.invoice.status, 'POSTED');
+assert.equal(discountedReload.data.totals.discountAmount, 2);
+assert.equal(discountedReload.data.totals.grandTotalAmount, 18);
+assert.equal(discountedReload.data.payments[0].amount, 18);
+
 const refundPermission = admin.data.permissions.find((item) => item.code === 'pos.refund');
 const voidPermission = admin.data.permissions.find((item) => item.code === 'pos.void');
 assert.ok(refundPermission && voidPermission);
