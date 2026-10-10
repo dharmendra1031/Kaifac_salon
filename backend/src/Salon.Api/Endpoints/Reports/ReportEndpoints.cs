@@ -35,6 +35,35 @@ public static class ReportEndpoints
             .RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View))
             .RequireAvailableReportModule("daily-closing-report");
 
+        endpoints.MapGet("/api/reports/day-closing/pdf", async (
+            DateOnly? date, long? branchId, long? registerSessionId,
+            IReportService service, IWebHostEnvironment environment, CancellationToken token) =>
+        {
+            if (date is null || branchId is null)
+                return Results.ValidationProblem(new Dictionary<string, string[]> {
+                    ["dateAndBranch"] = ["Select a business date and branch."] });
+            try
+            {
+                var report = await service.GetDayClosingReportAsync(
+                    date.Value, branchId.Value, registerSessionId, token);
+                var brandingInfo = await service.GetReportBrandingAsync(token);
+                var logo = await ReportLogoLoader.LoadAsync(
+                    brandingInfo.LogoUrl, brandingInfo.SalonId, environment, token);
+                var branding = ReportBrandingData.Create(
+                    brandingInfo.SalonName, logo.Bytes, logo.Mime);
+                return Results.File(DayClosingReportPdf.Render(report, branding), "application/pdf",
+                    $"day-closing-{date:yyyy-MM-dd}-{branchId}.pdf");
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> {
+                    ["request"] = [exception.Message] });
+            }
+            catch (KeyNotFoundException) { return Results.NotFound(); }
+        }).WithTags("Reports")
+            .RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.Export))
+            .RequireAvailableReportModule("daily-closing-report");
+
         endpoints.MapGet("/api/reports/catalog", async (
             ICurrentUserContext currentUser,
             ModuleAccessResolver moduleAccessResolver,

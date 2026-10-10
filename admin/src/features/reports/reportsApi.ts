@@ -2,6 +2,7 @@ import { apiBlobRequest, apiRequest } from '../../core/apiClient';
 import type {
   BranchPerformanceReport,
   DiscountPerformanceReport,
+  DayClosingReport,
   OperationalReport,
   PaymentReconciliationReport,
   RefundReconciliationReport,
@@ -12,6 +13,28 @@ import type {
   TabularReport,
   TaxSummaryReport,
 } from './reportTypes';
+
+export function getDayClosingReport(
+  token: string,
+  date: string,
+  branchId: number,
+  registerSessionId: number | null,
+): Promise<DayClosingReport> {
+  const query = new URLSearchParams({ date, branchId: String(branchId) });
+  if (registerSessionId !== null) query.set('registerSessionId', String(registerSessionId));
+  return apiRequest<DayClosingReport>(`/api/reports/day-closing?${query}`, { token });
+}
+
+export function getDayClosingPdf(
+  token: string,
+  date: string,
+  branchId: number,
+  registerSessionId: number | null,
+): Promise<Blob> {
+  const query = new URLSearchParams({ date, branchId: String(branchId) });
+  if (registerSessionId !== null) query.set('registerSessionId', String(registerSessionId));
+  return apiBlobRequest(`/api/reports/day-closing/pdf?${query}`, { token });
+}
 
 export function getReportCatalog(token: string): Promise<ReportCategory[]> {
   return apiRequest<ReportCategory[]>('/api/reports/catalog', { token });

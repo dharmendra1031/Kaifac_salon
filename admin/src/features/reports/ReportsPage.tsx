@@ -5,6 +5,7 @@ import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { AdminPage, FilterBar, PageTabs } from '../../shared/AdminSystem';
 import { SearchableSelect } from '../../shared/SearchableSelect';
+import { DayClosingReportView } from './DayClosingReportView';
 import {
   InlineAlert,
   Icon,
@@ -309,7 +310,7 @@ export function ReportsPage() {
   const isSingleDateReport = singleDateReportKeys.has(reportKey);
   const supportsDetails = detailReportKeys.has(reportKey);
   const usesBranchFilter =
-    supportsDetails || categoryKey === 'branch-reports';
+    supportsDetails || categoryKey === 'branch-reports' || reportKey === 'daily-closing-report';
 
   const allowsAllBranches =
     categoryKey === 'branch-reports' ||
@@ -443,7 +444,10 @@ export function ReportsPage() {
     setTabularReport(null);
   }, [pageSize]);
   useEffect(() => {
-    if (!token) return;
+    if (!token || reportKey === 'daily-closing-report') {
+      setLoading(false);
+      return;
+    }
     let mounted = true;
     const finishLoading = beginLoading();
     setError(null);
@@ -638,7 +642,7 @@ export function ReportsPage() {
   ]);
 
   useEffect(() => {
-    if (!token || !definition.isAvailable) {
+    if (!token || !definition.isAvailable || reportKey === 'daily-closing-report') {
       setTabularReport(null);
       setError(null);
       return;
@@ -896,7 +900,7 @@ export function ReportsPage() {
       title={t(definition.title)}
       subtitle={t(definition.description)}
       secondaryActions={
-        definition.isAvailable &&
+        reportKey !== 'daily-closing-report' && definition.isAvailable &&
           session?.user.permissions.includes('reports.export') ? (
           <ActionButton
             disabled={isPrinting || loading || !activeTabularReport}
@@ -910,7 +914,7 @@ export function ReportsPage() {
         ) : undefined
       }
       primaryAction={
-        definition.isAvailable && session?.user.permissions.includes('reports.export') ? (
+        reportKey !== 'daily-closing-report' && definition.isAvailable && session?.user.permissions.includes('reports.export') ? (
           <ActionButton
             disabled={isExporting || loading || !activeTabularReport}
             isLoading={isExporting}
@@ -1105,7 +1109,7 @@ export function ReportsPage() {
             </SelectInput>
           </label>
         )}
-        <label className="reports-filter-control reports-filter-control--rows">
+        {reportKey !== 'daily-closing-report' && <label className="reports-filter-control reports-filter-control--rows">
           {t('Rows')}{' '}
           <SelectInput
             value={pageSize}
@@ -1115,7 +1119,7 @@ export function ReportsPage() {
             <option>50</option>
             <option>100</option>
           </SelectInput>
-        </label>
+        </label>}
         {/*<ActionButton*/}
         {/*  disabled={!from || !to || from > to || loading}*/}
         {/*  onClick={() => setRange({ from, to })}*/}
@@ -1169,7 +1173,16 @@ export function ReportsPage() {
           tone="info"
         />
       )}
-      {definition.isAvailable && (
+      {definition.isAvailable && reportKey === 'daily-closing-report' && token && selectedBranchId && (
+        <DayClosingReportView
+          key={`${selectedBranchId}:${range.from}`}
+          token={token}
+          date={range.from}
+          branchId={selectedBranchId}
+          canPrint={session?.user.permissions.includes('reports.export') ?? false}
+        />
+      )}
+      {definition.isAvailable && reportKey !== 'daily-closing-report' && (
         <>
           {viewMode === 'summary' && hasActiveReportData && !hasSelectedSalesFilters && (
             <section className="shopify-summary-grid">
