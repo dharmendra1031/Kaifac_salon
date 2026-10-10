@@ -373,7 +373,8 @@ public static class ReportEndpoints
             var isSalesReport = ReportCatalog.All
                 .First(category => category.Key == "sales-reports")
                 .Reports.Any(item => string.Equals(
-                    item.Key, reportKey, StringComparison.OrdinalIgnoreCase));
+                    item.Key, reportKey, StringComparison.OrdinalIgnoreCase)) ||
+                SalesReportPdf.Supports(ReportKeys.Normalize(reportKey));
 
             // Print filters show database labels from existing report dropdowns.
             var selectedFiltersText = isSalesReport ? "All / الكل" : string.Empty;

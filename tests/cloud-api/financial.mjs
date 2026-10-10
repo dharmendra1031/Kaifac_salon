@@ -216,6 +216,32 @@ assert.equal(postedClosing.invoiceSummary.totalInvoices, 1, 'Closing invoice cou
 assert.equal(postedClosing.invoiceSummary.paidInvoices, 1, 'Closing paid invoice count');
 expectMoney(amount(postedClosing.finalClosing, 'Net Sales'), 18, 'Final closing net sale');
 if (process.platform === 'win32') {
+  const printQuery = new URLSearchParams({
+    from: workspace.branch.todayLocalDate, to: workspace.branch.todayLocalDate,
+    branchId: String(branchId), view: 'summary', language: 'en',
+  });
+  const dailyPdf = await fetch(new URL('/api/reports/print/daily-sales?' + printQuery, origin), {
+    headers: { Authorization: 'Bearer ' + token },
+    signal: AbortSignal.timeout(45000),
+  });
+  assert.equal(dailyPdf.status, 200, 'Daily sales PDF renders for owner');
+  assert.match(dailyPdf.headers.get('content-type') ?? '', /application\/pdf/);
+  assert.equal(Buffer.from(await dailyPdf.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
+  for (const reportKey of [
+    'daily-sales-summary', 'monthly-sales-summary',
+    'service-sales-report', 'top-selling-services',
+  ]) {
+    const aliasQuery = new URLSearchParams({
+      from: workspace.branch.todayLocalDate, to: workspace.branch.todayLocalDate,
+      branchId: String(branchId), view: 'summary', language: 'en',
+    });
+    const aliasPdf = await fetch(new URL('/api/reports/print/' + reportKey + '?' + aliasQuery, origin), {
+      headers: { Authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(45000),
+    });
+    assert.equal(aliasPdf.status, 200, reportKey + ' PDF renders for owner');
+    assert.equal(Buffer.from(await aliasPdf.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
+  }
   const closingPdfQuery = new URLSearchParams({
     date: workspace.branch.todayLocalDate, branchId: String(branchId),
   });
