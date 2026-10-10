@@ -129,10 +129,15 @@ for (const branchId of branchIds) {
   }), 200, 'Owner workspace ' + branchId);
   const cash = ws.paymentMethods.find((method) => method.code === 'CASH');
   assert.ok(cash, 'CASH method missing in branch ' + branchId);
-  if (ws.branch.cashRegisterRequired)
-    expectStatus(await api('/api/pos/register/open', {
-      method: 'POST', token, body: { branchId, openingFloatAmount: 20 },
-    }), 200, 'Owner opens cash drawer for branch ' + branchId);
+  if (ws.branch.cashRegisterRequired) {
+    const current = expectStatus(await api('/api/pos/register/current?branchId=' + branchId, {
+      token,
+    }), 200, 'Owner reads current cash drawer');
+    if (!current)
+      expectStatus(await api('/api/pos/register/open', {
+        method: 'POST', token, body: { branchId, openingFloatAmount: 20 },
+      }), 200, 'Owner opens cash drawer for branch ' + branchId);
+  }
 
   const draft = sale(branchId, ws.branch.todayLocalDate);
   const quote = expectStatus(await api('/api/pos/quote', {
