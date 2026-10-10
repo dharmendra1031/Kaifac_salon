@@ -105,6 +105,7 @@ test('Initial setup submits once and shows the created workspace', async ({ page
     expect(body.setupKey).toBeUndefined();
     expect(body.salonCode).toBe('TESTSALON');
     expect(body.branchCode).toBe('MAIN');
+    expect(body.createStarterRoles).toBe(false);
     return route.fulfill({
       status: 201,
       contentType: 'application/json',
@@ -125,6 +126,7 @@ test('Initial setup submits once and shows the created workspace', async ({ page
   await page.locator('#ownerEmail').fill('owner@example.com');
   await page.locator('#password').fill('TestPassword123!');
   await page.locator('#setupKey').fill('mock-setup-key');
+  await page.getByRole('radio', { name: 'No, I will add them later' }).check();
   await page.getByRole('button', { name: 'Create salon workspace' }).click();
   await expect(page.getByRole('heading', { name: 'TESTSALON is ready' })).toBeVisible();
   expect(submitted).toBe(1);

@@ -21,7 +21,8 @@ public sealed record InitializeSalonRequest(
     string? OwnerEmail,
     string? OwnerPhone,
     string Password,
-    IReadOnlyCollection<string>? EnabledLanguageCodes)
+    IReadOnlyCollection<string>? EnabledLanguageCodes,
+    bool CreateStarterRoles = false)
 {
     public InitializeSalonCommand ToCommand() =>
         new(
@@ -43,5 +44,6 @@ public sealed record InitializeSalonRequest(
             OwnerEmail,
             OwnerPhone,
             Password,
-            EnabledLanguageCodes);
+            EnabledLanguageCodes,
+            CreateStarterRoles);
 }
