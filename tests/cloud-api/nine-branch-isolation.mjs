@@ -118,7 +118,7 @@ const service = expectStatus(await api('/api/services/', {
   method: 'POST', token: ownerToken,
   body: {
     categoryId: category.id, code: 'NINESERVICE',
-    nameEnglish: 'Nine Branch Service', nameArabic: 'خدمة',
+    nameEnglish: 'Nine Branch Service', nameArabic: 'خدمة تسعة فروع',
     imageUrl: null, descriptionEnglish: null, descriptionArabic: null,
     durationMinutes: 15, price: 5, displayOrder: 30, branchIds,
   },
