@@ -1,0 +1,132 @@
+name: Cloud SQL API Smoke
+
+on:
+  push:
+    branches: [development]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-sql-api
+  cancel-in-progress: true
+
+jobs:
+  api-sql:
+    name: Real API + disposable SQL Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      Jwt__Issuer: cloud-ci-issuer
+      Jwt__Audience: cloud-ci-client
+      Jwt__AccessTokenMinutes: "60"
+      Cors__AllowedOrigins__0: http://127.0.0.1:5173
+      CI_API_ORIGIN: http://127.0.0.1:5089
+      CI_ISOLATED_DATABASE: SalonCloudTest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate unique disposable test credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          make_secret() { python3 -c 'import secrets; print("CloudCi9!" + secrets.token_urlsafe(25))'; }
+          sql_password="$(make_secret)"
+          setup_key="$(make_secret)"
+          jwt_key="$(make_secret)"
+          owner_password="$(make_secret)"
+          for secret in "$sql_password" "$setup_key" "$jwt_key" "$owner_password"; do
+            echo "::add-mask::$secret"
+          done
+          {
+            echo "CI_SQL_PASSWORD=$sql_password"
+            echo "CI_SETUP_KEY=$setup_key"
+            echo "CI_OWNER_PASSWORD=$owner_password"
+            echo "InitialSetup__Key=$setup_key"
+            echo "Jwt__Key=$jwt_key"
+            echo "ConnectionStrings__DefaultConnection=Server=127.0.0.1,1433;Database=SalonCloudTest;User Id=sa;Password=$sql_password;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
+          } >> "$GITHUB_ENV"
+
+      - name: Start disposable SQL Server 2022 in the cloud runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name salon-cloud-sql \
+            --publish 127.0.0.1:1433:1433 \
+            --env ACCEPT_EULA=Y \
+            --env MSSQL_PID=Developer \
+            --env MSSQL_SA_PASSWORD="$CI_SQL_PASSWORD" \
+            mcr.microsoft.com/mssql/server:2022-latest
+
+      - name: Restore and build actual ASP.NET Core API
+        run: |
+          dotnet restore backend/src/Salon.Api/Salon.Api.csproj
+          dotnet build backend/src/Salon.Api/Salon.Api.csproj --configuration Release --no-restore
+
+      - name: Apply migrations and foundation data to isolated SQL only
+        shell: bash
+        run: |
+          set -euo pipefail
+          successful=0
+          for attempt in $(seq 1 15); do
+            if dotnet run --project backend/src/Salon.Api/Salon.Api.csproj \
+                --configuration Release --no-build --no-launch-profile \
+                -- --seed-foundation --expected-database=SalonCloudTest > "$RUNNER_TEMP/seed.log" 2>&1; then
+              successful=1
+              break
+            fi
+            echo "SQL readiness / migration retry: attempt $attempt of 15"
+            sleep 4
+          done
+          if [ "$successful" != "1" ]; then
+            tail -n 80 "$RUNNER_TEMP/seed.log"
+            exit 1
+          fi
+
+      - name: Start real local API and verify SQL health
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --project backend/src/Salon.Api/Salon.Api.csproj \
+            --configuration Release --no-build --no-launch-profile \
+            -- --urls http://127.0.0.1:5089 > "$RUNNER_TEMP/api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/api.pid"
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:5089/health/ready > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != "1" ]; then
+            tail -n 60 "$RUNNER_TEMP/api.log"
+            exit 1
+          fi
+
+      - name: Verify actual setup, persistence, authentication and POS branch APIs
+        run: node tests/cloud-api/smoke.mjs
+
+      - name: Report tested vs untested
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '## Real API and disposable SQL smoke'
+            echo 'Uses ASP.NET Core with a fresh SQL Server database on the GitHub runner.'
+            echo 'Setup, authenticated session, branch scope and POS reads tested.'
+            echo ''
+            echo 'Financial payment posting, refunds and nine-branch stress: NOT TESTED.'
+            echo 'Production SQL and VPS are never contacted.'
+          } >> "$GITHUB_STEP_SUMMARY"
