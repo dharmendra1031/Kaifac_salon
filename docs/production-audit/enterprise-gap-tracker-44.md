@@ -27,7 +27,7 @@
 | 01 | P1 | Backend Integration Testing | IN PROGRESS | ASP.NET+SQL isolated real API tests; financial, permissions and branch scopes | Testing |
 | 02 | P1 | POS Billing Regression | NOT TESTED | Discount, split payment, refund, void, uncertain retry and invoice/stock DB invariants | Financial |
 | 03 | P1 | 9-Branch Data Isolation | NOT TESTED | Unauthorized branch IDs rejected for every sensitive API; scoped roles tested | Security |
-| 04 | P1 | Reports Direct API Permissions | IN PROGRESS | Category-disabled report detail/export/print blocked, including aliases | Security |
+| 04 | P1 | Reports Direct API Permissions | FIXED — VERIFICATION PENDING | Shared module gate applied to direct detail/export/PDF; .NET regression passes in Project CI. Real HTTP disabled-module cases still needed. | Security |
 | 05 | P1 | Customer/Employee Image Privacy | SOURCE RISK | Image GET privacy/access policy reviewed; protected media not anonymous | Security |
 | 06 | P1 | Backup and Disaster Recovery | NOT VERIFIED | Automatic SQL backups, uploads backups and restore-test evidence | Operations |
 | 07 | P1 | Deployment Rollback | NOT VERIFIED | Repeatable signed release bundle, rollback and smoke evidence | Operations |
@@ -100,8 +100,9 @@
 
 ## Cloud baseline and limitations
 
-- [Latest Project CI (4/4 jobs passed)](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/37883586532).
-- [Latest Cloud UI Screens (35 passed, 1 intentionally skipped)](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/37883586566). The browser fixtures mock backend responses; no SQL invoicing validation.
+- [Project CI including .NET report policy tests (4/4 jobs passed)](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991398).
+- [Cloud UI Screens 35 passed, 1 expected skip](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991426). These are mocked browser fixtures, not real SQL invoicing.
+- [Cloud API + isolated SQL real HTTP smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991401): Setup 201/409, SQL persistence, JWT login 200/401, unauthorized branch 403/404 and real POS reads. **Financial invoice posting and refunds remain NOT TESTED.**
 - [Previous production-readiness audit](../production-audit/production-readiness-master.md) and [testing-regression-plan](../testing-regression-plan.md).
 - The existing RDLC workflow verifies rendering but does not cover every service-code change that might affect report output.
 - Production SQL/hosting status requires independently collected evidence. Avoid destructive testing or prod credentials in GitHub logs.
@@ -111,3 +112,5 @@
 | Date | Change | Verification |
 |---|---|---|
 | 2026-10-10 | 44-point tracker created, priority and scope documented | Tracker committed; functional tests not implied |
+| 2026-10-10 | #04 report endpoint module gate and .NET authorization regression | [Project CI PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991398); direct real-API negative case still pending |
+| 2026-10-10 | #01/#30 real API on disposable Linux SQL Server + branch denials | [Cloud SQL API Smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991401); full nine-branch/financial E2E still pending |
