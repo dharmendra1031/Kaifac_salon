@@ -129,6 +129,9 @@ jobs:
       - name: Verify real SQL financial sale, discount, split tender, refund and void
         run: node tests/cloud-api/financial.mjs
 
+      - name: Verify cashier financial permission boundaries on real SQL
+        run: node tests/cloud-api/cashier-permissions.mjs
+
       - name: Show isolated API SQL error diagnostics on failure
         if: failure()
         shell: bash
@@ -158,6 +161,6 @@ jobs:
             echo 'Uses ASP.NET Core with a fresh SQL Server database on the GitHub runner.'
             echo 'Setup, SQL persistence, JWT auth, branch scope, POS reads, discounted financial sale, split tender, idempotency, return/refund and void tested.'
             echo ''
-            echo 'Cashier role-specific permission matrix, external gateway settlement, nine-branch stress and browser-linked real SQL E2E: NOT TESTED.'
+            echo 'Cashier basic permission denials and allowed billing tested. Extended cashier matrix, external gateway settlement, nine-branch stress and browser-linked real SQL E2E: NOT TESTED.'
             echo 'Production SQL and VPS are never contacted.'
           } >> "$GITHUB_STEP_SUMMARY"
