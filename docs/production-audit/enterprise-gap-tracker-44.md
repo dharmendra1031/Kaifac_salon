@@ -25,7 +25,7 @@
 | ID | Priority | Gap | Status | Completion evidence / next action | Area |
 |---|---|---|---|---|---|
 | 01 | P1 | Backend Integration Testing | IN PROGRESS | ASP.NET+SQL isolated real API tests; financial, permissions and branch scopes | Testing |
-| 02 | P1 | POS Billing Regression | PARTIAL — CLOUD VERIFIED | Real SQL owner discounted split sale, refund, void and retry PASS. Cashier basic sale, denied discount/refund/void, permission grant and quote PASS; tracked-product sale/partial restock/void balance and replay PASS. Extended cashier refund/void grants and payment-gateway settlement remain untested. | Financial |
+| 02 | P1 | POS Billing Regression | PARTIAL — CLOUD VERIFIED | Real SQL owner discounted split sale, refund, void and retry PASS. Cashier basic sale, denied discount/refund/void, permission grant and quote PASS; tracked-product sale/partial restock/void balance and replay PASS. Cashier permission-granted refund/void, idempotency retries and revocation denial PASS on disposable SQL. External payment-gateway settlement remains untested. | Financial |
 | 03 | P1 | 9-Branch Data Isolation | PARTIAL | Two-branch SQL smoke passed; all sensitive endpoints and 9-branch role combinations still require adversarial tests | Security |
 | 04 | P1 | Reports Direct API Permissions | CLOUD VERIFIED (targeted) | Real ASP.NET + disposable SQL confirmed PRODUCTS OFF → catalog hidden and direct detail/export/PDF HTTP 404; unit tests also PASS. Extend module/branch matrix later. | Security |
 | 05 | P1 | Customer/Employee Image Privacy | SOURCE RISK | Image GET privacy/access policy reviewed; protected media not anonymous | Security |
@@ -112,7 +112,8 @@
 ## Financial regression evidence
 
 - [Financial Cloud SQL regression PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939069): real SQL service invoice, 10% discount, KWD split tender, persisted totals, key replay, full service return/refund, void. Fix: `PosDocumentNumberService` now reuses EF-tracked unsaved branch payment sequence. This baseline run uses a synthetic OWNER.
-- [Cashier financial permission SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38038834534): real branch CASHIER role, normal sale, HTTP 403 discount/return/void denial, permission-granted discount quote. Cashier refund/void with explicitly granted permissions remain untested.
+- [Cashier financial permission SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38038834534): real branch CASHIER role, normal sale, HTTP 403 discount/return/void denial, permission-granted discount quote.
+- [Cashier permission-granted refund/void SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38040466084): explicitly granted refund and void operations, idempotent retries, permission revocation and unchanged invoice after denied operation all verified on disposable SQL.
 - [Tracked-product stock SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38039561167): 10 initial units → 8 sale → 9 partial restock → 8 second sale → 9 void. Idempotent return/void replays leave stock unchanged. Uses disposable cloud SQL only; not nine-branch load or hardware/settlement acceptance.
 
 ## Change log
@@ -126,4 +127,4 @@
 | 2026-10-10 | #01 isolated LocalDB business seeding and 150 Ready report SQL smoke | [Windows SQL run PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562); financial/refund/9-branch load untested |
 | 2026-10-10 | #03 partial branch and ready-report SQL smoke | [Windows LocalDB Business Smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562): two branches, 150 ready report queries; not complete 9-branch/financial UAT |
 | 2026-10-10 | #02 scoped real SQL financial regression; fixed duplicate PAYMENT sequence on split tender | [Cloud Financial SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939069) and [Project CI 4/4 PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939097); cashier roles, stock, external KNET settlement still pending |
-
+| 2026-10-10 | #02 cashier authorized Refund/Void, replay, permission revocation and invoice consistency | [Disposable Cloud SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38040466084); external payment settlement and full nine-branch E2E still pending |
