@@ -90,9 +90,12 @@ const service = await api('/api/services/', {
 status(service, 201, 'Persist branch-available test service in SQL');
 assert.ok(service.data.id > 0);
 
-const catalog = await api('/api/pos/catalog?branchId=' + branchId + '&search=CLDCUT', { token });
+// The backend generates the service code from the category, ignoring caller-supplied code.
+const catalog = await api('/api/pos/catalog?branchId=' + branchId + '&search=' + encodeURIComponent(service.data.code), { token });
 status(catalog, 200, 'POS catalog includes branch-available SQL service');
-assert.ok(catalog.data.some((line) => line.id === service.data.id && line.type === 'SERVICE'));
+assert.ok(catalog.data.some((line) => line.id === service.data.id && line.type === 'SERVICE'),
+  'Persisted service must appear in POS catalog; returned item codes: ' +
+  JSON.stringify(catalog.data.map((line) => ({ id: line.id, type: line.type, code: line.code }))));
 
 function buildSale(discounts = []) {
   return {
