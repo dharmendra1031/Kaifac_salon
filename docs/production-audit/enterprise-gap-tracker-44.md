@@ -26,7 +26,7 @@
 |---|---|---|---|---|---|
 | 01 | P1 | Backend Integration Testing | IN PROGRESS | ASP.NET+SQL isolated real API tests; financial, permissions and branch scopes | Testing |
 | 02 | P1 | POS Billing Regression | PARTIAL — CLOUD VERIFIED | Real SQL owner discounted split sale, refund, void and retry PASS. Cashier basic sale, denied discount/refund/void, permission grant and quote PASS; tracked-product sale/partial restock/void balance and replay PASS. Cashier permission-granted refund/void, idempotency retries and revocation denial PASS on disposable SQL. External payment-gateway settlement remains untested. | Financial |
-| 03 | P1 | 9-Branch Data Isolation | PARTIAL | Two-branch SQL smoke passed; all sensitive endpoints and 9-branch role combinations still require adversarial tests | Security |
+| 03 | P1 | 9-Branch Data Isolation | PARTIAL — CLOUD VERIFIED | Disposable SQL: 9 branches, 9 scoped cashiers, 9 posted invoices and 720 cross-branch POS denials PASS. Inventory, bookings, admin/report matrix, concurrency and live nine-branch UAT still pending. | Security |
 | 04 | P1 | Reports Direct API Permissions | CLOUD VERIFIED (targeted) | Real ASP.NET + disposable SQL confirmed PRODUCTS OFF → catalog hidden and direct detail/export/PDF HTTP 404; unit tests also PASS. Extend module/branch matrix later. | Security |
 | 05 | P1 | Customer/Employee Image Privacy | SOURCE RISK | Image GET privacy/access policy reviewed; protected media not anonymous | Security |
 | 06 | P1 | Backup and Disaster Recovery | NOT VERIFIED | Automatic SQL backups, uploads backups and restore-test evidence | Operations |
@@ -115,6 +115,7 @@
 - [Cashier financial permission SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38038834534): real branch CASHIER role, normal sale, HTTP 403 discount/return/void denial, permission-granted discount quote.
 - [Cashier permission-granted refund/void SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38040466084): explicitly granted refund and void operations, idempotent retries, permission revocation and unchanged invoice after denied operation all verified on disposable SQL.
 - [Tracked-product stock SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38039561167): 10 initial units → 8 sale → 9 partial restock → 8 second sale → 9 void. Idempotent return/void replays leave stock unchanged. Uses disposable cloud SQL only; not nine-branch load or hardware/settlement acceptance.
+- [Nine-branch POS isolation SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38041883578): nine created branches, nine scoped cashiers, nine persisted invoices, 720 negative cross-branch Workspace/Catalog/Invoice/Report/Quote/Sale/Refund/Void/Switch-Branch attempts, and unchanged financial records. Other business modules, concurrent load, production UAT not certified.
 
 ## Change log
 
@@ -128,3 +129,4 @@
 | 2026-10-10 | #03 partial branch and ready-report SQL smoke | [Windows LocalDB Business Smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562): two branches, 150 ready report queries; not complete 9-branch/financial UAT |
 | 2026-10-10 | #02 scoped real SQL financial regression; fixed duplicate PAYMENT sequence on split tender | [Cloud Financial SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939069) and [Project CI 4/4 PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939097); cashier roles, stock, external KNET settlement still pending |
 | 2026-10-10 | #02 cashier authorized Refund/Void, replay, permission revocation and invoice consistency | [Disposable Cloud SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38040466084); external payment settlement and full nine-branch E2E still pending |
+| 2026-10-10 | #03 targeted 9-branch POS branch-scope regression | [Real disposable SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38041883578): 720 forbidden cross-branch requests and 9 unaffected invoices; larger endpoint matrix and production UAT pending |
