@@ -73,8 +73,13 @@ public static class ReportModuleAccessPolicy
 
     public static IReadOnlyCollection<ReportCategoryResult> GetAvailableCatalog(IReadOnlySet<string> modules) =>
         ReportCatalog.All
+            .Where(category =>
+                !CategoryModules.TryGetValue(category.Key, out var requiredModule) ||
+                modules.Contains(requiredModule))
             .Select(category =>
             {
+                // Setup placeholders still belong to their category and must not leak
+                // disabled-feature navigation. Available reports get an additional key gate.
                 var visible = category.Reports
                     .Where(report => !report.IsAvailable || IsReportAllowed(report.Key, modules))
                     .ToArray();
