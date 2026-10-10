@@ -15,17 +15,20 @@ public sealed partial class ReportService
         var branch = await GetReportBranchAsync(branchId, token);
         var sessions = await _dbContext.CashRegisterSessions.AsNoTracking()
             .Where(item => item.SalonId == branch.SalonId && item.BranchId == branch.BranchId &&
-                           item.BusinessDate == date &&
-                           (!registerSessionId.HasValue || item.Id == registerSessionId.Value))
+                           item.BusinessDate == date)
             .OrderBy(item => item.OpenedAtUtc)
             .ToArrayAsync(token);
-        if (registerSessionId.HasValue && sessions.Length != 1)
+        var session = registerSessionId.HasValue
+            ? sessions.SingleOrDefault(item => item.Id == registerSessionId.Value) : null;
+        if (registerSessionId.HasValue && session is null)
             throw new KeyNotFoundException("Register session was not found for this branch and date.");
 
-        var session = registerSessionId.HasValue ? sessions.Single() : null;
-        var cashier = session is null ? "All cashiers" : await _dbContext.AppUsers.AsNoTracking()
-            .Where(item => item.Id == session.CashierUserId && item.SalonId == branch.SalonId)
-            .Select(item => item.FullName).SingleAsync(token);
+        var cashierIds = sessions.Select(item => item.CashierUserId).Distinct().ToArray();
+        var cashierNames = await _dbContext.AppUsers.AsNoTracking()
+            .Where(item => item.SalonId == branch.SalonId && cashierIds.Contains(item.Id))
+            .ToDictionaryAsync(item => item.Id, item => item.FullName, token);
+        var cashier = session is null ? "All cashiers" : cashierNames[session.CashierUserId];
+        var selectedSessions = session is null ? sessions : new[] { session };
 
         var timeZoneId = await _dbContext.Branches.AsNoTracking()
             .Where(item => item.Id == branch.BranchId && item.SalonId == branch.SalonId)
@@ -114,13 +117,13 @@ public sealed partial class ReportService
         var totalCollection = payments.Sum(item =>
             item.Direction == InvoicePaymentDirections.Refund ? -item.Amount : item.Amount);
 
-        var opening = sessions.Sum(item => item.OpeningFloatAmount);
-        var cashReceived = sessions.Sum(item => item.CashReceivedAmount ?? 0m);
-        var cashChange = sessions.Sum(item => item.CashChangeAmount ?? 0m);
-        var cashRefund = sessions.Sum(item => item.CashRefundAmount ?? 0m);
-        var complete = sessions.Length > 0 && sessions.All(item => item.Status == CashRegisterStatuses.Closed);
-        var expectedCash = complete ? sessions.Sum(item => item.ExpectedCashAmount ?? 0m) : 0m;
-        var declaredCash = complete ? sessions.Sum(item => item.DeclaredCashAmount ?? 0m) : 0m;
+        var opening = selectedSessions.Sum(item => item.OpeningFloatAmount);
+        var cashReceived = selectedSessions.Sum(item => item.CashReceivedAmount ?? 0m);
+        var cashChange = selectedSessions.Sum(item => item.CashChangeAmount ?? 0m);
+        var cashRefund = selectedSessions.Sum(item => item.CashRefundAmount ?? 0m);
+        var complete = selectedSessions.Length > 0 && selectedSessions.All(item => item.Status == CashRegisterStatuses.Closed);
+        var expectedCash = complete ? selectedSessions.Sum(item => item.ExpectedCashAmount ?? 0m) : 0m;
+        var declaredCash = complete ? selectedSessions.Sum(item => item.DeclaredCashAmount ?? 0m) : 0m;
 
         var employeeRows = serviceLines.GroupBy(item => new {
             Employee = primaryEmployee.GetValueOrDefault(item.Id) ?? "Not assigned",
@@ -145,6 +148,8 @@ public sealed partial class ReportService
             new DayClosingMoneyRow("Total Collection", totalCollection) };
         return new DayClosingReportResult(date, branch.BranchId, branch.Name, registerSessionId,
             cashier, branch.CurrencyCode, branch.CurrencyDigits, complete,
+            sessions.Select(item => new DayClosingSessionOption(item.Id,
+                cashierNames[item.CashierUserId], item.OpenedAtUtc, item.ClosedAtUtc)).ToArray(),
             [new("Service Sales", serviceLines.Sum(item => item.Quantity), serviceGross),
              new("Product Sales", lines.Where(item => item.LineType == InvoiceLineTypes.Product)
                  .Sum(item => item.Quantity), productGross),

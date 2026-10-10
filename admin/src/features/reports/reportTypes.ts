@@ -3,6 +3,48 @@ export interface ReportValue {
   value: number;
   count: number;
 }
+export interface DayClosingMoneyRow { label: string; amount: number }
+export interface DayClosingSalesRow extends DayClosingMoneyRow { quantity: number }
+export interface DayClosingEmployeeServiceRow {
+  employee: string;
+  serviceName: string;
+  numberOfServices: number;
+  quantity: number;
+  grossAmount: number;
+  discount: number;
+  netAmount: number;
+}
+export interface DayClosingCategoryRow { category: string; quantity: number; amount: number }
+export interface DayClosingSessionOption {
+  id: number;
+  cashier: string;
+  openedAtUtc: string;
+  closedAtUtc: string | null;
+}
+export interface DayClosingReport {
+  date: string;
+  branchId: number;
+  branchName: string;
+  registerSessionId: number | null;
+  cashier: string;
+  currencyCode: string;
+  currencyDecimalDigits: number;
+  cashReconciliationComplete: boolean;
+  sessions: DayClosingSessionOption[];
+  salesSummary: DayClosingSalesRow[];
+  paymentModes: DayClosingMoneyRow[];
+  cashReconciliation: DayClosingMoneyRow[];
+  employeeServiceSummary: DayClosingEmployeeServiceRow[];
+  serviceCategorySummary: DayClosingCategoryRow[];
+  invoiceSummary: {
+    totalInvoices: number;
+    paidInvoices: number;
+    creditDueInvoices: number;
+    cancelledInvoices: number;
+    refundInvoices: number;
+  };
+  finalClosing: DayClosingMoneyRow[];
+}
 export interface ReportFilterOption {
   value: string;
   label: string;
