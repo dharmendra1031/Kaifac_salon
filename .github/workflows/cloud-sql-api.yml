@@ -126,6 +126,9 @@ jobs:
       - name: Verify actual setup, persistence, authentication and POS branch APIs
         run: node tests/cloud-api/smoke.mjs
 
+      - name: Verify real SQL financial sale, discount, split tender, refund and void
+        run: node tests/cloud-api/financial.mjs
+
       - name: Report tested vs untested
         if: always()
         shell: bash
@@ -133,8 +136,8 @@ jobs:
           {
             echo '## Real API and disposable SQL smoke'
             echo 'Uses ASP.NET Core with a fresh SQL Server database on the GitHub runner.'
-            echo 'Setup, authenticated session, branch scope and POS reads tested.'
+            echo 'Setup, SQL persistence, JWT auth, branch scope, POS reads, discounted financial sale, split tender, idempotency, return/refund and void tested.'
             echo ''
-            echo 'Financial payment posting, refunds and nine-branch stress: NOT TESTED.'
+            echo 'Cashier role-specific permission matrix, external gateway settlement, nine-branch stress and browser-linked real SQL E2E: NOT TESTED.'
             echo 'Production SQL and VPS are never contacted.'
           } >> "$GITHUB_STEP_SUMMARY"
