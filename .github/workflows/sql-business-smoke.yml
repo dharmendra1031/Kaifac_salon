@@ -35,6 +35,7 @@ jobs:
       Jwt__AccessTokenMinutes: '60'
       Cors__AllowedOrigins__0: 'http://localhost:5173'
       InitialSetup__Key: ${{ secrets.CLOUD_TEST_SETUP_KEY }}
+      Cors__AllowedOrigins__0: http://localhost:5173
 
     steps:
       - name: Checkout development
@@ -68,6 +69,8 @@ jobs:
           # Generate synthetic runner-only keys, never print real secrets to logs.
           $jwt = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(40))
           $setup = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+          Write-Output "::add-mask::$jwt"
+          Write-Output "::add-mask::$setup"
           "Jwt__Key=$jwt" >> $env:GITHUB_ENV
           "InitialSetup__Key=$setup" >> $env:GITHUB_ENV
 
