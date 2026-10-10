@@ -1,0 +1,107 @@
+name: Isolated SQL Business Smoke
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'backend/**'
+      - 'tests/integration/**'
+      - '.github/workflows/sql-business-smoke.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'tests/integration/**'
+      - '.github/workflows/sql-business-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sql-smoke-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  localdb-business-smoke:
+    name: Ephemeral SQL Server + multi-branch API service smoke
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: 'Server=(localdb)\MSSQLLocalDB;Database=KaifacSalon;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True;'
+      Jwt__Issuer: Keifac.Cloud.Test
+      Jwt__Audience: Keifac.Test.Clients
+      Jwt__Key: ${{ secrets.CLOUD_TEST_JWT_KEY }}
+      Jwt__AccessTokenMinutes: '60'
+      InitialSetup__Key: ${{ secrets.CLOUD_TEST_SETUP_KEY }}
+
+    steps:
+      - name: Checkout development
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Initialize isolated LocalDB (no production server)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tool = Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue
+          if (-not $tool) {
+            $tool = Get-ChildItem 'C:\Program Files\Microsoft SQL Server' -Filter SqlLocalDB.exe -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+          }
+          if (-not $tool) { throw 'SQL Server LocalDB is not installed on this GitHub Windows runner.' }
+          $binary = if ($tool.Source) { $tool.Source } else { $tool.FullName }
+          & $binary info MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) { & $binary create MSSQLLocalDB; if ($LASTEXITCODE -ne 0) { throw 'Cannot create isolated LocalDB instance.' } }
+          & $binary start MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot start isolated SQL LocalDB.' }
+          Write-Host 'PASS: Ephemeral LocalDB started.'
+
+      - name: Create independent one-run demo secrets
+        shell: pwsh
+        run: |
+          # Generate synthetic runner-only keys, never print real secrets to logs.
+          $jwt = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(40))
+          $setup = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+          "Jwt__Key=$jwt" >> $env:GITHUB_ENV
+          "InitialSetup__Key=$setup" >> $env:GITHUB_ENV
+
+      - name: Restore and build Backend
+        working-directory: backend
+        run: |
+          dotnet restore src/Salon.Api/Salon.Api.csproj
+          dotnet build src/Salon.Api/Salon.Api.csproj --no-restore --configuration Release
+
+      - name: Migrate and seed synthetic Kuwait sandbox
+        working-directory: backend
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'salon-demo-seed.log'
+          dotnet run --project src/Salon.Api/Salon.Api.csproj --no-build --configuration Release -- --seed-kuwait-demo-local *> $log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content $log | ForEach-Object { $_ -replace 'Password:\s*\S+', 'Password: [REDACTED]' }
+            throw 'The isolated demo seed failed.'
+          }
+          Write-Host 'PASS: Real SQL migrations, foundation setup, owner and synthetic operation data.'
+
+      - name: Check branch security and all ready reports against SQL
+        working-directory: backend
+        shell: pwsh
+        run: |
+          dotnet run --project src/Salon.Api/Salon.Api.csproj --no-build --configuration Release -- --seed-multi-branch-smoke
+          if ($LASTEXITCODE -ne 0) { throw 'Multi-branch and report SQL smoke failed.' }
+
+      - name: Explain verification boundary
+        if: always()
+        shell: pwsh
+        run: |
+          @'
+          ## Cloud SQL Business Smoke
+          Isolated disposable LocalDB on GitHub Windows runner. No VPS, live customer or production SQL connection.
+          Checks: EF migrations, synthetic salon+owner+branch+operations seed, authorized branch switch and denied unassigned branch, all Ready report SQL queries.
+          NOT TESTED here: cash sale discount/refund/void API transaction assertions, load tests, remote browser integration.
+          '@ >> $env:GITHUB_STEP_SUMMARY
