@@ -135,6 +135,9 @@ jobs:
       - name: Verify tracked product sale, return, and void stock balances
         run: node tests/cloud-api/stock-reversal.mjs
 
+      - name: Verify nine-branch POS SQL isolation and cross-branch denials
+        run: node tests/cloud-api/nine-branch-isolation.mjs
+
       - name: Show isolated API SQL error diagnostics on failure
         if: failure()
         shell: bash
