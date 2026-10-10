@@ -99,6 +99,51 @@ async function smoke() {
   assert.ok([400, 403, 404].includes(result.status), 'Unassigned POS branch unexpectedly allowed');
   console.log('PASS: Unassigned POS branch denied (HTTP ' + result.status + ')');
 
-  console.log('CLOUD SQL API SMOKE PASSED: setup, SQL persistence, auth, branch, POS reads.');
+  // Verify actual API report authorization with SQL settings, not a mocked permission result.
+  const moduleRead = await request('/api/administration/modules', { token });
+  verifyStatus(moduleRead, 200, 'Owner can read SQL-backed module settings');
+  assert.ok(Array.isArray(moduleRead.data), 'Expected module settings array');
+  const reportsModule = moduleRead.data.find((module) => module.code === 'REPORTS');
+  const productsModule = moduleRead.data.find((module) => module.code === 'PRODUCTS');
+  assert.ok(reportsModule && productsModule, 'REPORTS / PRODUCTS settings missing');
+  assert.equal(productsModule.isEnabled, false, 'Fresh product module must be OFF for negative test');
+  assert.equal(reportsModule.isAllowed, true, 'Isolated salon must be entitled to REPORTS');
+  const update = await request('/api/administration/modules', {
+    method: 'PUT',
+    token,
+    payload: {
+      modules: moduleRead.data.map((module) => ({
+        moduleId: module.id,
+        isEnabled: module.code === 'REPORTS' ? true : module.isEnabled,
+        versionNumber: module.versionNumber,
+      })),
+    },
+  });
+  verifyStatus(update, 200, 'Enable REPORTS but keep PRODUCTS disabled');
+
+  // Re-login because effective token permissions depend on currently enabled modules.
+  const updatedLogin = await request('/api/auth/login', { method: 'POST', payload: credentials });
+  verifyStatus(updatedLogin, 200, 'Permissions refresh after module enable');
+  const reportsToken = updatedLogin.data.accessToken;
+  assert.ok(updatedLogin.data.user.permissions.includes('reports.view'));
+
+  const businessDate = new Date().toISOString().slice(0, 10);
+  const range = '?from=' + businessDate + '&to=' + businessDate;
+  const reportCatalog = await request('/api/reports/catalog', { token: reportsToken });
+  verifyStatus(reportCatalog, 200, 'Real SQL branch-aware report catalog');
+  assert.ok(reportCatalog.data.some((category) =>
+    category.reports.some((report) => report.key === 'daily-sales')));
+  assert.ok(!reportCatalog.data.some((category) =>
+    category.reports.some((report) => report.key === 'product-wise-sales')),
+    'Disabled product reports must not be advertised');
+
+  for (const endpoint of ['detail', 'export', 'print']) {
+    const denied = await request('/api/reports/' + endpoint + '/product-wise-sales' + range, {
+      token: reportsToken,
+    });
+    verifyStatus(denied, 404, 'Disabled PRODUCTS blocks direct report ' + endpoint + ' route');
+  }
+
+  console.log('CLOUD SQL API SMOKE PASSED: setup, SQL persistence, auth, branch, POS reads and negative report module rules.');
 }
 await smoke();
