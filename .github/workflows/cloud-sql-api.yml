@@ -138,6 +138,17 @@ jobs:
           # Never print connection strings or secrets. The API output contains only synthetic test data.
           grep -E -i 'POS sale database save failed|SqlException|DbUpdateException|constraint|Cannot insert|foreign key|duplicate key|Cannot insert the value NULL|error number|InvalidOperationException|InnerException|StackTrace' "$RUNNER_TEMP/api.log" | tail -n 65 || true
 
+      - name: Diagnose failed API transaction without real customer data
+        if: failure()
+        shell: bash
+        run: |
+          echo 'Backend server error (synthetic cloud-only test records):'
+          if [ -f "$RUNNER_TEMP/api.log" ]; then
+            tail -n 180 "$RUNNER_TEMP/api.log"
+          else
+            echo 'No backend API log available.'
+          fi
+
       - name: Report tested vs untested
         if: always()
         shell: bash
