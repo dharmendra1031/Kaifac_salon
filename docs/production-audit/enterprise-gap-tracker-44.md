@@ -41,7 +41,7 @@
 |---|---|---|---|---|---|
 | 11 | P1 | POS Catalog Pagination | CONFIRMED GAP | Browse >200 items, total counts, reliable search with paging | POS |
 | 12 | P1 | Appointment Add-on Service | CONFIRMED GAP | Add-on linked atomically to appointment/invoice/commission | Appointments |
-| 13 | P1 | Report Catalogue Completeness | PARTIAL | 239 catalog definitions; 150 Ready tagged, 89 setup placeholders; verify PDFs. Compared `Salon_Day_Closing_Report_Format.docx` on 2026-10-10: Admin `daily-closing-report` currently returns register opening, expected/declared cash and variance only. The requested consolidated sales, payment, employee-by-service, category, invoice and final-closing sections are not yet one reconciled report. POS captures register closing; the consolidated report belongs in Admin. | Reports |
+| 13 | P1 | Report Catalogue Completeness | PARTIAL | 239 catalog definitions; 150 Ready tagged, 89 setup placeholders. Admin Day Closing now has the requested sales, payment, cash, employee-by-service, category, invoice and final-closing sections, with branch/day and register-session scope. RDLC rendering and targeted desktop/mobile UI checks pass; live SQL reconciliation against a representative multi-cashier day and the remaining catalogue placeholders still need acceptance. POS captures register closing. | Reports |
 | 14 | P1* | Product Expiry/Batch Tracking | REQUIREMENTS | Batch expiry and stock FIFO/FEFO policy if client requires it | Inventory |
 | 15 | P2 | Brand Master | CONFIRMED GAP | Salon-scoped brand CRUD, product FK and non-destructive migration | Products |
 | 16 | P2 | Product Supplier Linking | REQUIREMENTS | Preferred/multiple supplier design, branch-scoped selection | Products |
@@ -70,7 +70,7 @@
 |---|---|---|---|---|---|
 | 30 | P1 | Real Cloud End-to-End | IN PROGRESS | Cloud browser + live isolated API + SQL, no production data | Testing |
 | 31 | P2 | Code Maintainability | SOURCE RISK | Incrementally split huge services without changing behavior | Code |
-| 32 | P2 | RDLC Regression Triggers | CONFIRMED GAP | Changes to report service, data mapping and RDLC trigger rendering | CI |
+| 32 | P2 | RDLC Regression Triggers | FIXED — VERIFICATION PENDING | RDLC workflow path filters now include report templates, API report endpoints and infrastructure report service changes; confirm the workflow fires on a service-only push. | CI |
 | 33 | P2 | Package Media Permission | FIXED — CLOUD VERIFIED (unit) | `package` upload now requires `packages.manage`, not `services.manage`; tested in .NET security suite. Authenticated multipart HTTP scenario still NOT TESTED. | Security |
 | 34 | P2 | Security Checks | PARTIAL | NuGet advisory, SAST, secret scan, security regression suite | Security |
 | 35 | P2 | Observability | NOT VERIFIED | Metrics, traces, actionable errors, alerts and alert tests | Operations |
@@ -106,7 +106,7 @@
 - [Cloud API + isolated SQL real HTTP smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991401): Setup 201/409, SQL persistence, JWT login 200/401, unauthorized branch 403/404 and real POS reads. **Financial invoice posting and refunds remain NOT TESTED.**
 - [Windows isolated LocalDB multi-branch/150 report SQL smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562): migrations, synthetic operations, authorized and denied branch switching, 150 Ready reports. **Not** full 9-branch UAT or POS financial reversal certification.
 - [Previous production-readiness audit](../production-audit/production-readiness-master.md) and [testing-regression-plan](../testing-regression-plan.md).
-- The existing RDLC workflow verifies rendering but does not cover every service-code change that might affect report output.
+- The RDLC workflow now watches report service and endpoint paths as well as templates. Verify a service-only push triggers it.
 - Production SQL/hosting status requires independently collected evidence. Avoid destructive testing or prod credentials in GitHub logs.
 
 ## Financial regression evidence
