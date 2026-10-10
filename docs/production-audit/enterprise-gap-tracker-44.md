@@ -41,7 +41,7 @@
 |---|---|---|---|---|---|
 | 11 | P1 | POS Catalog Pagination | CONFIRMED GAP | Browse >200 items, total counts, reliable search with paging | POS |
 | 12 | P1 | Appointment Add-on Service | CONFIRMED GAP | Add-on linked atomically to appointment/invoice/commission | Appointments |
-| 13 | P1 | Report Catalogue Completeness | PARTIAL | 239 catalog definitions; 150 Ready tagged, 89 setup placeholders; verify PDFs | Reports |
+| 13 | P1 | Report Catalogue Completeness | PARTIAL | 239 catalog definitions; 150 Ready tagged, 89 setup placeholders; verify PDFs. Compared `Salon_Day_Closing_Report_Format.docx` on 2026-10-10: Admin `daily-closing-report` currently returns register opening, expected/declared cash and variance only. The requested consolidated sales, payment, employee-by-service, category, invoice and final-closing sections are not yet one reconciled report. POS captures register closing; the consolidated report belongs in Admin. | Reports |
 | 14 | P1* | Product Expiry/Batch Tracking | REQUIREMENTS | Batch expiry and stock FIFO/FEFO policy if client requires it | Inventory |
 | 15 | P2 | Brand Master | CONFIRMED GAP | Salon-scoped brand CRUD, product FK and non-destructive migration | Products |
 | 16 | P2 | Product Supplier Linking | REQUIREMENTS | Preferred/multiple supplier design, branch-scoped selection | Products |
