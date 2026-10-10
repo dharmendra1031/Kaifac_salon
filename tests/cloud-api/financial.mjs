@@ -50,6 +50,19 @@ async function invoiceReport(invoiceId, date, branchId, token) {
   return result.data;
 }
 
+async function dayClosing(date, branchId, token) {
+  const query = new URLSearchParams({ date, branchId: String(branchId) });
+  const result = await api('/api/reports/day-closing?' + query, { token });
+  status(result, 200, 'Day closing reads branch financial data');
+  return result.data;
+}
+
+function amount(rows, label) {
+  const row = rows.find((item) => item.label === label);
+  assert.ok(row, 'Missing day closing row: ' + label);
+  return row.amount;
+}
+
 const login = await api('/api/auth/login', {
   method: 'POST',
   payload: { login: 'owner@example.invalid', password: process.env.CI_OWNER_PASSWORD },
@@ -182,6 +195,11 @@ assert.equal(saleReport.totalCount, 1, 'Posted sale must appear exactly once in 
 assert.equal(saleReport.rows[0].key, String(created.data.invoice.id));
 expectMoney(saleReport.rows[0].value, 18, 'Posted invoice report net amount');
 expectMoney(saleReport.rows[0].secondaryValue, 0, 'Posted invoice report refunded amount');
+const postedClosing = await dayClosing(workspace.branch.todayLocalDate, branchId, token);
+expectMoney(amount(postedClosing.salesSummary, 'Gross Sales'), 20, 'Closing gross sales');
+expectMoney(amount(postedClosing.salesSummary, 'Discount'), -2, 'Closing discounts');
+expectMoney(amount(postedClosing.paymentModes, 'Total Collection'), 18, 'Closing payments');
+assert.equal(postedClosing.employeeServiceSummary[0].employee, 'Not assigned');
 
 const replay = await api('/api/pos/sales', { method: 'POST', token, payload: command });
 status(replay, 200, 'Retrying same idempotency key succeeds safely');
@@ -225,6 +243,9 @@ const refundReport = await invoiceReport(created.data.invoice.id, workspace.bran
 assert.equal(refundReport.totalCount, 1, 'Returned invoice must remain visible in invoice report');
 expectMoney(refundReport.rows[0].value, 0, 'Full return clears invoice report net amount');
 expectMoney(refundReport.rows[0].secondaryValue, 18, 'Invoice report shows full refunded amount');
+const returnedClosing = await dayClosing(workspace.branch.todayLocalDate, branchId, token);
+expectMoney(amount(returnedClosing.salesSummary, 'Refund / Return'), -18, 'Closing return');
+expectMoney(amount(returnedClosing.paymentModes, 'Total Collection'), 0, 'Closing collection after refund');
 const retriedReturn = await api('/api/pos/returns', { method: 'POST', token, payload: retCmd });
 status(retriedReturn, 200, 'Return idempotency retry');
 assert.equal(retriedReturn.data.invoice.id, returned.data.invoice.id);

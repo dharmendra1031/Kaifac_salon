@@ -88,10 +88,11 @@ public static class ReportModuleAccessPolicy
             .Where(category => category.Reports.Count > 0)
             .ToArray();
 
-    public static RouteHandlerBuilder RequireAvailableReportModule(this RouteHandlerBuilder route) =>
+    public static RouteHandlerBuilder RequireAvailableReportModule(this RouteHandlerBuilder route,
+        string? fixedReportKey = null) =>
         route.AddEndpointFilter(async (context, next) =>
         {
-            var key = Convert.ToString(context.HttpContext.Request.RouteValues["reportKey"]);
+            var key = fixedReportKey ?? Convert.ToString(context.HttpContext.Request.RouteValues["reportKey"]);
             if (string.IsNullOrWhiteSpace(key))
                 key = context.HttpContext.Request.Query["reportKey"].ToString();
             var currentUser = context.HttpContext.RequestServices.GetRequiredService<ICurrentUserContext>();

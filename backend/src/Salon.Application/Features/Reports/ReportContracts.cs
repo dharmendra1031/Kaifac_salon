@@ -73,6 +73,8 @@ public sealed record OperationalReportResult(long BranchId, string BranchCode, s
 
 public interface IReportService
 {
+    Task<DayClosingReportResult> GetDayClosingReportAsync(DateOnly date, long branchId,
+        long? registerSessionId, CancellationToken token = default);
     Task<OperationalReportResult> GetOperationalAsync(DateOnly from, DateOnly to, CancellationToken token = default, long? requestedBranchId = null);
     Task<BranchPerformanceResult> GetBranchPerformanceAsync(DateOnly from, DateOnly to, CancellationToken token = default);
     Task<TaxSummaryResult> GetTaxSummaryAsync(DateOnly from, DateOnly to, CancellationToken token = default);

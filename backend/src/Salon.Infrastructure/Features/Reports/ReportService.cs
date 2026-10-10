@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Features.Reports;
 
-public sealed class ReportService(SalonDbContext dbContext, ICurrentUserContext currentUserContext) : IReportService
+public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUserContext currentUserContext) : IReportService
 {
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly ICurrentUserContext _currentUserContext = currentUserContext;

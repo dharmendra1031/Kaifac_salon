@@ -13,6 +13,28 @@ public static class ReportEndpoints
 {
     public static IEndpointRouteBuilder MapReportEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGet("/api/reports/day-closing", async (
+            DateOnly? date, long? branchId, long? registerSessionId,
+            IReportService service, CancellationToken token) =>
+        {
+            if (date is null || branchId is null)
+                return Results.ValidationProblem(new Dictionary<string, string[]> {
+                    ["dateAndBranch"] = ["Select a business date and branch."] });
+            try
+            {
+                return Results.Ok(await service.GetDayClosingReportAsync(
+                    date.Value, branchId.Value, registerSessionId, token));
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> {
+                    ["request"] = [exception.Message] });
+            }
+            catch (KeyNotFoundException) { return Results.NotFound(); }
+        }).WithTags("Reports")
+            .RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View))
+            .RequireAvailableReportModule("daily-closing-report");
+
         endpoints.MapGet("/api/reports/catalog", async (
             ICurrentUserContext currentUser,
             ModuleAccessResolver moduleAccessResolver,
