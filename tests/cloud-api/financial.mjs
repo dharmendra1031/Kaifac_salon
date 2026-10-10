@@ -40,6 +40,16 @@ function expectMoney(actual, expected, name) {
   assert.equal(money(actual), money(expected), name);
 }
 
+async function invoiceReport(invoiceId, date, branchId, token) {
+  const query = new URLSearchParams({
+    from: date, to: date, branchId: String(branchId), invoiceId: String(invoiceId),
+    view: 'details',
+  });
+  const result = await api('/api/reports/detail/invoice-wise-sales?' + query, { token });
+  status(result, 200, 'Invoice-wise report reads persisted SQL invoice');
+  return result.data;
+}
+
 const login = await api('/api/auth/login', {
   method: 'POST',
   payload: { login: 'owner@example.invalid', password: process.env.CI_OWNER_PASSWORD },
@@ -167,6 +177,11 @@ status(created, 200, 'Post authorized discounted split-tender invoice to real SQ
 assert.ok(created.data.invoice.id > 0, 'Invoice missing persisted BIGINT identity');
 assert.equal(created.data.payments.length, 2, 'Two split payments must persist');
 expectMoney(created.data.totals.grandTotalAmount, 18, 'Persisted total must match quote');
+const saleReport = await invoiceReport(created.data.invoice.id, workspace.branch.todayLocalDate, branchId, token);
+assert.equal(saleReport.totalCount, 1, 'Posted sale must appear exactly once in invoice report');
+assert.equal(saleReport.rows[0].key, String(created.data.invoice.id));
+expectMoney(saleReport.rows[0].value, 18, 'Posted invoice report net amount');
+expectMoney(saleReport.rows[0].secondaryValue, 0, 'Posted invoice report refunded amount');
 
 const replay = await api('/api/pos/sales', { method: 'POST', token, payload: command });
 status(replay, 200, 'Retrying same idempotency key succeeds safely');
@@ -206,6 +221,10 @@ const retCmd = {
 const returned = await api('/api/pos/returns', { method: 'POST', token, payload: retCmd });
 status(returned, 200, 'Post full service return and split refund to SQL');
 expectMoney(returned.data.invoice.refundedAmount, 18, 'Full refund total');
+const refundReport = await invoiceReport(created.data.invoice.id, workspace.branch.todayLocalDate, branchId, token);
+assert.equal(refundReport.totalCount, 1, 'Returned invoice must remain visible in invoice report');
+expectMoney(refundReport.rows[0].value, 0, 'Full return clears invoice report net amount');
+expectMoney(refundReport.rows[0].secondaryValue, 18, 'Invoice report shows full refunded amount');
 const retriedReturn = await api('/api/pos/returns', { method: 'POST', token, payload: retCmd });
 status(retriedReturn, 200, 'Return idempotency retry');
 assert.equal(retriedReturn.data.invoice.id, returned.data.invoice.id);
@@ -246,7 +265,9 @@ const voided = await api(voidPath, { method: 'POST', token, payload: voidCommand
 status(voided, 200, 'Void second invoice and reverse its cash payment');
 assert.equal(voided.data.invoice.status, 'VOIDED');
 expectMoney(voided.data.invoice.refundedAmount, prior.invoice.grandTotalAmount, 'Void refund amount');
+const voidReport = await invoiceReport(prior.invoice.id, workspace.branch.todayLocalDate, branchId, token);
+assert.equal(voidReport.totalCount, 0, 'Voided invoice must not appear in posted invoice report');
 const voidReplay = await api(voidPath, { method: 'POST', token, payload: voidCommand });
 status(voidReplay, 200, 'Void idempotency retry');
 assert.equal(voidReplay.data.invoice.id, prior.invoice.id);
-console.log('FINANCIAL SQL REGRESSION PASSED: discounts, split payments, posted invoice, idempotency, returns/refunds, void.');
+console.log('FINANCIAL SQL REGRESSION PASSED: discounts, split payments, posted invoice, idempotency, returns/refunds, void, invoice report reconciliation.');
