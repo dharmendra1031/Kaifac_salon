@@ -20,7 +20,16 @@ internal sealed class PosDocumentNumberService(SalonDbContext dbContext)
         var sequenceDocumentType = posNo.HasValue
             ? $"{documentType}:POS:{posNo.Value}"
             : documentType;
-        var sequence = await _dbContext.DocumentSequences.SingleOrDefaultAsync(item =>
+        // Multiple split payments can reserve numbers before the transaction first calls SaveChanges.
+        // Check Added/Tracked sequences too; a SQL query cannot see an uncommitted Added entity.
+        var sequence = _dbContext.DocumentSequences.Local.FirstOrDefault(item =>
+            item.SalonId == scope.SalonId &&
+            item.BranchId == runtime.BranchId &&
+            item.ScopeType == "BRANCH" &&
+            item.ScopeId == runtime.BranchId &&
+            item.DocumentType == sequenceDocumentType);
+
+        sequence ??= await _dbContext.DocumentSequences.SingleOrDefaultAsync(item =>
             item.SalonId == scope.SalonId &&
             item.BranchId == runtime.BranchId &&
             item.ScopeType == "BRANCH" &&

@@ -126,6 +126,38 @@ jobs:
       - name: Verify actual setup, persistence, authentication and POS branch APIs
         run: node tests/cloud-api/smoke.mjs
 
+      - name: Verify real SQL financial sale, discount, split tender, refund and void
+        run: node tests/cloud-api/financial.mjs
+
+      - name: Verify cashier financial permission boundaries on real SQL
+        run: node tests/cloud-api/cashier-permissions.mjs
+
+      - name: Verify tracked product sale, return, and void stock balances
+        run: node tests/cloud-api/stock-reversal.mjs
+
+      - name: Verify nine-branch POS SQL isolation and cross-branch denials
+        run: node tests/cloud-api/nine-branch-isolation.mjs
+
+      - name: Show isolated API SQL error diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          set +e
+          echo '## Synthetic financial SQL failure diagnostics'
+          # Never print connection strings or secrets. The API output contains only synthetic test data.
+          grep -E -i 'POS sale database save failed|SqlException|DbUpdateException|constraint|Cannot insert|foreign key|duplicate key|Cannot insert the value NULL|error number|InvalidOperationException|InnerException|StackTrace' "$RUNNER_TEMP/api.log" | tail -n 65 || true
+
+      - name: Diagnose failed API transaction without real customer data
+        if: failure()
+        shell: bash
+        run: |
+          echo 'Backend server error (synthetic cloud-only test records):'
+          if [ -f "$RUNNER_TEMP/api.log" ]; then
+            tail -n 180 "$RUNNER_TEMP/api.log"
+          else
+            echo 'No backend API log available.'
+          fi
+
       - name: Report tested vs untested
         if: always()
         shell: bash
@@ -133,8 +165,8 @@ jobs:
           {
             echo '## Real API and disposable SQL smoke'
             echo 'Uses ASP.NET Core with a fresh SQL Server database on the GitHub runner.'
-            echo 'Setup, authenticated session, branch scope and POS reads tested.'
+            echo 'Setup, SQL persistence, JWT auth, branch scope, POS reads, discounted financial sale, split tender, idempotency, cashier permissions, tracked product sale, return/refund, and void stock reversal tested.'
             echo ''
-            echo 'Financial payment posting, refunds and nine-branch stress: NOT TESTED.'
+            echo 'Cashier basic permission denials and allowed billing tested. Extended cashier matrix, external gateway settlement, nine-branch stress and browser-linked real SQL E2E: NOT TESTED.'
             echo 'Production SQL and VPS are never contacted.'
           } >> "$GITHUB_STEP_SUMMARY"
