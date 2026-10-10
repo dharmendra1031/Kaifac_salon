@@ -460,11 +460,34 @@ if (args.Any(argument =>
     var reports = scope.ServiceProvider.GetRequiredService<IReportService>();
     var smokeTo = DateOnly.FromDateTime(DateTime.UtcNow);
     var smokeFrom = smokeTo.AddDays(-30);
+    var smokeSnapshotUtc = DateTime.UtcNow;
     var reportKeys = ReportCatalog.All.SelectMany(category => category.Reports).Where(report => report.IsAvailable).Select(report => report.Key).ToArray();
     foreach (var reportKey in reportKeys)
-        await reports.GetTabularReportAsync(reportKey, smokeFrom, smokeTo, DateTime.UtcNow, 1, 25);
+    {
+        var result = await reports.GetTabularReportAsync(reportKey, smokeFrom, smokeTo, smokeSnapshotUtc, 1, 25);
+        if (result.ReportKey != reportKey || result.From != smokeFrom || result.To != smokeTo ||
+            result.Page != 1 || result.PageSize != 25 || result.TotalCount < result.Rows.Count)
+            throw new InvalidOperationException($"Report '{reportKey}' returned inconsistent result metadata.");
+    }
     if (reportKeys.Length == 0)
         throw new InvalidOperationException("The report catalog does not contain any available reports.");
+
+    var assignedBranchReport = await reports.GetTabularReportAsync(
+        "daily-sales", smokeFrom, smokeTo, smokeSnapshotUtc, 1, 25,
+        branchFilterId: seed.SmokeBranchId);
+    if (assignedBranchReport.BranchId != seed.SmokeBranchId)
+        throw new InvalidOperationException("Assigned report branch was not preserved in the response.");
+
+    try
+    {
+        await reports.GetTabularReportAsync(
+            "daily-sales", smokeFrom, smokeTo, smokeSnapshotUtc, 1, 25,
+            branchFilterId: long.MaxValue);
+        throw new InvalidOperationException("Unassigned report branch unexpectedly succeeded.");
+    }
+    catch (KeyNotFoundException)
+    {
+    }
 
     Console.WriteLine($"Multi-branch and {reportKeys.Length}-report smoke verification passed. Branch created: {seed.BranchCreated}.");
     return;
