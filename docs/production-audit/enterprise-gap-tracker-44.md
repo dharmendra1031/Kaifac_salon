@@ -71,7 +71,7 @@
 | 30 | P1 | Real Cloud End-to-End | IN PROGRESS | Cloud browser + live isolated API + SQL, no production data | Testing |
 | 31 | P2 | Code Maintainability | SOURCE RISK | Incrementally split huge services without changing behavior | Code |
 | 32 | P2 | RDLC Regression Triggers | CONFIRMED GAP | Changes to report service, data mapping and RDLC trigger rendering | CI |
-| 33 | P2 | Package Media Permission | SOURCE GAP | Package image upload checks packages.manage permission | Security |
+| 33 | P2 | Package Media Permission | FIXED — CLOUD VERIFIED (unit) | `package` upload now requires `packages.manage`, not `services.manage`; tested in .NET security suite. Authenticated multipart HTTP scenario still NOT TESTED. | Security |
 | 34 | P2 | Security Checks | PARTIAL | NuGet advisory, SAST, secret scan, security regression suite | Security |
 | 35 | P2 | Observability | NOT VERIFIED | Metrics, traces, actionable errors, alerts and alert tests | Operations |
 | 36 | P2 | Session Hardening | SOURCE RISK | Token storage/XSS/CSP, expiry/revocation, MFA decision | Security |
@@ -130,3 +130,4 @@
 | 2026-10-10 | #02 scoped real SQL financial regression; fixed duplicate PAYMENT sequence on split tender | [Cloud Financial SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939069) and [Project CI 4/4 PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38036939097); cashier roles, stock, external KNET settlement still pending |
 | 2026-10-10 | #02 cashier authorized Refund/Void, replay, permission revocation and invoice consistency | [Disposable Cloud SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38040466084); external payment settlement and full nine-branch E2E still pending |
 | 2026-10-10 | #03 targeted 9-branch POS branch-scope regression | [Real disposable SQL PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38041883578): 720 forbidden cross-branch requests and 9 unaffected invoices; larger endpoint matrix and production UAT pending |
+| 2026-10-10 | #33 package image upload permission isolated from services.manage | [Project CI 4/4 PASS including xUnit policy tests](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38049318211); multipart HTTP and #05 protected media access still pending |
