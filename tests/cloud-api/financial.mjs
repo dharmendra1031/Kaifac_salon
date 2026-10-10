@@ -199,6 +199,21 @@ const postedClosing = await dayClosing(workspace.branch.todayLocalDate, branchId
 expectMoney(amount(postedClosing.salesSummary, 'Gross Sales'), 20, 'Closing gross sales');
 expectMoney(amount(postedClosing.salesSummary, 'Discount'), -2, 'Closing discounts');
 expectMoney(amount(postedClosing.paymentModes, 'Total Collection'), 18, 'Closing payments');
+assert.equal(postedClosing.employeeServiceSummary.length, 1, 'Closing has one employee-service row');
+const employeeService = postedClosing.employeeServiceSummary[0];
+assert.equal(employeeService.employee, 'Not assigned');
+assert.equal(employeeService.serviceName, 'Cloud Salon Service');
+assert.equal(employeeService.numberOfServices, 1);
+expectMoney(employeeService.quantity, 1, 'Closing service quantity');
+expectMoney(employeeService.grossAmount, 20, 'Closing employee-service gross');
+expectMoney(employeeService.discount, 2, 'Closing employee-service discount');
+expectMoney(employeeService.netAmount, 18, 'Closing employee-service net');
+assert.equal(postedClosing.serviceCategorySummary.length, 1, 'Closing has one service category');
+assert.equal(postedClosing.serviceCategorySummary[0].category, 'Cloud Financial Test');
+expectMoney(postedClosing.serviceCategorySummary[0].amount, 18, 'Closing category net');
+assert.equal(postedClosing.invoiceSummary.totalInvoices, 1, 'Closing invoice count');
+assert.equal(postedClosing.invoiceSummary.paidInvoices, 1, 'Closing paid invoice count');
+expectMoney(amount(postedClosing.finalClosing, 'Net Sales'), 18, 'Final closing net sale');
 if (process.platform === 'win32') {
   const closingPdfQuery = new URLSearchParams({
     date: workspace.branch.todayLocalDate, branchId: String(branchId),
@@ -213,7 +228,6 @@ if (process.platform === 'win32') {
 } else {
   console.log('SKIP: RDLC PDF rendering requires Windows; Windows RDLC workflow verifies it.');
 }
-assert.equal(postedClosing.employeeServiceSummary[0].employee, 'Not assigned');
 
 const replay = await api('/api/pos/sales', { method: 'POST', token, payload: command });
 status(replay, 200, 'Retrying same idempotency key succeeds safely');
@@ -260,6 +274,9 @@ expectMoney(refundReport.rows[0].secondaryValue, 18, 'Invoice report shows full 
 const returnedClosing = await dayClosing(workspace.branch.todayLocalDate, branchId, token);
 expectMoney(amount(returnedClosing.salesSummary, 'Refund / Return'), -18, 'Closing return');
 expectMoney(amount(returnedClosing.paymentModes, 'Total Collection'), 0, 'Closing collection after refund');
+assert.equal(returnedClosing.invoiceSummary.refundInvoices, 1, 'Closing refunded invoice count');
+expectMoney(amount(returnedClosing.finalClosing, 'Net Sales'), 0, 'Final closing net after refund');
+expectMoney(amount(returnedClosing.finalClosing, 'Total Collection'), 0, 'Final closing collection after refund');
 const retriedReturn = await api('/api/pos/returns', { method: 'POST', token, payload: retCmd });
 status(retriedReturn, 200, 'Return idempotency retry');
 assert.equal(retriedReturn.data.invoice.id, returned.data.invoice.id);
