@@ -50,8 +50,9 @@ async function invoiceReport(invoiceId, date, branchId, token) {
   return result.data;
 }
 
-async function dayClosing(date, branchId, token) {
+async function dayClosing(date, branchId, token, registerSessionId = null) {
   const query = new URLSearchParams({ date, branchId: String(branchId) });
+  if (registerSessionId !== null) query.set('registerSessionId', String(registerSessionId));
   const result = await api('/api/reports/day-closing?' + query, { token });
   status(result, 200, 'Day closing reads branch financial data');
   return result.data;
@@ -322,4 +323,45 @@ assert.equal(voidReport.totalCount, 0, 'Voided invoice must not appear in posted
 const voidReplay = await api(voidPath, { method: 'POST', token, payload: voidCommand });
 status(voidReplay, 200, 'Void idempotency retry');
 assert.equal(voidReplay.data.invoice.id, prior.invoice.id);
+if (workspace.branch.cashRegisterRequired) {
+  const firstRegister = await api('/api/pos/register/current?branchId=' + branchId, { token });
+  status(firstRegister, 200, 'Read first register session');
+  assert.ok(firstRegister.data.id > 0);
+  const firstClose = await api('/api/pos/register/close', {
+    method: 'POST', token, payload: { branchId, declaredCashAmount: 20 },
+  });
+  status(firstClose, 200, 'Close first register after sale, refund and void');
+  expectMoney(firstClose.data.expectedCashAmount, 20, 'First register cash reconciles');
+
+  const secondRegister = await api('/api/pos/register/open', {
+    method: 'POST', token, payload: { branchId, openingFloatAmount: 5 },
+  });
+  status(secondRegister, 200, 'Open second register session for same cashier');
+  const secondSale = await api('/api/pos/sales', {
+    method: 'POST', token,
+    payload: { ...cleanCommand, idempotencyKey: randomUUID() },
+  });
+  status(secondSale, 200, 'Post cash sale in second register');
+  const openClosing = await dayClosing(workspace.branch.todayLocalDate, branchId, token, secondRegister.data.id);
+  assert.equal(openClosing.cashReconciliationComplete, false, 'Open register has pending cash count');
+  expectMoney(amount(openClosing.salesSummary, 'Net Sales'), 20, 'Second session sale before close');
+
+  const secondClose = await api('/api/pos/register/close', {
+    method: 'POST', token, payload: { branchId, declaredCashAmount: 25 },
+  });
+  status(secondClose, 200, 'Close second register session');
+  expectMoney(secondClose.data.expectedCashAmount, 25, 'Second register cash reconciles');
+  const firstClosing = await dayClosing(workspace.branch.todayLocalDate, branchId, token, firstRegister.data.id);
+  const secondClosing = await dayClosing(workspace.branch.todayLocalDate, branchId, token, secondRegister.data.id);
+  const branchClosing = await dayClosing(workspace.branch.todayLocalDate, branchId, token);
+  assert.equal(branchClosing.sessions.length, 2, 'Branch report lists both register sessions');
+  assert.equal(firstClosing.cashReconciliationComplete, true);
+  assert.equal(secondClosing.cashReconciliationComplete, true);
+  expectMoney(amount(firstClosing.paymentModes, 'Total Collection'), 0, 'First session refunded collection');
+  expectMoney(amount(secondClosing.paymentModes, 'Total Collection'), 20, 'Second session collection');
+  expectMoney(amount(branchClosing.paymentModes, 'Total Collection'), 20, 'Branch sum of sessions');
+  expectMoney(amount(firstClosing.cashReconciliation, 'Opening Cash'), 20, 'First opening float');
+  expectMoney(amount(secondClosing.cashReconciliation, 'Opening Cash'), 5, 'Second opening float');
+  expectMoney(amount(branchClosing.cashReconciliation, 'Expected Cash'), 45, 'Branch combined expected cash');
+}
 console.log('FINANCIAL SQL REGRESSION PASSED: discounts, split payments, posted invoice, idempotency, returns/refunds, void, invoice report reconciliation.');
