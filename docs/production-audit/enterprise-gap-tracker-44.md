@@ -27,7 +27,7 @@
 | 01 | P1 | Backend Integration Testing | IN PROGRESS | ASP.NET+SQL isolated real API tests; financial, permissions and branch scopes | Testing |
 | 02 | P1 | POS Billing Regression | NOT TESTED | Discount, split payment, refund, void, uncertain retry and invoice/stock DB invariants | Financial |
 | 03 | P1 | 9-Branch Data Isolation | PARTIAL | Two-branch SQL smoke passed; all sensitive endpoints and 9-branch role combinations still require adversarial tests | Security |
-| 04 | P1 | Reports Direct API Permissions | FIXED — VERIFICATION PENDING | Shared module gate applied to direct detail/export/PDF; .NET regression passes in Project CI. Real HTTP disabled-module cases still needed. | Security |
+| 04 | P1 | Reports Direct API Permissions | CLOUD VERIFIED (targeted) | Real ASP.NET + disposable SQL confirmed PRODUCTS OFF → catalog hidden and direct detail/export/PDF HTTP 404; unit tests also PASS. Extend module/branch matrix later. | Security |
 | 05 | P1 | Customer/Employee Image Privacy | SOURCE RISK | Image GET privacy/access policy reviewed; protected media not anonymous | Security |
 | 06 | P1 | Backup and Disaster Recovery | NOT VERIFIED | Automatic SQL backups, uploads backups and restore-test evidence | Operations |
 | 07 | P1 | Deployment Rollback | NOT VERIFIED | Repeatable signed release bundle, rollback and smoke evidence | Operations |
@@ -115,4 +115,6 @@
 | 2026-10-10 | 44-point tracker created, priority and scope documented | Tracker committed; functional tests not implied |
 | 2026-10-10 | #04 report endpoint module gate and .NET authorization regression | [Project CI PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991398); direct real-API negative case still pending |
 | 2026-10-10 | #01/#30 real API on disposable Linux SQL Server + branch denials | [Cloud SQL API Smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991401); full nine-branch/financial E2E still pending |
+| 2026-10-10 | #04 direct report Detail, CSV, PDF negative security regression with PRODUCTS disabled | [Real SQL API run PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38029300974): each route HTTP 404, report catalog hidden |
+| 2026-10-10 | #01 isolated LocalDB business seeding and 150 Ready report SQL smoke | [Windows SQL run PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562); financial/refund/9-branch load untested |
 | 2026-10-10 | #03 partial branch and ready-report SQL smoke | [Windows LocalDB Business Smoke PASS](https://github.com/dharmendra1031/Kaifac_salon/actions/runs/38028991562): two branches, 150 ready report queries; not complete 9-branch/financial UAT |
