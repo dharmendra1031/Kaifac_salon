@@ -93,6 +93,10 @@ export function CartPanel(props: CartPanelProps) {
     todayLocalDate,
   } = props;
 
+  // Payment method buttons already open the split-payment dialog.
+  // Keep a direct Pay Now action only for zero-total bills or missing methods.
+  const needsGeneralPaymentAction = quote?.totals.grandTotalAmount === 0 || paymentMethods.length === 0;
+
   return (
     <aside className="modern-pos-cart enterprise-pos-cart">
       <header className="modern-pos-cart__header">
@@ -217,15 +221,17 @@ export function CartPanel(props: CartPanelProps) {
             </button>
           ))}
         </div>
-        <button
-          disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0}
-          onClick={onPay}
-          type="button"
-        >
-          <span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span>
-          <strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong>
-          <ArrowIcon />
-        </button>
+        {needsGeneralPaymentAction && (
+          <button
+            disabled={!canCreateSale || !quote || isQuoting || draft.lines.length === 0}
+            onClick={onPay}
+            type="button"
+          >
+            <span>{isQuoting ? t('calculatingTotal') : copy.payNow}</span>
+            <strong>{quote ? formatMoney(billTotal, currency, digits) : ''}</strong>
+            <ArrowIcon />
+          </button>
+        )}
         {draft.lines.length === 0 && (
           <small className="enterprise-payment-hint">{copy.paymentDisabledHint}</small>
         )}
