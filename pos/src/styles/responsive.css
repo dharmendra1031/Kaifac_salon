@@ -1,12 +1,101 @@
+/* Mid-size Windows touch terminals need two clear header rows, not a squeezed toolbar. */
+@media (min-width: 901px) and (max-width: 1699px) {
+  :root {
+    --pos-header-height: 110px;
+  }
+
+  .modern-pos-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--pos-space-3);
+    row-gap: var(--pos-space-1);
+  }
+
+  .figma-pos-title {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .figma-pos-title div,
+  .modern-pos-session,
+  .pos-header-meta,
+  .pos-header-meta > span {
+    min-width: 0;
+  }
+
+  .figma-pos-title strong,
+  .figma-pos-title small,
+  .pos-header-meta strong,
+  .pos-header-meta small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .modern-pos-session {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .pos-header-meta {
+    grid-column: 1;
+    grid-row: 2;
+    gap: var(--pos-space-3);
+    overflow: hidden;
+  }
+
+  .pos-header-actions {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .pos-header-actions button {
+    min-height: 44px;
+  }
+
+  .pos-catalog-content {
+    grid-template-columns: 124px minmax(0, 1fr);
+  }
+
+  .pos-catalog-content:not(:has(.pos-category-rail)) {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 1500px) {
   .modern-pos-catalog-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  }
+
+  .modern-catalog-card__body h3 {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .enterprise-catalog-card__footer button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .modern-pos-tabs button,
+  .modern-pos-refresh,
+  .pos-payment-methods button,
+  .modern-pos-cart__header > button {
+    min-height: 44px;
   }
 }
 
 @media (max-width: 1180px) {
   .modern-pos-header {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .figma-pos-title {
@@ -300,5 +389,31 @@
 
   .pos-category-rail button {
     overflow-wrap: anywhere;
+  }
+}
+
+/* Larger finger targets on hybrid laptops and dedicated touch POS terminals. */
+@media (any-pointer: coarse) {
+  .enterprise-catalog-card__footer button,
+  .modern-pos-cart__header > button,
+  .modern-quantity button,
+  .modern-remove,
+  .enterprise-line-more {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .modern-quantity {
+    grid-template-columns: 44px 40px 44px;
+  }
+
+  .modern-quantity input,
+  .pos-header-actions button,
+  .modern-pos-tabs button,
+  .modern-pos-refresh,
+  .pos-payment-methods button,
+  .enterprise-cart-toolbar button,
+  .modern-cart-summary > button {
+    min-height: 48px;
   }
 }
