@@ -67,9 +67,18 @@
 
   /* Preserve visible service rows on short-height touchscreen checkout windows. */
   .modern-cart-summary {
-    max-height: min(32dvh, 235px);
+    max-height: min(30dvh, 215px);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  .modern-cart-summary dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--pos-space-3);
+  }
+
+  .modern-cart-summary dl > div:last-child {
+    grid-column: 1 / -1;
   }
 
   .pos-payment-methods {
