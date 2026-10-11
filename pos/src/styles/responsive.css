@@ -89,6 +89,11 @@
     scrollbar-gutter: stable;
   }
 
+
+}
+
+/* Hold + service cards stay compact at 100% and scaled Windows touch resolutions. */
+@media (min-width: 901px) {
   /* Compact hold strip: one-tap resume without covering the catalog. */
   .held-customers-bar {
     display: flex;
