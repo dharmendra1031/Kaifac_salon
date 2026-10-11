@@ -20,6 +20,7 @@ async function openProductCart(page, info, grants) {
   const cartLine = page.locator('.modern-cart-lines .modern-cart-line').first();
   await expect(cartLine).toContainText('Test Shampoo');
   await expect(cartLine).toBeInViewport({ ratio: 0.5 });
+  if (info.project.name === 'touch') await screenshot(page, info, 'touch-cart-with-service');
   // The redundant wide Pay Now action was removed from normal bills.
   await expect(page.locator('.enterprise-cart-summary > button')).toHaveCount(0);
   const payButton = page.locator('.pos-payment-methods button[data-method-code="CASH"]');
