@@ -95,7 +95,8 @@ export function CartPanel(props: CartPanelProps) {
 
   // Payment method buttons already open the split-payment dialog.
   // Keep a direct Pay Now action only for zero-total bills or missing methods.
-  const needsGeneralPaymentAction = quote?.totals.grandTotalAmount === 0 || paymentMethods.length === 0;
+  const needsGeneralPaymentAction =
+    quote?.totals.grandTotalAmount === 0 || paymentMethods.length === 0;
 
   return (
     <aside className="modern-pos-cart enterprise-pos-cart">
