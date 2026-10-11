@@ -126,7 +126,12 @@ test('POS shows held customers and the latest completed invoice at checkout', as
   }));
   await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);
   await page.goto(posBase);
-  await expect(page.locator('.held-customers-bar__card')).toContainText('Chair 4 - Amina');
+  const heldCard = page.locator('.held-customers-bar__card');
+  await expect(heldCard).toContainText('Chair 4 - Amina');
+  await expect(heldCard).toContainText('2 items');
+  await expect(heldCard).toContainText('55512345');
+  await expect(heldCard).toHaveAttribute('aria-label', /Resume bill: Chair 4 - Amina/);
+  await expect(heldCard).toBeInViewport({ ratio: 0.5 });
   await expect(page.locator('.held-customers-bar')).toContainText('INV-1042');
   if (info.project.name === 'mobile') await page.locator('.figma-pos-rail nav button').nth(1).click();
   await expect(page.locator('.enterprise-cart-toolbar__hold')).toBeVisible();
