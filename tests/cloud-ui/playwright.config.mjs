@@ -24,6 +24,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'touch', use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1280 }, hasTouch: true } },
+    // 1920x1280 hardware at 150% Windows display scaling has ~1280x853 CSS pixels.
+    { name: 'touch-scaled', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 853 }, hasTouch: true } },
     { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
   ],
   webServer: [
