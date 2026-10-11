@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type {
   PosEmployeeSummary,
@@ -97,6 +97,15 @@ export function CartPanel(props: CartPanelProps) {
   // Keep a direct Pay Now action only for zero-total bills or missing methods.
   const needsGeneralPaymentAction =
     quote?.totals.grandTotalAmount === 0 || paymentMethods.length === 0;
+  const linesRef = useRef<HTMLDivElement>(null);
+  const previousLineCount = useRef(draft.lines.length);
+
+  useEffect(() => {
+    if (draft.lines.length > previousLineCount.current) {
+      linesRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    }
+    previousLineCount.current = draft.lines.length;
+  }, [draft.lines.length]);
 
   return (
     <aside className="modern-pos-cart enterprise-pos-cart">
@@ -121,7 +130,7 @@ export function CartPanel(props: CartPanelProps) {
 
       {customerPanel}
 
-      <div className="modern-cart-lines enterprise-cart-lines">
+      <div className="modern-cart-lines enterprise-cart-lines" ref={linesRef}>
         {draft.lines.length === 0 ? (
           <div className="modern-pos-empty modern-cart-empty">
             <CartIcon />

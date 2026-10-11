@@ -2,15 +2,16 @@ import { ApiError } from '../../core/apiClient';
 import { getAppointments } from '../appointments/appointmentsApi';
 import type { AppointmentSummary } from '../appointments/appointmentTypes';
 import { getInventoryBalances } from '../inventory/inventoryApi';
-import type { InventoryBalance } from '../inventory/inventoryTypes';
 import { getOperationalReport } from '../reports/reportsApi';
 import type { OperationalReport } from '../reports/reportTypes';
 
 export interface DashboardSnapshot {
   report: OperationalReport | null;
   appointments: AppointmentSummary[] | null;
+  appointmentCount: number | null;
+  inServiceCount: number | null;
   appointmentsEnabled: boolean;
-  lowStock: InventoryBalance[] | null;
+  lowStockCount: number | null;
   errors: string[];
 }
 
@@ -46,7 +47,20 @@ export async function getDashboardSnapshot({
         source: '',
         search: '',
         page: 1,
-        pageSize: 100,
+        pageSize: 7,
+      })
+    : Promise.resolve(null);
+  const inServiceRequest = permissions.has('appointments.view')
+    ? getAppointments(token, {
+        branchId: String(branchId),
+        from: today,
+        to: today,
+        status: 'IN_SERVICE',
+        employeeId: '',
+        source: '',
+        search: '',
+        page: 1,
+        pageSize: 1,
       })
     : Promise.resolve(null);
   const inventoryRequest = permissions.has('inventory.view')
@@ -55,34 +69,43 @@ export async function getDashboardSnapshot({
         lowStockOnly: true,
         activeOnly: true,
         page: 1,
-        pageSize: 6,
+        pageSize: 1,
       })
     : Promise.resolve(null);
 
-  const [reportResult, appointmentResult, inventoryResult] = await Promise.allSettled([
+  const [reportResult, appointmentResult, inServiceResult, inventoryResult] = await Promise.allSettled([
     reportRequest,
     appointmentRequest,
+    inServiceRequest,
     inventoryRequest,
   ]);
   const errors: string[] = [];
 
   if (reportResult.status === 'rejected') errors.push(errorMessage(reportResult.reason));
   const appointmentsDisabled =
-    appointmentResult.status === 'rejected' &&
-    appointmentResult.reason instanceof ApiError &&
-    appointmentResult.reason.status === 409 &&
-    appointmentResult.reason.message === 'Appointments are disabled for this branch.';
+    [appointmentResult, inServiceResult].some((result) =>
+      result.status === 'rejected' &&
+      result.reason instanceof ApiError &&
+      result.reason.status === 409 &&
+      result.reason.message === 'Appointments are disabled for this branch.',
+    );
   if (appointmentResult.status === 'rejected' && !appointmentsDisabled)
     errors.push(errorMessage(appointmentResult.reason));
+  if (inServiceResult.status === 'rejected' && !appointmentsDisabled)
+    errors.push(errorMessage(inServiceResult.reason));
   if (inventoryResult.status === 'rejected') errors.push(errorMessage(inventoryResult.reason));
 
   return {
     report: reportResult.status === 'fulfilled' ? reportResult.value : null,
     appointments:
       appointmentResult.status === 'fulfilled' ? (appointmentResult.value?.items ?? null) : null,
+    appointmentCount:
+      appointmentResult.status === 'fulfilled' ? (appointmentResult.value?.totalCount ?? null) : null,
+    inServiceCount:
+      inServiceResult.status === 'fulfilled' ? (inServiceResult.value?.totalCount ?? null) : null,
     appointmentsEnabled: !appointmentsDisabled,
-    lowStock:
-      inventoryResult.status === 'fulfilled' ? (inventoryResult.value?.items ?? null) : null,
+    lowStockCount:
+      inventoryResult.status === 'fulfilled' ? (inventoryResult.value?.lowStockCount ?? null) : null,
     errors: [...new Set(errors)],
   };
 }

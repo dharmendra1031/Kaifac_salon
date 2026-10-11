@@ -432,6 +432,13 @@ public sealed class ServiceManagementService(
         await ValidatePricePrecisionAsync(scope.SalonId, command.Price, cancellationToken);
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
         var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
+        if (branchIds.Length != 1)
+        {
+            throw new ServiceManagementValidationException(new Dictionary<string, string[]>
+            {
+                ["branchIds"] = ["Select one branch for each service."]
+            });
+        }
         //var code = NormalizeCode(command.Code);
         var code = await GenerateNextServiceCodeAsync(
     scope.SalonId,
@@ -453,7 +460,10 @@ public sealed class ServiceManagementService(
     item =>
         item.SalonId == scope.SalonId &&
         item.DeletedAtUtc == null &&
-        item.NameEnglish == nameEnglish,
+        item.NameEnglish == nameEnglish &&
+        item.BranchAvailability.Any(availability =>
+            availability.IsActive && availability.DeletedAtUtc == null &&
+            branchIds.Contains(availability.BranchId)),
     cancellationToken))
         {
             throw new ServiceManagementConflictException(
@@ -464,7 +474,10 @@ public sealed class ServiceManagementService(
             item =>
                 item.SalonId == scope.SalonId &&
                 item.DeletedAtUtc == null &&
-                item.NameArabic == nameArabic,
+                item.NameArabic == nameArabic &&
+                item.BranchAvailability.Any(availability =>
+                    availability.IsActive && availability.DeletedAtUtc == null &&
+                    branchIds.Contains(availability.BranchId)),
             cancellationToken))
         {
             throw new ServiceManagementConflictException(
@@ -522,6 +535,18 @@ public sealed class ServiceManagementService(
         EnsureVersion(service.VersionNumber, command.VersionNumber);
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
         var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
+        var currentBranchIds = service.BranchAvailability
+            .Where(item => item.IsActive && item.DeletedAtUtc == null)
+            .Select(item => item.BranchId)
+            .OrderBy(id => id)
+            .ToArray();
+        if (branchIds.Length != 1 && !branchIds.SequenceEqual(currentBranchIds))
+        {
+            throw new ServiceManagementValidationException(new Dictionary<string, string[]>
+            {
+                ["branchIds"] = ["Select one branch for each service."]
+            });
+        }
         // var code = NormalizeCode(command.Code);
         var categoryChanged =
      service.ServiceCategoryId != category.Id;
@@ -550,7 +575,10 @@ public sealed class ServiceManagementService(
         item.SalonId == scope.SalonId &&
         item.Id != service.Id &&
         item.DeletedAtUtc == null &&
-        item.NameEnglish == nameEnglish,
+        item.NameEnglish == nameEnglish &&
+        item.BranchAvailability.Any(availability =>
+            availability.IsActive && availability.DeletedAtUtc == null &&
+            branchIds.Contains(availability.BranchId)),
     cancellationToken))
         {
             throw new ServiceManagementConflictException(
@@ -562,7 +590,10 @@ public sealed class ServiceManagementService(
                 item.SalonId == scope.SalonId &&
                 item.Id != service.Id &&
                 item.DeletedAtUtc == null &&
-                item.NameArabic == nameArabic,
+                item.NameArabic == nameArabic &&
+                item.BranchAvailability.Any(availability =>
+                    availability.IsActive && availability.DeletedAtUtc == null &&
+                    branchIds.Contains(availability.BranchId)),
             cancellationToken))
         {
             throw new ServiceManagementConflictException(

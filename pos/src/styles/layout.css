@@ -316,8 +316,9 @@
 
 .modern-pos-cart {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-  overflow: hidden;
+  grid-template-rows: auto auto minmax(110px, 1fr) auto auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .keifac-attribution {

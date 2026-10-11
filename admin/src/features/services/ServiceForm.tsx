@@ -102,7 +102,8 @@ export function ServiceForm({
   const existingService = !service
     ? services.find((item) =>
         item.nameEnglish.trim().toLocaleLowerCase() === draft.nameEnglish.trim().toLocaleLowerCase() &&
-        item.nameEnglish.trim().length > 0,
+        item.nameEnglish.trim().length > 0 &&
+        item.branchIds.some((id) => draft.branchIds.includes(id)),
       )
     : undefined;
 
@@ -163,9 +164,11 @@ export function ServiceForm({
   function toggleBranch(branchId: number) {
     setDraft((current) => ({
       ...current,
-      branchIds: current.branchIds.includes(branchId)
-        ? current.branchIds.filter((id) => id !== branchId)
-        : [...current.branchIds, branchId],
+      branchIds: service && service.branchIds.length > 1
+        ? current.branchIds.includes(branchId)
+          ? current.branchIds.filter((id) => id !== branchId)
+          : [...current.branchIds, branchId]
+        : [branchId],
     }));
 
     setError(null);
@@ -394,9 +397,7 @@ export function ServiceForm({
             </h2>
 
             <p>
-              {t(
-                'Store bilingual names, duration, pricing and branch availability in one controlled record.',
-              )}
+              {t('Set this branch service name, price and image.')}
             </p>
           </div>
 
@@ -427,7 +428,7 @@ export function ServiceForm({
         {existingService && (
           <InlineAlert
             title={t('Service already exists')}
-            message={t('Edit the existing service and select the additional branch to make it available there.')}
+            message={t('This service already exists in the selected branch. Edit it to change its price or image.')}
           />
         )}
         {existingService && (
@@ -820,9 +821,9 @@ export function ServiceForm({
               'branchIds',
             )}
             htmlFor="service-branch-select-trigger"
-            label={t('Available branches')}
+            label={t('Branch')}
             hint={t(
-              'Select one branch or multiple branches where this service can be sold and booked.',
+              'Each branch has its own service price and image.',
             )}
           >
             <div className="service-branch-select">
@@ -845,17 +846,9 @@ export function ServiceForm({
                   {draft.branchIds
                     .length === 0
                     ? t(
-                      'Select branches',
+                      'Select branch',
                     )
-                    : t(
-                      '{count} branches selected',
-                      {
-                        count:
-                          draft
-                            .branchIds
-                            .length,
-                      },
-                    )}
+                    : draft.branchIds.map((id) => branches.find((branch) => branch.id === id)?.name).filter(Boolean).join(', ')}
                 </span>
 
                 <Icon
@@ -882,7 +875,7 @@ export function ServiceForm({
                   />
 
                   <div className="service-branch-select__options">
-                    <label className="service-branch-select__row service-branch-select__row--all">
+                    {service && service.branchIds.length > 1 && <label className="service-branch-select__row service-branch-select__row--all">
                       <input
                         checked={
                           allVisibleBranchesSelected
@@ -904,7 +897,7 @@ export function ServiceForm({
                           {t('Select all')}
                         </strong>
                       </span>
-                    </label>
+                    </label>}
 
                     {visibleBranches.length ===
                       0 ? (
@@ -935,7 +928,7 @@ export function ServiceForm({
                                   branch.id,
                                 )
                               }
-                              type="checkbox"
+                              type={service && service.branchIds.length > 1 ? 'checkbox' : 'radio'}
                             />
 
                             <span className="service-branch-select__branch">

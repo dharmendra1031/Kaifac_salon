@@ -13,8 +13,10 @@ import { getDashboardSnapshot, type DashboardSnapshot } from './dashboardApi';
 const emptySnapshot: DashboardSnapshot = {
   report: null,
   appointments: null,
+  appointmentCount: null,
+  inServiceCount: null,
   appointmentsEnabled: true,
-  lowStock: null,
+  lowStockCount: null,
   errors: [],
 };
 
@@ -126,31 +128,29 @@ export function DashboardPage() {
       subtitle={`${selectedBranch?.name || t('Current branch')} · ${from} – ${to}`}
       title={t('Dashboard')}
     >
-      {permissions.has('reports.view') && (
-        <FilterBar summary={t('Sales by branch and date')}>
-          <label>
-            {t('Branch')}
-            <SelectInput
-              value={selectedBranch?.branchId ?? ''}
-              onChange={(event) => setSelectedBranchId(Number(event.target.value))}
-            >
-              {user.branches.map((branch) => (
-                <option key={branch.branchId} value={branch.branchId}>
-                  {branch.name} · {branch.code}
-                </option>
-              ))}
-            </SelectInput>
-          </label>
-          <label>
-            {t('From')}
-            <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-          </label>
-          <label>
-            {t('To')}
-            <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-          </label>
-        </FilterBar>
-      )}
+      <FilterBar summary={t('Dashboard data by branch and date')}>
+        <label>
+          {t('Branch')}
+          <SelectInput
+            value={selectedBranch?.branchId ?? ''}
+            onChange={(event) => setSelectedBranchId(Number(event.target.value))}
+          >
+            {user.branches.map((branch) => (
+              <option key={branch.branchId} value={branch.branchId}>
+                {branch.name} · {branch.code}
+              </option>
+            ))}
+          </SelectInput>
+        </label>
+        <label>
+          {t('From')}
+          <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+        </label>
+        <label>
+          {t('To')}
+          <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+        </label>
+      </FilterBar>
       {!validRange && (
         <InlineAlert
           title={t('Invalid date range')}
@@ -162,8 +162,9 @@ export function DashboardPage() {
         <InlineAlert message={snapshot.errors.join(' ')} title={t('Partial data')} tone="error" />
       )}
 
-      <section aria-label={t('Today at a glance')} className="dashboard-kpis">
+      <section aria-label={t('Branch overview')} className="dashboard-kpis">
         <DashboardKpi
+          detail={`${from} – ${to}`}
           icon="reports"
           label={t('Total net sales')}
           loading={isLoading}
@@ -175,7 +176,7 @@ export function DashboardPage() {
             icon="customers"
             label={t('Appointments on selected date')}
             loading={isLoading}
-            value={appointments ? number(appointments.length) : '—'}
+            value={snapshot.appointmentCount !== null ? number(snapshot.appointmentCount) : '—'}
           />
         )}
         {snapshot.appointmentsEnabled && (
@@ -184,11 +185,7 @@ export function DashboardPage() {
             icon="services"
             label={t('In service')}
             loading={isLoading}
-            value={
-              appointments
-                ? number(appointments.filter((item) => item.status === 'IN_SERVICE').length)
-                : '—'
-            }
+            value={snapshot.inServiceCount !== null ? number(snapshot.inServiceCount) : '—'}
             tone="info"
           />
         )}
@@ -198,14 +195,14 @@ export function DashboardPage() {
           label={t('Low stock')}
           loading={isLoading}
           value={
-            snapshot.lowStock
-              ? number(snapshot.lowStock.length)
+            snapshot.lowStockCount !== null
+              ? number(snapshot.lowStockCount)
               : report
                 ? number(report.lowStockProductCount)
                 : '—'
           }
           tone={
-            (snapshot.lowStock?.length ?? report?.lowStockProductCount ?? 0) > 0
+            (snapshot.lowStockCount ?? report?.lowStockProductCount ?? 0) > 0
               ? 'warning'
               : 'success'
           }
