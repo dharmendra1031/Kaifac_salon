@@ -17,8 +17,12 @@ async function openProductCart(page, info, grants) {
   if (info.project.name === 'mobile')
     await page.locator('.pos-sidebar__mobile-cart').click();
 
-  await expect(page.locator('.modern-cart-lines')).toContainText('Test Shampoo');
-  const payButton = page.locator('.enterprise-cart-summary > button').last();
+  const cartLine = page.locator('.modern-cart-lines .modern-cart-line').first();
+  await expect(cartLine).toContainText('Test Shampoo');
+  await expect(cartLine).toBeInViewport({ ratio: 0.5 });
+  // The redundant wide Pay Now action was removed from normal bills.
+  await expect(page.locator('.enterprise-cart-summary > button')).toHaveCount(0);
+  const payButton = page.locator('.pos-payment-methods button[data-method-code="CASH"]');
   return { missing, errors, payButton };
 }
 
