@@ -64,6 +64,21 @@
   .pos-catalog-content:not(:has(.pos-category-rail)) {
     grid-template-columns: 1fr;
   }
+
+  /* Preserve visible service rows on short-height touchscreen checkout windows. */
+  .modern-cart-summary {
+    max-height: min(32dvh, 235px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .pos-payment-methods {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .modern-cart-lines {
+    scrollbar-gutter: stable;
+  }
 }
 
 @media (max-width: 1500px) {
