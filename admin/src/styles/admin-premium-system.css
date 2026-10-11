@@ -955,6 +955,12 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
   gap: 14px !important;
 }
 
+@media (min-width: 901px) and (max-width: 1380px) {
+  .dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
 .dashboard-kpi {
   min-height: 112px !important;
   padding: 16px !important;

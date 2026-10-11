@@ -35,6 +35,38 @@ public static class ReportEndpoints
         }).WithTags("Reports")
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
 
+        endpoints.MapGet("/api/reports/pos-employee-work/pdf", async (
+            DateOnly? from, DateOnly? to, long? employeeId, long? serviceId, string? view,
+            IReportService service, IWebHostEnvironment environment, CancellationToken token) =>
+        {
+            if (from is null || to is null || view is not ("summary" or "detail"))
+                return Results.ValidationProblem(new Dictionary<string, string[]> {
+                    ["request"] = ["Select dates and a summary or detail view."] });
+            try
+            {
+                var first = await service.GetPosEmployeeWorkAsync(
+                    from.Value, to.Value, employeeId, serviceId, 1, token,
+                    view == "detail" ? 5000 : 50);
+                if (view == "detail" && first.TotalDetails > 5000)
+                    return Results.ValidationProblem(new Dictionary<string, string[]> {
+                        ["request"] = ["This report has more than 5,000 details. Narrow the filters and retry."] });
+                var brandingInfo = await service.GetReportBrandingAsync(token);
+                var logo = await ReportLogoLoader.LoadAsync(
+                    brandingInfo.LogoUrl, brandingInfo.SalonId, environment, token);
+                var branding = ReportBrandingData.Create(
+                    brandingInfo.SalonName, logo.Bytes, logo.Mime);
+                var pdf = PosEmployeeWorkPdf.Render(first, first.Details, view == "detail", branding);
+                return Results.Ok(new { contentType = "application/pdf", base64 = Convert.ToBase64String(pdf) });
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> {
+                    ["request"] = [exception.Message] });
+            }
+            catch (KeyNotFoundException) { return Results.NotFound(); }
+        }).WithTags("Reports")
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+
         endpoints.MapGet("/api/reports/day-closing", async (
             DateOnly? date, long? branchId, long? registerSessionId,
             IReportService service, CancellationToken token) =>

@@ -1,5 +1,7 @@
 ﻿using System.Data;
 using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.Reporting.NETCore;
 using Salon.Application.Features.Pos;
 
@@ -74,6 +76,22 @@ public static class PosInvoiceReport
             new ReportParameter("Refunded", "Change / الباقي: " + Money(cashChange)),
             new ReportParameter("InvoiceNumber", invoice.InvoiceNumber)
         });
+        if (reportName == "PosReceipt.rdlc")
+        {
+            var pageHeightCm = 23.5m + Math.Max(0, source.Lines.Count - 1) * 1.1m;
+            for (var attempt = 0; attempt < 20; attempt++)
+            {
+                var deviceInfo = $"<DeviceInfo><PageHeight>{pageHeightCm.ToString(CultureInfo.InvariantCulture)}cm</PageHeight></DeviceInfo>";
+                var pdf = report.Render("PDF", deviceInfo);
+                var pageCount = Regex.Matches(Encoding.Latin1.GetString(pdf), @"/Type\s*/Page\b").Count;
+                if (pageCount == 1) return pdf;
+                if (pageCount < 1) throw new InvalidOperationException("The POS receipt page count could not be verified.");
+                pageHeightCm += 2m * pageCount;
+            }
+
+            throw new InvalidOperationException("The POS receipt could not fit on one page.");
+        }
+
         return report.Render("PDF");
     }
 }

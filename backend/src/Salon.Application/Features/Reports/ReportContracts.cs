@@ -88,7 +88,8 @@ public sealed record OperationalReportResult(long BranchId, string BranchCode, s
 public interface IReportService
 {
     Task<PosEmployeeWorkResult> GetPosEmployeeWorkAsync(DateOnly from, DateOnly to,
-        long? employeeId, long? serviceId, int page, CancellationToken token = default);
+        long? employeeId, long? serviceId, int page, CancellationToken token = default,
+        int pageSize = 50);
     Task<DayClosingReportResult> GetDayClosingReportAsync(DateOnly date, long branchId,
         long? registerSessionId, CancellationToken token = default);
     Task<OperationalReportResult> GetOperationalAsync(DateOnly from, DateOnly to, CancellationToken token = default, long? requestedBranchId = null);

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { PosSession } from '../../core/types';
 import { ApiError, apiRequest } from '../../shared/api/apiClient';
 import { useInvoiceReport } from '../invoices/useInvoiceReport';
+import { openInvoicePreview } from '../invoices/useInvoiceReport';
 import './employee-work-report.css';
 
 interface Option {
@@ -54,6 +55,7 @@ export function EmployeeWorkReport({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [printing, setPrinting] = useState(false);
   const invoiceReport = useInvoiceReport(session.accessToken);
   const validRange = Boolean(
     from && to && from <= to && (Date.parse(to) - Date.parse(from)) / 86400000 <= 30,
@@ -125,6 +127,45 @@ export function EmployeeWorkReport({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function printPdf() {
+    const preview = openInvoicePreview();
+    if (!preview) {
+      setError('Allow pop-ups for this POS site, then retry the PDF.');
+      return;
+    }
+    setPrinting(true);
+    setError(null);
+    try {
+      const query = new URLSearchParams({ from, to, view });
+      if (employeeId) query.set('employeeId', employeeId);
+      if (serviceId) query.set('serviceId', serviceId);
+      const result = await apiRequest<{ contentType: string; base64: string }>(
+        `/api/reports/pos-employee-work/pdf?${query}`,
+        {},
+        session.accessToken,
+      );
+      if (result.contentType !== 'application/pdf' || !result.base64)
+        throw new Error('The server did not return a valid employee work PDF.');
+      const bytes = Uint8Array.from(atob(result.base64), (character) => character.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (preview.closed) URL.revokeObjectURL(url);
+      else {
+        preview.location.replace(url);
+        const timer = window.setInterval(() => {
+          if (preview.closed) {
+            URL.revokeObjectURL(url);
+            window.clearInterval(timer);
+          }
+        }, 1000);
+      }
+    } catch (reason) {
+      if (!preview.closed) preview.close();
+      setError(reason instanceof Error ? reason.message : 'Unable to prepare employee work PDF.');
+    } finally {
+      setPrinting(false);
+    }
+  }
+
   return (
     <section className="employee-work-report" aria-label="Employee work report">
       <header>
@@ -136,6 +177,19 @@ export function EmployeeWorkReport({
           </p>
         </div>
         <div className="employee-work-report__views" aria-label="Report view">
+          <button
+            disabled={
+              loading ||
+              printing ||
+              !validRange ||
+              !report ||
+              (view === 'summary' ? report.summary.length === 0 : report.totalDetails === 0)
+            }
+            onClick={() => void printPdf()}
+            type="button"
+          >
+            {printing ? 'Preparing PDF…' : 'Print PDF'}
+          </button>
           {report?.canExportBranch && (
             <button disabled={loading} onClick={exportSummary} type="button">
               Export summary CSV

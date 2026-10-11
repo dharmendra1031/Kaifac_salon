@@ -9,10 +9,11 @@ public sealed partial class ReportService
 {
     public async Task<PosEmployeeWorkResult> GetPosEmployeeWorkAsync(
         DateOnly from, DateOnly to, long? employeeId, long? serviceId, int page,
-        CancellationToken token = default)
+        CancellationToken token = default, int pageSize = 50)
     {
         if (from > to || to.DayNumber - from.DayNumber > 30 ||
-            employeeId is <= 0 || serviceId is <= 0 || page is < 1 or > 100000)
+            employeeId is <= 0 || serviceId is <= 0 || page is < 1 or > 100000 ||
+            pageSize is < 1 or > 5000)
             throw new ArgumentException("Select a valid date range of up to 31 days and valid filters.");
 
         var posScope = _posAccessService.GetScope();
@@ -64,29 +65,44 @@ public sealed partial class ReportService
         var filtered = baseQuery.Where(item =>
             (!employeeId.HasValue || item.EmployeeId == employeeId.Value) &&
             (!serviceId.HasValue || item.InvoiceLine.ServiceId == serviceId.Value));
-        var summary = await filtered.GroupBy(item => new
+        var summarySource = from item in filtered
+            join line in _dbContext.InvoiceLines.AsNoTracking()
+                on new { Id = item.InvoiceLineId, item.SalonId, item.InvoiceId }
+                equals new { line.Id, line.SalonId, line.InvoiceId }
+            select new
             {
                 item.EmployeeId,
                 item.EmployeeNameEnglishSnapshot,
-                item.InvoiceLine.ServiceId,
-                item.InvoiceLine.ItemNameEnglishSnapshot
+                line.ServiceId,
+                line.ItemNameEnglishSnapshot,
+                line.Quantity,
+                line.GrossAmount,
+                Discount = line.LineAdjustmentAmount + line.AllocatedInvoiceAdjustmentAmount,
+                line.LineTotalAmount
+            };
+        var summary = await summarySource.GroupBy(item => new
+            {
+                item.EmployeeId,
+                item.EmployeeNameEnglishSnapshot,
+                item.ServiceId,
+                item.ItemNameEnglishSnapshot
             })
+            .OrderBy(group => group.Key.EmployeeNameEnglishSnapshot)
+            .ThenBy(group => group.Key.ItemNameEnglishSnapshot)
             .Select(group => new PosEmployeeWorkRow(
                 group.Key.EmployeeId, group.Key.EmployeeNameEnglishSnapshot,
                 group.Key.ServiceId, group.Key.ItemNameEnglishSnapshot,
-                group.Count(), group.Sum(item => item.InvoiceLine.Quantity),
-                group.Sum(item => item.InvoiceLine.GrossAmount),
-                group.Sum(item => item.InvoiceLine.LineAdjustmentAmount +
-                    item.InvoiceLine.AllocatedInvoiceAdjustmentAmount),
-                group.Sum(item => item.InvoiceLine.LineTotalAmount)))
-            .OrderBy(item => item.Employee).ThenBy(item => item.Service)
+                group.Count(), group.Sum(item => item.Quantity),
+                group.Sum(item => item.GrossAmount),
+                group.Sum(item => item.Discount),
+                group.Sum(item => item.LineTotalAmount)))
             .ToArrayAsync(token);
         var totalDetails = await filtered.CountAsync(token);
         var details = await filtered
             .OrderByDescending(item => item.InvoiceLine.Invoice.LocalBusinessDate)
             .ThenByDescending(item => item.InvoiceLine.InvoiceId)
             .ThenBy(item => item.InvoiceLineId)
-            .Skip((page - 1) * 50).Take(50)
+            .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(item => new PosEmployeeWorkDetail(
                 item.InvoiceLine.Invoice.LocalBusinessDate,
                 item.InvoiceLine.InvoiceId,
