@@ -133,6 +133,7 @@ test('POS shows held customers and the latest completed invoice at checkout', as
   await expect(heldCard).toHaveAttribute('aria-label', /Resume bill: Chair 4 - Amina/);
   await expect(heldCard).toBeInViewport({ ratio: 0.5 });
   await expect(page.locator('.held-customers-bar')).toContainText('INV-1042');
+  if (info.project.name === 'touch') await screenshot(page, info, 'touch-held-customer-strip');
   if (info.project.name === 'mobile') await page.locator('.figma-pos-rail nav button').nth(1).click();
   await expect(page.locator('.enterprise-cart-toolbar__hold')).toBeVisible();
   await expect(page.locator('.enterprise-cart-toolbar__hold')).toBeDisabled();
