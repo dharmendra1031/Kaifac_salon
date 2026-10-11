@@ -43,6 +43,7 @@ export function HeldCustomersBar({
         <div className="held-customers-bar__list">
           {bills.map((bill) => (
             <button
+              aria-label={`${copy.resumeBill}: ${bill.label}`}
               className="held-customers-bar__card"
               disabled={isSaving}
               key={bill.id}
@@ -50,7 +51,10 @@ export function HeldCustomersBar({
               type="button"
             >
               <strong>{bill.label}</strong>
-              <span>{bill.guestMobile || `${bill.itemCount} ${copy.items}`}</span>
+              <span>
+                {bill.itemCount} {copy.items}
+                {bill.guestMobile ? ` · ${bill.guestMobile}` : ''}
+              </span>
               <small>{copy.resumeBill}</small>
             </button>
           ))}
