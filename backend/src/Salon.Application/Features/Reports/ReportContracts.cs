@@ -6,7 +6,8 @@ public static class ReportPermissionCodes
     public const string Export = "reports.export";
 }
 
-public sealed record ReportDefinitionResult(string Key, string Title, string Description, bool IsAvailable, string? SetupMessage = null);
+public sealed record ReportDefinitionResult(string Key, string Title, string Description, bool IsAvailable,
+    string? SetupMessage = null, bool SupportsDetails = false);
 public sealed record ReportCategoryResult(string Key, string Title, IReadOnlyCollection<ReportDefinitionResult> Reports);
 
 public sealed record ReportValueResult(string Code, decimal Value, int Count);
@@ -24,6 +25,19 @@ public sealed record RefundReconciliationResult(long BranchId, DateOnly From, Da
 public sealed record SalesPerformanceRowResult(string Type, string Code, string Name, decimal Quantity, decimal GrossSales, decimal Discounts, decimal NetSales);
 public sealed record SalesPerformanceResult(long BranchId, DateOnly From, DateOnly To, string CurrencyCode, int CurrencyDecimalDigits, decimal NetSales, IReadOnlyCollection<SalesPerformanceRowResult> Rows);
 public sealed record ReportBrandingResult(long SalonId, string SalonName, string? LogoUrl);
+
+public sealed record PosEmployeeWorkRow(long EmployeeId, string Employee, long? ServiceId,
+    string Service, int NumberOfServices, decimal Quantity, decimal GrossAmount,
+    decimal Discount, decimal NetAmount);
+public sealed record PosEmployeeWorkDetail(DateOnly Date, long InvoiceId, long InvoiceLineId, string InvoiceNumber,
+    long EmployeeId, string Employee, long? ServiceId, string Service, decimal Quantity,
+    decimal GrossAmount, decimal Discount, decimal NetAmount);
+public sealed record PosEmployeeWorkResult(DateOnly From, DateOnly To, string CurrencyCode,
+    int CurrencyDecimalDigits, bool CanViewBranch, bool CanExportBranch, int TotalDetails,
+    IReadOnlyCollection<ReportFilterOption> Employees,
+    IReadOnlyCollection<ReportFilterOption> Services,
+    IReadOnlyCollection<PosEmployeeWorkRow> Summary,
+    IReadOnlyCollection<PosEmployeeWorkDetail> Details);
 
 public sealed record ReportFilterSelection(
     long? InvoiceId = null,
@@ -73,6 +87,8 @@ public sealed record OperationalReportResult(long BranchId, string BranchCode, s
 
 public interface IReportService
 {
+    Task<PosEmployeeWorkResult> GetPosEmployeeWorkAsync(DateOnly from, DateOnly to,
+        long? employeeId, long? serviceId, int page, CancellationToken token = default);
     Task<DayClosingReportResult> GetDayClosingReportAsync(DateOnly date, long branchId,
         long? registerSessionId, CancellationToken token = default);
     Task<OperationalReportResult> GetOperationalAsync(DateOnly from, DateOnly to, CancellationToken token = default, long? requestedBranchId = null);

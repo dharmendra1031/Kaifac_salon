@@ -410,7 +410,7 @@ export function useCheckout({
 
   function resetSale() {
     if (isCompletionLocked) return;
-    reset(true);
+    reset();
     catalog.resetCatalogUi();
     setMobileView('catalog');
   }
@@ -496,7 +496,7 @@ export function useCheckout({
       billReference: paymentFlow.billReference,
       method: paymentFlow.paymentMethod,
       open: () => {
-        if (!isCompletionLocked) setIsPaymentOpen(true);
+        if (!isCompletionLocked && !paymentFlow.isSaleKeyRejected) setIsPaymentOpen(true);
       },
       selectSingleMethod: paymentFlow.selectSinglePayment,
       total: paymentTotal,

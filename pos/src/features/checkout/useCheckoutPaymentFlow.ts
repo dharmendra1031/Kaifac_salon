@@ -9,7 +9,7 @@ import type { LineDiscountDraft, LineOverrideDraft } from '../cart/cartTypes';
 import type { PaymentDraft } from '../payments/paymentTypes';
 import { usePayments } from '../payments/usePayments';
 import { loadInvoiceReport, openInvoicePreview } from '../invoices/useInvoiceReport';
-import { isUncertainSaleCompletionError } from './completionState';
+import { isSaleKeyConflict, isUncertainSaleCompletionError } from './completionState';
 import { restorableDraftKey } from './draftKeyPolicy';
 import { getCheckoutPaymentSummary } from './checkoutDerivedState';
 import { postCheckoutSale, requestCheckoutQuote } from './checkoutApi';
@@ -89,6 +89,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [isCompletionUncertain, setIsCompletionUncertain] = useState(Boolean(restoredCompletion));
+  const [isSaleKeyRejected, setIsSaleKeyRejected] = useState(false);
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
   sessionIdentityRef.current = options.sessionIdentity;
 
@@ -268,7 +269,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   }
 
   async function completeSale() {
-    if (isCompleting) return;
+    if (isCompleting || isSaleKeyRejected) return;
 
     const attempt = pendingCompletionRef.current ?? buildPendingCompletion();
     if (!attempt) return;
@@ -348,6 +349,16 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
       if (isUncertainSaleCompletionError(caught)) {
         // Same exact payload aur idempotency key next Confirm par replay hoga.
         setIsCompletionUncertain(true);
+      } else if (isSaleKeyConflict(caught)) {
+        pendingCompletionRef.current = null;
+        clearPendingSaleCompletion(attempt.operationOwner);
+        setIsCompletionUncertain(false);
+        setIsSaleKeyRejected(true);
+        options.setIsPaymentOpen(false);
+        options.setError(
+          'This bill reference was already used for another sale. Check Invoice History before using Clear Bill to start a new bill.',
+        );
+        return;
       } else {
         pendingCompletionRef.current = null;
         clearPendingSaleCompletion(attempt.operationOwner);
@@ -375,6 +386,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     setCompletedInvoice(null);
     setIsQuoting(false);
     setIsCompletionUncertain(false);
+    setIsSaleKeyRejected(false);
     options.setIsPaymentOpen(false);
   }
 
@@ -414,6 +426,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
     isCompleting,
     isCompletionLocked,
     isCompletionUncertain,
+    isSaleKeyRejected,
     isQuoting,
     billReference,
     paymentDifference,

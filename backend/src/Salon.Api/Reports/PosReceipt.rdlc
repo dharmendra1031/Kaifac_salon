@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -34,14 +34,29 @@
         </Field>
       </Fields>
     </DataSet>
-      <DataSet Name="ReportBranding">
-      <Query><DataSourceName>LocalData</DataSourceName><CommandText>/* Local Query */</CommandText></Query>
+    <DataSet Name="ReportBranding">
+      <Query>
+        <DataSourceName>LocalData</DataSourceName>
+        <CommandText>/* Local Query */</CommandText>
+      </Query>
       <Fields>
-        <Field Name="SalonName"><DataField>SalonName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
-        <Field Name="Logo"><DataField>Logo</DataField><rd:TypeName>System.Byte[]</rd:TypeName></Field>
-        <Field Name="LogoMimeType"><DataField>LogoMimeType</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="SalonName">
+          <DataField>SalonName</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="Logo">
+          <DataField>Logo</DataField>
+          <rd:TypeName>System.Byte[]</rd:TypeName>
+        </Field>
+        <Field Name="LogoMimeType">
+          <DataField>LogoMimeType</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
       </Fields>
-      <rd:DataSetInfo><rd:DataSetName>ReportsDataSet</rd:DataSetName><rd:TableName>ReportBranding</rd:TableName></rd:DataSetInfo>
+      <rd:DataSetInfo>
+        <rd:DataSetName>ReportsDataSet</rd:DataSetName>
+        <rd:TableName>ReportBranding</rd:TableName>
+      </rd:DataSetInfo>
     </DataSet>
   </DataSets>
   <ReportSections>
@@ -53,7 +68,6 @@
             <Value>=First(Fields!Logo.Value, "ReportBranding")</Value>
             <MIMEType>=First(Fields!LogoMimeType.Value, "ReportBranding")</MIMEType>
             <Sizing>FitProportional</Sizing>
-            <Top>0cm</Top>
             <Left>2.7cm</Left>
             <Height>1.8cm</Height>
             <Width>1.8cm</Width>
@@ -81,7 +95,6 @@
               </Paragraph>
             </Paragraphs>
             <Top>1.85cm</Top>
-            <Left>0cm</Left>
             <Height>0.65cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>1</ZIndex>
@@ -113,7 +126,6 @@
               </Paragraph>
             </Paragraphs>
             <Top>3.6cm</Top>
-            <Left>0cm</Left>
             <Height>1.5cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>2</ZIndex>
@@ -147,7 +159,6 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.55cm</Top>
-            <Left>0cm</Left>
             <Height>1cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>3</ZIndex>
@@ -179,7 +190,6 @@
               </Paragraph>
             </Paragraphs>
             <Top>5.2cm</Top>
-            <Left>0cm</Left>
             <Height>2.4cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>4</ZIndex>
@@ -615,7 +625,6 @@
             </TablixRowHierarchy>
             <DataSetName>Lines</DataSetName>
             <Top>7.8cm</Top>
-            <Left>0cm</Left>
             <Height>1.8cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>5</ZIndex>
@@ -642,7 +651,6 @@
               </Paragraph>
             </Paragraphs>
             <Top>9.85cm</Top>
-            <Left>0cm</Left>
             <Height>3.2cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>6</ZIndex>
@@ -681,7 +689,6 @@
               </Paragraph>
             </Paragraphs>
             <Top>14.6cm</Top>
-            <Left>0cm</Left>
             <Height>1.5cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>7</ZIndex>
@@ -716,7 +723,6 @@ Please retain this invoice for your records.
               </Paragraph>
             </Paragraphs>
             <Top>16.25cm</Top>
-            <Left>0cm</Left>
             <Height>1.3cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>8</ZIndex>
@@ -751,7 +757,6 @@ ________________________________</Value>
               </Paragraph>
             </Paragraphs>
             <Top>17.7cm</Top>
-            <Left>0cm</Left>
             <Height>1.3cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>9</ZIndex>
@@ -784,7 +789,6 @@ ________________________________</Value>
               </Paragraph>
             </Paragraphs>
             <Top>13.05cm</Top>
-            <Left>0cm</Left>
             <Height>0.8cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>10</ZIndex>
@@ -823,7 +827,6 @@ ________________________________</Value>
               </Paragraph>
             </Paragraphs>
             <Top>13.85cm</Top>
-            <Left>0cm</Left>
             <Height>0.6cm</Height>
             <Width>7.2cm</Width>
             <ZIndex>11</ZIndex>
@@ -872,8 +875,6 @@ ________________________________</Value>
                   </Style>
                 </Paragraph>
               </Paragraphs>
-              <Top>0cm</Top>
-              <Left>0cm</Left>
               <Height>0.65cm</Height>
               <Width>7.2cm</Width>
               <Style>
@@ -906,7 +907,6 @@ ________________________________</Value>
                 </Paragraph>
               </Paragraphs>
               <Top>0.65cm</Top>
-              <Left>0cm</Left>
               <Height>0.45cm</Height>
               <Width>7.2cm</Width>
               <ZIndex>1</ZIndex>
@@ -924,8 +924,8 @@ ________________________________</Value>
         </PageFooter>
         <PageHeight>29.7cm</PageHeight>
         <PageWidth>8cm</PageWidth>
-        <LeftMargin>0.4cm</LeftMargin>
-        <RightMargin>0.4cm</RightMargin>
+        <LeftMargin>0.3cm</LeftMargin>
+        <RightMargin>0.3cm</RightMargin>
         <TopMargin>0.3cm</TopMargin>
         <BottomMargin>0.3cm</BottomMargin>
         <Style />

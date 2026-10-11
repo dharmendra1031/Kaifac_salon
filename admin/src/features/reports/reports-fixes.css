@@ -337,6 +337,7 @@
 
 /* Results */
 .reports-page .reports-results-card {
+  container-type: inline-size;
   padding: 0 !important;
   overflow: hidden;
   border: 1px solid #dce7ef;
@@ -381,7 +382,7 @@
   border-bottom: 1px solid #e4ebf0;
   background: #f5f8fa;
   color: #52687b;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.035em;
@@ -431,7 +432,7 @@
   min-width: 0;
   display: block;
   color: #15324a;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 750;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -442,7 +443,7 @@
   display: block;
   margin: 0;
   color: #657a8d;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -465,9 +466,9 @@
   min-width: 0;
   justify-self: end;
   color: #17364f;
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
 }
@@ -638,7 +639,7 @@
   .reports-page .report-row-value {
     grid-column: 2;
     justify-self: start;
-    text-align: left;
+    text-align: start;
     white-space: normal;
   }
 }
@@ -661,5 +662,29 @@
 
   .reports-page .shopify-summary-card.reports-kpi {
     min-height: 92px;
+  }
+}
+
+@container (max-width: 704px) {
+  .reports-page .reports-table-head {
+    display: none;
+  }
+
+  .reports-page .shopify-operation-row > .report-row-content {
+    grid-template-columns: 36px minmax(0, 1fr) !important;
+    gap: 8px 10px;
+    padding: 12px;
+  }
+
+  .reports-page .report-row-content > div {
+    display: grid;
+    gap: 4px;
+  }
+
+  .reports-page .report-row-value {
+    grid-column: 2;
+    justify-self: start;
+    text-align: start;
+    white-space: normal;
   }
 }

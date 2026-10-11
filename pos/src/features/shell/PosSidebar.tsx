@@ -6,6 +6,8 @@ import {
   SplitIcon,
 } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
+import { posToolsTranslations } from '../../core/i18n';
+import { usePosLocale } from '../../core/locale';
 
 export interface PosSidebarProps {
   copy: CheckoutCopy;
@@ -27,6 +29,8 @@ export function PosSidebar({
   onOpenInvoices,
   onOpenTools,
 }: PosSidebarProps) {
+  const { locale } = usePosLocale();
+  const toolsLabel = posToolsTranslations[locale].tools;
   return (
     <aside className="figma-pos-rail" aria-label={copy.posNavigation}>
       <nav>
@@ -62,13 +66,13 @@ export function PosSidebar({
           <span>{copy.invoices}</span>
         </button>
         <button
-          aria-label={copy.holdBill}
+          aria-label={toolsLabel}
           onClick={() => onOpenTools('held')}
-          title={copy.holdBill}
+          title={toolsLabel}
           type="button"
         >
           <PauseIcon />
-          <span>{copy.holdBill}</span>
+          <span>{toolsLabel}</span>
         </button>
         {productsEnabled && (
           <button

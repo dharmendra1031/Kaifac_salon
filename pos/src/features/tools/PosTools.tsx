@@ -12,6 +12,7 @@ import { HeldBillsPanel } from '../held-bills/HeldBillsPanel';
 import { useHeldBills } from '../held-bills/useHeldBills';
 import { RegisterPanel } from '../register/RegisterPanel';
 import { useRegister } from '../register/useRegister';
+import { EmployeeWorkReport } from '../reports/EmployeeWorkReport';
 
 export function PosTools({
   heldBills,
@@ -28,6 +29,7 @@ export function PosTools({
   const [isOpen, setIsOpen] = useState(false);
   // POS features depend on the effective modules of the current branch, not the user role alone.
   const [enabledModuleCodes, setEnabledModuleCodes] = useState<string[]>([]);
+  const [businessDate, setBusinessDate] = useState<string | null>(null);
   const productsEnabled = enabledModuleCodes.includes('PRODUCTS');
   const benefitsEnabled = ['LOYALTY', 'MEMBERSHIP', 'PACKAGES'].some((code) =>
     enabledModuleCodes.includes(code),
@@ -54,13 +56,17 @@ export function PosTools({
   useEffect(() => {
     const controller = new AbortController();
     setEnabledModuleCodes([]); // Fail closed while switching/loading branch permissions.
+    setBusinessDate(null);
     void apiRequest<PosWorkspace>(
       `/api/pos/workspace?branchId=${encodeURIComponent(branchId)}`,
       { signal: controller.signal },
       session.accessToken,
     )
       .then((workspace) => {
-        if (!controller.signal.aborted) setEnabledModuleCodes(workspace.enabledModuleCodes ?? []);
+        if (!controller.signal.aborted) {
+          setEnabledModuleCodes(workspace.enabledModuleCodes ?? []);
+          setBusinessDate(workspace.branch.todayLocalDate);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) setEnabledModuleCodes([]);
@@ -157,7 +163,9 @@ export function PosTools({
         ? barcode.error
         : activeTab === 'benefits'
           ? benefits.error
-          : register.error;
+          : activeTab === 'register'
+            ? register.error
+            : null;
   const activeNotice =
     activeTab === 'held'
       ? heldBills.notice
@@ -182,7 +190,9 @@ export function PosTools({
           role="dialog"
           tabIndex={-1}
         >
-          <section className="pos-tools-workspace">
+          <section
+            className={`pos-tools-workspace${activeTab === 'reports' ? ' pos-tools-workspace--reports' : ''}`}
+          >
             <header className="pos-tools-header">
               <div>
                 <small>
@@ -232,6 +242,11 @@ export function PosTools({
                 active={activeTab === 'register'}
                 label="Cash register"
                 onClick={() => setActiveTab('register')}
+              />
+              <ToolTab
+                active={activeTab === 'reports'}
+                label="Employee work"
+                onClick={() => setActiveTab('reports')}
               />
             </nav>
 
@@ -314,6 +329,12 @@ export function PosTools({
                   pendingVariances={register.pendingVariances}
                   registerSession={register.registerSession}
                 />
+              )}
+              {activeTab === 'reports' && businessDate && (
+                <EmployeeWorkReport businessDate={businessDate} session={session} />
+              )}
+              {activeTab === 'reports' && !businessDate && (
+                <p role="status">Employee report is unavailable until this branch loads.</p>
               )}
             </div>
           </section>

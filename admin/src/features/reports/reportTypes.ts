@@ -39,7 +39,6 @@ export interface DayClosingReport {
   invoiceSummary: {
     totalInvoices: number;
     paidInvoices: number;
-    creditDueInvoices: number;
     cancelledInvoices: number;
     refundInvoices: number;
   };
@@ -73,6 +72,7 @@ export interface ReportDefinition {
   title: string;
   description: string;
   isAvailable: boolean;
+  supportsDetails: boolean;
   setupMessage: string | null;
 }
 export interface ReportCategory {

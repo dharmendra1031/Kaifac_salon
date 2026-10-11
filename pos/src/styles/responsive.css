@@ -24,7 +24,12 @@
   }
 
   .modern-pos-catalog-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  }
+
+  .enterprise-catalog-card__footer button {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .enterprise-profile__trigger {
@@ -101,10 +106,6 @@
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
     padding: var(--pos-space-2);
-  }
-
-  .modern-pos-catalog-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   :is(.modern-pos-catalog, .modern-pos-cart) {
@@ -222,7 +223,6 @@
   }
 
   .modern-pos-catalog-grid {
-    grid-template-columns: minmax(0, 1fr);
     gap: var(--pos-space-2);
     padding: var(--pos-space-2);
   }

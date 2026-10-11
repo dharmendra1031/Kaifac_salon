@@ -83,17 +83,17 @@
 }
 
 .modern-payment-modal--split {
-  width: min(940px, 100%);
+  width: min(800px, 100%);
 }
 
 .payment-entry-layout {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: 10px;
   overflow-y: auto;
   background: #f5f8fa;
-  padding: 18px;
+  padding: 10px;
 }
 
 .payment-entry-layout > .alert {
@@ -105,11 +105,11 @@
   min-width: 0;
   display: grid;
   align-content: start;
-  gap: 14px;
+  gap: 8px;
   border: 1px solid var(--pos-border);
   border-radius: 14px;
   background: #fff;
-  padding: 18px;
+  padding: 12px;
   box-shadow: 0 6px 20px rgb(17 47 56 / 5%);
 }
 
@@ -129,7 +129,7 @@
 }
 .payment-entry-card input {
   width: 100%;
-  min-height: 48px;
+  min-height: 40px;
   border: 1px solid var(--pos-border-strong);
   border-radius: 9px;
   padding: 0 13px;
@@ -168,14 +168,14 @@
   font-weight: 800;
 }
 .payment-entry-card .payment-keypad {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 .payment-entry-card .payment-keypad button {
-  min-height: 48px;
-  font-size: 18px;
+  min-height: 38px;
+  font-size: 16px;
 }
 .payment-entry-card .modern-add-payment {
-  min-height: 50px;
+  min-height: 42px;
   border: 0;
   background: var(--pos-brand);
   color: #fff;
@@ -228,7 +228,7 @@
   gap: 10px;
 }
 .modern-payment-modal .modern-payment-actions > button {
-  min-height: 50px;
+  min-height: 42px;
   border-radius: 9px;
   font-weight: 800;
 }
@@ -243,8 +243,12 @@
   }
   .payment-entry-card,
   .payment-added-card {
-    padding: 14px;
+    padding: 10px;
   }
+}
+
+.modern-payment-modal .split-payment-methods button {
+  min-height: 40px;
 }
 
 .service-employee-picker {
@@ -839,6 +843,12 @@
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   overflow: hidden;
+}
+
+.pos-tools-workspace--reports {
+  height: auto;
+  max-height: calc(100dvh - 40px);
+  grid-template-rows: auto auto minmax(0, auto);
 }
 
 .invoice-history-filters {

@@ -26,11 +26,14 @@ public static partial class RdlcRenderVerifier
                 [new DayClosingEmployeeServiceRow("Synthetic Stylist", "Hair Cut", 1,
                     1m, 10m, 0m, 10m)],
                 [new DayClosingCategoryRow("Hair", 1m, 10m)],
-                new DayClosingInvoiceSummary(1, 1, 0, 0, 0),
+                new DayClosingInvoiceSummary(1, 1, 0, 0),
                 [new DayClosingMoneyRow("Total Collection", 10m)]);
             var pdf = DayClosingReportPdf.Render(report,
                 ReportBrandingData.Create("Synthetic Salon", null, null));
             ValidatePdf("Salon.Api.Reports.DayClosing.rdlc", true, pdf);
+            var arabicPdf = DayClosingReportPdf.Render(report,
+                ReportBrandingData.Create("Synthetic Salon", null, null), "ar");
+            ValidatePdf("Salon.Api.Reports.DayClosing.rdlc [ar]", true, arabicPdf);
         }
         catch (Exception exception)
         {

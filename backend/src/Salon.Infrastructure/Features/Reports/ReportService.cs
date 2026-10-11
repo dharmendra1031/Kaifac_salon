@@ -2,14 +2,17 @@ using Salon.Application.Abstractions;
 using Salon.Application.Features.Reports;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Persistence;
+using Salon.Infrastructure.Features.Pos;
 using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Features.Reports;
 
-public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUserContext currentUserContext) : IReportService
+public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUserContext currentUserContext,
+    PosAccessService posAccessService) : IReportService
 {
     private readonly SalonDbContext _dbContext = dbContext;
     private readonly ICurrentUserContext _currentUserContext = currentUserContext;
+    private readonly PosAccessService _posAccessService = posAccessService;
 
     public async Task<ReportBrandingResult> GetReportBrandingAsync(
         CancellationToken token = default)

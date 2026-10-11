@@ -1,4 +1,5 @@
 using Salon.Application.Features.Reports;
+using Salon.Application.Features.Pos;
 using Salon.Application.Abstractions;
 using Salon.Infrastructure.Features.Configuration;
 using System.Globalization;
@@ -13,6 +14,27 @@ public static class ReportEndpoints
 {
     public static IEndpointRouteBuilder MapReportEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGet("/api/reports/pos-employee-work", async (
+            DateOnly? from, DateOnly? to, long? employeeId, long? serviceId, int? page,
+            IReportService service, CancellationToken token) =>
+        {
+            if (from is null || to is null)
+                return Results.ValidationProblem(new Dictionary<string, string[]> {
+                    ["dateRange"] = ["Select a start and end date."] });
+            try
+            {
+                return Results.Ok(await service.GetPosEmployeeWorkAsync(
+                    from.Value, to.Value, employeeId, serviceId, page ?? 1, token));
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> {
+                    ["request"] = [exception.Message] });
+            }
+            catch (KeyNotFoundException) { return Results.NotFound(); }
+        }).WithTags("Reports")
+            .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+
         endpoints.MapGet("/api/reports/day-closing", async (
             DateOnly? date, long? branchId, long? registerSessionId,
             IReportService service, CancellationToken token) =>
@@ -36,7 +58,7 @@ public static class ReportEndpoints
             .RequireAvailableReportModule("daily-closing-report");
 
         endpoints.MapGet("/api/reports/day-closing/pdf", async (
-            DateOnly? date, long? branchId, long? registerSessionId,
+            DateOnly? date, long? branchId, long? registerSessionId, string? language,
             IReportService service, IWebHostEnvironment environment, CancellationToken token) =>
         {
             if (date is null || branchId is null)
@@ -51,7 +73,7 @@ public static class ReportEndpoints
                     brandingInfo.LogoUrl, brandingInfo.SalonId, environment, token);
                 var branding = ReportBrandingData.Create(
                     brandingInfo.SalonName, logo.Bytes, logo.Mime);
-                return Results.File(DayClosingReportPdf.Render(report, branding), "application/pdf",
+                return Results.File(DayClosingReportPdf.Render(report, branding, language), "application/pdf",
                     $"day-closing-{date:yyyy-MM-dd}-{branchId}.pdf");
             }
             catch (ArgumentException exception)

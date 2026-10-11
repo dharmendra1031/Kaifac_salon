@@ -30,8 +30,9 @@ export function getDayClosingPdf(
   date: string,
   branchId: number,
   registerSessionId: number | null,
+  language: 'en' | 'ar',
 ): Promise<Blob> {
-  const query = new URLSearchParams({ date, branchId: String(branchId) });
+  const query = new URLSearchParams({ date, branchId: String(branchId), language });
   if (registerSessionId !== null) query.set('registerSessionId', String(registerSessionId));
   return apiBlobRequest(`/api/reports/day-closing/pdf?${query}`, { token });
 }

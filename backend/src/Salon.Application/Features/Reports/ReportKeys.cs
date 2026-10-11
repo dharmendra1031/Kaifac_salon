@@ -6,6 +6,23 @@ namespace Salon.Application.Features.Reports;
 /// </summary>
 public static class ReportKeys
 {
+    private static readonly IReadOnlySet<string> DetailKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "daily-sales", "sales-summary", "customer-wise-sales", "net-sales-vs-gross-sales",
+        "invoice-wise-sales", "service-performance", "service-wise-quantity",
+        "service-wise-revenue", "service-wise-discount", "service-wise-tax",
+        "employee-sales", "product-performance", "top-selling-products-report",
+        "slow-moving-products", "discount-performance", "refund-return-report",
+        "cancelled-invoice-report", "void-invoice-report", "tax-summary",
+        "payment-reconciliation", "cash-collection", "knet-collection", "card-collection",
+        "online-payment-collection", "wamd-payment-collection", "cashier-wise-collection",
+        "branch-collection-report", "branch-wise-payment-method", "staff-wise-collection",
+        "commission-performance", "staff-target-vs-achievement",
+        "customer-birthday-report", "branch-service-performance", "branch-performance"
+    };
+
+    public static bool SupportsDetails(string reportKey) => DetailKeys.Contains(Normalize(reportKey));
+
     private static readonly IReadOnlyDictionary<string, string> Aliases =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

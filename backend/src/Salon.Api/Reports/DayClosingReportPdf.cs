@@ -7,29 +7,38 @@ namespace Salon.Api.Reports;
 
 public static class DayClosingReportPdf
 {
-    public static byte[] Render(DayClosingReportResult report, ReportBrandingData branding)
+    public static byte[] Render(DayClosingReportResult report, ReportBrandingData branding,
+        string? language = null)
     {
+        var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
         using var stream = typeof(DayClosingReportPdf).Assembly
             .GetManifestResourceStream("Salon.Api.Reports.DayClosing.rdlc")
             ?? throw new InvalidOperationException("Day Closing RDLC template is missing.");
         using var localReport = new LocalReport();
         localReport.LoadReportDefinition(stream);
         branding.AddTo(localReport);
-        using var rows = CreateRows(report);
+        using var rows = CreateRows(report, isArabic);
         localReport.DataSources.Add(new ReportDataSource("DayClosingRows", rows));
 
-        var culture = CultureInfo.GetCultureInfo("en-KW");
+        var culture = CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW");
         var openingCash = report.CashReconciliation.First(item => item.Label == "Opening Cash").Amount;
         localReport.SetParameters([
             new ReportParameter("DateText", report.Date.ToString("dd-MM-yyyy", culture)),
             new ReportParameter("BranchText", report.BranchName),
-            new ReportParameter("CashierText", report.Cashier),
-            new ReportParameter("OpeningCashText", Money(openingCash, report))
+            new ReportParameter("CashierText", Translate(report.Cashier, isArabic)),
+            new ReportParameter("OpeningCashText", Money(openingCash, report, isArabic)),
+            new ReportParameter("TitleText", Translate("Salon Day Closing Report", isArabic)),
+            new ReportParameter("SubtitleText", Translate("Daily Sales, Collection & Cash Reconciliation", isArabic)),
+            new ReportParameter("DateLabel", Translate("Date", isArabic)),
+            new ReportParameter("BranchLabel", Translate("Branch", isArabic)),
+            new ReportParameter("CashierLabel", Translate("Cashier", isArabic)),
+            new ReportParameter("OpeningCashLabel", Translate("Opening Cash", isArabic)),
+            new ReportParameter("ReportLanguage", isArabic ? "ar" : "en")
         ]);
         return localReport.Render("PDF");
     }
 
-    private static DataTable CreateRows(DayClosingReportResult report)
+    private static DataTable CreateRows(DayClosingReportResult report, bool isArabic)
     {
         var rows = new DataTable("DayClosingRows") { Locale = CultureInfo.InvariantCulture };
         foreach (var name in new[] { "RowKind", "C1", "C2", "C3", "C4", "C5", "C6", "C7" })
@@ -40,61 +49,130 @@ public static class DayClosingReportPdf
             rows.Rows.Add(kind, c1, c2, c3, c4, c5, c6, c7);
         void MoneyRows(string title, IEnumerable<DayClosingMoneyRow> source, bool pendingCash = false)
         {
-            Add("Section", title);
-            Add("Header", "Particulars", c7: "Amount");
+            Add("Section", Translate(title, isArabic));
+            Add("Header", Translate("Particulars", isArabic), c7: Translate("Amount", isArabic));
             foreach (var item in source)
             {
                 var pending = pendingCash && !report.CashReconciliationComplete &&
                     item.Label is "Expected Cash" or "Actual Cash Counted" or "Difference";
                 Add(item.Label is "Total Collection" or "Difference" ? "Total" : "Data",
-                    item.Label, c7: pending ? "Pending register close" : Money(item.Amount, report));
+                    Translate(item.Label, isArabic), c7: pending
+                        ? Translate("Pending register close", isArabic)
+                        : Money(item.Amount, report, isArabic));
             }
         }
 
-        Add("Section", "1. Sales Summary");
-        Add("Header", "Particulars", c4: "Qty", c7: "Amount");
+        Add("Section", Translate("1. Sales Summary", isArabic));
+        Add("Header", Translate("Particulars", isArabic),
+            c4: Translate("Qty", isArabic), c7: Translate("Amount", isArabic));
         foreach (var item in report.SalesSummary)
             Add(item.Label is "Net Sales" or "Net Collection" ? "Total" : "Data",
-                item.Label, c4: item.Quantity == 0 ? "" : Quantity(item.Quantity),
-                c7: Money(item.Amount, report));
+                Translate(item.Label, isArabic),
+                c4: item.Quantity == 0 ? "" : Quantity(item.Quantity, isArabic),
+                c7: Money(item.Amount, report, isArabic));
         MoneyRows("2. Payment Mode Summary", report.PaymentModes);
         MoneyRows("3. Cash Reconciliation", report.CashReconciliation, pendingCash: true);
 
-        Add("Section", "4. Employee-wise Service Summary");
-        Add("Header", "Employee / Service By", "Service Name", "No. of Services", "Qty",
-            "Gross Amount", "Discount", "Net Amount");
+        Add("Section", Translate("4. Employee-wise Service Summary", isArabic));
+        Add("Header", Translate("Employee / Service By", isArabic),
+            Translate("Service Name", isArabic), Translate("No. of Services", isArabic),
+            Translate("Qty", isArabic), Translate("Gross Amount", isArabic),
+            Translate("Discount", isArabic), Translate("Net Amount", isArabic));
         foreach (var item in report.EmployeeServiceSummary)
             Add("Data", item.Employee, item.ServiceName,
                 item.NumberOfServices.ToString(CultureInfo.InvariantCulture),
-                Quantity(item.Quantity), Money(item.GrossAmount, report),
-                Money(item.Discount, report), Money(item.NetAmount, report));
+                Quantity(item.Quantity, isArabic), Money(item.GrossAmount, report, isArabic),
+                Money(item.Discount, report, isArabic), Money(item.NetAmount, report, isArabic));
 
-        Add("Section", "5. Service Category Summary");
-        Add("Header", "Category", c4: "Qty", c7: "Amount");
+        Add("Section", Translate("5. Service Category Summary", isArabic));
+        Add("Header", Translate("Category", isArabic),
+            c4: Translate("Qty", isArabic), c7: Translate("Amount", isArabic));
         foreach (var item in report.ServiceCategorySummary)
-            Add("Data", item.Category, c4: Quantity(item.Quantity), c7: Money(item.Amount, report));
-        Add("Total", "Total", c4: Quantity(report.ServiceCategorySummary.Sum(item => item.Quantity)),
-            c7: Money(report.ServiceCategorySummary.Sum(item => item.Amount), report));
+            Add("Data", item.Category, c4: Quantity(item.Quantity, isArabic),
+                c7: Money(item.Amount, report, isArabic));
+        Add("Total", Translate("Total", isArabic),
+            c4: Quantity(report.ServiceCategorySummary.Sum(item => item.Quantity), isArabic),
+            c7: Money(report.ServiceCategorySummary.Sum(item => item.Amount), report, isArabic));
 
-        Add("Section", "6. Invoice Summary");
-        Add("Header", "Particulars", c7: "Count");
+        Add("Section", Translate("6. Invoice Summary", isArabic));
+        Add("Header", Translate("Particulars", isArabic), c7: Translate("Count", isArabic));
         var invoice = report.InvoiceSummary;
-        Add("Data", "Total Invoices", c7: invoice.TotalInvoices.ToString());
-        Add("Data", "Paid Invoices", c7: invoice.PaidInvoices.ToString());
-        Add("Data", "Credit / Due Invoices", c7: invoice.CreditDueInvoices.ToString());
-        Add("Data", "Cancelled Invoices", c7: invoice.CancelledInvoices.ToString());
-        Add("Data", "Refund Invoices", c7: invoice.RefundInvoices.ToString());
+        Add("Data", Translate("Total Invoices", isArabic), c7: invoice.TotalInvoices.ToString());
+        Add("Data", Translate("Paid Invoices", isArabic), c7: invoice.PaidInvoices.ToString());
+        Add("Data", Translate("Cancelled Invoices", isArabic), c7: invoice.CancelledInvoices.ToString());
+        Add("Data", Translate("Refund Invoices", isArabic), c7: invoice.RefundInvoices.ToString());
 
         MoneyRows("7. Final Closing", report.FinalClosing);
-        Add("Signature", "Prepared By: __________", "Checked By: __________",
-            "Manager / Cashier Signature: __________");
+        Add("Signature", Translate("Prepared By", isArabic) + ": __________",
+            Translate("Checked By", isArabic) + ": __________",
+            Translate("Manager / Cashier Signature", isArabic) + ": __________");
         return rows;
     }
 
-    private static string Money(decimal value, DayClosingReportResult report) =>
+    private static string Money(decimal value, DayClosingReportResult report, bool isArabic) =>
         value.ToString($"N{Math.Clamp(report.CurrencyDecimalDigits, 0, 6)}",
-            CultureInfo.GetCultureInfo("en-KW")) + " " + report.CurrencyCode;
+            CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW")) + " " + report.CurrencyCode;
 
-    private static string Quantity(decimal value) =>
-        value.ToString("0.###", CultureInfo.InvariantCulture);
+    private static string Quantity(decimal value, bool isArabic) =>
+        value.ToString("0.###", CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW"));
+
+    private static string Translate(string text, bool isArabic)
+    {
+        if (!isArabic) return text;
+        return text switch
+        {
+            "Salon Day Closing Report" => "تقرير إغلاق اليوم للصالون",
+            "Daily Sales, Collection & Cash Reconciliation" => "المبيعات اليومية والتحصيل وتسوية النقد",
+            "Date" => "التاريخ",
+            "Branch" => "الفرع",
+            "Cashier" => "أمين الصندوق",
+            "All cashiers" => "جميع أمناء الصندوق",
+            "Opening Cash" => "الرصيد النقدي الافتتاحي",
+            "Particulars" => "البند",
+            "Amount" => "المبلغ",
+            "Qty" => "الكمية",
+            "Count" => "العدد",
+            "1. Sales Summary" => "١. ملخص المبيعات",
+            "2. Payment Mode Summary" => "٢. ملخص طرق الدفع",
+            "3. Cash Reconciliation" => "٣. تسوية النقد",
+            "4. Employee-wise Service Summary" => "٤. ملخص الخدمات حسب الموظف",
+            "5. Service Category Summary" => "٥. ملخص فئات الخدمات",
+            "6. Invoice Summary" => "٦. ملخص الفواتير",
+            "7. Final Closing" => "٧. الإغلاق النهائي",
+            "Service Sales" => "مبيعات الخدمات",
+            "Product Sales" => "مبيعات المنتجات",
+            "Gross Sales" => "إجمالي المبيعات",
+            "Discount" => "الخصم",
+            "Net Sales" => "صافي المبيعات",
+            "Refund / Return" => "الاسترداد / المرتجعات",
+            "Net Collection" => "صافي التحصيل",
+            "Cash" => "نقداً",
+            "Cash Sales" => "المبيعات النقدية",
+            "Cash Refund" => "الاسترداد النقدي",
+            "Other Cash Received" => "مبالغ نقدية أخرى مستلمة",
+            "Expected Cash" => "النقد المتوقع",
+            "Actual Cash Counted" => "النقد الفعلي المعدود",
+            "Difference" => "الفرق",
+            "Pending register close" => "بانتظار إغلاق الصندوق",
+            "Employee / Service By" => "الموظف / مقدم الخدمة",
+            "Service Name" => "اسم الخدمة",
+            "No. of Services" => "عدد الخدمات",
+            "Gross Amount" => "المبلغ الإجمالي",
+            "Net Amount" => "صافي المبلغ",
+            "Category" => "الفئة",
+            "Total" => "الإجمالي",
+            "Total Invoices" => "إجمالي الفواتير",
+            "Paid Invoices" => "الفواتير المدفوعة",
+            "Cancelled Invoices" => "الفواتير الملغاة",
+            "Refund Invoices" => "فواتير الاسترداد",
+            "Total Discount" => "إجمالي الخصم",
+            "Refund" => "الاسترداد",
+            "Total Collection" => "إجمالي التحصيل",
+            "Unavailable methods" => "طرق دفع غير متاحة حالياً",
+            "Prepared By" => "أعده",
+            "Checked By" => "راجعه",
+            "Manager / Cashier Signature" => "توقيع المدير / أمين الصندوق",
+            _ => text
+        };
+    }
 }

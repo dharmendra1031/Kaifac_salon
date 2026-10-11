@@ -132,7 +132,7 @@
               <Paragraph>
                 <TextRuns>
                   <TextRun>
-                    <Value>SALON DAY CLOSING REPORT</Value>
+                    <Value>=Parameters!TitleText.Value</Value>
                     <Style>
                       <FontSize>16pt</FontSize>
                       <FontWeight>Bold</FontWeight>
@@ -164,7 +164,7 @@
               <Paragraph>
                 <TextRuns>
                   <TextRun>
-                    <Value>Daily Sales, Collection &amp; Cash Reconciliation</Value>
+                    <Value>=Parameters!SubtitleText.Value</Value>
                     <Style>
                       <FontSize>10pt</FontSize>
                       <Color>#172b3a</Color>
@@ -195,7 +195,7 @@
               <Paragraph>
                 <TextRuns>
                   <TextRun>
-                    <Value>= "Date: " &amp; Parameters!DateText.Value</Value>
+                    <Value>= Parameters!DateLabel.Value &amp; ": " &amp; Parameters!DateText.Value</Value>
                     <Style>
                       <FontSize>8pt</FontSize>
                       <FontWeight>Bold</FontWeight>
@@ -204,7 +204,7 @@
                   </TextRun>
                 </TextRuns>
                 <Style>
-                  <TextAlign>Left</TextAlign>
+                  <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
                 </Style>
               </Paragraph>
             </Paragraphs>
@@ -227,7 +227,7 @@
               <Paragraph>
                 <TextRuns>
                   <TextRun>
-                    <Value>= "Branch: " &amp; Parameters!BranchText.Value</Value>
+                    <Value>= Parameters!BranchLabel.Value &amp; ": " &amp; Parameters!BranchText.Value</Value>
                     <Style>
                       <FontSize>8pt</FontSize>
                       <FontWeight>Bold</FontWeight>
@@ -236,7 +236,7 @@
                   </TextRun>
                 </TextRuns>
                 <Style>
-                  <TextAlign>Left</TextAlign>
+                  <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
                 </Style>
               </Paragraph>
             </Paragraphs>
@@ -259,7 +259,7 @@
               <Paragraph>
                 <TextRuns>
                   <TextRun>
-                    <Value>= "Cashier: " &amp; Parameters!CashierText.Value</Value>
+                    <Value>= Parameters!CashierLabel.Value &amp; ": " &amp; Parameters!CashierText.Value</Value>
                     <Style>
                       <FontSize>8pt</FontSize>
                       <FontWeight>Bold</FontWeight>
@@ -268,7 +268,7 @@
                   </TextRun>
                 </TextRuns>
                 <Style>
-                  <TextAlign>Left</TextAlign>
+                  <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
                 </Style>
               </Paragraph>
             </Paragraphs>
@@ -291,7 +291,7 @@
               <Paragraph>
                 <TextRuns>
                   <TextRun>
-                    <Value>= "Opening Cash: " &amp; Parameters!OpeningCashText.Value</Value>
+                    <Value>= Parameters!OpeningCashLabel.Value &amp; ": " &amp; Parameters!OpeningCashText.Value</Value>
                     <Style>
                       <FontSize>8pt</FontSize>
                       <FontWeight>Bold</FontWeight>
@@ -300,7 +300,7 @@
                   </TextRun>
                 </TextRuns>
                 <Style>
-                  <TextAlign>Left</TextAlign>
+                  <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
                 </Style>
               </Paragraph>
             </Paragraphs>
@@ -363,7 +363,7 @@
                                 </TextRun>
                               </TextRuns>
                               <Style>
-                                <TextAlign>Left</TextAlign>
+                                <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
                               </Style>
                             </Paragraph>
                           </Paragraphs>
@@ -401,7 +401,7 @@
                                 </TextRun>
                               </TextRuns>
                               <Style>
-                                <TextAlign>Left</TextAlign>
+                                <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
                               </Style>
                             </Paragraph>
                           </Paragraphs>
@@ -658,6 +658,34 @@
     </ReportSection>
   </ReportSections>
   <ReportParameters>
+    <ReportParameter Name="ReportLanguage">
+      <DataType>String</DataType>
+      <Prompt>ReportLanguage</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="TitleText">
+      <DataType>String</DataType>
+      <Prompt>TitleText</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="SubtitleText">
+      <DataType>String</DataType>
+      <Prompt>SubtitleText</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="DateLabel">
+      <DataType>String</DataType>
+      <Prompt>DateLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="BranchLabel">
+      <DataType>String</DataType>
+      <Prompt>BranchLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="CashierLabel">
+      <DataType>String</DataType>
+      <Prompt>CashierLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="OpeningCashLabel">
+      <DataType>String</DataType>
+      <Prompt>OpeningCashLabel</Prompt>
+    </ReportParameter>
     <ReportParameter Name="DateText">
       <DataType>String</DataType>
       <Prompt>DateText</Prompt>

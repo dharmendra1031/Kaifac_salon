@@ -133,11 +133,11 @@ export function PosHeader({
           aria-controls="pos-tools-dialog"
           aria-haspopup="dialog"
           onClick={() => onOpenTools('held')}
-          title={toolsCopy.heldBills}
+          title={toolsCopy.tools}
           type="button"
         >
           <ToolsIcon />
-          <span>{toolsCopy.heldBills}</span>
+          <span>{toolsCopy.tools}</span>
         </button>
       </div>
 

@@ -1,5 +1,6 @@
 using Salon.Application.Features.Reports;
 using Salon.Domain.Entities;
+using Salon.Infrastructure.Features.Pos;
 using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Features.Reports;
@@ -30,11 +31,12 @@ public sealed partial class ReportService
         var cashier = session is null ? "All cashiers" : cashierNames[session.CashierUserId];
         var selectedSessions = session is null ? sessions : new[] { session };
 
-        var timeZoneId = await _dbContext.Branches.AsNoTracking()
+        var branchSettings = await _dbContext.Branches.AsNoTracking()
             .Where(item => item.Id == branch.BranchId && item.SalonId == branch.SalonId)
-            .Select(item => item.Settings.TimeZoneId ?? item.TimeZoneId)
+            .Select(item => new { TimeZoneId = item.Settings.TimeZoneId ?? item.TimeZoneId,
+                item.CountryCode })
             .SingleAsync(token);
-        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(branchSettings.TimeZoneId);
         var dayStart = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue), timeZone);
         var dayEnd = TimeZoneInfo.ConvertTimeToUtc(date.AddDays(1).ToDateTime(TimeOnly.MinValue), timeZone);
         var startUtc = session?.OpenedAtUtc ?? dayStart;
@@ -79,6 +81,24 @@ public sealed partial class ReportService
             .Select(item => new { item.Id, Category = item.Category.NameEnglish })
             .ToDictionaryAsync(item => item.Id, item => item.Category, token);
 
+        var configuredMethods = await _dbContext.SalonPaymentMethods.AsNoTracking()
+            .Where(item => item.SalonId == branch.SalonId && item.IsEnabled &&
+                           item.PaymentMethod.IsActive && item.PaymentMethod.DeletedAtUtc == null)
+            .Select(item => new { item.PaymentMethodId, item.PaymentMethod.Code,
+                item.DisplayName, item.DisplayOrder })
+            .ToArrayAsync(token);
+        var overrides = await _dbContext.BranchPaymentMethodOverrides.AsNoTracking()
+            .Where(item => item.BranchId == branch.BranchId)
+            .ToDictionaryAsync(item => item.PaymentMethodId, token);
+        var allowedCodes = PosPaymentMethodPolicy.AllowedCodes(branchSettings.CountryCode ?? string.Empty);
+        var enabledMethods = configuredMethods
+            .Where(item => allowedCodes.Contains(item.Code) &&
+                           (!overrides.TryGetValue(item.PaymentMethodId, out var setting) || setting.IsEnabled))
+            .OrderBy(item => overrides.TryGetValue(item.PaymentMethodId, out var setting)
+                ? setting.DisplayOrder ?? item.DisplayOrder : item.DisplayOrder)
+            .ThenBy(item => item.Code)
+            .ToArray();
+
         var payments = await _dbContext.InvoicePayments.AsNoTracking()
             .Where(item => item.SalonId == branch.SalonId && item.BranchId == branch.BranchId &&
                            item.Status == InvoicePaymentStatuses.Succeeded &&
@@ -108,14 +128,15 @@ public sealed partial class ReportService
             .ToDictionary(group => group.Key, group => group.Sum(item =>
                 item.Direction == InvoicePaymentDirections.Refund ? -item.Amount : item.Amount),
                 StringComparer.OrdinalIgnoreCase);
-        decimal Mode(string code) => paymentGroups.GetValueOrDefault(code);
-        var cash = Mode("CASH");
-        var knet = Mode("KNET");
-        var card = Mode("CARD");
-        var other = paymentGroups.Where(item => item.Key is not ("CASH" or "KNET" or "CARD"))
-            .Sum(item => item.Value);
+        var cash = paymentGroups.GetValueOrDefault("CASH");
         var totalCollection = payments.Sum(item =>
             item.Direction == InvoicePaymentDirections.Refund ? -item.Amount : item.Amount);
+        var methodRows = enabledMethods.Select(item =>
+            new DayClosingMoneyRow(item.DisplayName, paymentGroups.GetValueOrDefault(item.Code)))
+            .ToArray();
+        var unconfiguredCollection = totalCollection - methodRows.Sum(item => item.Amount);
+        var collectionRows = unconfiguredCollection == 0m ? methodRows :
+            [..methodRows, new DayClosingMoneyRow("Unavailable methods", unconfiguredCollection)];
 
         var opening = selectedSessions.Sum(item => item.OpeningFloatAmount);
         var cashReceived = selectedSessions.Sum(item => item.CashReceivedAmount ?? 0m);
@@ -142,10 +163,8 @@ public sealed partial class ReportService
                 group.Sum(item => item.Quantity), group.Sum(item => item.LineTotalAmount)))
             .ToArray();
 
-        var paymentModes = new[] {
-            new DayClosingMoneyRow("Cash", cash), new DayClosingMoneyRow("KNET", knet),
-            new DayClosingMoneyRow("Credit Card", card), new DayClosingMoneyRow("Other", other),
-            new DayClosingMoneyRow("Total Collection", totalCollection) };
+        DayClosingMoneyRow[] paymentModes = [..collectionRows,
+            new("Total Collection", totalCollection)];
         return new DayClosingReportResult(date, branch.BranchId, branch.Name, registerSessionId,
             cashier, branch.CurrencyCode, branch.CurrencyDigits, complete,
             sessions.Select(item => new DayClosingSessionOption(item.Id,
@@ -165,13 +184,11 @@ public sealed partial class ReportService
             employeeRows, categoryRows,
             new DayClosingInvoiceSummary(invoices.Length,
                 posted.Count(item => item.SettlementStatus == InvoiceSettlementStatuses.Paid),
-                posted.Count(item => item.SettlementStatus != InvoiceSettlementStatuses.Paid),
                 invoices.Count(item => item.Status == InvoiceStatuses.Voided),
                 returns.Select(item => item.InvoiceId).Distinct().Count()),
             [new("Gross Sales", gross), new("Total Discount", discount),
              new("Refund", refund), new("Net Sales", netSales - refund),
-             new("Cash Collection", cash), new("KNET Collection", knet),
-             new("Card Collection", card), new("Other Collection", other),
+             ..collectionRows.Select(item => new DayClosingMoneyRow(item.Label + " Collection", item.Amount)),
              new("Total Collection", totalCollection)]);
     }
 }

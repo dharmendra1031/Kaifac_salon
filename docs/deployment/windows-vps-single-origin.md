@@ -18,6 +18,36 @@ C:\Sites\Salon\                 <- IIS website physical path
 
 The API handles `https://YOUR-DOMAIN/api/*` and `/health/*`. The same API serves `/uploads/*`. Admin routes fall back to the Admin index; POS routes fall back to the POS index. Unknown API and upload paths return 404, not Admin HTML. No extra IIS applications, URL Rewrite rules, or second ports are needed.
 
+## Updating the existing saloonshams.com site
+
+This VPS already hosts two sites using this project. Update only the existing `saloonshams.com` IIS website. The VPS screenshot shows `C:\HostingSpaces\admin\saloonshams.com` containing `data`, `logs`, and `wwwroot`; this is the hosting-space folder, not proof of the IIS website's physical path. Read the `saloonshams.com` website's **Basic Settings** in IIS before copying files, and use the exact physical path displayed there. Do not copy the package into the hosting-space parent or the other site's folder.
+
+The production database is recorded as `saloonshams` in `docs/testing-regression-plan.md`. Before any migration, verify that the existing site's effective `.env` connection string points to that same database. The IIS application pool name and exact physical path are not recorded in this repository; identify them from this site's IIS settings. Stop and restart only that application pool. Back up this site's database, physical folder, and `wwwroot\uploads` before replacing files. Keep its existing production `.env` and uploads. Do not use the local LocalDB `.env` or the other site's settings.
+
+Extract the ZIP into a staging folder outside the live physical path. Extracting directly into the running site's `wwwroot` can leave a partial deployment when IIS has DLLs locked. Stop only the `saloonshams.com` app pool, then copy the staged package **contents** into the verified physical path. The package does not contain `.env` or uploads; preserve both in the live site. For the current package, after transferring `saloonshams-release-06.zip` to `C:\Temp` on the VPS:
+
+```powershell
+$siteRoot = 'C:\HostingSpaces\admin\saloonshams.com\wwwroot' # confirmed in IIS Basic Settings
+$staging = 'C:\Temp\saloonshams-release-06'
+if (Test-Path -LiteralPath $staging) { throw 'Use a new empty staging folder' }
+Expand-Archive -LiteralPath 'C:\Temp\saloonshams-release-06.zip' -DestinationPath $staging
+@('web.config', 'Salon.Api.dll', 'wwwroot\index.html', 'wwwroot\pos\index.html') | ForEach-Object {
+    if (!(Test-Path -LiteralPath (Join-Path $staging $_))) { throw "Package is missing $_" }
+}
+Copy-Item -Path (Join-Path $staging '*') -Destination $siteRoot -Recurse -Force
+```
+
+Check that this site's existing production `.env` still points to the `saloonshams` database. Run the migration/seed command from the verified site path while its app pool is stopped:
+
+```powershell
+Push-Location $siteRoot
+dotnet .\Salon.Api.dll --seed-foundation --expected-database=saloonshams
+if ($LASTEXITCODE -ne 0) { throw 'saloonshams migration/seed failed' }
+Pop-Location
+```
+
+Start that same app pool, then run `./scripts/check-single-site.ps1 -BaseUrl 'https://saloonshams.com'` from the repository (or verify the equivalent URLs below on the VPS). The instructions for creating a *new* IIS website and database in the next section do not apply to this existing-site update.
+
 ## Same VPS, another client already running
 
 The existing client site must remain untouched. Before copying or seeding, verify these are **different** for the new client:

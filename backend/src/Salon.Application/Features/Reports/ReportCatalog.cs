@@ -1,20 +1,21 @@
 namespace Salon.Application.Features.Reports;
 
 /// <summary>
-/// Master Burhan Salon report catalog.
+/// Master report catalog.
 /// Keep user-facing report names here and map duplicate calculations through ReportKeys.
 /// A report is marked ready only when its query/filter contract is implemented and safe to print.
 /// </summary>
 public static class ReportCatalog
 {
     private static ReportDefinitionResult Ready(string key, string title) =>
-        new(key, title, $"{title} with screen, export and PDF support.", true);
+        new(key, title, $"{title} with screen, export and PDF support.", true,
+            SupportsDetails: ReportKeys.SupportsDetails(key));
 
     private static ReportDefinitionResult Setup(string key, string title) =>
         new(
             key,
             title,
-            $"{title} is part of the approved Burhan Salon reporting scope.",
+            $"{title} is part of the planned reporting scope.",
             false,
             "Report query, filters and RDLC dataset are being completed against the available business data.");
 

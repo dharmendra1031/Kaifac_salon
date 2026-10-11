@@ -1,29 +1,155 @@
-.day-closing-report { min-width: 0; }
-.day-closing-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 16px 0; }
-.day-closing-controls label { color: #4d6275; font-size: 12px; font-weight: 700; }
-.day-closing-controls .select-shell { min-width: 240px; }
-.day-closing-sheet { max-width: 1060px; margin: 0 auto 24px; padding: 32px; background: #fff; border: 1px solid #dce7ef; border-radius: 14px; color: #172b3a; box-shadow: 0 8px 26px rgb(31 63 86 / 0.055); }
-.day-closing-heading { text-align: center; }
-.day-closing-heading h2 { margin: 0; font-size: 22px; letter-spacing: .04em; }
-.day-closing-heading p { margin: 7px 0 22px; color: #587084; }
-.day-closing-heading dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 32px; margin: 0; text-align: start; }
-.day-closing-heading dl div { display: flex; gap: 12px; border-bottom: 1px solid #e7edf2; padding: 7px 0; }
-.day-closing-heading dt { min-width: 100px; color: #52687b; font-weight: 700; }
-.day-closing-heading dd { margin: 0; }
-.day-closing-sheet section { margin-top: 28px; break-inside: avoid; }
-.day-closing-sheet h3 { margin: 0 0 10px; padding-bottom: 7px; border-bottom: 2px solid #304b60; font-size: 16px; }
-.day-closing-sheet table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.day-closing-sheet th, .day-closing-sheet td { padding: 9px 8px; border-bottom: 1px solid #e7edf2; text-align: start; }
-.day-closing-sheet thead { background: #f5f8fa; }
-.day-closing-sheet tbody th { font-weight: 500; }
-.day-closing-sheet .numeric { text-align: end; white-space: nowrap; }
-.day-closing-sheet tfoot { font-weight: 800; }
-.day-closing-scroll { overflow-x: auto; }
-.day-closing-scroll table { min-width: 850px; }
-.day-closing-pending, .day-closing-empty { color: #805b13; margin: 10px 0; }
-.day-closing-signatures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; margin-top: 42px; font-size: 12px; }
+.day-closing-report {
+  min-width: 0;
+}
+.day-closing-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+}
+.day-closing-controls__scope {
+  flex: 1 1 280px;
+  max-width: 420px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.day-closing-controls label {
+  color: #4d6275;
+  font-size: 12px;
+  font-weight: 700;
+}
+.day-closing-controls .select-shell {
+  width: 100%;
+  min-width: 0;
+}
+.day-closing-sheet {
+  width: 100%;
+  max-width: 1060px;
+  min-width: 0;
+  margin: 0 auto 24px;
+  padding: 32px;
+  background: #fff;
+  border: 1px solid #dce7ef;
+  border-radius: 14px;
+  color: #172b3a;
+  box-shadow: 0 8px 26px rgb(31 63 86 / 0.055);
+}
+.day-closing-heading {
+  text-align: center;
+}
+.day-closing-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+}
+html[dir='rtl'] .day-closing-heading h2 {
+  letter-spacing: normal;
+}
+.day-closing-heading p {
+  margin: 7px 0 22px;
+  color: #587084;
+}
+.day-closing-heading dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+  margin: 0;
+  text-align: start;
+}
+.day-closing-heading dl div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 12px;
+  border-bottom: 1px solid #e7edf2;
+  padding: 7px 0;
+}
+.day-closing-heading dt {
+  min-width: 100px;
+  color: #52687b;
+  font-weight: 700;
+}
+.day-closing-heading dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.day-closing-sheet section {
+  margin-top: 28px;
+  break-inside: avoid;
+}
+.day-closing-sheet h3 {
+  margin: 0 0 10px;
+  padding-bottom: 7px;
+  border-bottom: 2px solid #304b60;
+  font-size: 16px;
+}
+.dashboard-main .day-closing-sheet table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.day-closing-sheet th,
+.day-closing-sheet td {
+  padding: 9px 8px;
+  border-bottom: 1px solid #e7edf2;
+  text-align: start;
+}
+.day-closing-sheet thead {
+  background: #f5f8fa;
+}
+.day-closing-sheet tbody th {
+  font-weight: 500;
+}
+.day-closing-sheet .numeric {
+  text-align: end;
+  white-space: nowrap;
+}
+.day-closing-sheet tfoot {
+  font-weight: 800;
+}
+.day-closing-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.dashboard-main .day-closing-scroll table {
+  min-width: 850px;
+}
+.day-closing-pending,
+.day-closing-empty {
+  color: #805b13;
+  margin: 10px 0;
+}
+.day-closing-signatures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 42px;
+  font-size: 12px;
+}
 @media (max-width: 700px) {
-  .day-closing-sheet { padding: 18px; }
-  .day-closing-heading dl { grid-template-columns: 1fr; }
-  .day-closing-sheet h3 { font-size: 14px; }
+  .day-closing-sheet {
+    padding: 16px;
+  }
+  .day-closing-heading dl {
+    grid-template-columns: 1fr;
+  }
+  .day-closing-sheet h3 {
+    font-size: 14px;
+  }
+  .day-closing-sheet th,
+  .day-closing-sheet td {
+    padding: 8px 6px;
+    overflow-wrap: anywhere;
+  }
+  .day-closing-controls__scope,
+  .day-closing-controls > button {
+    max-width: none;
+    width: 100%;
+  }
 }

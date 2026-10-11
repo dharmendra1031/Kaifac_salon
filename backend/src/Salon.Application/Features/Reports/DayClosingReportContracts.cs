@@ -6,7 +6,7 @@ public sealed record DayClosingEmployeeServiceRow(string Employee, string Servic
     int NumberOfServices, decimal Quantity, decimal GrossAmount, decimal Discount, decimal NetAmount);
 public sealed record DayClosingCategoryRow(string Category, decimal Quantity, decimal Amount);
 public sealed record DayClosingInvoiceSummary(int TotalInvoices, int PaidInvoices,
-    int CreditDueInvoices, int CancelledInvoices, int RefundInvoices);
+    int CancelledInvoices, int RefundInvoices);
 public sealed record DayClosingSessionOption(long Id, string Cashier, DateTime OpenedAtUtc,
     DateTime? ClosedAtUtc);
 

@@ -9,3 +9,11 @@ export function isUncertainSaleCompletionError(error: unknown): boolean {
     error instanceof ApiError && (error.status === 0 || error.status === 408 || error.status >= 500)
   );
 }
+
+export function isSaleKeyConflict(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 409 &&
+    error.message === 'The idempotency key was used for a different POS sale.'
+  );
+}

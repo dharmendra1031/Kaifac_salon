@@ -31,6 +31,7 @@ interface ServiceFormProps {
   currencyCode: string;
   currencyDecimalDigits: number;
   onClose: () => void;
+  onEditExisting: (service: SalonService) => void;
   onSaved: (service: SalonService) => void;
 }
 
@@ -58,6 +59,7 @@ export function ServiceForm({
   currencyCode,
   currencyDecimalDigits,
   onClose,
+  onEditExisting,
   onSaved,
 }: ServiceFormProps) {
   const { t } = useLocale();
@@ -97,6 +99,12 @@ export function ServiceForm({
   const submitLock = useRef(false);
 
   const isEditing = Boolean(service);
+  const existingService = !service
+    ? services.find((item) =>
+        item.nameEnglish.trim().toLocaleLowerCase() === draft.nameEnglish.trim().toLocaleLowerCase() &&
+        item.nameEnglish.trim().length > 0,
+      )
+    : undefined;
 
   const visibleBranches = useMemo(() => {
     const query = branchSearch.trim().toLocaleLowerCase();
@@ -415,6 +423,22 @@ export function ServiceForm({
               message={error.message}
             />
           )}
+
+        {existingService && (
+          <InlineAlert
+            title={t('Service already exists')}
+            message={t('Edit the existing service and select the additional branch to make it available there.')}
+          />
+        )}
+        {existingService && (
+          <ActionButton
+            disabled={isSubmitting}
+            onClick={() => onEditExisting(existingService)}
+            type="button"
+          >
+            {t('Edit existing service')}: {existingService.nameEnglish}
+          </ActionButton>
+        )}
 
         <form
           className="editor-form"

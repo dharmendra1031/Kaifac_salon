@@ -44,52 +44,6 @@ import type {
 
 type ReportViewMode = 'summary' | 'details';
 
-const detailReportKeys = new Set([
-  // Sales reports.
-  'daily-sales',
-  'sales-summary',
-  'invoice-wise-sales',
-  'branch-performance',
-  'service-performance',
-  'product-wise-sales',
-  'staff-wise-sales',
-  'customer-wise-sales',
-  'discount-report',
-  'cancelled-invoice-report',
-  'refund-return-report',
-  'void-invoice-report',
-  'tax-vat-sales-report',
-  'net-sales-vs-gross-sales',
-
-  // Branch / staff / customer / service / product reports.
-  'branch-sales-comparison',
-  'branch-collection-report',
-  'branch-wise-payment-method',
-  'staff-incentive-report',
-  'staff-target-vs-achievement',
-  'customer-birthday-report',
-  'service-wise-quantity',
-  'service-wise-revenue',
-  'service-wise-discount',
-  'service-wise-tax',
-  'staff-wise-service-performance',
-  'branch-wise-service-performance',
-  'top-selling-products-report',
-  'slow-moving-products',
-
-  // Payment / collection reports.
-  'payment-collection-report',
-  'cash-collection',
-  'knet-collection',
-  'card-collection',
-  'online-payment-collection',
-  'wamd-payment-collection',
-  'payment-method-summary',
-  'cashier-wise-collection',
-  'branch-wise-collection',
-  'staff-wise-collection',
-]);
-
 const singleDateReportKeys = new Set([
   'daily-sales',
   'daily-sales-summary',
@@ -304,11 +258,12 @@ export function ReportsPage() {
   const definition = catalogDefinition ?? {
     ...fallbackDefinition,
     isAvailable: true,
+    supportsDetails: fallbackDefinition.key !== 'sales-performance',
     setupMessage: null,
   };
 
   const isSingleDateReport = singleDateReportKeys.has(reportKey);
-  const supportsDetails = detailReportKeys.has(reportKey);
+  const supportsDetails = definition.supportsDetails;
   const usesBranchFilter =
     supportsDetails || categoryKey === 'branch-reports' || reportKey === 'daily-closing-report';
 
@@ -731,6 +686,7 @@ export function ReportsPage() {
         activeTabularReport?.currencyDecimalDigits ?? report?.currencyDecimalDigits ?? 3,
     }).format(value);
   const totalRows = activeTabularReport?.totalCount ?? 0;
+  const formatCount = (value: number) => new Intl.NumberFormat(numberLocale).format(value);
   const hasActiveReportData = activeTabularReport !== null && totalRows > 0;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
   const formatTabularValue = (item: TabularReport['rows'][number]): string => {
@@ -898,7 +854,7 @@ export function ReportsPage() {
       breadcrumbs={[t('Management'), t('Reports')]}
       className="reports-page"
       title={t(definition.title)}
-      subtitle={t(definition.description)}
+      subtitle={translateReportDescription(definition.title, definition.description, t)}
       secondaryActions={
         reportKey !== 'daily-closing-report' && definition.isAvailable &&
           session?.user.permissions.includes('reports.export') ? (
@@ -936,6 +892,7 @@ export function ReportsPage() {
               reports: fallbackSalesReportSuite.map((item) => ({
                 ...item,
                 isAvailable: true,
+                supportsDetails: item.key !== 'sales-performance',
                 setupMessage: null,
               })),
             },
@@ -945,6 +902,7 @@ export function ReportsPage() {
               reports: fallbackSalesReports.map((item) => ({
                 ...item,
                 isAvailable: true,
+                supportsDetails: true,
                 setupMessage: null,
               })),
             },
@@ -978,7 +936,7 @@ export function ReportsPage() {
           </ActionButton>
         ))}
       </PageTabs>
-      <FilterBar summary={isDateSelectionPending ? t('Apply valid date filters') : loading ? t('Loading…') : `${totalRows} ${t('rows')}`}>
+      <FilterBar summary={isDateSelectionPending ? t('Apply valid date filters') : loading ? t('Loading…') : `${formatCount(totalRows)} ${t('rows')}`}>
         <label className="reports-filter-control reports-filter-control--report">
           {t('Report')}{' '}
           <SelectInput
@@ -1271,7 +1229,7 @@ export function ReportsPage() {
                   </span>
                   <div className="reports-kpi__copy">
                     <small>{t(label ?? '')}</small>
-                    <h2>{value}</h2>
+                    <h2>{value && /^\d+$/.test(value) ? formatCount(Number(value)) : value}</h2>
                   </div>
                 </article>
               ))}
@@ -1293,7 +1251,7 @@ export function ReportsPage() {
                 </p>
               </div>
               <span>
-                {totalRows} {t('rows')}
+                {formatCount(totalRows)} {t('rows')}
               </span>
             </header>
             {hasActiveReportData && (
@@ -1304,22 +1262,16 @@ export function ReportsPage() {
                 <span>{t('Value')}</span>
               </div>
             )}
-            {/*{(activeTabularReport?.rows ?? []).map((item) => (*/}
-            {/*  <ReportRow*/}
-            {/*    key={item.key}*/}
-            {/*    label={item.label}*/}
-            {/*    detail={`${item.detail} · ${item.count}`}*/}
-            {/*    value={formatTabularValue(item)}*/}
-            {/*  />*/}
-            {/*))}*/}
             {(activeTabularReport?.rows ?? []).map((item, index) => (
               <ReportRow
                 key={item.key}
-                serial={(page - 1) * pageSize + index + 1}
+                serial={formatCount((page - 1) * pageSize + index + 1)}
                 label={formatReportDisplayText(item.label)}
-                detail={formatReportDisplayText(
-                  viewMode === 'details' ? item.detail : `${item.detail} · ${item.count}`,
-                )}
+                detail={
+                  viewMode === 'details'
+                    ? t(formatReportDisplayText(item.detail))
+                    : `${t(formatReportDisplayText(item.detail))} · ${formatCount(item.count)}`
+                }
                 value={formatTabularValue(item)}
               />
             ))}
@@ -1341,7 +1293,7 @@ export function ReportsPage() {
               {t('Previous')}
             </ActionButton>
             <span>
-              {t('Page')} {page} {t('of')} {totalPages}
+              {t('Page')} {formatCount(page)} {t('of')} {formatCount(totalPages)}
             </span>
             <ActionButton
               disabled={loading || page >= totalPages}
@@ -1357,6 +1309,23 @@ export function ReportsPage() {
   );
 }
 
+
+function translateReportDescription(
+  title: string,
+  description: string,
+  t: (source: string, values?: Record<string, string | number>) => string,
+): string {
+  const localizedTitle = t(title);
+  const readyDescription = `${title} with screen, export and PDF support.`;
+  if (description === readyDescription)
+    return t('{report} with screen, export and PDF support.', { report: localizedTitle });
+
+  const plannedDescription = `${title} is part of the planned reporting scope.`;
+  if (description === plannedDescription)
+    return t('{report} is part of the planned reporting scope.', { report: localizedTitle });
+
+  return t(description);
+}
 
 function formatReportDisplayText(value: string): string {
   return value.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3-$2-$1');
@@ -1401,7 +1370,7 @@ function ReportRow({
   detail,
   value,
 }: {
-  serial: number;
+  serial: string;
   label: string;
   detail: string;
   value: string;

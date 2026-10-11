@@ -40,6 +40,7 @@ export function ServicesPage() {
   const { t } = useLocale();
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [catalog, setCatalog] = useState<ServiceListResponse | null>(null);
+  const [allServices, setAllServices] = useState<SalonService[]>([]);
   const [filters, setFilters] = useState<ServiceFilters>(initialFilters);
   const [searchInput, setSearchInput] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -122,16 +123,22 @@ export function ServicesPage() {
     setError(null);
     setCatalog(null);
 
-    Promise.all([getServiceCategories(token, true), getServices(token, filters)])
-      .then(([categoryResult, serviceResult]) => {
+    Promise.all([
+      getServiceCategories(token, true),
+      getServices(token, filters),
+      getServices(token, { ...initialFilters, includeInactive: true }),
+    ])
+      .then(([categoryResult, serviceResult, allServiceResult]) => {
         if (!isMounted || requestSequence.current !== requestId) return;
         setCategories(categoryResult);
         setCatalog(serviceResult);
+        setAllServices(allServiceResult.items);
       })
       .catch((requestError: unknown) => {
         if (!isMounted || requestSequence.current !== requestId) return;
         setCategories([]);
         setCatalog(null);
+        setAllServices([]);
         setError(
           requestError instanceof ApiError
             ? requestError
@@ -526,12 +533,13 @@ export function ServicesPage() {
             currencyDecimalDigits={currencyDecimalDigits}
             key={serviceEditor?.id ?? 'new-service'}
             onClose={() => setServiceEditor(undefined)}
+            onEditExisting={setServiceEditor}
             onSaved={() => {
               setServiceEditor(undefined);
               refresh();
             }}
           service={serviceEditor}
-          services={catalog?.items ?? []}
+          services={allServices}
           token={token}
           />
         )}
