@@ -41,11 +41,15 @@ test('same service name can be created in another branch', async ({ page }) => {
   await page.locator('#service-category-menu').getByRole('option', { name: /Hair/ }).click();
   await page.locator('#service-name-en').fill('Haircut');
   await page.locator('#service-name-ar').fill('Haircut');
-  await page.locator('#service-duration').fill('30');
+  await page.locator('#service-duration').fill('0');
   await page.locator('#service-price').fill('15.000');
   await page.locator('#service-branch-select-trigger').click();
   await page.getByRole('radio', { name: /Branch Two/ }).check();
   await expect(page.getByText('This service already exists in the selected branch.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Create service' }).click();
+  await expect(page.getByText('Duration must be between 5 and 720 minutes.')).toBeVisible();
+  expect(submitted).toBeNull();
+  await page.locator('#service-duration').fill('30');
   await page.getByRole('button', { name: 'Create service' }).click();
   await expect.poll(() => submitted?.branchIds).toEqual([2]);
   expect(submitted.nameEnglish).toBe('Haircut');

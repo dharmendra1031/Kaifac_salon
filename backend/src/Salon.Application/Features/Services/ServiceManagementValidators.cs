@@ -138,14 +138,9 @@ public static partial class ServiceManagementValidators
         ValidateOptionalText(descriptionEnglish, nameof(descriptionEnglish), "English description", MaximumDescriptionLength, errors);
         ValidateOptionalText(descriptionArabic, nameof(descriptionArabic), "Arabic description", MaximumDescriptionLength, errors);
 
-        //if (durationMinutes is < 5 or > 720)
-        //{
-        //    errors[nameof(durationMinutes)] = ["Duration must be between 5 and 720 minutes."];
-        //}
-        if (durationMinutes < 0)
+        if (durationMinutes is < 5 or > 720)
         {
-            errors["durationMinutes"] =
-                ["Duration cannot be negative."];
+            errors[nameof(durationMinutes)] = ["Duration must be between 5 and 720 minutes."];
         }
 
 

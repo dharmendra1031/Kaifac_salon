@@ -87,7 +87,7 @@ export const emptyServiceDraft: SalonServiceDraft = {
   imageUrl: '',
   descriptionEnglish: '',
   descriptionArabic: '',
-  durationMinutes: '0',
+  durationMinutes: '',
   price: '0.000',
   displayOrder: '0',
   branchIds: [],

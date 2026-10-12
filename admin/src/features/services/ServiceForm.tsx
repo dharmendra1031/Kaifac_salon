@@ -219,10 +219,7 @@ export function ServiceForm({
     setError(null);
 
     const categoryId = Number(draft.categoryId);
-    //const durationMinutes = Number(draft.durationMinutes);
-    const durationMinutes = Number(
-      draft.durationMinutes || 0,
-    );
+    const durationMinutes = Number(draft.durationMinutes);
     const price = Number(draft.price);
     const displayOrder = Number(draft.displayOrder);
 
@@ -237,9 +234,9 @@ export function ServiceForm({
       ];
     }
 
-    if (!Number.isInteger(durationMinutes)) {
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) {
       fieldErrors.durationMinutes = [
-        t('Duration must be a whole number.'),
+        t('Duration must be between 5 and 720 minutes.'),
       ];
     }
 
@@ -443,6 +440,7 @@ export function ServiceForm({
 
         <form
           className="editor-form"
+          noValidate
           onSubmit={handleSubmit}
         >
           <ImageUploadField
@@ -664,7 +662,6 @@ export function ServiceForm({
               label={t(
                 'English description',
               )}
-              optional
             >
               <TextAreaInput
                 className="textarea-input"
@@ -735,7 +732,7 @@ export function ServiceForm({
                 disabled={isSubmitting}
                 id="service-duration"
                 inputMode="numeric"
-                min="0"
+                min="5"
                 max="720"
                 onChange={(event) =>
                   updateDraft(

@@ -1,6 +1,7 @@
 // Arabic UI copy for Admin + POS. Translation text must stay in one of the three files in /translations.
 
 const admin = new Map<string, string>([
+  ['Duration must be between 5 and 720 minutes.', 'يجب أن تكون المدة بين 5 و720 دقيقة.'],
   ['Select an assigned branch with active services before adding skills.', 'اختر فرعًا معيّنًا تتوفر فيه خدمات نشطة قبل إضافة المهارات.'],
   ['Apply filters', 'تطبيق عوامل التصفية'],
   ['Detailed transactions for the active filters', 'تفاصيل المعاملات وفق عوامل التصفية الحالية'],
