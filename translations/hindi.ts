@@ -1,6 +1,7 @@
 // Hindi UI copy for Admin + POS. Translation text must stay in one of the three files in /translations.
 
 const admin = new Map<string, string>([
+  ['Select an assigned branch with active services before adding skills.', 'कौशल जोड़ने से पहले उस ब्रांच को चुनें जहाँ सक्रिय सेवाएँ उपलब्ध हैं।'],
   ['Language', 'भाषा'],
   ['English', 'अंग्रेज़ी'],
   ['Arabic', 'अरबी'],

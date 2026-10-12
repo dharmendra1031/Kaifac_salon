@@ -102,6 +102,18 @@ public sealed partial class EmployeeManagementService
                 "skills",
                 "Select active services from the current salon.");
         }
+
+        var availableServiceCount = await _dbContext.Services
+            .AsNoTracking()
+            .CountAsync(item =>
+                serviceIds.Contains(item.Id) && item.SalonId == salonId &&
+                item.BranchAvailability.Any(assignment =>
+                    assignment.IsActive && assignment.DeletedAtUtc == null &&
+                    branchIds.Contains(assignment.BranchId)), cancellationToken);
+        if (availableServiceCount != serviceIds.Length)
+        {
+            throw Validation("skills", "Select services available in an assigned branch.");
+        }
     }
 
     private static void SynchronizeBranches(

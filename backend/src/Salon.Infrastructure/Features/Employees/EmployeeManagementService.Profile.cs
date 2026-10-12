@@ -58,7 +58,10 @@ public sealed partial class EmployeeManagementService
                 item.IsActive &&
                 item.DeletedAtUtc == null &&
                 item.Category.IsActive &&
-                item.Category.DeletedAtUtc == null)
+                item.Category.DeletedAtUtc == null &&
+                item.BranchAvailability.Any(assignment =>
+                    assignment.IsActive && assignment.DeletedAtUtc == null &&
+                    access.ReadableBranchIds.Contains(assignment.BranchId)))
             .OrderBy(item => item.Category.DisplayOrder)
             .ThenBy(item => item.DisplayOrder)
             .ThenBy(item => item.NameEnglish)
@@ -67,7 +70,12 @@ public sealed partial class EmployeeManagementService
                 item.Code,
                 item.NameEnglish,
                 item.NameArabic,
-                item.DurationMinutes))
+                item.DurationMinutes,
+                item.BranchAvailability
+                    .Where(assignment => assignment.IsActive && assignment.DeletedAtUtc == null &&
+                        access.ReadableBranchIds.Contains(assignment.BranchId))
+                    .Select(assignment => assignment.BranchId)
+                    .ToArray()))
             .ToListAsync(cancellationToken);
 
         var phoneRules = await _dbContext.Salons

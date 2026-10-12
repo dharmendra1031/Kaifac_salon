@@ -13,7 +13,9 @@ public sealed record EmployeeBranchOptionResult(
     bool CanManage,
     bool AvailabilityEnabled,
     bool ShiftsEnabled);
-public sealed record EmployeeServiceOptionResult(long Id, string Code, string NameEnglish, string NameArabic, int DurationMinutes);
+public sealed record EmployeeServiceOptionResult(
+    long Id, string Code, string NameEnglish, string NameArabic, int DurationMinutes,
+    IReadOnlyCollection<long> BranchIds);
 public sealed record EmployeeOptionsResult(
     DateOnly TodayLocalDate,
     string NextEmployeeCode,

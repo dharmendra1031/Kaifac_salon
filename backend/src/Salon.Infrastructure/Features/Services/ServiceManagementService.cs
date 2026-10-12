@@ -407,6 +407,7 @@ public sealed class ServiceManagementService(
         CancellationToken cancellationToken = default)
     {
         var scope = GetScope();
+        var access = await GetBranchAccessAsync(scope, cancellationToken);
         var service = await _dbContext.Services
             .AsNoTracking()
             .Include(item => item.Category)
@@ -420,7 +421,9 @@ public sealed class ServiceManagementService(
                 cancellationToken)
             ?? throw new ServiceManagementNotFoundException("Service was not found.");
 
-        return MapService(service);
+        if (!service.BranchAvailability.Any(item => access.ReadableBranchIds.Contains(item.BranchId)))
+            throw new ServiceManagementNotFoundException("Service was not found.");
+        return MapService(service, access.ReadableBranchIds);
     }
 
     public async Task<SalonServiceResult> CreateServiceAsync(
@@ -429,9 +432,11 @@ public sealed class ServiceManagementService(
     {
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
+        var access = await GetBranchAccessAsync(scope, cancellationToken);
         await ValidatePricePrecisionAsync(scope.SalonId, command.Price, cancellationToken);
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
         var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
+        EnsureManageableServiceBranches(access, branchIds);
         if (branchIds.Length != 1)
         {
             throw new ServiceManagementValidationException(new Dictionary<string, string[]>
@@ -530,11 +535,16 @@ public sealed class ServiceManagementService(
     {
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
+        var access = await GetBranchAccessAsync(scope, cancellationToken);
         await ValidatePricePrecisionAsync(scope.SalonId, command.Price, cancellationToken);
         var service = await GetServiceEntityAsync(scope.SalonId, command.Id, cancellationToken);
+        EnsureManageableServiceBranches(access, service.BranchAvailability
+            .Where(item => item.IsActive && item.DeletedAtUtc == null)
+            .Select(item => item.BranchId));
         EnsureVersion(service.VersionNumber, command.VersionNumber);
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
         var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
+        EnsureManageableServiceBranches(access, branchIds);
         var currentBranchIds = service.BranchAvailability
             .Where(item => item.IsActive && item.DeletedAtUtc == null)
             .Select(item => item.BranchId)
@@ -669,7 +679,11 @@ public sealed class ServiceManagementService(
     {
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
+        var access = await GetBranchAccessAsync(scope, cancellationToken);
         var service = await GetServiceEntityAsync(scope.SalonId, command.Id, cancellationToken);
+        EnsureManageableServiceBranches(access, service.BranchAvailability
+            .Where(item => item.IsActive && item.DeletedAtUtc == null)
+            .Select(item => item.BranchId));
         EnsureVersion(service.VersionNumber, command.VersionNumber);
 
         if (service.IsActive == command.IsActive)
@@ -755,10 +769,20 @@ public sealed class ServiceManagementService(
             item.ScopeId == scope.SalonId &&
             item.PermissionCode == ServicePermissionCodes.View);
 
+        var hasSalonManage = permissionRows.Any(item =>
+            item.ScopeType == "SALON" &&
+            item.ScopeId == scope.SalonId &&
+            item.PermissionCode == ServicePermissionCodes.Manage);
+
         var branchViewIds = permissionRows
             .Where(item =>
                 item.ScopeType == "BRANCH" &&
                 item.PermissionCode == ServicePermissionCodes.View)
+            .Select(item => item.ScopeId)
+            .ToHashSet();
+        var branchManageIds = permissionRows
+            .Where(item => item.ScopeType == "BRANCH" &&
+                item.PermissionCode == ServicePermissionCodes.Manage)
             .Select(item => item.ScopeId)
             .ToHashSet();
 
@@ -768,6 +792,8 @@ public sealed class ServiceManagementService(
         {
             return new BranchAccess(
                 activeBranchIds.ToHashSet(),
+                activeBranchIds.Where(id => hasSalonManage ||
+                    (userBranchSet.Contains(id) && branchManageIds.Contains(id))).ToHashSet(),
                 true);
         }
 
@@ -788,7 +814,10 @@ public sealed class ServiceManagementService(
                 "No readable service branch access is available.");
         }
 
-        return new BranchAccess(readableBranchIds, false);
+        return new BranchAccess(
+            readableBranchIds,
+            readableBranchIds.Where(id => hasSalonManage || branchManageIds.Contains(id)).ToHashSet(),
+            false);
     }
 
     private CurrentScope GetScope()
@@ -871,6 +900,14 @@ public sealed class ServiceManagementService(
         }
 
         return validIds;
+    }
+
+    private static void EnsureManageableServiceBranches(
+        BranchAccess access,
+        IEnumerable<long> branchIds)
+    {
+        if (branchIds.Any(id => !access.ManageableBranchIds.Contains(id)))
+            throw new ServiceManagementNotFoundException("Branch was not found or cannot be managed.");
     }
 
     private void SynchronizeServiceBranches(
@@ -1132,6 +1169,7 @@ public sealed class ServiceManagementService(
 
     private sealed record BranchAccess(
         IReadOnlySet<long> ReadableBranchIds,
+        IReadOnlySet<long> ManageableBranchIds,
         bool CanViewAllBranches);
 
     private sealed record CurrentScope(long UserId, long SalonId, long? BranchId);

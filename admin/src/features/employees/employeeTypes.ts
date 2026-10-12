@@ -13,6 +13,7 @@ export interface EmployeeServiceOption {
   nameEnglish: string;
   nameArabic: string;
   durationMinutes: number;
+  branchIds: number[];
 }
 
 export interface EmployeeOptions {

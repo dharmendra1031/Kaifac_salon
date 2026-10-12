@@ -113,7 +113,7 @@ export function EmployeesPage() {
   const [shifts, setShifts] = useState<EmployeeShift[]>([]);
   const [branchId, setBranchId] = useState('');
   const [search, setSearch] = useState('');
-  const [includeInactive, setIncludeInactive] = useState(false);
+  const [includeInactive, setIncludeInactive] = useState(true);
   const [employeeDraft, setEmployeeDraft] = useState<EmployeeDraft>(emptyEmployee());
   const [availabilityDraft, setAvailabilityDraft] =
     useState<AvailabilityDraft>(emptyAvailability());
@@ -125,7 +125,6 @@ export function EmployeesPage() {
   const [notice, setNotice] = useState('');
   const [workspaceTab, setWorkspaceTab] = useState<EmployeeWorkspaceTab>('profile');
   const [directoryPage, setDirectoryPage] = useState(1);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [mobileTouched, setMobileTouched] = useState(false);
   const requestSequence = useRef(0);
@@ -242,11 +241,14 @@ export function EmployeesPage() {
     (branch) => branch.availabilityEnabled,
   );
   const shiftsEnabledForEmployee = assignedBranchOptions.some((branch) => branch.shiftsEnabled);
-  const allServicesSelected = Boolean(
-    options?.services.length &&
-      options.services.every((service) => Boolean(employeeDraft.skills[service.id])),
+  const availableServices = useMemo(
+    () => (options?.services ?? []).filter((service) =>
+      service.branchIds?.some((id) => selectedBranchIds.has(id))),
+    [options?.services, selectedBranchIds],
   );
-  const directoryPageSize = 6;
+  const allServicesSelected = availableServices.length > 0 &&
+    availableServices.every((service) => Boolean(employeeDraft.skills[service.id]));
+  const directoryPageSize = 20;
   const directoryPageCount = Math.max(1, Math.ceil(employees.length / directoryPageSize));
   const visibleEmployees = employees.slice(
     (directoryPage - 1) * directoryPageSize,
@@ -751,39 +753,25 @@ export function EmployeesPage() {
           placeholder={t('Search code, name, phone or job title')}
           value={search}
         />
-        <div className="employee-directory-filter">
-          <ActionButton
-            aria-expanded={filtersOpen}
-            aria-label={t('Filter employees')}
-            onClick={() => setFiltersOpen((open) => !open)}
-            variant="secondary"
-          >
-            ▽
-          </ActionButton>
-          {filtersOpen && (
-            <div className="employee-directory-filter__menu">
-              <label>
-                {t('Branch')}
-                <SearchableSelect
-                  id="employee-directory-branch"
-                  onChange={setBranchId}
-                  options={(options?.branches ?? []).map((branch) => ({
-                    value: String(branch.id),
-                    label: `${branch.code} · ${branch.name}`,
-                  }))}
-                  placeholder={t('All accessible branches')}
-                  searchPlaceholder={t('Search branches')}
-                  value={branchId}
-                />
-              </label>
-              <ChoiceInput
-                checked={includeInactive}
-                label={t('Include inactive employees')}
-                onChange={(event) => setIncludeInactive(event.target.checked)}
-              />
-            </div>
-          )}
-        </div>
+        <label className="employee-directory-branch-filter">
+          <span>{t('Branch')}</span>
+          <SearchableSelect
+            id="employee-directory-branch"
+            onChange={setBranchId}
+            options={(options?.branches ?? []).map((branch) => ({
+              value: String(branch.id),
+              label: `${branch.code} · ${branch.name}`,
+            }))}
+            placeholder={t('All accessible branches')}
+            searchPlaceholder={t('Search branches')}
+            value={branchId}
+          />
+        </label>
+        <ChoiceInput
+          checked={includeInactive}
+          label={t('Include inactive employees')}
+          onChange={(event) => setIncludeInactive(event.target.checked)}
+        />
       </FilterBar>
 
       <div className="admin-resource-editor">
@@ -1037,9 +1025,16 @@ export function EmployeesPage() {
                                             const next = event.target.checked
                                               ? [...draft.branchIds, branch.id]
                                               : draft.branchIds.filter((id) => id !== branch.id);
+                                            const skills = Object.fromEntries(
+                                              Object.entries(draft.skills).filter(([serviceId]) =>
+                                                options.services.some((service) =>
+                                                  service.id === Number(serviceId) &&
+                                                  service.branchIds?.some((id) => next.includes(id)))),
+                                            );
                                             return {
                                               ...draft,
                                               branchIds: next,
+                                              skills,
                                               primaryBranchId: event.target.checked
                                                 ? (draft.primaryBranchId ?? branch.id)
                                                 : draft.primaryBranchId === branch.id
@@ -1077,10 +1072,10 @@ export function EmployeesPage() {
                           title={t('Service skills')}
                           description={t('Choose the services this employee can perform.')}
                         >
-                          {(options?.services.length ?? 0) > 0 && (
+                          {availableServices.length > 0 && (
                             <div className="phase2-skill-toolbar">
                               <span>
-                                {Object.keys(employeeDraft.skills).length} / {options!.services.length}{' '}
+                                {availableServices.filter((service) => employeeDraft.skills[service.id]).length} / {availableServices.length}{' '}
                                 {t('selected')}
                               </span>
                               <ActionButton
@@ -1090,7 +1085,7 @@ export function EmployeesPage() {
                                     skills: allServicesSelected
                                       ? {}
                                       : Object.fromEntries(
-                                          options!.services.map((service) => [
+                                          availableServices.map((service) => [
                                             service.id,
                                             draft.skills[service.id] ?? {
                                               proficiencyLevel: 3,
@@ -1108,15 +1103,15 @@ export function EmployeesPage() {
                               </ActionButton>
                             </div>
                           )}
-                          {options?.services.length === 0 && (
+                          {availableServices.length === 0 && (
                             <div className="employee-empty-state">
                               {t(
-                                'No active services are available. Create a service before assigning employee skills.',
+                                'Select an assigned branch with active services before adding skills.',
                               )}
                             </div>
                           )}
                           <div className="phase2-skill-list">
-                            {options?.services.map((service) => {
+                            {availableServices.map((service) => {
                               const skill = employeeDraft.skills[service.id];
                               return (
                                 <div className="phase2-skill" key={service.id}>
