@@ -682,6 +682,104 @@ public sealed partial class ReportService
                 var employeeSalesQuery = _dbContext.InvoiceLineEmployees.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.IsPrimary && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.LineType == InvoiceLineTypes.Service && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value))
                     .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
                 totalCount = await employeeSalesQuery.CountAsync(token); rows = await employeeSalesQuery.OrderByDescending(group => group.Sum(item => item.InvoiceLine.LineTotalAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.EmployeeCodeSnapshot, group.Key.EmployeeNameEnglishSnapshot, "Primary service sales", group.Count(), group.Sum(item => item.InvoiceLine.LineTotalAmount), 0)).ToArrayAsync(token); break;
+            case "staff-customer-count":
+                {
+                    var customerCountQuery = _dbContext.InvoiceLineEmployees.AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.IsPrimary &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                            item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.InvoiceLine.Invoice.CustomerId != null &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                        .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
+
+                    totalCount = await customerCountQuery.CountAsync(token);
+                    rows = await customerCountQuery
+                        .OrderByDescending(group => group.Select(item => item.InvoiceLine.Invoice.CustomerId).Distinct().Count())
+                        .ThenBy(group => group.Key.EmployeeNameEnglishSnapshot)
+                        .Skip(skip).Take(pageSize)
+                        .Select(group => new TabularReportRowResult(
+                            group.Key.EmployeeCodeSnapshot,
+                            group.Key.EmployeeNameEnglishSnapshot,
+                            "Unique customers served",
+                            group.Select(item => item.InvoiceLine.Invoice.CustomerId).Distinct().Count(),
+                            group.Sum(item => item.InvoiceLine.LineTotalAmount),
+                            group.Select(item => item.InvoiceId).Distinct().Count()))
+                        .ToArrayAsync(token);
+                    break;
+                }
+            case "staff-average-bill-value":
+                {
+                    var staffBillsQuery = _dbContext.InvoiceLineEmployees.AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.IsPrimary &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                            item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                        .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
+
+                    totalCount = await staffBillsQuery.CountAsync(token);
+                    var staffBillsPage = await staffBillsQuery
+                        .Select(group => new
+                        {
+                            group.Key.EmployeeCodeSnapshot,
+                            group.Key.EmployeeNameEnglishSnapshot,
+                            InvoiceCount = group.Select(item => item.InvoiceId).Distinct().Count(),
+                            Revenue = group.Sum(item => item.InvoiceLine.LineTotalAmount)
+                        })
+                        .OrderByDescending(item => item.InvoiceCount > 0 ? item.Revenue / item.InvoiceCount : 0m)
+                        .ThenBy(item => item.EmployeeNameEnglishSnapshot)
+                        .Skip(skip).Take(pageSize).ToArrayAsync(token);
+                    rows = staffBillsPage.Select(item => new TabularReportRowResult(
+                        item.EmployeeCodeSnapshot,
+                        item.EmployeeNameEnglishSnapshot,
+                        "Average assigned service revenue per invoice",
+                        item.InvoiceCount,
+                        item.InvoiceCount > 0 ? item.Revenue / item.InvoiceCount : 0m,
+                        item.Revenue)).ToArray();
+                    break;
+                }
+            case "staff-discount-given":
+                {
+                    var staffDiscountQuery = _dbContext.InvoiceLineEmployees.AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.IsPrimary &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                            item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                        .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
+
+                    totalCount = await staffDiscountQuery.CountAsync(token);
+                    rows = await staffDiscountQuery
+                        .OrderByDescending(group => group.Sum(item =>
+                            item.InvoiceLine.LineAdjustmentAmount + item.InvoiceLine.AllocatedInvoiceAdjustmentAmount))
+                        .ThenBy(group => group.Key.EmployeeNameEnglishSnapshot)
+                        .Skip(skip).Take(pageSize)
+                        .Select(group => new TabularReportRowResult(
+                            group.Key.EmployeeCodeSnapshot,
+                            group.Key.EmployeeNameEnglishSnapshot,
+                            "Discount on primary-assigned service lines",
+                            group.Select(item => item.InvoiceId).Distinct().Count(),
+                            group.Sum(item => item.InvoiceLine.LineAdjustmentAmount + item.InvoiceLine.AllocatedInvoiceAdjustmentAmount),
+                            group.Sum(item => item.InvoiceLine.GrossAmount)))
+                        .ToArrayAsync(token);
+                    break;
+                }
             case "staff-target-vs-achievement":
                 {
                     var employeeQuery = _dbContext.EmployeeBranchAssignments
