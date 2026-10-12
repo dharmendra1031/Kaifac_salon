@@ -311,6 +311,66 @@ public sealed partial class ReportService
                     break;
                 }
 
+            case "inactive-customer-report":
+                {
+                    // Customers with posted visits before the selected period, but none
+                    // during it. Only the authorized branch's invoices are considered.
+                    var inactiveCustomers = _dbContext.Customers.AsNoTracking()
+                        .Where(customer =>
+                            customer.SalonId == branch.SalonId &&
+                            customer.DeletedAtUtc == null &&
+                            customer.CreatedAtUtc <= asOfUtc &&
+                            _dbContext.SalonInvoices.Any(invoice =>
+                                invoice.SalonId == branch.SalonId &&
+                                invoice.BranchId == branch.BranchId &&
+                                invoice.CustomerId == customer.Id &&
+                                invoice.Status == InvoiceStatuses.Posted &&
+                                invoice.CreatedAtUtc <= asOfUtc &&
+                                invoice.LocalBusinessDate < from) &&
+                            !_dbContext.SalonInvoices.Any(invoice =>
+                                invoice.SalonId == branch.SalonId &&
+                                invoice.BranchId == branch.BranchId &&
+                                invoice.CustomerId == customer.Id &&
+                                invoice.Status == InvoiceStatuses.Posted &&
+                                invoice.CreatedAtUtc <= asOfUtc &&
+                                invoice.LocalBusinessDate >= from &&
+                                invoice.LocalBusinessDate <= to));
+
+                    totalCount = await inactiveCustomers.CountAsync(token);
+                    var inactivePage = await inactiveCustomers
+                        .OrderBy(customer => customer.FullName)
+                        .ThenBy(customer => customer.Code)
+                        .Skip(skip).Take(pageSize)
+                        .Select(customer => new
+                        {
+                            customer.Code,
+                            customer.FullName,
+                            customer.MobileNormalized,
+                            PreviousVisits = _dbContext.SalonInvoices.Count(invoice =>
+                                invoice.SalonId == branch.SalonId &&
+                                invoice.BranchId == branch.BranchId &&
+                                invoice.CustomerId == customer.Id &&
+                                invoice.Status == InvoiceStatuses.Posted &&
+                                invoice.CreatedAtUtc <= asOfUtc &&
+                                invoice.LocalBusinessDate < from),
+                            PreviousNetSales = _dbContext.SalonInvoices
+                                .Where(invoice =>
+                                    invoice.SalonId == branch.SalonId &&
+                                    invoice.BranchId == branch.BranchId &&
+                                    invoice.CustomerId == customer.Id &&
+                                    invoice.Status == InvoiceStatuses.Posted &&
+                                    invoice.CreatedAtUtc <= asOfUtc &&
+                                    invoice.LocalBusinessDate < from)
+                                .Sum(invoice => (decimal?)(invoice.GrandTotalAmount - invoice.RefundedAmount)) ?? 0m
+                        })
+                        .ToArrayAsync(token);
+                    rows = inactivePage.Select(customer => new TabularReportRowResult(
+                        customer.Code, customer.FullName,
+                        customer.MobileNormalized + " · No visit in selected period",
+                        customer.PreviousVisits, customer.PreviousNetSales, 0m))
+                        .ToArray();
+                    break;
+                }
             case "existing-customer-report":
                 {
                     var existingCustomers = _dbContext.Customers
