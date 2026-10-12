@@ -26,6 +26,7 @@ import { useCheckoutWorkspace } from './useCheckoutWorkspace';
 
 export interface UseCheckoutOptions {
   session: PosSession;
+  onSaleCommitted: () => void;
   onLogout: () => void;
   onOpenInvoices: () => void;
   onOpenTools: (tab: PosToolTab) => void;
@@ -41,6 +42,7 @@ export interface UseCheckoutOptions {
  */
 export function useCheckout({
   session,
+  onSaleCommitted,
   onLogout,
   onOpenInvoices,
   onOpenTools,
@@ -245,7 +247,10 @@ export function useCheckout({
     lineDiscounts: cart.lineDiscounts,
     lineEmployeeIds: cart.lineEmployeeIds,
     lineOverrides: cart.lineOverrides,
-    onSaleCommitted: reset,
+    onSaleCommitted: () => {
+      reset();
+      onSaleCommitted();
+    },
     quoteFailedMessage: t('quoteFailed'),
     saleFailedMessage: t('saleFailed'),
     selectedCustomerId: selectedCustomer?.id ?? null,

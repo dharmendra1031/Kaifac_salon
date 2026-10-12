@@ -2,6 +2,7 @@ import type { PosSaleDraft } from '../../core/types';
 import type { PosLocale } from '../../core/locale';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import type { HeldBill } from './useHeldBills';
+import { servicePreviewText } from './heldBillPreview';
 
 export function HeldBillsPanel({
   activeDraft,
@@ -77,11 +78,17 @@ export function HeldBillsPanel({
             <article className="held-bill-card" key={bill.id}>
               <div>
                 <strong>{bill.label}</strong>
+                <small>#{bill.id}</small>
                 <small>
                   {bill.itemCount} {copy.items}
                   {bill.guestMobile ? ` · ${bill.guestMobile}` : ''}
                 </small>
                 <small>{formatDateTime(bill.createdAtUtc, locale)}</small>
+                {bill.servicePreviews?.map((preview, index) => (
+                  <small key={`${index}-${preview.nameEnglish}`}>
+                    {servicePreviewText(preview, locale, copy)}
+                  </small>
+                ))}
               </div>
               <div>
                 <button

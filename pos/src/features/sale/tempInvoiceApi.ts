@@ -2,6 +2,7 @@ import type { PosSaleDraft } from '../../core/types';
 import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
 import { apiRequest } from '../../shared/api/apiClient';
 import { posItemKey } from '../../shared/utils/itemTypes';
+import type { HeldBillOrigin } from './PosSaleProvider';
 
 interface TempInvoiceResponse {
   branchId: number;
@@ -25,6 +26,7 @@ export async function loadTempInvoice(accessToken: string, branchId: number, pos
     notes?: string;
     discount?: PosSaleDraft['discount'];
     checkout?: HeldCheckoutContext | null;
+    heldBillOrigin?: HeldBillOrigin | null;
   };
   return {
     draft: {
@@ -40,7 +42,19 @@ export async function loadTempInvoice(accessToken: string, branchId: number, pos
       lines: result.lines.map((line) => JSON.parse(line.lineJson)),
     } satisfies PosSaleDraft,
     checkout: context.checkout ?? null,
+    heldBillOrigin: isHeldBillOrigin(context.heldBillOrigin) ? context.heldBillOrigin : null,
   };
+}
+
+function isHeldBillOrigin(value: unknown): value is HeldBillOrigin {
+  if (!value || typeof value !== 'object') return false;
+  const origin = value as Partial<HeldBillOrigin>;
+  return (
+    Number.isSafeInteger(origin.id) &&
+    Number(origin.id) > 0 &&
+    Number.isSafeInteger(origin.versionNumber) &&
+    Number(origin.versionNumber) > 0
+  );
 }
 
 export async function saveTempInvoice(
@@ -49,6 +63,7 @@ export async function saveTempInvoice(
   posNo: number,
   draft: PosSaleDraft,
   checkout: HeldCheckoutContext | null,
+  heldBillOrigin: HeldBillOrigin | null,
 ) {
   if (draft.branchId !== branchId) {
     throw new Error(
@@ -69,6 +84,7 @@ export async function saveTempInvoice(
           notes: draft.notes,
           discount: draft.discount,
           checkout,
+          heldBillOrigin,
         }),
         lines: draft.lines.map((line) => ({
           lineKey: posItemKey(line),

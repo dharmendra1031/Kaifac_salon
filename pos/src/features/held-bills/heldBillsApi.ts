@@ -12,6 +12,15 @@ export interface HeldBillSummary {
   createdAtUtc: string;
   createdByUserId: number | null;
   versionNumber: number;
+  servicePreviews?: HeldBillServicePreview[] | null;
+}
+
+export interface HeldBillServicePreview {
+  nameEnglish: string;
+  nameArabic: string;
+  hasAssignedEmployee: boolean;
+  employeeNameEnglish: string | null;
+  employeeNameArabic: string | null;
 }
 
 export interface HeldBillDetails {

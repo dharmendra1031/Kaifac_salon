@@ -21,7 +21,7 @@ internal sealed partial class PosManagementService
         var (scope, access) = await GetAccessAsync(cancellationToken);
         PosAccessService.EnsureReadable(access, branchId);
 
-        return await _dbContext.Set<PosHeldBill>()
+        var heldBills = await _dbContext.Set<PosHeldBill>()
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == scope.SalonId &&
@@ -30,7 +30,9 @@ internal sealed partial class PosManagementService
             .OrderByDescending(item => item.CreatedAtUtc)
             .ThenByDescending(item => item.Id)
             .Take(25)
-            .Select(item => new PosHeldBillSummaryResult(
+            .ToArrayAsync(cancellationToken);
+        var previews = await BuildHeldBillPreviewsAsync(scope.SalonId, branchId, heldBills, cancellationToken);
+        return heldBills.Select(item => new PosHeldBillSummaryResult(
                 item.Id,
                 item.BranchId,
                 item.Label,
@@ -39,8 +41,8 @@ internal sealed partial class PosManagementService
                 item.GuestMobileSnapshot,
                 item.CreatedAtUtc,
                 item.CreatedByUserId,
-                item.VersionNumber))
-            .ToArrayAsync(cancellationToken);
+                item.VersionNumber,
+                previews[item.Id])).ToArray();
     }
 
     public async Task<PosHeldBillResult> CreateHeldBillAsync(
@@ -123,7 +125,8 @@ internal sealed partial class PosManagementService
                 await _dbContext.SaveChangesAsync(cancellationToken);
 
                 AddHeldBillAudit("POS_HELD_BILL_CREATED", heldBill, scope);
-                var result = MapHeldBill(heldBill);
+                var previews = await BuildHeldBillPreviewsAsync(scope.SalonId, command.BranchId, [heldBill], cancellationToken);
+                var result = MapHeldBill(heldBill, previews[heldBill.Id]);
                 idempotency.ResponseStatusCode = 201;
                 idempotency.ResponseBodyJson = JsonSerializer.Serialize(result);
                 await _dbContext.SaveChangesAsync(cancellationToken);
@@ -183,7 +186,8 @@ internal sealed partial class PosManagementService
         {
             throw new PosConcurrencyException();
         }
-        return MapHeldBill(heldBill);
+        var previews = await BuildHeldBillPreviewsAsync(scope.SalonId, command.BranchId, [heldBill], cancellationToken);
+        return MapHeldBill(heldBill, previews[heldBill.Id]);
     }
 
     public async Task<PosHeldBillResult> RestoreHeldBillAsync(
@@ -205,7 +209,8 @@ internal sealed partial class PosManagementService
         if (heldBill.SchemaVersion != PosHeldBillValidators.CurrentSchemaVersion)
             throw new PosConflictException("This held bill uses an unsupported checkout schema.");
 
-        var result = MapHeldBill(heldBill);
+        var previews = await BuildHeldBillPreviewsAsync(scope.SalonId, heldBill.BranchId, [heldBill], cancellationToken);
+        var result = MapHeldBill(heldBill, previews[heldBill.Id]);
         PosHeldBillValidators.ValidateAndThrow(new UpdatePosHeldBillCommand(
             heldBill.Id,
             heldBill.BranchId,
@@ -361,7 +366,9 @@ internal sealed partial class PosManagementService
         });
     }
 
-    private static PosHeldBillResult MapHeldBill(PosHeldBill heldBill)
+    private static PosHeldBillResult MapHeldBill(
+        PosHeldBill heldBill,
+        IReadOnlyCollection<PosHeldBillServicePreviewResult>? servicePreviews = null)
     {
         try
         {
@@ -383,7 +390,8 @@ internal sealed partial class PosManagementService
                     heldBill.GuestMobileSnapshot,
                     heldBill.CreatedAtUtc,
                     heldBill.CreatedByUserId,
-                    heldBill.VersionNumber),
+                    heldBill.VersionNumber,
+                    servicePreviews),
                 heldBill.SchemaVersion,
                 draftDocument.RootElement.Clone(),
                 context);

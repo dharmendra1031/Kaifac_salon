@@ -26,6 +26,13 @@ public sealed record PosHeldBillDraftMetadata(
     string? GuestName,
     string? GuestMobile);
 
+public sealed record PosHeldBillServicePreviewResult(
+    string NameEnglish,
+    string NameArabic,
+    bool HasAssignedEmployee,
+    string? EmployeeNameEnglish,
+    string? EmployeeNameArabic);
+
 public sealed record PosHeldBillSummaryResult(
     long Id,
     long BranchId,
@@ -35,7 +42,8 @@ public sealed record PosHeldBillSummaryResult(
     string? GuestMobile,
     DateTime CreatedAtUtc,
     long? CreatedByUserId,
-    long VersionNumber);
+    long VersionNumber,
+    IReadOnlyCollection<PosHeldBillServicePreviewResult>? ServicePreviews = null);
 
 public sealed record PosHeldBillResult(
     PosHeldBillSummaryResult Summary,

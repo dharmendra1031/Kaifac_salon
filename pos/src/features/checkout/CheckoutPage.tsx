@@ -15,6 +15,7 @@ import { useCheckout } from './useCheckout';
 import { useInvoiceReport } from '../invoices/useInvoiceReport';
 import { useLatestInvoiceNumber } from '../invoices/useLatestInvoiceNumber';
 import { HeldCustomersBar } from '../held-bills/HeldCustomersBar';
+import { posToolsTranslations } from '../../core/i18n';
 import type { useHeldBills } from '../held-bills/useHeldBills';
 
 export interface CheckoutPageProps {
@@ -50,6 +51,7 @@ function CheckoutScreen({
   const sale = usePosSale();
   const checkout = useCheckout({
     session,
+    onSaleCommitted: () => void heldBills.refreshHeldBills(false),
     onLogout,
     onOpenInvoices,
     onOpenTools,
@@ -194,8 +196,11 @@ function CheckoutScreen({
         inert={checkout.isCompletionLocked}
       >
         <HeldCustomersBar
+          activeHeldBillId={sale.heldBillOrigin?.id ?? null}
           bills={heldBills.heldBills}
           copy={checkout.copy}
+          locale={locale}
+          staffCopy={posToolsTranslations[locale]}
           error={heldBills.error}
           isSaving={heldBills.isSaving}
           lastInvoiceNumber={latestInvoice.number}

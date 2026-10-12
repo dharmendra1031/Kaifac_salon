@@ -124,14 +124,14 @@ export function useHeldBills(
     return null;
   }
 
-  async function refreshHeldBills(showLoading: boolean) {
+  async function refreshHeldBills(showLoading: boolean, preserveError = false) {
     const sequence = ++loadSequenceRef.current;
     if (showLoading) setIsLoading(true);
     try {
       const result = await loadHeldBills(session.accessToken, branchId);
       if (sequence !== loadSequenceRef.current) return;
       setHeldBills(result);
-      setError(null);
+      if (!preserveError) setError(null);
     } catch (caught: unknown) {
       if (sequence !== loadSequenceRef.current) return;
       setError(errorMessage(caught, 'Unable to load held bills from the server.'));
@@ -189,7 +189,7 @@ export function useHeldBills(
     } catch (caught: unknown) {
       if (!isUncertainWriteError(caught)) createIdempotencyKeyRef.current = null;
       setError(errorMessage(caught, 'Unable to save the held bill on the server.'));
-      void refreshHeldBills(false);
+      void refreshHeldBills(false, true);
       return false;
     } finally {
       setIsSaving(false);
@@ -235,7 +235,7 @@ export function useHeldBills(
       return true;
     } catch (caught: unknown) {
       setError(errorMessage(caught, 'Unable to restore the held bill from the server.'));
-      void refreshHeldBills(false);
+      void refreshHeldBills(false, true);
       return false;
     } finally {
       setIsSaving(false);
@@ -258,7 +258,7 @@ export function useHeldBills(
       }
     } catch (caught: unknown) {
       setError(errorMessage(caught, 'Unable to discard the held bill on the server.'));
-      void refreshHeldBills(false);
+      void refreshHeldBills(false, true);
     } finally {
       setIsSaving(false);
     }

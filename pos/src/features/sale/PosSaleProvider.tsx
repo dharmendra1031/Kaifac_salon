@@ -275,6 +275,7 @@ export function PosSaleProvider({
     (
       currentDraft: PosSaleDraft,
       checkout: HeldCheckoutContext | null,
+      origin: HeldBillOrigin | null,
       force = false,
     ): Promise<void> => {
       if (!isHydrated) {
@@ -290,6 +291,7 @@ export function PosSaleProvider({
         posNo,
         draft: currentDraft,
         checkout,
+        origin,
       });
 
       // Re-render/adapter registration alone should not write the same bill again.
@@ -299,7 +301,7 @@ export function PosSaleProvider({
 
       const promise = saveQueueRef.current
         .catch(() => undefined)
-        .then(() => saveTempInvoice(accessToken, branchId, posNo, currentDraft, checkout))
+        .then(() => saveTempInvoice(accessToken, branchId, posNo, currentDraft, checkout, origin))
         .then(() => {
           setSaveError(null);
         })
@@ -347,6 +349,7 @@ export function PosSaleProvider({
 
           dispatch({ type: 'replace', draft: restoredDraft });
           pendingCheckoutContextRef.current = stored.checkout;
+          setHeldBillOriginState(stored.heldBillOrigin);
         }
 
         // No records: reset draft remains empty.
@@ -376,13 +379,17 @@ export function PosSaleProvider({
     if (!isHydrated || draft.branchId !== branchId) return;
 
     const timer = window.setTimeout(() => {
-      void queueSave(draft, checkoutSessionAdapterRef.current?.capture() ?? null).catch(() => {
+      void queueSave(
+        draft,
+        checkoutSessionAdapterRef.current?.capture() ?? null,
+        heldBillOrigin,
+      ).catch(() => {
         // queueSave exposes the error through saveError.
       });
     }, 150);
 
     return () => window.clearTimeout(timer);
-  }, [branchId, draft, isHydrated, queueSave]);
+  }, [branchId, draft, heldBillOrigin, isHydrated, queueSave]);
 
   const changeQuantity = useCallback((item: PosItemIdentity, quantity: number) => {
     dispatch({ type: 'quantity', item, quantity });
@@ -434,11 +441,11 @@ export function PosSaleProvider({
       if (!isHydrated || draft.branchId !== branchId) return;
 
       setIsCheckoutContextReady(true);
-      void queueSave(draft, adapter.capture()).catch(() => {
+      void queueSave(draft, adapter.capture(), heldBillOrigin).catch(() => {
         // queueSave exposes the error through saveError.
       });
     },
-    [branchId, draft, isHydrated, queueSave],
+    [branchId, draft, heldBillOrigin, isHydrated, queueSave],
   );
 
   const captureCheckoutContext = useCallback(
@@ -464,7 +471,12 @@ export function PosSaleProvider({
       retryLoad: () => setLoadAttempt((current) => current + 1),
       heldBillOrigin,
       persistNow: () =>
-        queueSave(draft, checkoutSessionAdapterRef.current?.capture() ?? null, true),
+        queueSave(
+          draft,
+          checkoutSessionAdapterRef.current?.capture() ?? null,
+          heldBillOrigin,
+          true,
+        ),
       addItem,
       changeQuantity,
       captureCheckoutContext,

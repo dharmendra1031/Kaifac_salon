@@ -1,0 +1,161 @@
+import { test, expect } from '@playwright/test';
+import { posBase, mockApi, signedIn, catalog } from './fixtures.mjs';
+
+test('five customers can be held, resumed after reload, and billed once', async ({ page }) => {
+  test.setTimeout(45_000);
+  await mockApi(page, { grants: ['pos.view', 'pos.create_sale'] });
+  await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);
+
+  const held = [];
+  let temp = { branchId: 1, posNo: 1, draftContextJson: '{}', lines: [] };
+  let completedHeldBillId = null;
+  let completedHeldBillVersion = null;
+  let failNextSave = false;
+  const headers = { 'Access-Control-Allow-Origin': '*' };
+
+  await page.route('**/api/pos/temp-invoice-lines**', async (route) => {
+    if (route.request().method() === 'PUT') {
+      temp = JSON.parse(route.request().postData() || '{}');
+      await route.fulfill({ status: 204, headers });
+    } else {
+      await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(temp) });
+    }
+  });
+
+  await page.route('**/api/pos/held-bills**', async (route) => {
+    const url = new URL(route.request().url());
+    const method = route.request().method();
+    const id = Number(url.pathname.match(/held-bills\/(\d+)/)?.[1]);
+    const bill = held.find((item) => item.summary.id === id);
+    if (failNextSave && method === 'POST' && !id) {
+      failNextSave = false;
+      await route.fulfill({ status: 500, headers, contentType: 'application/json', body: JSON.stringify({ message: 'Save failed' }) });
+      return;
+    }
+    let result;
+    if (method === 'GET') result = held.map((item) => item.summary);
+    else if (method === 'POST' && url.pathname.endsWith('/restore')) result = bill;
+    else if (method === 'PUT' && bill) {
+      const payload = JSON.parse(route.request().postData() || '{}');
+      result = {
+        summary: { ...bill.summary, label: payload.label, versionNumber: bill.summary.versionNumber + 1 },
+        schemaVersion: payload.schemaVersion, draft: payload.draft, context: payload.context,
+      };
+      held[held.indexOf(bill)] = result;
+    }
+    else if (method === 'POST') {
+      const payload = JSON.parse(route.request().postData() || '{}');
+      const summary = {
+        id: held.length + 1, branchId: 1, label: payload.label,
+        itemCount: payload.draft.lines.length, guestName: payload.draft.guestName,
+        guestMobile: payload.draft.guestMobile, createdAtUtc: new Date().toISOString(),
+        createdByUserId: 1, versionNumber: 1,
+      };
+      result = { summary, schemaVersion: payload.schemaVersion, draft: payload.draft, context: payload.context };
+      held.unshift(result);
+    } else {
+      throw new Error(`Unexpected held bill request: ${method} ${url.pathname}`);
+    }
+    await route.fulfill({ status: method === 'POST' && !id ? 201 : 200, headers, contentType: 'application/json', body: JSON.stringify(result) });
+  });
+
+  await page.route('**/api/pos/sales', async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}');
+    completedHeldBillId = body.heldBillId;
+    completedHeldBillVersion = body.heldBillVersionNumber;
+    held.splice(held.findIndex((item) => item.summary.id === body.heldBillId), 1);
+    await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify({
+      invoice: { id: 101, invoiceNumber: 'INV-TEST-101' }, lines: [], payments: [], totals: {},
+    }) });
+  });
+
+  await page.route('**/api/pos/invoices/101/report', (route) => route.fulfill({
+    status: 200, headers, contentType: 'application/json', body: JSON.stringify({ contentType: 'application/pdf', base64: 'JVBERi0xLjQKJSVFT0Y=' }),
+  }));
+
+  await page.goto(posBase);
+  await expect(page.locator('.enterprise-pos-workspace')).toBeVisible();
+  for (let customer = 1; customer <= 5; customer++) {
+    await page.getByRole('button', { name: `Add: ${catalog[0].nameEnglish}` }).click();
+    await page.locator('.enterprise-cart-toolbar__hold').click();
+    const panel = page.locator('.held-bills-panel');
+    await expect(panel).toBeVisible();
+    await panel.getByPlaceholder('Example: Chair 2 or customer name').fill(`Customer ${customer}`);
+    await panel.getByRole('button', { name: 'Hold current bill' }).click();
+    await expect(page.locator('.held-customers-bar__card')).toHaveCount(customer);
+  }
+
+  expect(await page.evaluate(() => Object.keys(localStorage).some((key) => key.includes('held-bills')))).toBe(false);
+  await page.locator('.held-customers-bar__card').filter({ hasText: 'Customer 3' }).click();
+  await expect(page.locator('.modern-cart-lines')).toContainText(catalog[0].nameEnglish);
+  await page.getByRole('button', { name: `Add: ${catalog[0].nameEnglish}` }).click();
+  await page.locator('.enterprise-cart-toolbar__hold').click();
+  await page.locator('.held-bills-panel').getByRole('button', { name: 'Hold current bill' }).click();
+  await expect(page.locator('.held-customers-bar__card')).toHaveCount(5);
+  await page.locator('.held-customers-bar__card').filter({ hasText: 'Customer 3' }).click();
+  await expect.poll(() => JSON.parse(temp.draftContextJson).heldBillOrigin?.id).toBe(3);
+  await expect.poll(() => JSON.parse(temp.draftContextJson).heldBillOrigin?.versionNumber).toBe(2);
+
+  await page.reload();
+  await expect(page.locator('.modern-cart-lines')).toContainText(catalog[0].nameEnglish);
+  await expect(page.locator('.held-customers-bar__card').filter({ hasText: 'Customer 3' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Cash', exact: true }).click();
+  await expect(page.locator('.modern-payment-overlay')).toBeVisible();
+  await page.locator('.modern-payment-overlay').getByRole('button', { name: 'Add payment' }).click();
+  await page.locator('.modern-confirm-payment').click();
+  await expect(page.getByText('INV-TEST-101').first()).toBeVisible();
+  expect(completedHeldBillId).toBe(3);
+  expect(completedHeldBillVersion).toBe(2);
+  await expect(page.locator('.held-customers-bar__card')).toHaveCount(4);
+
+  failNextSave = true;
+  await page.getByRole('button', { name: `Add: ${catalog[0].nameEnglish}` }).click();
+  await page.locator('.enterprise-cart-toolbar__hold').click();
+  await page.locator('.held-bills-panel').getByPlaceholder('Example: Chair 2 or customer name').fill('Failed save');
+  await page.locator('.held-bills-panel').getByRole('button', { name: 'Hold current bill' }).click();
+  await expect(page.locator('.modern-cart-lines')).toContainText(catalog[0].nameEnglish);
+  await expect(page.locator('.held-customers-bar__card')).toHaveCount(4);
+});
+
+test('held bills identify service staff, including missing assignments and duplicate labels', async ({ page }) => {
+  await mockApi(page, { grants: ['pos.view', 'pos.create_sale'] });
+  await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);
+  const servicePreviews = [
+    { nameEnglish: 'Haircut', nameArabic: 'Haircut', hasAssignedEmployee: true, employeeNameEnglish: 'Aisha', employeeNameArabic: 'Aisha' },
+    { nameEnglish: 'Color', nameArabic: 'Color', hasAssignedEmployee: true, employeeNameEnglish: 'Sara', employeeNameArabic: 'Sara' },
+    { nameEnglish: 'Wash', nameArabic: 'Wash', hasAssignedEmployee: false, employeeNameEnglish: null, employeeNameArabic: null },
+    { nameEnglish: 'Massage', nameArabic: 'Massage', hasAssignedEmployee: true, employeeNameEnglish: null, employeeNameArabic: null },
+  ];
+  await page.route('**/api/pos/temp-invoice-lines**', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ branchId: 1, posNo: 1, draftContextJson: '{}', lines: [] }),
+  }));
+  await page.route('**/api/pos/held-bills**', (route) => {
+    const summaries = [1, 2].map((id) => ({
+      id, branchId: 1, label: 'Walk-in', itemCount: 4, guestName: null, guestMobile: null,
+      createdAtUtc: '2026-10-12T09:00:00Z', createdByUserId: 1, versionNumber: 1,
+      servicePreviews: id === 1 ? servicePreviews : servicePreviews.slice(0, 1),
+    }));
+    const wrongBranch = route.request().url().endsWith('/restore');
+    return route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify(wrongBranch
+        ? { summary: { ...summaries[0], branchId: 2 }, schemaVersion: 4,
+            draft: { branchId: 2, lines: [], guestName: '', guestMobile: '', notes: '' }, context: null }
+        : summaries),
+    });
+  });
+
+  await page.goto(posBase);
+  const cards = page.locator('.held-customers-bar__card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.filter({ hasText: '#1' })).toContainText('Haircut: Aisha +3');
+  await expect(cards.filter({ hasText: '#2' })).toContainText('Haircut: Aisha');
+  await page.locator('.held-customers-bar__heading button').click();
+  const detail = page.locator('.held-bill-card').filter({ hasText: '#1' });
+  await expect(detail).toContainText('Haircut: Aisha');
+  await expect(detail).toContainText('Color: Sara');
+  await expect(detail).toContainText('Wash: Staff not selected');
+  await expect(detail).toContainText('Massage: Staff unavailable');
+  await detail.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByRole('dialog', { name: 'POS tools' }).getByRole('alert')).toHaveText('The held bill is not compatible with this POS checkout.');
+  await expect(page.locator('.modern-cart-lines')).not.toContainText('Haircut');
+});

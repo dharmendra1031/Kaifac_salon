@@ -247,9 +247,9 @@ export const english = {
     tools: {
       tools: 'POS tools', close: 'Close', heldBills: 'Held bills', barcode: 'Barcode', benefits: 'Customer benefits', currentBill: 'Current bill', items: 'items', customer: 'Customer',
       holdName: 'Bill label', holdNamePlaceholder: 'Example: Chair 2 or customer name', holdBill: 'Hold current bill', noActiveBill: 'Add an item before holding the bill.',
-      heldSuccess: 'Bill held.', noHeldBills: 'No held bills for this branch.', restore: 'Restore', delete: 'Delete', replaceBill: 'Replace the current bill with this held bill?',
+      heldSuccess: 'Bill held.', noHeldBills: 'No held bills for this branch.', restore: 'Restore', delete: 'Delete', replaceBill: 'Current bill has work in progress. Hold it first before opening this held bill. Continue and replace it?',
       deleteBill: 'Delete this held bill?', holdLimit: 'A maximum of 25 held bills is supported per branch.', holdStorageFailed: 'Unable to save held bills in this browser.',
-      restoreNote: 'Cart, walk-in details, notes and invoice discount are restored. Recheck saved customer, appointment and line options.',
+      staffNotSelected: 'Staff not selected', staffUnavailable: 'Staff unavailable', restoreNote: 'Cart, walk-in details, notes and invoice discount are restored. Recheck saved customer, appointment and line options.',
       scanTitle: 'Scan or enter barcode', scanPlaceholder: 'Scan barcode or enter product code', scanHint: 'USB barcode scanners work here. Press Enter after the code.',
       scan: 'Add item', scanning: 'Searching…', scanFailed: 'Unable to search the barcode.', noBarcodeMatch: 'No matching sellable item found.', multipleMatches: 'Select the matching item.',
       addedToCart: 'Added to the bill.', outOfStock: 'Out of stock', shortcut: 'Ctrl B', customerSearch: 'Search customer', customerSearchPlaceholder: 'Name, mobile or customer code',
