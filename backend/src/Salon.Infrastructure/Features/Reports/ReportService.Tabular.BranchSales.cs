@@ -1087,6 +1087,7 @@ public sealed partial class ReportService
             //case "branch-performance":
             //    var branchRows = (await GetBranchPerformanceAsync(from, to, token)).Rows;
             //    totalCount = branchRows.Count; rows = branchRows.Skip(skip).Take(pageSize).Select(item => new TabularReportRowResult(item.BranchId.ToString(), item.BranchName, item.BranchCode + " / " + item.CurrencyCode, item.InvoiceCount, item.NetSales, item.Refunds)).ToArray(); break;
+            case "top-performing-branches":
             case "branch-performance":
                 {
                     var reportBranches = await GetFilteredAuthorizedReportBranchesAsync(
@@ -1136,7 +1137,11 @@ public sealed partial class ReportService
                             .ToArrayAsync(token);
 
                         totalCount = matched.Length;
-                        rows = matched.Skip(skip).Take(pageSize)
+                        var rankedMatches = matched.AsEnumerable();
+                        if (reportKey == "top-performing-branches")
+                            rankedMatches = rankedMatches.OrderByDescending(item => item.Net)
+                                .ThenBy(item => item.BranchId);
+                        rows = rankedMatches.Skip(skip).Take(pageSize)
                             .Select(item => new TabularReportRowResult(
                                 item.BranchId.ToString(),
                                 item.Code + " - " + item.Name,
@@ -1160,7 +1165,11 @@ public sealed partial class ReportService
 
                     totalCount = branchRows.Length;
 
-                    rows = branchRows
+                    var rankedBranches = branchRows.AsEnumerable();
+                    if (reportKey == "top-performing-branches")
+                        rankedBranches = rankedBranches.OrderByDescending(item => item.NetSales)
+                            .ThenBy(item => item.BranchId);
+                    rows = rankedBranches
                         .Skip(skip)
                         .Take(pageSize)
                         .Select(item =>
