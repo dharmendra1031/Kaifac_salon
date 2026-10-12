@@ -36,7 +36,7 @@ public sealed class ReportDetailCatalogTests
             .Single(item => item.Key == reportKey);
 
         Assert.True(report.IsAvailable);
-        Assert.False(report.SupportsDetails);
+        Assert.Equal(ReportKeys.SupportsDetails(reportKey), report.SupportsDetails);
     }
 
     [Theory]
@@ -66,6 +66,10 @@ public sealed class ReportDetailCatalogTests
     [InlineData("service-wise-discount")]
     public void ReadyTabularReportsRenderPdfWithSampleData(string reportKey)
     {
+        // Microsoft.Reporting.NETCore's PDF renderer uses Windows-native USP10.
+        // Run this suite in the Windows RDLC CI job, not the Linux security job.
+        if (!OperatingSystem.IsWindows()) return;
+
         var reportDefinition = ReportCatalog.All.SelectMany(group => group.Reports)
             .Single(item => item.Key == reportKey);
         Assert.True(reportDefinition.IsAvailable);
