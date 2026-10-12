@@ -4,12 +4,15 @@ on:
   push:
     branches:
       - development
+      - '12-10-2026'
     paths:
       - 'backend/src/Salon.Api/Reports/**'
       - 'backend/src/Salon.Api/Endpoints/Reports/**'
       - 'backend/src/Salon.Api/Salon.Api.csproj'
       - 'backend/src/Salon.Api/Program.cs'
       - 'backend/src/Salon.Infrastructure/Features/Reports/**'
+      - 'backend/src/Salon.Application/Features/Reports/**'
+      - 'backend/tests/Salon.Security.Tests/ReportDetailCatalogTests.cs'
       - '.github/workflows/rdlc-render.yml'
   pull_request:
     paths:
@@ -39,6 +42,9 @@ jobs:
       - run: dotnet restore src/Salon.Api/Salon.Api.csproj
 
       - run: dotnet build src/Salon.Api/Salon.Api.csproj --no-restore --configuration Release
+
+      - name: Test new report PDF paths on Windows
+        run: dotnet test tests/Salon.Security.Tests/Salon.Security.Tests.csproj --configuration Release --filter "FullyQualifiedName~ReadyTabularReportsRenderPdfWithSampleData"
 
       - name: Render every RDLC with zero and sample data
         run: dotnet run --project src/Salon.Api/Salon.Api.csproj --no-build --configuration Release -- --verify-rdlc-rendering
