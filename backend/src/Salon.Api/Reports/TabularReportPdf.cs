@@ -246,8 +246,10 @@ public static partial class TabularReportPdf
                 isArabic ? "ar" : "en")
         ]);
 
-        // Only the shared portrait RDLC declares the audit field.
-        if (useStandardPortraitLayout || isSalesReport)
+        // The default tabular RDLC also requires this parameter for non-portrait
+        // reports. Missing it causes "One or more parameters required" on PDF print.
+        if (useStandardPortraitLayout || isSalesReport ||
+            string.Equals(rdlc.ResourceName, DefaultResourceName, StringComparison.OrdinalIgnoreCase))
         {
             localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
         }
