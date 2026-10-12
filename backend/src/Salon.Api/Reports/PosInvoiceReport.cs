@@ -78,7 +78,7 @@ public static class PosInvoiceReport
         });
         if (reportName == "PosReceipt.rdlc")
         {
-            var pageHeightCm = 23.5m + Math.Max(0, source.Lines.Count - 1) * 1.1m;
+            var pageHeightCm = 21m + Math.Max(0, source.Lines.Count - 1) * 1.1m;
             for (var attempt = 0; attempt < 20; attempt++)
             {
                 var deviceInfo = $"<DeviceInfo><PageHeight>{pageHeightCm.ToString(CultureInfo.InvariantCulture)}cm</PageHeight></DeviceInfo>";

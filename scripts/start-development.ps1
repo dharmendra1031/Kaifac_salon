@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [switch]$ValidateOnly,
+    [switch]$Restart,
     [ValidateRange(1, 65535)][int]$AdminPort = 5173
 )
 
@@ -86,6 +87,57 @@ function Start-DevelopmentProcess {
     Write-Host "Starting $Name (PID $($process.Id)); log: $logPath"
 }
 
+function Restart-DevelopmentProcesses {
+    $portPaths = @(
+        @{ Port = $AdminPort; Path = $adminPath; Name = 'Admin' },
+        @{ Port = 5174; Path = $posPath; Name = 'POS' },
+        @{ Port = 5001; Path = (Join-Path $repoRoot 'backend/src/Salon.Api'); Name = 'Backend/API' },
+        @{ Port = 7001; Path = (Join-Path $repoRoot 'backend/src/Salon.Api'); Name = 'Backend/API' }
+    )
+    $processesToStop = @{}
+
+    # Validate every listener before stopping anything. Other projects may use these ports.
+    foreach ($entry in $portPaths) {
+        $listeners = @(Get-NetTCPConnection -LocalPort $entry.Port -State Listen -ErrorAction SilentlyContinue)
+        foreach ($listener in $listeners) {
+            $process = Get-CimInstance Win32_Process -Filter "ProcessId = $($listener.OwningProcess)"
+            if (-not $process) {
+                throw "Could not identify the process on port $($entry.Port). Restart stopped nothing."
+            }
+            $commandLine = [string]$process.CommandLine
+            $expectedPath = [string]$entry.Path
+            $isOwned = $commandLine.IndexOf($expectedPath, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and
+                $(if ($entry.Name -eq 'Backend/API') {
+                    $process.Name -eq 'Salon.Api.exe'
+                } else {
+                    $process.Name -eq 'node.exe' -and
+                    $commandLine.IndexOf('vite.js', [StringComparison]::OrdinalIgnoreCase) -ge 0
+                })
+            if (-not $isOwned) {
+                throw "Port $($entry.Port) is used by another process (PID $($listener.OwningProcess)). Restart stopped nothing."
+            }
+            $processesToStop[$process.ProcessId] = $process
+        }
+    }
+
+    foreach ($process in $processesToStop.Values) {
+        Write-Host "Stopping $($process.Name) (PID $($process.ProcessId))"
+        Stop-Process -Id $process.ProcessId -ErrorAction Stop
+    }
+
+    foreach ($entry in $portPaths) {
+        for ($attempt = 0; $attempt -lt 30; $attempt++) {
+            if (-not (Get-NetTCPConnection -LocalPort $entry.Port -State Listen -ErrorAction SilentlyContinue)) {
+                break
+            }
+            Start-Sleep -Seconds 1
+        }
+        if (Get-NetTCPConnection -LocalPort $entry.Port -State Listen -ErrorAction SilentlyContinue) {
+            throw "Port $($entry.Port) did not become available after stopping the development process."
+        }
+    }
+}
+
 foreach ($requiredPath in @(
     $backendProject,
     $infrastructureProject,
@@ -116,7 +168,7 @@ if (-not (Test-Path (Join-Path $repoRoot ".env"))) {
     Write-Host "Fresh checkout detected. Running the one-time developer setup first." -ForegroundColor Cyan
     & $setupScript
 }
-if ($AdminPort -eq 5173 -and
+if (-not $Restart -and $AdminPort -eq 5173 -and
     (Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue) -and
     -not (Test-UrlReady -Url $adminUrl -ExpectedTitle "Salon Admin")) {
     $AdminPort = 5180
@@ -131,6 +183,9 @@ if ($AdminPort -ne 5173) {
     if ($allowedOrigin -notin $configuredOrigins) {
         throw "Admin origin $allowedOrigin is not configured in .env. Add it to Cors__AllowedOrigins before using -AdminPort $AdminPort."
     }
+}
+if ($Restart) {
+    Restart-DevelopmentProcesses
 }
 $powerShellExecutable = Resolve-PowerShellExecutable
 $escapedRepoRoot = $repoRoot.Path.Replace("'", "''")

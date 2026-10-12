@@ -85,7 +85,7 @@
                       <FontFamily>Georgia</FontFamily>
                       <FontSize>12pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#009ee2</Color>
+                      <Color>#222222</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -149,7 +149,7 @@
                     <Style>
                       <FontSize>12pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#009ee2</Color>
+                      <Color>#222222</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -779,7 +779,7 @@ ________________________________</Value>
                     <Style>
                       <FontSize>8pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#ffffff</Color>
+                      <Color>#222222</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -798,7 +798,7 @@ ________________________________</Value>
                 <Style>Solid</Style>
                 <Width>0.5pt</Width>
               </Border>
-              <BackgroundColor>#009ee2</BackgroundColor>
+              <BackgroundColor>#ffffff</BackgroundColor>
               <VerticalAlign>Middle</VerticalAlign>
               <PaddingLeft>2pt</PaddingLeft>
               <PaddingRight>8pt</PaddingRight>
@@ -866,7 +866,7 @@ ________________________________</Value>
                       <Style>
                         <FontSize>8pt</FontSize>
                         <FontWeight>Normal</FontWeight>
-                        <Color>#009ee2</Color>
+                        <Color>#222222</Color>
                       </Style>
                     </TextRun>
                   </TextRuns>
