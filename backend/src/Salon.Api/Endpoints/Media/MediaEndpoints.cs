@@ -18,6 +18,7 @@ public static class MediaEndpoints
     private const long MaximumImageBytes = 5 * 1024 * 1024;
     private const long MaximumSalonUploadBytes = 250L * 1024 * 1024;
     private const long MaximumPurposeUploadBytes = 75L * 1024 * 1024;
+    private const long MaximumServiceUploadBytes = 200L * 1024 * 1024;
     private const int MaximumPurposeFileCount = 1_000;
     private const int MaximumUploadsPerWindow = 20;
     private static readonly TimeSpan UploadRateWindow = TimeSpan.FromMinutes(10);
@@ -174,13 +175,16 @@ public static class MediaEndpoints
                     detail: "The salon has reached its 250 MB media storage quota.");
             }
 
-            if (purposeUsage.Bytes + file.Length > MaximumPurposeUploadBytes ||
+            var purposeLimit = normalizedPurpose == "service"
+                ? MaximumServiceUploadBytes
+                : MaximumPurposeUploadBytes;
+            if (purposeUsage.Bytes + file.Length > purposeLimit ||
                 purposeUsage.FileCount >= MaximumPurposeFileCount)
             {
                 return Results.Problem(
                     statusCode: StatusCodes.Status413PayloadTooLarge,
                     title: "Media category quota exceeded",
-                    detail: "This image category has reached its storage quota.");
+                    detail: $"This image category is limited to {purposeLimit / 1024 / 1024} MB or {MaximumPurposeFileCount} files.");
             }
 
             var fileName = $"{Convert.ToHexString(global::System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}{extension}";
