@@ -119,7 +119,7 @@ public static class ReportCatalog
                 Ready("customer-outstanding", "Customer Outstanding"),
                 Ready("customer-birthday-report", "Customer Birthday Report"),
                 Setup("customer-anniversary-report", "Customer Anniversary Report"),
-                Setup("inactive-customer-report", "Inactive Customer Report"),
+                Ready("inactive-customer-report", "Inactive Customer Report"),
                 Setup("customer-retention-report", "Customer Retention Report"),
                 Ready("customer-frequency-report", "Customer Frequency Report"),
                 Setup("vip-customer-report", "VIP Customer Report"),
