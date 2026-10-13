@@ -241,32 +241,23 @@
           </Textbox>
           <Tablix Name="CustomerWiseSalesTable">
             <TablixBody>
-              <TablixColumns>
-                <TablixColumn>
+              <TablixColumns><TablixColumn>
                   <Width>1.16cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>3.989cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
+                  <Width>3.775cm</Width>
+                </TablixColumn><TablixColumn>
                   <Width>2.633cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>1.755cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.792cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.553cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.482cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.436cm</Width>
-                </TablixColumn>
-              </TablixColumns>
+                </TablixColumn><TablixColumn>
+                  <Width>1.65cm</Width>
+                </TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
