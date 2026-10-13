@@ -328,7 +328,7 @@ public sealed partial class ReportService
                                     item.InvoiceNumber ?? item.Id.ToString(),
                                     item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
                                     item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
-                                    "", employeeText.Replace(" · Employee: ", ""), "1")
+                                    "Voided", employeeText.Replace(" · Employee: ", ""), "1")
                                 {
                                     Reason = item.VoidReason ?? "No reason recorded"
                                 }

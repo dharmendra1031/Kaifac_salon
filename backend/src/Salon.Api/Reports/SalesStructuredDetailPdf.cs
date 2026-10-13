@@ -67,6 +67,7 @@ public static class SalesStructuredDetailPdf
             var mobile = report.ReportKey switch
             {
                 "refund-return-report" or "tax-vat-sales-report" => f.Reference,
+                "discount-report" => f.Category,
                 _ => f.Mobile
             };
             var item = report.ReportKey == "branch-performance" ? f.Branch : f.Item;
@@ -110,11 +111,12 @@ public static class SalesStructuredDetailPdf
             "invoice-wise-sales" or "cancelled-invoice-report" => Both("Invoice Items", "بنود الفاتورة"),
             "product-wise-sales" => Both("Product", "المنتج"),
             "refund-return-report" => Both("Returned Item", "الصنف المرتجع"),
-            "void-invoice-report" => Both("Item", "الصنف"),
+            "void-invoice-report" => Both("Invoice Status", "حالة الفاتورة"),
             _ => Both("Service / Item", "الخدمة / الصنف")
         };
         var mobileHeading = report.ReportKey switch
         {
+            "discount-report" => Both("Scope", "النطاق"),
             "refund-return-report" => Both("Return No.", "رقم المرتجع"),
             "tax-vat-sales-report" => Both("Tax Rate", "نسبة الضريبة"),
             _ => Both("Customer Mobile", "جوال العميل")
