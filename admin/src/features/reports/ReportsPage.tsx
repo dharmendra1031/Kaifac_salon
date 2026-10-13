@@ -302,20 +302,23 @@ export function ReportsPage() {
     "daily-sales": [
         "invoiceId",
         "serviceId",
-        "employeeId"
+        "employeeId",
+        "paymentMethodCode"
     ],
     "sales-summary": [
         "invoiceId",
         "serviceId",
         "productId",
-        "employeeId"
+        "employeeId",
+        "paymentMethodCode"
     ],
     "invoice-wise-sales": [
         "invoiceId",
         "serviceId",
         "employeeId",
         "customerId",
-        "productId"
+        "productId",
+        "paymentMethodCode"
     ],
     "branch-performance": [],
     "service-performance": [
@@ -334,7 +337,8 @@ export function ReportsPage() {
     ],
     "customer-wise-sales": [
         "customerId",
-        "invoiceId"
+        "invoiceId",
+        "paymentMethodCode"
     ],
     "discount-report": ["invoiceId"],
     "cancelled-invoice-report": [
@@ -352,7 +356,8 @@ export function ReportsPage() {
         "productId"
     ],
     "net-sales-vs-gross-sales": [
-        "invoiceId"
+        "invoiceId",
+        "paymentMethodCode"
     ]
 };
   const activeSalesFilterFields = categoryKey === 'sales-reports'
@@ -375,6 +380,7 @@ export function ReportsPage() {
     { field: 'employeeId', title: 'Staff', placeholder: 'All Staff', search: 'Search staff', options: reportFilterOptions.employees },
     { field: 'customerId', title: 'Customer', placeholder: 'All Customers', search: 'Search customer', options: reportFilterOptions.customers },
     { field: 'productId', title: 'Product', placeholder: 'All Products', search: 'Search product', options: reportFilterOptions.products },
+    { field: 'paymentMethodCode', title: 'Payment Method', placeholder: 'All Payment Methods', search: 'Search payment method', options: reportFilterOptions.paymentMethods },
   ] as const;
 
   useEffect(() => {
@@ -1038,7 +1044,7 @@ export function ReportsPage() {
                   reportSnapshotUtc.current = new Date().toISOString();
                   setReportFilters((current) => ({
                     ...current,
-                    [field]: value ? Number(value) : null,
+                    [field]: field === 'paymentMethodCode' ? value || null : value ? Number(value) : null,
                   }));
                 }}
                 placeholder={t(placeholder)}
