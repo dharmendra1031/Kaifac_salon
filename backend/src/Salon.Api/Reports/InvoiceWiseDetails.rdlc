@@ -75,14 +75,7 @@
             <Width>2.35cm</Width>
             <Style />
           </Image>
-          <Textbox Name="MissingCompanyLogo">
-            <CanGrow>false</CanGrow><KeepTogether>true</KeepTogether>
-            <Paragraphs><Paragraph><TextRuns><TextRun><Value>Company Logo / شعار الشركة</Value><Style><FontSize>7pt</FontSize><Color>#64748b</Color></Style></TextRun></TextRuns>
-            <Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
-            <Visibility><Hidden>=First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
-            <Top>0.15cm</Top><Left>0.40cm</Left><Height>1.25cm</Height><Width>2.30cm</Width>
-            <Style><Border><Color>#9EB4C7</Color><Style>Solid</Style><Width>0.5pt</Width></Border><VerticalAlign>Middle</VerticalAlign><PaddingLeft>2pt</PaddingLeft><PaddingRight>2pt</PaddingRight></Style>
-          </Textbox>
+          
           <Line Name="SalonReportHeaderRule">
             <Top>1.60cm</Top>
             <Left>0cm</Left>
