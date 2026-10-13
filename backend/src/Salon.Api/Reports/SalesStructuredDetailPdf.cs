@@ -181,6 +181,8 @@ public static class SalesStructuredDetailPdf
             new ReportParameter("IsRtl", isArabic ? "True" : "False"),
             new ReportParameter("Language", isArabic ? "ar" : "en"),
             new ReportParameter("GeneratedByText", printedBy),
+            new ReportParameter("ShowSecondaryTotal",
+                report.ReportKey is "daily-sales" or "discount-report" ? "False" : "True"),
             new ReportParameter("SelectedFiltersText", filtersText)
         });
         if (isFinancial)

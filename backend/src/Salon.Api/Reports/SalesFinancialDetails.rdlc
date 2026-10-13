@@ -1505,7 +1505,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=FormatNumber(Sum(Fields!SecondaryValue.Value), Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Value>=IIF(Parameters!ShowSecondaryTotal.Value, FormatNumber(Sum(Fields!SecondaryValue.Value), Parameters!CurrencyDecimalDigits.Value), "")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1766,6 +1766,7 @@
     <ReportParameter Name="SelectedFiltersText"><DataType>String</DataType><Prompt>SelectedFiltersText</Prompt></ReportParameter>
   <ReportParameter Name="StaffHeading"><DataType>String</DataType><Prompt>StaffHeading</Prompt></ReportParameter>
   <ReportParameter Name="ReasonHeading"><DataType>String</DataType><Prompt>ReasonHeading</Prompt></ReportParameter>
+  <ReportParameter Name="ShowSecondaryTotal"><DataType>Boolean</DataType><Prompt>ShowSecondaryTotal</Prompt></ReportParameter>
   </ReportParameters>
   <Language>=IIF(Parameters!Language.Value = "ar", "ar-KW", "en-KW")</Language>
   <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
