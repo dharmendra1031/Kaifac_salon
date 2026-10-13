@@ -34,7 +34,8 @@
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
         <Field Name="MobileText"><DataField>MobileText</DataField><rd:TypeName>System.String</rd:TypeName></Field>
-        <Field Name="EmployeeNames"><DataField>EmployeeNames</DataField><rd:TypeName>System.String</rd:TypeName></Field><Field Name="QuantityText"><DataField>QuantityText</DataField><rd:TypeName>System.String</rd:TypeName></Field><Field Name="Value">
+        <Field Name="EmployeeNames"><DataField>EmployeeNames</DataField><rd:TypeName>System.String</rd:TypeName></Field><Field Name="QuantityText"><DataField>QuantityText</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="QuantityValue"><DataField>QuantityValue</DataField><rd:TypeName>System.Decimal</rd:TypeName></Field><Field Name="Value">
           <DataField>Value</DataField>
           <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
@@ -250,7 +251,7 @@
           </Textbox>
           <Tablix Name="SalesDetailsTable">
             <TablixBody>
-              <TablixColumns><TablixColumn><Width>1.16cm</Width></TablixColumn><TablixColumn><Width>1.85cm</Width></TablixColumn><TablixColumn><Width>3.2cm</Width></TablixColumn><TablixColumn><Width>3.2cm</Width></TablixColumn><TablixColumn><Width>2.3cm</Width></TablixColumn><TablixColumn><Width>4.75cm</Width></TablixColumn><TablixColumn><Width>3.85cm</Width></TablixColumn><TablixColumn><Width>1.4cm</Width></TablixColumn><TablixColumn><Width>2.1cm</Width></TablixColumn><TablixColumn><Width>2.1cm</Width></TablixColumn><TablixColumn><Width>1.29cm</Width></TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>1.05cm</Width></TablixColumn><TablixColumn><Width>2.15cm</Width></TablixColumn><TablixColumn><Width>4.8cm</Width></TablixColumn><TablixColumn><Width>2.75cm</Width></TablixColumn><TablixColumn><Width>2.45cm</Width></TablixColumn><TablixColumn><Width>3.55cm</Width></TablixColumn><TablixColumn><Width>2.8cm</Width></TablixColumn><TablixColumn><Width>1.15cm</Width></TablixColumn><TablixColumn><Width>2.3cm</Width></TablixColumn><TablixColumn><Width>2.55cm</Width></TablixColumn><TablixColumn><Width>1.65cm</Width></TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
@@ -559,7 +560,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!NetHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsDailySalesDetail.Value, Parameters!RefundHeading.Value, Parameters!NetHeading.Value)</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -596,7 +597,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!RefundHeading.Value</Value>
+                                  <Value>=IIF(Parameters!IsDailySalesDetail.Value, Parameters!NetHeading.Value, Parameters!RefundHeading.Value)</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -954,7 +955,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=FormatNumber(Fields!Value.Value, Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Value>=IIF(Parameters!IsDailySalesDetail.Value, FormatNumber(Fields!SecondaryValue.Value, Parameters!CurrencyDecimalDigits.Value), FormatNumber(Fields!Value.Value, Parameters!CurrencyDecimalDigits.Value))</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <Color>#111827</Color>
@@ -989,7 +990,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=FormatNumber(Fields!SecondaryValue.Value, Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Value>=IIF(Parameters!IsDailySalesDetail.Value, FormatNumber(Fields!Value.Value, Parameters!CurrencyDecimalDigits.Value), FormatNumber(Fields!SecondaryValue.Value, Parameters!CurrencyDecimalDigits.Value))</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <Color>#111827</Color>
@@ -1322,7 +1323,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=""</Value>
+                                  <Value>=IIF(Parameters!IsDailySalesDetail.Value, Format(Sum(Fields!QuantityValue.Value), "0.###"), "")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1359,7 +1360,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=FormatNumber(Sum(Fields!Value.Value), Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Value>=IIF(Parameters!IsDailySalesDetail.Value, "", FormatNumber(Sum(Fields!Value.Value), Parameters!CurrencyDecimalDigits.Value))</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1396,7 +1397,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!ShowSecondaryTotal.Value, FormatNumber(Sum(Fields!SecondaryValue.Value), Parameters!CurrencyDecimalDigits.Value), "")</Value>
+                                  <Value>=IIF(Parameters!IsDailySalesDetail.Value, FormatNumber(Sum(Fields!Value.Value), Parameters!CurrencyDecimalDigits.Value), IIF(Parameters!ShowSecondaryTotal.Value, FormatNumber(Sum(Fields!SecondaryValue.Value), Parameters!CurrencyDecimalDigits.Value), ""))</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1656,7 +1657,8 @@
     <ReportParameter Name="GeneratedByText"><DataType>String</DataType><Prompt>GeneratedByText</Prompt></ReportParameter>
     <ReportParameter Name="SelectedFiltersText"><DataType>String</DataType><Prompt>SelectedFiltersText</Prompt></ReportParameter>
   <ReportParameter Name="StaffHeading"><DataType>String</DataType><Prompt>StaffHeading</Prompt></ReportParameter>
-  <ReportParameter Name="ShowSecondaryTotal"><DataType>Boolean</DataType><Prompt>ShowSecondaryTotal</Prompt></ReportParameter>
+  <ReportParameter Name="IsDailySalesDetail"><DataType>Boolean</DataType><Prompt>IsDailySalesDetail</Prompt></ReportParameter>
+    <ReportParameter Name="ShowSecondaryTotal"><DataType>Boolean</DataType><Prompt>ShowSecondaryTotal</Prompt></ReportParameter>
   </ReportParameters>
   <Language>=IIF(Parameters!Language.Value = "ar", "ar-KW", "en-KW")</Language>
   <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
