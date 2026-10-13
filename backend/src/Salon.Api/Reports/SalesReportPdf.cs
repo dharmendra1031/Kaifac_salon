@@ -999,7 +999,7 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "FromLabel",
-                "From / من تاريخ"),
+                report.ReportKey == "sales-summary" ? "From / من" : "From / من تاريخ"),
 
             new ReportParameter(
                 "FromValue",
@@ -1007,7 +1007,7 @@ public static class SalesReportPdf
 
             new ReportParameter(
                 "ToLabel",
-                "To / إلى تاريخ"),
+                report.ReportKey == "sales-summary" ? "To / إلى" : "To / إلى تاريخ"),
 
             new ReportParameter(
                 "ToValue",
