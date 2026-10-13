@@ -64,7 +64,13 @@ public sealed record TabularReportRowResult(string Key, string Label, string Det
 // Structured sales fields keep customer, staff, invoice and item values separate for PDF and screen.
 public sealed record SalesDetailColumns(
     string Date, string Invoice, string Customer, string Mobile,
-    string Item, string Staff, string Quantity);
+    string Item, string Staff, string Quantity)
+{
+    public string Branch { get; init; } = "";
+    public string Reference { get; init; } = "";
+    public string Reason { get; init; } = "";
+    public string Category { get; init; } = "";
+}
 public sealed record TabularReportResult(string ReportKey, string ViewMode, long BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows, string? BranchDisplay = null);
 
 public sealed record SalesPrintRowResult(string Date, string InvoiceNumber, string BranchCode, string BranchName, string CustomerName, string CustomerMobile, string ItemCode, string ItemName,

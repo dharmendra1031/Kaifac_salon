@@ -10,7 +10,10 @@ public static class SalesStructuredDetailPdf
 {
     private static readonly HashSet<string> ReportKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "service-performance", "staff-wise-sales", "customer-wise-sales", "net-sales-vs-gross-sales"
+        "daily-sales", "sales-summary", "invoice-wise-sales", "branch-performance",
+        "service-performance", "product-wise-sales", "staff-wise-sales", "customer-wise-sales",
+        "discount-report", "cancelled-invoice-report", "refund-return-report",
+        "void-invoice-report", "tax-vat-sales-report", "net-sales-vs-gross-sales"
     };
 
     public static bool Supports(string key) => ReportKeys.Contains(key);
@@ -26,10 +29,15 @@ public static class SalesStructuredDetailPdf
     {
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
         var culture = CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW");
-        var isInvoiceLevel = report.ReportKey is "customer-wise-sales" or "net-sales-vs-gross-sales";
+        var isInvoiceLevel = report.ReportKey is "sales-summary" or "customer-wise-sales"
+            or "net-sales-vs-gross-sales";
+        var isFinancial = report.ReportKey is "discount-report" or "refund-return-report"
+            or "cancelled-invoice-report" or "void-invoice-report" or "tax-vat-sales-report";
         var resource = isInvoiceLevel
             ? "Salon.Api.Reports.SalesInvoiceDetails.rdlc"
-            : "Salon.Api.Reports.SalesStructuredDetails.rdlc";
+            : isFinancial
+                ? "Salon.Api.Reports.SalesFinancialDetails.rdlc"
+                : "Salon.Api.Reports.SalesStructuredDetails.rdlc";
         using var stream = typeof(SalesStructuredDetailPdf).Assembly
             .GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException("Sales details RDLC was not embedded.");
@@ -37,7 +45,9 @@ public static class SalesStructuredDetailPdf
         local.LoadReportDefinition(stream);
         branding.AddTo(local);
 
-        var table = new DataTable("SalesStructuredRows") { Locale = CultureInfo.InvariantCulture };
+        var table = new DataTable(
+            isInvoiceLevel ? "SalesStructuredRows" : isFinancial ? "SalesFinancialRows" : "SalesStructuredRows")
+        { Locale = CultureInfo.InvariantCulture };
         table.Columns.Add("DateText", typeof(string));
         table.Columns.Add("InvoiceNumber", typeof(string));
         table.Columns.Add("SecondaryText", typeof(string));
@@ -45,25 +55,31 @@ public static class SalesStructuredDetailPdf
         table.Columns.Add("PrimaryText", typeof(string));
         table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("QuantityText", typeof(string));
+        if (isFinancial) table.Columns.Add("ReasonText", typeof(string));
         table.Columns.Add("Value", typeof(decimal));
         table.Columns.Add("SecondaryValue", typeof(decimal));
         table.Columns.Add("CurrencyCode", typeof(string));
 
         foreach (var row in rows)
         {
-            var fields = row.Sales;
-            // Never put a raw database key or mixed "Details" string into a named column.
-            table.Rows.Add(
-                fields?.Date ?? "",
-                fields?.Invoice ?? "",
-                fields?.Customer ?? "",
-                fields?.Mobile ?? "",
-                fields?.Item ?? "",
-                fields?.Staff ?? "",
-                fields?.Quantity ?? "",
-                row.Value,
-                row.SecondaryValue,
-                report.CurrencyCode);
+            var f = row.Sales ?? throw new InvalidOperationException(
+                $"Structured fields are missing for {report.ReportKey}.");
+            var mobile = report.ReportKey switch
+            {
+                "refund-return-report" or "tax-vat-sales-report" => f.Reference,
+                _ => f.Mobile
+            };
+            var item = report.ReportKey == "branch-performance" ? f.Branch : f.Item;
+            var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
+            var values = new List<object>
+            {
+                f.Date, f.Invoice, f.Customer, mobile, item, f.Staff, f.Quantity
+            };
+            if (isFinancial) values.Add(reason);
+            values.Add(row.Value);
+            values.Add(row.SecondaryValue);
+            values.Add(report.CurrencyCode);
+            table.Rows.Add(values.ToArray());
         }
         local.DataSources.Add(new ReportDataSource("SalesStructuredRows", table));
 
@@ -71,24 +87,65 @@ public static class SalesStructuredDetailPdf
             isArabic ? arabic + Environment.NewLine + english : english + Environment.NewLine + arabic;
         var reportTitleArabic = report.ReportKey switch
         {
+            "daily-sales" => "تقرير المبيعات اليومية",
+            "sales-summary" => "تقرير المبيعات حسب التاريخ",
+            "invoice-wise-sales" => "تقرير المبيعات حسب الفاتورة",
+            "branch-performance" => "تقرير المبيعات حسب الفرع",
             "service-performance" => "تقرير المبيعات حسب الخدمة",
+            "product-wise-sales" => "تقرير المبيعات حسب المنتج",
             "staff-wise-sales" => "تقرير المبيعات حسب الموظف",
             "customer-wise-sales" => "تقرير المبيعات حسب العميل",
+            "discount-report" => "تقرير الخصومات",
+            "cancelled-invoice-report" => "تقرير الفواتير الملغاة",
+            "refund-return-report" => "تقرير المرتجعات",
+            "void-invoice-report" => "تقرير الفواتير المبطلة",
+            "tax-vat-sales-report" => "تقرير ضريبة المبيعات",
             "net-sales-vs-gross-sales" => "تقرير مقارنة صافي وإجمالي المبيعات",
             _ => ""
         };
-        var itemHeading = Both("Service / Item", "الخدمة / الصنف");
+        var itemHeading = report.ReportKey switch
+        {
+            "branch-performance" => Both("Branch", "الفرع"),
+            "discount-report" => Both("Discount Type", "نوع الخصم"),
+            "invoice-wise-sales" or "cancelled-invoice-report" => Both("Invoice Items", "بنود الفاتورة"),
+            "product-wise-sales" => Both("Product", "المنتج"),
+            "refund-return-report" => Both("Returned Item", "الصنف المرتجع"),
+            "void-invoice-report" => Both("Item", "الصنف"),
+            _ => Both("Service / Item", "الخدمة / الصنف")
+        };
+        var mobileHeading = report.ReportKey switch
+        {
+            "refund-return-report" => Both("Return No.", "رقم المرتجع"),
+            "tax-vat-sales-report" => Both("Tax Rate", "نسبة الضريبة"),
+            _ => Both("Customer Mobile", "جوال العميل")
+        };
+        var quantityHeading = report.ReportKey switch
+        {
+            "invoice-wise-sales" => Both("Total Qty", "إجمالي الكمية"),
+            "refund-return-report" => Both("Returned Qty", "الكمية المرتجعة"),
+            "discount-report" => Both("Discounts", "الخصومات"),
+            "tax-vat-sales-report" => Both("Tax Lines", "بنود الضريبة"),
+            "cancelled-invoice-report" or "void-invoice-report" => Both("Invoices", "الفواتير"),
+            _ => Both("Qty", "الكمية")
+        };
         var valueHeading = report.ReportKey switch
         {
             "net-sales-vs-gross-sales" => Both("Gross Sales", "إجمالي المبيعات"),
-            "service-performance" => Both("Amount", "المبلغ"),
+            "refund-return-report" => Both("Return Amount", "قيمة المرتجع"),
+            "tax-vat-sales-report" => Both("Tax Amount", "قيمة الضريبة"),
+            "discount-report" => Both("Discount Amount", "مبلغ الخصم"),
+            "cancelled-invoice-report" or "void-invoice-report" => Both("Invoice Amount", "مبلغ الفاتورة"),
             _ => Both("Net Sales", "صافي المبيعات")
         };
         var secondaryHeading = report.ReportKey switch
         {
             "net-sales-vs-gross-sales" => Both("Net Sales", "صافي المبيعات"),
-            "service-performance" => Both("Tax", "الضريبة"),
+            "service-performance" or "refund-return-report" => Both("Tax", "الضريبة"),
             "staff-wise-sales" => Both("Discount", "الخصم"),
+            "daily-sales" => Both("Unit Price", "سعر الوحدة"),
+            "product-wise-sales" => Both("Cost", "التكلفة"),
+            "tax-vat-sales-report" => Both("Taxable Amount", "المبلغ الخاضع للضريبة"),
+            "discount-report" => Both("Requested Value", "القيمة المطلوبة"),
             _ => Both("Refunds", "المرتجعات")
         };
 
@@ -105,11 +162,11 @@ public static class SalesStructuredDetailPdf
             new ReportParameter("InvoiceHeading", Both("Invoice No.", "رقم الفاتورة")),
             new ReportParameter("BranchHeading", Both("Branch", "الفرع")),
             new ReportParameter("CustomerHeading", Both("Customer Name", "اسم العميل")),
-            new ReportParameter("MobileHeading", Both("Customer Mobile", "جوال العميل")),
+            new ReportParameter("MobileHeading", mobileHeading),
             new ReportParameter("ServiceCodeHeading", Both("Service Code", "رمز الخدمة")),
             new ReportParameter("ServiceHeading", itemHeading),
+            new ReportParameter("QuantityHeading", quantityHeading),
             new ReportParameter("StaffHeading", Both("Staff Name", "اسم الموظف")),
-            new ReportParameter("QuantityHeading", Both("Qty", "الكمية")),
             new ReportParameter("InvoicesHeading", Both("Invoices", "الفواتير")),
             new ReportParameter("GrossHeading", Both("Gross Sales", "إجمالي المبيعات")),
             new ReportParameter("DiscountHeading", Both("Discount", "الخصم")),
@@ -124,6 +181,10 @@ public static class SalesStructuredDetailPdf
             new ReportParameter("GeneratedByText", printedBy),
             new ReportParameter("SelectedFiltersText", filtersText)
         });
+        if (isFinancial)
+            local.SetParameters(new ReportParameter(
+                "ReasonHeading", report.ReportKey == "tax-vat-sales-report"
+                    ? Both("Tax Type", "نوع الضريبة") : Both("Reason", "السبب")));
 
         return local.Render("PDF",
             "<DeviceInfo>" +

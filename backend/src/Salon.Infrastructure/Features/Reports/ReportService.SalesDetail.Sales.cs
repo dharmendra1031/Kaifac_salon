@@ -71,6 +71,7 @@ public sealed partial class ReportService
                             item.ItemNameArabicSnapshot,
                             item.ItemCodeSnapshot,
                             item.ChargedUnitPriceSnapshot,
+                            item.Quantity,
                             item.LineTotalAmount
                         })
                         .ToArrayAsync(token);
@@ -109,7 +110,8 @@ public sealed partial class ReportService
                             Sales = new(
                                 item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                 item.InvoiceNumber ?? item.Id.ToString(),
-                                customerName, customerMobile, serviceName, employeeNames, "1")
+                                customerName, customerMobile, serviceName, employeeNames,
+                                item.Quantity.ToString("0.###"))
                         };
                     }).ToArray();
                     break;
@@ -312,6 +314,22 @@ public sealed partial class ReportService
                                     return $"{bilingualName} x {line.Quantity:0.###}{employeeText}";
                                 })));
 
+                    var invoiceItems = detailLines
+                        .GroupBy(line => line.InvoiceId)
+                        .ToDictionary(group => group.Key, group => new
+                        {
+                            Items = string.Join(Environment.NewLine, group.Select(line =>
+                                string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                    ? line.ItemNameEnglishSnapshot
+                                    : line.ItemNameEnglishSnapshot + Environment.NewLine + line.ItemNameArabicSnapshot)),
+                            Staff = string.Join(", ", group.Select(line =>
+                                employeeNamesByLine.TryGetValue(line.Id, out var names)
+                                    ? names : string.Empty)
+                                .Where(name => !string.IsNullOrWhiteSpace(name))
+                                .Distinct()),
+                            Quantity = group.Sum(line => line.Quantity)
+                        });
+
                     rows = invoicePage
                         .Select(item =>
                         {
@@ -345,7 +363,16 @@ public sealed partial class ReportService
                                 $" · Items: {itemDetails}",
                                 1,
                                 item.GrandTotalAmount - item.RefundedAmount,
-                                item.RefundedAmount);
+                                item.RefundedAmount)
+                            {
+                                Sales = new(
+                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    invoiceNumber, customerName, mobile,
+                                    invoiceItems.TryGetValue(item.Id, out var lineInfo) ? lineInfo.Items : "",
+                                    invoiceItems.TryGetValue(item.Id, out var staffInfo) ? staffInfo.Staff : "",
+                                    invoiceItems.TryGetValue(item.Id, out var quantityInfo)
+                                        ? quantityInfo.Quantity.ToString("0.###") : "")
+                            };
                         })
                         .ToArray();
 
@@ -726,7 +753,11 @@ public sealed partial class ReportService
                             item.CalculatedAmount,
                             item.Reason,
                             item.Invoice.InvoiceNumber,
-                            item.Invoice.LocalBusinessDate
+                            item.Invoice.LocalBusinessDate,
+                            item.Invoice.CustomerNameSnapshot,
+                            item.Invoice.GuestName,
+                            item.Invoice.CustomerMobileSnapshot,
+                            item.Invoice.GuestMobileNormalized
                         })
                         .ToArrayAsync(token);
 
@@ -761,7 +792,21 @@ public sealed partial class ReportService
                                     : $" · {item.Reason}"),
                                 1,
                                 item.CalculatedAmount,
-                                item.RequestedValue);
+                                item.RequestedValue)
+                            {
+                                Sales = new(
+                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.InvoiceNumber ?? "", item.CustomerNameSnapshot
+                                        ?? item.GuestName ?? "Walk-in Customer",
+                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    item.AdjustmentType, employeeText.Replace(" · Employee: ", ""),
+                                    "1")
+                                {
+                                    Category = item.Scope,
+                                    Reason = item.Reason ?? "",
+                                    Reference = item.RequestedValue.ToString("0.###")
+                                }
+                            };
                         })
                         .ToArray();
 

@@ -203,6 +203,10 @@ export interface TabularReportRow {
     item: string;
     staff: string;
     quantity: string;
+    branch: string;
+    reference: string;
+    reason: string;
+    category: string;
   } | null;
 }
 export interface TabularReport {

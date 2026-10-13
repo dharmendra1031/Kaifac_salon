@@ -168,9 +168,82 @@ const fallbackSalesReportSuite: Array<{
     },
   ];
 // Sales columns follow the actual report values; other report categories stay unchanged.
-const structuredSalesDetailKeys = new Set([
-  'staff-wise-sales', 'service-performance', 'customer-wise-sales', 'net-sales-vs-gross-sales',
-]);
+type SalesDetailColumn = readonly [string, string];
+
+// Use only columns that describe real fields for each Sales report.
+const salesDetailColumns: Record<string, readonly SalesDetailColumn[]> = {
+  'daily-sales': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Customer Mobile', 'mobile'], ['Service', 'item'], ['Staff Name', 'staff'],
+    ['Qty', 'quantity'], ['Net Sales', 'value'], ['Unit Price', 'secondaryValue'],
+  ],
+  'sales-summary': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Customer Mobile', 'mobile'], ['Staff Name', 'staff'],
+    ['Net Sales', 'value'], ['Refunds', 'secondaryValue'],
+  ],
+  'invoice-wise-sales': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Customer Mobile', 'mobile'], ['Invoice Items', 'item'], ['Staff Name', 'staff'],
+    ['Total Qty', 'quantity'], ['Net Sales', 'value'], ['Refunds', 'secondaryValue'],
+  ],
+  'branch-performance': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Branch', 'branch'],
+    ['Customer Name', 'customer'], ['Customer Mobile', 'mobile'], ['Staff Name', 'staff'],
+    ['Net Sales', 'value'], ['Refunds', 'secondaryValue'],
+  ],
+  'service-performance': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Service', 'item'],
+    ['Customer Name', 'customer'], ['Staff Name', 'staff'], ['Qty', 'quantity'],
+    ['Net Sales', 'value'], ['Tax', 'secondaryValue'],
+  ],
+  'product-wise-sales': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Product', 'item'],
+    ['Customer Name', 'customer'], ['Staff Name', 'staff'], ['Qty', 'quantity'],
+    ['Net Sales', 'value'], ['Cost', 'secondaryValue'],
+  ],
+  'staff-wise-sales': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Staff Name', 'staff'],
+    ['Service', 'item'], ['Customer Name', 'customer'], ['Qty', 'quantity'],
+    ['Net Sales', 'value'], ['Discount', 'secondaryValue'],
+  ],
+  'customer-wise-sales': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Customer Mobile', 'mobile'], ['Staff Name', 'staff'],
+    ['Net Sales', 'value'], ['Refunds', 'secondaryValue'],
+  ],
+  'discount-report': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Discount Type', 'item'], ['Scope', 'category'], ['Reason', 'reason'],
+    ['Staff Name', 'staff'], ['Discount Amount', 'value'], ['Requested Value', 'secondaryValue'],
+  ],
+  'cancelled-invoice-report': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Invoice Items', 'item'], ['Staff Name', 'staff'], ['Reason', 'reason'],
+    ['Invoice Amount', 'value'], ['Refunds', 'secondaryValue'],
+  ],
+  'refund-return-report': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Return No.', 'reference'],
+    ['Customer Name', 'customer'], ['Returned Item', 'item'], ['Staff Name', 'staff'],
+    ['Returned Qty', 'quantity'], ['Reason', 'reason'],
+    ['Return Amount', 'value'], ['Tax', 'secondaryValue'],
+  ],
+  'void-invoice-report': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Staff Name', 'staff'], ['Reason', 'reason'],
+    ['Invoice Amount', 'value'], ['Refunds', 'secondaryValue'],
+  ],
+  'tax-vat-sales-report': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Service / Item', 'item'], ['Staff Name', 'staff'], ['Tax Type', 'category'],
+    ['Tax Rate', 'reference'], ['Tax Amount', 'value'], ['Taxable Amount', 'secondaryValue'],
+  ],
+  'net-sales-vs-gross-sales': [
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Customer Mobile', 'mobile'], ['Staff Name', 'staff'],
+    ['Gross Sales', 'value'], ['Net Sales', 'secondaryValue'],
+  ],
+};
 
 const salesReportHeaders: Record<string, readonly [string, string, string, string, string]> = {
   'daily-sales': ['Date', 'Details', 'Invoices', 'Net Sales', 'Refunds'],
@@ -1297,31 +1370,37 @@ export function ReportsPage() {
               </span>
             </header>
             {categoryKey === 'sales-reports' && viewMode === 'details' &&
-              structuredSalesDetailKeys.has(reportKey) && hasActiveReportData ? (
+              salesDetailColumns[reportKey] && hasActiveReportData ? (
               <div className="reports-sales-table-wrap">
                 <table className="reports-sales-table reports-sales-table--detailed">
                   <thead>
                     <tr>
-                      {['S.No.', 'Date', 'Invoice No.', 'Customer Name', 'Customer Mobile',
-                        'Service / Item', 'Staff Name', 'Qty',
-                        reportKey === 'net-sales-vs-gross-sales' ? 'Gross Sales' : reportKey === 'service-performance' ? 'Amount' : 'Net Sales',
-                        reportKey === 'net-sales-vs-gross-sales' ? 'Net Sales' : reportKey === 'staff-wise-sales' ? 'Discount' : reportKey === 'service-performance' ? 'Tax' : 'Refunds',
-                        'Currency'].map((heading) => <th key={heading}>{t(heading)}</th>)}
+                      <th>{t('S.No.')}</th>
+                      {salesDetailColumns[reportKey].map(([heading, field]) => (
+                        <th key={field}>{t(heading)}</th>
+                      ))}
+                      <th>{t('Currency')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {(activeTabularReport?.rows ?? []).map((item, index) => (
                       <tr key={item.key}>
                         <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
-                        <td>{item.sales?.date ?? ''}</td>
-                        <td>{item.sales?.invoice ?? ''}</td>
-                        <td>{item.sales?.customer ?? ''}</td>
-                        <td>{item.sales?.mobile ?? ''}</td>
-                        <td>{item.sales?.item ?? ''}</td>
-                        <td>{item.sales?.staff ?? ''}</td>
-                        <td className="number">{item.sales?.quantity ?? ''}</td>
-                        <td className="number">{money(item.value)}</td>
-                        <td className="number">{money(item.secondaryValue)}</td>
+                        {salesDetailColumns[reportKey].map(([heading, field]) => (
+                          <td
+                            key={field}
+                            className={field === 'value' || field === 'secondaryValue' || field === 'quantity'
+                              ? 'number' : undefined}
+                          >
+                            {field === 'value'
+                              ? money(item.value)
+                              : field === 'secondaryValue'
+                                ? reportKey === 'discount-report'
+                                  ? formatCount(item.secondaryValue)
+                                  : money(item.secondaryValue)
+                                : item.sales?.[field as keyof NonNullable<typeof item.sales>] ?? ''}
+                          </td>
+                        ))}
                         <td>{activeTabularReport?.currencyCode ?? 'KWD'}</td>
                       </tr>
                     ))}

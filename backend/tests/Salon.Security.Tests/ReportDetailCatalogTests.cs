@@ -104,9 +104,19 @@ public sealed class ReportDetailCatalogTests
         Assert.False(report.SupportsDetails);
     }
     [Theory]
+    [InlineData("daily-sales")]
+    [InlineData("sales-summary")]
+    [InlineData("invoice-wise-sales")]
+    [InlineData("branch-performance")]
     [InlineData("service-performance")]
+    [InlineData("product-wise-sales")]
     [InlineData("staff-wise-sales")]
     [InlineData("customer-wise-sales")]
+    [InlineData("discount-report")]
+    [InlineData("cancelled-invoice-report")]
+    [InlineData("refund-return-report")]
+    [InlineData("void-invoice-report")]
+    [InlineData("tax-vat-sales-report")]
     [InlineData("net-sales-vs-gross-sales")]
     public void StructuredSalesDetailsRenderPdf(string reportKey)
     {

@@ -60,6 +60,11 @@ public sealed partial class ReportService
                             item.TaxAmount,
                             item.Reason,
                             item.InvoiceLine.ItemNameEnglishSnapshot,
+                            item.InvoiceLine.ItemNameArabicSnapshot,
+                            item.SalesReturn.Invoice.CustomerNameSnapshot,
+                            item.SalesReturn.Invoice.GuestName,
+                            item.SalesReturn.Invoice.CustomerMobileSnapshot,
+                            item.SalesReturn.Invoice.GuestMobileNormalized,
                             item.SalesReturn.ReturnNumber,
                             item.SalesReturn.LocalBusinessDate,
                             item.SalesReturn.Invoice.InvoiceNumber
@@ -87,7 +92,23 @@ public sealed partial class ReportService
                                 $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemNameEnglishSnapshot}{employeeText} · Qty {item.ReturnedQuantity:0.###} · {item.Reason}",
                                 1,
                                 item.ReturnTotalAmount,
-                                item.TaxAmount);
+                                item.TaxAmount)
+                            {
+                                Sales = new(
+                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.InvoiceNumber ?? "",
+                                    item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
+                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
+                                        ? item.ItemNameEnglishSnapshot
+                                        : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
+                                    employeeText.Replace(" · Employee: ", ""),
+                                    item.ReturnedQuantity.ToString("0.###"))
+                                {
+                                    Reference = item.ReturnNumber,
+                                    Reason = item.Reason ?? ""
+                                }
+                            };
                         })
                         .ToArray();
 
@@ -124,6 +145,8 @@ public sealed partial class ReportService
                             item.LocalBusinessDate,
                             item.CustomerNameSnapshot,
                             item.GuestName,
+                            item.CustomerMobileSnapshot,
+                            item.GuestMobileNormalized,
                             item.VoidReason,
                             item.GrandTotalAmount,
                             item.RefundedAmount,
@@ -151,6 +174,7 @@ public sealed partial class ReportService
                             item.InvoiceId,
                             item.ItemCodeSnapshot,
                             item.ItemNameEnglishSnapshot,
+                            item.ItemNameArabicSnapshot,
                             item.Quantity
                         })
                         .ToArrayAsync(token);
@@ -183,6 +207,20 @@ public sealed partial class ReportService
                                     return $"{itemName} x {line.Quantity:0.###}{employeeText}";
                                 })));
 
+                    var cancelledStaff = cancelledLines
+                        .GroupBy(line => line.InvoiceId)
+                        .ToDictionary(group => group.Key, group => string.Join(", ",
+                            group.Select(line => employeeNamesByLine.TryGetValue(line.Id, out var names)
+                                ? names : string.Empty)
+                            .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct()));
+
+                    var cancelledItems = cancelledLines
+                        .GroupBy(line => line.InvoiceId)
+                        .ToDictionary(group => group.Key, group => string.Join(Environment.NewLine,
+                            group.Select(line => string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                ? line.ItemNameEnglishSnapshot
+                                : line.ItemNameEnglishSnapshot + Environment.NewLine + line.ItemNameArabicSnapshot)));
+
                     rows = cancelledPage
                         .Select(item =>
                         {
@@ -206,7 +244,20 @@ public sealed partial class ReportService
                                 $"Items: {itemDetails} · {item.VoidReason ?? "Cancelled"}",
                                 1,
                                 item.GrandTotalAmount,
-                                item.RefundedAmount);
+                                item.RefundedAmount)
+                            {
+                                Sales = new(
+                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.InvoiceNumber ?? item.Id.ToString(),
+                                    customerName,
+                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    cancelledItems.TryGetValue(item.Id, out var names) ? names : "",
+                                    cancelledStaff.TryGetValue(item.Id, out var staff) ? staff : "", "1")
+                                {
+                                    Branch = item.BranchCode + " - " + item.BranchName,
+                                    Reason = item.VoidReason ?? "Cancelled"
+                                }
+                            };
                         })
                         .ToArray();
 
@@ -241,6 +292,8 @@ public sealed partial class ReportService
                             item.LocalBusinessDate,
                             item.CustomerNameSnapshot,
                             item.GuestName,
+                            item.CustomerMobileSnapshot,
+                            item.GuestMobileNormalized,
                             item.VoidReason,
                             item.GrandTotalAmount,
                             item.RefundedAmount
@@ -268,7 +321,18 @@ public sealed partial class ReportService
                                 $"{item.LocalBusinessDate:dd-MM-yyyy} · {item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer"}{employeeText} · {item.VoidReason ?? "No reason recorded"}",
                                 1,
                                 item.GrandTotalAmount,
-                                item.RefundedAmount);
+                                item.RefundedAmount)
+                            {
+                                Sales = new(
+                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.InvoiceNumber ?? item.Id.ToString(),
+                                    item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
+                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    "", employeeText.Replace(" · Employee: ", ""), "1")
+                                {
+                                    Reason = item.VoidReason ?? "No reason recorded"
+                                }
+                            };
                         })
                         .ToArray();
 
@@ -305,6 +369,11 @@ public sealed partial class ReportService
                             item.TaxableAmount,
                             item.TaxAmount,
                             item.InvoiceLine.ItemNameEnglishSnapshot,
+                            item.InvoiceLine.ItemNameArabicSnapshot,
+                            item.InvoiceLine.Invoice.CustomerNameSnapshot,
+                            item.InvoiceLine.Invoice.GuestName,
+                            item.InvoiceLine.Invoice.CustomerMobileSnapshot,
+                            item.InvoiceLine.Invoice.GuestMobileNormalized,
                             item.InvoiceLine.Invoice.InvoiceNumber,
                             item.InvoiceLine.Invoice.LocalBusinessDate
                         })
@@ -331,7 +400,22 @@ public sealed partial class ReportService
                                 $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemNameEnglishSnapshot}{employeeText} · Tax {item.TaxRatePercentage:0.###}%",
                                 1,
                                 item.TaxAmount,
-                                item.TaxableAmount);
+                                item.TaxableAmount)
+                            {
+                                Sales = new(
+                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.InvoiceNumber ?? "",
+                                    item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
+                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
+                                        ? item.ItemNameEnglishSnapshot
+                                        : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
+                                    employeeText.Replace(" · Employee: ", ""), "1")
+                                {
+                                    Category = item.ComponentNameEnglishSnapshot,
+                                    Reference = item.TaxRatePercentage.ToString("0.###") + "%"
+                                }
+                            };
                         })
                         .ToArray();
 
@@ -990,6 +1074,8 @@ public sealed partial class ReportService
                             item.LocalBusinessDate,
                             item.CustomerNameSnapshot,
                             item.GuestName,
+                            item.CustomerMobileSnapshot,
+                            item.GuestMobileNormalized,
                             item.GrandTotalAmount,
                             item.RefundedAmount
                         })
@@ -1017,7 +1103,17 @@ public sealed partial class ReportService
                                 $"{item.BranchCode} - {item.BranchName} · {item.LocalBusinessDate:dd-MM-yyyy} · {customerName}{employeeText}",
                                 1,
                                 item.GrandTotalAmount - item.RefundedAmount,
-                                item.RefundedAmount);
+                                item.RefundedAmount)
+                            {
+                                Sales = new(
+                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.InvoiceNumber ?? item.Id.ToString(), customerName,
+                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    "", employeeText.Replace(" · Employee: ", ""), "1")
+                                {
+                                    Branch = item.BranchCode + " - " + item.BranchName
+                                }
+                            };
                         })
                         .ToArray();
 
