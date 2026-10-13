@@ -168,6 +168,10 @@ const fallbackSalesReportSuite: Array<{
     },
   ];
 // Sales columns follow the actual report values; other report categories stay unchanged.
+const structuredSalesDetailKeys = new Set([
+  'staff-wise-sales', 'service-performance', 'customer-wise-sales', 'net-sales-vs-gross-sales',
+]);
+
 const salesReportHeaders: Record<string, readonly [string, string, string, string, string]> = {
   'daily-sales': ['Date', 'Details', 'Invoices', 'Net Sales', 'Refunds'],
   'sales-summary': ['Date', 'Details', 'Invoices', 'Net Sales', 'Refunds'],
@@ -1292,7 +1296,39 @@ export function ReportsPage() {
                 {formatCount(totalRows)} {t('rows')}
               </span>
             </header>
-            {categoryKey === 'sales-reports' && salesHeadings && hasActiveReportData ? (
+            {categoryKey === 'sales-reports' && viewMode === 'details' &&
+              structuredSalesDetailKeys.has(reportKey) && hasActiveReportData ? (
+              <div className="reports-sales-table-wrap">
+                <table className="reports-sales-table reports-sales-table--detailed">
+                  <thead>
+                    <tr>
+                      {['S.No.', 'Date', 'Invoice No.', 'Customer Name', 'Customer Mobile',
+                        'Service / Item', 'Staff Name', 'Qty',
+                        reportKey === 'net-sales-vs-gross-sales' ? 'Gross Sales' : reportKey === 'service-performance' ? 'Amount' : 'Net Sales',
+                        reportKey === 'net-sales-vs-gross-sales' ? 'Net Sales' : reportKey === 'staff-wise-sales' ? 'Discount' : reportKey === 'service-performance' ? 'Tax' : 'Refunds',
+                        'Currency'].map((heading) => <th key={heading}>{t(heading)}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeTabularReport?.rows ?? []).map((item, index) => (
+                      <tr key={item.key}>
+                        <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
+                        <td>{item.sales?.date ?? ''}</td>
+                        <td>{item.sales?.invoice ?? ''}</td>
+                        <td>{item.sales?.customer ?? ''}</td>
+                        <td>{item.sales?.mobile ?? ''}</td>
+                        <td>{item.sales?.item ?? ''}</td>
+                        <td>{item.sales?.staff ?? ''}</td>
+                        <td className="number">{item.sales?.quantity ?? ''}</td>
+                        <td className="number">{money(item.value)}</td>
+                        <td className="number">{money(item.secondaryValue)}</td>
+                        <td>{activeTabularReport?.currencyCode ?? 'KWD'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : categoryKey === 'sales-reports' && salesHeadings && hasActiveReportData ? (
               <div className="reports-sales-table-wrap">
                 <table className="reports-sales-table">
                   <thead>

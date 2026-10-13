@@ -195,6 +195,15 @@ export interface TabularReportRow {
   count: number;
   value: number;
   secondaryValue: number;
+  sales?: {
+    date: string;
+    invoice: string;
+    customer: string;
+    mobile: string;
+    item: string;
+    staff: string;
+    quantity: string;
+  } | null;
 }
 export interface TabularReport {
   reportKey: string;

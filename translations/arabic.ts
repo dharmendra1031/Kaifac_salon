@@ -1,6 +1,10 @@
 // Arabic UI copy for Admin + POS. Translation text must stay in one of the three files in /translations.
 
 const admin = new Map<string, string>([
+  ['Customer Name', 'اسم العميل'],
+  ['Staff Name', 'اسم الموظف'],
+  ['Service / Item', 'الخدمة / الصنف'],
+  ['Currency', 'العملة'],
   ['S.No.', 'م'],
   ['Invoice No.', 'رقم الفاتورة'],
   ['Date / Customer / Staff', 'التاريخ / العميل / الموظف'],

@@ -731,3 +731,13 @@
   background: #f1f5f9;
   font-weight: 700;
 }
+
+/* Sales Details: real named columns, with bilingual names on separate lines. */
+.reports-page .reports-sales-table--detailed {
+  min-width: 1250px;
+}
+
+.reports-page .reports-sales-table--detailed td {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
