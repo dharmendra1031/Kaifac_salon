@@ -145,7 +145,7 @@
             <Textbox Name="HeaderSelectedFilters">
               <CanGrow>true</CanGrow><KeepTogether>true</KeepTogether>
               <Paragraphs><Paragraph><TextRuns><TextRun>
-                <Value>="Filters / عوامل التصفية: " &amp; Parameters!SelectedFiltersText.Value</Value>
+                <Value>="Currency / العملة: " &amp; Parameters!CurrencyCode.Value &amp; "   |   Filters / عوامل التصفية: " &amp; Parameters!SelectedFiltersText.Value</Value>
                 <Style><FontSize>8pt</FontSize><Color>#214C74</Color></Style>
               </TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
               <Top>3.55cm</Top><Left>0.15cm</Left><Height>1.06cm</Height><Width>18.5cm</Width>
@@ -253,46 +253,31 @@
           </Textbox>
           <Tablix Name="InvoiceWiseSalesTable">
             <TablixBody>
-              <TablixColumns>
-                <TablixColumn>
-                  <Width>1.16cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.531cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.419cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.985cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.866cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.764cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.764cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.531cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.731cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.864cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.185cm</Width>
-                </TablixColumn>
-              </TablixColumns>
+              <TablixColumns><TablixColumn>
+                  <Width>1.1cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>2.1cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>3.6cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>1.9cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>1.8cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>1.65cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>1.55cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>1.4cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>1.55cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>2.15cm</Width>
+                </TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
-                  <TablixCells>
-                    <TablixCell>
+                  <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSalesTable_Serial_0">
                           <CanGrow>true</CanGrow>
@@ -329,8 +314,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_0_Header">
                           <CanGrow>true</CanGrow>
@@ -367,8 +351,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_1_Header">
                           <CanGrow>true</CanGrow>
@@ -405,8 +388,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_2_Header">
                           <CanGrow>true</CanGrow>
@@ -443,8 +425,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_3_Header">
                           <CanGrow>true</CanGrow>
@@ -481,8 +462,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_4_Header">
                           <CanGrow>true</CanGrow>
@@ -519,8 +499,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_5_Header">
                           <CanGrow>true</CanGrow>
@@ -557,8 +536,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_6_Header">
                           <CanGrow>true</CanGrow>
@@ -595,8 +573,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_7_Header">
                           <CanGrow>true</CanGrow>
@@ -633,8 +610,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_8_Header">
                           <CanGrow>true</CanGrow>
@@ -671,51 +647,11 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="InvoiceWiseSales_9_Header">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "العملة" &amp; vbCrLf &amp; "Currency", "Currency" &amp; vbCrLf &amp; "العملة")</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                  </TablixCells>
+                    </TablixCell></TablixCells>
                 </TablixRow>
                 <TablixRow>
                   <Height>0.64cm</Height>
-                  <TablixCells>
-                    <TablixCell>
+                  <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSalesTable_Serial_1">
                           <CanGrow>false</CanGrow>
@@ -750,8 +686,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_0_Value">
                           <CanGrow>false</CanGrow>
@@ -786,8 +721,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_1_Value">
                           <CanGrow>false</CanGrow>
@@ -822,8 +756,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_2_Value">
                           <CanGrow>true</CanGrow>
@@ -858,8 +791,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_3_Value">
                           <CanGrow>true</CanGrow>
@@ -894,8 +826,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_4_Value">
                           <CanGrow>true</CanGrow>
@@ -930,8 +861,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_5_Value">
                           <CanGrow>true</CanGrow>
@@ -966,8 +896,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_6_Value">
                           <CanGrow>true</CanGrow>
@@ -1002,8 +931,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_7_Value">
                           <CanGrow>true</CanGrow>
@@ -1038,8 +966,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_8_Value">
                           <CanGrow>true</CanGrow>
@@ -1074,49 +1001,11 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="InvoiceWiseSales_9_Value">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=Fields!CurrencyCode.Value</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                  </TablixCells>
+                    </TablixCell></TablixCells>
                 </TablixRow>
                 <TablixRow>
                   <Height>0.72cm</Height>
-                  <TablixCells>
-                    <TablixCell>
+                  <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSalesTable_Serial_2">
                           <CanGrow>true</CanGrow>
@@ -1153,8 +1042,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_0_Total">
                           <CanGrow>true</CanGrow>
@@ -1191,8 +1079,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_1_Total">
                           <CanGrow>true</CanGrow>
@@ -1229,8 +1116,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_2_Total">
                           <CanGrow>true</CanGrow>
@@ -1267,8 +1153,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_3_Total">
                           <CanGrow>true</CanGrow>
@@ -1305,8 +1190,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_4_Total">
                           <CanGrow>true</CanGrow>
@@ -1343,8 +1227,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_5_Total">
                           <CanGrow>true</CanGrow>
@@ -1381,8 +1264,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_6_Total">
                           <CanGrow>true</CanGrow>
@@ -1419,8 +1301,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_7_Total">
                           <CanGrow>true</CanGrow>
@@ -1457,8 +1338,7 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+                    </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_8_Total">
                           <CanGrow>true</CanGrow>
@@ -1495,64 +1375,11 @@
                           </Style>
                         </Textbox>
                       </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="InvoiceWiseSales_9_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=Parameters!CurrencyCode.Value</Value>
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                  </TablixCells>
+                    </TablixCell></TablixCells>
                 </TablixRow>
               </TablixRows>
             </TablixBody>
-            <TablixColumnHierarchy>
-              <TablixMembers>
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-              </TablixMembers>
-            </TablixColumnHierarchy>
+            <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
             <TablixRowHierarchy>
               <TablixMembers>
                 <TablixMember>
