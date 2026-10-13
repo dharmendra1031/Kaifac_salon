@@ -81,7 +81,7 @@ public static class SalesStructuredDetailPdf
             values.Add(report.CurrencyCode);
             table.Rows.Add(values.ToArray());
         }
-        local.DataSources.Add(new ReportDataSource("SalesStructuredRows", table));
+        local.DataSources.Add(new ReportDataSource(table.TableName, table));
 
         string Both(string english, string arabic) =>
             isArabic ? arabic + Environment.NewLine + english : english + Environment.NewLine + arabic;

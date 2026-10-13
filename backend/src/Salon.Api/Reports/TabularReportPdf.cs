@@ -668,7 +668,7 @@ public static partial class TabularReportPdf
         if (arabic)
             return key switch
             {
-                "daily-sales" => new("", "الفاتورة", "العميل / الخدمة / الموظف", "الفواتير", "صافي المبيعات", "المرتجعات"),
+                "daily-sales" => new("", "التاريخ", "ملخص المبيعات", "الفواتير", "صافي المبيعات", "المرتجعات"),
                 "sales-summary" => new("", "التاريخ", details ? "العميل / الموظف" : "ملخص المبيعات", "الفواتير", "صافي المبيعات", "المرتجعات"),
                 "invoice-wise-sales" => new("", "رقم الفاتورة", "التاريخ / العميل / الموظف / الجوال", "الفواتير", "صافي المبيعات", "المرتجعات"),
                 "branch-performance" => new("", details ? "رقم الفاتورة" : "الفرع", details ? "الفرع / العميل / الموظف" : "معلومات الفرع", "الفواتير", "صافي المبيعات", "المرتجعات"),
@@ -677,8 +677,8 @@ public static partial class TabularReportPdf
                 "employee-sales" => new("", "الموظف", details ? "التاريخ / الفاتورة / الخدمة / العميل" : "تفاصيل الخدمات", "عدد الخدمات", "صافي المبيعات", "الخصم"),
                 "customer-wise-sales" => new("", "العميل", details ? "التاريخ / الفاتورة / جوال العميل / الموظف" : "جوال العميل", "الفواتير", "صافي المبيعات", "المرتجعات"),
                 "discount-performance" => new("", "نوع الخصم", "مصدر الخصم", "الخصومات", "قيمة الخصم", "الفواتير"),
-                "cancelled-invoice-report" => new("", "رقم الفاتورة", "الفرع / التاريخ / العميل / الخدمة / الموظف / السبب", "الفواتير", "قيمة الفاتورة", "المرتجعات"),
-                "refund-return-report" => new("", details ? "رقم المرتجع" : "رقم الفاتورة", "التاريخ / سبب المرتجع / الخدمة / الموظف", "الأسطر", "قيمة المرتجع", "الضريبة"),
+                "cancelled-invoice-report" => new("", "رقم الفاتورة", "الفرع / التاريخ / العميل / الموظف / السبب", "الفواتير", "قيمة الفاتورة", "المرتجعات"),
+                "refund-return-report" => new("", details ? "رقم المرتجع" : "رقم الفاتورة", "التاريخ / السبب", "الأسطر", "قيمة المرتجع", "الضريبة"),
                 "void-invoice-report" => new("", "رقم الفاتورة", "التاريخ / العميل / الموظف / السبب", "الفواتير", "قيمة الفاتورة", "المرتجعات"),
                 "tax-summary" => new("", "نوع الضريبة", "رمز الضريبة", "الأسطر", "قيمة الضريبة", "المبلغ الخاضع للضريبة"),
                 "net-sales-vs-gross-sales" => new("", details ? "رقم الفاتورة" : "التاريخ", details ? "التاريخ / العميل / الموظف" : "مقارنة الإجمالي والصافي", "الفواتير", "إجمالي المبيعات", "صافي المبيعات"),
@@ -687,7 +687,7 @@ public static partial class TabularReportPdf
 
         return key switch
         {
-            "daily-sales" => new("", "Invoice No.", "Customer / Service / Staff", "Invoices", "Net Sales", "Refunds"),
+            "daily-sales" => new("", "Date", "Sales Summary", "Invoices", "Net Sales", "Refunds"),
             "sales-summary" => new("", "Date", details ? "Customer / Staff" : "Sales Summary", "Invoices", "Net Sales", "Refunds"),
             "invoice-wise-sales" => new("", "Invoice No.", "Date / Customer / Staff / Customer Mobile", "Invoices", "Net Sales", "Refunds"),
             "branch-performance" => new("", details ? "Invoice No." : "Branch", details ? "Branch / Customer / Staff" : "Branch Details", "Invoices", "Net Sales", "Refunds"),
@@ -696,8 +696,8 @@ public static partial class TabularReportPdf
             "employee-sales" => new("", "Staff", details ? "Date / Invoice / Service / Customer" : "Service Details", "Services", "Net Sales", "Discount"),
             "customer-wise-sales" => new("", "Customer", details ? "Date / Invoice / Customer Mobile / Staff" : "Customer Mobile", "Invoices", "Net Sales", "Refunds"),
             "discount-performance" => new("", "Discount Type", "Discount Source", "Discounts", "Discount Amount", "Invoices"),
-            "cancelled-invoice-report" => new("", "Invoice No.", "Branch / Date / Customer / Items / Staff / Reason", "Invoices", "Invoice Amount", "Refunds"),
-            "refund-return-report" => new("", details ? "Return No." : "Invoice No.", "Date / Reason / Item / Staff", "Lines", "Return Amount", "Tax"),
+            "cancelled-invoice-report" => new("", "Invoice No.", "Branch / Date / Customer / Staff / Reason", "Invoices", "Invoice Amount", "Refunds"),
+            "refund-return-report" => new("", details ? "Return No." : "Invoice No.", "Date / Reason", "Lines", "Return Amount", "Tax"),
             "void-invoice-report" => new("", "Invoice No.", "Date / Customer / Staff / Reason", "Invoices", "Invoice Amount", "Refunds"),
             "tax-summary" => new("", "Tax Type", "Tax Code", "Lines", "Tax Amount", "Taxable Amount"),
             "net-sales-vs-gross-sales" => new("", details ? "Invoice No." : "Date", details ? "Date / Customer / Staff" : "Gross vs Net Comparison", "Invoices", "Gross Sales", "Net Sales"),
