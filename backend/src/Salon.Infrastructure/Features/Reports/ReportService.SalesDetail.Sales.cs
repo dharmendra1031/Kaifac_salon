@@ -181,7 +181,7 @@ public sealed partial class ReportService
                             var detail = reportKey switch
                             {
                                 "customer-wise-sales" =>
-                                    $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {invoiceNumber}" +
+                                    $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {invoiceNumber}" +
                                     (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}") +
                                     employeeText,
                                 "daily-sales" =>
@@ -189,7 +189,7 @@ public sealed partial class ReportService
                                     (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}") +
                                     employeeText,
                                 _ =>
-                                    $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName}" +
+                                    $"{item.LocalBusinessDate:dd/MM/yyyy} · {customerName}" +
                                     (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}") +
                                     employeeText
                             };
@@ -356,7 +356,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 invoiceNumber,
-                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName}" +
+                                $"{item.LocalBusinessDate:dd/MM/yyyy} · {customerName}" +
                                 (string.IsNullOrWhiteSpace(mobile)
                                     ? string.Empty
                                     : $" · {mobile}") +
@@ -466,7 +466,7 @@ public sealed partial class ReportService
                                 string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
                                     ? item.ItemNameEnglishSnapshot
                                     : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
-                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · {customerName} · Qty {item.Quantity:0.###}",
+                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · {customerName} · Qty {item.Quantity:0.###}",
                                 1,
                                 value,
                                 secondaryValue)
@@ -552,7 +552,7 @@ public sealed partial class ReportService
                                 string.IsNullOrWhiteSpace(item.EmployeeNameArabicSnapshot)
                                     ? item.EmployeeNameEnglishSnapshot
                                     : item.EmployeeNameEnglishSnapshot + Environment.NewLine + item.EmployeeNameArabicSnapshot,
-                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {serviceName} · Invoice {item.InvoiceNumber} · {customerName} · Service Qty {item.Quantity:0.###}",
+                                $"{item.LocalBusinessDate:dd/MM/yyyy} · {serviceName} · Invoice {item.InvoiceNumber} · {customerName} · Service Qty {item.Quantity:0.###}",
                                 1,
                                 item.LineTotalAmount,
                                 item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount)
@@ -639,7 +639,7 @@ public sealed partial class ReportService
                                     string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
                                         ? item.ItemNameEnglishSnapshot
                                         : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
-                                    $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemCodeSnapshot} · {customerName}{employeeText} · Qty {item.Quantity:0.###}",
+                                    $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · {item.ItemCodeSnapshot} · {customerName}{employeeText} · Qty {item.Quantity:0.###}",
                                     1,
                                     item.LineTotalAmount,
                                     item.ProductTotalCostSnapshot ?? 0m)
@@ -786,7 +786,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.AdjustmentType,
-                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.Scope}{employeeText}" +
+                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · {item.Scope}{employeeText}" +
                                 (string.IsNullOrWhiteSpace(item.Reason)
                                     ? string.Empty
                                     : $" · {item.Reason}"),
