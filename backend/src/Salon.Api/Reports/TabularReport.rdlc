@@ -219,32 +219,23 @@
           </Textbox>
           <Tablix Name="SalesDetailsTable">
             <TablixBody>
-              <TablixColumns>
-                <TablixColumn>
+              <TablixColumns><TablixColumn>
                   <Width>1.16cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>1.659cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>3.11cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>4.369cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
+                  <Width>4.209cm</Width>
+                </TablixColumn><TablixColumn>
                   <Width>2.765cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.074cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.074cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.59cm</Width>
-                </TablixColumn>
-              </TablixColumns>
+                </TablixColumn><TablixColumn>
+                  <Width>1.75cm</Width>
+                </TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
