@@ -221,35 +221,25 @@
           </Textbox>
           <Tablix Name="BranchWiseSalesTable">
             <TablixBody>
-              <TablixColumns>
-                <TablixColumn>
+              <TablixColumns><TablixColumn>
                   <Width>1.16cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>3.636cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
+                  <Width>3.295cm</Width>
+                </TablixColumn><TablixColumn>
                   <Width>1.6cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.472cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.327cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.037cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.182cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
                   <Width>2.076cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.309cm</Width>
-                </TablixColumn>
-              </TablixColumns>
+                </TablixColumn><TablixColumn>
+                  <Width>1.65cm</Width>
+                </TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
