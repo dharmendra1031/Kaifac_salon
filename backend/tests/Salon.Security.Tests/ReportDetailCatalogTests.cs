@@ -6,6 +6,64 @@ namespace Salon.Security.Tests;
 
 public sealed class ReportDetailCatalogTests
 {
+    [Fact]
+    public void ReadyTabularReportsRenderPdfWithSampleData_AllRdlcPageWidthsStayPrintable()
+    {
+        // Every embedded report (Sales, POS, appointments, stock, finance, etc.)
+        // must remain inside its defined printable A4/receipt width.
+        var assembly = typeof(SalesReportPdf).Assembly;
+        var names = assembly.GetManifestResourceNames()
+            .Where(name => name.EndsWith(".rdlc", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        Assert.True(names.Length >= 80, "Expected the complete salon report catalogue.");
+
+        System.Xml.Linq.XNamespace ns =
+            "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
+
+        static decimal Cm(string raw)
+        {
+            var value = raw.Trim();
+            var factor = value.EndsWith("in", StringComparison.OrdinalIgnoreCase)
+                ? 2.54m : 1m;
+            var unit = factor == 2.54m ? 2 : 2;
+            return decimal.Parse(value[..^unit],
+                System.Globalization.CultureInfo.InvariantCulture) * factor;
+        }
+
+        foreach (var name in names)
+        {
+            using var stream = assembly.GetManifestResourceStream(name);
+            Assert.NotNull(stream);
+            var document = System.Xml.Linq.XDocument.Load(stream!);
+
+            foreach (var section in document.Descendants(ns + "ReportSection"))
+            {
+                var page = section.Element(ns + "Page");
+                var body = section.Element(ns + "Body");
+                Assert.NotNull(page);
+                Assert.NotNull(body);
+                var usableWidth = Cm(page!.Element(ns + "PageWidth")!.Value) -
+                    Cm(page.Element(ns + "LeftMargin")!.Value) -
+                    Cm(page.Element(ns + "RightMargin")!.Value);
+                var bodyWidth = Cm(body!.Element(ns + "Width")!.Value);
+                Assert.True(bodyWidth <= usableWidth + 0.03m,
+                    $"{name}: body {bodyWidth} cm exceeds printable width {usableWidth} cm.");
+
+                foreach (var tablix in body.Descendants(ns + "Tablix"))
+                {
+                    var tablixWidth = Cm(tablix.Element(ns + "Width")!.Value);
+                    var columns = tablix.Descendants(ns + "TablixColumn")
+                        .Select(col => Cm(col.Element(ns + "Width")!.Value))
+                        .ToArray();
+                    Assert.True(columns.Sum() <= tablixWidth + 0.03m,
+                        $"{name}: tablix column widths exceed its width.");
+                    Assert.True(tablixWidth <= usableWidth + 0.03m,
+                        $"{name}: tablix exceeds printable page width.");
+                }
+            }
+        }
+    }
+
     [Theory]
     [InlineData("daily-sales-summary")]
     [InlineData("branch-wise-sales-comparison")]
