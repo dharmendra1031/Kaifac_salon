@@ -26,8 +26,12 @@ public static class SalesStructuredDetailPdf
     {
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
         var culture = CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW");
+        var isInvoiceLevel = report.ReportKey is "customer-wise-sales" or "net-sales-vs-gross-sales";
+        var resource = isInvoiceLevel
+            ? "Salon.Api.Reports.SalesInvoiceDetails.rdlc"
+            : "Salon.Api.Reports.SalesStructuredDetails.rdlc";
         using var stream = typeof(SalesStructuredDetailPdf).Assembly
-            .GetManifestResourceStream("Salon.Api.Reports.SalesStructuredDetails.rdlc")
+            .GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException("Sales details RDLC was not embedded.");
         using var local = new LocalReport();
         local.LoadReportDefinition(stream);
@@ -73,9 +77,7 @@ public static class SalesStructuredDetailPdf
             "net-sales-vs-gross-sales" => "تقرير مقارنة صافي وإجمالي المبيعات",
             _ => ""
         };
-        var itemHeading = report.ReportKey == "customer-wise-sales"
-            ? Both("Service / Item", "الخدمة / الصنف")
-            : Both("Service / Item", "الخدمة / الصنف");
+        var itemHeading = Both("Service / Item", "الخدمة / الصنف");
         var valueHeading = report.ReportKey switch
         {
             "net-sales-vs-gross-sales" => Both("Gross Sales", "إجمالي المبيعات"),
@@ -124,7 +126,10 @@ public static class SalesStructuredDetailPdf
         });
 
         return local.Render("PDF",
-            "<DeviceInfo><PageWidth>11.69in</PageWidth><PageHeight>8.27in</PageHeight>" +
+            "<DeviceInfo>" +
+            (isInvoiceLevel
+                ? "<PageWidth>8.27in</PageWidth><PageHeight>11.69in</PageHeight>"
+                : "<PageWidth>11.69in</PageWidth><PageHeight>8.27in</PageHeight>") +
             "<MarginTop>0.24in</MarginTop><MarginBottom>0.24in</MarginBottom>" +
             "<MarginLeft>0.39in</MarginLeft><MarginRight>0.39in</MarginRight></DeviceInfo>");
     }
