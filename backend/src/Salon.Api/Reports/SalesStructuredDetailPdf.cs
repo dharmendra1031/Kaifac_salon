@@ -55,6 +55,8 @@ public static class SalesStructuredDetailPdf
         table.Columns.Add("PrimaryText", typeof(string));
         table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("QuantityText", typeof(string));
+        if (!isInvoiceLevel && !isFinancial)
+            table.Columns.Add("QuantityValue", typeof(decimal));
         if (isFinancial) table.Columns.Add("ReasonText", typeof(string));
         table.Columns.Add("Value", typeof(decimal));
         table.Columns.Add("SecondaryValue", typeof(decimal));
@@ -77,6 +79,9 @@ public static class SalesStructuredDetailPdf
                 f.Date, f.Invoice, f.Customer, mobile, item, f.Staff, f.Quantity
             };
             if (isFinancial) values.Add(reason);
+            if (!isInvoiceLevel && !isFinancial)
+                values.Add(decimal.TryParse(f.Quantity, NumberStyles.Number,
+                    CultureInfo.InvariantCulture, out var quantity) ? quantity : 0m);
             values.Add(row.Value);
             values.Add(row.SecondaryValue);
             values.Add(report.CurrencyCode);
@@ -185,6 +190,9 @@ public static class SalesStructuredDetailPdf
                 report.ReportKey is "daily-sales" or "discount-report" ? "False" : "True"),
             new ReportParameter("SelectedFiltersText", filtersText)
         });
+        if (!isInvoiceLevel && !isFinancial)
+            local.SetParameters(new ReportParameter(
+                "IsDailySalesDetail", report.ReportKey == "daily-sales" ? "True" : "False"));
         if (isFinancial)
             local.SetParameters(new ReportParameter(
                 "ReasonHeading", report.ReportKey == "tax-vat-sales-report"
