@@ -56,7 +56,15 @@ public sealed record ReportFilterOptionsResult(
     IReadOnlyCollection<ReportFilterOption> Customers,
     IReadOnlyCollection<ReportFilterOption> Products,
     IReadOnlyCollection<ReportFilterOption> PaymentMethods);
-public sealed record TabularReportRowResult(string Key, string Label, string Detail, int Count, decimal Value, decimal SecondaryValue);
+public sealed record TabularReportRowResult(string Key, string Label, string Detail, int Count, decimal Value, decimal SecondaryValue)
+{
+    public SalesDetailColumns? Sales { get; init; }
+}
+
+// Structured sales fields keep customer, staff, invoice and item values separate for PDF and screen.
+public sealed record SalesDetailColumns(
+    string Date, string Invoice, string Customer, string Mobile,
+    string Item, string Staff, string Quantity);
 public sealed record TabularReportResult(string ReportKey, string ViewMode, long BranchId, DateOnly From, DateOnly To, DateTime AsOfUtc, string CurrencyCode, int CurrencyDecimalDigits, int Page, int PageSize, int TotalCount, IReadOnlyCollection<TabularReportRowResult> Rows, string? BranchDisplay = null);
 
 public sealed record SalesPrintRowResult(string Date, string InvoiceNumber, string BranchCode, string BranchName, string CustomerName, string CustomerMobile, string ItemCode, string ItemName,

@@ -478,7 +478,31 @@ public static class ReportEndpoints
                     salesPrintKey == "sales-summary" ||
                     (salesPrintKey == "invoice-wise-sales" && onlyInvoiceSelection));
 
-            if (useDedicatedSalesLayout)
+            // Separate customer, staff, date and item columns for these Sales Details.
+            // All Summary and unrelated report routes remain unchanged.
+            if (isDetails && SalesStructuredDetailPdf.Supports(reportKey))
+            {
+                TabularReportResult? firstPage = null;
+                var detailRows = new List<TabularReportRowResult>();
+                var detailPageNumber = 1;
+                while (true)
+                {
+                    var pageResult = await service.GetSalesDetailReportAsync(
+                        reportKey, from.Value, to.Value, snapshotUtc,
+                        detailPageNumber, 200, token, branchId, filters);
+                    firstPage ??= pageResult;
+                    detailRows.AddRange(pageResult.Rows);
+                    if (detailPageNumber * pageResult.PageSize >= pageResult.TotalCount)
+                        break;
+                    detailPageNumber++;
+                }
+
+                pdf = SalesStructuredDetailPdf.Render(
+                    firstPage!, detailRows,
+                    requestedDefinition?.Title ?? reportKey,
+                    branding, printLanguage, generatedByText, selectedFiltersText);
+            }
+            else if (useDedicatedSalesLayout)
             {
                 var report =
                     await service.GetSalesPrintReportAsync(
