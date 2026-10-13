@@ -416,7 +416,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.NameEnglish,
-                            $"{item.LocalBusinessDate:dd-MM-yyyy} · {item.TransactionType} · {item.TransactionNumber} · {item.Code}",
+                            $"{item.LocalBusinessDate:dd/MM/yyyy} · {item.TransactionType} · {item.TransactionNumber} · {item.Code}",
                             1,
                             Math.Abs(item.QuantityDelta),
                             item.QuantityAfter))
@@ -464,7 +464,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.TransferNumber ?? $"Transfer {item.Id}",
-                            $"{item.LocalTransferDate:dd-MM-yyyy} · {item.SourceCode} {item.SourceName} → {item.DestinationCode} {item.DestinationName} · {item.Status}",
+                            $"{item.LocalTransferDate:dd/MM/yyyy} · {item.SourceCode} {item.SourceName} → {item.DestinationCode} {item.DestinationName} · {item.Status}",
                             item.LineCount,
                             item.ShippedQuantity,
                             item.ReceivedQuantity))
@@ -509,7 +509,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.TransactionNumber,
-                            $"{item.LocalBusinessDate:dd-MM-yyyy} · {item.Reason ?? "Manual adjustment"}",
+                            $"{item.LocalBusinessDate:dd/MM/yyyy} · {item.Reason ?? "Manual adjustment"}",
                             item.MovementCount,
                             item.QuantityDelta,
                             item.CostImpact))
@@ -539,7 +539,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.ReceiptNumber ?? item.Id.ToString(),
-                            item.LocalReceiptDate.ToString("dd-MM-yyyy") +
+                            item.LocalReceiptDate.ToString("dd/MM/yyyy") +
                                 " · " + item.Supplier.NameEnglish +
                                 " · " + item.Status +
                                 (item.SupplierInvoiceNumber == null
@@ -592,7 +592,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.TransactionNumber,
-                            $"{item.LocalBusinessDate:dd-MM-yyyy} · {item.SourceReferenceNumber ?? "Supplier return"} · {item.Reason ?? string.Empty}",
+                            $"{item.LocalBusinessDate:dd/MM/yyyy} · {item.SourceReferenceNumber ?? "Supplier return"} · {item.Reason ?? string.Empty}",
                             item.MovementCount,
                             item.Quantity,
                             item.CostAmount))
@@ -704,7 +704,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.Product.NameEnglish,
-                            item.StockTransaction.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                            item.StockTransaction.LocalBusinessDate.ToString("dd/MM/yyyy") +
                                 " · " +
                                 (item.StockTransaction.Reason ?? "Damage / wastage"),
                             1,
@@ -737,7 +737,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.Product.NameEnglish,
-                            item.StockTransaction.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                            item.StockTransaction.LocalBusinessDate.ToString("dd/MM/yyyy") +
                                 " · " + item.StockTransaction.TransactionNumber +
                                 " · " + item.StockTransaction.TransactionType,
                             1,
@@ -781,7 +781,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.PurchaseOrderNumber ?? item.Id.ToString(),
                             item.SupplierNameEnglishSnapshot,
-                            item.LocalOrderDate.ToString("dd-MM-yyyy") +
+                            item.LocalOrderDate.ToString("dd/MM/yyyy") +
                                 " · " + item.Status,
                             item.Lines.Count,
                             item.TotalAmount,
