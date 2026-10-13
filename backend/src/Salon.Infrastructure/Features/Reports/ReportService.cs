@@ -895,7 +895,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                         return string.IsNullOrWhiteSpace(arabic) ||
                                string.Equals(english, arabic, StringComparison.Ordinal)
                             ? english
-                            : english + " / " + arabic;
+                            : english + Environment.NewLine + arabic;
                     })
                     .Where(name => !string.IsNullOrWhiteSpace(name))));
     }
