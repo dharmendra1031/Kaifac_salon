@@ -264,6 +264,7 @@ public sealed partial class ReportService
                             item.InvoiceId,
                             item.ItemCodeSnapshot,
                             item.ItemNameEnglishSnapshot,
+                            item.ItemNameArabicSnapshot,
                             item.Quantity
                         })
                         .ToArrayAsync(token);
@@ -293,7 +294,9 @@ public sealed partial class ReportService
                                             ? $" · Employee: {employeeNames}"
                                             : " · Employee: —";
 
-                                    return $"{itemName} x {line.Quantity:0.###}{employeeText}";
+                                    var bilingualName = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                        ? itemName : itemName + Environment.NewLine + line.ItemNameArabicSnapshot;
+                                    return $"{bilingualName} x {line.Quantity:0.###}{employeeText}";
                                 })));
 
                     rows = invoicePage
@@ -368,6 +371,7 @@ public sealed partial class ReportService
                             item.Id,
                             item.ItemCodeSnapshot,
                             item.ItemNameEnglishSnapshot,
+                            item.ItemNameArabicSnapshot,
                             item.Quantity,
                             item.LineAdjustmentAmount,
                             item.AllocatedInvoiceAdjustmentAmount,
@@ -417,7 +421,9 @@ public sealed partial class ReportService
 
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
-                                item.ItemNameEnglishSnapshot,
+                                string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
+                                    ? item.ItemNameEnglishSnapshot
+                                    : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
                                 $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · {customerName} · Qty {item.Quantity:0.###}",
                                 1,
                                 value,
@@ -457,7 +463,9 @@ public sealed partial class ReportService
                             item.Id,
                             item.EmployeeCodeSnapshot,
                             item.EmployeeNameEnglishSnapshot,
+                            item.EmployeeNameArabicSnapshot,
                             item.InvoiceLine.ItemNameEnglishSnapshot,
+                            item.InvoiceLine.ItemNameArabicSnapshot,
                             item.InvoiceLine.ItemCodeSnapshot,
                             item.InvoiceLine.Quantity,
                             item.InvoiceLine.LineTotalAmount,
@@ -480,9 +488,14 @@ public sealed partial class ReportService
                                 ? item.ItemCodeSnapshot
                                 : item.ItemNameEnglishSnapshot;
 
-                            return new TabularReportRowResult(
-                                item.Id.ToString(),
-                                item.EmployeeNameEnglishSnapshot,
+                            if (!string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot))
+                                    serviceName += Environment.NewLine + item.ItemNameArabicSnapshot;
+
+                                return new TabularReportRowResult(
+                                    item.Id.ToString(),
+                                string.IsNullOrWhiteSpace(item.EmployeeNameArabicSnapshot)
+                                    ? item.EmployeeNameEnglishSnapshot
+                                    : item.EmployeeNameEnglishSnapshot + Environment.NewLine + item.EmployeeNameArabicSnapshot,
                                 $"{item.LocalBusinessDate:dd-MM-yyyy} · {serviceName} · Invoice {item.InvoiceNumber} · {customerName} · Service Qty {item.Quantity:0.###}",
                                 1,
                                 item.LineTotalAmount,
@@ -524,6 +537,7 @@ public sealed partial class ReportService
                                 item.Id,
                                 item.ItemCodeSnapshot,
                                 item.ItemNameEnglishSnapshot,
+                                item.ItemNameArabicSnapshot,
                                 item.Quantity,
                                 item.LineTotalAmount,
                                 item.ProductTotalCostSnapshot,
@@ -555,7 +569,9 @@ public sealed partial class ReportService
 
                                 return new TabularReportRowResult(
                                     item.Id.ToString(),
-                                    item.ItemNameEnglishSnapshot,
+                                    string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
+                                        ? item.ItemNameEnglishSnapshot
+                                        : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
                                     $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemCodeSnapshot} · {customerName}{employeeText} · Qty {item.Quantity:0.###}",
                                     1,
                                     item.LineTotalAmount,
