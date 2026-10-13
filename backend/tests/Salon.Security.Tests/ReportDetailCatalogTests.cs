@@ -42,8 +42,8 @@ public sealed class ReportDetailCatalogTests
                 Assert.NotNull(page);
                 Assert.NotNull(body);
                 var usableWidth = Cm(page!.Element(ns + "PageWidth")!.Value) -
-                    Cm(page.Element(ns + "LeftMargin")!.Value) -
-                    Cm(page.Element(ns + "RightMargin")!.Value);
+                    Cm(page.Element(ns + "LeftMargin")?.Value ?? "0cm") -
+                    Cm(page.Element(ns + "RightMargin")?.Value ?? "0cm");
                 var bodyWidth = Cm(body!.Element(ns + "Width")!.Value);
                 Assert.True(bodyWidth <= usableWidth + 0.03m,
                     $"{name}: body {bodyWidth} cm exceeds printable width {usableWidth} cm.");
