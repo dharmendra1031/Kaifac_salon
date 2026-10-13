@@ -73,7 +73,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.UserName,
-                            $"{item.CreatedAtUtc:dd-MM-yyyy HH:mm:ss} UTC" +
+                            $"{item.CreatedAtUtc:dd/MM/yyyy HH:mm:ss} UTC" +
                                 (string.IsNullOrWhiteSpace(item.IpAddress)
                                     ? string.Empty
                                     : $" · {item.IpAddress}"),
@@ -153,7 +153,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 userName,
-                                $"{item.CreatedAtUtc:dd-MM-yyyy HH:mm:ss} UTC · {item.Action} · {entityText}",
+                                $"{item.CreatedAtUtc:dd/MM/yyyy HH:mm:ss} UTC · {item.Action} · {entityText}",
                                 1,
                                 0m,
                                 0m);
@@ -218,7 +218,7 @@ public sealed partial class ReportService
                             users.TryGetValue(item.UserId, out var name)
                                 ? name
                                 : $"User {item.UserId}",
-                            $"Last activity {item.LastActivityAtUtc:dd-MM-yyyy HH:mm:ss} UTC",
+                            $"Last activity {item.LastActivityAtUtc:dd/MM/yyyy HH:mm:ss} UTC",
                             item.ActivityCount,
                             0m,
                             0m))
@@ -300,7 +300,7 @@ public sealed partial class ReportService
 
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
-                                item.BusinessDate.ToString("dd-MM-yyyy"),
+                                item.BusinessDate.ToString("dd/MM/yyyy"),
                                 $"{item.CashierName} · {item.Status} · Opening {item.OpeningFloatAmount:0.###} · Declared {declared:0.###}",
                                 1,
                                 expected,
@@ -467,7 +467,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.InvoiceNumber ?? item.Id.ToString(),
                             item.CustomerNameSnapshot ?? "Customer",
-                            item.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                            item.LocalBusinessDate.ToString("dd/MM/yyyy") +
                                 " · " + (item.CustomerMobileSnapshot ?? string.Empty),
                             1,
                             item.GrandTotalAmount - item.RefundedAmount,
@@ -503,7 +503,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.Invoice.CustomerNameSnapshot ?? "Customer",
-                            item.Invoice.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                            item.Invoice.LocalBusinessDate.ToString("dd/MM/yyyy") +
                                 " · " + item.ItemNameEnglishSnapshot +
                                 " · Invoice " +
                                 (item.Invoice.InvoiceNumber ?? item.InvoiceId.ToString()),
@@ -541,7 +541,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.Invoice.CustomerNameSnapshot ?? "Customer",
-                            item.Invoice.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                            item.Invoice.LocalBusinessDate.ToString("dd/MM/yyyy") +
                                 " · " + item.ItemNameEnglishSnapshot +
                                 " · Invoice " +
                                 (item.Invoice.InvoiceNumber ?? item.InvoiceId.ToString()),
@@ -623,7 +623,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Code,
                             item.FullName,
-                            $"{item.Birthday!.Value:dd-MM-yyyy} · {item.MobileNormalized}",
+                            $"{item.Birthday!.Value:dd/MM/yyyy} · {item.MobileNormalized}",
                             1,
                             item.DateOfBirth.Year,
                             0m))
@@ -757,7 +757,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.CustomerName,
-                                $"{item.PlanNameEnglishSnapshot} · {item.StartDate:dd-MM-yyyy} to {item.ExpiryDate:dd-MM-yyyy} · {status}",
+                                $"{item.PlanNameEnglishSnapshot} · {item.StartDate:dd/MM/yyyy} to {item.ExpiryDate:dd/MM/yyyy} · {status}",
                                 1,
                                 item.PaidAmount,
                                 item.PurchasedPrice);
@@ -791,7 +791,7 @@ public sealed partial class ReportService
                             item.Customer.FullName,
                             item.PlanNameEnglishSnapshot +
                                 " · Expiry " +
-                                item.ExpiryDate.ToString("dd-MM-yyyy"),
+                                item.ExpiryDate.ToString("dd/MM/yyyy"),
                             1,
                             item.PaidAmount,
                             item.PurchasedPrice))
