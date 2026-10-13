@@ -127,7 +127,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                 item.ItemCodeSnapshot + " · " +
                 item.ItemNameEnglishSnapshot +
                 (string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot) ||
-                 string.Equals(item.ItemNameEnglishSnapshot.Trim(), item.ItemNameArabicSnapshot.Trim(),
+                 string.Equals(item.ItemNameEnglishSnapshot?.Trim(), item.ItemNameArabicSnapshot?.Trim(),
                      StringComparison.OrdinalIgnoreCase)
                     ? string.Empty
                     : " · " + item.ItemNameArabicSnapshot)))
