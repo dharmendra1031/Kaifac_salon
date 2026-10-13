@@ -785,7 +785,7 @@ export function ReportsPage() {
       reportKey === 'net-sales-vs-gross-sales');
   const salesDisplayText = (value: string) =>
     formatReportDisplayText(value).replace(
-      /\\b(\\d{2})-(\\d{2})-(\\d{4})\\b/g,
+      /\b(\d{2})-(\d{2})-(\d{4})\b/g,
       '$1/$2/$3',
     );
   const salesSecondary = (value: number) =>

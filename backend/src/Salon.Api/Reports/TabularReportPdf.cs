@@ -120,12 +120,12 @@ public static partial class TabularReportPdf
                 table));
 
 
+        var isDetails = string.Equals(report.ViewMode, "details", StringComparison.OrdinalIgnoreCase);
         var englishViewLabel = isDetails ? "Details" : "Summary";
         var arabicViewLabel = isDetails ? "تفاصيل" : "ملخص";
         var viewLabel = isSalesReport
             ? $" - {englishViewLabel} / {arabicViewLabel}"
             : $" - {(isArabic ? arabicViewLabel : englishViewLabel)}";
-        var isDetails = string.Equals(report.ViewMode, "details", StringComparison.OrdinalIgnoreCase);
         var headings = isSalesReport
             ? GetBilingualSalesHeadings(normalizedReportKey, isArabic, isDetails)
             : GetHeadings(normalizedReportKey, isArabic);
