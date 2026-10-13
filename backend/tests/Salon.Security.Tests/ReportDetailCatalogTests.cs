@@ -48,6 +48,16 @@ public sealed class ReportDetailCatalogTests
                 Assert.True(bodyWidth <= usableWidth + 0.03m,
                     $"{name}: body {bodyWidth} cm exceeds printable width {usableWidth} cm.");
 
+                // For the reports with an outer blue body border, a printable
+                // width larger than the body leaves a visible white strip
+                // between the final tablix cell and that border.
+                // Reports without that border (including POS receipts) can
+                // intentionally retain different printer margins.
+                if (body.Element(ns + "Style")?.Element(ns + "Border") is not null)
+                {
+                    Assert.InRange(usableWidth - bodyWidth, 0m, 0.03m);
+                }
+
                 foreach (var tablix in body.Descendants(ns + "Tablix"))
                 {
                     var tablixWidth = Cm(tablix.Element(ns + "Width")!.Value);
