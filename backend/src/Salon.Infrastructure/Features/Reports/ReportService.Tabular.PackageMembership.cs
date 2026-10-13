@@ -57,7 +57,7 @@ public sealed partial class ReportService
                             item.Id.ToString(),
                             item.Customer.FullName,
                             item.PackageNameEnglishSnapshot +
-                                " · Expiry " + item.ExpiryDate.ToString("dd-MM-yyyy"),
+                                " · Expiry " + item.ExpiryDate.ToString("dd/MM/yyyy"),
                             item.Balances.Count,
                             item.PurchasedPrice,
                             item.Balances.Sum(balance => balance.RemainingQuantity)))
@@ -89,7 +89,7 @@ public sealed partial class ReportService
                             item.Id.ToString(),
                             item.Customer.FullName,
                             item.PackageNameEnglishSnapshot +
-                                " · Expiry " + item.ExpiryDate.ToString("dd-MM-yyyy") +
+                                " · Expiry " + item.ExpiryDate.ToString("dd/MM/yyyy") +
                                 " · " + item.Status,
                             item.Balances.Count,
                             item.PurchasedPrice,
@@ -167,7 +167,7 @@ public sealed partial class ReportService
                             item.Customer.FullName,
                             item.PackageNameEnglishSnapshot +
                                 " · " + item.Status +
-                                " · Expiry " + item.ExpiryDate.ToString("dd-MM-yyyy"),
+                                " · Expiry " + item.ExpiryDate.ToString("dd/MM/yyyy"),
                             item.Balances.Count,
                             item.Balances.Sum(balance => balance.RemainingQuantity),
                             item.Balances.Sum(balance => balance.AllowedQuantitySnapshot)))
@@ -297,7 +297,7 @@ public sealed partial class ReportService
                             item.Customer.FullName,
                             item.CustomerPackage.PackageNameEnglishSnapshot +
                                 " · " + item.Service.NameEnglish +
-                                " · " + item.OccurredAtUtc.ToString("dd-MM-yyyy HH:mm"),
+                                " · " + item.OccurredAtUtc.ToString("dd/MM/yyyy HH:mm"),
                             1,
                             Math.Abs(item.QuantityDelta),
                             item.BalanceAfter))
@@ -343,8 +343,8 @@ public sealed partial class ReportService
                             item.Id.ToString(),
                             item.Customer.FullName,
                             item.PlanNameEnglishSnapshot +
-                                " · " + item.StartDate.ToString("dd-MM-yyyy") +
-                                " to " + item.ExpiryDate.ToString("dd-MM-yyyy"),
+                                " · " + item.StartDate.ToString("dd/MM/yyyy") +
+                                " to " + item.ExpiryDate.ToString("dd/MM/yyyy"),
                             1,
                             item.PaidAmount,
                             item.DiscountPercentageSnapshot))
@@ -377,7 +377,7 @@ public sealed partial class ReportService
                             item.Id.ToString(),
                             item.Customer.FullName,
                             item.PlanNameEnglishSnapshot +
-                                " · Expiry " + item.ExpiryDate.ToString("dd-MM-yyyy"),
+                                " · Expiry " + item.ExpiryDate.ToString("dd/MM/yyyy"),
                             1,
                             item.PaidAmount,
                             item.DiscountPercentageSnapshot))
@@ -409,7 +409,7 @@ public sealed partial class ReportService
                             item.Id.ToString(),
                             item.Customer.FullName,
                             item.PlanNameEnglishSnapshot +
-                                " · Renewed " + item.PurchaseDate.ToString("dd-MM-yyyy"),
+                                " · Renewed " + item.PurchaseDate.ToString("dd/MM/yyyy"),
                             1,
                             item.PaidAmount,
                             item.RenewedFromSubscriptionId ?? 0))
@@ -493,7 +493,7 @@ public sealed partial class ReportService
                             item.Id.ToString(),
                             item.CustomerName,
                             item.PlanNameEnglishSnapshot +
-                                " · Expiry " + item.ExpiryDate.ToString("dd-MM-yyyy"),
+                                " · Expiry " + item.ExpiryDate.ToString("dd/MM/yyyy"),
                             1,
                             Math.Max(0, item.ExpiryDate.DayNumber - to.DayNumber + 1),
                             item.DiscountPercentageSnapshot))
@@ -620,7 +620,7 @@ public sealed partial class ReportService
                             item.Id.ToString(),
                             item.Customer.FullName,
                             item.PlanNameEnglishSnapshot +
-                                " · Expiry " + item.ExpiryDate.ToString("dd-MM-yyyy"),
+                                " · Expiry " + item.ExpiryDate.ToString("dd/MM/yyyy"),
                             0,
                             item.PaidAmount,
                             item.DiscountPercentageSnapshot))
