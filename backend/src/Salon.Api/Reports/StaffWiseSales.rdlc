@@ -355,35 +355,25 @@
           </Textbox>
           <Tablix Name="ServiceWiseSalesTable">
             <TablixBody>
-              <TablixColumns>
-                <TablixColumn>
+              <TablixColumns><TablixColumn>
                   <Width>1.16cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.173cm</Width>
-                </TablixColumn>
-                <TablixColumn>
+                </TablixColumn><TablixColumn>
+                  <Width>2.1cm</Width>
+                </TablixColumn><TablixColumn>
                   <Width>3.37cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.594cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.463cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.246cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.956cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.535cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.304cm</Width>
-                </TablixColumn>
-              </TablixColumns>
+                </TablixColumn><TablixColumn>
+                  <Width>1.55cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>2.46cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>2cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>1.9cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>2.56cm</Width>
+                </TablixColumn><TablixColumn>
+                  <Width>1.7cm</Width>
+                </TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
