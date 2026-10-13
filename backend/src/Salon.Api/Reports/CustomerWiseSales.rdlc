@@ -363,7 +363,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "الجوال" &amp; vbCrLf &amp; "Mobile", "Mobile" &amp; vbCrLf &amp; "الجوال")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "جوال العميل" &amp; vbCrLf &amp; "Customer Mobile", "Customer Mobile" &amp; vbCrLf &amp; "جوال العميل")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>

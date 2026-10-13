@@ -396,7 +396,8 @@ public sealed partial class ReportService
                     branchInfo.Code,
                     branchInfo.Name,
 
-                    customerName + " · " +
+                    "Customer / العميل: " + customerName + Environment.NewLine +
+                    "Staff / الموظف: " +
                     (employeeNamesByInvoice.TryGetValue(item.Id, out var staffNames)
                         ? staffNames
                         : "—"),

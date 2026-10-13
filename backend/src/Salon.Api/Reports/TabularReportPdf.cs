@@ -119,14 +119,15 @@ public static partial class TabularReportPdf
                 rdlc.DataSourceName,
                 table));
 
-        var isDetails = string.Equals(report.ViewMode, "details", StringComparison.OrdinalIgnoreCase);
+
         var englishViewLabel = isDetails ? "Details" : "Summary";
         var arabicViewLabel = isDetails ? "تفاصيل" : "ملخص";
         var viewLabel = isSalesReport
             ? $" - {englishViewLabel} / {arabicViewLabel}"
             : $" - {(isArabic ? arabicViewLabel : englishViewLabel)}";
+        var isDetails = string.Equals(report.ViewMode, "details", StringComparison.OrdinalIgnoreCase);
         var headings = isSalesReport
-            ? GetBilingualSalesHeadings(normalizedReportKey, isArabic)
+            ? GetBilingualSalesHeadings(normalizedReportKey, isArabic, isDetails)
             : GetHeadings(normalizedReportKey, isArabic);
 
         localReport.SetParameters(
@@ -647,24 +648,61 @@ public static partial class TabularReportPdf
             dataSourceName,
             fields);
 
-    // Use both existing translations for sales columns; no data/API changes.
+    // Keep the shared Sales table aligned with each report's business fields.
     private static ReportHeadings GetBilingualSalesHeadings(
-        string reportKey,
-        bool isArabic)
+        string reportKey, bool isArabic, bool isDetails)
     {
-        var english = GetHeadings(reportKey, false);
-        var arabic = GetHeadings(reportKey, true);
-
+        var english = GetSalesHeadings(reportKey, false, isDetails);
+        var arabic = GetSalesHeadings(reportKey, true, isDetails);
         string Both(string en, string ar) =>
             isArabic ? ar + "\n" + en : en + "\n" + ar;
-
         return new ReportHeadings(
-            Both(english.Key, arabic.Key),
-            Both(english.Label, arabic.Label),
-            Both(english.Detail, arabic.Detail),
-            Both(english.Count, arabic.Count),
-            Both(english.Value, arabic.Value),
+            "", Both(english.Label, arabic.Label), Both(english.Detail, arabic.Detail),
+            Both(english.Count, arabic.Count), Both(english.Value, arabic.Value),
             Both(english.Secondary, arabic.Secondary));
+    }
+
+    private static ReportHeadings GetSalesHeadings(
+        string key, bool arabic, bool details)
+    {
+        if (arabic)
+            return key switch
+            {
+                "daily-sales" => new("", "الفاتورة", "العميل / الخدمة / الموظف", "الفواتير", "صافي المبيعات", "المرتجعات"),
+                "sales-summary" => new("", "التاريخ", details ? "العميل / الموظف" : "ملخص المبيعات", "الفواتير", "صافي المبيعات", "المرتجعات"),
+                "invoice-wise-sales" => new("", "رقم الفاتورة", "التاريخ / العميل / الموظف / الجوال", "الفواتير", "صافي المبيعات", "المرتجعات"),
+                "branch-performance" => new("", details ? "رقم الفاتورة" : "الفرع", details ? "الفرع / العميل / الموظف" : "معلومات الفرع", "الفواتير", "صافي المبيعات", "المرتجعات"),
+                "service-performance" => new("", "الخدمة", details ? "التاريخ / الفاتورة / العميل / الموظف" : "الموظف / التفاصيل", "الكمية", "صافي المبيعات", "الضريبة"),
+                "product-performance" => new("", "المنتج", details ? "التاريخ / الفاتورة / التفاصيل" : "تفاصيل المنتج", "الكمية", "صافي المبيعات", "التكلفة"),
+                "employee-sales" => new("", "الموظف", details ? "التاريخ / الفاتورة / الخدمة / العميل" : "تفاصيل الخدمات", "عدد الخدمات", "صافي المبيعات", "الخصم"),
+                "customer-wise-sales" => new("", "العميل", details ? "التاريخ / الفاتورة / جوال العميل / الموظف" : "جوال العميل", "الفواتير", "صافي المبيعات", "المرتجعات"),
+                "discount-performance" => new("", "نوع الخصم", "مصدر الخصم", "الخصومات", "قيمة الخصم", "الفواتير"),
+                "cancelled-invoice-report" => new("", "رقم الفاتورة", "الفرع / التاريخ / العميل / الخدمة / الموظف / السبب", "الفواتير", "قيمة الفاتورة", "المرتجعات"),
+                "refund-return-report" => new("", details ? "رقم المرتجع" : "رقم الفاتورة", "التاريخ / سبب المرتجع / الخدمة / الموظف", "الأسطر", "قيمة المرتجع", "الضريبة"),
+                "void-invoice-report" => new("", "رقم الفاتورة", "التاريخ / العميل / الموظف / السبب", "الفواتير", "قيمة الفاتورة", "المرتجعات"),
+                "tax-summary" => new("", "نوع الضريبة", "رمز الضريبة", "الأسطر", "قيمة الضريبة", "المبلغ الخاضع للضريبة"),
+                "net-sales-vs-gross-sales" => new("", details ? "رقم الفاتورة" : "التاريخ", details ? "التاريخ / العميل / الموظف" : "مقارنة الإجمالي والصافي", "الفواتير", "إجمالي المبيعات", "صافي المبيعات"),
+                _ => GetHeadings(key, true)
+            };
+
+        return key switch
+        {
+            "daily-sales" => new("", "Invoice No.", "Customer / Service / Staff", "Invoices", "Net Sales", "Refunds"),
+            "sales-summary" => new("", "Date", details ? "Customer / Staff" : "Sales Summary", "Invoices", "Net Sales", "Refunds"),
+            "invoice-wise-sales" => new("", "Invoice No.", "Date / Customer / Staff / Customer Mobile", "Invoices", "Net Sales", "Refunds"),
+            "branch-performance" => new("", details ? "Invoice No." : "Branch", details ? "Branch / Customer / Staff" : "Branch Details", "Invoices", "Net Sales", "Refunds"),
+            "service-performance" => new("", "Service", details ? "Date / Invoice / Customer / Staff" : "Staff / Details", "Qty", "Net Sales", "Tax"),
+            "product-performance" => new("", "Product", details ? "Date / Invoice / Details" : "Product Details", "Qty", "Net Sales", "Cost"),
+            "employee-sales" => new("", "Staff", details ? "Date / Invoice / Service / Customer" : "Service Details", "Services", "Net Sales", "Discount"),
+            "customer-wise-sales" => new("", "Customer", details ? "Date / Invoice / Customer Mobile / Staff" : "Customer Mobile", "Invoices", "Net Sales", "Refunds"),
+            "discount-performance" => new("", "Discount Type", "Discount Source", "Discounts", "Discount Amount", "Invoices"),
+            "cancelled-invoice-report" => new("", "Invoice No.", "Branch / Date / Customer / Items / Staff / Reason", "Invoices", "Invoice Amount", "Refunds"),
+            "refund-return-report" => new("", details ? "Return No." : "Invoice No.", "Date / Reason / Item / Staff", "Lines", "Return Amount", "Tax"),
+            "void-invoice-report" => new("", "Invoice No.", "Date / Customer / Staff / Reason", "Invoices", "Invoice Amount", "Refunds"),
+            "tax-summary" => new("", "Tax Type", "Tax Code", "Lines", "Tax Amount", "Taxable Amount"),
+            "net-sales-vs-gross-sales" => new("", details ? "Invoice No." : "Date", details ? "Date / Customer / Staff" : "Gross vs Net Comparison", "Invoices", "Gross Sales", "Net Sales"),
+            _ => GetHeadings(key, false)
+        };
     }
 
     private static ReportHeadings GetHeadings(string reportKey, bool isArabic) =>
