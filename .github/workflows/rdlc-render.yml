@@ -5,6 +5,7 @@ on:
     branches:
       - development
       - '12-10-2026'
+      - '13-10-2026'
     paths:
       - 'backend/src/Salon.Api/Reports/**'
       - 'backend/src/Salon.Api/Endpoints/Reports/**'
