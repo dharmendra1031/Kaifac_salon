@@ -94,7 +94,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             .Select(item => new ReportFilterOption(
                 item.Id.ToString(),
                 (item.InvoiceNumber ?? item.Id.ToString()) +
-                " · " + item.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                " · " + item.LocalBusinessDate.ToString("dd/MM/yyyy") +
                 " · " + (item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer")))
             .ToArray();
 
