@@ -356,6 +356,7 @@
               <xs:element name="MobileText" type="xs:string" minOccurs="0" />
               <xs:element name="EmployeeNames" type="xs:string" minOccurs="0" />
               <xs:element name="QuantityText" type="xs:string" minOccurs="0" />
+              <xs:element name="QuantityValue" type="xs:decimal" minOccurs="0" />
               <xs:element name="Value" type="xs:decimal" minOccurs="0" />
               <xs:element name="SecondaryValue" type="xs:decimal" minOccurs="0" />
               <xs:element name="CurrencyCode" type="xs:string" minOccurs="0" />
