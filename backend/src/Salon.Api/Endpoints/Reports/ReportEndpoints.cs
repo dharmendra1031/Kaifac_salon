@@ -475,6 +475,7 @@ public static class ReportEndpoints
                 SalesReportPdf.Supports(salesPrintKey) &&
                 (!hasSalesSelection ||
                     salesPrintKey == "daily-sales" ||
+                    salesPrintKey == "sales-summary" ||
                     (salesPrintKey == "invoice-wise-sales" && onlyInvoiceSelection));
 
             if (useDedicatedSalesLayout)

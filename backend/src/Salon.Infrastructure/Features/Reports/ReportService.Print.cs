@@ -48,7 +48,8 @@ public sealed partial class ReportService
                     to,
                     asOfUtc,
                     token,
-                    branchFilterId),
+                    branchFilterId,
+                    filters),
 
             "invoice-wise-sales" =>
                 await GetInvoiceWiseSalesPrintAsync(
@@ -236,10 +237,12 @@ public sealed partial class ReportService
         DateOnly to,
         DateTime asOfUtc,
         CancellationToken token,
-        long? branchFilterId)
+        long? branchFilterId,
+        ReportFilterSelection filters)
     {
         var branch = await GetReportBranchAsync(branchFilterId, token);
         var branchInfo = await GetPrintBranchInfoAsync(branch, token);
+        var matchingSalesInvoiceIds = MatchingSalesInvoiceIds(filters);
 
         var data = await _dbContext.SalonInvoices
             .AsNoTracking()
@@ -249,7 +252,8 @@ public sealed partial class ReportService
                 item.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
                 item.LocalBusinessDate >= from &&
-                item.LocalBusinessDate <= to)
+                item.LocalBusinessDate <= to &&
+                matchingSalesInvoiceIds.Contains(item.Id))
             .GroupBy(item => item.LocalBusinessDate)
             .Select(group => new
             {
@@ -279,7 +283,7 @@ public sealed partial class ReportService
         var rows = data
             .Select(item =>
                 new SalesPrintRowResult(
-                    item.Date.ToString("dd-MM-yyyy"),
+                    item.Date.ToString("dd/MM/yyyy"),
                     string.Empty,
 
                     branchInfo.Code,

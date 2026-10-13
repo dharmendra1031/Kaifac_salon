@@ -1128,8 +1128,8 @@ public static class SalesReportPdf
                 : "<PageWidth>8.27in</PageWidth><PageHeight>11.69in</PageHeight>") +
             "<MarginTop>0.24in</MarginTop>" +
             "<MarginBottom>0.24in</MarginBottom>" +
-            "<MarginLeft>0.24in</MarginLeft>" +
-            "<MarginRight>0.24in</MarginRight>" +
+            "<MarginLeft>0.39in</MarginLeft>" +
+            "<MarginRight>0.39in</MarginRight>" +
             "</DeviceInfo>";
     }
 

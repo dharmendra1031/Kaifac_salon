@@ -265,7 +265,7 @@ export function ReportsPage() {
   const isSingleDateReport = singleDateReportKeys.has(reportKey);
   const supportsDetails = definition.supportsDetails;
   const usesBranchFilter =
-    supportsDetails || categoryKey === 'branch-reports' || reportKey === 'daily-closing-report';
+    supportsDetails || categoryKey === 'branch-reports' || reportKey === 'branch-performance' || reportKey === 'daily-closing-report';
 
   const allowsAllBranches =
     categoryKey === 'branch-reports' ||
