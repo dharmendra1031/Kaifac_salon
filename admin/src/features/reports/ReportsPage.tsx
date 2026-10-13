@@ -167,6 +167,24 @@ const fallbackSalesReportSuite: Array<{
       description: 'Customer invoice count and net sales.',
     },
   ];
+// Sales columns follow the actual report values; other report categories stay unchanged.
+const salesReportHeaders: Record<string, readonly [string, string, string, string, string]> = {
+  'daily-sales': ['Date', 'Details', 'Invoices', 'Net Sales', 'Refunds'],
+  'sales-summary': ['Date', 'Details', 'Invoices', 'Net Sales', 'Refunds'],
+  'invoice-wise-sales': ['Invoice No.', 'Date / Customer / Staff', 'Invoices', 'Net Sales', 'Refunds'],
+  'branch-performance': ['Branch', 'Branch Details', 'Invoices', 'Net Sales', 'Refunds'],
+  'service-performance': ['Service', 'Staff / Details', 'Qty', 'Net Sales', 'Tax'],
+  'product-wise-sales': ['Product', 'Product Details', 'Qty', 'Net Sales', 'Cost'],
+  'staff-wise-sales': ['Staff', 'Service Details', 'Services', 'Net Sales', 'Discount'],
+  'customer-wise-sales': ['Customer', 'Customer Mobile', 'Invoices', 'Net Sales', 'Refunds'],
+  'discount-report': ['Discount Type', 'Discount Source', 'Discounts', 'Discount Amount', 'Invoices'],
+  'cancelled-invoice-report': ['Invoice No.', 'Customer / Staff / Reason', 'Invoices', 'Invoice Amount', 'Refunds'],
+  'refund-return-report': ['Invoice No.', 'Date / Reason', 'Lines', 'Return Amount', 'Tax'],
+  'void-invoice-report': ['Invoice No.', 'Customer / Staff / Reason', 'Invoices', 'Invoice Amount', 'Refunds'],
+  'tax-vat-sales-report': ['Tax Type', 'Tax Code', 'Lines', 'Tax Amount', 'Taxable Amount'],
+  'net-sales-vs-gross-sales': ['Date', 'Comparison', 'Invoices', 'Gross Sales', 'Net Sales'],
+};
+
 function today(): string {
   return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
@@ -759,6 +777,20 @@ export function ReportsPage() {
       ? money(item.value)
       : new Intl.NumberFormat(numberLocale).format(item.value || item.count);
   };
+  const salesHeadings = salesReportHeaders[reportKey];
+  const compactSalesColumns =
+    viewMode === 'summary' &&
+    (reportKey === 'daily-sales' ||
+      reportKey === 'sales-summary' ||
+      reportKey === 'net-sales-vs-gross-sales');
+  const salesDisplayText = (value: string) =>
+    formatReportDisplayText(value).replace(
+      /\\b(\\d{2})-(\\d{2})-(\\d{4})\\b/g,
+      '$1/$2/$3',
+    );
+  const salesSecondary = (value: number) =>
+    reportKey === 'discount-report' ? formatCount(value) : money(value);
+
   async function exportCsv() {
     if (!token || exportLock.current || !activeTabularReport || loading) return;
     exportLock.current = true;
@@ -1254,27 +1286,85 @@ export function ReportsPage() {
                 {formatCount(totalRows)} {t('rows')}
               </span>
             </header>
-            {hasActiveReportData && (
-              <div className="reports-table-head" aria-hidden="true">
-                <span>#</span>
-                <span>{t('Report')}</span>
-                <span>{t('Details')}</span>
-                <span>{t('Value')}</span>
+            {categoryKey === 'sales-reports' && salesHeadings && hasActiveReportData ? (
+              <div className="reports-sales-table-wrap">
+                <table className="reports-sales-table">
+                  <thead>
+                    <tr>
+                      <th>{t('S.No.')}</th>
+                      <th>{t(salesHeadings[0])}</th>
+                      {!compactSalesColumns && <th>{t(salesHeadings[1])}</th>}
+                      <th className="number">{t(salesHeadings[2])}</th>
+                      <th className="number">{t(salesHeadings[3])}</th>
+                      <th className="number">{t(salesHeadings[4])}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeTabularReport?.rows ?? []).map((item, index) => (
+                      <tr key={item.key}>
+                        <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
+                        <td>{salesDisplayText(item.label)}</td>
+                        {!compactSalesColumns && (
+                          <td className="details">{salesDisplayText(item.detail)}</td>
+                        )}
+                        <td className="number">{formatCount(item.count)}</td>
+                        <td className="number">{formatTabularValue(item)}</td>
+                        <td className="number">{salesSecondary(item.secondaryValue)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  {viewMode === 'summary' && (
+                    <tfoot>
+                      <tr>
+                        <td colSpan={compactSalesColumns ? 2 : 3}>{t('Page Total')}</td>
+                        <td className="number">
+                          {formatCount(
+                            (activeTabularReport?.rows ?? []).reduce((sum, item) => sum + item.count, 0),
+                          )}
+                        </td>
+                        <td className="number">
+                          {money(
+                            (activeTabularReport?.rows ?? []).reduce((sum, item) => sum + item.value, 0),
+                          )}
+                        </td>
+                        <td className="number">
+                          {salesSecondary(
+                            (activeTabularReport?.rows ?? []).reduce(
+                              (sum, item) => sum + item.secondaryValue,
+                              0,
+                            ),
+                          )}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
               </div>
+            ) : (
+              <>
+                {hasActiveReportData && (
+                  <div className="reports-table-head" aria-hidden="true">
+                    <span>#</span>
+                    <span>{t('Report')}</span>
+                    <span>{t('Details')}</span>
+                    <span>{t('Value')}</span>
+                  </div>
+                )}
+                {(activeTabularReport?.rows ?? []).map((item, index) => (
+                  <ReportRow
+                    key={item.key}
+                    serial={formatCount((page - 1) * pageSize + index + 1)}
+                    label={formatReportDisplayText(item.label)}
+                    detail={
+                      viewMode === 'details'
+                        ? t(formatReportDisplayText(item.detail))
+                        : `${t(formatReportDisplayText(item.detail))} · ${formatCount(item.count)}`
+                    }
+                    value={formatTabularValue(item)}
+                  />
+                ))}
+              </>
             )}
-            {(activeTabularReport?.rows ?? []).map((item, index) => (
-              <ReportRow
-                key={item.key}
-                serial={formatCount((page - 1) * pageSize + index + 1)}
-                label={formatReportDisplayText(item.label)}
-                detail={
-                  viewMode === 'details'
-                    ? t(formatReportDisplayText(item.detail))
-                    : `${t(formatReportDisplayText(item.detail))} · ${formatCount(item.count)}`
-                }
-                value={formatTabularValue(item)}
-              />
-            ))}
             {totalRows === 0 && !loading && !isDateSelectionPending && (
               <div className="report-empty-state">
                 <span className="report-empty-state__icon">

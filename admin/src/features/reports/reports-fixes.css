@@ -688,3 +688,46 @@
     white-space: normal;
   }
 }
+
+/* Sales-only grid; keeps the existing report page and PDF theme unchanged. */
+.reports-page .reports-sales-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.reports-page .reports-sales-table {
+  width: 100%;
+  min-width: 740px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.reports-page .reports-sales-table th,
+.reports-page .reports-sales-table td {
+  padding: 9px 10px;
+  border: 1px solid #bbddec;
+  vertical-align: top;
+}
+
+.reports-page .reports-sales-table th {
+  background: #214c74;
+  color: #fff;
+  text-align: start;
+  font-weight: 700;
+}
+
+.reports-page .reports-sales-table .number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.reports-page .reports-sales-table .details {
+  min-width: 200px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.reports-page .reports-sales-table tfoot {
+  background: #f1f5f9;
+  font-weight: 700;
+}
