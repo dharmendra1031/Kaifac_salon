@@ -1376,7 +1376,7 @@ export function ReportsPage() {
                   <thead>
                     <tr>
                       <th>{t('S.No.')}</th>
-                      {salesDetailColumns[reportKey].map(([heading, field]) => (
+                      {(salesDetailColumns[reportKey] ?? []).map(([heading, field]) => (
                         <th key={field}>{t(heading)}</th>
                       ))}
                       <th>{t('Currency')}</th>
@@ -1386,7 +1386,7 @@ export function ReportsPage() {
                     {(activeTabularReport?.rows ?? []).map((item, index) => (
                       <tr key={item.key}>
                         <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
-                        {salesDetailColumns[reportKey].map(([heading, field]) => (
+                        {(salesDetailColumns[reportKey] ?? []).map(([, field]) => (
                           <td
                             key={field}
                             className={field === 'value' || field === 'secondaryValue' || field === 'quantity'
