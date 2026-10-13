@@ -254,39 +254,27 @@
           <Tablix Name="DateWiseSalesTable">
             <TablixBody>
               <TablixColumns>
-                <TablixColumn>
-                  <Width>1.16cm</Width>
+<TablixColumn>
+                  <Width>1.35cm</Width>
                 </TablixColumn>
-                <TablixColumn>
-                  <Width>2.254cm</Width>
+<TablixColumn>
+                  <Width>4.20cm</Width>
                 </TablixColumn>
-                <TablixColumn>
-                  <Width>1.771cm</Width>
+<TablixColumn>
+                  <Width>3.30cm</Width>
                 </TablixColumn>
-                <TablixColumn>
-                  <Width>2.656cm</Width>
+<TablixColumn>
+                  <Width>5.10cm</Width>
                 </TablixColumn>
-                <TablixColumn>
-                  <Width>2.495cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.173cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.415cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>2.267cm</Width>
-                </TablixColumn>
-                <TablixColumn>
-                  <Width>1.609cm</Width>
+<TablixColumn>
+                  <Width>4.85cm</Width>
                 </TablixColumn>
               </TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
                   <TablixCells>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSalesTable_Serial_0">
                           <CanGrow>true</CanGrow>
@@ -324,7 +312,7 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSales_0_Header">
                           <CanGrow>true</CanGrow>
@@ -362,7 +350,7 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSales_1_Header">
                           <CanGrow>true</CanGrow>
@@ -400,159 +388,7 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_2_Header">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "إجمالي المبيعات" &amp; vbCrLf &amp; "Gross Sales", "Gross Sales" &amp; vbCrLf &amp; "إجمالي المبيعات")</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_3_Header">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "الخصم" &amp; vbCrLf &amp; "Discount", "Discount" &amp; vbCrLf &amp; "الخصم")</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_4_Header">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "الضريبة" &amp; vbCrLf &amp; "Tax", "Tax" &amp; vbCrLf &amp; "الضريبة")</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_5_Header">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "المرتجعات" &amp; vbCrLf &amp; "Refunds", "Refunds" &amp; vbCrLf &amp; "المرتجعات")</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#FFFFFF</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#214C74</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSales_6_Header">
                           <CanGrow>true</CanGrow>
@@ -590,16 +426,16 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
-                        <Textbox Name="DateWiseSales_7_Header">
+                        <Textbox Name="DateWiseSales_5_Header">
                           <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
                           <Paragraphs>
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "العملة" &amp; vbCrLf &amp; "Currency", "Currency" &amp; vbCrLf &amp; "العملة")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "المرتجعات" &amp; vbCrLf &amp; "Refunds", "Refunds" &amp; vbCrLf &amp; "المرتجعات")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -633,7 +469,7 @@
                 <TablixRow>
                   <Height>0.72cm</Height>
                   <TablixCells>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSalesTable_Serial_1">
                           <CanGrow>true</CanGrow>
@@ -669,7 +505,7 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSales_0_Value">
                           <CanGrow>true</CanGrow>
@@ -705,7 +541,7 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSales_1_Value">
                           <CanGrow>true</CanGrow>
@@ -741,151 +577,7 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_2_Value">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=FormatNumber(Fields!GrossSales.Value, Parameters!CurrencyDecimalDigits.Value)</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Right</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_3_Value">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=FormatNumber(Fields!Discounts.Value, Parameters!CurrencyDecimalDigits.Value)</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Right</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_4_Value">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=FormatNumber(Fields!Tax.Value, Parameters!CurrencyDecimalDigits.Value)</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Right</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_5_Value">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=FormatNumber(Fields!Refunds.Value, Parameters!CurrencyDecimalDigits.Value)</Value>
-                                  <Style>
-                                    <FontSize>8.5pt</FontSize>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Right</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSales_6_Value">
                           <CanGrow>true</CanGrow>
@@ -921,16 +613,16 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
-                        <Textbox Name="DateWiseSales_7_Value">
+                        <Textbox Name="DateWiseSales_5_Value">
                           <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
                           <Paragraphs>
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Fields!CurrencyCode.Value</Value>
+                                  <Value>=FormatNumber(Fields!Refunds.Value, Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <Color>#111827</Color>
@@ -938,7 +630,7 @@
                                 </TextRun>
                               </TextRuns>
                               <Style>
-                                <TextAlign>Center</TextAlign>
+                                <TextAlign>Right</TextAlign>
                               </Style>
                             </Paragraph>
                           </Paragraphs>
@@ -962,7 +654,7 @@
                 <TablixRow>
                   <Height>0.8cm</Height>
                   <TablixCells>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSalesTable_Serial_2">
                           <CanGrow>true</CanGrow>
@@ -1000,7 +692,7 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSales_0_Total">
                           <CanGrow>true</CanGrow>
@@ -1038,7 +730,7 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSales_1_Total">
                           <CanGrow>true</CanGrow>
@@ -1076,159 +768,7 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_2_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=FormatNumber(Sum(Fields!GrossSales.Value), Parameters!CurrencyDecimalDigits.Value)</Value>
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Right</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_3_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=FormatNumber(Sum(Fields!Discounts.Value), Parameters!CurrencyDecimalDigits.Value)</Value>
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Right</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_4_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=FormatNumber(Sum(Fields!Tax.Value), Parameters!CurrencyDecimalDigits.Value)</Value>
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Right</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="DateWiseSales_5_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=FormatNumber(Sum(Fields!Refunds.Value), Parameters!CurrencyDecimalDigits.Value)</Value>
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Right</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
                         <Textbox Name="DateWiseSales_6_Total">
                           <CanGrow>true</CanGrow>
@@ -1266,16 +806,16 @@
                         </Textbox>
                       </CellContents>
                     </TablixCell>
-                    <TablixCell>
+<TablixCell>
                       <CellContents>
-                        <Textbox Name="DateWiseSales_7_Total">
+                        <Textbox Name="DateWiseSales_5_Total">
                           <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
                           <Paragraphs>
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=Parameters!CurrencyCode.Value</Value>
+                                  <Value>=FormatNumber(Sum(Fields!Refunds.Value), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1284,7 +824,7 @@
                                 </TextRun>
                               </TextRuns>
                               <Style>
-                                <TextAlign>Center</TextAlign>
+                                <TextAlign>Right</TextAlign>
                               </Style>
                             </Paragraph>
                           </Paragraphs>
@@ -1310,10 +850,6 @@
             </TablixBody>
             <TablixColumnHierarchy>
               <TablixMembers>
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
-                <TablixMember />
                 <TablixMember />
                 <TablixMember />
                 <TablixMember />
