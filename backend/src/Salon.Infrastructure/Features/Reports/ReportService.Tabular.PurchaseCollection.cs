@@ -151,7 +151,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.ReceiptNumber ?? item.Id.ToString(),
                             item.Supplier.NameEnglish,
-                            item.LocalReceiptDate.ToString("dd-MM-yyyy"),
+                            item.LocalReceiptDate.ToString("dd/MM/yyyy"),
                             item.Lines.Count,
                             item.TaxAmount,
                             item.SubtotalAmount))
@@ -197,7 +197,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.PaymentNumber,
                             item.MethodNameSnapshot,
-                            item.Invoice.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                            item.Invoice.LocalBusinessDate.ToString("dd/MM/yyyy") +
                                 " · Invoice " +
                                 (item.Invoice.InvoiceNumber ?? item.InvoiceId.ToString()),
                             1,
@@ -427,7 +427,7 @@ public sealed partial class ReportService
                                 cashierNames.TryGetValue(item.CashierUserId, out var cashier)
                                     ? cashier
                                     : $"User {item.CashierUserId}",
-                                item.BusinessDate.ToString("dd-MM-yyyy") +
+                                item.BusinessDate.ToString("dd/MM/yyyy") +
                                     $" · Expected {expected:0.###} · Declared {declared:0.###}",
                                 1,
                                 variance,
@@ -462,7 +462,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.PaymentNumber,
                             item.Invoice.InvoiceNumber ?? item.InvoiceId.ToString(),
-                            item.Invoice.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                            item.Invoice.LocalBusinessDate.ToString("dd/MM/yyyy") +
                                 " · " + item.MethodNameSnapshot +
                                 " · " + (item.Reason ?? "Refund"),
                             1,
