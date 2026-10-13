@@ -238,7 +238,7 @@
           </Textbox>
           <Tablix Name="SalesDetailsTable">
             <TablixBody>
-              <TablixColumns><TablixColumn><Width>1.16cm</Width></TablixColumn><TablixColumn><Width>2cm</Width></TablixColumn><TablixColumn><Width>3.15cm</Width></TablixColumn><TablixColumn><Width>3cm</Width></TablixColumn><TablixColumn><Width>2.2cm</Width></TablixColumn><TablixColumn><Width>2.8cm</Width></TablixColumn><TablixColumn><Width>1.7cm</Width></TablixColumn><TablixColumn><Width>1.7cm</Width></TablixColumn><TablixColumn><Width>1.09cm</Width></TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>1.05cm</Width></TablixColumn><TablixColumn><Width>2.1cm</Width></TablixColumn><TablixColumn><Width>3.9cm</Width></TablixColumn><TablixColumn><Width>2.7cm</Width></TablixColumn><TablixColumn><Width>2cm</Width></TablixColumn><TablixColumn><Width>2.25cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn><TablixColumn><Width>1.7cm</Width></TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
