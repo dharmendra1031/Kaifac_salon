@@ -25,8 +25,7 @@ public sealed class ReportDetailCatalogTests
             var value = raw.Trim();
             var factor = value.EndsWith("in", StringComparison.OrdinalIgnoreCase)
                 ? 2.54m : 1m;
-            var unit = factor == 2.54m ? 2 : 2;
-            return decimal.Parse(value[..^unit],
+            return decimal.Parse(value[..^2],
                 System.Globalization.CultureInfo.InvariantCulture) * factor;
         }
 
