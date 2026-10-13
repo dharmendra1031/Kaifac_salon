@@ -1143,7 +1143,7 @@ public static class SalesReportPdf
         return Regex.Replace(
             value,
             @"\b(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})\b",
-            "${day}-${month}-${year}",
+            "${day}/${month}/${year}",
             RegexOptions.CultureInvariant);
     }
 
