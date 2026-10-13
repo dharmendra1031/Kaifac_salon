@@ -52,7 +52,7 @@ public sealed partial class ReportService
                             item.Customer != null
                                 ? item.Customer.FullName
                                 : item.GuestName ?? "Guest",
-                            item.LocalAppointmentDate.ToString("dd-MM-yyyy") +
+                            item.LocalAppointmentDate.ToString("dd/MM/yyyy") +
                                 " · " + item.LocalStartTimeSnapshot.ToString("HH:mm") +
                                 " · " + item.Status,
                             item.Services.Count(service =>
@@ -90,7 +90,7 @@ public sealed partial class ReportService
                             item.Customer != null
                                 ? item.Customer.FullName
                                 : item.GuestName ?? "Guest",
-                            item.LocalAppointmentDate.ToString("dd-MM-yyyy") +
+                            item.LocalAppointmentDate.ToString("dd/MM/yyyy") +
                                 " · " + item.LocalStartTimeSnapshot.ToString("HH:mm") +
                                 " · " +
                                 (item.CancellationReason ??
@@ -146,7 +146,7 @@ public sealed partial class ReportService
                             string.IsNullOrWhiteSpace(item.EntityId)
                                 ? "Appointment"
                                 : $"Appointment #{item.EntityId}",
-                            $"{item.CreatedAtUtc:dd-MM-yyyy HH:mm:ss} UTC · Rescheduled",
+                            $"{item.CreatedAtUtc:dd/MM/yyyy HH:mm:ss} UTC · Rescheduled",
                             1,
                             0m,
                             0m))
@@ -344,8 +344,8 @@ public sealed partial class ReportService
                                     2);
 
                             return new TabularReportRowResult(
-                                item.Date.ToString("dd-MM-yyyy"),
-                                item.Date.ToString("dd-MM-yyyy"),
+                                item.Date.ToString("dd/MM/yyyy"),
+                                item.Date.ToString("dd/MM/yyyy"),
                                 "Appointment to posted invoice",
                                 item.AppointmentCount,
                                 item.ConvertedCount,
@@ -403,7 +403,7 @@ public sealed partial class ReportService
                 var completionGroups = appointments.GroupBy(item => item.LocalAppointmentDate);
                 totalCount = await completionGroups.CountAsync(token);
                 var completionPage = await completionGroups.Select(group => new { Date = group.Key, Completed = group.Count(item => item.Status == AppointmentStatuses.Completed), Total = group.Count() }).OrderBy(item => item.Date).Skip(skip).Take(pageSize).ToArrayAsync(token);
-                rows = completionPage.Select(item => new TabularReportRowResult(item.Date.ToString("dd-MM-yyyy"), item.Date.ToString("dd-MM-yyyy"), "Completed appointments", item.Completed, item.Total, 0)).ToArray(); break;
+                rows = completionPage.Select(item => new TabularReportRowResult(item.Date.ToString("dd/MM/yyyy"), item.Date.ToString("dd/MM/yyyy"), "Completed appointments", item.Completed, item.Total, 0)).ToArray(); break;
 
             //case "service-performance":
             //    var serviceQuery = _dbContext.InvoiceLines.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.Invoice.CreatedAtUtc <= asOfUtc && item.Invoice.BranchId == branch.BranchId && item.Invoice.Status == InvoiceStatuses.Posted && item.LineType == InvoiceLineTypes.Service && item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to)
@@ -860,10 +860,10 @@ public sealed partial class ReportService
                         .Skip(skip)
                         .Take(pageSize)
                         .Select(group => new TabularReportRowResult(
-                            group.Key.LocalAppointmentDate.ToString("dd-MM-yyyy") +
+                            group.Key.LocalAppointmentDate.ToString("dd/MM/yyyy") +
                                 ":" + group.Key.ServiceCodeSnapshot,
                             group.Key.ServiceNameEnglishSnapshot,
-                            group.Key.LocalAppointmentDate.ToString("dd-MM-yyyy") +
+                            group.Key.LocalAppointmentDate.ToString("dd/MM/yyyy") +
                                 " · " + group.Key.ServiceCodeSnapshot,
                             group.Sum(item => item.Quantity),
                             group.Sum(item =>
