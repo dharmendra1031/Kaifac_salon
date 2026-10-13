@@ -178,7 +178,7 @@
           <Textbox Name="HeaderSelectedFilters">
             <CanGrow>true</CanGrow><KeepTogether>true</KeepTogether>
             <Paragraphs><Paragraph><TextRuns><TextRun>
-            <Value>="Currency / العملة: " &amp; Parameters!CurrencyCode.Value &amp; "   |   Filters / عوامل التصفية: " &amp; Parameters!SelectedFiltersText.Value</Value>
+            <Value>="Currency / العملة: " &amp; First(Fields!CurrencyCode.Value, "DailySalesRows") &amp; "   |   Filters / عوامل التصفية: " &amp; Parameters!SelectedFiltersText.Value</Value>
             <Style><FontSize>8pt</FontSize><Color>#214C74</Color></Style>
             </TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
             <Top>3.66cm</Top><Left>0.12cm</Left><Height>0.86cm</Height><Width>18.55cm</Width>
