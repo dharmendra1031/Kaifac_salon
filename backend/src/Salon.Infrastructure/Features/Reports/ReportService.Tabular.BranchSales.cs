@@ -560,7 +560,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.InvoiceNumber ?? item.Id.ToString(),
-                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerText}",
+                                $"{item.LocalBusinessDate:dd/MM/yyyy} · {customerText}",
                                 1,
                                 item.BalanceDueAmount,
                                 item.GrandTotalAmount);
@@ -650,7 +650,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.ReturnNumber,
                             item.Invoice.InvoiceNumber ?? item.InvoiceId.ToString(),
-                            item.LocalBusinessDate.ToString("dd-MM-yyyy") +
+                            item.LocalBusinessDate.ToString("dd/MM/yyyy") +
                                 " · " + item.Reason,
                             item.Lines.Count,
                             item.ReturnTotalAmount,
@@ -722,7 +722,7 @@ public sealed partial class ReportService
                                 item.Id.ToString(),
                                 item.InvoiceNumber ?? item.Id.ToString(),
                                 $"{item.BranchCode} - {item.BranchName} · " +
-                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName}" +
+                                $"{item.LocalBusinessDate:dd/MM/yyyy} · {customerName}" +
                                 employeeText +
                                 $" · {item.VoidReason ?? "Cancelled"}",
                                 1,
@@ -785,7 +785,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.InvoiceNumber ?? item.Id.ToString(),
-                                $"{item.LocalBusinessDate:dd-MM-yyyy} · " +
+                                $"{item.LocalBusinessDate:dd/MM/yyyy} · " +
                                 $"{item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer"}" +
                                 employeeText +
                                 $" · {item.VoidReason ?? "No reason recorded"}",
@@ -831,8 +831,8 @@ public sealed partial class ReportService
 
                     rows = netGrossPage
                         .Select(item => new TabularReportRowResult(
-                            item.Date.ToString("dd-MM-yyyy"),
-                            item.Date.ToString("dd-MM-yyyy"),
+                            item.Date.ToString("dd/MM/yyyy"),
+                            item.Date.ToString("dd/MM/yyyy"),
                             "Gross vs net sales",
                             item.InvoiceCount,
                             item.GrossSales,
@@ -881,8 +881,8 @@ public sealed partial class ReportService
                         rows =
                         [
                             new TabularReportRowResult(
-                from.ToString("dd-MM-yyyy"),
-                from.ToString("dd-MM-yyyy"),
+                from.ToString("dd/MM/yyyy"),
+                from.ToString("dd/MM/yyyy"),
                 "Daily sales",
                 dailyTotal.InvoiceCount,
                 dailyTotal.NetSales,
@@ -961,8 +961,8 @@ public sealed partial class ReportService
 
                             var detail =
                                 string.IsNullOrWhiteSpace(customerMobile)
-                                    ? $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName}{employeeText}"
-                                    : $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName} · {customerMobile}{employeeText}";
+                                    ? $"{item.LocalBusinessDate:dd/MM/yyyy} · {customerName}{employeeText}"
+                                    : $"{item.LocalBusinessDate:dd/MM/yyyy} · {customerName} · {customerMobile}{employeeText}";
 
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
@@ -1060,7 +1060,7 @@ public sealed partial class ReportService
                 var dailyGroups = _dbContext.SalonInvoices.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.Status == InvoiceStatuses.Posted && item.LocalBusinessDate >= from && item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id))).GroupBy(item => item.LocalBusinessDate);
                 totalCount = await dailyGroups.CountAsync(token);
                 var dailyPage = await dailyGroups.Select(group => new { Date = group.Key, Count = group.Count(), Net = group.Sum(item => item.GrandTotalAmount - item.RefundedAmount), Refunds = group.Sum(item => item.RefundedAmount) }).OrderBy(item => item.Date).Skip(skip).Take(pageSize).ToArrayAsync(token);
-                rows = dailyPage.Select(item => new TabularReportRowResult(item.Date.ToString("dd-MM-yyyy"), item.Date.ToString("dd-MM-yyyy"), "Daily sales", item.Count, item.Net, item.Refunds)).ToArray(); break;
+                rows = dailyPage.Select(item => new TabularReportRowResult(item.Date.ToString("dd/MM/yyyy"), item.Date.ToString("dd/MM/yyyy"), "Daily sales", item.Count, item.Net, item.Refunds)).ToArray(); break;
             case "tax-summary":
                 var taxPageGroups = _dbContext.InvoiceLineTaxComponents.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceLine.InvoiceId)) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value) && (!productFilterId.HasValue || item.InvoiceLine.ProductId == productFilterId.Value))
                     .GroupBy(item => new { item.ComponentCodeSnapshot, item.ComponentNameEnglishSnapshot, item.TaxRatePercentage });
@@ -1079,7 +1079,7 @@ public sealed partial class ReportService
                 var refundGroups = _dbContext.InvoicePayments.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.Invoice.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.Direction == InvoicePaymentDirections.Refund && item.Status == InvoicePaymentStatuses.Succeeded && item.Invoice.Status == InvoiceStatuses.Posted && item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to).GroupBy(item => item.Invoice.LocalBusinessDate);
                 totalCount = await refundGroups.CountAsync(token);
                 var refundPage = await refundGroups.Select(group => new { Date = group.Key, Count = group.Count(), Amount = group.Sum(item => item.Amount), Invoices = group.Select(item => item.InvoiceId).Distinct().Count() }).OrderBy(item => item.Date).Skip(skip).Take(pageSize).ToArrayAsync(token);
-                rows = refundPage.Select(item => new TabularReportRowResult(item.Date.ToString("dd-MM-yyyy"), item.Date.ToString("dd-MM-yyyy"), "Refunds", item.Count, item.Amount, item.Invoices)).ToArray(); break;
+                rows = refundPage.Select(item => new TabularReportRowResult(item.Date.ToString("dd/MM/yyyy"), item.Date.ToString("dd/MM/yyyy"), "Refunds", item.Count, item.Amount, item.Invoices)).ToArray(); break;
             case "sales-performance":
                 var salesPageQuery = _dbContext.InvoiceLines.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.Invoice.CreatedAtUtc <= asOfUtc && item.Invoice.BranchId == branch.BranchId && item.Invoice.Status == InvoiceStatuses.Posted && item.Invoice.LocalBusinessDate >= from && item.Invoice.LocalBusinessDate <= to)
                     .GroupBy(item => new { item.LineType, item.ItemCodeSnapshot, item.ItemNameEnglishSnapshot });
