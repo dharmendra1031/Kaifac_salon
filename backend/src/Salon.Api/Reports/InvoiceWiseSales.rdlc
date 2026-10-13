@@ -277,10 +277,10 @@
                   <Width>1.866cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>1.864cm</Width>
+                  <Width>1.764cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>1.864cm</Width>
+                  <Width>1.764cm</Width>
                 </TablixColumn>
                 <TablixColumn>
                   <Width>1.531cm</Width>
@@ -292,7 +292,7 @@
                   <Width>1.864cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>0.985cm</Width>
+                  <Width>1.185cm</Width>
                 </TablixColumn>
               </TablixColumns>
               <TablixRows>
@@ -422,7 +422,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "العميل / الموظف" &amp; vbCrLf &amp; "Customer / Staff", "Customer / Staff" &amp; vbCrLf &amp; "العميل / الموظف")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "اسم العميل" &amp; vbCrLf &amp; "Customer Name", "Customer Name" &amp; vbCrLf &amp; "اسم العميل")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
