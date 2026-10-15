@@ -852,6 +852,7 @@
                                   <Value>=""</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
                                     <Color>#111827</Color>
                                   </Style>
                                 </TextRun>
@@ -867,6 +868,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>3pt</PaddingLeft>
                             <PaddingRight>3pt</PaddingRight>
@@ -887,6 +889,7 @@
                                   <Value>Total / الإجمالي</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
                                     <Color>#111827</Color>
                                   </Style>
                                 </TextRun>
@@ -902,6 +905,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>3pt</PaddingLeft>
                             <PaddingRight>3pt</PaddingRight>
@@ -922,6 +926,7 @@
                                   <Value>=Sum(Fields!InvoiceCount.Value, "DailySalesRows")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
                                     <Color>#111827</Color>
                                   </Style>
                                 </TextRun>
@@ -937,6 +942,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>3pt</PaddingLeft>
                             <PaddingRight>3pt</PaddingRight>
@@ -957,6 +963,7 @@
                                   <Value>=FormatNumber(Sum(Fields!GrossSales.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
                                     <Color>#111827</Color>
                                   </Style>
                                 </TextRun>
@@ -972,6 +979,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>3pt</PaddingLeft>
                             <PaddingRight>3pt</PaddingRight>
@@ -992,6 +1000,7 @@
                                   <Value>=FormatNumber(Sum(Fields!Discounts.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
                                     <Color>#111827</Color>
                                   </Style>
                                 </TextRun>
@@ -1007,6 +1016,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>3pt</PaddingLeft>
                             <PaddingRight>3pt</PaddingRight>
@@ -1027,6 +1037,7 @@
                                   <Value>=FormatNumber(Sum(Fields!Tax.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
                                     <Color>#111827</Color>
                                   </Style>
                                 </TextRun>
@@ -1042,6 +1053,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>3pt</PaddingLeft>
                             <PaddingRight>3pt</PaddingRight>
@@ -1062,6 +1074,7 @@
                                   <Value>=FormatNumber(Sum(Fields!Refunds.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
                                     <Color>#111827</Color>
                                   </Style>
                                 </TextRun>
@@ -1077,6 +1090,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>3pt</PaddingLeft>
                             <PaddingRight>3pt</PaddingRight>
@@ -1097,6 +1111,7 @@
                                   <Value>=FormatNumber(Sum(Fields!NetSales.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
                                     <Color>#111827</Color>
                                   </Style>
                                 </TextRun>
@@ -1112,6 +1127,7 @@
                               <Style>Solid</Style>
                               <Width>0.5pt</Width>
                             </Border>
+                            <BackgroundColor>#f1f5f9</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>3pt</PaddingLeft>
                             <PaddingRight>3pt</PaddingRight>
