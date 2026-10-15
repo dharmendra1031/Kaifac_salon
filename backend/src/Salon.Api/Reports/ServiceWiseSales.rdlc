@@ -492,7 +492,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "الكمية" &amp; vbCrLf &amp; "Quantity", "Quantity" &amp; vbCrLf &amp; "الكمية")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "كمية الخدمات" &amp; vbCrLf &amp; "Service Qty", "Service Qty" &amp; vbCrLf &amp; "كمية الخدمات")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
