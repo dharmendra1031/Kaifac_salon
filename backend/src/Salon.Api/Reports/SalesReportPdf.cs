@@ -658,8 +658,6 @@ public static class SalesReportPdf
 
         table.Columns.Add("Date", typeof(string));
         table.Columns.Add("InvoiceNumber", typeof(string));
-        table.Columns.Add("CashierName", typeof(string));
-        table.Columns.Add("InvoiceAmount", typeof(decimal));
         table.Columns.Add("BranchCode", typeof(string));
         table.Columns.Add("BranchName", typeof(string));
         table.Columns.Add("CustomerName", typeof(string));
@@ -674,6 +672,8 @@ public static class SalesReportPdf
         table.Columns.Add("Refunds", typeof(decimal));
         table.Columns.Add("NetSales", typeof(decimal));
         table.Columns.Add("CurrencyCode", typeof(string));
+        table.Columns.Add("CashierName", typeof(string));
+        table.Columns.Add("InvoiceAmount", typeof(decimal));
 
         foreach (var row in report.Rows)
         {
