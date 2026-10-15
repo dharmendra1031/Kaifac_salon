@@ -19,7 +19,7 @@ public static class ReportKeys
         "branch-collection-report", "branch-wise-payment-method", "staff-wise-collection",
         "commission-performance", "staff-target-vs-achievement",
         "customer-birthday-report", "branch-service-performance", "branch-performance",
-        "new-customer-by-branch"
+        "new-customer-by-branch", "staff-wise-daily-collection"
     };
 
     public static bool SupportsDetails(string reportKey) => DetailKeys.Contains(Normalize(reportKey));
