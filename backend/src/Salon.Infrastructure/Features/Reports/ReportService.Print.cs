@@ -161,8 +161,10 @@ public sealed partial class ReportService
             .ToArrayAsync(token);
 
         var missingCashierIds = invoices
-            .Where(item => string.IsNullOrWhiteSpace(item.CashierNameSnapshot))
-            .Select(item => item.CreatedByUserId)
+            .Where(item =>
+                string.IsNullOrWhiteSpace(item.CashierNameSnapshot) &&
+                item.CreatedByUserId.HasValue)
+            .Select(item => item.CreatedByUserId!.Value)
             .Distinct()
             .ToArray();
 
@@ -180,8 +182,8 @@ public sealed partial class ReportService
             var cashier = item.CashierNameSnapshot;
             if (string.IsNullOrWhiteSpace(cashier))
             {
-                cashier = fallbackCashierNames.TryGetValue(
-                    item.CreatedByUserId, out var originalUserName)
+                cashier = item.CreatedByUserId is long userId &&
+                    fallbackCashierNames.TryGetValue(userId, out var originalUserName)
                     ? originalUserName
                     : "—";
             }
