@@ -974,6 +974,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             "knet-collection" => ["KNET"],
             "card-collection" => ["CARD", "VISA", "MASTERCARD"],
             "wamd-payment-collection" => ["WAMD"],
+            "bank-transfer-collection" => ["BANK_TRANSFER", "BANK", "BANKTRANSFER"],
             "online-payment-collection" =>
                 ["APPLE_PAY", "UPI", "WALLET", "NET_BANKING"],
             _ => throw new KeyNotFoundException(
