@@ -31,6 +31,7 @@ public sealed partial class ReportService
         switch (reportKey)
         {
             case "daily-sales":
+            case "sales-summary":
                 {
                     // One row per service line; multiple assigned staff do not
                     // multiply service amounts or invoice line counts.
@@ -40,8 +41,7 @@ public sealed partial class ReportService
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.LineType == InvoiceLineTypes.Service &&
                             item.CreatedAtUtc <= asOfUtc &&
-                            item.Invoice.CreatedAtUtc <= asOfUtc &&
-                            item.Invoice.LocalBusinessDate == from)
+                            item.Invoice.CreatedAtUtc <= asOfUtc)
                         .Where(item =>
                             (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) &&
                             (!filters.InvoiceId.HasValue || item.InvoiceId == filters.InvoiceId.Value) &&
@@ -50,6 +50,15 @@ public sealed partial class ReportService
                             (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(employee =>
                                 employee.InvoiceLineId == item.Id &&
                                 employee.EmployeeId == employeeFilterId.Value)));
+
+                    // Daily details show one day; date-wise details show every
+                    // invoice's SERVICE lines across the selected date range.
+                    // Apply dates before Count/Skip/Take so pagination stays consistent.
+                    filteredLines = reportKey == "daily-sales"
+                        ? filteredLines.Where(item => item.Invoice.LocalBusinessDate == from)
+                        : filteredLines.Where(item =>
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to);
 
                     totalCount = await filteredLines.CountAsync(token);
                     var pageLines = await filteredLines
@@ -117,7 +126,6 @@ public sealed partial class ReportService
                     break;
                 }
 
-            case "sales-summary":
             case "customer-wise-sales":
             case "net-sales-vs-gross-sales":
                 {
