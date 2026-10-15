@@ -338,7 +338,7 @@ public static class ReportCatalog
             "Marketing / Customer Analysis",
             [
                 Ready("customer-acquisition-report", "Customer Acquisition Report"),
-                Setup("new-customer-by-branch", "New Customer by Branch"),
+                Ready("new-customer-by-branch", "New Customer by Branch"),
                 Ready("repeat-customer-report", "Repeat Customer Report"),
                 Setup("customer-retention", "Customer Retention"),
                 Setup("customer-churn", "Customer Churn"),
