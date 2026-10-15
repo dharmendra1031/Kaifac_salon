@@ -62,6 +62,9 @@ public static partial class TabularReportPdf
             "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" or "wamd-payment-collection" or "bank-transfer-collection" =>
                 new("Payment", "Payment Method", "Date / Invoice", "Count", "Amount", "Secondary"),
 
+            "staff-wise-daily-collection" =>
+                new("Cashier / Payment", "Cashier / Payment", "Date / Transaction", "Transactions", "Net Collected", "Refunds"),
+
             "cashier-wise-collection" =>
                 new("Cashier", "Cashier", "Collection", "Transactions", "Amount", "Invoices"),
 
