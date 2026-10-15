@@ -92,6 +92,64 @@ public sealed partial class ReportService
                     break;
                 }
 
+            case "new-customer-by-branch":
+                {
+                    var reportBranches = await GetFilteredAuthorizedReportBranchesAsync(
+                        branchFilterId, token);
+                    var reportBranchIds = reportBranches.Select(item => item.BranchId).ToArray();
+                    SetBranchReportMetadata(reportBranches, branchFilterId,
+                        ref resultBranchId, ref resultCurrencyCode, ref resultCurrencyDigits);
+
+                    // Count each registered customer exactly once in the salon:
+                    // their earliest posted invoice, by business date then ID.
+                    var firstInvoices = _dbContext.SalonInvoices
+                        .AsNoTracking()
+                        .Where(invoice =>
+                            invoice.SalonId == branch.SalonId &&
+                            reportBranchIds.Contains(invoice.BranchId) &&
+                            invoice.CustomerId != null &&
+                            invoice.Status == InvoiceStatuses.Posted &&
+                            invoice.CreatedAtUtc <= asOfUtc &&
+                            invoice.LocalBusinessDate >= from &&
+                            invoice.LocalBusinessDate <= to &&
+                            !_dbContext.SalonInvoices.Any(previous =>
+                                previous.SalonId == invoice.SalonId &&
+                                previous.CustomerId == invoice.CustomerId &&
+                                previous.Status == InvoiceStatuses.Posted &&
+                                previous.CreatedAtUtc <= asOfUtc &&
+                                (previous.LocalBusinessDate < invoice.LocalBusinessDate ||
+                                 (previous.LocalBusinessDate == invoice.LocalBusinessDate &&
+                                  previous.Id < invoice.Id))));
+
+                    var byBranch = firstInvoices
+                        .GroupBy(invoice => new {
+                            invoice.BranchId, invoice.Branch.Code, invoice.Branch.Name
+                        });
+
+                    totalCount = await byBranch.CountAsync(token);
+                    var summaries = await byBranch
+                        .Select(group => new {
+                            group.Key.BranchId,
+                            group.Key.Code,
+                            group.Key.Name,
+                            NewCustomers = group.Count(),
+                            FirstInvoiceNet = group.Sum(invoice =>
+                                invoice.GrandTotalAmount - invoice.RefundedAmount)
+                        })
+                        .OrderBy(item => item.BranchId)
+                        .Skip(skip).Take(pageSize)
+                        .ToArrayAsync(token);
+
+                    rows = summaries.Select(item => new TabularReportRowResult(
+                        item.BranchId.ToString(),
+                        item.Code + " - " + item.Name,
+                        "First posted invoice in salon during selected dates",
+                        item.NewCustomers,
+                        item.FirstInvoiceNet,
+                        0m)).ToArray();
+                    break;
+                }
+
             case "branch-customer-count":
                 {
                     var reportBranches = await GetFilteredAuthorizedReportBranchesAsync(
