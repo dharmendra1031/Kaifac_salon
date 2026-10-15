@@ -70,7 +70,7 @@ public static class SalesStructuredDetailPdf
                 "discount-report" => f.Category,
                 _ => f.Mobile
             };
-            var item = report.ReportKey == "branch-performance" ? f.Branch : f.Item;
+            var item = report.ReportKey is "branch-performance" or "net-sales-vs-gross-sales" ? f.Branch : f.Item;
             var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
             var values = new List<object>
             {
@@ -107,7 +107,8 @@ public static class SalesStructuredDetailPdf
         var itemHeading = report.ReportKey switch
         {
             "branch-performance" => Both("Branch", "الفرع"),
-            "sales-summary" => Both("Service Name", "اسم الخدمة"),
+            "daily-sales" or "sales-summary" or "service-performance" or "staff-wise-sales" => Both("Service Name", "اسم الخدمة"),
+            "net-sales-vs-gross-sales" => Both("Branch", "الفرع"),
             "discount-report" => Both("Discount Type", "نوع الخصم"),
             "invoice-wise-sales" or "cancelled-invoice-report" => Both("Invoice Items", "بنود الفاتورة"),
             "product-wise-sales" => Both("Product", "المنتج"),
@@ -125,7 +126,7 @@ public static class SalesStructuredDetailPdf
         var quantityHeading = report.ReportKey switch
         {
             "invoice-wise-sales" => Both("Total Qty", "إجمالي الكمية"),
-            "sales-summary" => Both("Service Qty", "كمية الخدمة"),
+            "daily-sales" or "sales-summary" or "service-performance" or "staff-wise-sales" => Both("Service Qty", "كمية الخدمة"),
             "refund-return-report" => Both("Returned Qty", "الكمية المرتجعة"),
             "discount-report" => Both("Discounts", "الخصومات"),
             "tax-vat-sales-report" => Both("Tax Lines", "بنود الضريبة"),
