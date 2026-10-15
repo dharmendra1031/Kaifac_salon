@@ -129,7 +129,9 @@ public sealed partial class ReportService
                     employee.InvoiceLineId == line.Id &&
                     employee.EmployeeId == filters.EmployeeId.Value)));
 
-        var total = await _dbContext.SalonInvoices
+        // Daily Sales Summary is invoice-wise: one row for each posted invoice.
+        // Use the original cashier snapshot; fall back to its creator for older invoices.
+        var invoices = await _dbContext.SalonInvoices
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
@@ -139,82 +141,73 @@ public sealed partial class ReportService
                 item.LocalBusinessDate == date &&
                 matchingSalesInvoiceIds.Contains(item.Id) &&
                 (!hasLineSelection || selectedLines.Any(line => line.InvoiceId == item.Id)))
-            .GroupBy(_ => 1)
-            .Select(group => new
+            .OrderBy(item => item.LocalBusinessDate)
+            .ThenBy(item => item.InvoiceNumber)
+            .ThenBy(item => item.Id)
+            .Select(item => new
             {
-                InvoiceCount = group.Count(),
-
-                GrossSales = group.Sum(item =>
-                    item.GrossAmount),
-
-                Discounts = group.Sum(item =>
-                    item.LineAdjustmentAmount +
-                    item.InvoiceAdjustmentAmount),
-
-                Tax = group.Sum(item =>
-                    item.TaxAmount),
-
-                Refunds = group.Sum(item =>
-                    item.RefundedAmount),
-
-                NetSales = group.Sum(item =>
-                    item.GrandTotalAmount -
-                    item.RefundedAmount)
+                item.Id,
+                item.InvoiceNumber,
+                item.LocalBusinessDate,
+                item.CreatedByUserId,
+                item.CashierNameSnapshot,
+                item.GrandTotalAmount,
+                item.GrossAmount,
+                item.LineAdjustmentAmount,
+                item.InvoiceAdjustmentAmount,
+                item.TaxAmount,
+                item.RefundedAmount
             })
-            .SingleOrDefaultAsync(token);
+            .ToArrayAsync(token);
 
-        //SalesPrintRowResult[] rows = total is null
-        //    ? []
-        //    :
-        //    [
-        //        new SalesPrintRowResult(
-        //        date.ToString("yyyy-MM-dd"),
-        //        string.Empty,
-        //        branchInfo.Code,
-        //        branchInfo.Name,
-        //        string.Empty,
-        //        string.Empty,
-        //        string.Empty,
-        //        string.Empty,
-        //        0,
-        //        total.InvoiceCount,
-        //        total.GrossSales,
-        //        total.Discounts,
-        //        total.Tax,
-        //        total.Refunds,
-        //        total.NetSales,
-        //        branch.CurrencyCode)
-        //    ];
+        var missingCashierIds = invoices
+            .Where(item => string.IsNullOrWhiteSpace(item.CashierNameSnapshot))
+            .Select(item => item.CreatedByUserId)
+            .Distinct()
+            .ToArray();
 
-        SalesPrintRowResult[] rows = total is null
-      ? []
-      :
-      [
-          new SalesPrintRowResult(
-            date.ToString("yyyy-MM-dd"),
-            string.Empty,
+        var fallbackCashierNames = missingCashierIds.Length == 0
+            ? new Dictionary<long, string>()
+            : await _dbContext.AppUsers.AsNoTracking()
+                .Where(user =>
+                    user.SalonId == branch.SalonId &&
+                    missingCashierIds.Contains(user.Id))
+                .Select(user => new { user.Id, user.FullName })
+                .ToDictionaryAsync(user => user.Id, user => user.FullName, token);
 
-            branchInfo.Code,
-            branchInfo.Name,
+        var rows = invoices.Select(item =>
+        {
+            var cashier = item.CashierNameSnapshot;
+            if (string.IsNullOrWhiteSpace(cashier))
+            {
+                cashier = fallbackCashierNames.TryGetValue(
+                    item.CreatedByUserId, out var originalUserName)
+                    ? originalUserName
+                    : "—";
+            }
 
-            string.Empty,
-            string.Empty,
-
-            string.Empty,
-            string.Empty,
-
-            0m,
-
-            total.InvoiceCount,
-
-            total.GrossSales,
-            total.Discounts,
-            total.Tax,
-            total.Refunds,
-            total.NetSales,
-
-            branch.CurrencyCode)
-      ];
+            return new SalesPrintRowResult(
+                item.LocalBusinessDate.ToString("yyyy-MM-dd"),
+                item.InvoiceNumber ?? item.Id.ToString(),
+                branchInfo.Code,
+                branchInfo.Name,
+                string.Empty,
+                string.Empty,
+                string.Empty,
+                string.Empty,
+                0m,
+                1,
+                item.GrossAmount,
+                item.LineAdjustmentAmount + item.InvoiceAdjustmentAmount,
+                item.TaxAmount,
+                item.RefundedAmount,
+                item.GrandTotalAmount - item.RefundedAmount,
+                branch.CurrencyCode)
+            {
+                CashierName = cashier,
+                InvoiceAmount = item.GrandTotalAmount
+            };
+        }).ToArray();
 
         return new SalesPrintReportResult(
      "daily-sales",
