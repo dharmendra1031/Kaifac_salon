@@ -96,13 +96,11 @@ public sealed partial class ReportService
                                 ? item.GuestName : "Walk-in Customer";
                         var customerMobile = item.CustomerMobileSnapshot ??
                             item.GuestMobileNormalized ?? string.Empty;
-                        var serviceName = string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
-                            ? item.ItemCodeSnapshot : item.ItemNameEnglishSnapshot;
-                        if (!string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot) &&
-                            !string.Equals(serviceName, item.ItemNameArabicSnapshot, StringComparison.Ordinal))
-                        {
-                            serviceName += Environment.NewLine + item.ItemNameArabicSnapshot;
-                        }
+                        var serviceName = FormatLocalizedReportName(
+                            string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
+                                ? item.ItemCodeSnapshot
+                                : item.ItemNameEnglishSnapshot,
+                            item.ItemNameArabicSnapshot);
 
                         // Never attribute an unassigned line to a cashier.
                         var employeeNames = employees.TryGetValue(item.Id, out var assigned)
