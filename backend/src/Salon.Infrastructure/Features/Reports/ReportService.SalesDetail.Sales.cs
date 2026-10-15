@@ -159,6 +159,8 @@ public sealed partial class ReportService
                             item.Id,
                             item.InvoiceNumber,
                             item.LocalBusinessDate,
+                            BranchCode = item.Branch.Code,
+                            BranchName = item.Branch.Name,
                             item.CustomerNameSnapshot,
                             item.CustomerMobileSnapshot,
                             item.GuestName,
@@ -224,6 +226,9 @@ public sealed partial class ReportService
                                     invoiceNumber, customerName, mobile, string.Empty,
                                     employeeNamesByInvoice.TryGetValue(item.Id, out var assignedStaff)
                                         ? assignedStaff : string.Empty, "1")
+                                {
+                                    Branch = item.BranchCode + " - " + item.BranchName
+                                }
                             };
                         })
                         .ToArray();
