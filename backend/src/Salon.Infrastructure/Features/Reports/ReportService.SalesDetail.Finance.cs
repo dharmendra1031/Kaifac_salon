@@ -496,6 +496,7 @@ public sealed partial class ReportService
             case "card-collection":
             case "online-payment-collection":
             case "wamd-payment-collection":
+            case "bank-transfer-collection":
                 {
                     var methodCodes = GetCollectionMethodCodes(reportKey);
 
