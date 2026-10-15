@@ -329,7 +329,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "الفواتير" &amp; vbCrLf &amp; "Invoices", "Invoices" &amp; vbCrLf &amp; "الفواتير")</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "عدد الفواتير" &amp; vbCrLf &amp; "Invoice Count", "Invoice Count" &amp; vbCrLf &amp; "عدد الفواتير")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
