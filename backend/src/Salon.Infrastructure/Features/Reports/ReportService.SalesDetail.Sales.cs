@@ -124,6 +124,73 @@ public sealed partial class ReportService
                     break;
                 }
 
+            case "new-customer-by-branch":
+                {
+                    var authorizedBranches = await GetFilteredAuthorizedReportBranchesAsync(
+                        branchFilterId, token);
+                    var authorizedIds = authorizedBranches
+                        .Select(item => item.BranchId).ToArray();
+
+                    var firstInvoices = _dbContext.SalonInvoices
+                        .AsNoTracking()
+                        .Where(invoice =>
+                            invoice.SalonId == branch.SalonId &&
+                            authorizedIds.Contains(invoice.BranchId) &&
+                            invoice.CustomerId != null &&
+                            invoice.Status == InvoiceStatuses.Posted &&
+                            invoice.CreatedAtUtc <= asOfUtc &&
+                            invoice.LocalBusinessDate >= from &&
+                            invoice.LocalBusinessDate <= to &&
+                            !_dbContext.SalonInvoices.Any(previous =>
+                                previous.SalonId == invoice.SalonId &&
+                                previous.CustomerId == invoice.CustomerId &&
+                                previous.Status == InvoiceStatuses.Posted &&
+                                previous.CreatedAtUtc <= asOfUtc &&
+                                (previous.LocalBusinessDate < invoice.LocalBusinessDate ||
+                                 (previous.LocalBusinessDate == invoice.LocalBusinessDate &&
+                                  previous.Id < invoice.Id))));
+
+                    totalCount = await firstInvoices.CountAsync(token);
+                    var firstPage = await firstInvoices
+                        .OrderBy(invoice => invoice.LocalBusinessDate)
+                        .ThenBy(invoice => invoice.Id)
+                        .Skip(skip).Take(pageSize)
+                        .Select(invoice => new
+                        {
+                            invoice.Id,
+                            invoice.InvoiceNumber,
+                            invoice.LocalBusinessDate,
+                            invoice.CustomerNameSnapshot,
+                            invoice.CustomerMobileSnapshot,
+                            invoice.Branch.Code,
+                            invoice.Branch.Name,
+                            invoice.GrandTotalAmount,
+                            invoice.RefundedAmount
+                        })
+                        .ToArrayAsync(token);
+
+                    rows = firstPage.Select(invoice => new TabularReportRowResult(
+                        invoice.Id.ToString(),
+                        invoice.InvoiceNumber ?? invoice.Id.ToString(),
+                        invoice.Code + " - " + invoice.Name + " · " +
+                            (invoice.CustomerNameSnapshot ?? "Registered Customer"),
+                        1,
+                        invoice.GrandTotalAmount - invoice.RefundedAmount,
+                        invoice.RefundedAmount)
+                    {
+                        Sales = new(
+                            invoice.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                            invoice.InvoiceNumber ?? invoice.Id.ToString(),
+                            invoice.CustomerNameSnapshot ?? "Registered Customer",
+                            invoice.CustomerMobileSnapshot ?? "",
+                            "", "", "1")
+                        {
+                            Branch = invoice.Code + " - " + invoice.Name
+                        }
+                    }).ToArray();
+                    break;
+                }
+
             case "customer-wise-sales":
             case "net-sales-vs-gross-sales":
                 {
