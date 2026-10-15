@@ -1126,10 +1126,11 @@ public static class SalesReportPdf
             (landscape
                 ? "<PageWidth>11.69in</PageWidth><PageHeight>8.27in</PageHeight>"
                 : "<PageWidth>8.27in</PageWidth><PageHeight>11.69in</PageHeight>") +
-            "<MarginTop>0.24in</MarginTop>" +
-            "<MarginBottom>0.24in</MarginBottom>" +
-            "<MarginLeft>0.39in</MarginLeft>" +
-            "<MarginRight>0.39in</MarginRight>" +
+            "<MarginTop>0.5cm</MarginTop>" +
+            "<MarginBottom>0.5cm</MarginBottom>" +
+            (landscape
+                ? "<MarginLeft>1.24cm</MarginLeft><MarginRight>1.24cm</MarginRight>"
+                : "<MarginLeft>1.09cm</MarginLeft><MarginRight>1.09cm</MarginRight>") +
             "</DeviceInfo>";
     }
 
