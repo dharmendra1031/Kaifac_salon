@@ -29,7 +29,7 @@ public static class SalesStructuredDetailPdf
     {
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
         var culture = CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW");
-        var isInvoiceLevel = report.ReportKey is "sales-summary" or "customer-wise-sales"
+        var isInvoiceLevel = report.ReportKey is "customer-wise-sales"
             or "net-sales-vs-gross-sales";
         var isFinancial = report.ReportKey is "discount-report" or "refund-return-report"
             or "cancelled-invoice-report" or "void-invoice-report" or "tax-vat-sales-report";
@@ -107,6 +107,7 @@ public static class SalesStructuredDetailPdf
         var itemHeading = report.ReportKey switch
         {
             "branch-performance" => Both("Branch", "الفرع"),
+            "sales-summary" => Both("Service Name", "اسم الخدمة"),
             "discount-report" => Both("Discount Type", "نوع الخصم"),
             "invoice-wise-sales" or "cancelled-invoice-report" => Both("Invoice Items", "بنود الفاتورة"),
             "product-wise-sales" => Both("Product", "المنتج"),
@@ -124,6 +125,7 @@ public static class SalesStructuredDetailPdf
         var quantityHeading = report.ReportKey switch
         {
             "invoice-wise-sales" => Both("Total Qty", "إجمالي الكمية"),
+            "sales-summary" => Both("Service Qty", "كمية الخدمة"),
             "refund-return-report" => Both("Returned Qty", "الكمية المرتجعة"),
             "discount-report" => Both("Discounts", "الخصومات"),
             "tax-vat-sales-report" => Both("Tax Lines", "بنود الضريبة"),
@@ -133,6 +135,7 @@ public static class SalesStructuredDetailPdf
         var valueHeading = report.ReportKey switch
         {
             "net-sales-vs-gross-sales" => Both("Gross Sales", "إجمالي المبيعات"),
+            "sales-summary" => Both("Service Amount", "مبلغ الخدمة"),
             "refund-return-report" => Both("Return Amount", "قيمة المرتجع"),
             "tax-vat-sales-report" => Both("Tax Amount", "قيمة الضريبة"),
             "discount-report" => Both("Discount Amount", "مبلغ الخصم"),
@@ -144,7 +147,7 @@ public static class SalesStructuredDetailPdf
             "net-sales-vs-gross-sales" => Both("Net Sales", "صافي المبيعات"),
             "service-performance" or "refund-return-report" => Both("Tax", "الضريبة"),
             "staff-wise-sales" => Both("Discount", "الخصم"),
-            "daily-sales" => Both("Unit Price", "سعر الوحدة"),
+            "daily-sales" or "sales-summary" => Both("Unit Price", "سعر الوحدة"),
             "product-wise-sales" => Both("Cost", "التكلفة"),
             "tax-vat-sales-report" => Both("Taxable Amount", "المبلغ الخاضع للضريبة"),
             "discount-report" => Both("Requested Value", "القيمة المطلوبة"),
@@ -182,12 +185,12 @@ public static class SalesStructuredDetailPdf
             new ReportParameter("Language", isArabic ? "ar" : "en"),
             new ReportParameter("GeneratedByText", printedBy),
             new ReportParameter("ShowSecondaryTotal",
-                report.ReportKey is "daily-sales" or "discount-report" ? "False" : "True"),
+                report.ReportKey is "daily-sales" or "sales-summary" or "discount-report" ? "False" : "True"),
             new ReportParameter("SelectedFiltersText", filtersText)
         });
         if (!isInvoiceLevel && !isFinancial)
             local.SetParameters(new ReportParameter(
-                "IsDailySalesDetail", report.ReportKey == "daily-sales" ? "True" : "False"));
+                "IsDailySalesDetail", report.ReportKey is "daily-sales" or "sales-summary" ? "True" : "False"));
         if (isFinancial)
             local.SetParameters(new ReportParameter(
                 "ReasonHeading", report.ReportKey == "tax-vat-sales-report"
