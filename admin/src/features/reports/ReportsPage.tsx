@@ -239,7 +239,8 @@ const salesDetailColumns: Record<string, readonly SalesDetailColumn[]> = {
     ['Tax Rate', 'reference'], ['Tax Amount', 'value'], ['Taxable Amount', 'secondaryValue'],
   ],
   'net-sales-vs-gross-sales': [
-    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Branch', 'branch'],
+    ['Customer Name', 'customer'],
     ['Customer Mobile', 'mobile'], ['Staff Name', 'staff'],
     ['Gross Sales', 'value'], ['Net Sales', 'secondaryValue'],
   ],
@@ -366,7 +367,8 @@ export function ReportsPage() {
     categoryKey === 'branch-reports' ||
     reportKey === 'branch-performance' ||
     reportKey === 'branch-sales-comparison' ||
-    reportKey === 'branch-wise-collection';
+    reportKey === 'branch-wise-collection' ||
+    reportKey === 'net-sales-vs-gross-sales';
 
   const selectedBranchId = usesBranchFilter
     ? allowsAllBranches
