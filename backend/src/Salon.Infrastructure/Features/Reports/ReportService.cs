@@ -408,6 +408,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             "details",
             ((reportKey == "branch-performance" ||
               reportKey == "net-sales-vs-gross-sales" ||
+              reportKey == "new-customer-by-branch" ||
               reportKey == "branch-collection-report" ||
               reportKey == "branch-wise-payment-method" ||
               reportKey == "branch-service-performance") &&
@@ -425,6 +426,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             segment.Rows,
             ((reportKey == "branch-performance" ||
               reportKey == "net-sales-vs-gross-sales" ||
+              reportKey == "new-customer-by-branch" ||
               reportKey == "branch-collection-report" ||
               reportKey == "branch-wise-payment-method" ||
               reportKey == "branch-service-performance") &&
