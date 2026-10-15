@@ -69,11 +69,18 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                 ? InvoiceStatuses.Voided
                 : InvoiceStatuses.Posted;
 
+        // Match the all-branch net-vs-gross data query, but only within
+        // branch permissions explicitly granted to the authenticated user.
+        var optionBranchIds = canonicalKey == "net-sales-vs-gross-sales"
+            ? (await GetFilteredAuthorizedReportBranchesAsync(
+                branchFilterId, token)).Select(item => item.BranchId).ToArray()
+            : new[] { branch.BranchId };
+
         var invoiceRows = await _dbContext.SalonInvoices
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
-                item.BranchId == branch.BranchId &&
+                optionBranchIds.Contains(item.BranchId) &&
                 item.Status == invoiceStatus &&
                 item.CreatedAtUtc <= asOfUtc &&
                 item.LocalBusinessDate >= from &&
@@ -235,7 +242,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
-                item.BranchId == branch.BranchId &&
+                optionBranchIds.Contains(item.BranchId) &&
                 item.Status == InvoicePaymentStatuses.Succeeded &&
                 item.Invoice.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
