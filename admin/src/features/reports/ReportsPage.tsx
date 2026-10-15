@@ -174,13 +174,13 @@ type SalesDetailColumn = readonly [string, string];
 const salesDetailColumns: Record<string, readonly SalesDetailColumn[]> = {
   'daily-sales': [
     ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
-    ['Customer Mobile', 'mobile'], ['Service', 'item'], ['Staff Name', 'staff'],
-    ['Qty', 'quantity'], ['Net Sales', 'value'], ['Unit Price', 'secondaryValue'],
+    ['Customer Mobile', 'mobile'], ['Service Name', 'item'], ['Staff Name', 'staff'],
+    ['Service Qty', 'quantity'], ['Service Amount', 'value'], ['Unit Price', 'secondaryValue'],
   ],
   'sales-summary': [
     ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
-    ['Customer Mobile', 'mobile'], ['Staff Name', 'staff'],
-    ['Net Sales', 'value'], ['Refunds', 'secondaryValue'],
+    ['Customer Mobile', 'mobile'], ['Service Name', 'item'], ['Staff Name', 'staff'],
+    ['Service Qty', 'quantity'], ['Service Amount', 'value'], ['Unit Price', 'secondaryValue'],
   ],
   'invoice-wise-sales': [
     ['Date', 'date'], ['Invoice No.', 'invoice'], ['Customer Name', 'customer'],
@@ -193,8 +193,8 @@ const salesDetailColumns: Record<string, readonly SalesDetailColumn[]> = {
     ['Net Sales', 'value'], ['Refunds', 'secondaryValue'],
   ],
   'service-performance': [
-    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Service', 'item'],
-    ['Customer Name', 'customer'], ['Staff Name', 'staff'], ['Qty', 'quantity'],
+    ['Date', 'date'], ['Invoice No.', 'invoice'], ['Service Name', 'item'],
+    ['Customer Name', 'customer'], ['Staff Name', 'staff'], ['Service Qty', 'quantity'],
     ['Net Sales', 'value'], ['Tax', 'secondaryValue'],
   ],
   'product-wise-sales': [
@@ -204,7 +204,7 @@ const salesDetailColumns: Record<string, readonly SalesDetailColumn[]> = {
   ],
   'staff-wise-sales': [
     ['Date', 'date'], ['Invoice No.', 'invoice'], ['Staff Name', 'staff'],
-    ['Service', 'item'], ['Customer Name', 'customer'], ['Qty', 'quantity'],
+    ['Service Name', 'item'], ['Customer Name', 'customer'], ['Service Qty', 'quantity'],
     ['Net Sales', 'value'], ['Discount', 'secondaryValue'],
   ],
   'customer-wise-sales': [
@@ -865,6 +865,7 @@ export function ReportsPage() {
     viewMode === 'summary' &&
     (reportKey === 'daily-sales' ||
       reportKey === 'sales-summary' ||
+      reportKey === 'branch-performance' ||
       reportKey === 'net-sales-vs-gross-sales');
   const salesDisplayText = (value: string) =>
     formatReportDisplayText(value).replace(
