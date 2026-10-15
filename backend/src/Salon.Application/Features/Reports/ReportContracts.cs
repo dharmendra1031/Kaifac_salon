@@ -75,7 +75,12 @@ public sealed record TabularReportResult(string ReportKey, string ViewMode, long
 
 public sealed record SalesPrintRowResult(string Date, string InvoiceNumber, string BranchCode, string BranchName, string CustomerName, string CustomerMobile, string ItemCode, string ItemName,
     decimal Quantity, int InvoiceCount, decimal GrossSales, decimal Discounts, decimal Tax,
-    decimal Refunds, decimal NetSales, string CurrencyCode);
+    decimal Refunds, decimal NetSales, string CurrencyCode)
+{
+    // Invoice-level detail used only by Daily Sales Summary printing.
+    public string CashierName { get; init; } = string.Empty;
+    public decimal InvoiceAmount { get; init; }
+}
 
 public sealed record SalesPrintReportResult(
     string ReportKey,
