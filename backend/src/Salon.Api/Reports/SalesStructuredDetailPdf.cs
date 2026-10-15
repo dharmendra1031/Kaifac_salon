@@ -198,7 +198,10 @@ public static class SalesStructuredDetailPdf
             (isInvoiceLevel
                 ? "<PageWidth>8.27in</PageWidth><PageHeight>11.69in</PageHeight>"
                 : "<PageWidth>11.69in</PageWidth><PageHeight>8.27in</PageHeight>") +
-            "<MarginTop>0.24in</MarginTop><MarginBottom>0.24in</MarginBottom>" +
-            "<MarginLeft>0.39in</MarginLeft><MarginRight>0.39in</MarginRight></DeviceInfo>");
+            "<MarginTop>0.5cm</MarginTop><MarginBottom>0.5cm</MarginBottom>" +
+            (isInvoiceLevel
+                ? "<MarginLeft>1.09cm</MarginLeft><MarginRight>1.09cm</MarginRight>"
+                : "<MarginLeft>1.24cm</MarginLeft><MarginRight>1.24cm</MarginRight>") +
+            "</DeviceInfo>");
     }
 }
