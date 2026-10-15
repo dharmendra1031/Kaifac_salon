@@ -63,6 +63,9 @@ public static partial class TabularReportPdf
             "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" or "wamd-payment-collection" or "bank-transfer-collection" =>
                 new("الدفع", "طريقة الدفع", "التاريخ / الفاتورة", "العدد", "المبلغ", "إضافي"),
 
+            "staff-wise-daily-collection" =>
+                new("أمين الصندوق / الدفع", "أمين الصندوق / الدفع", "التاريخ / العملية", "الحركات", "صافي التحصيل", "المرتجعات"),
+
             "cashier-wise-collection" =>
                 new("الكاشير", "الكاشير", "التحصيل", "الحركات", "المبلغ", "الفواتير"),
 
