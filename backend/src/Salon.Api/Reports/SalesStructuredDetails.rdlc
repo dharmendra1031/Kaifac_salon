@@ -1046,7 +1046,7 @@
                     </TablixCell></TablixCells>
                 </TablixRow>
                 <TablixRow>
-                  <Height>0.75cm</Height>
+                  <Height>1.05cm</Height>
                   <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="T_SNo">
@@ -1278,7 +1278,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=""</Value>
+                                  <Value>=IIF(Parameters!IsDailySalesDetail.Value, IIF(Parameters!IsRtl.Value, "إجمالي كمية الخدمات" &amp; vbCrLf &amp; "Total Service Qty", "Total Service Qty" &amp; vbCrLf &amp; "إجمالي كمية الخدمات"), "")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
