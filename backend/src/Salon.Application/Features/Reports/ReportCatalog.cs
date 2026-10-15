@@ -99,7 +99,7 @@ public static class ReportCatalog
                 Ready("staff-average-bill-value", "Staff Average Bill Value"),
                 Ready("staff-discount-given", "Staff Discount Given"),
                 Setup("staff-refund-cancel-transactions", "Staff Refund/Cancel Transactions"),
-                Setup("staff-wise-daily-collection", "Staff-wise Daily Collection"),
+                Ready("staff-wise-daily-collection", "Staff-wise Daily Collection"),
             ]),
 
         new(
