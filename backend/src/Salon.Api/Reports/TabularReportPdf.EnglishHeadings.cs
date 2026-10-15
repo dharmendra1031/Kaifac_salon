@@ -86,6 +86,9 @@ public static partial class TabularReportPdf
             "branch-product-sales" =>
                 new("Branch / Product", "Product", "Branch", "Quantity", "Sales", "Cost"),
 
+            "new-customer-by-branch" =>
+                new("Branch / First Invoice", "Branch / Invoice", "New Customer / First Sale", "New Customers", "First Sale Net", "Refunds"),
+
             "branch-customer-count" =>
                 new("Branch", "Branch", "Customers", "Customers", "Net Sales", "Invoices"),
 
