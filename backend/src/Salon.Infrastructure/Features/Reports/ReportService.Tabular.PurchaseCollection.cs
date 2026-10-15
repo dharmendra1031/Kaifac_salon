@@ -209,6 +209,53 @@ public sealed partial class ReportService
                     break;
                 }
 
+            case "staff-wise-daily-collection":
+                {
+                    // This report attributes the daily cash desk collection to
+                    // the invoice's original cashier/staff snapshot, not to a
+                    // service worker. Refunds reduce net collection.
+                    var dailyPayments = _dbContext.InvoicePayments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.Status == InvoicePaymentStatuses.Succeeded &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to)
+                        .GroupBy(item => new
+                        {
+                            item.Invoice.LocalBusinessDate,
+                            CashierName = item.Invoice.CashierNameSnapshot ?? "Unknown Cashier"
+                        });
+                    totalCount = await dailyPayments.CountAsync(token);
+                    var dailyPage = await dailyPayments
+                        .Select(group => new
+                        {
+                            group.Key.LocalBusinessDate,
+                            group.Key.CashierName,
+                            Transactions = group.Count(),
+                            Collections = group.Sum(item =>
+                                item.Direction == InvoicePaymentDirections.Payment ? item.Amount : 0m),
+                            Refunds = group.Sum(item =>
+                                item.Direction == InvoicePaymentDirections.Refund ? item.Amount : 0m)
+                        })
+                        .OrderBy(item => item.LocalBusinessDate)
+                        .ThenBy(item => item.CashierName)
+                        .Skip(skip).Take(pageSize)
+                        .ToArrayAsync(token);
+                    rows = dailyPage.Select(item => new TabularReportRowResult(
+                        item.LocalBusinessDate.ToString("dd/MM/yyyy") + ":" + item.CashierName,
+                        item.CashierName,
+                        item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                        item.Transactions,
+                        item.Collections - item.Refunds,
+                        item.Refunds)).ToArray();
+                    break;
+                }
+
             case "cashier-wise-collection":
                 {
                     var cashierQuery = _dbContext.InvoicePayments
