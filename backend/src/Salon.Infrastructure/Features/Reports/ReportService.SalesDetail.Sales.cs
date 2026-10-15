@@ -127,11 +127,18 @@ public sealed partial class ReportService
             case "customer-wise-sales":
             case "net-sales-vs-gross-sales":
                 {
+                    var reportBranchIds = reportKey == "net-sales-vs-gross-sales"
+                        ? (await GetFilteredAuthorizedReportBranchesAsync(
+                            branchFilterId, token))
+                            .Select(item => item.BranchId)
+                            .ToArray()
+                        : new[] { branch.BranchId };
+
                     var invoices = _dbContext.SalonInvoices
                         .AsNoTracking()
                         .Where(item =>
                             item.SalonId == branch.SalonId &&
-                            item.BranchId == branch.BranchId &&
+                            reportBranchIds.Contains(item.BranchId) &&
                             item.Status == InvoiceStatuses.Posted &&
                             item.CreatedAtUtc <= asOfUtc).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 
