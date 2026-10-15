@@ -561,6 +561,65 @@ public sealed partial class ReportService
                     break;
                 }
 
+            case "staff-wise-daily-collection":
+                {
+                    var payments = _dbContext.InvoicePayments
+                        .AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId &&
+                            item.BranchId == branch.BranchId &&
+                            item.Status == InvoicePaymentStatuses.Succeeded &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.Invoice.LocalBusinessDate >= from &&
+                            item.Invoice.LocalBusinessDate <= to);
+                    totalCount = await payments.CountAsync(token);
+                    var paymentPage = await payments
+                        .OrderBy(item => item.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.Invoice.CashierNameSnapshot)
+                        .ThenBy(item => item.Id)
+                        .Skip(skip).Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id,
+                            item.PaymentNumber,
+                            item.Direction,
+                            item.MethodNameSnapshot,
+                            item.Amount,
+                            item.Invoice.InvoiceNumber,
+                            item.Invoice.LocalBusinessDate,
+                            item.Invoice.CashierNameSnapshot
+                        })
+                        .ToArrayAsync(token);
+                    rows = paymentPage.Select(item =>
+                    {
+                        var cashier = item.CashierNameSnapshot ?? "Unknown Cashier";
+                        var refund = item.Direction == InvoicePaymentDirections.Refund;
+                        return new TabularReportRowResult(
+                            item.Id.ToString(),
+                            item.PaymentNumber,
+                            item.LocalBusinessDate.ToString("dd/MM/yyyy") +
+                                " · Cashier: " + cashier +
+                                " · Invoice " + (item.InvoiceNumber ?? "") +
+                                " · " + item.MethodNameSnapshot +
+                                (refund ? " · Refund" : " · Payment"),
+                            1,
+                            refund ? -item.Amount : item.Amount,
+                            refund ? item.Amount : 0m)
+                        {
+                            Sales = new(
+                                item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                item.InvoiceNumber ?? "",
+                                "", "", item.MethodNameSnapshot, cashier, "1")
+                            {
+                                Reference = item.PaymentNumber
+                            }
+                        };
+                    }).ToArray();
+                    break;
+                }
+
             case "cashier-wise-collection":
                 {
                     var cashierPayments = _dbContext.InvoicePayments
