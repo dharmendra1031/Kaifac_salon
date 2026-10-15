@@ -368,7 +368,8 @@ export function ReportsPage() {
     reportKey === 'branch-performance' ||
     reportKey === 'branch-sales-comparison' ||
     reportKey === 'branch-wise-collection' ||
-    reportKey === 'net-sales-vs-gross-sales';
+    reportKey === 'net-sales-vs-gross-sales' ||
+    reportKey === 'new-customer-by-branch';
 
   const selectedBranchId = usesBranchFilter
     ? allowsAllBranches
