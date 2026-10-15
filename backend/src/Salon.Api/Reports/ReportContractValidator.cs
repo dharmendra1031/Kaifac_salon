@@ -496,6 +496,25 @@ public static class ReportContractValidator
             return;
         }
 
+        // A full-page centered name has no visible text in the far-left
+        // logo band. Preserve the real logo and report centering while
+        // rejecting all other accidental header-rectangle intersections.
+        var approvedCenteredHeading =
+            salonLeft >= -toleranceCm &&
+            salonLeft <= toleranceCm &&
+            salonWidth >= 18.5m &&
+            logoLeft >= 0m &&
+            logoLeft + logoWidth <= salonWidth / 5m &&
+            salonName.Descendants().Any(element =>
+                IsElement(element, "TextAlign") &&
+                string.Equals(element.Value.Trim(), "Center",
+                    StringComparison.OrdinalIgnoreCase));
+
+        if (approvedCenteredHeading)
+        {
+            return;
+        }
+
         throw new InvalidOperationException(
             $"RDLC '{resourceName}' logo and salon name rectangles overlap.");
     }
