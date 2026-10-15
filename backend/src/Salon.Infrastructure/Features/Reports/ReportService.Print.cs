@@ -601,9 +601,7 @@ public sealed partial class ReportService
                     string.Empty,
 
                     item.ItemCode,
-                    (string.IsNullOrWhiteSpace(item.ItemNameArabic)
-                        ? item.ItemName
-                        : item.ItemName + Environment.NewLine + item.ItemNameArabic) +
+                    FormatLocalizedReportName(item.ItemName, item.ItemNameArabic) +
                     (employeeNames.TryGetValue(item.ItemCode, out var names)
                         ? Environment.NewLine + "Employee / الموظف: " + names
                         : string.Empty),
@@ -694,9 +692,7 @@ public sealed partial class ReportService
                 string.Empty,
                 string.Empty,
                 item.StaffCode,
-                string.IsNullOrWhiteSpace(item.StaffNameArabic)
-                    ? item.StaffName
-                    : item.StaffName + Environment.NewLine + item.StaffNameArabic,
+                FormatLocalizedReportName(item.StaffName, item.StaffNameArabic),
                 item.ServiceQuantity,
                 0,
                 item.GrossSales,
@@ -834,6 +830,22 @@ public sealed partial class ReportService
     // ============================================================
     // COMMON PRINT HELPER
     // ============================================================
+
+    // If master English/Arabic names contain identical display text,
+    // show it once rather than printing duplicated lines in bilingual PDFs.
+    private static string FormatLocalizedReportName(string? english, string? arabic)
+    {
+        var primary = english?.Trim() ?? string.Empty;
+        var secondary = arabic?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(primary))
+            return secondary;
+        if (string.IsNullOrWhiteSpace(secondary) ||
+            string.Equals(primary, secondary, StringComparison.OrdinalIgnoreCase))
+            return primary;
+
+        return primary + Environment.NewLine + secondary;
+    }
 
     private static string BuildBranchValue(
         string? branchCode,
