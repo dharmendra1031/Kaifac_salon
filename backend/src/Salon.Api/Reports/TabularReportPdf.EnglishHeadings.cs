@@ -59,7 +59,7 @@ public static partial class TabularReportPdf
             "daily-closing-report" =>
                 new("Session", "Date", "Cashier / Status", "Count", "Expected Cash", "Variance"),
 
-            "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" or "wamd-payment-collection" =>
+            "cash-collection" or "knet-collection" or "card-collection" or "online-payment-collection" or "wamd-payment-collection" or "bank-transfer-collection" =>
                 new("Payment", "Payment Method", "Date / Invoice", "Count", "Amount", "Secondary"),
 
             "cashier-wise-collection" =>
