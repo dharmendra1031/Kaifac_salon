@@ -15,7 +15,7 @@ public static class ReportKeys
         "slow-moving-products", "discount-performance", "refund-return-report",
         "cancelled-invoice-report", "void-invoice-report", "tax-summary",
         "payment-reconciliation", "cash-collection", "knet-collection", "card-collection",
-        "online-payment-collection", "wamd-payment-collection", "cashier-wise-collection",
+        "online-payment-collection", "wamd-payment-collection", "bank-transfer-collection", "cashier-wise-collection",
         "branch-collection-report", "branch-wise-payment-method", "staff-wise-collection",
         "commission-performance", "staff-target-vs-achievement",
         "customer-birthday-report", "branch-service-performance", "branch-performance"
