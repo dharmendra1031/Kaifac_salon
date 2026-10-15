@@ -237,7 +237,7 @@ public static class ReportCatalog
                 Ready("card-collection", "Credit/Debit Card Collection"),
                 Ready("online-payment-collection", "Online Payment Collection"),
                 Ready("wamd-payment-collection", "WAMD Payment Collection"),
-                Setup("bank-transfer-collection", "Bank Transfer Collection"),
+                Ready("bank-transfer-collection", "Bank Transfer Collection"),
                 Ready("payment-method-summary", "Payment Method Summary"),
                 Ready("cashier-wise-collection", "Cashier-wise Collection"),
                 Ready("branch-wise-collection", "Branch-wise Collection"),
