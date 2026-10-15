@@ -801,15 +801,30 @@ public sealed partial class ReportService
 
             case "net-sales-vs-gross-sales":
                 {
+                    // A null branch filter means all branches authorized for this
+                    // user. Never widen to unassigned or unauthorized branches.
+                    var reportBranches = await GetFilteredAuthorizedReportBranchesAsync(
+                        branchFilterId, token);
+                    var reportBranchIds = reportBranches
+                        .Select(item => item.BranchId)
+                        .ToArray();
+                    SetBranchReportMetadata(
+                        reportBranches, branchFilterId,
+                        ref resultBranchId, ref resultCurrencyCode,
+                        ref resultCurrencyDigits);
+
                     var netGrossQuery = _dbContext.SalonInvoices
                         .AsNoTracking()
                         .Where(item =>
                             item.SalonId == branch.SalonId &&
-                            item.BranchId == branch.BranchId &&
+                            reportBranchIds.Contains(item.BranchId) &&
                             item.Status == InvoiceStatuses.Posted &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)))
+                            item.LocalBusinessDate <= to)
+                        .Where(item =>
+                            !hasActiveSalesFilters ||
+                            matchingSalesInvoiceIds.Contains(item.Id))
                         .GroupBy(item => item.LocalBusinessDate);
 
                     totalCount = await netGrossQuery.CountAsync(token);
@@ -821,8 +836,7 @@ public sealed partial class ReportService
                             InvoiceCount = group.Count(),
                             GrossSales = group.Sum(item => item.GrossAmount),
                             NetSales = group.Sum(item =>
-                                item.GrandTotalAmount -
-                                item.RefundedAmount)
+                                item.GrandTotalAmount - item.RefundedAmount)
                         })
                         .OrderBy(item => item.Date)
                         .Skip(skip)
