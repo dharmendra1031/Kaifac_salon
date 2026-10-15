@@ -558,18 +558,17 @@ public sealed partial class ReportService
                                 item.CustomerNameSnapshot ??
                                 item.GuestName ??
                                 "Walk-in Customer";
-                            var serviceName = string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
-                                ? item.ItemCodeSnapshot
-                                : item.ItemNameEnglishSnapshot;
-
-                            if (!string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot))
-                                    serviceName += Environment.NewLine + item.ItemNameArabicSnapshot;
+                            var serviceName = FormatLocalizedReportName(
+                                string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
+                                    ? item.ItemCodeSnapshot
+                                    : item.ItemNameEnglishSnapshot,
+                                item.ItemNameArabicSnapshot);
 
                                 return new TabularReportRowResult(
                                     item.Id.ToString(),
-                                string.IsNullOrWhiteSpace(item.EmployeeNameArabicSnapshot)
-                                    ? item.EmployeeNameEnglishSnapshot
-                                    : item.EmployeeNameEnglishSnapshot + Environment.NewLine + item.EmployeeNameArabicSnapshot,
+                                FormatLocalizedReportName(
+                                    item.EmployeeNameEnglishSnapshot,
+                                    item.EmployeeNameArabicSnapshot),
                                 $"{item.LocalBusinessDate:dd/MM/yyyy} · {serviceName} · Invoice {item.InvoiceNumber} · {customerName} · Service Qty {item.Quantity:0.###}",
                                 1,
                                 item.LineTotalAmount,
@@ -580,9 +579,9 @@ public sealed partial class ReportService
                                     item.InvoiceNumber ?? string.Empty, customerName,
                                     item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty,
                                     serviceName,
-                                    string.IsNullOrWhiteSpace(item.EmployeeNameArabicSnapshot)
-                                        ? item.EmployeeNameEnglishSnapshot
-                                        : item.EmployeeNameEnglishSnapshot + Environment.NewLine + item.EmployeeNameArabicSnapshot,
+                                    FormatLocalizedReportName(
+                                    item.EmployeeNameEnglishSnapshot,
+                                    item.EmployeeNameArabicSnapshot),
                                     item.Quantity.ToString("0.###"))
                             };
                         })
