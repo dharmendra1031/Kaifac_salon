@@ -481,9 +481,9 @@ public sealed partial class ReportService
 
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
-                                string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
-                                    ? item.ItemNameEnglishSnapshot
-                                    : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
+                                FormatLocalizedReportName(
+                                    item.ItemNameEnglishSnapshot,
+                                    item.ItemNameArabicSnapshot),
                                 $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · {customerName} · Qty {item.Quantity:0.###}",
                                 1,
                                 value,
@@ -493,9 +493,9 @@ public sealed partial class ReportService
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? string.Empty, customerName,
                                     item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty,
-                                    string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
-                                        ? item.ItemNameEnglishSnapshot
-                                        : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
+                                    FormatLocalizedReportName(
+                                    item.ItemNameEnglishSnapshot,
+                                    item.ItemNameArabicSnapshot),
                                     employeeName, item.Quantity.ToString("0.###"))
                             };
                         })
