@@ -58,7 +58,7 @@ public static class DayClosingReportPdf
                     item.Label is "Expected Cash" or "Actual Cash Counted" or "Difference";
                 Add(item.Label is "Total Collection" or "Difference" ? "Total" : "Data",
                     Translate(item.Label, isArabic), c4: pending
-                        ? Translate("Pending register close", isArabic)
+                        ? Translate(report.Sessions.Count == 0 ? "No register" : "Pending", isArabic)
                         : Money(item.Amount, report, isArabic));
             }
         }
@@ -157,6 +157,8 @@ public static class DayClosingReportPdf
             "Actual Cash Counted" => "النقد الفعلي المعدود",
             "Difference" => "الفرق",
             "Pending register close" => "بانتظار إغلاق الصندوق",
+            "Pending" => "معلق",
+            "No register" => "لا توجد جلسة",
             "Employee / Service By" => "الموظف / مقدم الخدمة",
             "Service Name" => "اسم الخدمة",
             "No. of Services" => "عدد الخدمات",
