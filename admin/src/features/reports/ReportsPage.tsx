@@ -1078,7 +1078,7 @@ export function ReportsPage() {
               setReportFilters({});
               setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
-              setBranchFilterId(null);
+              setBranchFilterId((current) => current === 0 ? null : current);
               setReportKey(nextReportKey);
             }}
           >
