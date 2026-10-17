@@ -975,7 +975,9 @@ export function ReportsPage() {
   }
   return (
     <AdminPage
-      badge={report ? `${report.branchCode} · ${report.branchName}` : undefined}
+      badge={reportKey === 'daily-sales' && selectedBranchId === null
+        ? t('All Branches')
+        : report ? `${report.branchCode} · ${report.branchName}` : undefined}
       breadcrumbs={[t('Management'), t('Reports')]}
       className="reports-page"
       title={t(definition.title)}
@@ -1271,7 +1273,8 @@ export function ReportsPage() {
       )}
       {definition.isAvailable && reportKey !== 'daily-closing-report' && (
         <>
-          {viewMode === 'summary' && hasActiveReportData && !hasSelectedSalesFilters && (
+          {viewMode === 'summary' && hasActiveReportData && !hasSelectedSalesFilters &&
+            !(reportKey === 'daily-sales' && selectedBranchId === null) && (
             <section className="shopify-summary-grid">
               {(categoryKey !== 'sales' && categoryKey !== 'sales-reports'
                 ? [
