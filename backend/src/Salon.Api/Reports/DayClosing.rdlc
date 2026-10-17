@@ -52,6 +52,10 @@
           <DataField>Layout</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
+        <Field Name="SectionGroup">
+          <DataField>SectionGroup</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
       </Fields>
     </DataSet>
     <DataSet Name="ReportBranding">
@@ -684,9 +688,20 @@
             <TablixRowHierarchy>
               <TablixMembers>
                 <TablixMember>
-                  <Group Name="DayClosingDetail" />
+                  <Group Name="DayClosingSection">
+                    <GroupExpressions>
+                      <GroupExpression>=Fields!SectionGroup.Value</GroupExpression>
+                    </GroupExpressions>
+                  </Group>
+                  <TablixMembers>
+                    <TablixMember>
+                      <Group Name="DayClosingDetail" />
+                    </TablixMember>
+                  </TablixMembers>
+                  <KeepTogether>true</KeepTogether>
                 </TablixMember>
                 <TablixMember>
+                  <KeepWithGroup>Before</KeepWithGroup>
                   <KeepTogether>true</KeepTogether>
                 </TablixMember>
               </TablixMembers>
