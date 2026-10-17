@@ -125,12 +125,30 @@ html[dir='rtl'] .day-closing-heading h2 {
   margin: 10px 0;
 }
 .day-closing-signatures {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 24px;
-  margin-top: 42px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 30px;
+  color: #111;
   font-size: 12px;
+}
+.day-closing-signatures > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 62px;
+  padding: 7px 8px;
+  border: 1px solid #111;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.day-closing-signatures > span + span {
+  border-inline-start: 0;
+}
+.day-closing-signature-line {
+  font-weight: 400;
+  white-space: nowrap;
 }
 @media (max-width: 700px) {
   .day-closing-sheet {
@@ -146,6 +164,11 @@ html[dir='rtl'] .day-closing-heading h2 {
   .day-closing-sheet td {
     padding: 8px 6px;
     overflow-wrap: anywhere;
+  }
+  .day-closing-signatures { grid-template-columns: 1fr; }
+  .day-closing-signatures > span + span {
+    border-inline-start: 1px solid #111;
+    border-top: 0;
   }
   .day-closing-controls__scope,
   .day-closing-controls > button {

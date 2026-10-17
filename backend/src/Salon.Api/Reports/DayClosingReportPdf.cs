@@ -47,10 +47,11 @@ public static class DayClosingReportPdf
         void Add(string kind, string c1 = "", string c2 = "", string c3 = "",
             string c4 = "", string c5 = "", string c6 = "", string c7 = "", string layout = "Two") =>
             rows.Rows.Add(kind, c1, c2, c3, c4, c5, c6, c7, layout);
-        void MoneyRows(string title, IEnumerable<DayClosingMoneyRow> source, bool pendingCash = false)
+        void MoneyRows(string title, IEnumerable<DayClosingMoneyRow> source,
+            string leftHeader = "Particulars", bool pendingCash = false)
         {
             Add("Section", Translate(title, isArabic));
-            Add("Header", Translate("Particulars", isArabic), c4: Translate("Amount", isArabic));
+            Add("Header", Translate(leftHeader, isArabic), c4: Translate("Amount", isArabic));
             foreach (var item in source)
             {
                 var pending = pendingCash && !report.CashReconciliationComplete &&
@@ -70,8 +71,11 @@ public static class DayClosingReportPdf
                 Translate(item.Label, isArabic),
                 c2: item.Quantity == 0 ? "" : Quantity(item.Quantity, isArabic),
                 c5: Money(item.Amount, report, isArabic), layout: "Three");
-        MoneyRows("2. Payment Mode Summary", report.PaymentModes);
-        MoneyRows("3. Cash Reconciliation", report.CashReconciliation, pendingCash: true);
+        MoneyRows("2. Payment Mode Summary", report.PaymentModes, leftHeader: "Payment Mode");
+        // Hide this display-only row without changing cash reconciliation calculations.
+        MoneyRows("3. Cash Reconciliation",
+            report.CashReconciliation.Where(row => row.Label != "Other Cash Received"),
+            pendingCash: true);
 
         Add("Section", Translate("4. Employee-wise Service Summary", isArabic));
         Add("Header", Translate("Employee / Service By", isArabic),
@@ -103,9 +107,7 @@ public static class DayClosingReportPdf
         Add("Data", Translate("Refund Invoices", isArabic), c4: invoice.RefundInvoices.ToString());
 
         MoneyRows("7. Final Closing", report.FinalClosing);
-        Add("Signature", Translate("Prepared By", isArabic) + ": __________",
-            Translate("Checked By", isArabic) + ": __________",
-            c5: Translate("Manager / Cashier Signature", isArabic) + ": __________", layout: "Signature");
+        // The RDLC renders the three bordered signature boxes as its static footer.
         return rows;
     }
 
@@ -129,6 +131,7 @@ public static class DayClosingReportPdf
             "All cashiers" => "جميع أمناء الصندوق",
             "Opening Cash" => "الرصيد النقدي الافتتاحي",
             "Particulars" => "البند",
+            "Payment Mode" => "طريقة الدفع",
             "Amount" => "المبلغ",
             "Qty" => "الكمية",
             "Count" => "العدد",

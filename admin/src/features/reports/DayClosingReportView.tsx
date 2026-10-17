@@ -160,13 +160,14 @@ export function DayClosingReportView({ token, date, branchId, canPrint }: Props)
           />
           <MoneySection
             title={`2. ${t('Payment Mode Summary')}`}
+            leftHeader="Payment Mode"
             rows={report.paymentModes}
             amount={(row) => amount(row.amount)}
             translate={t}
           />
           <MoneySection
             title={`3. ${t('Cash Reconciliation')}`}
-            rows={report.cashReconciliation}
+            rows={report.cashReconciliation.filter((row) => row.label !== 'Other Cash Received')}
             amount={cashValue}
             translate={t}
           />
@@ -275,9 +276,9 @@ export function DayClosingReportView({ token, date, branchId, canPrint }: Props)
             translate={t}
           />
           <footer className="day-closing-signatures">
-            <span>{t('Prepared By')}: __________________</span>
-            <span>{t('Checked By')}: __________________</span>
-            <span>{t('Manager / Cashier Signature')}: __________________</span>
+            <span>{t('Prepared By')}<span className="day-closing-signature-line">______________________</span></span>
+            <span>{t('Checked By')}<span className="day-closing-signature-line">______________________</span></span>
+            <span>{t('Manager / Cashier Signature')}<span className="day-closing-signature-line">______________________</span></span>
           </footer>
         </article>
       )}
@@ -290,6 +291,7 @@ function MoneySection({
   rows,
   amount,
   translate,
+  leftHeader = 'Particulars',
   quantity,
   showQuantity = false,
 }: {
@@ -297,6 +299,7 @@ function MoneySection({
   rows: Array<DayClosingMoneyRow & { quantity?: number }>;
   amount: (row: DayClosingMoneyRow) => string;
   translate: (label: string) => string;
+  leftHeader?: string;
   quantity?: (value: number) => string;
   showQuantity?: boolean;
 }) {
@@ -306,7 +309,7 @@ function MoneySection({
       <table>
         <thead>
           <tr>
-            <th>{translate('Particulars')}</th>
+            <th>{translate(leftHeader)}</th>
             {showQuantity && <th className="numeric">{translate('Qty')}</th>}
             <th className="numeric">{translate('Amount')}</th>
           </tr>
