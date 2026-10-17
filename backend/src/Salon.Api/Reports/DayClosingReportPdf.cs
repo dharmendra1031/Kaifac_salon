@@ -41,20 +41,12 @@ public static class DayClosingReportPdf
     private static DataTable CreateRows(DayClosingReportResult report, bool isArabic)
     {
         var rows = new DataTable("DayClosingRows") { Locale = CultureInfo.InvariantCulture };
-        foreach (var name in new[] { "RowKind", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "Layout", "SectionGroup" })
+        foreach (var name in new[] { "RowKind", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "Layout" })
             rows.Columns.Add(name, typeof(string));
 
-        // Report-only pagination marker. No business totals or data values change.
-        var sectionGroup = 0;
         void Add(string kind, string c1 = "", string c2 = "", string c3 = "",
-            string c4 = "", string c5 = "", string c6 = "", string c7 = "", string layout = "Two")
-        {
-            if (kind == "Section")
-                sectionGroup++;
-
-            rows.Rows.Add(kind, c1, c2, c3, c4, c5, c6, c7, layout,
-                sectionGroup.ToString(CultureInfo.InvariantCulture));
-        }
+            string c4 = "", string c5 = "", string c6 = "", string c7 = "", string layout = "Two") =>
+            rows.Rows.Add(kind, c1, c2, c3, c4, c5, c6, c7, layout);
         void MoneyRows(string title, IEnumerable<DayClosingMoneyRow> source,
             string leftHeader = "Particulars", bool pendingCash = false)
         {

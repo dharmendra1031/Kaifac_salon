@@ -52,10 +52,6 @@
           <DataField>Layout</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
-        <Field Name="SectionGroup">
-          <DataField>SectionGroup</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
-        </Field>
       </Fields>
     </DataSet>
     <DataSet Name="ReportBranding">
@@ -577,7 +573,101 @@
                     </TablixCell>
                   </TablixCells>
                 </TablixRow>
-
+                <TablixRow>
+                  <Height>1.08cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="DayClosingPreparedBy">
+                          <CanGrow>false</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph><TextRuns><TextRun>
+                              <Value>=IIF(Parameters!ReportLanguage.Value = "ar", "أعده", "Prepared By")</Value>
+                              <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
+                            </TextRun></TextRuns>
+                              <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+                            </Paragraph>
+                            <Paragraph><TextRuns><TextRun>
+                              <Value>______________________</Value>
+                              <Style><FontSize>8pt</FontSize><Color>Black</Color></Style>
+                            </TextRun></TextRuns>
+                              <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop><PaddingBottom>4pt</PaddingBottom>
+                            <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="DayClosingCheckedBy">
+                          <CanGrow>false</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph><TextRuns><TextRun>
+                              <Value>=IIF(Parameters!ReportLanguage.Value = "ar", "راجعه", "Checked By")</Value>
+                              <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
+                            </TextRun></TextRuns>
+                              <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+                            </Paragraph>
+                            <Paragraph><TextRuns><TextRun>
+                              <Value>______________________</Value>
+                              <Style><FontSize>8pt</FontSize><Color>Black</Color></Style>
+                            </TextRun></TextRuns>
+                              <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop><PaddingBottom>4pt</PaddingBottom>
+                            <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
+                          </Style>
+                        </Textbox>
+                        <ColSpan>3</ColSpan>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="DayClosingManagerSignature">
+                          <CanGrow>false</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph><TextRuns><TextRun>
+                              <Value>=IIF(Parameters!ReportLanguage.Value = "ar", "توقيع المدير / أمين الصندوق", "Manager / Cashier Signature")</Value>
+                              <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
+                            </TextRun></TextRuns>
+                              <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+                            </Paragraph>
+                            <Paragraph><TextRuns><TextRun>
+                              <Value>______________________</Value>
+                              <Style><FontSize>8pt</FontSize><Color>Black</Color></Style>
+                            </TextRun></TextRuns>
+                              <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>4pt</PaddingLeft><PaddingRight>4pt</PaddingRight>
+                            <PaddingTop>4pt</PaddingTop><PaddingBottom>4pt</PaddingBottom>
+                            <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
+                          </Style>
+                        </Textbox>
+                        <ColSpan>3</ColSpan>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell />
+                    <TablixCell />
+                  </TablixCells>
+                </TablixRow>
               </TablixRows>
             </TablixBody>
             <TablixColumnHierarchy>
@@ -594,16 +684,9 @@
             <TablixRowHierarchy>
               <TablixMembers>
                 <TablixMember>
-                  <Group Name="DayClosingSection">
-                    <GroupExpressions>
-                      <GroupExpression>=Fields!SectionGroup.Value</GroupExpression>
-                    </GroupExpressions>
-                  </Group>
-                  <TablixMembers>
-                    <TablixMember>
-                      <Group Name="DayClosingDetail" />
-                    </TablixMember>
-                  </TablixMembers>
+                  <Group Name="DayClosingDetail" />
+                </TablixMember>
+                <TablixMember>
                   <KeepTogether>true</KeepTogether>
                 </TablixMember>
               </TablixMembers>
@@ -615,126 +698,8 @@
             <Width>18.7cm</Width>
             <Style />
           </Tablix>
-          <Rectangle Name="DayClosingStandaloneSignature">
-            <ReportItems>
-              <Textbox Name="DayClosingPreparedBy">
-                <CanGrow>true</CanGrow>
-                <KeepTogether>true</KeepTogether>
-                <Paragraphs>
-                  <Paragraph>
-                    <TextRuns>
-                      <TextRun>
-                        <Value>=IIF(Parameters!ReportLanguage.Value = "ar", "أعده", "Prepared By")</Value>
-                        <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
-                      </TextRun>
-                    </TextRuns>
-                    <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
-                  </Paragraph>
-                  <Paragraph>
-                    <TextRuns>
-                      <TextRun>
-                        <Value>______________________</Value>
-                        <Style><FontSize>8pt</FontSize><Color>Black</Color></Style>
-                      </TextRun>
-                    </TextRuns>
-                    <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
-                  </Paragraph>
-                </Paragraphs>
-                <Top>0cm</Top>
-                <Left>0cm</Left>
-                <Height>1.35cm</Height>
-                <Width>6.2cm</Width>
-                <Style>
-                  <VerticalAlign>Middle</VerticalAlign>
-                  <PaddingLeft>5pt</PaddingLeft>
-                  <PaddingRight>5pt</PaddingRight>
-                  <PaddingTop>4pt</PaddingTop>
-                  <PaddingBottom>4pt</PaddingBottom>
-                  <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
-                </Style>
-              </Textbox>
-              <Textbox Name="DayClosingCheckedBy">
-                <CanGrow>true</CanGrow>
-                <KeepTogether>true</KeepTogether>
-                <Paragraphs>
-                  <Paragraph>
-                    <TextRuns>
-                      <TextRun>
-                        <Value>=IIF(Parameters!ReportLanguage.Value = "ar", "راجعه", "Checked By")</Value>
-                        <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
-                      </TextRun>
-                    </TextRuns>
-                    <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
-                  </Paragraph>
-                  <Paragraph>
-                    <TextRuns>
-                      <TextRun>
-                        <Value>______________________</Value>
-                        <Style><FontSize>8pt</FontSize><Color>Black</Color></Style>
-                      </TextRun>
-                    </TextRuns>
-                    <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
-                  </Paragraph>
-                </Paragraphs>
-                <Top>0cm</Top>
-                <Left>6.2cm</Left>
-                <Height>1.35cm</Height>
-                <Width>6.2cm</Width>
-                <Style>
-                  <VerticalAlign>Middle</VerticalAlign>
-                  <PaddingLeft>5pt</PaddingLeft>
-                  <PaddingRight>5pt</PaddingRight>
-                  <PaddingTop>4pt</PaddingTop>
-                  <PaddingBottom>4pt</PaddingBottom>
-                  <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border><LeftBorder><Color>Black</Color><Style>None</Style><Width>0pt</Width></LeftBorder>
-                </Style>
-              </Textbox>
-              <Textbox Name="DayClosingManagerSignature">
-                <CanGrow>true</CanGrow>
-                <KeepTogether>true</KeepTogether>
-                <Paragraphs>
-                  <Paragraph>
-                    <TextRuns>
-                      <TextRun>
-                        <Value>=IIF(Parameters!ReportLanguage.Value = "ar", "توقيع المدير / أمين الصندوق", "Manager / Cashier Signature")</Value>
-                        <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
-                      </TextRun>
-                    </TextRuns>
-                    <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
-                  </Paragraph>
-                  <Paragraph>
-                    <TextRuns>
-                      <TextRun>
-                        <Value>______________________</Value>
-                        <Style><FontSize>8pt</FontSize><Color>Black</Color></Style>
-                      </TextRun>
-                    </TextRuns>
-                    <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
-                  </Paragraph>
-                </Paragraphs>
-                <Top>0cm</Top>
-                <Left>12.4cm</Left>
-                <Height>1.35cm</Height>
-                <Width>6.3cm</Width>
-                <Style>
-                  <VerticalAlign>Middle</VerticalAlign>
-                  <PaddingLeft>5pt</PaddingLeft>
-                  <PaddingRight>5pt</PaddingRight>
-                  <PaddingTop>4pt</PaddingTop>
-                  <PaddingBottom>4pt</PaddingBottom>
-                  <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border><LeftBorder><Color>Black</Color><Style>None</Style><Width>0pt</Width></LeftBorder>
-                </Style>
-              </Textbox>
-            </ReportItems>
-            <KeepTogether>true</KeepTogether>
-            <Top>3.67cm</Top>
-            <Left>0cm</Left>
-            <Height>1.35cm</Height>
-            <Width>18.7cm</Width>
-            <Style />
-          </Rectangle>
         </ReportItems>
-        <Height>5.02cm</Height>
+        <Height>3.5cm</Height>
         <Style />
       </Body>
       <Width>18.7cm</Width>
