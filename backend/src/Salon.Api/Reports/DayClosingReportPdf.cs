@@ -41,22 +41,22 @@ public static class DayClosingReportPdf
     private static DataTable CreateRows(DayClosingReportResult report, bool isArabic)
     {
         var rows = new DataTable("DayClosingRows") { Locale = CultureInfo.InvariantCulture };
-        foreach (var name in new[] { "RowKind", "C1", "C2", "C3", "C4", "C5", "C6", "C7" })
+        foreach (var name in new[] { "RowKind", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "Layout" })
             rows.Columns.Add(name, typeof(string));
 
         void Add(string kind, string c1 = "", string c2 = "", string c3 = "",
-            string c4 = "", string c5 = "", string c6 = "", string c7 = "") =>
-            rows.Rows.Add(kind, c1, c2, c3, c4, c5, c6, c7);
+            string c4 = "", string c5 = "", string c6 = "", string c7 = "", string layout = "Two") =>
+            rows.Rows.Add(kind, c1, c2, c3, c4, c5, c6, c7, layout);
         void MoneyRows(string title, IEnumerable<DayClosingMoneyRow> source, bool pendingCash = false)
         {
             Add("Section", Translate(title, isArabic));
-            Add("Header", Translate("Particulars", isArabic), c7: Translate("Amount", isArabic));
+            Add("Header", Translate("Particulars", isArabic), c4: Translate("Amount", isArabic));
             foreach (var item in source)
             {
                 var pending = pendingCash && !report.CashReconciliationComplete &&
                     item.Label is "Expected Cash" or "Actual Cash Counted" or "Difference";
                 Add(item.Label is "Total Collection" or "Difference" ? "Total" : "Data",
-                    Translate(item.Label, isArabic), c7: pending
+                    Translate(item.Label, isArabic), c4: pending
                         ? Translate("Pending register close", isArabic)
                         : Money(item.Amount, report, isArabic));
             }
@@ -64,12 +64,12 @@ public static class DayClosingReportPdf
 
         Add("Section", Translate("1. Sales Summary", isArabic));
         Add("Header", Translate("Particulars", isArabic),
-            c4: Translate("Qty", isArabic), c7: Translate("Amount", isArabic));
+            c2: Translate("Qty", isArabic), c5: Translate("Amount", isArabic), layout: "Three");
         foreach (var item in report.SalesSummary)
             Add(item.Label is "Net Sales" or "Net Collection" ? "Total" : "Data",
                 Translate(item.Label, isArabic),
-                c4: item.Quantity == 0 ? "" : Quantity(item.Quantity, isArabic),
-                c7: Money(item.Amount, report, isArabic));
+                c2: item.Quantity == 0 ? "" : Quantity(item.Quantity, isArabic),
+                c5: Money(item.Amount, report, isArabic), layout: "Three");
         MoneyRows("2. Payment Mode Summary", report.PaymentModes);
         MoneyRows("3. Cash Reconciliation", report.CashReconciliation, pendingCash: true);
 
@@ -77,35 +77,35 @@ public static class DayClosingReportPdf
         Add("Header", Translate("Employee / Service By", isArabic),
             Translate("Service Name", isArabic), Translate("No. of Services", isArabic),
             Translate("Qty", isArabic), Translate("Gross Amount", isArabic),
-            Translate("Discount", isArabic), Translate("Net Amount", isArabic));
+            Translate("Discount", isArabic), Translate("Net Amount", isArabic), layout: "Seven");
         foreach (var item in report.EmployeeServiceSummary)
             Add("Data", item.Employee, item.ServiceName,
                 item.NumberOfServices.ToString(CultureInfo.InvariantCulture),
                 Quantity(item.Quantity, isArabic), Money(item.GrossAmount, report, isArabic),
-                Money(item.Discount, report, isArabic), Money(item.NetAmount, report, isArabic));
+                Money(item.Discount, report, isArabic), Money(item.NetAmount, report, isArabic), layout: "Seven");
 
         Add("Section", Translate("5. Service Category Summary", isArabic));
         Add("Header", Translate("Category", isArabic),
-            c4: Translate("Qty", isArabic), c7: Translate("Amount", isArabic));
+            c2: Translate("Qty", isArabic), c5: Translate("Amount", isArabic), layout: "Three");
         foreach (var item in report.ServiceCategorySummary)
-            Add("Data", item.Category, c4: Quantity(item.Quantity, isArabic),
-                c7: Money(item.Amount, report, isArabic));
+            Add("Data", item.Category, c2: Quantity(item.Quantity, isArabic),
+                c5: Money(item.Amount, report, isArabic), layout: "Three");
         Add("Total", Translate("Total", isArabic),
-            c4: Quantity(report.ServiceCategorySummary.Sum(item => item.Quantity), isArabic),
-            c7: Money(report.ServiceCategorySummary.Sum(item => item.Amount), report, isArabic));
+            c2: Quantity(report.ServiceCategorySummary.Sum(item => item.Quantity), isArabic),
+            c5: Money(report.ServiceCategorySummary.Sum(item => item.Amount), report, isArabic), layout: "Three");
 
         Add("Section", Translate("6. Invoice Summary", isArabic));
-        Add("Header", Translate("Particulars", isArabic), c7: Translate("Count", isArabic));
+        Add("Header", Translate("Particulars", isArabic), c4: Translate("Count", isArabic));
         var invoice = report.InvoiceSummary;
-        Add("Data", Translate("Total Invoices", isArabic), c7: invoice.TotalInvoices.ToString());
-        Add("Data", Translate("Paid Invoices", isArabic), c7: invoice.PaidInvoices.ToString());
-        Add("Data", Translate("Cancelled Invoices", isArabic), c7: invoice.CancelledInvoices.ToString());
-        Add("Data", Translate("Refund Invoices", isArabic), c7: invoice.RefundInvoices.ToString());
+        Add("Data", Translate("Total Invoices", isArabic), c4: invoice.TotalInvoices.ToString());
+        Add("Data", Translate("Paid Invoices", isArabic), c4: invoice.PaidInvoices.ToString());
+        Add("Data", Translate("Cancelled Invoices", isArabic), c4: invoice.CancelledInvoices.ToString());
+        Add("Data", Translate("Refund Invoices", isArabic), c4: invoice.RefundInvoices.ToString());
 
         MoneyRows("7. Final Closing", report.FinalClosing);
         Add("Signature", Translate("Prepared By", isArabic) + ": __________",
             Translate("Checked By", isArabic) + ": __________",
-            Translate("Manager / Cashier Signature", isArabic) + ": __________");
+            c5: Translate("Manager / Cashier Signature", isArabic) + ": __________", layout: "Signature");
         return rows;
     }
 

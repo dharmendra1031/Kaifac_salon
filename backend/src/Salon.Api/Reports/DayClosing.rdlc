@@ -48,6 +48,10 @@
           <DataField>C7</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
+        <Field Name="Layout">
+          <DataField>Layout</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
       </Fields>
     </DataSet>
     <DataSet Name="ReportBranding">
@@ -104,7 +108,7 @@
                     <Style>
                       <FontSize>11pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#172b3a</Color>
+                      <Color>Black</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -114,9 +118,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>0cm</Top>
-            <Left>1.6cm</Left>
+            <Left>0cm</Left>
             <Height>0.55cm</Height>
-            <Width>23.8cm</Width>
+            <Width>18.7cm</Width>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
               <PaddingLeft>3pt</PaddingLeft>
@@ -134,9 +138,9 @@
                   <TextRun>
                     <Value>=Parameters!TitleText.Value</Value>
                     <Style>
-                      <FontSize>16pt</FontSize>
+                      <FontSize>15pt</FontSize>
                       <FontWeight>Bold</FontWeight>
-                      <Color>#172b3a</Color>
+                      <Color>Black</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -148,7 +152,7 @@
             <Top>0.6cm</Top>
             <Left>0cm</Left>
             <Height>0.55cm</Height>
-            <Width>27cm</Width>
+            <Width>18.7cm</Width>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
               <PaddingLeft>3pt</PaddingLeft>
@@ -166,8 +170,8 @@
                   <TextRun>
                     <Value>=Parameters!SubtitleText.Value</Value>
                     <Style>
-                      <FontSize>10pt</FontSize>
-                      <Color>#172b3a</Color>
+                      <FontSize>9pt</FontSize>
+                      <FontStyle>Italic</FontStyle><Color>Black</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -179,7 +183,7 @@
             <Top>1.17cm</Top>
             <Left>0cm</Left>
             <Height>0.48cm</Height>
-            <Width>27cm</Width>
+            <Width>18.7cm</Width>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
               <PaddingLeft>3pt</PaddingLeft>
@@ -188,162 +192,146 @@
               <PaddingBottom>3pt</PaddingBottom>
             </Style>
           </Textbox>
-          <Textbox Name="Date">
+          <Textbox Name="HeaderDateLabel">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
-            <Paragraphs>
-              <Paragraph>
-                <TextRuns>
-                  <TextRun>
-                    <Value>= Parameters!DateLabel.Value &amp; ": " &amp; Parameters!DateText.Value</Value>
-                    <Style>
-                      <FontSize>8pt</FontSize>
-                      <FontWeight>Bold</FontWeight>
-                      <Color>#172b3a</Color>
-                    </Style>
-                  </TextRun>
-                </TextRuns>
-                <Style>
-                  <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
-                </Style>
-              </Paragraph>
-            </Paragraphs>
-            <Top>1.7cm</Top>
-            <Left>0cm</Left>
-            <Height>0.48cm</Height>
-            <Width>13.5cm</Width>
-            <Style>
-              <VerticalAlign>Middle</VerticalAlign>
-              <PaddingLeft>3pt</PaddingLeft>
-              <PaddingRight>3pt</PaddingRight>
-              <PaddingTop>3pt</PaddingTop>
-              <PaddingBottom>3pt</PaddingBottom>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+              <Value>=Parameters!DateLabel.Value</Value>
+              <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
+            </TextRun></TextRuns>
+            <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+            </Paragraph></Paragraphs>
+            <Top>1.72cm</Top><Left>0cm</Left><Height>0.42cm</Height><Width>4.675cm</Width>
+            <Style><VerticalAlign>Middle</VerticalAlign><PaddingLeft>3pt</PaddingLeft><PaddingRight>3pt</PaddingRight><PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+              <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
             </Style>
           </Textbox>
-          <Textbox Name="Branch">
+          <Textbox Name="HeaderDateValue">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
-            <Paragraphs>
-              <Paragraph>
-                <TextRuns>
-                  <TextRun>
-                    <Value>= Parameters!BranchLabel.Value &amp; ": " &amp; Parameters!BranchText.Value</Value>
-                    <Style>
-                      <FontSize>8pt</FontSize>
-                      <FontWeight>Bold</FontWeight>
-                      <Color>#172b3a</Color>
-                    </Style>
-                  </TextRun>
-                </TextRuns>
-                <Style>
-                  <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
-                </Style>
-              </Paragraph>
-            </Paragraphs>
-            <Top>1.7cm</Top>
-            <Left>13.5cm</Left>
-            <Height>0.48cm</Height>
-            <Width>13.5cm</Width>
-            <Style>
-              <VerticalAlign>Middle</VerticalAlign>
-              <PaddingLeft>3pt</PaddingLeft>
-              <PaddingRight>3pt</PaddingRight>
-              <PaddingTop>3pt</PaddingTop>
-              <PaddingBottom>3pt</PaddingBottom>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+              <Value>=Parameters!DateText.Value</Value>
+              <Style><FontSize>8pt</FontSize><FontWeight>Normal</FontWeight><Color>Black</Color></Style>
+            </TextRun></TextRuns>
+            <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+            </Paragraph></Paragraphs>
+            <Top>1.72cm</Top><Left>4.675cm</Left><Height>0.42cm</Height><Width>4.675cm</Width>
+            <Style><VerticalAlign>Middle</VerticalAlign><PaddingLeft>3pt</PaddingLeft><PaddingRight>3pt</PaddingRight><PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+              <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
             </Style>
           </Textbox>
-          <Textbox Name="Cashier">
+          <Textbox Name="HeaderBranchLabel">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
-            <Paragraphs>
-              <Paragraph>
-                <TextRuns>
-                  <TextRun>
-                    <Value>= Parameters!CashierLabel.Value &amp; ": " &amp; Parameters!CashierText.Value</Value>
-                    <Style>
-                      <FontSize>8pt</FontSize>
-                      <FontWeight>Bold</FontWeight>
-                      <Color>#172b3a</Color>
-                    </Style>
-                  </TextRun>
-                </TextRuns>
-                <Style>
-                  <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
-                </Style>
-              </Paragraph>
-            </Paragraphs>
-            <Top>2.2cm</Top>
-            <Left>0cm</Left>
-            <Height>0.48cm</Height>
-            <Width>13.5cm</Width>
-            <Style>
-              <VerticalAlign>Middle</VerticalAlign>
-              <PaddingLeft>3pt</PaddingLeft>
-              <PaddingRight>3pt</PaddingRight>
-              <PaddingTop>3pt</PaddingTop>
-              <PaddingBottom>3pt</PaddingBottom>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+              <Value>=Parameters!BranchLabel.Value</Value>
+              <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
+            </TextRun></TextRuns>
+            <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+            </Paragraph></Paragraphs>
+            <Top>1.72cm</Top><Left>9.35cm</Left><Height>0.42cm</Height><Width>4.675cm</Width>
+            <Style><VerticalAlign>Middle</VerticalAlign><PaddingLeft>3pt</PaddingLeft><PaddingRight>3pt</PaddingRight><PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+              <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
             </Style>
           </Textbox>
-          <Textbox Name="Opening">
+          <Textbox Name="HeaderBranchValue">
             <CanGrow>true</CanGrow>
             <KeepTogether>true</KeepTogether>
-            <Paragraphs>
-              <Paragraph>
-                <TextRuns>
-                  <TextRun>
-                    <Value>= Parameters!OpeningCashLabel.Value &amp; ": " &amp; Parameters!OpeningCashText.Value</Value>
-                    <Style>
-                      <FontSize>8pt</FontSize>
-                      <FontWeight>Bold</FontWeight>
-                      <Color>#172b3a</Color>
-                    </Style>
-                  </TextRun>
-                </TextRuns>
-                <Style>
-                  <TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign>
-                </Style>
-              </Paragraph>
-            </Paragraphs>
-            <Top>2.2cm</Top>
-            <Left>13.5cm</Left>
-            <Height>0.48cm</Height>
-            <Width>13.5cm</Width>
-            <Style>
-              <VerticalAlign>Middle</VerticalAlign>
-              <PaddingLeft>3pt</PaddingLeft>
-              <PaddingRight>3pt</PaddingRight>
-              <PaddingTop>3pt</PaddingTop>
-              <PaddingBottom>3pt</PaddingBottom>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+              <Value>=Parameters!BranchText.Value</Value>
+              <Style><FontSize>8pt</FontSize><FontWeight>Normal</FontWeight><Color>Black</Color></Style>
+            </TextRun></TextRuns>
+            <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+            </Paragraph></Paragraphs>
+            <Top>1.72cm</Top><Left>14.025cm</Left><Height>0.42cm</Height><Width>4.675cm</Width>
+            <Style><VerticalAlign>Middle</VerticalAlign><PaddingLeft>3pt</PaddingLeft><PaddingRight>3pt</PaddingRight><PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+              <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
+            </Style>
+          </Textbox>
+          <Textbox Name="HeaderCashierLabel">
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+              <Value>=Parameters!CashierLabel.Value</Value>
+              <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
+            </TextRun></TextRuns>
+            <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+            </Paragraph></Paragraphs>
+            <Top>2.14cm</Top><Left>0cm</Left><Height>0.42cm</Height><Width>4.675cm</Width>
+            <Style><VerticalAlign>Middle</VerticalAlign><PaddingLeft>3pt</PaddingLeft><PaddingRight>3pt</PaddingRight><PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+              <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
+            </Style>
+          </Textbox>
+          <Textbox Name="HeaderCashierValue">
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+              <Value>=Parameters!CashierText.Value</Value>
+              <Style><FontSize>8pt</FontSize><FontWeight>Normal</FontWeight><Color>Black</Color></Style>
+            </TextRun></TextRuns>
+            <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+            </Paragraph></Paragraphs>
+            <Top>2.14cm</Top><Left>4.675cm</Left><Height>0.42cm</Height><Width>4.675cm</Width>
+            <Style><VerticalAlign>Middle</VerticalAlign><PaddingLeft>3pt</PaddingLeft><PaddingRight>3pt</PaddingRight><PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+              <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
+            </Style>
+          </Textbox>
+          <Textbox Name="HeaderOpeningLabel">
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+              <Value>=Parameters!OpeningCashLabel.Value</Value>
+              <Style><FontSize>8pt</FontSize><FontWeight>Bold</FontWeight><Color>Black</Color></Style>
+            </TextRun></TextRuns>
+            <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+            </Paragraph></Paragraphs>
+            <Top>2.14cm</Top><Left>9.35cm</Left><Height>0.42cm</Height><Width>4.675cm</Width>
+            <Style><VerticalAlign>Middle</VerticalAlign><PaddingLeft>3pt</PaddingLeft><PaddingRight>3pt</PaddingRight><PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+              <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
+            </Style>
+          </Textbox>
+          <Textbox Name="HeaderOpeningValue">
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs><Paragraph><TextRuns><TextRun>
+              <Value>=Parameters!OpeningCashText.Value</Value>
+              <Style><FontSize>8pt</FontSize><FontWeight>Normal</FontWeight><Color>Black</Color></Style>
+            </TextRun></TextRuns>
+            <Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style>
+            </Paragraph></Paragraphs>
+            <Top>2.14cm</Top><Left>14.025cm</Left><Height>0.42cm</Height><Width>4.675cm</Width>
+            <Style><VerticalAlign>Middle</VerticalAlign><PaddingLeft>3pt</PaddingLeft><PaddingRight>3pt</PaddingRight><PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+              <Border><Color>Black</Color><Style>Solid</Style><Width>0.45pt</Width></Border>
             </Style>
           </Textbox>
           <Tablix Name="DayClosingTable">
             <TablixBody>
               <TablixColumns>
                 <TablixColumn>
-                  <Width>4.0cm</Width>
+                  <Width>5.65cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>4.5cm</Width>
+                  <Width>2.15cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>3.2cm</Width>
+                  <Width>1.55cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>2.4cm</Width>
+                  <Width>2.35cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>4.3cm</Width>
+                  <Width>2.5cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>4.0cm</Width>
+                  <Width>2.05cm</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>4.6cm</Width>
+                  <Width>2.45cm</Width>
                 </TablixColumn>
               </TablixColumns>
               <TablixRows>
                 <TablixRow>
-                  <Height>0.48cm</Height>
+                  <Height>0.43cm</Height>
                   <TablixCells>
                     <TablixCell>
                       <CellContents>
@@ -356,8 +344,8 @@
                                 <TextRun>
                                   <Value>=Fields!C1.Value</Value>
                                   <Style>
-                                    <FontSize>8pt</FontSize>
-                                    <Color>#172b3a</Color>
+                                    <FontSize>=IIF(Fields!RowKind.Value = "Section", "9pt", "8pt")</FontSize>
+                                    <Color>Black</Color>
                                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                                   </Style>
                                 </TextRun>
@@ -373,12 +361,8 @@
                             <PaddingRight>3pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
-                            <BackgroundColor>=IIF(Fields!RowKind.Value = "Section", "#dce9f2", IIF(Fields!RowKind.Value = "Header", "#f3f7fa", "White"))</BackgroundColor>
-                            <Border>
-                              <Color>#dce5eb</Color>
-                              <Style>Solid</Style>
-                              <Width>0.35pt</Width>
-                            </Border>
+                            <BackgroundColor>White</BackgroundColor>
+                            <TopBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></TopBorder><BottomBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></BottomBorder><LeftBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(True, "Solid", "None"))</Style><Width>0.45pt</Width></LeftBorder><RightBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Three" OR Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></RightBorder>
                           </Style>
                         </Textbox>
                       </CellContents>
@@ -394,8 +378,8 @@
                                 <TextRun>
                                   <Value>=Fields!C2.Value</Value>
                                   <Style>
-                                    <FontSize>8pt</FontSize>
-                                    <Color>#172b3a</Color>
+                                    <FontSize>=IIF(Fields!RowKind.Value = "Section", "9pt", "8pt")</FontSize>
+                                    <Color>Black</Color>
                                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                                   </Style>
                                 </TextRun>
@@ -411,12 +395,8 @@
                             <PaddingRight>3pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
-                            <BackgroundColor>=IIF(Fields!RowKind.Value = "Section", "#dce9f2", IIF(Fields!RowKind.Value = "Header", "#f3f7fa", "White"))</BackgroundColor>
-                            <Border>
-                              <Color>#dce5eb</Color>
-                              <Style>Solid</Style>
-                              <Width>0.35pt</Width>
-                            </Border>
+                            <BackgroundColor>White</BackgroundColor>
+                            <TopBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></TopBorder><BottomBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></BottomBorder><LeftBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Three" OR Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></LeftBorder><RightBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></RightBorder>
                           </Style>
                         </Textbox>
                       </CellContents>
@@ -432,8 +412,8 @@
                                 <TextRun>
                                   <Value>=Fields!C3.Value</Value>
                                   <Style>
-                                    <FontSize>8pt</FontSize>
-                                    <Color>#172b3a</Color>
+                                    <FontSize>=IIF(Fields!RowKind.Value = "Section", "9pt", "8pt")</FontSize>
+                                    <Color>Black</Color>
                                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                                   </Style>
                                 </TextRun>
@@ -449,12 +429,8 @@
                             <PaddingRight>3pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
-                            <BackgroundColor>=IIF(Fields!RowKind.Value = "Section", "#dce9f2", IIF(Fields!RowKind.Value = "Header", "#f3f7fa", "White"))</BackgroundColor>
-                            <Border>
-                              <Color>#dce5eb</Color>
-                              <Style>Solid</Style>
-                              <Width>0.35pt</Width>
-                            </Border>
+                            <BackgroundColor>White</BackgroundColor>
+                            <TopBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></TopBorder><BottomBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></BottomBorder><LeftBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></LeftBorder><RightBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Two" OR Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></RightBorder>
                           </Style>
                         </Textbox>
                       </CellContents>
@@ -470,14 +446,14 @@
                                 <TextRun>
                                   <Value>=Fields!C4.Value</Value>
                                   <Style>
-                                    <FontSize>8pt</FontSize>
-                                    <Color>#172b3a</Color>
+                                    <FontSize>=IIF(Fields!RowKind.Value = "Section", "9pt", "8pt")</FontSize>
+                                    <Color>Black</Color>
                                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
                               <Style>
-                                <TextAlign>Right</TextAlign>
+                                <TextAlign>=IIF(Fields!Layout.Value = "Two", "Left", "Right")</TextAlign>
                               </Style>
                             </Paragraph>
                           </Paragraphs>
@@ -487,12 +463,8 @@
                             <PaddingRight>3pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
-                            <BackgroundColor>=IIF(Fields!RowKind.Value = "Section", "#dce9f2", IIF(Fields!RowKind.Value = "Header", "#f3f7fa", "White"))</BackgroundColor>
-                            <Border>
-                              <Color>#dce5eb</Color>
-                              <Style>Solid</Style>
-                              <Width>0.35pt</Width>
-                            </Border>
+                            <BackgroundColor>White</BackgroundColor>
+                            <TopBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></TopBorder><BottomBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></BottomBorder><LeftBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Two" OR Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></LeftBorder><RightBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Three" OR Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></RightBorder>
                           </Style>
                         </Textbox>
                       </CellContents>
@@ -508,14 +480,14 @@
                                 <TextRun>
                                   <Value>=Fields!C5.Value</Value>
                                   <Style>
-                                    <FontSize>8pt</FontSize>
-                                    <Color>#172b3a</Color>
+                                    <FontSize>=IIF(Fields!RowKind.Value = "Section", "9pt", "8pt")</FontSize>
+                                    <Color>Black</Color>
                                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
                               <Style>
-                                <TextAlign>Right</TextAlign>
+                                <TextAlign>=IIF(Fields!Layout.Value = "Three", "Left", "Right")</TextAlign>
                               </Style>
                             </Paragraph>
                           </Paragraphs>
@@ -525,12 +497,8 @@
                             <PaddingRight>3pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
-                            <BackgroundColor>=IIF(Fields!RowKind.Value = "Section", "#dce9f2", IIF(Fields!RowKind.Value = "Header", "#f3f7fa", "White"))</BackgroundColor>
-                            <Border>
-                              <Color>#dce5eb</Color>
-                              <Style>Solid</Style>
-                              <Width>0.35pt</Width>
-                            </Border>
+                            <BackgroundColor>White</BackgroundColor>
+                            <TopBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></TopBorder><BottomBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></BottomBorder><LeftBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Three" OR Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></LeftBorder><RightBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></RightBorder>
                           </Style>
                         </Textbox>
                       </CellContents>
@@ -546,8 +514,8 @@
                                 <TextRun>
                                   <Value>=Fields!C6.Value</Value>
                                   <Style>
-                                    <FontSize>8pt</FontSize>
-                                    <Color>#172b3a</Color>
+                                    <FontSize>=IIF(Fields!RowKind.Value = "Section", "9pt", "8pt")</FontSize>
+                                    <Color>Black</Color>
                                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                                   </Style>
                                 </TextRun>
@@ -563,12 +531,8 @@
                             <PaddingRight>3pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
-                            <BackgroundColor>=IIF(Fields!RowKind.Value = "Section", "#dce9f2", IIF(Fields!RowKind.Value = "Header", "#f3f7fa", "White"))</BackgroundColor>
-                            <Border>
-                              <Color>#dce5eb</Color>
-                              <Style>Solid</Style>
-                              <Width>0.35pt</Width>
-                            </Border>
+                            <BackgroundColor>White</BackgroundColor>
+                            <TopBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></TopBorder><BottomBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></BottomBorder><LeftBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></LeftBorder><RightBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></RightBorder>
                           </Style>
                         </Textbox>
                       </CellContents>
@@ -584,8 +548,8 @@
                                 <TextRun>
                                   <Value>=Fields!C7.Value</Value>
                                   <Style>
-                                    <FontSize>8pt</FontSize>
-                                    <Color>#172b3a</Color>
+                                    <FontSize>=IIF(Fields!RowKind.Value = "Section", "9pt", "8pt")</FontSize>
+                                    <Color>Black</Color>
                                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                                   </Style>
                                 </TextRun>
@@ -601,12 +565,8 @@
                             <PaddingRight>3pt</PaddingRight>
                             <PaddingTop>3pt</PaddingTop>
                             <PaddingBottom>3pt</PaddingBottom>
-                            <BackgroundColor>=IIF(Fields!RowKind.Value = "Section", "#dce9f2", IIF(Fields!RowKind.Value = "Header", "#f3f7fa", "White"))</BackgroundColor>
-                            <Border>
-                              <Color>#dce5eb</Color>
-                              <Style>Solid</Style>
-                              <Width>0.35pt</Width>
-                            </Border>
+                            <BackgroundColor>White</BackgroundColor>
+                            <TopBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></TopBorder><BottomBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", "Solid")</Style><Width>0.45pt</Width></BottomBorder><LeftBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(Fields!Layout.Value = "Seven", "Solid", "None"))</Style><Width>0.45pt</Width></LeftBorder><RightBorder><Color>Black</Color><Style>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Signature", "None", IIF(True, "Solid", "None"))</Style><Width>0.45pt</Width></RightBorder>
                           </Style>
                         </Textbox>
                       </CellContents>
@@ -634,24 +594,24 @@
               </TablixMembers>
             </TablixRowHierarchy>
             <DataSetName>DayClosingRows</DataSetName>
-            <Top>2.85cm</Top>
+            <Top>2.81cm</Top>
             <Left>0cm</Left>
-            <Height>0.48cm</Height>
-            <Width>27cm</Width>
+            <Height>0.43cm</Height>
+            <Width>18.7cm</Width>
             <Style />
           </Tablix>
         </ReportItems>
         <Height>3.5cm</Height>
         <Style />
       </Body>
-      <Width>27cm</Width>
+      <Width>18.7cm</Width>
       <Page>
-        <PageHeight>21cm</PageHeight>
-        <PageWidth>29.7cm</PageWidth>
-        <LeftMargin>1cm</LeftMargin>
-        <RightMargin>1cm</RightMargin>
-        <TopMargin>1cm</TopMargin>
-        <BottomMargin>1cm</BottomMargin>
+        <PageHeight>27.94cm</PageHeight>
+        <PageWidth>21.59cm</PageWidth>
+        <LeftMargin>1.4cm</LeftMargin>
+        <RightMargin>1.4cm</RightMargin>
+        <TopMargin>1.4cm</TopMargin>
+        <BottomMargin>1.4cm</BottomMargin>
         <ColumnSpacing>0.13cm</ColumnSpacing>
         <Style />
       </Page>
