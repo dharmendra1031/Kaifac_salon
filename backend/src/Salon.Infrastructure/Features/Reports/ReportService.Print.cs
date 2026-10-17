@@ -105,18 +105,8 @@ public sealed partial class ReportService
         ReportFilterSelection filters)
     {
         var branch = await GetReportBranchAsync(branchFilterId, token);
-
-        var branchInfo = await _dbContext.Branches
-            .AsNoTracking()
-            .Where(item =>
-                item.Id == branch.BranchId &&
-                item.SalonId == branch.SalonId)
-            .Select(item => new
-            {
-                item.Code,
-                item.Name
-            })
-            .SingleAsync(token);
+        var reportBranches = await GetFilteredAuthorizedReportBranchesAsync(branchFilterId, token);
+        var reportBranchIds = reportBranches.Select(item => item.BranchId).ToArray();
 
         var matchingSalesInvoiceIds = MatchingSalesInvoiceIds(filters);
         var hasLineSelection = filters.ServiceId.HasValue ||
@@ -135,7 +125,7 @@ public sealed partial class ReportService
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
-                item.BranchId == branch.BranchId &&
+                reportBranchIds.Contains(item.BranchId) &&
                 item.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
                 item.LocalBusinessDate == date &&
@@ -149,6 +139,8 @@ public sealed partial class ReportService
                 item.Id,
                 item.InvoiceNumber,
                 item.LocalBusinessDate,
+                BranchCode = item.Branch.Code,
+                BranchName = item.Branch.Name,
                 item.CreatedByUserId,
                 item.CashierNameSnapshot,
                 item.GrandTotalAmount,
@@ -191,8 +183,8 @@ public sealed partial class ReportService
             return new SalesPrintRowResult(
                 item.LocalBusinessDate.ToString("yyyy-MM-dd"),
                 item.InvoiceNumber ?? item.Id.ToString(),
-                branchInfo.Code,
-                branchInfo.Name,
+                item.BranchCode,
+                item.BranchName,
                 string.Empty,
                 string.Empty,
                 string.Empty,
@@ -204,7 +196,7 @@ public sealed partial class ReportService
                 item.TaxAmount,
                 item.RefundedAmount,
                 item.GrandTotalAmount - item.RefundedAmount,
-                branch.CurrencyCode)
+                reportBranches[0].CurrencyCode)
             {
                 CashierName = cashier,
                 InvoiceAmount = item.GrandTotalAmount
@@ -216,10 +208,10 @@ public sealed partial class ReportService
      "Daily Sales Report",
      date,
      date,
-     branch.CurrencyCode,
-     branch.CurrencyDigits,
+     reportBranches[0].CurrencyCode,
+     reportBranches[0].CurrencyDigits,
      rows,
-            BuildBranchValue(branchInfo.Code, branchInfo.Name));
+            branchFilterId is null ? "All Branches" : BuildBranchValue(branch.Code, branch.Name));
     }
 
     // ============================================================

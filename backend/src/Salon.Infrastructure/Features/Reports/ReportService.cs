@@ -71,7 +71,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
 
         // Match the all-branch net-vs-gross data query, but only within
         // branch permissions explicitly granted to the authenticated user.
-        var optionBranchIds = canonicalKey == "net-sales-vs-gross-sales"
+        var optionBranchIds = canonicalKey is "net-sales-vs-gross-sales" or "daily-sales"
             ? (await GetFilteredAuthorizedReportBranchesAsync(
                 branchFilterId, token)).Select(item => item.BranchId).ToArray()
             : new[] { branch.BranchId };
@@ -109,7 +109,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
-                item.Invoice.BranchId == branch.BranchId &&
+                optionBranchIds.Contains(item.Invoice.BranchId) &&
                 item.Invoice.Status == InvoiceStatuses.Posted &&
                 item.LineType == InvoiceLineTypes.Service &&
                 item.ServiceId != null &&
@@ -145,7 +145,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             .Where(item =>
                 item.SalonId == branch.SalonId &&
                 (canonicalKey == "daily-sales" || item.IsPrimary) &&
-                item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                optionBranchIds.Contains(item.InvoiceLine.Invoice.BranchId) &&
                 item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
                 item.InvoiceLine.CreatedAtUtc <= asOfUtc &&
@@ -177,7 +177,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
-                item.BranchId == branch.BranchId &&
+                optionBranchIds.Contains(item.BranchId) &&
                 item.Status == InvoiceStatuses.Posted &&
                 item.CustomerId != null &&
                 item.CreatedAtUtc <= asOfUtc &&
@@ -209,7 +209,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
-                item.Invoice.BranchId == branch.BranchId &&
+                optionBranchIds.Contains(item.Invoice.BranchId) &&
                 item.Invoice.Status == InvoiceStatuses.Posted &&
                 item.LineType == InvoiceLineTypes.Product &&
                 item.ProductId != null &&
@@ -386,6 +386,9 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             throw new ArgumentException("Report snapshot time cannot be in the future.");
 
         var branch = await GetReportBranchAsync(branchFilterId, token);
+        var dailyBranches = reportKey == "daily-sales" && branchFilterId is null
+            ? await GetFilteredAuthorizedReportBranchesAsync(null, token)
+            : null;
         var skip = (page - 1) * pageSize;
         var hasActiveSalesFilters = filters.InvoiceId.HasValue ||
             filters.ServiceId.HasValue || filters.EmployeeId.HasValue ||
@@ -406,7 +409,8 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
         return new TabularReportResult(
             requestedReportKey,
             "details",
-            ((reportKey == "branch-performance" ||
+            ((reportKey == "daily-sales" ||
+              reportKey == "branch-performance" ||
               reportKey == "net-sales-vs-gross-sales" ||
               reportKey == "new-customer-by-branch" ||
               reportKey == "branch-collection-report" ||
@@ -418,13 +422,14 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             from,
             to,
             asOfUtc,
-            branch.CurrencyCode,
-            branch.CurrencyDigits,
+            dailyBranches is null ? branch.CurrencyCode : dailyBranches[0].CurrencyCode,
+            dailyBranches is null ? branch.CurrencyDigits : dailyBranches[0].CurrencyDigits,
             page,
             pageSize,
             segment.TotalCount,
             segment.Rows,
-            ((reportKey == "branch-performance" ||
+            ((reportKey == "daily-sales" ||
+              reportKey == "branch-performance" ||
               reportKey == "net-sales-vs-gross-sales" ||
               reportKey == "new-customer-by-branch" ||
               reportKey == "branch-collection-report" ||

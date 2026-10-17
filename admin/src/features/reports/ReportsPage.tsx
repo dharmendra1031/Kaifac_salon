@@ -364,6 +364,7 @@ export function ReportsPage() {
     supportsDetails || categoryKey === 'branch-reports' || reportKey === 'branch-performance' || reportKey === 'daily-closing-report';
 
   const allowsAllBranches =
+    reportKey === 'daily-sales' ||
     categoryKey === 'branch-reports' ||
     reportKey === 'branch-performance' ||
     reportKey === 'branch-sales-comparison' ||
@@ -372,9 +373,11 @@ export function ReportsPage() {
     reportKey === 'new-customer-by-branch';
 
   const selectedBranchId = usesBranchFilter
-    ? allowsAllBranches
-      ? branchFilterId
-      : branchFilterId ?? session?.user.currentBranchId ?? null
+    ? reportKey === 'daily-sales'
+      ? branchFilterId === 0 ? null : branchFilterId ?? session?.user.currentBranchId ?? null
+      : allowsAllBranches
+        ? branchFilterId
+        : branchFilterId ?? session?.user.currentBranchId ?? null
     : null;
 
   // Sales-only filters; unrelated report screens retain their existing behavior.
@@ -864,6 +867,9 @@ export function ReportsPage() {
       : new Intl.NumberFormat(numberLocale).format(item.value || item.count);
   };
   const salesHeadings = salesReportHeaders[reportKey];
+  const activeSalesDetailColumns = reportKey === 'daily-sales' && selectedBranchId === null
+    ? [...(salesDetailColumns[reportKey] ?? []), ['Branch', 'branch'] as const]
+    : (salesDetailColumns[reportKey] ?? []);
   const compactSalesColumns =
     viewMode === 'summary' &&
     (reportKey === 'daily-sales' ||
@@ -1070,6 +1076,7 @@ export function ReportsPage() {
               setReportFilters({});
               setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
+              setBranchFilterId(null);
               setReportKey(nextReportKey);
             }}
           >
@@ -1098,8 +1105,11 @@ export function ReportsPage() {
               }}
             >
               <option value="">
-                {t(allowsAllBranches ? 'All Branches' : 'Current branch')}
+                {t(allowsAllBranches && reportKey !== 'daily-sales' ? 'All Branches' : 'Current branch')}
               </option>
+              {reportKey === 'daily-sales' && (
+                <option value="0">{t('All Branches')}</option>
+              )}
               {(session?.user.branches ?? []).map((branch) => (
                 <option key={branch.branchId} value={branch.branchId}>
                   {branch.code} · {branch.name}
@@ -1380,7 +1390,7 @@ export function ReportsPage() {
                   <thead>
                     <tr>
                       <th>{t('S.No.')}</th>
-                      {(salesDetailColumns[reportKey] ?? []).map(([heading, field]) => (
+                      {activeSalesDetailColumns.map(([heading, field]) => (
                         <th key={field}>{t(heading)}</th>
                       ))}
                       <th>{t('Currency')}</th>
@@ -1390,7 +1400,7 @@ export function ReportsPage() {
                     {(activeTabularReport?.rows ?? []).map((item, index) => (
                       <tr key={item.key}>
                         <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
-                        {(salesDetailColumns[reportKey] ?? []).map(([, field]) => (
+                        {activeSalesDetailColumns.map(([, field]) => (
                           <td
                             key={field}
                             className={field === 'value' || field === 'secondaryValue' || field === 'quantity'

@@ -72,9 +72,11 @@ public static class SalesStructuredDetailPdf
             };
             var item = report.ReportKey is "branch-performance" or "net-sales-vs-gross-sales" ? f.Branch : f.Item;
             var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
+            var customer = report.ReportKey == "daily-sales" && report.BranchId == 0
+                ? f.Customer + " · " + f.Branch : f.Customer;
             var values = new List<object>
             {
-                f.Date, f.Invoice, f.Customer, mobile, item, f.Staff, f.Quantity
+                f.Date, f.Invoice, customer, mobile, item, f.Staff, f.Quantity
             };
             if (isFinancial) values.Add(reason);
             values.Add(row.Value);
@@ -167,7 +169,9 @@ public static class SalesStructuredDetailPdf
             new ReportParameter("DateHeading", Both("Date", "التاريخ")),
             new ReportParameter("InvoiceHeading", Both("Invoice No.", "رقم الفاتورة")),
             new ReportParameter("BranchHeading", Both("Branch", "الفرع")),
-            new ReportParameter("CustomerHeading", Both("Customer Name", "اسم العميل")),
+            new ReportParameter("CustomerHeading", report.ReportKey == "daily-sales" && report.BranchId == 0
+                ? Both("Customer / Branch", "العميل / الفرع")
+                : Both("Customer Name", "اسم العميل")),
             new ReportParameter("MobileHeading", mobileHeading),
             new ReportParameter("ServiceCodeHeading", Both("Service Code", "رمز الخدمة")),
             new ReportParameter("ServiceHeading", itemHeading),

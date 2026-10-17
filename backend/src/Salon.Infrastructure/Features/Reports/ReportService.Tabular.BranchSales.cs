@@ -916,13 +916,19 @@ public sealed partial class ReportService
 
             case "daily-sales":
                 {
+                    var dailyBranches = await GetFilteredAuthorizedReportBranchesAsync(
+                        branchFilterId, token);
+                    var dailyBranchIds = dailyBranches.Select(item => item.BranchId).ToArray();
+                    SetBranchReportMetadata(dailyBranches, branchFilterId,
+                        ref resultBranchId, ref resultCurrencyCode, ref resultCurrencyDigits);
+
                     var dailyInvoiceQuery =
                         _dbContext.SalonInvoices
                             .AsNoTracking()
                             .Where(item =>
                                 item.SalonId == branch.SalonId &&
                                 item.CreatedAtUtc <= asOfUtc &&
-                                item.BranchId == branch.BranchId &&
+                                dailyBranchIds.Contains(item.BranchId) &&
                                 item.Status == InvoiceStatuses.Posted &&
                                 item.LocalBusinessDate == from).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
 

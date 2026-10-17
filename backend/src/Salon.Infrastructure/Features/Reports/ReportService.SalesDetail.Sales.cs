@@ -33,11 +33,16 @@ public sealed partial class ReportService
             case "daily-sales":
             case "sales-summary":
                 {
+                    var salesBranchIds = reportKey == "daily-sales"
+                        ? (await GetFilteredAuthorizedReportBranchesAsync(branchFilterId, token))
+                            .Select(item => item.BranchId).ToArray()
+                        : new[] { branch.BranchId };
+
                     // One row per service line; multiple assigned staff do not
                     // multiply service amounts or invoice line counts.
                     var filteredLines = _dbContext.InvoiceLines.AsNoTracking()
                         .Where(item => item.SalonId == branch.SalonId &&
-                            item.Invoice.BranchId == branch.BranchId &&
+                            salesBranchIds.Contains(item.Invoice.BranchId) &&
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.LineType == InvoiceLineTypes.Service &&
                             item.CreatedAtUtc <= asOfUtc &&
@@ -72,6 +77,8 @@ public sealed partial class ReportService
                             item.Id,
                             item.Invoice.InvoiceNumber,
                             item.Invoice.LocalBusinessDate,
+                            BranchCode = item.Invoice.Branch.Code,
+                            BranchName = item.Invoice.Branch.Name,
                             item.Invoice.CustomerNameSnapshot,
                             item.Invoice.GuestName,
                             item.Invoice.CustomerMobileSnapshot,
@@ -119,6 +126,9 @@ public sealed partial class ReportService
                                 item.InvoiceNumber ?? item.Id.ToString(),
                                 customerName, customerMobile, serviceName, employeeNames,
                                 item.Quantity.ToString("0.###"))
+                            {
+                                Branch = item.BranchCode + " - " + item.BranchName
+                            }
                         };
                     }).ToArray();
                     break;
