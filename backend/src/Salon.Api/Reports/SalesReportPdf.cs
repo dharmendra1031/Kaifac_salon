@@ -674,6 +674,7 @@ public static class SalesReportPdf
         table.Columns.Add("CurrencyCode", typeof(string));
         table.Columns.Add("CashierName", typeof(string));
         table.Columns.Add("InvoiceAmount", typeof(decimal));
+        table.Columns.Add("StaffName", typeof(string));
 
         foreach (var row in report.Rows)
         {
@@ -695,7 +696,8 @@ public static class SalesReportPdf
                 row.NetSales,
                 row.CurrencyCode,
                 row.CashierName,
-                row.InvoiceAmount);
+                row.InvoiceAmount,
+                row.StaffName);
         }
 
         return table;
