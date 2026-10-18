@@ -406,6 +406,7 @@ public sealed partial class ReportService
                             item.ItemCodeSnapshot,
                             item.ItemNameEnglishSnapshot,
                             item.ItemNameArabicSnapshot,
+                            item.LineType,
                             item.Quantity
                         })
                         .ToArrayAsync(token);
@@ -439,14 +440,26 @@ public sealed partial class ReportService
                         {
                             // One compact bilingual line per sold item, without
                             // mixing any staff or branch text into item names.
-                            Items = string.Join(Environment.NewLine, group.Select(line =>
-                            {
-                                var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
-                                    ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
-                                var title = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
-                                    ? english : english + " / " + line.ItemNameArabicSnapshot;
-                                return title + "  × " + line.Quantity.ToString("0.###");
-                            })),
+                            Items = string.Join(Environment.NewLine,
+                                group.Where(line => line.LineType != InvoiceLineTypes.Product)
+                                    .Select(line =>
+                                    {
+                                        var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                            ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
+                                        var title = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                            ? english : english + " / " + line.ItemNameArabicSnapshot;
+                                        return title + "  × " + line.Quantity.ToString("0.###");
+                                    })),
+                            Products = string.Join(Environment.NewLine,
+                                group.Where(line => line.LineType == InvoiceLineTypes.Product)
+                                    .Select(line =>
+                                    {
+                                        var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                            ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
+                                        var title = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                            ? english : english + " / " + line.ItemNameArabicSnapshot;
+                                        return title + "  × " + line.Quantity.ToString("0.###");
+                                    })),
                             Staff = string.Join(", ", group.Select(line =>
                                 employeeNamesByLine.TryGetValue(line.Id, out var names)
                                     ? names : string.Empty)
@@ -496,7 +509,9 @@ public sealed partial class ReportService
                                     invoiceItems.TryGetValue(item.Id, out var quantityInfo)
                                         ? quantityInfo.Quantity.ToString("0.###") : "")
                                 {
-                                    Branch = item.BranchCode + " - " + item.BranchName
+                                    Branch = item.BranchCode + " - " + item.BranchName,
+                                    Product = invoiceItems.TryGetValue(item.Id, out var productInfo)
+                                        ? productInfo.Products : ""
                                 }
                             };
                         })
