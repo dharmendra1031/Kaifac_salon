@@ -36,9 +36,7 @@ public static class SalesStructuredDetailPdf
         var showProductColumn =
             (report.ReportKey is "sales-summary" or "invoice-wise-sales") &&
             rows.Any(row => !string.IsNullOrWhiteSpace(row.Sales?.Product));
-        var resource = report.ReportKey == "branch-performance"
-            ? "Salon.Api.Reports.BranchWiseSalesDetails.rdlc"
-            : showProductColumn
+        var resource = showProductColumn
                 ? "Salon.Api.Reports.DateWiseSalesDetails.rdlc"
             : isInvoiceLevel
                 ? "Salon.Api.Reports.SalesInvoiceDetails.rdlc"
