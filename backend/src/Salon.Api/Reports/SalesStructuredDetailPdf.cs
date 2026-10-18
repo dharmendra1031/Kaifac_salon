@@ -33,7 +33,8 @@ public static class SalesStructuredDetailPdf
             or "net-sales-vs-gross-sales";
         var isFinancial = report.ReportKey is "discount-report" or "refund-return-report"
             or "cancelled-invoice-report" or "void-invoice-report" or "tax-vat-sales-report";
-        var showProductColumn = report.ReportKey == "sales-summary" &&
+        var showProductColumn =
+            report.ReportKey is "sales-summary" or "invoice-wise-sales" &&
             rows.Any(row => !string.IsNullOrWhiteSpace(row.Sales?.Product));
         var resource = report.ReportKey == "branch-performance"
             ? "Salon.Api.Reports.BranchWiseSalesDetails.rdlc"
@@ -138,6 +139,7 @@ public static class SalesStructuredDetailPdf
             "sales-summary" => Both("Service Name", "اسم الخدمة"),
             "net-sales-vs-gross-sales" => Both("Branch", "الفرع"),
             "discount-report" => Both("Discount Type", "نوع الخصم"),
+            "invoice-wise-sales" when showProductColumn => Both("Service Name", "اسم الخدمة"),
             "invoice-wise-sales" or "cancelled-invoice-report" => Both("Invoice Items", "بنود الفاتورة"),
             "product-wise-sales" => Both("Product", "المنتج"),
             "refund-return-report" => Both("Returned Item", "الصنف المرتجع"),
