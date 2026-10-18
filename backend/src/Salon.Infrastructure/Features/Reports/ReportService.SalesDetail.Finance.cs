@@ -1136,6 +1136,8 @@ public sealed partial class ReportService
                             item.GuestName,
                             item.CustomerMobileSnapshot,
                             item.GuestMobileNormalized,
+                            CustomerRecordMobile = item.Customer != null
+                                ? item.Customer.MobileNormalized : null,
                             item.GrandTotalAmount,
                             item.RefundedAmount
                         })
@@ -1145,6 +1147,10 @@ public sealed partial class ReportService
                         await GetPrimaryEmployeeNamesByInvoiceAsync(
                             invoicePage.Select(item => item.Id).ToArray(),
                             token);
+                    var invoiceLineDetails = await GetInvoiceLinePrintDetailsAsync(
+                        branch.SalonId,
+                        invoicePage.Select(item => item.Id).ToArray(),
+                        asOfUtc, token);
 
                     rows = invoicePage
                         .Select(item =>
@@ -1168,10 +1174,19 @@ public sealed partial class ReportService
                                 Sales = new(
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? item.Id.ToString(), customerName,
-                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
-                                    "", employeeText.Replace(" · Employee: ", ""), "1")
+                                    ReportCustomerMobile(
+                                        item.CustomerMobileSnapshot,
+                                        item.GuestMobileNormalized,
+                                        item.CustomerRecordMobile),
+                                    invoiceLineDetails.TryGetValue(item.Id, out var serviceLines)
+                                        ? serviceLines.Services : string.Empty,
+                                    employeeText.Replace(" · Employee: ", ""),
+                                    invoiceLineDetails.TryGetValue(item.Id, out var quantityLines)
+                                        ? quantityLines.TotalQuantity.ToString("0.###") : "0")
                                 {
-                                    Branch = item.BranchCode + " - " + item.BranchName
+                                    Branch = item.BranchCode + " - " + item.BranchName,
+                                    Product = invoiceLineDetails.TryGetValue(item.Id, out var productLines)
+                                        ? productLines.Products : string.Empty
                                 }
                             };
                         })
