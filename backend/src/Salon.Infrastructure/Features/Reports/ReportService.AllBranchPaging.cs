@@ -23,7 +23,7 @@ public sealed partial class ReportService
     private static readonly HashSet<string> NativeAllBranchDetailKeys =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "daily-sales", "net-sales-vs-gross-sales", "branch-performance",
+            "daily-sales", "sales-summary", "net-sales-vs-gross-sales", "branch-performance",
             "new-customer-by-branch", "branch-collection-report",
             "branch-wise-payment-method", "branch-service-performance",
             "customer-birthday-report"
