@@ -247,6 +247,7 @@ const salesDetailColumns: Record<string, readonly SalesDetailColumn[]> = {
 };
 
 const customerInsightHeadings: Record<string, readonly [string, string, string, string, string]> = {
+  'branch-wise-activity': ['Branch', 'Last Activity', 'Events', 'Active Users', 'Action Types'],
   'branch-new-vs-existing-customers': ['Branch', 'Customer Classification', 'Total Customers', 'New Customers', 'Existing Customers'],
   'customer-retention-report': ['Customer', 'Mobile / Period', 'Invoices', 'Net Sales', 'Average Invoice'],
   'customer-retention': ['Customer', 'Mobile / Period', 'Invoices', 'Net Sales', 'Average Invoice'],
@@ -379,7 +380,8 @@ export function ReportsPage() {
     reportKey === 'branch-sales-comparison' ||
     reportKey === 'branch-wise-collection' ||
     reportKey === 'net-sales-vs-gross-sales' ||
-    reportKey === 'new-customer-by-branch';
+    reportKey === 'new-customer-by-branch' ||
+    reportKey === 'branch-wise-activity';
 
   const selectedBranchId = usesBranchFilter
     ? reportKey === 'daily-sales'
@@ -1414,7 +1416,7 @@ export function ReportsPage() {
                   </thead>
                   <tbody>
                     {(activeTabularReport?.rows ?? []).map((item, index) => {
-                      const isBranchCustomerReport = reportKey === 'branch-new-vs-existing-customers';
+                      const isBranchCustomerReport = reportKey === 'branch-new-vs-existing-customers' || reportKey === 'branch-wise-activity';
                       return (
                         <tr key={item.key}>
                           <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
