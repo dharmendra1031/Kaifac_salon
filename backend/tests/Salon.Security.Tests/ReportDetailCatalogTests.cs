@@ -7,6 +7,14 @@ namespace Salon.Security.Tests;
 public sealed class ReportDetailCatalogTests
 {
     [Fact]
+    public void AllEmbeddedRdlcReportsPassDatasetLayoutAndMergedTotalContracts()
+    {
+        // Guard all sales, stock, appointment, purchase, audit and POS PDFs.
+        // Broken ColSpan cells must fail in CI, before the API starts.
+        ReportContractValidator.ValidateEmbeddedContracts();
+    }
+
+    [Fact]
     public void ReadyTabularReportsRenderPdfWithSampleData_AllRdlcPageWidthsStayPrintable()
     {
         // Every embedded report (Sales, POS, appointments, stock, finance, etc.)
