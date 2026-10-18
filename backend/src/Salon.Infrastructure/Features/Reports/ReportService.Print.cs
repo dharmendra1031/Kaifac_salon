@@ -584,14 +584,6 @@ public sealed partial class ReportService
                 branch,
                 token);
 
-        var employeeNames =
-            await GetPrimaryEmployeeNamesByServiceAsync(
-                branch,
-                from,
-                to,
-                asOfUtc,
-                token);
-
         var data = await _dbContext.InvoiceLines
             .AsNoTracking()
             .Where(item =>
@@ -667,10 +659,7 @@ public sealed partial class ReportService
                     string.Empty,
 
                     item.ItemCode,
-                    FormatLocalizedReportName(item.ItemName, item.ItemNameArabic) +
-                    (employeeNames.TryGetValue(item.ItemCode, out var names)
-                        ? Environment.NewLine + "Employee / الموظف: " + names
-                        : string.Empty),
+                    FormatLocalizedReportName(item.ItemName, item.ItemNameArabic),
 
                     item.Quantity,
 
