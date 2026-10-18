@@ -140,7 +140,7 @@ public static class SalesStructuredDetailPdf
         var valueHeading = report.ReportKey switch
         {
             "net-sales-vs-gross-sales" => Both("Gross Sales", "إجمالي المبيعات"),
-            "sales-summary" => Both("Line Amount", "مبلغ البند"),
+            "sales-summary" => Both("Gross Amount", "المبلغ الإجمالي"),
             "refund-return-report" => Both("Return Amount", "قيمة المرتجع"),
             "tax-vat-sales-report" => Both("Tax Amount", "قيمة الضريبة"),
             "discount-report" => Both("Discount Amount", "مبلغ الخصم"),
