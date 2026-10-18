@@ -57,6 +57,7 @@
         <Field Name="SalonName"><DataField>SalonName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="Logo"><DataField>Logo</DataField><rd:TypeName>System.Byte[]</rd:TypeName></Field>
         <Field Name="LogoMimeType"><DataField>LogoMimeType</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="HasLogo"><DataField>HasLogo</DataField><rd:TypeName>System.Boolean</rd:TypeName></Field>
       </Fields>
       <rd:DataSetInfo><rd:DataSetName>ReportsDataSet</rd:DataSetName><rd:TableName>ReportBranding</rd:TableName></rd:DataSetInfo>
     </DataSet>
@@ -70,6 +71,7 @@
             <Value>=First(Fields!Logo.Value, "ReportBranding")</Value>
             <MIMEType>=First(Fields!LogoMimeType.Value, "ReportBranding")</MIMEType>
             <Sizing>FitProportional</Sizing>
+            <Visibility><Hidden>=Not First(Fields!HasLogo.Value, "ReportBranding")</Hidden></Visibility>
             <Top>0.08cm</Top>
             <Left>12.55cm</Left>
             <Height>1.35cm</Height>
@@ -183,7 +185,7 @@
               <Paragraph>
                 <TextRuns>
                   <TextRun>
-                    <Value>=IIF(Parameters!FromValue.Value = Parameters!ToValue.Value, Parameters!KeyHeading.Value &amp; ": " &amp; Parameters!FromValue.Value, Parameters!FromLabel.Value &amp; ": " &amp; Parameters!FromValue.Value &amp; "  " &amp; Parameters!ToLabel.Value &amp; ": " &amp; Parameters!ToValue.Value)</Value>
+                    <Value>=IIF(Parameters!FromValue.Value = Parameters!ToValue.Value, Parameters!FromLabel.Value &amp; ": " &amp; Parameters!FromValue.Value, Parameters!FromLabel.Value &amp; ": " &amp; Parameters!FromValue.Value &amp; "  " &amp; Parameters!ToLabel.Value &amp; ": " &amp; Parameters!ToValue.Value)</Value>
                     <Style>
                       <FontWeight>Bold</FontWeight>
                       <Color>#111827</Color>
