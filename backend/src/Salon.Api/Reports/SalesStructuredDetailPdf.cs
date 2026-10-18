@@ -33,7 +33,9 @@ public static class SalesStructuredDetailPdf
             or "net-sales-vs-gross-sales";
         var isFinancial = report.ReportKey is "discount-report" or "refund-return-report"
             or "cancelled-invoice-report" or "void-invoice-report" or "tax-vat-sales-report";
-        var resource = report.ReportKey == "sales-summary"
+        var showProductColumn = report.ReportKey == "sales-summary" &&
+            rows.Any(row => !string.IsNullOrWhiteSpace(row.Sales?.Product));
+        var resource = showProductColumn
             ? "Salon.Api.Reports.DateWiseSalesDetails.rdlc"
             : isInvoiceLevel
                 ? "Salon.Api.Reports.SalesInvoiceDetails.rdlc"
@@ -58,7 +60,7 @@ public static class SalesStructuredDetailPdf
         if (!isFinancial) table.Columns.Add("BranchText", typeof(string));
         table.Columns.Add("MobileText", typeof(string));
         table.Columns.Add("PrimaryText", typeof(string));
-        if (report.ReportKey == "sales-summary")
+        if (showProductColumn)
             table.Columns.Add("ProductText", typeof(string));
         table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("QuantityText", typeof(string));
@@ -91,7 +93,7 @@ public static class SalesStructuredDetailPdf
                 values.Add(branchText);
             }
             values.AddRange(new object[] { mobile, item });
-            if (report.ReportKey == "sales-summary") values.Add(f.Product);
+            if (showProductColumn) values.Add(f.Product);
             values.AddRange(new object[] { f.Staff, f.Quantity });
             if (isFinancial) values.Add(reason);
             values.Add(row.Value);
