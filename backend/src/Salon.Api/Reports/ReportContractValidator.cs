@@ -348,12 +348,81 @@ public static class ReportContractValidator
                     $"RDLC '{resourceName}' tablix width {tablixWidth:0.###}cm exceeds " +
                     $"report width {reportWidth:0.###}cm.");
             }
+
+            ValidateTablixCellSpans(tablix, resourceName);
         }
 
         ValidateManagementHeaderLayout(
             document,
             resourceName,
             toleranceCm);
+    }
+
+
+    // In RDLC a ColSpan covers physical TablixCell slots. The covered slots
+    // must be present but have no CellContents; otherwise the PDF renderer
+    // fails at runtime with an invalid TablixCell (the Total-row regression).
+    private static void ValidateTablixCellSpans(XElement tablix, string resourceName)
+    {
+        var body = tablix.Elements().FirstOrDefault(element =>
+            IsElement(element, "TablixBody"));
+        if (body is null)
+        {
+            return;
+        }
+
+        var tablixName = (string?)tablix.Attribute("Name") ?? "<unnamed>";
+        var rows = body.Descendants()
+            .Where(element => IsElement(element, "TablixRow"));
+
+        var rowIndex = 0;
+        foreach (var row in rows)
+        {
+            rowIndex++;
+            var cells = row.Descendants()
+                .FirstOrDefault(element => IsElement(element, "TablixCells"))
+                ?.Elements()
+                .Where(element => IsElement(element, "TablixCell"))
+                .ToArray();
+
+            if (cells is null)
+            {
+                continue;
+            }
+
+            for (var cellIndex = 0; cellIndex < cells.Length; cellIndex++)
+            {
+                var contents = cells[cellIndex].Elements().FirstOrDefault(element =>
+                    IsElement(element, "CellContents"));
+                var spanText = contents?.Elements()
+                    .FirstOrDefault(element => IsElement(element, "ColSpan"))
+                    ?.Value;
+                if (!int.TryParse(spanText, NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out var span) || span <= 1)
+                {
+                    continue;
+                }
+
+                if (cellIndex + span > cells.Length)
+                {
+                    throw new InvalidOperationException(
+                        $"RDLC '{resourceName}', tablix '{tablixName}', row {rowIndex}: " +
+                        $"ColSpan {span} exceeds the row's {cells.Length} cells.");
+                }
+
+                for (var covered = cellIndex + 1; covered < cellIndex + span; covered++)
+                {
+                    if (cells[covered].Elements().Any(element =>
+                            IsElement(element, "CellContents")))
+                    {
+                        throw new InvalidOperationException(
+                            $"RDLC '{resourceName}', tablix '{tablixName}', row {rowIndex}, " +
+                            $"cell {covered + 1} contains content covered by ColSpan {span}. " +
+                            "Use an empty TablixCell for every covered column.");
+                    }
+                }
+            }
+        }
     }
 
     private static void ValidateManagementHeaderLayout(
