@@ -369,27 +369,10 @@ export function ReportsPage() {
 
   const isSingleDateReport = singleDateReportKeys.has(reportKey);
   const supportsDetails = definition.supportsDetails;
-  const usesBranchFilter =
-    supportsDetails || categoryKey === 'branch-reports' || reportKey === 'branch-performance' ||
-    reportKey === 'daily-closing-report' || Boolean(customerInsightHeadings[reportKey]);
-
-  const allowsAllBranches =
-    reportKey === 'daily-sales' ||
-    categoryKey === 'branch-reports' ||
-    reportKey === 'branch-performance' ||
-    reportKey === 'branch-sales-comparison' ||
-    reportKey === 'branch-wise-collection' ||
-    reportKey === 'net-sales-vs-gross-sales' ||
-    reportKey === 'new-customer-by-branch' ||
-    reportKey === 'branch-wise-activity';
-
-  const selectedBranchId = usesBranchFilter
-    ? reportKey === 'daily-sales'
-      ? branchFilterId === 0 ? null : branchFilterId ?? session?.user.currentBranchId ?? null
-      : allowsAllBranches
-        ? branchFilterId
-        : branchFilterId ?? session?.user.currentBranchId ?? null
-    : null;
+  // Every report defaults to all branches authorized for the current user.
+  // A concrete selection narrows that report to one branch.
+  const usesBranchFilter = true;
+  const selectedBranchId = branchFilterId;
 
   // Sales-only filters; unrelated report screens retain their existing behavior.
   const salesFilterFields: Record<string, readonly (keyof ReportFilterSelection)[]> = {
@@ -715,7 +698,8 @@ export function ReportsPage() {
   ]);
 
   useEffect(() => {
-    if (!token || !definition.isAvailable || reportKey === 'daily-closing-report') {
+    if (!token || !definition.isAvailable ||
+        (reportKey === 'daily-closing-report' && selectedBranchId !== null)) {
       setTabularReport(null);
       setError(null);
       return;
@@ -882,8 +866,8 @@ export function ReportsPage() {
       : new Intl.NumberFormat(numberLocale).format(item.value || item.count);
   };
   const salesHeadings = salesReportHeaders[reportKey];
-  const activeSalesDetailColumns = reportKey === 'daily-sales' && selectedBranchId === null
-    ? [...(salesDetailColumns[reportKey] ?? []), ['Branch', 'branch'] as const]
+  const activeSalesDetailColumns = selectedBranchId === null && salesDetailColumns[reportKey]
+    ? [...salesDetailColumns[reportKey], ['Branch', 'branch'] as const]
     : (salesDetailColumns[reportKey] ?? []);
   const compactSalesColumns =
     viewMode === 'summary' &&
@@ -1093,7 +1077,6 @@ export function ReportsPage() {
               setReportFilters({});
               setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
-              setBranchFilterId((current) => current === 0 ? null : current);
               setReportKey(nextReportKey);
             }}
           >
@@ -1121,12 +1104,7 @@ export function ReportsPage() {
                 setReportFilterOptions(emptyReportFilterOptions());
               }}
             >
-              <option value="">
-                {t(allowsAllBranches && reportKey !== 'daily-sales' ? 'All Branches' : 'Current branch')}
-              </option>
-              {reportKey === 'daily-sales' && (
-                <option value="0">{t('All Branches')}</option>
-              )}
+              <option value="">{t('All Branches')}</option>
               {(session?.user.branches ?? []).map((branch) => (
                 <option key={branch.branchId} value={branch.branchId}>
                   {branch.code} · {branch.name}
@@ -1286,7 +1264,7 @@ export function ReportsPage() {
           canPrint={session?.user.permissions.includes('reports.export') ?? false}
         />
       )}
-      {definition.isAvailable && reportKey !== 'daily-closing-report' && (
+      {definition.isAvailable && (reportKey !== 'daily-closing-report' || selectedBranchId === null) && (
         <>
           {viewMode === 'summary' && hasActiveReportData && !hasSelectedSalesFilters &&
             !(reportKey === 'daily-sales' && selectedBranchId === null) && (
