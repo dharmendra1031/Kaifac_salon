@@ -72,19 +72,11 @@ public sealed partial class ReportService
             }
             else
             {
-                // An ungrouped PDF row must identify its originating branch.
-                combined = combined.Select(item => item with
-                {
-                    ItemName = string.IsNullOrWhiteSpace(item.ItemName)
-                        ? item.ItemName
-                        : item.BranchCode + " · " + item.ItemName,
-                    // Invoice numbers already carry their branch code. Keep
-                    // Customer Name limited to the actual customer, not branch text.
-                    CustomerName = reportKey == "invoice-wise-sales" ||
-                        string.IsNullOrWhiteSpace(item.CustomerName)
-                            ? item.CustomerName
-                            : item.BranchCode + " · " + item.CustomerName
-                }).ToArray();
+                // Keep source fields pure: a service name, staff name and
+                // customer name must not contain an unrelated branch code.
+                // BranchCode/BranchName remain in each row for branch-aware
+                // layouts and data exports.
+                // The invoice number already contains its original branch code.
             }
 
             // Multi-branch invoice summaries must follow business-date order
