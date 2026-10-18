@@ -52,7 +52,8 @@ public sealed partial class ReportService
                 // Date-wise PDF: one consolidated business-date row, not an
                 // unexplained duplicate date for each branch.
                 combined = combined.GroupBy(item => item.Date)
-                    .OrderBy(group => group.Key)
+                    .OrderBy(group => DateOnly.ParseExact(
+                        group.Key, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture))
                     .Select(group =>
                     {
                         var first = group.First();
