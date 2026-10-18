@@ -242,9 +242,9 @@
           <Tablix Name="CustomerWiseSalesTable">
             <TablixBody>
               <TablixColumns><TablixColumn>
-                  <Width>1.16cm</Width>
+                  <Width>1.3cm</Width>
                 </TablixColumn><TablixColumn>
-                  <Width>3.775cm</Width>
+                  <Width>3.485cm</Width>
                 </TablixColumn><TablixColumn>
                   <Width>2.633cm</Width>
                 </TablixColumn><TablixColumn>
@@ -256,7 +256,7 @@
                 </TablixColumn><TablixColumn>
                   <Width>2.482cm</Width>
                 </TablixColumn><TablixColumn>
-                  <Width>1.65cm</Width>
+                  <Width>1.8cm</Width>
                 </TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
