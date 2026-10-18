@@ -198,6 +198,10 @@ public static class SalesStructuredDetailPdf
                 "ShowBranchColumn", report.BranchId == 0 &&
                     report.ReportKey is not ("branch-performance" or "net-sales-vs-gross-sales")
                         ? "True" : "False"));
+            local.SetParameters(new ReportParameter(
+                "ShowQuantityTotal", report.ReportKey is
+                    ("daily-sales" or "sales-summary" or "invoice-wise-sales")
+                        ? "True" : "False"));
         }
         if (isFinancial)
             local.SetParameters(new ReportParameter(
