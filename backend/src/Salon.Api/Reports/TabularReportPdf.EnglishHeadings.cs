@@ -14,6 +14,9 @@ public static partial class TabularReportPdf
                 new("Service Code", "Service", "Employee / Details", "Qty", "Net Sales", "Tax"),
             "customer-wise-sales" =>
                 new("Customer ID", "Customer", "Mobile / Invoice Details", "Invoices", "Net Sales", "Refunds"),
+            "branch-wise-activity" =>
+                new("Branch ID", "Branch", "Latest Activity", "Events", "Active Users", "Action Types"),
+
             "branch-new-vs-existing-customers" =>
                 new("Branch ID", "Branch", "Classification", "Total Customers", "New Customers", "Existing Customers"),
 
