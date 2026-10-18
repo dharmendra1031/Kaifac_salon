@@ -1270,8 +1270,8 @@ export function ReportsPage() {
       {definition.isAvailable && (reportKey !== 'daily-closing-report' || selectedBranchId === null) && (
         <>
           {viewMode === 'summary' && hasActiveReportData && !hasSelectedSalesFilters &&
-            !(categoryKey === 'sales-reports' && selectedBranchId === null &&
-              reportKey !== 'branch-performance') && (
+            !((categoryKey === 'sales-reports' || categoryKey === 'sales') &&
+              selectedBranchId === null && reportKey !== 'branch-performance') && (
             <section className="shopify-summary-grid">
               {(categoryKey !== 'sales' && categoryKey !== 'sales-reports'
                 ? [
