@@ -29,6 +29,7 @@
           <DataField>PrimaryText</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
+        <Field Name="ProductText"><DataField>ProductText</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="SecondaryText">
           <DataField>SecondaryText</DataField>
           <rd:TypeName>System.String</rd:TypeName>
