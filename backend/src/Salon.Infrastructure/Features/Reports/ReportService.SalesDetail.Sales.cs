@@ -205,7 +205,7 @@ public sealed partial class ReportService
             case "customer-wise-sales":
             case "net-sales-vs-gross-sales":
                 {
-                    var reportBranchIds = reportKey == "net-sales-vs-gross-sales"
+                    var reportBranchIds = reportKey is "net-sales-vs-gross-sales" or "customer-wise-sales"
                         ? (await GetFilteredAuthorizedReportBranchesAsync(
                             branchFilterId, token))
                             .Select(item => item.BranchId)
@@ -316,11 +316,15 @@ public sealed partial class ReportService
 
             case "invoice-wise-sales":
                 {
+                    var invoiceBranchIds = branchFilterId is null
+                        ? (await GetFilteredAuthorizedReportBranchesAsync(null, token))
+                            .Select(item => item.BranchId).ToArray()
+                        : new[] { branch.BranchId };
                     var invoices = _dbContext.SalonInvoices
                         .AsNoTracking()
                         .Where(item =>
                             item.SalonId == branch.SalonId &&
-                            item.BranchId == branch.BranchId &&
+                            invoiceBranchIds.Contains(item.BranchId) &&
                             item.Status == InvoiceStatuses.Posted &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
@@ -347,6 +351,8 @@ public sealed partial class ReportService
                             item.Id,
                             item.InvoiceNumber,
                             item.LocalBusinessDate,
+                            BranchCode = item.Branch.Code,
+                            BranchName = item.Branch.Name,
                             item.CustomerNameSnapshot,
                             item.CustomerMobileSnapshot,
                             item.GuestName,
@@ -468,6 +474,9 @@ public sealed partial class ReportService
                                     invoiceItems.TryGetValue(item.Id, out var staffInfo) ? staffInfo.Staff : "",
                                     invoiceItems.TryGetValue(item.Id, out var quantityInfo)
                                         ? quantityInfo.Quantity.ToString("0.###") : "")
+                                {
+                                    Branch = item.BranchCode + " - " + item.BranchName
+                                }
                             };
                         })
                         .ToArray();
