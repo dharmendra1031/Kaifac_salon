@@ -29,6 +29,7 @@
           <DataField>CustomerName</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
+        <Field Name="StaffName"><DataField>StaffName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="CustomerMobile">
           <DataField>CustomerMobile</DataField>
           <rd:TypeName>System.String</rd:TypeName>
@@ -253,30 +254,10 @@
           </Textbox>
           <Tablix Name="InvoiceWiseSalesTable">
             <TablixBody>
-              <TablixColumns><TablixColumn>
-                  <Width>1.1cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>2.1cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>3.6cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>1.9cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>1.8cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>1.65cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>1.55cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>1.4cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>1.55cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>2.15cm</Width>
-                </TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>0.70cm</Width></TablixColumn><TablixColumn><Width>1.70cm</Width></TablixColumn><TablixColumn><Width>3.65cm</Width></TablixColumn><TablixColumn><Width>2.25cm</Width></TablixColumn><TablixColumn><Width>2.35cm</Width></TablixColumn><TablixColumn><Width>1.65cm</Width></TablixColumn><TablixColumn><Width>1.40cm</Width></TablixColumn><TablixColumn><Width>1.20cm</Width></TablixColumn><TablixColumn><Width>1.10cm</Width></TablixColumn><TablixColumn><Width>1.25cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
-                  <Height>0.98cm</Height>
+                  <Height>1.15cm</Height>
                   <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSalesTable_Serial_0">
@@ -398,6 +379,43 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "اسم العميل" &amp; vbCrLf &amp; "Customer Name", "Customer Name" &amp; vbCrLf &amp; "اسم العميل")</Value>
+                                  <Style>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <BackgroundColor>#214C74</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="InvoiceWiseSales_Staff_Header">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "اسم الموظف" &amp; vbCrLf &amp; "Staff Name", "Staff Name" &amp; vbCrLf &amp; "اسم الموظف")</Value>
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -793,6 +811,41 @@
                       </CellContents>
                     </TablixCell><TablixCell>
                       <CellContents>
+                        <Textbox Name="InvoiceWiseSales_Staff_Value">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!StaffName.Value</Value>
+                                  <Style>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>=IIF(Parameters!IsRtl.Value, "Right", "Left")</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
                         <Textbox Name="InvoiceWiseSales_3_Value">
                           <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
@@ -1007,14 +1060,14 @@
                   <Height>0.72cm</Height>
                   <TablixCells><TablixCell>
                       <CellContents>
-                        <Textbox Name="InvoiceWiseSalesTable_Serial_2">
+                        <Textbox Name="InvoiceWiseSales_Total_Merged">
                           <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
                           <Paragraphs>
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=""</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الإجمالي / Total", "Total / الإجمالي")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1023,7 +1076,7 @@
                                 </TextRun>
                               </TextRuns>
                               <Style>
-                                <TextAlign>Center</TextAlign>
+                                <TextAlign>Right</TextAlign>
                               </Style>
                             </Paragraph>
                           </Paragraphs>
@@ -1041,154 +1094,7 @@
                             <PaddingBottom>2pt</PaddingBottom>
                           </Style>
                         </Textbox>
-                      </CellContents>
-                    </TablixCell><TablixCell>
-                      <CellContents>
-                        <Textbox Name="InvoiceWiseSales_0_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=IIF(Parameters!IsRtl.Value, "الإجمالي", "Total")</Value>
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell><TablixCell>
-                      <CellContents>
-                        <Textbox Name="InvoiceWiseSales_1_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value />
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell><TablixCell>
-                      <CellContents>
-                        <Textbox Name="InvoiceWiseSales_2_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value />
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell><TablixCell>
-                      <CellContents>
-                        <Textbox Name="InvoiceWiseSales_3_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value />
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>2pt</PaddingLeft>
-                            <PaddingRight>2pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
+                        <ColSpan>6</ColSpan>
                       </CellContents>
                     </TablixCell><TablixCell>
                       <CellContents>
@@ -1379,7 +1285,7 @@
                 </TablixRow>
               </TablixRows>
             </TablixBody>
-            <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
+            <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
             <TablixRowHierarchy>
               <TablixMembers>
                 <TablixMember>
