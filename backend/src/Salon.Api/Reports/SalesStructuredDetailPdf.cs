@@ -51,8 +51,9 @@ public static class SalesStructuredDetailPdf
         table.Columns.Add("DateText", typeof(string));
         table.Columns.Add("InvoiceNumber", typeof(string));
         table.Columns.Add("SecondaryText", typeof(string));
-        // Dedicated Branch column is included only by SalesStructuredDetails.rdlc.
-        if (!isInvoiceLevel && !isFinancial) table.Columns.Add("BranchText", typeof(string));
+        // SalesStructuredRows is shared by structured and invoice-level layouts.
+        // Include BranchText in both so the table matches the RDLC/XSD contract.
+        if (!isFinancial) table.Columns.Add("BranchText", typeof(string));
         table.Columns.Add("MobileText", typeof(string));
         table.Columns.Add("PrimaryText", typeof(string));
         table.Columns.Add("EmployeeNames", typeof(string));
@@ -75,7 +76,7 @@ public static class SalesStructuredDetailPdf
             var item = report.ReportKey is "branch-performance" or "net-sales-vs-gross-sales" ? f.Branch : f.Item;
             var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
             var values = new List<object> { f.Date, f.Invoice, f.Customer };
-            if (!isInvoiceLevel && !isFinancial) values.Add(f.Branch);
+            if (!isFinancial) values.Add(f.Branch);
             values.AddRange(new object[] { mobile, item, f.Staff, f.Quantity });
             if (isFinancial) values.Add(reason);
             values.Add(row.Value);
