@@ -398,7 +398,8 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
         }
 
         var branch = await GetReportBranchAsync(branchFilterId, token);
-        var dailyBranches = (reportKey == "daily-sales" || reportKey == "sales-summary") && branchFilterId is null
+        var dailyBranches = (reportKey is "daily-sales" or "sales-summary" or
+            "invoice-wise-sales" or "customer-wise-sales") && branchFilterId is null
             ? await GetFilteredAuthorizedReportBranchesAsync(null, token)
             : null;
         var skip = (page - 1) * pageSize;
@@ -423,6 +424,8 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             "details",
             ((reportKey == "daily-sales" ||
               reportKey == "sales-summary" ||
+              reportKey == "invoice-wise-sales" ||
+              reportKey == "customer-wise-sales" ||
               reportKey == "branch-performance" ||
               reportKey == "net-sales-vs-gross-sales" ||
               reportKey == "new-customer-by-branch" ||
@@ -443,6 +446,8 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             segment.Rows,
             ((reportKey == "daily-sales" ||
               reportKey == "sales-summary" ||
+              reportKey == "invoice-wise-sales" ||
+              reportKey == "customer-wise-sales" ||
               reportKey == "branch-performance" ||
               reportKey == "net-sales-vs-gross-sales" ||
               reportKey == "new-customer-by-branch" ||
