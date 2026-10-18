@@ -950,7 +950,7 @@
                         </Textbox>
                         <ColSpan>2</ColSpan>
                       </CellContents>
-                    </TablixCell><TablixCell>
+                    </TablixCell><TablixCell /><TablixCell>
                       <CellContents>
                         <Textbox Name="DailySalesGrandTotal2">
                           <CanGrow>true</CanGrow>
