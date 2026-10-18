@@ -480,15 +480,22 @@ public static class ReportEndpoints
 
             // Separate customer, staff, date and item columns for these Sales Details.
             // All Summary and unrelated report routes remain unchanged.
-            if (isDetails && SalesStructuredDetailPdf.Supports(reportKey))
+            if (isDetails && (SalesStructuredDetailPdf.Supports(reportKey) ||
+                reportKey == "monthly-sales-summary"))
             {
+                // Dashboard Monthly Sales Details uses the same structured invoice
+                // lines as date-wise sales, not a generic composite Date/Detail cell.
+                // Preserve the management report's title and selected filters.
+                var detailReportKey = reportKey == "monthly-sales-summary"
+                    ? salesPrintKey
+                    : reportKey;
                 TabularReportResult? firstPage = null;
                 var detailRows = new List<TabularReportRowResult>();
                 var detailPageNumber = 1;
                 while (true)
                 {
                     var pageResult = await service.GetSalesDetailReportAsync(
-                        reportKey, from.Value, to.Value, snapshotUtc,
+                        detailReportKey, from.Value, to.Value, snapshotUtc,
                         detailPageNumber, 200, token, branchId, filters);
                     firstPage ??= pageResult;
                     detailRows.AddRange(pageResult.Rows);
