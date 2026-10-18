@@ -255,7 +255,7 @@
           </Textbox>
           <Tablix Name="DailySalesTable">
             <TablixBody>
-              <TablixColumns><TablixColumn><Width>0.75cm</Width></TablixColumn><TablixColumn><Width>2.1cm</Width></TablixColumn><TablixColumn><Width>3.85cm</Width></TablixColumn><TablixColumn><Width>1.7cm</Width></TablixColumn><TablixColumn><Width>2.1cm</Width></TablixColumn><TablixColumn><Width>2.1cm</Width></TablixColumn><TablixColumn><Width>1.65cm</Width></TablixColumn><TablixColumn><Width>1.5cm</Width></TablixColumn><TablixColumn><Width>3.05cm</Width></TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>0.75cm</Width></TablixColumn><TablixColumn><Width>1.95cm</Width></TablixColumn><TablixColumn><Width>3.85cm</Width></TablixColumn><TablixColumn><Width>2.25cm</Width></TablixColumn><TablixColumn><Width>2.55cm</Width></TablixColumn><TablixColumn><Width>1.95cm</Width></TablixColumn><TablixColumn><Width>1.3cm</Width></TablixColumn><TablixColumn><Width>1.25cm</Width></TablixColumn><TablixColumn><Width>2.95cm</Width></TablixColumn></TablixColumns>
               <TablixRows><TablixRow>
                   <Height>1.08cm</Height>
                   <TablixCells><TablixCell>
@@ -911,7 +911,7 @@
                       </CellContents>
                     </TablixCell></TablixCells>
                 </TablixRow><TablixRow>
-                  <Height>1.5cm</Height>
+                  <Height>0.75cm</Height>
                   <TablixCells><TablixCell>
                       <CellContents>
                         <Textbox Name="DailySalesGrandTotal0">
@@ -921,7 +921,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=""</Value>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الإجمالي / Total", "Total / الإجمالي")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -948,43 +948,7 @@
                             <PaddingBottom>3pt</PaddingBottom>
                           </Style>
                         </Textbox>
-                      </CellContents>
-                    </TablixCell><TablixCell>
-                      <CellContents>
-                        <Textbox Name="DailySalesGrandTotal1">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=""</Value>
-                                  <Style>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#e2e8f0</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#f1f5f9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
-                            <PaddingTop>3pt</PaddingTop>
-                            <PaddingBottom>3pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
+                        <ColSpan>2</ColSpan>
                       </CellContents>
                     </TablixCell><TablixCell>
                       <CellContents>
@@ -995,7 +959,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>="Total Invoices / إجمالي الفواتير" &amp; vbCrLf &amp; Sum(Fields!InvoiceCount.Value, "DailySalesRows")</Value>
+                                  <Value>=Sum(Fields!InvoiceCount.Value, "DailySalesRows")</Value>
                                   <Style>
                                     <FontSize>8pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1032,7 +996,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=""</Value>
+                                  <Value>=FormatNumber(Sum(Fields!InvoiceAmount.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1106,7 +1070,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>="Total Gross Sales / إجمالي المبيعات" &amp; vbCrLf &amp; FormatNumber(Sum(Fields!GrossSales.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Value>=FormatNumber(Sum(Fields!GrossSales.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>7.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1143,7 +1107,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=""</Value>
+                                  <Value>=FormatNumber(Sum(Fields!Discounts.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1180,7 +1144,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>=""</Value>
+                                  <Value>=FormatNumber(Sum(Fields!Tax.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
@@ -1217,7 +1181,7 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value>="Total Net Sales / صافي المبيعات" &amp; vbCrLf &amp; FormatNumber(Sum(Fields!NetSales.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
+                                  <Value>=FormatNumber(Sum(Fields!NetSales.Value, "DailySalesRows"), Parameters!CurrencyDecimalDigits.Value)</Value>
                                   <Style>
                                     <FontSize>8pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
