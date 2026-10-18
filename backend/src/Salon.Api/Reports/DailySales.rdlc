@@ -255,7 +255,7 @@
           </Textbox>
           <Tablix Name="DailySalesTable">
             <TablixBody>
-              <TablixColumns><TablixColumn><Width>0.95cm</Width></TablixColumn><TablixColumn><Width>1.95cm</Width></TablixColumn><TablixColumn><Width>3.65cm</Width></TablixColumn><TablixColumn><Width>2.3cm</Width></TablixColumn><TablixColumn><Width>2.55cm</Width></TablixColumn><TablixColumn><Width>1.8cm</Width></TablixColumn><TablixColumn><Width>1.65cm</Width></TablixColumn><TablixColumn><Width>1.2cm</Width></TablixColumn><TablixColumn><Width>2.75cm</Width></TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>1.25cm</Width></TablixColumn><TablixColumn><Width>1.95cm</Width></TablixColumn><TablixColumn><Width>3.65cm</Width></TablixColumn><TablixColumn><Width>2.30cm</Width></TablixColumn><TablixColumn><Width>2.40cm</Width></TablixColumn><TablixColumn><Width>1.80cm</Width></TablixColumn><TablixColumn><Width>1.65cm</Width></TablixColumn><TablixColumn><Width>1.20cm</Width></TablixColumn><TablixColumn><Width>2.60cm</Width></TablixColumn></TablixColumns>
               <TablixRows><TablixRow>
                   <Height>1.08cm</Height>
                   <TablixCells><TablixCell>
