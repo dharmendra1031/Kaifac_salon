@@ -97,6 +97,8 @@ public sealed partial class ReportService
                             item.Invoice.GuestName,
                             item.Invoice.CustomerMobileSnapshot,
                             item.Invoice.GuestMobileNormalized,
+                            CustomerRecordMobile = item.Invoice.Customer != null
+                                ? item.Invoice.Customer.MobileNormalized : null,
                             item.ItemNameEnglishSnapshot,
                             item.ItemNameArabicSnapshot,
                             item.ItemCodeSnapshot,
@@ -117,7 +119,7 @@ public sealed partial class ReportService
                             ? item.CustomerNameSnapshot
                             : !string.IsNullOrWhiteSpace(item.GuestName)
                                 ? item.GuestName : "Walk-in Customer";
-                        var customerMobile = ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized);
+                        var customerMobile = ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized, item.CustomerRecordMobile);
                         var localizedItemName = FormatLocalizedReportName(
                             string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
                                 ? item.ItemCodeSnapshot
@@ -263,6 +265,7 @@ public sealed partial class ReportService
                             item.CustomerMobileSnapshot,
                             item.GuestName,
                             item.GuestMobileNormalized,
+                            CustomerRecordMobile = item.Customer != null ? item.Customer.MobileNormalized : null,
                             item.GrossAmount,
                             item.GrandTotalAmount,
                             item.RefundedAmount
@@ -279,7 +282,7 @@ public sealed partial class ReportService
                         {
                             var invoiceNumber = item.InvoiceNumber ?? item.Id.ToString();
                             var customerName = item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer";
-                            var mobile = ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized);
+                            var mobile = ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized, item.CustomerRecordMobile);
                             var employeeText =
                                 employeeNamesByInvoice.TryGetValue(
                                     item.Id,
@@ -377,6 +380,7 @@ public sealed partial class ReportService
                             item.CustomerMobileSnapshot,
                             item.GuestName,
                             item.GuestMobileNormalized,
+                            CustomerRecordMobile = item.Customer != null ? item.Customer.MobileNormalized : null,
                             item.GrandTotalAmount,
                             item.RefundedAmount
                         })
@@ -457,7 +461,7 @@ public sealed partial class ReportService
                                 ?? "Walk-in Customer";
 
                             var mobile =
-                                ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized);
+                                ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized, item.CustomerRecordMobile);
 
                             var itemDetails =
                                 detailByInvoice.TryGetValue(
