@@ -196,7 +196,8 @@ public static class SalesStructuredDetailPdf
                 "IsDailySalesDetail", report.ReportKey is "daily-sales" or "sales-summary" ? "True" : "False"));
             local.SetParameters(new ReportParameter(
                 "ShowBranchColumn", report.BranchId == 0 &&
-                    report.ReportKey is ("daily-sales" or "sales-summary") ? "True" : "False"));
+                    report.ReportKey is not ("branch-performance" or "net-sales-vs-gross-sales")
+                        ? "True" : "False"));
         }
         if (isFinancial)
             local.SetParameters(new ReportParameter(
