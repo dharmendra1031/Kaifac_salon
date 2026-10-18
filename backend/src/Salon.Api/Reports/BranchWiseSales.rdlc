@@ -222,9 +222,9 @@
           <Tablix Name="BranchWiseSalesTable">
             <TablixBody>
               <TablixColumns><TablixColumn>
-                  <Width>1.16cm</Width>
+                  <Width>1.3cm</Width>
                 </TablixColumn><TablixColumn>
-                  <Width>3.295cm</Width>
+                  <Width>3.005cm</Width>
                 </TablixColumn><TablixColumn>
                   <Width>1.6cm</Width>
                 </TablixColumn><TablixColumn>
@@ -238,7 +238,7 @@
                 </TablixColumn><TablixColumn>
                   <Width>2.076cm</Width>
                 </TablixColumn><TablixColumn>
-                  <Width>1.65cm</Width>
+                  <Width>1.8cm</Width>
                 </TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
