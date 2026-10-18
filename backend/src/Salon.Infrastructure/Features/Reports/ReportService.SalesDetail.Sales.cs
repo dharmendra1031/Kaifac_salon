@@ -39,13 +39,16 @@ public sealed partial class ReportService
                             .Select(item => item.BranchId).ToArray()
                         : new[] { branch.BranchId };
 
-                    // One row per service line; multiple assigned staff do not
-                    // multiply service amounts or invoice line counts.
+                    // One row per sold line (services for Daily, services and
+                    // products for Date-wise). Do not multiply amounts when
+                    // multiple staff are assigned to the same line.
                     var filteredLines = _dbContext.InvoiceLines.AsNoTracking()
                         .Where(item => item.SalonId == branch.SalonId &&
                             salesBranchIds.Contains(item.Invoice.BranchId) &&
                             item.Invoice.Status == InvoiceStatuses.Posted &&
-                            item.LineType == InvoiceLineTypes.Service &&
+                            (item.LineType == InvoiceLineTypes.Service ||
+                             (reportKey == "sales-summary" &&
+                              item.LineType == InvoiceLineTypes.Product)) &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.Invoice.CreatedAtUtc <= asOfUtc)
                         .Where(item =>
@@ -87,6 +90,7 @@ public sealed partial class ReportService
                             item.ItemNameEnglishSnapshot,
                             item.ItemNameArabicSnapshot,
                             item.ItemCodeSnapshot,
+                            item.LineType,
                             item.ChargedUnitPriceSnapshot,
                             item.Quantity,
                             item.LineTotalAmount
@@ -104,11 +108,15 @@ public sealed partial class ReportService
                                 ? item.GuestName : "Walk-in Customer";
                         var customerMobile = item.CustomerMobileSnapshot ??
                             item.GuestMobileNormalized ?? string.Empty;
-                        var serviceName = FormatLocalizedReportName(
+                        var localizedItemName = FormatLocalizedReportName(
                             string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
                                 ? item.ItemCodeSnapshot
                                 : item.ItemNameEnglishSnapshot,
                             item.ItemNameArabicSnapshot);
+                        var serviceName = reportKey == "sales-summary"
+                            ? (item.LineType == InvoiceLineTypes.Product
+                                ? "Product / منتج: " : "Service / خدمة: ") + localizedItemName
+                            : localizedItemName;
 
                         // Never attribute an unassigned line to a cashier.
                         var employeeNames = employees.TryGetValue(item.Id, out var assigned)
