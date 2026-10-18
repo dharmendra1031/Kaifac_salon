@@ -98,7 +98,7 @@ public sealed partial class ReportService
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? "",
                                     item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
                                         ? item.ItemNameEnglishSnapshot
                                         : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
@@ -250,7 +250,7 @@ public sealed partial class ReportService
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? item.Id.ToString(),
                                     customerName,
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     cancelledItems.TryGetValue(item.Id, out var names) ? names : "",
                                     cancelledStaff.TryGetValue(item.Id, out var staff) ? staff : "", "1")
                                 {
@@ -327,7 +327,7 @@ public sealed partial class ReportService
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? item.Id.ToString(),
                                     item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     "Voided", employeeText.Replace(" · Employee: ", ""), "1")
                                 {
                                     Reason = item.VoidReason ?? "No reason recorded"
@@ -406,7 +406,7 @@ public sealed partial class ReportService
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? "",
                                     item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
                                         ? item.ItemNameEnglishSnapshot
                                         : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
@@ -1168,7 +1168,7 @@ public sealed partial class ReportService
                                 Sales = new(
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? item.Id.ToString(), customerName,
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     "", employeeText.Replace(" · Employee: ", ""), "1")
                                 {
                                     Branch = item.BranchCode + " - " + item.BranchName
