@@ -246,6 +246,14 @@ const salesDetailColumns: Record<string, readonly SalesDetailColumn[]> = {
   ],
 };
 
+const customerInsightHeadings: Record<string, readonly [string, string, string, string, string]> = {
+  'branch-new-vs-existing-customers': ['Branch', 'Customer Classification', 'Total Customers', 'New Customers', 'Existing Customers'],
+  'customer-retention-report': ['Customer', 'Mobile / Period', 'Invoices', 'Net Sales', 'Average Invoice'],
+  'customer-retention': ['Customer', 'Mobile / Period', 'Invoices', 'Net Sales', 'Average Invoice'],
+  'customer-churn': ['Customer', 'Previous Period', 'Previous Invoices', 'Previous Net Sales', 'Average Invoice'],
+  'customer-reactivation-report': ['Customer', 'Return / Inactive Period', 'Invoices', 'Net Sales', 'Average Invoice'],
+};
+
 const salesReportHeaders: Record<string, readonly [string, string, string, string, string]> = {
   'daily-sales': ['Date', 'Details', 'Invoices', 'Net Sales', 'Refunds'],
   'sales-summary': ['Date', 'Details', 'Invoices', 'Net Sales', 'Refunds'],
@@ -361,7 +369,8 @@ export function ReportsPage() {
   const isSingleDateReport = singleDateReportKeys.has(reportKey);
   const supportsDetails = definition.supportsDetails;
   const usesBranchFilter =
-    supportsDetails || categoryKey === 'branch-reports' || reportKey === 'branch-performance' || reportKey === 'daily-closing-report';
+    supportsDetails || categoryKey === 'branch-reports' || reportKey === 'branch-performance' ||
+    reportKey === 'daily-closing-report' || Boolean(customerInsightHeadings[reportKey]);
 
   const allowsAllBranches =
     reportKey === 'daily-sales' ||
@@ -853,6 +862,10 @@ export function ReportsPage() {
       'new-customers',
       'returning-customers',
       'customer-spending',
+      'customer-retention-report',
+      'customer-retention',
+      'customer-churn',
+      'customer-reactivation-report',
       'membership-performance',
       'employee-sales',
       'staff-wise-sales',
@@ -1386,7 +1399,41 @@ export function ReportsPage() {
                 {formatCount(totalRows)} {t('rows')}
               </span>
             </header>
-            {categoryKey === 'sales-reports' && viewMode === 'details' &&
+            {customerInsightHeadings[reportKey] && hasActiveReportData ? (
+              <div className="reports-sales-table-wrap">
+                <table className="reports-sales-table">
+                  <thead>
+                    <tr>
+                      <th>{t('S.No.')}</th>
+                      {customerInsightHeadings[reportKey].map((heading, index) => (
+                        <th key={heading} className={index >= 2 ? 'number' : undefined}>
+                          {t(heading)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeTabularReport?.rows ?? []).map((item, index) => {
+                      const isBranchCustomerReport = reportKey === 'branch-new-vs-existing-customers';
+                      return (
+                        <tr key={item.key}>
+                          <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
+                          <td>{formatReportDisplayText(item.label)}</td>
+                          <td className="details">{formatReportDisplayText(item.detail)}</td>
+                          <td className="number">{formatCount(item.count)}</td>
+                          <td className="number">
+                            {isBranchCustomerReport ? formatCount(item.value) : money(item.value)}
+                          </td>
+                          <td className="number">
+                            {isBranchCustomerReport ? formatCount(item.secondaryValue) : money(item.secondaryValue)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : categoryKey === 'sales-reports' && viewMode === 'details' &&
               salesDetailColumns[reportKey] && hasActiveReportData ? (
               <div className="reports-sales-table-wrap">
                 <table className="reports-sales-table reports-sales-table--detailed">
