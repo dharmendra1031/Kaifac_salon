@@ -109,7 +109,8 @@ public static class SalesStructuredDetailPdf
         var itemHeading = report.ReportKey switch
         {
             "branch-performance" => Both("Branch", "الفرع"),
-            "daily-sales" or "sales-summary" or "service-performance" or "staff-wise-sales" => Both("Service Name", "اسم الخدمة"),
+            "daily-sales" or "service-performance" or "staff-wise-sales" => Both("Service Name", "اسم الخدمة"),
+            "sales-summary" => Both("Service / Product", "الخدمة / المنتج"),
             "net-sales-vs-gross-sales" => Both("Branch", "الفرع"),
             "discount-report" => Both("Discount Type", "نوع الخصم"),
             "invoice-wise-sales" or "cancelled-invoice-report" => Both("Invoice Items", "بنود الفاتورة"),
@@ -128,7 +129,8 @@ public static class SalesStructuredDetailPdf
         var quantityHeading = report.ReportKey switch
         {
             "invoice-wise-sales" => Both("Total Qty", "إجمالي الكمية"),
-            "daily-sales" or "sales-summary" or "service-performance" or "staff-wise-sales" => Both("Service Qty", "كمية الخدمة"),
+            "daily-sales" or "service-performance" or "staff-wise-sales" => Both("Service Qty", "كمية الخدمة"),
+            "sales-summary" => Both("Qty", "الكمية"),
             "refund-return-report" => Both("Returned Qty", "الكمية المرتجعة"),
             "discount-report" => Both("Discounts", "الخصومات"),
             "tax-vat-sales-report" => Both("Tax Lines", "بنود الضريبة"),
@@ -138,7 +140,7 @@ public static class SalesStructuredDetailPdf
         var valueHeading = report.ReportKey switch
         {
             "net-sales-vs-gross-sales" => Both("Gross Sales", "إجمالي المبيعات"),
-            "sales-summary" => Both("Service Amount", "مبلغ الخدمة"),
+            "sales-summary" => Both("Line Amount", "مبلغ البند"),
             "refund-return-report" => Both("Return Amount", "قيمة المرتجع"),
             "tax-vat-sales-report" => Both("Tax Amount", "قيمة الضريبة"),
             "discount-report" => Both("Discount Amount", "مبلغ الخصم"),
