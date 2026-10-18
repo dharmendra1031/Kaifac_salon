@@ -83,6 +83,10 @@ public static class SalesStructuredDetailPdf
                 "discount-report" => f.Category,
                 _ => f.Mobile
             };
+            // A missing saved customer phone must be unmistakable, never a
+            // fabricated value or text from another report field.
+            if (!isFinancial && string.IsNullOrWhiteSpace(mobile))
+                mobile = "—";
             var item = report.ReportKey is "branch-performance" or "net-sales-vs-gross-sales" ? f.Branch : f.Item;
             var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
             var values = new List<object> { f.Date, f.Invoice, f.Customer };
