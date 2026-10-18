@@ -114,7 +114,12 @@ public static class SalesStructuredDetailPdf
 
         string Both(string english, string arabic) =>
             isArabic ? arabic + Environment.NewLine + english : english + Environment.NewLine + arabic;
-        var reportTitleArabic = report.ReportKey switch
+        // Dashboard Monthly Sales Details share invoice rows with date-wise sales,
+        // but must keep their own management report title and Arabic translation.
+        var reportTitleArabic = string.Equals(
+            title, "Monthly Sales Summary", StringComparison.OrdinalIgnoreCase)
+            ? "ملخص المبيعات الشهرية"
+            : report.ReportKey switch
         {
             "daily-sales" => "تقرير المبيعات اليومية",
             "sales-summary" => "تقرير المبيعات حسب التاريخ",
