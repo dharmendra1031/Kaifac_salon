@@ -32,6 +32,64 @@ public sealed partial class ReportService
             throw new ArgumentException("Report snapshot time cannot be in the future.");
         }
 
+        // Keep the printed dataset consistent with the All Branches screen filter.
+        // Daily and branch-performance already use native authorized multi-branch queries.
+        if (branchFilterId is null &&
+            reportKey is not ("daily-sales" or "branch-performance"))
+        {
+            var branches = await GetFilteredAuthorizedReportBranchesAsync(null, token);
+            var branchReports = new List<SalesPrintReportResult>(branches.Length);
+            foreach (var authorizedBranch in branches)
+            {
+                branchReports.Add(await GetSalesPrintReportAsync(
+                    reportKey, from, to, asOfUtc, token,
+                    authorizedBranch.BranchId, filters));
+            }
+
+            var combined = branchReports.SelectMany(item => item.Rows).ToArray();
+            if (reportKey == "sales-summary")
+            {
+                // Date-wise PDF: one consolidated business-date row, not an
+                // unexplained duplicate date for each branch.
+                combined = combined.GroupBy(item => item.Date)
+                    .OrderBy(group => group.Key)
+                    .Select(group =>
+                    {
+                        var first = group.First();
+                        return first with
+                        {
+                            BranchCode = string.Empty,
+                            BranchName = "All Branches",
+                            InvoiceCount = group.Sum(item => item.InvoiceCount),
+                            GrossSales = group.Sum(item => item.GrossSales),
+                            Discounts = group.Sum(item => item.Discounts),
+                            Tax = group.Sum(item => item.Tax),
+                            Refunds = group.Sum(item => item.Refunds),
+                            NetSales = group.Sum(item => item.NetSales)
+                        };
+                    }).ToArray();
+            }
+            else
+            {
+                // An ungrouped PDF row must identify its originating branch.
+                combined = combined.Select(item => item with
+                {
+                    ItemName = string.IsNullOrWhiteSpace(item.ItemName)
+                        ? item.ItemName
+                        : item.BranchCode + " · " + item.ItemName,
+                    CustomerName = string.IsNullOrWhiteSpace(item.CustomerName)
+                        ? item.CustomerName
+                        : item.BranchCode + " · " + item.CustomerName
+                }).ToArray();
+            }
+
+            return branchReports[0] with
+            {
+                Rows = combined,
+                BranchDisplay = "All Branches"
+            };
+        }
+
         return reportKey switch
         {
             "daily-sales" =>
