@@ -358,6 +358,7 @@
               <xs:element name="DateText" type="xs:string" minOccurs="0" />
               <xs:element name="InvoiceNumber" type="xs:string" minOccurs="0" />
               <xs:element name="PrimaryText" type="xs:string" minOccurs="0" />
+              <xs:element name="ProductText" type="xs:string" minOccurs="0" />
               <xs:element name="SecondaryText" type="xs:string" minOccurs="0" />
               <xs:element name="BranchText" type="xs:string" minOccurs="0" />
               <xs:element name="MobileText" type="xs:string" minOccurs="0" />
