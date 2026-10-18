@@ -69,12 +69,10 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                 ? InvoiceStatuses.Voided
                 : InvoiceStatuses.Posted;
 
-        // Match the all-branch net-vs-gross data query, but only within
-        // branch permissions explicitly granted to the authenticated user.
-        var optionBranchIds = canonicalKey is "net-sales-vs-gross-sales" or "daily-sales"
-            ? (await GetFilteredAuthorizedReportBranchesAsync(
-                branchFilterId, token)).Select(item => item.BranchId).ToArray()
-            : new[] { branch.BranchId };
+        // All reports use only branches explicitly authorized to the current user.
+        // Null is an All Branches selection, not an implicit current branch.
+        var optionBranchIds = (await GetFilteredAuthorizedReportBranchesAsync(
+                branchFilterId, token)).Select(item => item.BranchId).ToArray();
 
         var invoiceRows = await _dbContext.SalonInvoices
             .AsNoTracking()
@@ -300,6 +298,11 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
         };
         if (asOfUtc > DateTime.UtcNow.AddMinutes(1))
             throw new ArgumentException("Report snapshot time cannot be in the future.");
+        if (branchFilterId is null && !NativeAllBranchSummaryKeys.Contains(reportKey))
+        {
+            return await GetAllBranchPagedReportAsync(
+                requestedReportKey, from, to, asOfUtc, page, pageSize, token, filters, false);
+        }
         var branch = await GetReportBranchAsync(branchFilterId, token);
         var resultBranchId = branch.BranchId;
         var resultCurrencyCode = branch.CurrencyCode;
@@ -331,7 +334,8 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
         return new TabularReportResult(
             requestedReportKey,
             "summary",
-            segment.BranchId,
+            branchFilterId is null && SalonWideSnapshotKeys.Contains(reportKey)
+                ? 0 : segment.BranchId,
             from,
             to,
             asOfUtc,
@@ -341,9 +345,10 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             pageSize,
             segment.TotalCount,
             segment.Rows,
-            segment.BranchId > 0
-                ? $"{branch.Code} - {branch.Name}"
-                : "All Branches");
+            (branchFilterId is null && SalonWideSnapshotKeys.Contains(reportKey))
+                || segment.BranchId == 0
+                    ? "All Branches"
+                    : $"{branch.Code} - {branch.Name}");
     }
 
     private sealed record TabularReportContext(
@@ -385,6 +390,12 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
 
         if (asOfUtc > DateTime.UtcNow.AddMinutes(1))
             throw new ArgumentException("Report snapshot time cannot be in the future.");
+
+        if (branchFilterId is null && !NativeAllBranchDetailKeys.Contains(reportKey))
+        {
+            return await GetAllBranchPagedReportAsync(
+                requestedReportKey, from, to, asOfUtc, page, pageSize, token, filters, true);
+        }
 
         var branch = await GetReportBranchAsync(branchFilterId, token);
         var dailyBranches = reportKey == "daily-sales" && branchFilterId is null
