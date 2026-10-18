@@ -866,9 +866,12 @@ export function ReportsPage() {
       : new Intl.NumberFormat(numberLocale).format(item.value || item.count);
   };
   const salesHeadings = salesReportHeaders[reportKey];
-  const activeSalesDetailColumns = selectedBranchId === null && salesDetailColumns[reportKey]
-    ? [...salesDetailColumns[reportKey], ['Branch', 'branch'] as const]
-    : (salesDetailColumns[reportKey] ?? []);
+  const configuredSalesDetailColumns = salesDetailColumns[reportKey] ?? [];
+  const activeSalesDetailColumns = selectedBranchId === null &&
+      configuredSalesDetailColumns.length > 0 &&
+      !configuredSalesDetailColumns.some(([, field]) => field === 'branch')
+    ? [...configuredSalesDetailColumns, ['Branch', 'branch'] as const]
+    : configuredSalesDetailColumns;
   const compactSalesColumns =
     viewMode === 'summary' &&
     (reportKey === 'daily-sales' ||
@@ -974,7 +977,7 @@ export function ReportsPage() {
   }
   return (
     <AdminPage
-      badge={reportKey === 'daily-sales' && selectedBranchId === null
+      badge={selectedBranchId === null
         ? t('All Branches')
         : report ? `${report.branchCode} · ${report.branchName}` : undefined}
       breadcrumbs={[t('Management'), t('Reports')]}
@@ -982,7 +985,7 @@ export function ReportsPage() {
       title={t(definition.title)}
       subtitle={translateReportDescription(definition.title, definition.description, t)}
       secondaryActions={
-        reportKey !== 'daily-closing-report' && definition.isAvailable &&
+        (reportKey !== 'daily-closing-report' || selectedBranchId === null) && definition.isAvailable &&
           session?.user.permissions.includes('reports.export') ? (
           <ActionButton
             disabled={isPrinting || loading || !activeTabularReport}
@@ -996,7 +999,7 @@ export function ReportsPage() {
         ) : undefined
       }
       primaryAction={
-        reportKey !== 'daily-closing-report' && definition.isAvailable && session?.user.permissions.includes('reports.export') ? (
+        (reportKey !== 'daily-closing-report' || selectedBranchId === null) && definition.isAvailable && session?.user.permissions.includes('reports.export') ? (
           <ActionButton
             disabled={isExporting || loading || !activeTabularReport}
             isLoading={isExporting}
@@ -1267,7 +1270,8 @@ export function ReportsPage() {
       {definition.isAvailable && (reportKey !== 'daily-closing-report' || selectedBranchId === null) && (
         <>
           {viewMode === 'summary' && hasActiveReportData && !hasSelectedSalesFilters &&
-            !(reportKey === 'daily-sales' && selectedBranchId === null) && (
+            !(categoryKey === 'sales-reports' && selectedBranchId === null &&
+              reportKey !== 'branch-performance') && (
             <section className="shopify-summary-grid">
               {(categoryKey !== 'sales' && categoryKey !== 'sales-reports'
                 ? [
