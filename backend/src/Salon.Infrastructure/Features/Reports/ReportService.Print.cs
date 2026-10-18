@@ -442,11 +442,7 @@ public sealed partial class ReportService
                     branchInfo.Code,
                     branchInfo.Name,
 
-                    "Customer / العميل: " + customerName + Environment.NewLine +
-                    "Staff / الموظف: " +
-                    (employeeNamesByInvoice.TryGetValue(item.Id, out var staffNames)
-                        ? staffNames
-                        : "—"),
+                    customerName,
                     customerMobile,
 
                     string.Empty,
@@ -466,7 +462,11 @@ public sealed partial class ReportService
                     item.GrandTotalAmount -
                     item.RefundedAmount,
 
-                    branch.CurrencyCode);
+                    branch.CurrencyCode)
+                {
+                    StaffName = employeeNamesByInvoice.TryGetValue(item.Id, out var staffNames)
+                        ? staffNames : "—"
+                };
             })
             .ToArray();
 
