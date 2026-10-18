@@ -320,7 +320,8 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             pageSize, token, branchFilterId, filters, branch, skip,
             hasActiveSalesFilters, matchingSalesInvoiceIds, serviceFilterId,
             employeeFilterId, productFilterId, appointments);
-        var segment = await GetTabularIdentityCustomerAsync(context)
+        var segment = await GetTabularCustomerInsightsAsync(context)
+            ?? await GetTabularIdentityCustomerAsync(context)
             ?? await GetTabularAppointmentServiceAsync(context)
             ?? await GetTabularPackageMembershipAsync(context)
             ?? await GetTabularProductInventoryAsync(context)
