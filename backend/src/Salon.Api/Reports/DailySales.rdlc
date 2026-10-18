@@ -255,7 +255,7 @@
           </Textbox>
           <Tablix Name="DailySalesTable">
             <TablixBody>
-              <TablixColumns><TablixColumn><Width>0.75cm</Width></TablixColumn><TablixColumn><Width>1.95cm</Width></TablixColumn><TablixColumn><Width>3.8cm</Width></TablixColumn><TablixColumn><Width>2.3cm</Width></TablixColumn><TablixColumn><Width>2.75cm</Width></TablixColumn><TablixColumn><Width>1.85cm</Width></TablixColumn><TablixColumn><Width>1.25cm</Width></TablixColumn><TablixColumn><Width>1.2cm</Width></TablixColumn><TablixColumn><Width>2.95cm</Width></TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>0.95cm</Width></TablixColumn><TablixColumn><Width>1.95cm</Width></TablixColumn><TablixColumn><Width>3.65cm</Width></TablixColumn><TablixColumn><Width>2.3cm</Width></TablixColumn><TablixColumn><Width>2.55cm</Width></TablixColumn><TablixColumn><Width>1.8cm</Width></TablixColumn><TablixColumn><Width>1.65cm</Width></TablixColumn><TablixColumn><Width>1.2cm</Width></TablixColumn><TablixColumn><Width>2.75cm</Width></TablixColumn></TablixColumns>
               <TablixRows><TablixRow>
                   <Height>1.08cm</Height>
                   <TablixCells><TablixCell>
@@ -269,7 +269,7 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "م" &amp; vbCrLf &amp; "S.No.", "S.No." &amp; vbCrLf &amp; "م")</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
                                     <Color>#FFFFFF</Color>
                                   </Style>
@@ -491,7 +491,7 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "الخصم" &amp; vbCrLf &amp; "Discount", "Discount" &amp; vbCrLf &amp; "الخصم")</Value>
                                   <Style>
-                                    <FontSize>9pt</FontSize>
+                                    <FontSize>8.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
                                     <Color>#FFFFFF</Color>
                                   </Style>
