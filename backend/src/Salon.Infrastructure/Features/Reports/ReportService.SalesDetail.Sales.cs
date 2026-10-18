@@ -114,10 +114,10 @@ public sealed partial class ReportService
                                 ? item.ItemCodeSnapshot
                                 : item.ItemNameEnglishSnapshot,
                             item.ItemNameArabicSnapshot);
-                        var serviceName = reportKey == "sales-summary"
-                            ? (item.LineType == InvoiceLineTypes.Product
-                                ? "Product / منتج: " : "Service / خدمة: ") + localizedItemName
-                            : localizedItemName;
+                        var isDateWiseProduct = reportKey == "sales-summary" &&
+                            item.LineType == InvoiceLineTypes.Product;
+                        var serviceName = isDateWiseProduct ? string.Empty : localizedItemName;
+                        var productName = isDateWiseProduct ? localizedItemName : string.Empty;
 
                         // Never attribute an unassigned line to a cashier.
                         var employeeNames = employees.TryGetValue(item.Id, out var assigned)
@@ -126,7 +126,7 @@ public sealed partial class ReportService
                         return new TabularReportRowResult(
                             item.Id.ToString(),
                             item.InvoiceNumber ?? item.Id.ToString(),
-                            $"{item.LocalBusinessDate:dd/MM/yyyy} | {customerName} | {customerMobile} | {serviceName} | {employeeNames}",
+                            $"{item.LocalBusinessDate:dd/MM/yyyy} | {customerName} | {customerMobile} | {localizedItemName} | {employeeNames}",
                             1,
                             reportKey == "sales-summary"
                                 ? item.GrossAmount : item.LineTotalAmount,
@@ -138,7 +138,8 @@ public sealed partial class ReportService
                                 customerName, customerMobile, serviceName, employeeNames,
                                 item.Quantity.ToString("0.###"))
                             {
-                                Branch = item.BranchCode + " - " + item.BranchName
+                                Branch = item.BranchCode + " - " + item.BranchName,
+                                Product = productName
                             }
                         };
                     }).ToArray();
