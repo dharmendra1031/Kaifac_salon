@@ -14,6 +14,18 @@ public static partial class TabularReportPdf
                 new("Service Code", "Service", "Employee / Details", "Qty", "Net Sales", "Tax"),
             "customer-wise-sales" =>
                 new("Customer ID", "Customer", "Mobile / Invoice Details", "Invoices", "Net Sales", "Refunds"),
+            "branch-new-vs-existing-customers" =>
+                new("Branch ID", "Branch", "Classification", "Total Customers", "New Customers", "Existing Customers"),
+
+            "customer-retention-report" or "customer-retention" =>
+                new("Customer Code", "Customer", "Mobile / Period", "Invoices", "Net Sales", "Average Invoice"),
+
+            "customer-churn" =>
+                new("Customer Code", "Customer", "Prior Period / No Return", "Prior Invoices", "Prior Net Sales", "Average Invoice"),
+
+            "customer-reactivation-report" =>
+                new("Customer Code", "Customer", "Return / Inactive Period", "Invoices", "Net Sales", "Average Invoice"),
+
             "existing-customer-report" =>
                 new("Customer Code", "Customer", "Mobile", "Visits", "Net Sales", "Secondary"),
 
