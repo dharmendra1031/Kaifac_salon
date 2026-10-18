@@ -70,14 +70,8 @@ public sealed partial class ReportService
                         };
                     }).ToArray();
             }
-            else
-            {
-                // Keep source fields pure: a service name, staff name and
-                // customer name must not contain an unrelated branch code.
-                // BranchCode/BranchName remain in each row for branch-aware
-                // layouts and data exports.
-                // The invoice number already contains its original branch code.
-            }
+            // Other summary rows retain their original service, employee and
+            // customer names; source BranchCode/BranchName stay on each row.
 
             // Multi-branch invoice summaries must follow business-date order
             // rather than restarting dates when the next branch is appended.
