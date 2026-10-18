@@ -8,6 +8,16 @@ namespace Salon.Infrastructure.Features.Reports;
 
 public sealed partial class ReportService
 {
+    // Invoice snapshots are the historical source of truth. An empty snapshot
+    // is not a usable number: fall back only to a saved guest/mobile value.
+    // Never manufacture a phone number from a name, employee or branch field.
+    private static string ReportCustomerMobile(string? snapshot, string? guest, string? linkedCustomer = null)
+    {
+        if (!string.IsNullOrWhiteSpace(snapshot)) return snapshot.Trim();
+        if (!string.IsNullOrWhiteSpace(guest)) return guest.Trim();
+        return string.IsNullOrWhiteSpace(linkedCustomer) ? string.Empty : linkedCustomer.Trim();
+    }
+
     private async Task<TabularCaseResult?> GetSalesDetailSalesAsync(SalesDetailContext context)
     {
         var reportKey = context.ReportKey;
@@ -107,8 +117,7 @@ public sealed partial class ReportService
                             ? item.CustomerNameSnapshot
                             : !string.IsNullOrWhiteSpace(item.GuestName)
                                 ? item.GuestName : "Walk-in Customer";
-                        var customerMobile = item.CustomerMobileSnapshot ??
-                            item.GuestMobileNormalized ?? string.Empty;
+                        var customerMobile = ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized);
                         var localizedItemName = FormatLocalizedReportName(
                             string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
                                 ? item.ItemCodeSnapshot
@@ -270,7 +279,7 @@ public sealed partial class ReportService
                         {
                             var invoiceNumber = item.InvoiceNumber ?? item.Id.ToString();
                             var customerName = item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer";
-                            var mobile = item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty;
+                            var mobile = ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized);
                             var employeeText =
                                 employeeNamesByInvoice.TryGetValue(
                                     item.Id,
@@ -448,9 +457,7 @@ public sealed partial class ReportService
                                 ?? "Walk-in Customer";
 
                             var mobile =
-                                item.CustomerMobileSnapshot
-                                ?? item.GuestMobileNormalized
-                                ?? string.Empty;
+                                ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized);
 
                             var itemDetails =
                                 detailByInvoice.TryGetValue(
@@ -585,7 +592,7 @@ public sealed partial class ReportService
                                 Sales = new(
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? string.Empty, customerName,
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty,
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     FormatLocalizedReportName(
                                     item.ItemNameEnglishSnapshot,
                                     item.ItemNameArabicSnapshot),
@@ -675,7 +682,7 @@ public sealed partial class ReportService
                                 Sales = new(
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? string.Empty, customerName,
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty,
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     serviceName,
                                     FormatLocalizedReportName(
                                     item.EmployeeNameEnglishSnapshot,
@@ -921,7 +928,7 @@ public sealed partial class ReportService
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? "", item.CustomerNameSnapshot
                                         ?? item.GuestName ?? "Walk-in Customer",
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     item.AdjustmentType, employeeText.Replace(" · Employee: ", ""),
                                     "1")
                                 {
