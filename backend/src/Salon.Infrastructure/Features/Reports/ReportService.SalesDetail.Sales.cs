@@ -437,10 +437,16 @@ public sealed partial class ReportService
                         .GroupBy(line => line.InvoiceId)
                         .ToDictionary(group => group.Key, group => new
                         {
+                            // One compact bilingual line per sold item, without
+                            // mixing any staff or branch text into item names.
                             Items = string.Join(Environment.NewLine, group.Select(line =>
-                                string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
-                                    ? line.ItemNameEnglishSnapshot
-                                    : line.ItemNameEnglishSnapshot + Environment.NewLine + line.ItemNameArabicSnapshot)),
+                            {
+                                var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                    ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
+                                var title = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                    ? english : english + " / " + line.ItemNameArabicSnapshot;
+                                return title + "  × " + line.Quantity.ToString("0.###");
+                            })),
                             Staff = string.Join(", ", group.Select(line =>
                                 employeeNamesByLine.TryGetValue(line.Id, out var names)
                                     ? names : string.Empty)
