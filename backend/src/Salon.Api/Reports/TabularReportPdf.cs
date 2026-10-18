@@ -54,6 +54,47 @@ public static partial class TabularReportPdf
         string generatedByText,
         string selectedFiltersText = "")
     {
+        // Keep the dedicated 7-column Sales RDLC unchanged when it renders.
+        // If that RDLC fails at runtime, retry only the Sales PDF using the
+        // established A4 portrait template. Data, totals and filters remain
+        // the same; no non-Sales report takes this fallback path.
+        try
+        {
+            return RenderCore(report, rows, title, branding, language,
+                generatedByText, selectedFiltersText, useSalesTemplate: true);
+        }
+        catch (Exception primaryError) when (
+            report is not null &&
+            (SalesReportKeys.Contains(report.ReportKey) ||
+             SalesReportKeys.Contains(ReportKeys.Normalize(report.ReportKey))) &&
+            primaryError is not ArgumentException &&
+            primaryError is not OutOfMemoryException &&
+            primaryError is not OperationCanceledException)
+        {
+            try
+            {
+                return RenderCore(report, rows, title, branding, language,
+                    generatedByText, selectedFiltersText, useSalesTemplate: false);
+            }
+            catch (Exception fallbackError)
+            {
+                throw new InvalidOperationException(
+                    $"Sales Summary PDF rendering failed for '{report.ReportKey}' with both RDLC layouts.",
+                    new AggregateException(primaryError, fallbackError));
+            }
+        }
+    }
+
+    private static byte[] RenderCore(
+        TabularReportResult report,
+        IReadOnlyCollection<TabularReportRowResult> rows,
+        string title,
+        ReportBrandingData branding,
+        string? language,
+        string generatedByText,
+        string selectedFiltersText,
+        bool useSalesTemplate)
+    {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(branding);
@@ -87,7 +128,7 @@ public static partial class TabularReportPdf
 
         // Sales category gets its own copy of the portrait template:
         // do not move any other report category's layout.
-        var rdlc = isSalesReport
+        var rdlc = isSalesReport && useSalesTemplate
             ? DefaultDefinition() with
             {
                 ResourceName = "Salon.Api.Reports.SalesTabularReport.rdlc"
@@ -260,7 +301,7 @@ public static partial class TabularReportPdf
         {
             localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
         }
-        if (isSalesReport)
+        if (isSalesReport && useSalesTemplate)
         {
             localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
         }
