@@ -87,6 +87,18 @@ public sealed partial class ReportService
                 }).ToArray();
             }
 
+            // Multi-branch invoice summaries must follow business-date order
+            // rather than restarting dates when the next branch is appended.
+            if (reportKey == "invoice-wise-sales")
+            {
+                combined = combined
+                    .OrderBy(item => DateOnly.ParseExact(
+                        item.Date, "dd/MM/yyyy",
+                        System.Globalization.CultureInfo.InvariantCulture))
+                    .ThenBy(item => item.InvoiceNumber, StringComparer.Ordinal)
+                    .ToArray();
+            }
+
             return branchReports[0] with
             {
                 Rows = combined,
