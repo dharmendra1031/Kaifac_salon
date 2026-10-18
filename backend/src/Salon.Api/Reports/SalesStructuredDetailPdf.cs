@@ -33,11 +33,13 @@ public static class SalesStructuredDetailPdf
             or "net-sales-vs-gross-sales";
         var isFinancial = report.ReportKey is "discount-report" or "refund-return-report"
             or "cancelled-invoice-report" or "void-invoice-report" or "tax-vat-sales-report";
-        var resource = isInvoiceLevel
-            ? "Salon.Api.Reports.SalesInvoiceDetails.rdlc"
-            : isFinancial
-                ? "Salon.Api.Reports.SalesFinancialDetails.rdlc"
-                : "Salon.Api.Reports.SalesStructuredDetails.rdlc";
+        var resource = report.ReportKey == "sales-summary"
+            ? "Salon.Api.Reports.DateWiseSalesDetails.rdlc"
+            : isInvoiceLevel
+                ? "Salon.Api.Reports.SalesInvoiceDetails.rdlc"
+                : isFinancial
+                    ? "Salon.Api.Reports.SalesFinancialDetails.rdlc"
+                    : "Salon.Api.Reports.SalesStructuredDetails.rdlc";
         using var stream = typeof(SalesStructuredDetailPdf).Assembly
             .GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException("Sales details RDLC was not embedded.");
@@ -56,6 +58,8 @@ public static class SalesStructuredDetailPdf
         if (!isFinancial) table.Columns.Add("BranchText", typeof(string));
         table.Columns.Add("MobileText", typeof(string));
         table.Columns.Add("PrimaryText", typeof(string));
+        if (report.ReportKey == "sales-summary")
+            table.Columns.Add("ProductText", typeof(string));
         table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("QuantityText", typeof(string));
         if (isFinancial) table.Columns.Add("ReasonText", typeof(string));
@@ -77,7 +81,9 @@ public static class SalesStructuredDetailPdf
             var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
             var values = new List<object> { f.Date, f.Invoice, f.Customer };
             if (!isFinancial) values.Add(f.Branch);
-            values.AddRange(new object[] { mobile, item, f.Staff, f.Quantity });
+            values.AddRange(new object[] { mobile, item });
+            if (report.ReportKey == "sales-summary") values.Add(f.Product);
+            values.AddRange(new object[] { f.Staff, f.Quantity });
             if (isFinancial) values.Add(reason);
             values.Add(row.Value);
             values.Add(row.SecondaryValue);
@@ -110,7 +116,7 @@ public static class SalesStructuredDetailPdf
         {
             "branch-performance" => Both("Branch", "الفرع"),
             "daily-sales" or "service-performance" or "staff-wise-sales" => Both("Service Name", "اسم الخدمة"),
-            "sales-summary" => Both("Service / Product", "الخدمة / المنتج"),
+            "sales-summary" => Both("Service Name", "اسم الخدمة"),
             "net-sales-vs-gross-sales" => Both("Branch", "الفرع"),
             "discount-report" => Both("Discount Type", "نوع الخصم"),
             "invoice-wise-sales" or "cancelled-invoice-report" => Both("Invoice Items", "بنود الفاتورة"),
