@@ -51,6 +51,8 @@ public static class SalesStructuredDetailPdf
         table.Columns.Add("DateText", typeof(string));
         table.Columns.Add("InvoiceNumber", typeof(string));
         table.Columns.Add("SecondaryText", typeof(string));
+        // Dedicated Branch column is included only by SalesStructuredDetails.rdlc.
+        if (!isInvoiceLevel && !isFinancial) table.Columns.Add("BranchText", typeof(string));
         table.Columns.Add("MobileText", typeof(string));
         table.Columns.Add("PrimaryText", typeof(string));
         table.Columns.Add("EmployeeNames", typeof(string));
@@ -72,12 +74,9 @@ public static class SalesStructuredDetailPdf
             };
             var item = report.ReportKey is "branch-performance" or "net-sales-vs-gross-sales" ? f.Branch : f.Item;
             var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
-            var customer = report.ReportKey == "daily-sales" && report.BranchId == 0
-                ? f.Customer + " · " + f.Branch : f.Customer;
-            var values = new List<object>
-            {
-                f.Date, f.Invoice, customer, mobile, item, f.Staff, f.Quantity
-            };
+            var values = new List<object> { f.Date, f.Invoice, f.Customer };
+            if (!isInvoiceLevel && !isFinancial) values.Add(f.Branch);
+            values.AddRange(new object[] { mobile, item, f.Staff, f.Quantity });
             if (isFinancial) values.Add(reason);
             values.Add(row.Value);
             values.Add(row.SecondaryValue);
@@ -169,9 +168,7 @@ public static class SalesStructuredDetailPdf
             new ReportParameter("DateHeading", Both("Date", "التاريخ")),
             new ReportParameter("InvoiceHeading", Both("Invoice No.", "رقم الفاتورة")),
             new ReportParameter("BranchHeading", Both("Branch", "الفرع")),
-            new ReportParameter("CustomerHeading", report.ReportKey == "daily-sales" && report.BranchId == 0
-                ? Both("Customer / Branch", "العميل / الفرع")
-                : Both("Customer Name", "اسم العميل")),
+            new ReportParameter("CustomerHeading", Both("Customer Name", "اسم العميل")),
             new ReportParameter("MobileHeading", mobileHeading),
             new ReportParameter("ServiceCodeHeading", Both("Service Code", "رمز الخدمة")),
             new ReportParameter("ServiceHeading", itemHeading),
@@ -194,8 +191,13 @@ public static class SalesStructuredDetailPdf
             new ReportParameter("SelectedFiltersText", filtersText)
         });
         if (!isInvoiceLevel && !isFinancial)
+        {
             local.SetParameters(new ReportParameter(
                 "IsDailySalesDetail", report.ReportKey is "daily-sales" or "sales-summary" ? "True" : "False"));
+            local.SetParameters(new ReportParameter(
+                "ShowBranchColumn", report.BranchId == 0 &&
+                    report.ReportKey is ("daily-sales" or "sales-summary") ? "True" : "False"));
+        }
         if (isFinancial)
             local.SetParameters(new ReportParameter(
                 "ReasonHeading", report.ReportKey == "tax-vat-sales-report"
