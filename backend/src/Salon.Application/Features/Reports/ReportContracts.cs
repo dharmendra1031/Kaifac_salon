@@ -79,6 +79,7 @@ public sealed record SalesPrintRowResult(string Date, string InvoiceNumber, stri
 {
     // Invoice-level detail used only by Daily Sales Summary printing.
     public string CashierName { get; init; } = string.Empty;
+    public string StaffName { get; init; } = string.Empty;
     public decimal InvoiceAmount { get; init; }
 }
 
