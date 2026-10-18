@@ -18,6 +18,57 @@ public sealed partial class ReportService
         return string.IsNullOrWhiteSpace(linkedCustomer) ? string.Empty : linkedCustomer.Trim();
     }
 
+    // Read the saved invoice lines once per printed page. Keep invoice totals
+    // on the invoice row; do not multiply them by the number of sold items.
+    private sealed record InvoiceLinePrintDetails(
+        string Services, string Products, decimal TotalQuantity);
+
+    private async Task<Dictionary<long, InvoiceLinePrintDetails>> GetInvoiceLinePrintDetailsAsync(
+        long salonId, long[] invoiceIds, DateTime asOfUtc, CancellationToken token)
+    {
+        if (invoiceIds.Length == 0)
+            return new Dictionary<long, InvoiceLinePrintDetails>();
+
+        var lines = await _dbContext.InvoiceLines.AsNoTracking()
+            .Where(line => line.SalonId == salonId &&
+                invoiceIds.Contains(line.InvoiceId) &&
+                line.CreatedAtUtc <= asOfUtc)
+            .OrderBy(line => line.InvoiceId)
+            .ThenBy(line => line.DisplayOrder)
+            .ThenBy(line => line.Id)
+            .Select(line => new
+            {
+                line.InvoiceId,
+                line.LineType,
+                line.ItemNameEnglishSnapshot,
+                line.ItemNameArabicSnapshot,
+                line.ItemCodeSnapshot,
+                line.Quantity
+            })
+            .ToArrayAsync(token);
+
+        return lines.GroupBy(line => line.InvoiceId).ToDictionary(
+            group => group.Key,
+            group => new InvoiceLinePrintDetails(
+                string.Join(Environment.NewLine,
+                    group.Where(line => line.LineType == InvoiceLineTypes.Service)
+                        .Select(line => FormatLocalizedReportName(
+                            string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot,
+                            line.ItemNameArabicSnapshot) +
+                            " × " + line.Quantity.ToString("0.###"))),
+                string.Join(Environment.NewLine,
+                    group.Where(line => line.LineType == InvoiceLineTypes.Product)
+                        .Select(line => FormatLocalizedReportName(
+                            string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot,
+                            line.ItemNameArabicSnapshot) +
+                            " × " + line.Quantity.ToString("0.###"))),
+                group.Where(line => line.LineType == InvoiceLineTypes.Service ||
+                                    line.LineType == InvoiceLineTypes.Product)
+                    .Sum(line => line.Quantity)));
+    }
+
     private async Task<TabularCaseResult?> GetSalesDetailSalesAsync(SalesDetailContext context)
     {
         var reportKey = context.ReportKey;
@@ -276,6 +327,12 @@ public sealed partial class ReportService
                         await GetPrimaryEmployeeNamesByInvoiceAsync(
                             invoicePage.Select(item => item.Id).ToArray(),
                             token);
+                    var invoiceLineDetails = reportKey == "customer-wise-sales"
+                        ? await GetInvoiceLinePrintDetailsAsync(
+                            branch.SalonId,
+                            invoicePage.Select(item => item.Id).ToArray(),
+                            asOfUtc, token)
+                        : new Dictionary<long, InvoiceLinePrintDetails>();
 
                     rows = invoicePage
                         .Select(item =>
@@ -324,11 +381,17 @@ public sealed partial class ReportService
                             {
                                 Sales = new(
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
-                                    invoiceNumber, customerName, mobile, string.Empty,
+                                    invoiceNumber, customerName, mobile,
+                                    invoiceLineDetails.TryGetValue(item.Id, out var serviceLines)
+                                        ? serviceLines.Services : string.Empty,
                                     employeeNamesByInvoice.TryGetValue(item.Id, out var assignedStaff)
-                                        ? assignedStaff : string.Empty, "1")
+                                        ? assignedStaff : string.Empty,
+                                    invoiceLineDetails.TryGetValue(item.Id, out var quantityLines)
+                                        ? quantityLines.TotalQuantity.ToString("0.###") : "0")
                                 {
-                                    Branch = item.BranchCode + " - " + item.BranchName
+                                    Branch = item.BranchCode + " - " + item.BranchName,
+                                    Product = invoiceLineDetails.TryGetValue(item.Id, out var productLines)
+                                        ? productLines.Products : string.Empty
                                 }
                             };
                         })
