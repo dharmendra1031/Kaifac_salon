@@ -70,6 +70,7 @@ import {
 } from './employeePageModel';
 import { ReadOnlyEmployeeProfile } from './ReadOnlyEmployeeProfile';
 import { EmployeeProfileForm } from './EmployeeProfileForm';
+import { findUnavailableEmployeeSkills } from './employeeSkillValidation';
 
 const employeeFieldIds = {
   code: 'employee-code',
@@ -82,6 +83,7 @@ const employeeFieldIds = {
   jobTitleArabic: 'employee-job-title-ar',
   target: 'employee-target',
   branches: 'employee-branch-section',
+  skills: 'employee-skills-section',
 } satisfies Record<string, string>;
 
 const availabilityFieldIds = {
@@ -245,6 +247,12 @@ export function EmployeesPage() {
     () => (options?.services ?? []).filter((service) =>
       service.branchIds?.some((id) => selectedBranchIds.has(id))),
     [options?.services, selectedBranchIds],
+  );
+  const invalidSkills = useMemo(
+    () => options
+      ? findUnavailableEmployeeSkills(employeeDraft, options, selected?.skills)
+      : [],
+    [employeeDraft, options, selected?.skills],
   );
   const allServicesSelected = availableServices.length > 0 &&
     availableServices.every((service) => Boolean(employeeDraft.skills[service.id]));
@@ -495,6 +503,16 @@ export function EmployeesPage() {
     }
 
 
+    if (invalidSkills.length > 0) {
+      const message = t('Some selected services are unavailable in the assigned branches. Review these skills before saving.');
+      setError(new ApiError(400, t('Service skills need attention'), message, { skills: [message] }));
+      setWorkspaceTab('branches');
+      window.requestAnimationFrame(() => {
+        document.getElementById('employee-skills-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      return;
+    }
+
     const payload: SaveEmployeePayload = {
       code: employeeDraft.code.trim(),
       nameEnglish: employeeDraft.nameEnglish.trim(),
@@ -564,16 +582,9 @@ export function EmployeesPage() {
 
     setError(apiError);
 
-    const hasBranchError = Boolean(
-      getFieldError(
-        apiError.fieldErrors ?? {},
-        'branches',
-      ),
-    );
-
-    setWorkspaceTab(
-      hasBranchError ? 'branches' : 'profile',
-    );
+    const hasBranchError = Boolean(getFieldError(apiError.fieldErrors ?? {}, 'branches'));
+    const hasSkillError = Boolean(getFieldError(apiError.fieldErrors ?? {}, 'skills'));
+    setWorkspaceTab(hasBranchError || hasSkillError ? 'branches' : 'profile');
 
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
@@ -1025,16 +1036,9 @@ export function EmployeesPage() {
                                             const next = event.target.checked
                                               ? [...draft.branchIds, branch.id]
                                               : draft.branchIds.filter((id) => id !== branch.id);
-                                            const skills = Object.fromEntries(
-                                              Object.entries(draft.skills).filter(([serviceId]) =>
-                                                options.services.some((service) =>
-                                                  service.id === Number(serviceId) &&
-                                                  service.branchIds?.some((id) => next.includes(id)))),
-                                            );
                                             return {
                                               ...draft,
                                               branchIds: next,
-                                              skills,
                                               primaryBranchId: event.target.checked
                                                 ? (draft.primaryBranchId ?? branch.id)
                                                 : draft.primaryBranchId === branch.id
@@ -1068,10 +1072,43 @@ export function EmployeesPage() {
                           </div>
                         </FormCard>
                         </div>
+                        <div id="employee-skills-section" tabIndex={-1}>
                         <FormCard
                           title={t('Service skills')}
                           description={t('Choose the services this employee can perform.')}
                         >
+                          {invalidSkills.length > 0 && (
+                            <div className="employee-skill-mismatch" role="alert">
+                              <strong>{t('Selected skills need attention')} ({invalidSkills.length})</strong>
+                              <p>{t('These skills are not available in any assigned branch. Assign a compatible branch or remove each invalid skill before saving. Changes are saved only when you press Save.')}</p>
+                              <ul className="employee-skill-mismatch__list">
+                                {invalidSkills.map((skill) => (
+                                  <li key={skill.serviceId}>
+                                    <span>
+                                      <strong>{skill.serviceName}</strong>
+                                      <small>{skill.availableBranchNames.length > 0
+                                        ? `${t('Available in')}: ${skill.availableBranchNames.join(', ')}`
+                                        : t('No accessible active branch availability')}</small>
+                                    </span>
+                                    <ActionButton
+                                      type="button"
+                                      variant="secondary"
+                                      onClick={() => setEmployeeDraft((draft) => {
+                                        const skills = { ...draft.skills };
+                                        delete skills[skill.serviceId];
+                                        return { ...draft, skills };
+                                      })}
+                                    >
+                                      {t('Remove skill')}
+                                    </ActionButton>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          {fieldError('skills') && invalidSkills.length === 0 && (
+                            <small className="field-error">{t(fieldError('skills') ?? '')}</small>
+                          )}
                           {availableServices.length > 0 && (
                             <div className="phase2-skill-toolbar">
                               <span>
@@ -1084,16 +1121,17 @@ export function EmployeesPage() {
                                     ...draft,
                                     skills: allServicesSelected
                                       ? {}
-                                      : Object.fromEntries(
-                                          availableServices.map((service) => [
+                                      : {
+                                          ...draft.skills,
+                                          ...Object.fromEntries(availableServices.map((service) => [
                                             service.id,
                                             draft.skills[service.id] ?? {
                                               proficiencyLevel: 3,
                                               customDurationMinutes: '',
                                               isBookable: true,
                                             },
-                                          ]),
-                                        ),
+                                          ])),
+                                        },
                                   }))
                                 }
                                 type="button"
@@ -1212,6 +1250,7 @@ export function EmployeesPage() {
                             })}
                           </div>
                         </FormCard>
+                        </div>
                       </>
                     )}
                   </>
