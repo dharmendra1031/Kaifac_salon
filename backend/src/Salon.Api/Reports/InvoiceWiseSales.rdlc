@@ -742,7 +742,7 @@
                     </TablixCell><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_1_Value">
-                          <CanGrow>false</CanGrow>
+                          <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
                           <Paragraphs>
                             <Paragraph>
