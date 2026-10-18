@@ -52,18 +52,20 @@ public sealed partial class ReportService
             group => new InvoiceLinePrintDetails(
                 string.Join(Environment.NewLine,
                     group.Where(line => line.LineType == InvoiceLineTypes.Service)
-                        .Select(line => FormatLocalizedReportName(
-                            string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
-                                ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot,
-                            line.ItemNameArabicSnapshot) +
-                            " × " + line.Quantity.ToString("0.###"))),
+                        .Select(line =>
+                            (string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot) +
+                            " × " + line.Quantity.ToString("0.###") +
+                            (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                ? string.Empty : " / " + line.ItemNameArabicSnapshot))),
                 string.Join(Environment.NewLine,
                     group.Where(line => line.LineType == InvoiceLineTypes.Product)
-                        .Select(line => FormatLocalizedReportName(
-                            string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
-                                ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot,
-                            line.ItemNameArabicSnapshot) +
-                            " × " + line.Quantity.ToString("0.###"))),
+                        .Select(line =>
+                            (string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot) +
+                            " × " + line.Quantity.ToString("0.###") +
+                            (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                ? string.Empty : " / " + line.ItemNameArabicSnapshot))),
                 group.Where(line => line.LineType == InvoiceLineTypes.Service ||
                                     line.LineType == InvoiceLineTypes.Product)
                     .Sum(line => line.Quantity)));
@@ -509,9 +511,9 @@ public sealed partial class ReportService
                                     {
                                         var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                             ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
-                                        var title = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
-                                            ? english : english + " / " + line.ItemNameArabicSnapshot;
-                                        return title + "  × " + line.Quantity.ToString("0.###");
+                                        return english + " × " + line.Quantity.ToString("0.###") +
+                                            (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                                ? string.Empty : " / " + line.ItemNameArabicSnapshot);
                                     })),
                             Products = string.Join(Environment.NewLine,
                                 group.Where(line => line.LineType == InvoiceLineTypes.Product)
@@ -519,9 +521,9 @@ public sealed partial class ReportService
                                     {
                                         var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                             ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
-                                        var title = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
-                                            ? english : english + " / " + line.ItemNameArabicSnapshot;
-                                        return title + "  × " + line.Quantity.ToString("0.###");
+                                        return english + " × " + line.Quantity.ToString("0.###") +
+                                            (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                                ? string.Empty : " / " + line.ItemNameArabicSnapshot);
                                     })),
                             Staff = string.Join(", ", group.Select(line =>
                                 employeeNamesByLine.TryGetValue(line.Id, out var names)
