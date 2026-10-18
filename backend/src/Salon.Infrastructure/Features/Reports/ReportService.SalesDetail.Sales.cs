@@ -93,6 +93,7 @@ public sealed partial class ReportService
                             item.LineType,
                             item.ChargedUnitPriceSnapshot,
                             item.Quantity,
+                            item.GrossAmount,
                             item.LineTotalAmount
                         })
                         .ToArrayAsync(token);
@@ -127,7 +128,8 @@ public sealed partial class ReportService
                             item.InvoiceNumber ?? item.Id.ToString(),
                             $"{item.LocalBusinessDate:dd/MM/yyyy} | {customerName} | {customerMobile} | {serviceName} | {employeeNames}",
                             1,
-                            item.LineTotalAmount,
+                            reportKey == "sales-summary"
+                                ? item.GrossAmount : item.LineTotalAmount,
                             item.ChargedUnitPriceSnapshot)
                         {
                             Sales = new(
