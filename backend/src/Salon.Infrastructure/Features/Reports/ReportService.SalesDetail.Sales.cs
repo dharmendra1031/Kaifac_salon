@@ -529,6 +529,8 @@ public sealed partial class ReportService
                             item.TaxAmount,
                             item.Invoice.InvoiceNumber,
                             item.Invoice.LocalBusinessDate,
+                            BranchCode = item.Invoice.Branch.Code,
+                            BranchName = item.Invoice.Branch.Name,
                             item.Invoice.CustomerNameSnapshot,
                             item.Invoice.GuestName,
                             item.Invoice.CustomerMobileSnapshot,
@@ -588,6 +590,9 @@ public sealed partial class ReportService
                                     item.ItemNameEnglishSnapshot,
                                     item.ItemNameArabicSnapshot),
                                     employeeName, item.Quantity.ToString("0.###"))
+                                {
+                                    Branch = item.BranchCode + " - " + item.BranchName
+                                }
                             };
                         })
                         .ToArray();
@@ -635,6 +640,8 @@ public sealed partial class ReportService
                             item.InvoiceLine.AllocatedInvoiceAdjustmentAmount,
                             item.InvoiceLine.Invoice.InvoiceNumber,
                             item.InvoiceLine.Invoice.LocalBusinessDate,
+                            BranchCode = item.InvoiceLine.Invoice.Branch.Code,
+                            BranchName = item.InvoiceLine.Invoice.Branch.Name,
                             item.InvoiceLine.Invoice.CustomerNameSnapshot,
                             item.InvoiceLine.Invoice.GuestName,
                             item.InvoiceLine.Invoice.CustomerMobileSnapshot,
@@ -674,6 +681,9 @@ public sealed partial class ReportService
                                     item.EmployeeNameEnglishSnapshot,
                                     item.EmployeeNameArabicSnapshot),
                                     item.Quantity.ToString("0.###"))
+                                {
+                                    Branch = item.BranchCode + " - " + item.BranchName
+                                }
                             };
                         })
                         .ToArray();
