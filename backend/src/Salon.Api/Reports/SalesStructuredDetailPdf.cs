@@ -80,7 +80,16 @@ public static class SalesStructuredDetailPdf
             var item = report.ReportKey is "branch-performance" or "net-sales-vs-gross-sales" ? f.Branch : f.Item;
             var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
             var values = new List<object> { f.Date, f.Invoice, f.Customer };
-            if (!isFinancial) values.Add(f.Branch);
+            if (!isFinancial)
+            {
+                // For a selected branch the report header identifies the exact
+                // branch even when an older source row has no branch snapshot.
+                // Never guess a branch when All Branches is selected.
+                var branchText = string.IsNullOrWhiteSpace(f.Branch) && report.BranchId != 0
+                    ? report.BranchDisplay ?? string.Empty
+                    : f.Branch;
+                values.Add(branchText);
+            }
             values.AddRange(new object[] { mobile, item });
             if (report.ReportKey == "sales-summary") values.Add(f.Product);
             values.AddRange(new object[] { f.Staff, f.Quantity });
@@ -204,9 +213,7 @@ public static class SalesStructuredDetailPdf
             local.SetParameters(new ReportParameter(
                 "IsDailySalesDetail", report.ReportKey is "daily-sales" or "sales-summary" ? "True" : "False"));
             local.SetParameters(new ReportParameter(
-                "ShowBranchColumn", report.BranchId == 0 &&
-                    report.ReportKey is not ("branch-performance" or "net-sales-vs-gross-sales")
-                        ? "True" : "False"));
+                "ShowBranchColumn", "True"));
             local.SetParameters(new ReportParameter(
                 "ShowQuantityTotal", report.ReportKey is
                     ("daily-sales" or "sales-summary" or "invoice-wise-sales")
