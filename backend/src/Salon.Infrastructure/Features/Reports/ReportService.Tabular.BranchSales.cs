@@ -973,13 +973,20 @@ public sealed partial class ReportService
 
             case "invoice-wise-sales":
                 {
+                    var invoiceReportBranches = await GetFilteredAuthorizedReportBranchesAsync(
+                        branchFilterId, token);
+                    var invoiceReportBranchIds = invoiceReportBranches
+                        .Select(item => item.BranchId).ToArray();
+                    SetBranchReportMetadata(
+                        invoiceReportBranches, branchFilterId,
+                        ref resultBranchId, ref resultCurrencyCode, ref resultCurrencyDigits);
                     var invoiceQuery =
                         _dbContext.SalonInvoices
                             .AsNoTracking()
                             .Where(item =>
                                 item.SalonId == branch.SalonId &&
                                 item.CreatedAtUtc <= asOfUtc &&
-                                item.BranchId == branch.BranchId &&
+                                invoiceReportBranchIds.Contains(item.BranchId) &&
                                 item.Status == InvoiceStatuses.Posted &&
                                 item.LocalBusinessDate >= from &&
                                 item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id)));
@@ -1135,7 +1142,14 @@ public sealed partial class ReportService
                 }
 
             case "sales-summary":
-                var dailyGroups = _dbContext.SalonInvoices.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.Status == InvoiceStatuses.Posted && item.LocalBusinessDate >= from && item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id))).GroupBy(item => item.LocalBusinessDate);
+                var dateReportBranches = await GetFilteredAuthorizedReportBranchesAsync(
+                    branchFilterId, token);
+                var dateReportBranchIds = dateReportBranches
+                    .Select(item => item.BranchId).ToArray();
+                SetBranchReportMetadata(
+                    dateReportBranches, branchFilterId,
+                    ref resultBranchId, ref resultCurrencyCode, ref resultCurrencyDigits);
+                var dailyGroups = _dbContext.SalonInvoices.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && dateReportBranchIds.Contains(item.BranchId) && item.Status == InvoiceStatuses.Posted && item.LocalBusinessDate >= from && item.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.Id))).GroupBy(item => item.LocalBusinessDate);
                 totalCount = await dailyGroups.CountAsync(token);
                 var dailyPage = await dailyGroups.Select(group => new { Date = group.Key, Count = group.Count(), Net = group.Sum(item => item.GrandTotalAmount - item.RefundedAmount), Refunds = group.Sum(item => item.RefundedAmount) }).OrderBy(item => item.Date).Skip(skip).Take(pageSize).ToArrayAsync(token);
                 rows = dailyPage.Select(item => new TabularReportRowResult(item.Date.ToString("dd/MM/yyyy"), item.Date.ToString("dd/MM/yyyy"), "Daily sales", item.Count, item.Net, item.Refunds)).ToArray(); break;
