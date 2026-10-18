@@ -245,7 +245,7 @@
           </Textbox>
           <Tablix Name="SalesDetailsTable">
             <TablixBody>
-              <TablixColumns><TablixColumn><Width>1.15cm</Width></TablixColumn><TablixColumn><Width>2.05cm</Width></TablixColumn><TablixColumn><Width>4.25cm</Width></TablixColumn><TablixColumn><Width>2.00cm</Width></TablixColumn><TablixColumn><Width>2.40cm</Width></TablixColumn><TablixColumn><Width>1.30cm</Width></TablixColumn><TablixColumn><Width>2.30cm</Width></TablixColumn><TablixColumn><Width>2.15cm</Width></TablixColumn><TablixColumn><Width>2.25cm</Width></TablixColumn><TablixColumn><Width>1.35cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn><TablixColumn><Width>2.40cm</Width></TablixColumn><TablixColumn><Width>2.05cm</Width></TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>1.15cm</Width></TablixColumn><TablixColumn><Width>2.05cm</Width></TablixColumn><TablixColumn><Width>4.10cm</Width></TablixColumn><TablixColumn><Width>2.00cm</Width></TablixColumn><TablixColumn><Width>2.30cm</Width></TablixColumn><TablixColumn><Width>1.90cm</Width></TablixColumn><TablixColumn><Width>2.30cm</Width></TablixColumn><TablixColumn><Width>2.00cm</Width></TablixColumn><TablixColumn><Width>2.15cm</Width></TablixColumn><TablixColumn><Width>1.35cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn><TablixColumn><Width>2.30cm</Width></TablixColumn><TablixColumn><Width>2.05cm</Width></TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
