@@ -67,6 +67,7 @@ public sealed record SalesDetailColumns(
     string Item, string Staff, string Quantity)
 {
     public string Branch { get; init; } = "";
+    public string Product { get; init; } = "";
     public string Reference { get; init; } = "";
     public string Reason { get; init; } = "";
     public string Category { get; init; } = "";
