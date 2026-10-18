@@ -82,6 +82,57 @@ public sealed partial class ReportService
                 resultBranchId, resultCurrencyCode, resultCurrencyDigits, branches.Length, rows);
         }
 
+        if (context.ReportKey == "branch-wise-activity")
+        {
+            var branches = await GetFilteredAuthorizedReportBranchesAsync(context.BranchFilterId, token);
+            var branchIds = branches.Select(item => item.BranchId).ToArray();
+            long resultBranchId = branch.BranchId;
+            var resultCurrencyCode = branch.CurrencyCode;
+            var resultCurrencyDigits = branch.CurrencyDigits;
+            SetBranchReportMetadata(branches, context.BranchFilterId,
+                ref resultBranchId, ref resultCurrencyCode, ref resultCurrencyDigits);
+
+            var auditFromUtc = DateTime.SpecifyKind(from.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+            var auditToUtc = DateTime.SpecifyKind(to.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+            var activity = await _dbContext.AuditLogs.AsNoTracking()
+                .Where(item =>
+                    item.SalonId == branch.SalonId &&
+                    item.BranchId.HasValue &&
+                    branchIds.Contains(item.BranchId.Value) &&
+                    item.CreatedAtUtc >= auditFromUtc &&
+                    item.CreatedAtUtc < auditToUtc &&
+                    item.CreatedAtUtc <= asOfUtc)
+                .GroupBy(item => item.BranchId!.Value)
+                .Select(group => new
+                {
+                    BranchId = group.Key,
+                    Events = group.Count(),
+                    Users = group.Where(item => item.UserId != null)
+                        .Select(item => item.UserId).Distinct().Count(),
+                    Actions = group.Select(item => item.Action).Distinct().Count(),
+                    LastActivity = group.Max(item => item.CreatedAtUtc)
+                })
+                .ToArrayAsync(token);
+
+            var byBranch = activity.ToDictionary(item => item.BranchId);
+            var rows = branches.OrderBy(item => item.BranchId)
+                .Skip(skip).Take(pageSize)
+                .Select(item =>
+                {
+                    var found = byBranch.TryGetValue(item.BranchId, out var totals);
+                    return new TabularReportRowResult(
+                        item.BranchId.ToString(),
+                        item.Code + " - " + item.Name,
+                        found ? $"Last event {totals!.LastActivity:dd/MM/yyyy HH:mm:ss} UTC" : "No activity in selected period",
+                        found ? totals!.Events : 0,
+                        found ? totals!.Users : 0m,
+                        found ? totals!.Actions : 0m);
+                }).ToArray();
+
+            return new TabularCaseResult(
+                resultBranchId, resultCurrencyCode, resultCurrencyDigits, branches.Length, rows);
+        }
+
         if (context.ReportKey is not (
             "customer-retention-report" or "customer-retention" or
             "customer-churn" or "customer-reactivation-report"))
