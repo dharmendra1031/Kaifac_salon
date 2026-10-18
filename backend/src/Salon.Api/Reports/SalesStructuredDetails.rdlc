@@ -1158,7 +1158,7 @@
                         </Textbox>
                         <ColSpan>8</ColSpan>
                       </CellContents>
-                    </TablixCell><TablixCell>
+                    </TablixCell><TablixCell /><TablixCell /><TablixCell /><TablixCell /><TablixCell /><TablixCell /><TablixCell /><TablixCell>
                       <CellContents>
                         <Textbox Name="T_Quantity">
                           <CanGrow>true</CanGrow>
