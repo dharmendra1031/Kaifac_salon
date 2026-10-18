@@ -728,6 +728,8 @@ public sealed partial class ReportService
                                 item.ProductTotalCostSnapshot,
                                 item.Invoice.InvoiceNumber,
                                 item.Invoice.LocalBusinessDate,
+                                BranchCode = item.Invoice.Branch.Code,
+                                BranchName = item.Invoice.Branch.Name,
                                 item.Invoice.CustomerNameSnapshot,
                                 item.Invoice.GuestName
                             })
@@ -771,6 +773,9 @@ public sealed partial class ReportService
                                         employeeNamesByLine.TryGetValue(item.Id, out var staff)
                                             ? staff : string.Empty,
                                         item.Quantity.ToString("0.###"))
+                                    {
+                                        Branch = item.BranchCode + " - " + item.BranchName
+                                    }
                                 };
                             })
                             .ToArray();
