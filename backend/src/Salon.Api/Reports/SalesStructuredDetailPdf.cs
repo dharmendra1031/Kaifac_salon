@@ -34,7 +34,7 @@ public static class SalesStructuredDetailPdf
         var isFinancial = report.ReportKey is "discount-report" or "refund-return-report"
             or "cancelled-invoice-report" or "void-invoice-report" or "tax-vat-sales-report";
         var showProductColumn =
-            report.ReportKey is "sales-summary" or "invoice-wise-sales" &&
+            (report.ReportKey is "sales-summary" or "invoice-wise-sales") &&
             rows.Any(row => !string.IsNullOrWhiteSpace(row.Sales?.Product));
         var resource = report.ReportKey == "branch-performance"
             ? "Salon.Api.Reports.BranchWiseSalesDetails.rdlc"
