@@ -69,6 +69,9 @@
     <EmbeddedResource Include="Reports/DateWiseSalesDetails.rdlc">
       <LogicalName>Salon.Api.Reports.DateWiseSalesDetails.rdlc</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Reports/BranchWiseSalesDetails.rdlc">
+      <LogicalName>Salon.Api.Reports.BranchWiseSalesDetails.rdlc</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Reports/SalesFinancialDetails.rdlc">
       <LogicalName>Salon.Api.Reports.SalesFinancialDetails.rdlc</LogicalName>
     </EmbeddedResource>
