@@ -129,7 +129,10 @@ public static class SalesReportPdf
         localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
         localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
 
-        var deviceInfo = CreatePdfDeviceInfo(report);
+        // Invoice-wise Summary has eleven bilingual columns; render it on A4
+        // landscape so dates, invoice numbers and monetary headers remain complete.
+        var deviceInfo = CreatePdfDeviceInfo(
+            report, landscape: report.ReportKey == "invoice-wise-sales");
         return localReport.Render("PDF", deviceInfo);
     }
 
