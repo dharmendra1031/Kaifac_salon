@@ -33,6 +33,7 @@
           <DataField>SecondaryText</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
+        <Field Name="BranchText"><DataField>BranchText</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="MobileText">
           <DataField>MobileText</DataField>
           <rd:TypeName>System.String</rd:TypeName>
