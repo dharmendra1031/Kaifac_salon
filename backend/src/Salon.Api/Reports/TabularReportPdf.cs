@@ -67,7 +67,7 @@ public static partial class TabularReportPdf
             report is not null &&
             (SalesReportKeys.Contains(report.ReportKey) ||
              SalesReportKeys.Contains(ReportKeys.Normalize(report.ReportKey))) &&
-            primaryError is not ArgumentException &&
+            primaryError is not ArgumentNullException &&
             primaryError is not OutOfMemoryException &&
             primaryError is not OperationCanceledException)
         {
@@ -299,7 +299,10 @@ public static partial class TabularReportPdf
         if (useStandardPortraitLayout || isSalesReport ||
             string.Equals(rdlc.ResourceName, DefaultResourceName, StringComparison.OrdinalIgnoreCase))
         {
-            localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
+            localReport.SetParameters(new ReportParameter("GeneratedByText",
+                isSalesReport && !useSalesTemplate && !string.IsNullOrWhiteSpace(selectedFiltersText)
+                    ? generatedByText + "   |   Filters: " + selectedFiltersText
+                    : generatedByText));
         }
         if (isSalesReport && useSalesTemplate)
         {
