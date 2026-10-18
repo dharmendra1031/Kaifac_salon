@@ -646,7 +646,9 @@ public sealed partial class ReportService
                                 item.GuestName ??
                                 "Walk-in Customer",
                             Mobile =
-                                ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized)
+                                (item.CustomerMobileSnapshot != null && item.CustomerMobileSnapshot.Trim() != ""
+                                    ? item.CustomerMobileSnapshot
+                                    : item.GuestMobileNormalized ?? string.Empty)
                         });
 
                     totalCount = await customerOutstandingQuery.CountAsync(token);
@@ -1081,7 +1083,9 @@ public sealed partial class ReportService
                                     ?? "Walk-in Customer",
 
                                 Mobile =
-                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized)
+                                    (item.CustomerMobileSnapshot != null && item.CustomerMobileSnapshot.Trim() != ""
+                                        ? item.CustomerMobileSnapshot
+                                        : item.GuestMobileNormalized ?? string.Empty)
                             });
 
                     totalCount =
