@@ -356,11 +356,11 @@
           <Tablix Name="ServiceWiseSalesTable">
             <TablixBody>
               <TablixColumns><TablixColumn>
-                  <Width>1.16cm</Width>
+                  <Width>1.3cm</Width>
                 </TablixColumn><TablixColumn>
                   <Width>2.1cm</Width>
                 </TablixColumn><TablixColumn>
-                  <Width>3.37cm</Width>
+                  <Width>3.13cm</Width>
                 </TablixColumn><TablixColumn>
                   <Width>1.55cm</Width>
                 </TablixColumn><TablixColumn>
@@ -372,7 +372,7 @@
                 </TablixColumn><TablixColumn>
                   <Width>2.56cm</Width>
                 </TablixColumn><TablixColumn>
-                  <Width>1.7cm</Width>
+                  <Width>1.8cm</Width>
                 </TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
