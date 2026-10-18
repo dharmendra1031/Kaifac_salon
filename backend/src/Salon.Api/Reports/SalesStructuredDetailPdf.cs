@@ -60,7 +60,9 @@ public static class SalesStructuredDetailPdf
         if (!isFinancial) table.Columns.Add("BranchText", typeof(string));
         table.Columns.Add("MobileText", typeof(string));
         table.Columns.Add("PrimaryText", typeof(string));
-        if (showProductColumn)
+        // The XSD contract includes ProductText for every SalesStructuredRows
+        // layout, even when the chosen RDLC does not display a product column.
+        if (!isFinancial)
             table.Columns.Add("ProductText", typeof(string));
         table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("QuantityText", typeof(string));
@@ -93,7 +95,7 @@ public static class SalesStructuredDetailPdf
                 values.Add(branchText);
             }
             values.AddRange(new object[] { mobile, item });
-            if (showProductColumn) values.Add(f.Product);
+            if (!isFinancial) values.Add(f.Product);
             values.AddRange(new object[] { f.Staff, f.Quantity });
             if (isFinancial) values.Add(reason);
             values.Add(row.Value);
