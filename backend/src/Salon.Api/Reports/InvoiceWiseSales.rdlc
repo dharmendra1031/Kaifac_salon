@@ -254,7 +254,7 @@
           </Textbox>
           <Tablix Name="InvoiceWiseSalesTable">
             <TablixBody>
-              <TablixColumns><TablixColumn><Width>0.70cm</Width></TablixColumn><TablixColumn><Width>1.70cm</Width></TablixColumn><TablixColumn><Width>3.65cm</Width></TablixColumn><TablixColumn><Width>2.25cm</Width></TablixColumn><TablixColumn><Width>2.35cm</Width></TablixColumn><TablixColumn><Width>1.65cm</Width></TablixColumn><TablixColumn><Width>1.40cm</Width></TablixColumn><TablixColumn><Width>1.20cm</Width></TablixColumn><TablixColumn><Width>1.10cm</Width></TablixColumn><TablixColumn><Width>1.25cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>0.90cm</Width></TablixColumn><TablixColumn><Width>1.70cm</Width></TablixColumn><TablixColumn><Width>3.50cm</Width></TablixColumn><TablixColumn><Width>2.15cm</Width></TablixColumn><TablixColumn><Width>2.25cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn><TablixColumn><Width>1.40cm</Width></TablixColumn><TablixColumn><Width>1.35cm</Width></TablixColumn><TablixColumn><Width>1.10cm</Width></TablixColumn><TablixColumn><Width>1.35cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>1.15cm</Height>
@@ -269,7 +269,7 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "م" &amp; vbCrLf &amp; "S.No.", "S.No." &amp; vbCrLf &amp; "م")</Value>
                                   <Style>
-                                    <FontSize>8.5pt</FontSize>
+                                    <FontSize>7.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
                                     <Color>#FFFFFF</Color>
                                   </Style>
@@ -454,7 +454,7 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "جوال العميل" &amp; vbCrLf &amp; "Customer Mobile", "Customer Mobile" &amp; vbCrLf &amp; "جوال العميل")</Value>
                                   <Style>
-                                    <FontSize>8.5pt</FontSize>
+                                    <FontSize>7.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
                                     <Color>#FFFFFF</Color>
                                   </Style>
@@ -491,7 +491,7 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "إجمالي المبيعات" &amp; vbCrLf &amp; "Gross Sales", "Gross Sales" &amp; vbCrLf &amp; "إجمالي المبيعات")</Value>
                                   <Style>
-                                    <FontSize>8.5pt</FontSize>
+                                    <FontSize>7.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
                                     <Color>#FFFFFF</Color>
                                   </Style>
@@ -528,7 +528,7 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "الخصم" &amp; vbCrLf &amp; "Discount", "Discount" &amp; vbCrLf &amp; "الخصم")</Value>
                                   <Style>
-                                    <FontSize>8.5pt</FontSize>
+                                    <FontSize>7.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
                                     <Color>#FFFFFF</Color>
                                   </Style>
@@ -565,7 +565,7 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "الضريبة" &amp; vbCrLf &amp; "Tax", "Tax" &amp; vbCrLf &amp; "الضريبة")</Value>
                                   <Style>
-                                    <FontSize>8.5pt</FontSize>
+                                    <FontSize>7.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
                                     <Color>#FFFFFF</Color>
                                   </Style>
@@ -602,7 +602,7 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "المرتجعات" &amp; vbCrLf &amp; "Refunds", "Refunds" &amp; vbCrLf &amp; "المرتجعات")</Value>
                                   <Style>
-                                    <FontSize>8.5pt</FontSize>
+                                    <FontSize>7.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
                                     <Color>#FFFFFF</Color>
                                   </Style>
@@ -639,7 +639,7 @@
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "صافي المبيعات" &amp; vbCrLf &amp; "Net Sales", "Net Sales" &amp; vbCrLf &amp; "صافي المبيعات")</Value>
                                   <Style>
-                                    <FontSize>8.5pt</FontSize>
+                                    <FontSize>7.5pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
                                     <Color>#FFFFFF</Color>
                                   </Style>
