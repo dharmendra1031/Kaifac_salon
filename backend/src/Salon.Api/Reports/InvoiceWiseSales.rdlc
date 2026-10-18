@@ -1096,7 +1096,7 @@
                         </Textbox>
                         <ColSpan>6</ColSpan>
                       </CellContents>
-                    </TablixCell><TablixCell>
+                    </TablixCell><TablixCell /><TablixCell /><TablixCell /><TablixCell /><TablixCell /><TablixCell>
                       <CellContents>
                         <Textbox Name="InvoiceWiseSales_4_Total">
                           <CanGrow>true</CanGrow>
