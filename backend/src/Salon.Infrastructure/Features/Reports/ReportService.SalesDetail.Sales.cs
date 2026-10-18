@@ -414,16 +414,9 @@ public sealed partial class ReportService
                                             ? line.ItemCodeSnapshot
                                             : line.ItemNameEnglishSnapshot;
 
-                                    var employeeText =
-                                        employeeNamesByLine.TryGetValue(
-                                            line.Id,
-                                            out var employeeNames)
-                                            ? $" · Employee: {employeeNames}"
-                                            : " · Employee: —";
-
                                     var bilingualName = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                         ? itemName : itemName + Environment.NewLine + line.ItemNameArabicSnapshot;
-                                    return $"{bilingualName} x {line.Quantity:0.###}{employeeText}";
+                                    return $"{bilingualName} x {line.Quantity:0.###}";
                                 })));
 
                     var invoiceItems = detailLines
