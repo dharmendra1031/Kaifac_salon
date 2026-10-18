@@ -365,7 +365,7 @@ public static class ReportCatalog
                 Ready("stock-adjustment-log", "Stock Adjustment Log"),
                 Setup("stock-transfer-approval", "Stock Transfer Approval"),
                 Ready("user-wise-activity", "User-wise Activity"),
-                Setup("branch-wise-activity", "Branch-wise Activity"),
+                Ready("branch-wise-activity", "Branch-wise Activity"),
                 Setup("login-logout-report", "Login/Logout Report"),
             ]),
 
