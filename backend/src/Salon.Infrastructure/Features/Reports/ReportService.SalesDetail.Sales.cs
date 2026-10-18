@@ -33,7 +33,8 @@ public sealed partial class ReportService
             case "daily-sales":
             case "sales-summary":
                 {
-                    var salesBranchIds = reportKey == "daily-sales"
+                    var salesBranchIds = reportKey == "daily-sales" ||
+                        (reportKey == "sales-summary" && branchFilterId is null)
                         ? (await GetFilteredAuthorizedReportBranchesAsync(branchFilterId, token))
                             .Select(item => item.BranchId).ToArray()
                         : new[] { branch.BranchId };
