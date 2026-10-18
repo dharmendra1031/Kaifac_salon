@@ -29,12 +29,12 @@ public static class SalesStructuredDetailPdf
     {
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
         var culture = CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW");
-        var isInvoiceLevel = report.ReportKey is "customer-wise-sales"
-            or "net-sales-vs-gross-sales";
+        var isInvoiceLevel = report.ReportKey == "net-sales-vs-gross-sales";
         var isFinancial = report.ReportKey is "discount-report" or "refund-return-report"
             or "cancelled-invoice-report" or "void-invoice-report" or "tax-vat-sales-report";
         var showProductColumn =
-            (report.ReportKey is "sales-summary" or "invoice-wise-sales") &&
+            (report.ReportKey is "sales-summary" or "invoice-wise-sales"
+                or "customer-wise-sales" or "branch-performance") &&
             rows.Any(row => !string.IsNullOrWhiteSpace(row.Sales?.Product));
         var resource = showProductColumn
                 ? "Salon.Api.Reports.DateWiseSalesDetails.rdlc"
@@ -86,7 +86,7 @@ public static class SalesStructuredDetailPdf
             // fabricated value or text from another report field.
             if (!isFinancial && string.IsNullOrWhiteSpace(mobile))
                 mobile = "—";
-            var item = report.ReportKey is "branch-performance" or "net-sales-vs-gross-sales" ? f.Branch : f.Item;
+            var item = report.ReportKey == "net-sales-vs-gross-sales" ? f.Branch : f.Item;
             var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
             var values = new List<object> { f.Date, f.Invoice, f.Customer };
             if (!isFinancial)
@@ -137,7 +137,7 @@ public static class SalesStructuredDetailPdf
         };
         var itemHeading = report.ReportKey switch
         {
-            "branch-performance" => Both("Branch", "الفرع"),
+            "branch-performance" or "customer-wise-sales" => Both("Service Name", "اسم الخدمة"),
             "daily-sales" or "service-performance" or "staff-wise-sales" => Both("Service Name", "اسم الخدمة"),
             "sales-summary" => Both("Service Name", "اسم الخدمة"),
             "net-sales-vs-gross-sales" => Both("Branch", "الفرع"),
@@ -158,7 +158,7 @@ public static class SalesStructuredDetailPdf
         };
         var quantityHeading = report.ReportKey switch
         {
-            "invoice-wise-sales" => Both("Total Qty", "إجمالي الكمية"),
+            "invoice-wise-sales" or "branch-performance" or "customer-wise-sales" => Both("Total Qty", "إجمالي الكمية"),
             "daily-sales" or "service-performance" or "staff-wise-sales" => Both("Service Qty", "كمية الخدمة"),
             "sales-summary" => Both("Qty", "الكمية"),
             "refund-return-report" => Both("Returned Qty", "الكمية المرتجعة"),
@@ -228,10 +228,11 @@ public static class SalesStructuredDetailPdf
             local.SetParameters(new ReportParameter(
                 "IsDailySalesDetail", report.ReportKey is "daily-sales" or "sales-summary" ? "True" : "False"));
             local.SetParameters(new ReportParameter(
-                "ShowBranchColumn", "True"));
+                "ShowBranchColumn", report.BranchId == 0 ? "True" : "False"));
             local.SetParameters(new ReportParameter(
                 "ShowQuantityTotal", report.ReportKey is
-                    ("daily-sales" or "sales-summary" or "invoice-wise-sales")
+                    ("daily-sales" or "sales-summary" or "invoice-wise-sales"
+                      or "branch-performance" or "customer-wise-sales")
                         ? "True" : "False"));
         }
         if (isFinancial)
