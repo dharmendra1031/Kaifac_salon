@@ -497,6 +497,28 @@ public static class ReportEndpoints
                     detailPageNumber++;
                 }
 
+                // All-branch pages are fetched branch by branch; arrange the complete
+                // printed detail set by business date, not by branch.  Keep this
+                // limited to dated Sales details so unrelated report ordering
+                // and the existing per-branch query/pagination remain unchanged.
+                if (branchId is null && detailRows.Count > 1 &&
+                    detailRows.All(row =>
+                        DateOnly.TryParseExact(
+                            row.Sales?.Date,
+                            "dd/MM/yyyy",
+                            CultureInfo.InvariantCulture,
+                            DateTimeStyles.None,
+                            out _)))
+                {
+                    detailRows = detailRows
+                        .OrderBy(row => DateOnly.ParseExact(
+                            row.Sales!.Date,
+                            "dd/MM/yyyy",
+                            CultureInfo.InvariantCulture))
+                        .ThenBy(row => row.Sales!.Invoice, StringComparer.Ordinal)
+                        .ToList();
+                }
+
                 pdf = SalesStructuredDetailPdf.Render(
                     firstPage!, detailRows,
                     requestedDefinition?.Title ?? reportKey,
