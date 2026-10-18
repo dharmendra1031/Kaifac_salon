@@ -74,6 +74,8 @@ public static partial class TabularReportPdf
         var normalizedReportKey = ReportKeys.Normalize(report.ReportKey);
         var isSalesReport = SalesReportKeys.Contains(report.ReportKey) ||
             SalesReportKeys.Contains(normalizedReportKey);
+        var isManagementPaymentReport = report.ReportKey is
+            "daily-collection-report" or "cash-card-knet-online-summary";
 
         var useStandardPortraitLayout =
             string.Equals(
@@ -137,11 +139,15 @@ public static partial class TabularReportPdf
                 isSalesReport
                     ? GetLocalizedTitle(report.ReportKey, title, false) +
                       " / " + GetLocalizedTitle(report.ReportKey, title, true) + viewLabel
-                    : GetLocalizedTitle(report.ReportKey, title, isArabic) + viewLabel),
+                    : isManagementPaymentReport
+                        ? GetLocalizedTitle(report.ReportKey, title, false) +
+                          " / " + GetLocalizedTitle(report.ReportKey, title, true) +
+                          " - " + englishViewLabel + " / " + arabicViewLabel
+                        : GetLocalizedTitle(report.ReportKey, title, isArabic) + viewLabel),
 
             new ReportParameter(
                 "BranchLabel",
-                isSalesReport ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
+                (isSalesReport || isManagementPaymentReport) ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
 
             new ReportParameter(
                 "BranchValue",
@@ -151,7 +157,7 @@ public static partial class TabularReportPdf
 
             new ReportParameter(
                 "FromLabel",
-                isSalesReport ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
+                (isSalesReport || isManagementPaymentReport) ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
 
             new ReportParameter(
                 "FromValue",
@@ -161,7 +167,7 @@ public static partial class TabularReportPdf
 
             new ReportParameter(
                 "ToLabel",
-                isSalesReport ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
+                (isSalesReport || isManagementPaymentReport) ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
 
             new ReportParameter(
                 "ToValue",
@@ -286,8 +292,19 @@ public static partial class TabularReportPdf
 
         foreach (var row in rows)
         {
+            var printedKey = row.Key;
+            if (report.ReportKey is "daily-collection-report" or
+                "cash-card-knet-online-summary")
+            {
+                var separator = printedKey.IndexOf(':');
+                if (separator > 0 &&
+                    long.TryParse(printedKey[..separator], NumberStyles.None,
+                        CultureInfo.InvariantCulture, out _))
+                    printedKey = printedKey[(separator + 1)..];
+            }
+
             table.Rows.Add(
-                row.Key,
+                printedKey,
                 row.Label,
                 culture.TwoLetterISOLanguageName == "ar"
                     ? GetLocalizedDetail(row.Detail)
