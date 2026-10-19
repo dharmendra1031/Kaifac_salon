@@ -284,7 +284,8 @@ function monthStart(): string {
 // Calendar-month default for Monthly Sales Summary; manual From/To edits stay available.
 function calendarMonth(value: string): { from: string; to: string } {
   const month = value.slice(0, 7);
-  const [year, monthNumber] = month.split('-').map(Number);
+  const year = Number(month.slice(0, 4));
+  const monthNumber = Number(month.slice(5, 7));
   const lastDay = new Date(year, monthNumber, 0).getDate();
   return { from: `${month}-01`, to: `${month}-${String(lastDay).padStart(2, '0')}` };
 }
