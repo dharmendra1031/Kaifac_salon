@@ -106,19 +106,18 @@ public sealed partial class ReportService
         {
             if (!details)
             {
-                var periodGroups = invoiceSource.GroupBy(i => key == "daily-sales-summary"
-                    ? i.Date : new DateOnly(i.Date.Year, i.Date.Month, 1));
-                foreach (var group in periodGroups.OrderBy(g => g.Key))
+                // Both reports show one row per business date; the monthly report
+                // defaults to a full calendar month but still honors edited dates.
+                foreach (var group in invoiceSource.GroupBy(i => i.Date).OrderBy(g => g.Key))
                 {
                     var gross = group.Sum(i => i.GrossAmount);
                     var discount = group.Sum(i => Discount(i.LineAdjustmentAmount, i.InvoiceAdjustmentAmount));
                     var tax = group.Sum(i => i.TaxAmount);
                     var net = group.Sum(i => Net(i.GrandTotalAmount, i.RefundedAmount));
-                    var label = key == "daily-sales-summary"
-                        ? Date(group.Key) : group.Key.ToString("MM/yyyy", CultureInfo.InvariantCulture);
+                    var label = Date(group.Key);
                     Add(label,
-                        ["Date / Month", "Invoice Count", "Gross Sales", "Discount", "Tax", "Net Sales"],
-                        ["التاريخ / الشهر", "عدد الفواتير", "إجمالي المبيعات", "الخصم", "الضريبة", "صافي المبيعات"],
+                        ["Date", "Invoice Count", "Gross Sales", "Discount", "Tax", "Net Sales"],
+                        ["التاريخ", "عدد الفواتير", "إجمالي المبيعات", "الخصم", "الضريبة", "صافي المبيعات"],
                         [label, Number(group.Count()), Money(gross), Money(discount), Money(tax), Money(net)],
                         Totals(null, group.Count(), gross, discount, tax, net));
                 }
