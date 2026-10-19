@@ -1430,7 +1430,9 @@ export function ReportsPage() {
                     <tr>
                       <th>{t('S.No.')}</th>
                       {activeSalesDetailColumns.map(([heading, field]) => (
-                        <th key={field}>{t(heading)}</th>
+                        <th key={field} style={field === 'date' ? { minWidth: 110, whiteSpace: 'nowrap' } : undefined}>
+                          {t(heading)}
+                        </th>
                       ))}
                       <th>{t('Currency')}</th>
                     </tr>
@@ -1444,6 +1446,7 @@ export function ReportsPage() {
                             key={field}
                             className={field === 'value' || field === 'secondaryValue' || field === 'quantity'
                               ? 'number' : undefined}
+                            style={field === 'date' ? { minWidth: 110, whiteSpace: 'nowrap', overflowWrap: 'normal' } : undefined}
                           >
                             {field === 'value'
                               ? money(item.value)
