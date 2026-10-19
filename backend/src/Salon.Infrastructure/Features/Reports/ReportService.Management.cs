@@ -179,6 +179,67 @@ public sealed partial class ReportService
             var incomplete = missingProductCosts > 0
                 ? $" | Missing product cost on {missingProductCosts} lines" : "";
 
+            if (reportKey == "branch-wise-profitability")
+            {
+                // This is recorded contribution, not accounting net profit.
+                // Never hide missing product cost snapshots in a narrative column.
+                var english = details
+                    ? new[] { "Date", "Branch Code", "Branch", "Invoice Count",
+                        "Net Sales", "Product COGS", "Commission", "Recorded Contribution", "Cost Coverage" }
+                    : new[] { "Branch Code", "Branch", "Invoice Count",
+                        "Net Sales", "Product COGS", "Commission", "Recorded Contribution", "Cost Coverage" };
+                var arabic = details
+                    ? new[] { "التاريخ", "رمز الفرع", "الفرع", "عدد الفواتير",
+                        "صافي المبيعات", "تكلفة المنتجات المباعة", "العمولات",
+                        "المساهمة المسجلة", "اكتمال بيانات التكلفة" }
+                    : new[] { "رمز الفرع", "الفرع", "عدد الفواتير",
+                        "صافي المبيعات", "تكلفة المنتجات المباعة", "العمولات",
+                        "المساهمة المسجلة", "اكتمال بيانات التكلفة" };
+
+                void AddProfitRow(string rowKey, string dateText, int invoices,
+                    decimal salesAmount, decimal cogs, decimal commission, int missing)
+                {
+                    var margin = salesAmount - cogs - commission;
+                    var coverage = missing == 0 ? "Recorded costs only" :
+                        "Missing " + missing.ToString(CultureInfo.InvariantCulture) + " product costs";
+                    var cells = new List<string>();
+                    if (details) cells.Add(dateText);
+                    cells.AddRange([branch.Code, branch.Name,
+                        invoices.ToString(CultureInfo.InvariantCulture),
+                        Money(salesAmount), Money(cogs), Money(commission), Money(margin), coverage]);
+                    var totals = new List<decimal?>();
+                    if (details) totals.Add(null);
+                    totals.AddRange([null, null, invoices, salesAmount, cogs, commission, margin, null]);
+                    rows.Add(new TabularReportRowResult(rowKey, branch.Name, "", invoices,
+                        salesAmount, margin)
+                    {
+                        Dashboard = new DashboardRowColumns(english, arabic,
+                            cells.ToArray(), totals.ToArray())
+                    });
+                }
+
+                if (!details)
+                    AddProfitRow(branch.BranchId.ToString(CultureInfo.InvariantCulture), "",
+                        count, net, productCost, earnedCommission, missingProductCosts);
+                else
+                {
+                    var days = branchSales.Select(x => x.Date)
+                        .Concat(branchCosts.Select(x => x.Date))
+                        .Concat(branchCommissions.Select(x => x.Date))
+                        .Distinct().OrderBy(x => x).ToArray();
+                    foreach (var day in days)
+                    {
+                        var sale = branchSales.FirstOrDefault(x => x.Date == day);
+                        var cost = branchCosts.FirstOrDefault(x => x.Date == day);
+                        var commission = branchCommissions.FirstOrDefault(x => x.Date == day);
+                        AddProfitRow(Key(day, "profit"), Date(day), sale?.Invoices ?? 0,
+                            sale?.Net ?? 0m, cost?.Amount ?? 0m,
+                            commission?.Amount ?? 0m, cost?.MissingCosts ?? 0);
+                    }
+                }
+                continue;
+            }
+
             if (reportKey == "sales-target-vs-achievement")
             {
                 var activeStaff = targets.Where(x => x.BranchId == branch.BranchId)
