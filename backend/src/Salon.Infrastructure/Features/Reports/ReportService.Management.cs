@@ -303,15 +303,11 @@ public sealed partial class ReportService
 
             if (!details)
             {
-                var info = reportKey == "branch-wise-profitability"
-                    ? "Provisional contribution only (net less product COGS and earned commissions)." +
-                      " Excludes unrecorded operating costs and return COGS adjustment." + incomplete
-                    : $"Average invoice {Money(count == 0 ? 0 : net / count)} | " +
-                      $"Product COGS {Money(productCost)} | Earned commissions {Money(earnedCommission)} | " +
-                      "Known-cost contribution " + Money(contribution) + incomplete;
+                var info = $"Average invoice {Money(count == 0 ? 0 : net / count)} | " +
+                    $"Product COGS {Money(productCost)} | Earned commissions {Money(earnedCommission)} | " +
+                    "Known-cost contribution " + Money(contribution) + incomplete;
                 rows.Add(new TabularReportRowResult(branch.BranchId.ToString(),
-                    code, info, count, net,
-                    reportKey == "branch-wise-profitability" ? contribution : refunds));
+                    code, info, count, net, refunds));
                 continue;
             }
 
@@ -328,18 +324,14 @@ public sealed partial class ReportService
                 var costAmount = cost?.Amount ?? 0m;
                 var commissionAmount = commission?.Amount ?? 0m;
                 var invoiceCount = sale?.Invoices ?? 0;
-                var info = reportKey == "branch-wise-profitability"
-                    ? $"Product COGS {Money(costAmount)} | Earned commission {Money(commissionAmount)} | " +
-                      "Known-cost margin only"
-                    : $"Refunds {Money(sale?.Refunds ?? 0)} | " +
-                      $"Avg invoice {Money(invoiceCount == 0 ? 0 : revenue / invoiceCount)} | " +
-                      $"Product COGS {Money(costAmount)} | Commission {Money(commissionAmount)}";
+                var info = $"Refunds {Money(sale?.Refunds ?? 0)} | " +
+                    $"Avg invoice {Money(invoiceCount == 0 ? 0 : revenue / invoiceCount)} | " +
+                    $"Product COGS {Money(costAmount)} | Commission {Money(commissionAmount)}";
                 if ((cost?.MissingCosts ?? 0) > 0)
                     info += " | Missing product cost snapshots";
                 rows.Add(new TabularReportRowResult(Key(day, "daily"),
                     Date(day) + " | " + code, info, invoiceCount,
-                    revenue, reportKey == "branch-wise-profitability"
-                        ? revenue - costAmount - commissionAmount : sale?.Refunds ?? 0m));
+                    revenue, sale?.Refunds ?? 0m));
             }
         }
 
