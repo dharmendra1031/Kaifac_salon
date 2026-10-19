@@ -281,6 +281,14 @@ function monthStart(): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
+// Calendar-month default for Monthly Sales Summary; manual From/To edits stay available.
+function calendarMonth(value: string): { from: string; to: string } {
+  const month = value.slice(0, 7);
+  const [year, monthNumber] = month.split('-').map(Number);
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+  return { from: `${month}-01`, to: `${month}-${String(lastDay).padStart(2, '0')}` };
+}
+
 function emptyReportFilterOptions(): ReportFilterOptions {
   return {
     invoices: [],
@@ -1059,6 +1067,12 @@ export function ReportsPage() {
               setReportFilters({});
               setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
+              if (nextReportKey === 'daily-sales-summary') {
+                const date = from || today();
+                setFrom(date);
+                setTo(date);
+                setRange({ from: date, to: date });
+              }
               setCategoryKey(item.key);
               setReportKey(nextReportKey);
             }}
@@ -1087,6 +1101,18 @@ export function ReportsPage() {
               setReportFilters({});
               setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
+              if (nextReportKey === 'monthly-sales-summary') {
+                const dates = calendarMonth(from || today());
+                setFrom(dates.from);
+                setTo(dates.to);
+                setRange(dates);
+                setPageSize(50);
+              } else if (nextReportKey === 'daily-sales-summary') {
+                const date = from || today();
+                setFrom(date);
+                setTo(date);
+                setRange({ from: date, to: date });
+              }
               setReportKey(nextReportKey);
             }}
           >
@@ -1148,6 +1174,27 @@ export function ReportsPage() {
               />
             </label>
           ))}
+        {reportKey === 'monthly-sales-summary' && (
+          <label className="reports-filter-control reports-filter-control--date">
+            {t('Month')}{' '}
+            <InputControl
+              type="month"
+              value={from.slice(0, 7)}
+              onChange={(event) => {
+                if (!event.target.value) return;
+                const dates = calendarMonth(event.target.value);
+                setFrom(dates.from);
+                setTo(dates.to);
+                setTabularReport(null);
+                setPage(1);
+                setReportFilters({});
+                setReportFilterOptions(emptyReportFilterOptions());
+                reportSnapshotUtc.current = new Date().toISOString();
+                setRange(dates);
+              }}
+            />
+          </label>
+        )}
         <label className="reports-filter-control reports-filter-control--date">
           {/*//{t('From')}{' '}*/}
           {t(isSingleDateReport ? 'Date' : 'From')}{' '}
