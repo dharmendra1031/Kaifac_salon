@@ -218,7 +218,7 @@ public static partial class TabularReportPdf
 
             new ReportParameter(
                 "KeyHeading",
-                headings.Key),
+                string.IsNullOrEmpty(headings.Key) ? " " : headings.Key),
 
             new ReportParameter(
                 "LabelHeading",
@@ -306,7 +306,8 @@ public static partial class TabularReportPdf
         }
         if (isSalesReport && useSalesTemplate)
         {
-            localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
+            localReport.SetParameters(new ReportParameter("SelectedFiltersText",
+                string.IsNullOrEmpty(selectedFiltersText) ? " " : selectedFiltersText));
         }
 
         return useStandardPortraitLayout || isSalesReport
