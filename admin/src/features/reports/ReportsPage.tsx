@@ -1432,6 +1432,13 @@ export function ReportsPage() {
                       : 'Detailed transactions for the active filters',
                   )}
                 </p>
+                {reportKey === 'branch-wise-profitability' && (
+                  <p>
+                    {locale === 'ar'
+                      ? 'المساهمة المسجلة = صافي المبيعات - تكلفة المنتجات - العمولات. ليست صافي الربح؛ لا تشمل الرواتب والمصاريف التشغيلية.'
+                      : 'Recorded contribution = Net Sales - Product COGS - Earned Commissions. Not net profit; payroll and operating expenses are excluded.'}
+                  </p>
+                )}
               </div>
               <span>
                 {formatCount(totalRows)} {t('rows')}
