@@ -55,7 +55,6 @@ public sealed partial class ReportService
                         .Select(line =>
                             (string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                 ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot) +
-                            
                             (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                 ? string.Empty : " / " + line.ItemNameArabicSnapshot))),
                 string.Join(Environment.NewLine,
@@ -63,7 +62,6 @@ public sealed partial class ReportService
                         .Select(line =>
                             (string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                 ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot) +
-                            
                             (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                 ? string.Empty : " / " + line.ItemNameArabicSnapshot))),
                 group.Where(line => line.LineType == InvoiceLineTypes.Service ||
@@ -511,7 +509,7 @@ public sealed partial class ReportService
                                     {
                                         var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                             ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
-                                        return english + 
+                                        return english +
                                             (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                                 ? string.Empty : " / " + line.ItemNameArabicSnapshot);
                                     })),
@@ -521,7 +519,7 @@ public sealed partial class ReportService
                                     {
                                         var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                             ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
-                                        return english + 
+                                        return english +
                                             (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                                 ? string.Empty : " / " + line.ItemNameArabicSnapshot);
                                     })),
