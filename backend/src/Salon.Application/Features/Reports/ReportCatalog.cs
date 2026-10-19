@@ -11,13 +11,13 @@ public static class ReportCatalog
         new(key, title, $"{title} with screen, export and PDF support.", true,
             SupportsDetails: ReportKeys.SupportsDetails(key));
 
-    private static ReportDefinitionResult Setup(string key, string title) =>
+    private static ReportDefinitionResult Setup(string key, string title, string? reason = null) =>
         new(
             key,
             title,
             $"{title} is part of the planned reporting scope.",
             false,
-            "Report query, filters and RDLC dataset are being completed against the available business data.");
+            reason ?? "Report query, filters and RDLC dataset are being completed against the available business data.");
 
     public static IReadOnlyCollection<ReportCategoryResult> All { get; } =
     [
@@ -39,7 +39,8 @@ public static class ReportCatalog
                 Ready("expense-summary", "Expense Summary"),
                 // Posted invoices are constrained to zero BalanceDueAmount.
                 // Do not advertise receivables until a genuine source is verified.
-                Setup("outstanding-receivable-summary", "Outstanding / Receivable Summary"),
+                Setup("outstanding-receivable-summary", "Outstanding / Receivable Summary",
+                    "Credit / partial-payment invoicing is not supported yet. Posted invoices must be paid in full, so the current database has no valid receivable balance to report."),
                 Ready("management-kpi-report", "Management KPI Report"),
             ]),
 
