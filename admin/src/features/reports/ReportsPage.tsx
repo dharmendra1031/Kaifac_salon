@@ -917,6 +917,11 @@ export function ReportsPage() {
   }
   async function printPdf() {
     if (!token || printLock.current || !activeTabularReport || loading) return;
+    if (activeTabularReport.totalCount === 0) {
+      setError(null);
+      setPrintNotice(t('No report data found for the selected filters.'));
+      return;
+    }
     setPrintNotice(null);
 
     printLock.current = true;
