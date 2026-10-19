@@ -79,7 +79,7 @@ public sealed partial class ReportService
             {
                 combined = combined
                     .OrderBy(item => DateOnly.ParseExact(
-                        item.Date, "dd/MM/yyyy",
+                        item.Date, "yyyy-MM-dd",
                         System.Globalization.CultureInfo.InvariantCulture))
                     .ThenBy(item => item.InvoiceNumber, StringComparer.Ordinal)
                     .ToArray();
