@@ -11,7 +11,8 @@ public sealed class DashboardSeparatedReportsTests
         "daily-sales-summary", "monthly-sales-summary",
         "branch-wise-sales-comparison", "daily-collection-report",
         "cash-card-knet-online-summary", "top-performing-branches",
-        "top-performing-staff", "top-selling-services"
+        "top-performing-staff", "top-selling-services",
+        "branch-wise-profitability"
     ];
 
     [Fact]
@@ -33,6 +34,8 @@ public sealed class DashboardSeparatedReportsTests
     [Theory]
     [InlineData("daily-sales-summary", "details", 9, 5)]
     [InlineData("monthly-sales-summary", "summary", 6, 1)]
+    [InlineData("branch-wise-profitability", "summary", 8, 2)]
+    [InlineData("branch-wise-profitability", "details", 9, 3)]
     [InlineData("branch-wise-sales-comparison", "details", 7, 5)]
     [InlineData("daily-collection-report", "details", 7, 6)]
     [InlineData("cash-card-knet-online-summary", "summary", 5, 1)]
