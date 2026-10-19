@@ -169,9 +169,14 @@ public static partial class TabularReportPdf
         var viewLabel = isSalesReport
             ? $" - {englishViewLabel} / {arabicViewLabel}"
             : $" - {(isArabic ? arabicViewLabel : englishViewLabel)}";
-        var headings = isSalesReport
-            ? GetBilingualSalesHeadings(normalizedReportKey, isArabic, isDetails)
-            : GetHeadings(normalizedReportKey, isArabic);
+        var isManagementSetupReport = report.ReportKey is
+            "branch-wise-profitability" or "sales-target-vs-achievement" or
+            "expense-summary" or "management-kpi-report";
+        var headings = isManagementSetupReport
+            ? GetBilingualManagementHeadings(report.ReportKey, isArabic)
+            : isSalesReport
+                ? GetBilingualSalesHeadings(normalizedReportKey, isArabic, isDetails)
+                : GetHeadings(normalizedReportKey, isArabic);
 
         localReport.SetParameters(
         [
@@ -184,7 +189,11 @@ public static partial class TabularReportPdf
                         ? GetLocalizedTitle(report.ReportKey, title, false) +
                           " / " + GetLocalizedTitle(report.ReportKey, title, true) +
                           " - " + englishViewLabel + " / " + arabicViewLabel
-                        : GetLocalizedTitle(report.ReportKey, title, isArabic) + viewLabel),
+                        : isManagementSetupReport
+                            ? GetLocalizedTitle(report.ReportKey, title, false) +
+                              " / " + GetLocalizedTitle(report.ReportKey, title, true) +
+                              " - " + englishViewLabel + " / " + arabicViewLabel
+                            : GetLocalizedTitle(report.ReportKey, title, isArabic) + viewLabel),
 
             new ReportParameter(
                 "BranchLabel",
@@ -765,6 +774,30 @@ public static partial class TabularReportPdf
             "net-sales-vs-gross-sales" => new("", details ? "Invoice No." : "Date", details ? "Date / Customer / Staff" : "Gross vs Net Comparison", "Invoices", "Gross Sales", "Net Sales"),
             _ => GetHeadings(key, false)
         };
+    }
+
+    // Scoped to the four Dashboard / Management reports, never Sales reports.
+    private static ReportHeadings GetBilingualManagementHeadings(string key, bool arabicFirst)
+    {
+        var en = key switch
+        {
+            "branch-wise-profitability" => new ReportHeadings("Code", "Branch / Date", "Known Costs / Limitations", "Invoices", "Net Sales", "Provisional Contribution"),
+            "sales-target-vs-achievement" => new ReportHeadings("Code", "Staff / Branch", "Achievement / Target Period", "Service Lines", "Service Sales", "Staff Target"),
+            "expense-summary" => new ReportHeadings("Code", "Branch / Cost Type", "Recorded Direct Costs Only", "Records", "Direct Cost", "Other"),
+            _ => new ReportHeadings("Code", "Branch / Date", "Net Sales / Direct Costs / Avg", "Invoices", "Net Sales", "Refunds")
+        };
+        var ar = key switch
+        {
+            "branch-wise-profitability" => new ReportHeadings("الرمز", "الفرع / التاريخ", "التكاليف المعروفة والقيود", "الفواتير", "صافي المبيعات", "الهامش التقديري"),
+            "sales-target-vs-achievement" => new ReportHeadings("الرمز", "الموظف / الفرع", "الإنجاز / فترة الهدف", "أسطر الخدمات", "مبيعات الخدمات", "هدف الموظف"),
+            "expense-summary" => new ReportHeadings("الرمز", "الفرع / نوع التكلفة", "التكاليف المباشرة المسجلة فقط", "السجلات", "التكلفة المباشرة", "أخرى"),
+            _ => new ReportHeadings("الرمز", "الفرع / التاريخ", "صافي المبيعات والتكاليف والمتوسط", "الفواتير", "صافي المبيعات", "المرتجعات")
+        };
+        string Both(string english, string arabic) =>
+            arabicFirst ? arabic + "\n" + english : english + "\n" + arabic;
+        return new ReportHeadings(Both(en.Key, ar.Key), Both(en.Label, ar.Label),
+            Both(en.Detail, ar.Detail), Both(en.Count, ar.Count),
+            Both(en.Value, ar.Value), Both(en.Secondary, ar.Secondary));
     }
 
     private static ReportHeadings GetHeadings(string reportKey, bool isArabic) =>

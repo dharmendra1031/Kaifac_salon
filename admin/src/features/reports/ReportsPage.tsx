@@ -1388,7 +1388,49 @@ export function ReportsPage() {
                 {formatCount(totalRows)} {t('rows')}
               </span>
             </header>
-            {customerInsightHeadings[reportKey] && hasActiveReportData ? (
+            {categoryKey === 'dashboard-management' &&
+              ['branch-wise-profitability', 'sales-target-vs-achievement', 'expense-summary', 'management-kpi-report'].includes(reportKey) &&
+              hasActiveReportData ? (
+              <div className="reports-sales-table-wrap">
+                <table className="reports-sales-table">
+                  <thead>
+                    <tr>
+                      <th>{t('S.No.')}</th>
+                      <th>{t(reportKey === 'sales-target-vs-achievement' ? 'Staff / Branch' : 'Branch / Date')}</th>
+                      <th>{t('Details')}</th>
+                      <th className="number">{t(reportKey === 'expense-summary' ? 'Records' : reportKey === 'sales-target-vs-achievement' ? 'Service Lines' : 'Invoices')}</th>
+                      <th className="number">{t(reportKey === 'expense-summary' ? 'Direct Cost' : reportKey === 'sales-target-vs-achievement' ? 'Service Sales' : 'Net Sales')}</th>
+                      <th className="number">{t(reportKey === 'branch-wise-profitability' ? 'Provisional Contribution' : reportKey === 'sales-target-vs-achievement' ? 'Staff Target' : reportKey === 'expense-summary' ? 'Other' : 'Refunds')}</th>
+                      <th>{t('Currency')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeTabularReport?.rows ?? []).map((item, index) => (
+                      <tr key={item.key + ':' + index}>
+                        <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
+                        <td>{item.label}</td>
+                        <td className="details">{item.detail}</td>
+                        <td className="number">{formatCount(item.count)}</td>
+                        <td className="number">{money(item.value)}</td>
+                        <td className="number">{reportKey === 'expense-summary' ? '—' : money(item.secondaryValue)}</td>
+                        <td>{activeTabularReport?.currencyCode ?? 'KWD'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  {viewMode === 'summary' && (
+                    <tfoot>
+                      <tr>
+                        <td colSpan={3}>{t('Page Total')}</td>
+                        <td className="number">{formatCount((activeTabularReport?.rows ?? []).reduce((sum, item) => sum + item.count, 0))}</td>
+                        <td className="number">{money((activeTabularReport?.rows ?? []).reduce((sum, item) => sum + item.value, 0))}</td>
+                        <td className="number">{reportKey === 'expense-summary' ? '—' : money((activeTabularReport?.rows ?? []).reduce((sum, item) => sum + item.secondaryValue, 0))}</td>
+                        <td>{activeTabularReport?.currencyCode ?? 'KWD'}</td>
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </div>
+            ) : customerInsightHeadings[reportKey] && hasActiveReportData ? (
               <div className="reports-sales-table-wrap">
                 <table className="reports-sales-table">
                   <thead>

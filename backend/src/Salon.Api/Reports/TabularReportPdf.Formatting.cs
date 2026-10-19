@@ -55,6 +55,10 @@ public static partial class TabularReportPdf
 
         return reportKey switch
         {
+            "branch-wise-profitability" => "هامش الربح التقديري حسب الفرع",
+            "sales-target-vs-achievement" => "أهداف مبيعات الموظفين مقابل الإنجاز",
+            "expense-summary" => "ملخص التكاليف المباشرة المسجلة",
+            "management-kpi-report" => "مؤشرات الأداء الإدارية",
             "daily-sales-summary" => "ملخص المبيعات اليومية",
             "monthly-sales-summary" => "ملخص المبيعات الشهرية",
             "branch-wise-sales-comparison" => "مقارنة المبيعات حسب الفرع",

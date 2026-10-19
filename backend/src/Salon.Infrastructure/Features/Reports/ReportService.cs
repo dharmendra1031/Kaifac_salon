@@ -298,6 +298,10 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
         };
         if (asOfUtc > DateTime.UtcNow.AddMinutes(1))
             throw new ArgumentException("Report snapshot time cannot be in the future.");
+        if (IsManagementReport(reportKey))
+            return await GetManagementReportAsync(requestedReportKey,
+                from, to, asOfUtc, page, pageSize, branchFilterId, false, token);
+
         if (branchFilterId is null && !NativeAllBranchSummaryKeys.Contains(reportKey))
         {
             return await GetAllBranchPagedReportAsync(
@@ -390,6 +394,10 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
 
         if (asOfUtc > DateTime.UtcNow.AddMinutes(1))
             throw new ArgumentException("Report snapshot time cannot be in the future.");
+
+        if (IsManagementReport(reportKey))
+            return await GetManagementReportAsync(requestedReportKey,
+                from, to, asOfUtc, page, pageSize, branchFilterId, true, token);
 
         if (branchFilterId is null && !NativeAllBranchDetailKeys.Contains(reportKey))
         {
