@@ -17,7 +17,8 @@ public static class DashboardStructuredPdf
         "daily-sales-summary", "monthly-sales-summary",
         "branch-wise-sales-comparison", "daily-collection-report",
         "cash-card-knet-online-summary", "top-performing-branches",
-        "top-performing-staff", "top-selling-services"
+        "top-performing-staff", "top-selling-services",
+        "branch-wise-profitability"
     };
     public static bool Supports(string key) => Keys.Contains(key);
 
@@ -90,6 +91,9 @@ public static class DashboardStructuredPdf
             "Invoice No." => 1.6m,
             "Employee Name" or "Service Name" => 1.5m,
             "Customer" or "Customer Name" or "Cashier" or "Branch" => 1.3m,
+            "Recorded Contribution" => 1.35m,
+            "Branch Code" => 0.9m,
+            "Cost Coverage" => 1.2m,
             "Date" => 0.85m,
             "Tax" or "Discount" or "Quantity" => 0.85m,
             _ => 1m
@@ -251,6 +255,7 @@ public static class DashboardStructuredPdf
             "top-performing-branches" => "الفروع الأعلى أداءً",
             "top-performing-staff" => "الموظفون الأعلى أداءً",
             "top-selling-services" => "الخدمات الأكثر مبيعاً",
+            "branch-wise-profitability" => "الربحية حسب الفرع (التكاليف المسجلة فقط)",
             _ => ""
         };
         var bilingualTitle = title + (arabicTitle.Length > 0 ? " / " + arabicTitle : "");
