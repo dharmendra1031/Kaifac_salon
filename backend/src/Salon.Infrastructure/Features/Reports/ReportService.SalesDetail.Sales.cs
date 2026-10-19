@@ -55,7 +55,7 @@ public sealed partial class ReportService
                         .Select(line =>
                             (string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                 ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot) +
-                            " × " + line.Quantity.ToString("0.###") +
+                            
                             (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                 ? string.Empty : " / " + line.ItemNameArabicSnapshot))),
                 string.Join(Environment.NewLine,
@@ -63,7 +63,7 @@ public sealed partial class ReportService
                         .Select(line =>
                             (string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                 ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot) +
-                            " × " + line.Quantity.ToString("0.###") +
+                            
                             (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                 ? string.Empty : " / " + line.ItemNameArabicSnapshot))),
                 group.Where(line => line.LineType == InvoiceLineTypes.Service ||
@@ -496,7 +496,7 @@ public sealed partial class ReportService
 
                                     var bilingualName = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                         ? itemName : itemName + Environment.NewLine + line.ItemNameArabicSnapshot;
-                                    return $"{bilingualName} x {line.Quantity:0.###}";
+                                    return bilingualName;
                                 })));
 
                     var invoiceItems = detailLines
@@ -511,7 +511,7 @@ public sealed partial class ReportService
                                     {
                                         var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                             ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
-                                        return english + " × " + line.Quantity.ToString("0.###") +
+                                        return english + 
                                             (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                                 ? string.Empty : " / " + line.ItemNameArabicSnapshot);
                                     })),
@@ -521,7 +521,7 @@ public sealed partial class ReportService
                                     {
                                         var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
                                             ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
-                                        return english + " × " + line.Quantity.ToString("0.###") +
+                                        return english + 
                                             (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                                 ? string.Empty : " / " + line.ItemNameArabicSnapshot);
                                     })),

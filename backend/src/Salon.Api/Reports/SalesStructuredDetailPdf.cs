@@ -232,7 +232,8 @@ public static class SalesStructuredDetailPdf
             local.SetParameters(new ReportParameter(
                 "ShowQuantityTotal", report.ReportKey is
                     ("daily-sales" or "sales-summary" or "invoice-wise-sales"
-                      or "branch-performance" or "customer-wise-sales")
+                      or "branch-performance" or "customer-wise-sales"
+                      or "service-performance" or "staff-wise-sales" or "product-wise-sales")
                         ? "True" : "False"));
         }
         if (isFinancial)
