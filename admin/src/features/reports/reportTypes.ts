@@ -195,6 +195,12 @@ export interface TabularReportRow {
   count: number;
   value: number;
   secondaryValue: number;
+  dashboard?: {
+    headingsEnglish: string[];
+    headingsArabic: string[];
+    cells: string[];
+    totals: Array<number | null>;
+  } | null;
   sales?: {
     date: string;
     invoice: string;

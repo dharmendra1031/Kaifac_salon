@@ -1389,6 +1389,51 @@ export function ReportsPage() {
               </span>
             </header>
             {categoryKey === 'dashboard-management' &&
+              (activeTabularReport?.rows ?? []).some((row) => row.dashboard) && hasActiveReportData ? (
+              <div className="reports-sales-table-wrap">
+                <table className="reports-sales-table">
+                  <thead>
+                    <tr>
+                      <th>{t('S.No.')}</th>
+                      {(activeTabularReport?.rows[0]?.dashboard?.headingsEnglish ?? []).map((heading, index) => {
+                        const arabic = activeTabularReport?.rows[0]?.dashboard?.headingsArabic[index] ?? '';
+                        return (
+                          <th key={index}>
+                            <div>{locale === 'ar' ? arabic : heading}</div>
+                            <div>{locale === 'ar' ? heading : arabic}</div>
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeTabularReport?.rows ?? []).map((row, index) => (
+                      <tr key={row.key + ':' + index}>
+                        <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
+                        {(row.dashboard?.cells ?? []).map((cell, cellIndex) => (
+                          <td key={cellIndex}>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                  {viewMode === 'summary' && (
+                    <tfoot><tr>
+                      <td>{t('Page Total')}</td>
+                      {(activeTabularReport?.rows[0]?.dashboard?.totals ?? []).map((total, cellIndex) => {
+                        const values = (activeTabularReport?.rows ?? [])
+                          .map((row) => row.dashboard?.totals?.[cellIndex] ?? null)
+                          .filter((value): value is number => value !== null);
+                        return <td key={cellIndex}>{total === null || values.length === 0
+                          ? '—'
+                          : new Intl.NumberFormat(numberLocale, {
+                            maximumFractionDigits: 3,
+                          }).format(values.reduce((a, b) => a + b, 0))}</td>;
+                      })}
+                    </tr></tfoot>
+                  )}
+                </table>
+              </div>
+            ) : categoryKey === 'dashboard-management' &&
               ['branch-wise-profitability', 'sales-target-vs-achievement', 'expense-summary', 'management-kpi-report'].includes(reportKey) &&
               hasActiveReportData ? (
               <div className="reports-sales-table-wrap">

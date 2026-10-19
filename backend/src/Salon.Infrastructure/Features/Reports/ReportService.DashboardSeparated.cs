@@ -1,0 +1,347 @@
+using Microsoft.EntityFrameworkCore;
+using Salon.Application.Features.Reports;
+using Salon.Domain.Entities;
+using System.Globalization;
+
+namespace Salon.Infrastructure.Features.Reports;
+
+// Dashboard / Management only. These report keys must not reuse or modify
+// Sales Reports' summary/detail/print queries.
+public sealed partial class ReportService
+{
+    private static readonly IReadOnlySet<string> DashboardSeparatedKeys =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "daily-sales-summary", "monthly-sales-summary",
+            "branch-wise-sales-comparison", "daily-collection-report",
+            "cash-card-knet-online-summary", "top-performing-branches",
+            "top-performing-staff", "top-selling-services"
+        };
+
+    private async Task<TabularReportResult> GetDashboardSeparatedReportAsync(
+        string key, DateOnly from, DateOnly to, DateTime asOfUtc,
+        int page, int pageSize, long? branchFilterId,
+        ReportFilterSelection filters, bool details, CancellationToken token)
+    {
+        var branches = await GetFilteredAuthorizedReportBranchesAsync(branchFilterId, token);
+        var ids = branches.Select(b => b.BranchId).ToArray();
+        var salonId = _currentUserContext.SalonId ??
+            throw new UnauthorizedAccessException("Authenticated salon required.");
+        var digits = Math.Clamp(branches[0].CurrencyDigits, 0, 4);
+        string Money(decimal value) => value.ToString("N" + digits, CultureInfo.InvariantCulture);
+        string Number(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+        string Date(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        string Branch(long id) => branches.First(b => b.BranchId == id).Code + " - " +
+            branches.First(b => b.BranchId == id).Name;
+        static decimal?[] Totals(params decimal?[] values) => values;
+
+        var invoiceQuery = _dbContext.SalonInvoices.AsNoTracking().Where(i =>
+            i.SalonId == salonId && ids.Contains(i.BranchId) &&
+            i.Status == InvoiceStatuses.Posted && i.CreatedAtUtc <= asOfUtc &&
+            i.LocalBusinessDate >= from && i.LocalBusinessDate <= to);
+        if (filters.InvoiceId is long invoiceId)
+            invoiceQuery = invoiceQuery.Where(i => i.Id == invoiceId);
+        if (filters.CustomerId is long customerId)
+            invoiceQuery = invoiceQuery.Where(i => i.CustomerId == customerId);
+
+        var invoiceSource = await invoiceQuery.Select(i => new
+        {
+            i.Id, i.BranchId, Date = i.LocalBusinessDate, i.InvoiceNumber,
+            i.CustomerNameSnapshot, i.CustomerMobileSnapshot,
+            i.GuestName, i.GuestMobileNormalized, i.CashierNameSnapshot,
+            i.GrossAmount, i.LineAdjustmentAmount, i.InvoiceAdjustmentAmount,
+            i.TaxAmount, i.GrandTotalAmount, i.RefundedAmount
+        }).ToArrayAsync(token);
+        var invoiceIds = invoiceSource.Select(i => i.Id).ToArray();
+
+        // Primary employee snapshots are attributed to the invoice, separately
+        // from the cashier. Do not copy cashier names into the employee column.
+        var primaryStaff = await _dbContext.InvoiceLineEmployees.AsNoTracking()
+            .Where(e => e.SalonId == salonId && e.IsPrimary &&
+                invoiceIds.Contains(e.InvoiceId) && e.CreatedAtUtc <= asOfUtc)
+            .Select(e => new
+            {
+                e.InvoiceId, e.InvoiceLineId, e.EmployeeId,
+                e.EmployeeCodeSnapshot, e.EmployeeNameEnglishSnapshot
+            }).ToArrayAsync(token);
+        var staffByInvoice = primaryStaff.GroupBy(x => x.InvoiceId)
+            .ToDictionary(g => g.Key, g => string.Join(", ", g
+                .Select(x => x.EmployeeNameEnglishSnapshot)
+                .Where(n => !string.IsNullOrWhiteSpace(n))
+                .Distinct(StringComparer.OrdinalIgnoreCase)));
+        var staffByLine = primaryStaff.GroupBy(x => x.InvoiceLineId)
+            .ToDictionary(g => g.Key, g => string.Join(", ", g
+                .Select(x => x.EmployeeNameEnglishSnapshot)
+                .Where(n => !string.IsNullOrWhiteSpace(n))
+                .Distinct(StringComparer.OrdinalIgnoreCase)));
+        string Staff(long invoiceId) =>
+            staffByInvoice.TryGetValue(invoiceId, out var names) && names.Length > 0
+                ? names : "Not assigned";
+        string StaffForLine(long lineId) =>
+            staffByLine.TryGetValue(lineId, out var names) && names.Length > 0
+                ? names : "Not assigned";
+        string Customer(string? name, string? guestName) =>
+            !string.IsNullOrWhiteSpace(name) ? name :
+            !string.IsNullOrWhiteSpace(guestName) ? guestName : "Walk-in Customer";
+        string Mobile(string? number, string? guestNumber) =>
+            !string.IsNullOrWhiteSpace(number) ? number :
+            !string.IsNullOrWhiteSpace(guestNumber) ? guestNumber : "—";
+        decimal Net(decimal gross, decimal refunded) => gross - refunded;
+        decimal Discount(decimal line, decimal invoice) => line + invoice;
+
+        var rows = new List<TabularReportRowResult>();
+        void Add(string id, string[] en, string[] ar, string[] cells,
+            decimal?[] totals, string label = "", string detail = "")
+        {
+            if (en.Length != ar.Length || en.Length != cells.Length ||
+                en.Length != totals.Length)
+                throw new InvalidOperationException("Dashboard report column contract mismatch.");
+            rows.Add(new TabularReportRowResult(id, label, detail, 0, 0m, 0m)
+            {
+                Dashboard = new DashboardRowColumns(en, ar, cells, totals)
+            });
+        }
+
+        if (key is "daily-sales-summary" or "monthly-sales-summary")
+        {
+            if (!details)
+            {
+                var periodGroups = invoiceSource.GroupBy(i => key == "daily-sales-summary"
+                    ? i.Date : new DateOnly(i.Date.Year, i.Date.Month, 1));
+                foreach (var group in periodGroups.OrderBy(g => g.Key))
+                {
+                    var gross = group.Sum(i => i.GrossAmount);
+                    var discount = group.Sum(i => Discount(i.LineAdjustmentAmount, i.InvoiceAdjustmentAmount));
+                    var tax = group.Sum(i => i.TaxAmount);
+                    var net = group.Sum(i => Net(i.GrandTotalAmount, i.RefundedAmount));
+                    var label = key == "daily-sales-summary"
+                        ? Date(group.Key) : group.Key.ToString("MM/yyyy", CultureInfo.InvariantCulture);
+                    Add(label,
+                        ["Date / Month", "Invoice Count", "Gross Sales", "Discount", "Tax", "Net Sales"],
+                        ["التاريخ / الشهر", "عدد الفواتير", "إجمالي المبيعات", "الخصم", "الضريبة", "صافي المبيعات"],
+                        [label, Number(group.Count()), Money(gross), Money(discount), Money(tax), Money(net)],
+                        Totals(null, group.Count(), gross, discount, tax, net));
+                }
+            }
+            else
+            {
+                foreach (var i in invoiceSource.OrderBy(i => i.Date).ThenBy(i => i.InvoiceNumber))
+                    Add(i.Id.ToString(CultureInfo.InvariantCulture),
+                        ["Date", "Invoice No.", "Customer", "Mobile", "Cashier", "Gross Sales", "Discount", "Tax", "Net Sales"],
+                        ["التاريخ", "رقم الفاتورة", "العميل", "الجوال", "أمين الصندوق", "إجمالي المبيعات", "الخصم", "الضريبة", "صافي المبيعات"],
+                        [Date(i.Date), i.InvoiceNumber ?? i.Id.ToString(), Customer(i.CustomerNameSnapshot, i.GuestName),
+                         Mobile(i.CustomerMobileSnapshot, i.GuestMobileNormalized), i.CashierNameSnapshot ?? "—",
+                         Money(i.GrossAmount), Money(Discount(i.LineAdjustmentAmount, i.InvoiceAdjustmentAmount)),
+                         Money(i.TaxAmount), Money(Net(i.GrandTotalAmount, i.RefundedAmount))],
+                        Totals(null, null, null, null, null, i.GrossAmount,
+                            Discount(i.LineAdjustmentAmount, i.InvoiceAdjustmentAmount),
+                            i.TaxAmount, Net(i.GrandTotalAmount, i.RefundedAmount)));
+            }
+        }
+        else if (key is "branch-wise-sales-comparison" or "top-performing-branches")
+        {
+            if (!details)
+            {
+                // Include authorized zero-sales branches for a real comparison.
+                var branchOrder = key == "top-performing-branches"
+                    ? branches.OrderByDescending(b => invoiceSource
+                        .Where(i => i.BranchId == b.BranchId)
+                        .Sum(i => Net(i.GrandTotalAmount, i.RefundedAmount)))
+                        .ThenBy(b => b.Name)
+                    : branches.OrderBy(b => b.Name);
+                foreach (var b in branchOrder)
+                {
+                    var group = invoiceSource.Where(i => i.BranchId == b.BranchId).ToArray();
+                    var gross = group.Sum(i => i.GrossAmount);
+                    var discount = group.Sum(i => Discount(i.LineAdjustmentAmount, i.InvoiceAdjustmentAmount));
+                    var net = group.Sum(i => Net(i.GrandTotalAmount, i.RefundedAmount));
+                    var refunds = group.Sum(i => i.RefundedAmount);
+                    var bn = Branch(b.BranchId);
+                    if (key == "top-performing-branches")
+                        Add(b.BranchId.ToString(),
+                            ["Branch", "Invoice Count", "Net Sales", "Refunds"],
+                            ["الفرع", "عدد الفواتير", "صافي المبيعات", "المرتجعات"],
+                            [bn, Number(group.Length), Money(net), Money(refunds)],
+                            Totals(null, group.Length, net, refunds));
+                    else
+                        Add(b.BranchId.ToString(),
+                            ["Branch", "Invoice Count", "Gross Sales", "Discount", "Tax", "Net Sales"],
+                            ["الفرع", "عدد الفواتير", "إجمالي المبيعات", "الخصم", "الضريبة", "صافي المبيعات"],
+                            [bn, Number(group.Length), Money(gross), Money(discount),
+                             Money(group.Sum(i => i.TaxAmount)), Money(net)],
+                            Totals(null, group.Length, gross, discount, group.Sum(i => i.TaxAmount), net));
+                }
+            }
+            else
+                foreach (var i in invoiceSource.OrderBy(i => i.BranchId).ThenBy(i => i.Date).ThenBy(i => i.InvoiceNumber))
+                    Add(i.Id.ToString(),
+                        ["Date", "Branch", "Invoice No.", "Customer", "Employee", "Gross Sales", "Net Sales"],
+                        ["التاريخ", "الفرع", "رقم الفاتورة", "العميل", "الموظف", "إجمالي المبيعات", "صافي المبيعات"],
+                        [Date(i.Date), Branch(i.BranchId), i.InvoiceNumber ?? i.Id.ToString(),
+                            Customer(i.CustomerNameSnapshot, i.GuestName), Staff(i.Id),
+                            Money(i.GrossAmount), Money(Net(i.GrandTotalAmount, i.RefundedAmount))],
+                        Totals(null, null, null, null, null, i.GrossAmount, Net(i.GrandTotalAmount, i.RefundedAmount)));
+        }
+        else if (key is "daily-collection-report" or "cash-card-knet-online-summary")
+        {
+            var payments = await _dbContext.InvoicePayments.AsNoTracking()
+                .Where(p => p.SalonId == salonId && ids.Contains(p.BranchId) &&
+                    p.Status == InvoicePaymentStatuses.Succeeded &&
+                    p.CreatedAtUtc <= asOfUtc &&
+                    p.Invoice.Status == InvoiceStatuses.Posted &&
+                    p.Invoice.CreatedAtUtc <= asOfUtc &&
+                    p.Invoice.LocalBusinessDate >= from &&
+                    p.Invoice.LocalBusinessDate <= to &&
+                    (!filters.InvoiceId.HasValue || p.InvoiceId == filters.InvoiceId.Value) &&
+                    (!filters.CustomerId.HasValue || p.Invoice.CustomerId == filters.CustomerId.Value) &&
+                    (filters.PaymentMethodCode == null ||
+                        p.MethodCodeSnapshot == filters.PaymentMethodCode))
+                .Select(p => new
+                {
+                    p.Id, p.InvoiceId, p.BranchId,
+                    Date = p.Invoice.LocalBusinessDate,
+                    p.Invoice.InvoiceNumber, p.Invoice.CashierNameSnapshot,
+                    p.Invoice.CustomerNameSnapshot, p.Invoice.GuestName,
+                    p.MethodCodeSnapshot, p.MethodNameSnapshot,
+                    p.Amount, p.Direction
+                }).ToArrayAsync(token);
+            if (!details)
+            {
+                var groups = key == "daily-collection-report"
+                    ? payments.GroupBy(p => Date(p.Date) + "|" + p.MethodCodeSnapshot)
+                    : payments.GroupBy(p => p.MethodCodeSnapshot);
+                foreach (var g in groups.OrderBy(g => g.Key))
+                {
+                    var paid = g.Where(p => p.Direction == InvoicePaymentDirections.Payment).Sum(p => p.Amount);
+                    var refunded = g.Where(p => p.Direction == InvoicePaymentDirections.Refund).Sum(p => p.Amount);
+                    var method = g.First().MethodNameSnapshot;
+                    var label = key == "daily-collection-report"
+                        ? Date(g.First().Date) : method;
+                    var en = key == "daily-collection-report"
+                        ? new[] { "Date", "Payment Method", "Transactions", "Collected", "Refunded", "Net Collected" }
+                        : new[] { "Payment Method", "Transactions", "Collected", "Refunded", "Net Collected" };
+                    var ar = key == "daily-collection-report"
+                        ? new[] { "التاريخ", "طريقة الدفع", "المعاملات", "المحصل", "المسترد", "صافي التحصيل" }
+                        : new[] { "طريقة الدفع", "المعاملات", "المحصل", "المسترد", "صافي التحصيل" };
+                    var cells = key == "daily-collection-report"
+                        ? new[] { label, method, Number(g.Count()), Money(paid), Money(refunded), Money(paid-refunded) }
+                        : new[] { label, Number(g.Count()), Money(paid), Money(refunded), Money(paid-refunded) };
+                    var totals = key == "daily-collection-report"
+                        ? Totals(null, null, g.Count(), paid, refunded, paid-refunded)
+                        : Totals(null, g.Count(), paid, refunded, paid-refunded);
+                    Add(g.Key, en, ar, cells, totals);
+                }
+            }
+            else
+                foreach (var p in payments.OrderBy(p => p.Date).ThenBy(p => p.InvoiceNumber))
+                    Add(p.Id.ToString(),
+                        ["Date", "Invoice No.", "Cashier", "Employee", "Customer", "Payment Method", "Amount"],
+                        ["التاريخ", "رقم الفاتورة", "أمين الصندوق", "الموظف", "العميل", "طريقة الدفع", "المبلغ"],
+                        [Date(p.Date), p.InvoiceNumber ?? p.InvoiceId.ToString(),
+                            p.CashierNameSnapshot ?? "—", Staff(p.InvoiceId),
+                            Customer(p.CustomerNameSnapshot, p.GuestName),
+                            p.MethodNameSnapshot,
+                            Money(p.Direction == InvoicePaymentDirections.Refund ? -p.Amount : p.Amount)],
+                        Totals(null, null, null, null, null, null,
+                            p.Direction == InvoicePaymentDirections.Refund ? -p.Amount : p.Amount));
+        }
+        else if (key is "top-performing-staff" or "top-selling-services")
+        {
+            var serviceLines = await _dbContext.InvoiceLines.AsNoTracking()
+                .Where(l => l.SalonId == salonId &&
+                    invoiceIds.Contains(l.InvoiceId) &&
+                    l.LineType == InvoiceLineTypes.Service &&
+                    l.CreatedAtUtc <= asOfUtc &&
+                    (!filters.ServiceId.HasValue || l.ServiceId == filters.ServiceId.Value))
+                .Select(l => new
+                {
+                    l.Id, l.InvoiceId, l.ServiceId, l.ItemCodeSnapshot,
+                    l.ItemNameEnglishSnapshot, l.Quantity,
+                    l.ChargedUnitPriceSnapshot, l.GrossAmount,
+                    l.LineAdjustmentAmount, l.AllocatedInvoiceAdjustmentAmount,
+                    l.TaxAmount, l.LineTotalAmount
+                }).ToArrayAsync(token);
+            var invoiceById = invoiceSource.ToDictionary(i => i.Id);
+            var lineById = serviceLines.ToDictionary(l => l.Id);
+
+            if (key == "top-performing-staff")
+            {
+                var staffLines = primaryStaff.Where(s => lineById.ContainsKey(s.InvoiceLineId) &&
+                    (!filters.EmployeeId.HasValue || s.EmployeeId == filters.EmployeeId.Value))
+                    .ToArray();
+                if (!details)
+                {
+                    foreach (var g in staffLines.GroupBy(s => new
+                        { s.EmployeeId, s.EmployeeCodeSnapshot, s.EmployeeNameEnglishSnapshot })
+                        .OrderByDescending(g => g.Sum(x => lineById[x.InvoiceLineId].Quantity)))
+                    {
+                        var qty = g.Sum(x => lineById[x.InvoiceLineId].Quantity);
+                        Add(g.Key.EmployeeId.ToString(),
+                            ["Employee Code", "Employee Name", "Total Service Quantity"],
+                            ["رمز الموظف", "اسم الموظف", "إجمالي كمية الخدمات"],
+                            [g.Key.EmployeeCodeSnapshot, g.Key.EmployeeNameEnglishSnapshot, Number(qty)],
+                            Totals(null, null, qty));
+                    }
+                }
+                else
+                {
+                    foreach (var s in staffLines.OrderBy(s => invoiceById[lineById[s.InvoiceLineId].InvoiceId].Date))
+                    {
+                        var l = lineById[s.InvoiceLineId];
+                        var inv = invoiceById[l.InvoiceId];
+                        Add(s.InvoiceLineId + ":" + s.EmployeeId,
+                            ["Date", "Employee Code", "Employee Name", "Service", "Invoice No.", "Customer", "Quantity"],
+                            ["التاريخ", "رمز الموظف", "اسم الموظف", "الخدمة", "رقم الفاتورة", "العميل", "الكمية"],
+                            [Date(inv.Date), s.EmployeeCodeSnapshot, s.EmployeeNameEnglishSnapshot,
+                             l.ItemNameEnglishSnapshot, inv.InvoiceNumber ?? inv.Id.ToString(),
+                             Customer(inv.CustomerNameSnapshot, inv.GuestName), Number(l.Quantity)],
+                            Totals(null, null, null, null, null, null, l.Quantity));
+                    }
+                }
+            }
+            else if (!details)
+            {
+                foreach (var g in serviceLines.GroupBy(l => new
+                    { Date = invoiceById[l.InvoiceId].Date, l.ItemCodeSnapshot, l.ItemNameEnglishSnapshot })
+                    .OrderBy(g => g.Key.Date).ThenBy(g => g.Key.ItemNameEnglishSnapshot))
+                {
+                    var qty = g.Sum(x => x.Quantity);
+                    var gross = g.Sum(x => x.GrossAmount);
+                    var discount = g.Sum(x => x.LineAdjustmentAmount + x.AllocatedInvoiceAdjustmentAmount);
+                    var tax = g.Sum(x => x.TaxAmount);
+                    var amount = g.Sum(x => x.LineTotalAmount);
+                    Add(Date(g.Key.Date) + ":" + g.Key.ItemCodeSnapshot,
+                        ["Date", "Service Code", "Service Name", "Total Quantity", "Gross Sales", "Discount", "Tax", "Net Sales"],
+                        ["التاريخ", "رمز الخدمة", "اسم الخدمة", "الكمية الإجمالية", "إجمالي المبيعات", "الخصم", "الضريبة", "صافي المبيعات"],
+                        [Date(g.Key.Date), g.Key.ItemCodeSnapshot, g.Key.ItemNameEnglishSnapshot,
+                         Number(qty), Money(gross), Money(discount), Money(tax), Money(amount)],
+                        Totals(null, null, null, qty, gross, discount, tax, amount));
+                }
+            }
+            else
+            {
+                foreach (var l in serviceLines.OrderBy(l => invoiceById[l.InvoiceId].Date).ThenBy(l => l.Id))
+                {
+                    var inv = invoiceById[l.InvoiceId];
+                    Add(l.Id.ToString(),
+                        ["Date", "Service Name", "Customer Name", "Employee Name", "Service Price", "Quantity", "Total Amount", "Tax"],
+                        ["التاريخ", "اسم الخدمة", "اسم العميل", "اسم الموظف", "سعر الخدمة", "الكمية", "المبلغ الإجمالي", "الضريبة"],
+                        [Date(inv.Date), l.ItemNameEnglishSnapshot,
+                         Customer(inv.CustomerNameSnapshot, inv.GuestName), StaffForLine(l.Id),
+                         Money(l.ChargedUnitPriceSnapshot), Number(l.Quantity),
+                         Money(l.LineTotalAmount), Money(l.TaxAmount)],
+                        Totals(null, null, null, null, null, l.Quantity, l.LineTotalAmount, l.TaxAmount));
+                }
+            }
+        }
+
+        // Keep summary ranking stable and all authorized branches visible.
+        var list = rows.ToArray();
+        return new TabularReportResult(key, details ? "details" : "summary",
+            branchFilterId ?? 0, from, to, asOfUtc,
+            branches[0].CurrencyCode, branches[0].CurrencyDigits,
+            page, pageSize, list.Length,
+            list.Skip((page-1)*pageSize).Take(pageSize).ToArray(),
+            branchFilterId is null ? "All Branches" : Branch(branches[0].BranchId));
+    }
+}

@@ -219,6 +219,45 @@ public static class ReportEndpoints
                     customerId,
                     productId,
                     paymentMethodCode);
+                // Dashboard / Management exports use the exact structured
+                // columns on screen and in the dedicated PDF, not Key/Detail.
+                if (DashboardStructuredPdf.Supports(reportKey))
+                {
+                    var dashboardCsv = new StringBuilder();
+                    var dataPage = 1;
+                    var serial = 0;
+                    while (true)
+                    {
+                        var data = string.Equals(view, "details", StringComparison.OrdinalIgnoreCase)
+                            ? await service.GetSalesDetailReportAsync(reportKey, from.Value, to.Value,
+                                snapshotUtc, dataPage, 200, token, branchId, filters)
+                            : await service.GetTabularReportAsync(reportKey, from.Value, to.Value,
+                                snapshotUtc, dataPage, 200, token, branchId, filters);
+                        if (dataPage == 1)
+                        {
+                            var headings = data.Rows.FirstOrDefault()?.Dashboard?.HeadingsEnglish;
+                            if (headings is not null)
+                                dashboardCsv.AppendLine(string.Join(",",
+                                    new[] { "S.No." }.Concat(headings)
+                                        .Select(c => "\"" + c.Replace("\"", "\"\"") + "\"")));
+                        }
+                        foreach (var item in data.Rows)
+                        {
+                            var cells = item.Dashboard?.Cells ??
+                                throw new InvalidOperationException("Dashboard columns missing.");
+                            dashboardCsv.AppendLine(string.Join(",",
+                                new[] { (++serial).ToString(CultureInfo.InvariantCulture) }
+                                    .Concat(cells)
+                                    .Select(c => "\"" + c.Replace("\"", "\"\"") + "\"")));
+                        }
+                        if (dataPage * data.PageSize >= data.TotalCount)
+                            break;
+                        dataPage++;
+                    }
+                    return Results.File(Encoding.UTF8.GetBytes(dashboardCsv.ToString()),
+                        "text/csv; charset=utf-8",
+                        $"{reportKey}-{view}-{from:yyyyMMdd}-{to:yyyyMMdd}.csv");
+                }
                 var csv = new StringBuilder("Key,Label,Detail,Count,Value,Secondary Value\r\n");
                 var page = 1;
                 while (true)
@@ -480,7 +519,31 @@ public static class ReportEndpoints
 
             // Separate customer, staff, date and item columns for these Sales Details.
             // All Summary and unrelated report routes remain unchanged.
-            if (isDetails && (SalesStructuredDetailPdf.Supports(reportKey) ||
+            if (DashboardStructuredPdf.Supports(reportKey))
+            {
+                var dashboardRows = new List<TabularReportRowResult>();
+                TabularReportResult? firstPage = null;
+                var dashboardPage = 1;
+                while (true)
+                {
+                    var result = isDetails
+                        ? await service.GetSalesDetailReportAsync(reportKey, from.Value,
+                            to.Value, snapshotUtc, dashboardPage, 200, token, branchId, filters)
+                        : await service.GetTabularReportAsync(reportKey, from.Value,
+                            to.Value, snapshotUtc, dashboardPage, 200, token, branchId, filters);
+                    firstPage ??= result;
+                    dashboardRows.AddRange(result.Rows);
+                    if (dashboardPage * result.PageSize >= result.TotalCount)
+                        break;
+                    dashboardPage++;
+                }
+                if (dashboardRows.Count == 0)
+                    throw new ArgumentException("No Dashboard report data for selected filters.");
+                pdf = DashboardStructuredPdf.Render(firstPage!, dashboardRows,
+                    requestedDefinition?.Title ?? reportKey, branding,
+                    printLanguage, generatedByText);
+            }
+            else if (isDetails && (SalesStructuredDetailPdf.Supports(reportKey) ||
                 reportKey == "monthly-sales-summary"))
             {
                 // Dashboard Monthly Sales Details uses the same structured invoice

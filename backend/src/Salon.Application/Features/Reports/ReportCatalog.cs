@@ -37,7 +37,9 @@ public static class ReportCatalog
                 Ready("top-selling-services", "Top Selling Services"),
                 Ready("top-selling-products", "Top Selling Products"),
                 Ready("expense-summary", "Expense Summary"),
-                Ready("outstanding-receivable-summary", "Outstanding / Receivable Summary"),
+                // Posted invoices are constrained to zero BalanceDueAmount.
+                // Do not advertise receivables until a genuine source is verified.
+                Setup("outstanding-receivable-summary", "Outstanding / Receivable Summary"),
                 Ready("management-kpi-report", "Management KPI Report"),
             ]),
 
