@@ -51,6 +51,11 @@ public static class DashboardStructuredPdf
         var first = rows.FirstOrDefault()?.Dashboard ??
             throw new InvalidOperationException("Structured Dashboard rows were not supplied.");
         var count = first.Cells.Length;
+        // The Total label spans all non-numeric columns, including S.No.
+        // Example: Date, Invoice, Customer, Mobile, Cashier => ColSpan=6.
+        var firstNumericIndex = Array.FindIndex(first.Totals, amount => amount.HasValue);
+        if (firstNumericIndex < 0)
+            throw new InvalidOperationException("Dashboard report has no summable column.");
         if (count is < 1 or > 10 || first.HeadingsEnglish.Length != count ||
             first.HeadingsArabic.Length != count || first.Totals.Length != count ||
             rows.Any(r => r.Dashboard?.Cells.Length != count))
@@ -78,11 +83,24 @@ public static class DashboardStructuredPdf
         var colCount = count + 1; // S.No is a real separate column.
         const decimal width = 27.2m; // A4 landscape, margins 1.25cm each.
         const decimal serialWidth = 1.10m;
-        var dataWidth = (width - serialWidth) / count;
+        // Give invoice, employee and service names more room so they do not
+        // wrap unnecessarily. The total table width stays unchanged.
+        decimal ColumnWeight(string heading) => heading switch
+        {
+            "Invoice No." => 1.6m,
+            "Employee Name" or "Service Name" => 1.5m,
+            "Customer" or "Customer Name" or "Cashier" or "Branch" => 1.3m,
+            "Date" => 0.85m,
+            "Tax" or "Discount" or "Quantity" => 0.85m,
+            _ => 1m
+        };
+        var weights = first.HeadingsEnglish.Select(ColumnWeight).ToArray();
+        var totalWeight = weights.Sum();
         var widths = new decimal[colCount];
         widths[0] = serialWidth;
         for (var i = 1; i < colCount; i++)
-            widths[i] = dataWidth;
+            widths[i] = Math.Round((width - serialWidth) * weights[i - 1] /
+                totalWeight, 4, MidpointRounding.AwayFromZero);
         // Exact remainder correction avoids RDLC's common extra-blank-page fault.
         widths[^1] = width - widths.Take(colCount - 1).Sum();
 
@@ -107,11 +125,25 @@ public static class DashboardStructuredPdf
         Cells(detail, sampleDetail, i => i == 0
             ? "=RowNumber(Nothing)"
             : "=Fields!MgmtCell" + (i - 1) + ".Value", "MgmtD");
-        Cells(total, sampleTotal, i => i == 0
-            ? "=IIF(Parameters!IsRtl.Value, \"الإجمالي\", \"Total\")"
-            : "=IIF(Parameters!MgmtSum" + (i - 1) +
-              ".Value, FormatNumber(Sum(Fields!MgmtAmount" + (i - 1) +
-              ".Value), Parameters!CurrencyDecimalDigits.Value), \"\")", "MgmtT");
+        // Build a real RDLC merged Total cell, not a sequence of blank cells.
+        // RDL requires placeholder TablixCell elements after a ColSpan.
+        var totalCells = Child(total, "TablixCells");
+        totalCells.RemoveNodes();
+        var labelSpan = firstNumericIndex + 1; // +1 for S.No.
+        var label = CloneCell(sampleTotal, "MgmtTotalLabel",
+            "=IIF(Parameters!IsRtl.Value, \"الإجمالي\", \"Total\")");
+        if (labelSpan > 1)
+            Child(label, "CellContents").Add(new XElement(Rdl + "ColSpan", labelSpan));
+        totalCells.Add(label);
+        for (var i = 1; i < labelSpan; i++)
+            totalCells.Add(new XElement(Rdl + "TablixCell"));
+        for (var i = firstNumericIndex; i < count; i++)
+        {
+            totalCells.Add(CloneCell(sampleTotal, "MgmtTotalAmount" + i,
+                "=IIF(Parameters!MgmtSum" + i +
+                ".Value, FormatNumber(Sum(Fields!MgmtAmount" + i +
+                ".Value), Parameters!MgmtDigits" + i + ".Value), \"\")"));
+        }
 
         var memberSet = Child(Child(table, "TablixColumnHierarchy"), "TablixMembers");
         memberSet.RemoveNodes();
@@ -164,7 +196,8 @@ public static class DashboardStructuredPdf
                 new XElement(Designer + "TypeName", "System.Decimal")));
             foreach (var (name, dataType) in new[]
             {
-                ("MgmtHeading" + i, "String"), ("MgmtSum" + i, "Boolean")
+                ("MgmtHeading" + i, "String"), ("MgmtSum" + i, "Boolean"),
+                ("MgmtDigits" + i, "Integer")
             })
                 parameterRoot.Add(new XElement(Rdl + "ReportParameter",
                     new XAttribute("Name", name),
@@ -251,6 +284,11 @@ public static class DashboardStructuredPdf
             if (name.StartsWith("MgmtSum", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtSum".Length..], out var sumIndex))
                 value = first.Totals[sumIndex].HasValue ? "True" : "False";
+            if (name.StartsWith("MgmtDigits", StringComparison.Ordinal) &&
+                int.TryParse(name["MgmtDigits".Length..], out var digitsIndex))
+                value = first.HeadingsEnglish[digitsIndex] is
+                    "Invoice Count" or "Transactions" or "Records" or "Service Lines"
+                    ? "0" : digits.ToString(CultureInfo.InvariantCulture);
             parameters.Add(new ReportParameter(name, value));
         }
         local.SetParameters(parameters);

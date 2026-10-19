@@ -31,17 +31,17 @@ public sealed class DashboardSeparatedReportsTests
     }
 
     [Theory]
-    [InlineData("daily-sales-summary", "details", 9)]
-    [InlineData("monthly-sales-summary", "summary", 6)]
-    [InlineData("branch-wise-sales-comparison", "details", 7)]
-    [InlineData("daily-collection-report", "details", 7)]
-    [InlineData("cash-card-knet-online-summary", "summary", 5)]
-    [InlineData("top-performing-branches", "summary", 4)]
-    [InlineData("top-performing-staff", "summary", 3)]
-    [InlineData("top-selling-services", "summary", 8)]
-    [InlineData("top-selling-services", "details", 8)]
+    [InlineData("daily-sales-summary", "details", 9, 5)]
+    [InlineData("monthly-sales-summary", "summary", 6, 1)]
+    [InlineData("branch-wise-sales-comparison", "details", 7, 5)]
+    [InlineData("daily-collection-report", "details", 7, 6)]
+    [InlineData("cash-card-knet-online-summary", "summary", 5, 1)]
+    [InlineData("top-performing-branches", "summary", 4, 1)]
+    [InlineData("top-performing-staff", "summary", 3, 2)]
+    [InlineData("top-selling-services", "summary", 8, 3)]
+    [InlineData("top-selling-services", "details", 8, 5)]
     public void ManagementPdfRendersColumnSpecificBilingualLayout(
-        string key, string mode, int columnCount)
+        string key, string mode, int columnCount, int firstAmountIndex)
     {
         // The RDLC PDF text engine uses Windows-native shaping.
         if (!OperatingSystem.IsWindows()) return;
@@ -53,7 +53,7 @@ public sealed class DashboardSeparatedReportsTests
         var cells = Enumerable.Range(0, columnCount)
             .Select(i => "Value " + i).ToArray();
         var totals = Enumerable.Range(0, columnCount)
-            .Select(i => i > 0 ? (decimal?)i : null).ToArray();
+            .Select(i => i >= firstAmountIndex ? (decimal?)i : null).ToArray();
         var rows = new[]
         {
             new TabularReportRowResult("1", "Test", "Test", 1, 0, 0)

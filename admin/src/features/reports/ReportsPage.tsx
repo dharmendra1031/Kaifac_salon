@@ -788,6 +788,8 @@ export function ReportsPage() {
         activeTabularReport?.currencyDecimalDigits ?? report?.currencyDecimalDigits ?? 3,
     }).format(value);
   const totalRows = activeTabularReport?.totalCount ?? 0;
+  const dashboardFirstNumericIndex = activeTabularReport?.rows[0]?.dashboard?.totals
+    .findIndex((total) => total !== null) ?? -1;
   const formatCount = (value: number) => new Intl.NumberFormat(numberLocale).format(value);
   const hasActiveReportData = activeTabularReport !== null && totalRows > 0;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
@@ -1416,19 +1418,33 @@ export function ReportsPage() {
                       </tr>
                     ))}
                   </tbody>
-                  {viewMode === 'summary' && (
+                  {dashboardFirstNumericIndex >= 0 && (
                     <tfoot><tr>
-                      <td>{t('Page Total')}</td>
-                      {(activeTabularReport?.rows[0]?.dashboard?.totals ?? []).map((total, cellIndex) => {
-                        const values = (activeTabularReport?.rows ?? [])
-                          .map((row) => row.dashboard?.totals?.[cellIndex] ?? null)
-                          .filter((value): value is number => value !== null);
-                        return <td key={cellIndex}>{total === null || values.length === 0
-                          ? '—'
-                          : new Intl.NumberFormat(numberLocale, {
-                            maximumFractionDigits: 3,
-                          }).format(values.reduce((a, b) => a + b, 0))}</td>;
-                      })}
+                      <td colSpan={dashboardFirstNumericIndex + 1} className="number">
+                        <strong>{t('Page Total')}</strong>
+                      </td>
+                      {(activeTabularReport?.rows[0]?.dashboard?.totals ?? [])
+                        .slice(dashboardFirstNumericIndex)
+                        .map((total, offset) => {
+                          const cellIndex = dashboardFirstNumericIndex + offset;
+                          const values = (activeTabularReport?.rows ?? [])
+                            .map((row) => row.dashboard?.totals?.[cellIndex] ?? null)
+                            .filter((value): value is number => value !== null);
+                          const heading = activeTabularReport?.rows[0]?.dashboard?.headingsEnglish[cellIndex] ?? '';
+                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines'].includes(heading);
+                          const quantity = heading.toLowerCase().includes('quantity');
+                          const decimals = wholeCount ? 0 : quantity ? 0 :
+                            (activeTabularReport?.currencyDecimalDigits ?? 3);
+                          return (
+                            <td key={cellIndex} className="number">
+                              <strong>{total === null || values.length === 0 ? '—'
+                                : new Intl.NumberFormat(numberLocale, {
+                                  minimumFractionDigits: quantity ? 0 : decimals,
+                                  maximumFractionDigits: quantity ? 3 : decimals,
+                                }).format(values.reduce((a, b) => a + b, 0))}</strong>
+                            </td>
+                          );
+                        })}
                     </tr></tfoot>
                   )}
                 </table>
