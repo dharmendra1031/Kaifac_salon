@@ -223,18 +223,19 @@ public sealed partial class ReportService
                         count, net, productCost, earnedCommission, missingProductCosts);
                 else
                 {
-                    var days = branchSales.Select(x => x.Date)
+                    var profitDates = branchSales.Select(x => x.Date)
                         .Concat(branchCosts.Select(x => x.Date))
                         .Concat(branchCommissions.Select(x => x.Date))
                         .Distinct().OrderBy(x => x).ToArray();
-                    foreach (var day in days)
+                    foreach (var profitDate in profitDates)
                     {
-                        var sale = branchSales.FirstOrDefault(x => x.Date == day);
-                        var cost = branchCosts.FirstOrDefault(x => x.Date == day);
-                        var commission = branchCommissions.FirstOrDefault(x => x.Date == day);
-                        AddProfitRow(Key(day, "profit"), Date(day), sale?.Invoices ?? 0,
-                            sale?.Net ?? 0m, cost?.Amount ?? 0m,
-                            commission?.Amount ?? 0m, cost?.MissingCosts ?? 0);
+                        var profitSale = branchSales.FirstOrDefault(x => x.Date == profitDate);
+                        var profitCost = branchCosts.FirstOrDefault(x => x.Date == profitDate);
+                        var profitCommission = branchCommissions.FirstOrDefault(x => x.Date == profitDate);
+                        AddProfitRow(Key(profitDate, "profit"), Date(profitDate),
+                            profitSale?.Invoices ?? 0, profitSale?.Net ?? 0m,
+                            profitCost?.Amount ?? 0m, profitCommission?.Amount ?? 0m,
+                            profitCost?.MissingCosts ?? 0);
                     }
                 }
                 continue;
