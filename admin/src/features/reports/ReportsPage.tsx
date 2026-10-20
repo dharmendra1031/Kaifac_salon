@@ -1486,13 +1486,18 @@ export function ReportsPage() {
                             .map((row) => row.dashboard?.totals?.[cellIndex] ?? null)
                             .filter((value): value is number => value !== null);
                           const heading = activeTabularReport?.rows[0]?.dashboard?.headingsEnglish[cellIndex] ?? '';
+                          const unavailableProfitTotal = reportKey === 'branch-wise-profitability' && (
+                            ['Other Expenses', 'Net Profit', 'Profit %'].includes(heading) ||
+                            (heading === 'Product Cost' && (activeTabularReport?.rows ?? [])
+                              .some((row) => row.dashboard?.cells[cellIndex] === 'N/A'))
+                          );
                           const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines'].includes(heading);
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
                             (activeTabularReport?.currencyDecimalDigits ?? 3);
                           return (
                             <td key={cellIndex} className="number">
-                              <strong>{total === null || values.length === 0 ? '—'
+                              <strong>{unavailableProfitTotal ? 'N/A' : total === null || values.length === 0 ? '—'
                                 : new Intl.NumberFormat(numberLocale, {
                                   minimumFractionDigits: quantity ? 0 : decimals,
                                   maximumFractionDigits: quantity ? 3 : decimals,
