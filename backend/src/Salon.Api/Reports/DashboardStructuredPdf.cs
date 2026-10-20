@@ -99,17 +99,17 @@ public static class DashboardStructuredPdf
             _ => 1m
         };
         var weights = first.HeadingsEnglish.Select(ColumnWeight).ToArray();
-        // Limit these widths to Branch-wise Profitability, not other reports.
+        // Branch profitability only: use headings consistent with other reports.
         if (report.ReportKey == "branch-wise-profitability")
             weights = first.HeadingsEnglish.Select(h => h switch
             {
                 "Date" => 0.85m,
-                "Branch Code" or "Invoices" => 0.7m,
-                "Branch" => 1.45m,
-                "Net Invoiced" or "Product COGS" => 1.1m,
+                "Branch Code" or "Invoice Count" => 0.85m,
+                "Branch Name" => 1.4m,
+                "Net Sales" or "Product COGS" => 1.1m,
                 "Staff Commission" => 1.15m,
-                "Recorded Contribution" => 1.45m,
-                "Contribution %" => 1.0m,
+                "Estimated Profit" => 1.35m,
+                "Profit Margin (%)" => 1.1m,
                 "Missing Cost Lines" => 1.05m,
                 _ => 1m
             }).ToArray();
@@ -157,9 +157,9 @@ public static class DashboardStructuredPdf
             totalCells.Add(new XElement(Rdl + "TablixCell"));
         // Percentages cannot be summed. Show the weighted overall contribution
         // rate (overall contribution / overall invoiced amount) instead.
-        var pctIndex = Array.IndexOf(first.HeadingsEnglish, "Contribution %");
-        var revenueIndex = Array.IndexOf(first.HeadingsEnglish, "Net Invoiced");
-        var contributionIndex = Array.IndexOf(first.HeadingsEnglish, "Recorded Contribution");
+        var pctIndex = Array.IndexOf(first.HeadingsEnglish, "Profit Margin (%)");
+        var revenueIndex = Array.IndexOf(first.HeadingsEnglish, "Net Sales");
+        var contributionIndex = Array.IndexOf(first.HeadingsEnglish, "Estimated Profit");
         string? percentageTotal = null;
         if (report.ReportKey == "branch-wise-profitability" &&
             pctIndex >= 0 && revenueIndex >= 0 && contributionIndex >= 0)
