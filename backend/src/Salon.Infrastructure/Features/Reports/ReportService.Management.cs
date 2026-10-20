@@ -181,37 +181,46 @@ public sealed partial class ReportService
 
             if (reportKey == "branch-wise-profitability")
             {
-                // This is recorded contribution, not accounting net profit.
-                // Never hide missing product cost snapshots in a narrative column.
+                // Provisional contribution using existing billed invoice amounts and
+                // recorded product costs / earned commissions. This is NOT net profit:
+                // invoice values may include sales tax, and payroll, consumables,
+                // overheads and unrecorded costs are not deducted.
                 var english = details
-                    ? new[] { "Date", "Branch Code", "Branch", "Invoice Count",
-                        "Net Sales", "Product COGS", "Commission", "Recorded Contribution", "Cost Coverage" }
-                    : new[] { "Branch Code", "Branch", "Invoice Count",
-                        "Net Sales", "Product COGS", "Commission", "Recorded Contribution", "Cost Coverage" };
+                    ? new[] { "Date", "Branch Code", "Branch", "Invoices",
+                        "Net Invoiced", "Product COGS", "Staff Commission",
+                        "Recorded Contribution", "Contribution %", "Missing Cost Lines" }
+                    : new[] { "Branch Code", "Branch", "Invoices",
+                        "Net Invoiced", "Product COGS", "Staff Commission",
+                        "Recorded Contribution", "Contribution %", "Missing Cost Lines" };
                 var arabic = details
                     ? new[] { "التاريخ", "رمز الفرع", "الفرع", "عدد الفواتير",
-                        "صافي المبيعات", "تكلفة المنتجات المباعة", "العمولات",
-                        "المساهمة المسجلة", "اكتمال بيانات التكلفة" }
+                        "صافي قيمة الفواتير", "تكلفة المنتجات المباعة", "عمولات الموظفين",
+                        "المساهمة المسجلة", "نسبة المساهمة", "أسطر بدون تكلفة" }
                     : new[] { "رمز الفرع", "الفرع", "عدد الفواتير",
-                        "صافي المبيعات", "تكلفة المنتجات المباعة", "العمولات",
-                        "المساهمة المسجلة", "اكتمال بيانات التكلفة" };
+                        "صافي قيمة الفواتير", "تكلفة المنتجات المباعة", "عمولات الموظفين",
+                        "المساهمة المسجلة", "نسبة المساهمة", "أسطر بدون تكلفة" };
 
                 void AddProfitRow(string rowKey, string dateText, int invoices,
                     decimal salesAmount, decimal cogs, decimal commission, int missing)
                 {
-                    var margin = salesAmount - cogs - commission;
-                    var coverage = missing == 0 ? "Recorded costs only" :
-                        "Missing " + missing.ToString(CultureInfo.InvariantCulture) + " product costs";
+                    var contribution = salesAmount - cogs - commission;
+                    var percentage = salesAmount == 0m ? "N/A" :
+                        (100m * contribution / salesAmount).ToString("0.##",
+                            CultureInfo.InvariantCulture) + "%";
                     var cells = new List<string>();
                     if (details) cells.Add(dateText);
                     cells.AddRange([branch.Code, branch.Name,
                         invoices.ToString(CultureInfo.InvariantCulture),
-                        Money(salesAmount), Money(cogs), Money(commission), Money(margin), coverage]);
+                        Money(salesAmount), Money(cogs), Money(commission),
+                        Money(contribution), percentage,
+                        missing.ToString(CultureInfo.InvariantCulture)]);
                     var totals = new List<decimal?>();
                     if (details) totals.Add(null);
-                    totals.AddRange([null, null, invoices, salesAmount, cogs, commission, margin, null]);
+                    // Contribution % is a ratio, not an additive amount.
+                    totals.AddRange([null, null, invoices, salesAmount, cogs,
+                        commission, contribution, null, missing]);
                     rows.Add(new TabularReportRowResult(rowKey, branch.Name, "", invoices,
-                        salesAmount, margin)
+                        salesAmount, contribution)
                     {
                         Dashboard = new DashboardRowColumns(english, arabic,
                             cells.ToArray(), totals.ToArray())
@@ -232,7 +241,11 @@ public sealed partial class ReportService
                         var profitSale = branchSales.FirstOrDefault(x => x.Date == profitDate);
                         var profitCost = branchCosts.FirstOrDefault(x => x.Date == profitDate);
                         var profitCommission = branchCommissions.FirstOrDefault(x => x.Date == profitDate);
-                        AddProfitRow(Key(profitDate, "profit"), Date(profitDate),
+                        // Date first for a correct all-branches chronological detail report.
+                        var rowKey = profitDate.ToString("yyyyMMdd",
+                            CultureInfo.InvariantCulture) + ":" +
+                            branch.BranchId.ToString(CultureInfo.InvariantCulture) + ":profit";
+                        AddProfitRow(rowKey, Date(profitDate),
                             profitSale?.Invoices ?? 0, profitSale?.Net ?? 0m,
                             profitCost?.Amount ?? 0m, profitCommission?.Amount ?? 0m,
                             profitCost?.MissingCosts ?? 0);
