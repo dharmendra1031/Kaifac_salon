@@ -172,7 +172,9 @@ public sealed partial class ReportService
                 }
             }
             else
-                foreach (var i in invoiceSource.OrderBy(i => i.BranchId).ThenBy(i => i.Date).ThenBy(i => i.InvoiceNumber))
+                foreach (var i in key == "branch-wise-sales-comparison"
+                    ? invoiceSource.OrderBy(i => i.Date).ThenBy(i => i.BranchId).ThenBy(i => i.InvoiceNumber)
+                    : invoiceSource.OrderBy(i => i.BranchId).ThenBy(i => i.Date).ThenBy(i => i.InvoiceNumber))
                     Add(i.Id.ToString(),
                         ["Date", "Branch", "Invoice No.", "Customer", "Employee", "Gross Sales", "Net Sales"],
                         ["التاريخ", "الفرع", "رقم الفاتورة", "العميل", "الموظف", "إجمالي المبيعات", "صافي المبيعات"],
