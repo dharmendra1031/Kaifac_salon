@@ -186,19 +186,19 @@ public sealed partial class ReportService
                 // invoice values may include sales tax, and payroll, consumables,
                 // overheads and unrecorded costs are not deducted.
                 var english = details
-                    ? new[] { "Date", "Branch Code", "Branch", "Invoices",
-                        "Net Invoiced", "Product COGS", "Staff Commission",
-                        "Recorded Contribution", "Contribution %", "Missing Cost Lines" }
-                    : new[] { "Branch Code", "Branch", "Invoices",
-                        "Net Invoiced", "Product COGS", "Staff Commission",
-                        "Recorded Contribution", "Contribution %", "Missing Cost Lines" };
+                    ? new[] { "Date", "Branch Code", "Branch Name", "Invoice Count",
+                        "Net Sales", "Product COGS", "Staff Commission",
+                        "Estimated Profit", "Profit Margin (%)", "Missing Cost Lines" }
+                    : new[] { "Branch Code", "Branch Name", "Invoice Count",
+                        "Net Sales", "Product COGS", "Staff Commission",
+                        "Estimated Profit", "Profit Margin (%)", "Missing Cost Lines" };
                 var arabic = details
-                    ? new[] { "التاريخ", "رمز الفرع", "الفرع", "عدد الفواتير",
-                        "صافي قيمة الفواتير", "تكلفة المنتجات المباعة", "عمولات الموظفين",
-                        "المساهمة المسجلة", "نسبة المساهمة", "أسطر بدون تكلفة" }
-                    : new[] { "رمز الفرع", "الفرع", "عدد الفواتير",
-                        "صافي قيمة الفواتير", "تكلفة المنتجات المباعة", "عمولات الموظفين",
-                        "المساهمة المسجلة", "نسبة المساهمة", "أسطر بدون تكلفة" };
+                    ? new[] { "التاريخ", "رمز الفرع", "اسم الفرع", "عدد الفواتير",
+                        "صافي المبيعات", "تكلفة المنتجات المباعة", "عمولات الموظفين",
+                        "الربح التقديري", "هامش الربح (%)", "بنود بدون تكلفة" }
+                    : new[] { "رمز الفرع", "اسم الفرع", "عدد الفواتير",
+                        "صافي المبيعات", "تكلفة المنتجات المباعة", "عمولات الموظفين",
+                        "الربح التقديري", "هامش الربح (%)", "بنود بدون تكلفة" };
 
                 void AddProfitRow(string rowKey, string dateText, int invoices,
                     decimal salesAmount, decimal cogs, decimal commission, int missing)
