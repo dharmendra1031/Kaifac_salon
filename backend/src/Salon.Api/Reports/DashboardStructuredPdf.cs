@@ -106,11 +106,11 @@ public static class DashboardStructuredPdf
                 "Date" => 0.85m,
                 "Branch Code" or "Invoice Count" => 0.85m,
                 "Branch Name" => 1.4m,
-                "Net Sales" or "Product COGS" => 1.1m,
-                "Staff Commission" => 1.15m,
-                "Estimated Profit" => 1.35m,
-                "Profit Margin (%)" => 1.1m,
-                "Missing Cost Lines" => 1.05m,
+                "Net Sales" or "Product Cost" => 1.1m,
+                "Commission" => 1.15m,
+                "Approx. Profit" => 1.35m,
+                "Profit %" => 1.1m,
+                "Missing Product Costs" => 1.05m,
                 _ => 1m
             }).ToArray();
         var totalWeight = weights.Sum();
@@ -157,9 +157,9 @@ public static class DashboardStructuredPdf
             totalCells.Add(new XElement(Rdl + "TablixCell"));
         // Percentages cannot be summed. Show the weighted overall contribution
         // rate (overall contribution / overall invoiced amount) instead.
-        var pctIndex = Array.IndexOf(first.HeadingsEnglish, "Profit Margin (%)");
+        var pctIndex = Array.IndexOf(first.HeadingsEnglish, "Profit %");
         var revenueIndex = Array.IndexOf(first.HeadingsEnglish, "Net Sales");
-        var contributionIndex = Array.IndexOf(first.HeadingsEnglish, "Estimated Profit");
+        var contributionIndex = Array.IndexOf(first.HeadingsEnglish, "Approx. Profit");
         string? percentageTotal = null;
         if (report.ReportKey == "branch-wise-profitability" &&
             pctIndex >= 0 && revenueIndex >= 0 && contributionIndex >= 0)
@@ -325,7 +325,7 @@ public static class DashboardStructuredPdf
             if (name.StartsWith("MgmtDigits", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtDigits".Length..], out var digitsIndex))
                 value = first.HeadingsEnglish[digitsIndex] is
-                    "Invoice Count" or "Invoices" or "Missing Cost Lines" or
+                    "Invoice Count" or "Invoices" or "Missing Product Costs" or
                     "Transactions" or "Records" or "Service Lines"
                     ? "0" : digits.ToString(CultureInfo.InvariantCulture);
             parameters.Add(new ReportParameter(name, value));
