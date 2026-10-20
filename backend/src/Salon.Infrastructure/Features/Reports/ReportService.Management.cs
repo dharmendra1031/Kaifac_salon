@@ -201,17 +201,19 @@ public sealed partial class ReportService
                         "مصاريف أخرى", "صافي الربح", "نسبة الربح" };
 
                 void AddProfitRow(string rowKey, string dateText, int invoices,
-                    decimal salesAmount, decimal cogs, decimal commission)
+                    decimal salesAmount, decimal cogs, decimal commission, int missingCosts)
                 {
                     var cells = new List<string>();
                     if (details) cells.Add(dateText);
                     cells.AddRange([branch.Code, branch.Name,
                         invoices.ToString(CultureInfo.InvariantCulture),
-                        Money(salesAmount), Money(cogs), Money(commission),
+                        Money(salesAmount), missingCosts > 0 ? "N/A" : Money(cogs),
+                        Money(commission),
                         "N/A", "N/A", "N/A"]);
                     var totals = new List<decimal?>();
                     if (details) totals.Add(null);
-                    totals.AddRange([null, null, invoices, salesAmount, cogs,
+                    totals.AddRange([null, null, invoices, salesAmount,
+                        missingCosts > 0 ? null : cogs,
                         commission, null, null, null]);
                     rows.Add(new TabularReportRowResult(rowKey, branch.Name,
                         "Net profit unavailable: full operating costs are not recorded.",
@@ -224,7 +226,7 @@ public sealed partial class ReportService
 
                 if (!details)
                     AddProfitRow(branch.BranchId.ToString(CultureInfo.InvariantCulture), "",
-                        count, net, productCost, earnedCommission);
+                        count, net, productCost, earnedCommission, missingProductCosts);
                 else
                 {
                     var profitDates = branchSales.Select(x => x.Date)
@@ -242,7 +244,8 @@ public sealed partial class ReportService
                             branch.BranchId.ToString(CultureInfo.InvariantCulture) + ":profit";
                         AddProfitRow(rowKey, Date(profitDate),
                             profitSale?.Invoices ?? 0, profitSale?.Net ?? 0m,
-                            profitCost?.Amount ?? 0m, profitCommission?.Amount ?? 0m);
+                            profitCost?.Amount ?? 0m, profitCommission?.Amount ?? 0m,
+                            profitCost?.MissingCosts ?? 0);
                     }
                 }
                 continue;
