@@ -99,6 +99,20 @@ public static class DashboardStructuredPdf
             _ => 1m
         };
         var weights = first.HeadingsEnglish.Select(ColumnWeight).ToArray();
+        // Limit these widths to Branch-wise Profitability, not other reports.
+        if (report.ReportKey == "branch-wise-profitability")
+            weights = first.HeadingsEnglish.Select(h => h switch
+            {
+                "Date" => 0.85m,
+                "Branch Code" or "Invoices" => 0.7m,
+                "Branch" => 1.45m,
+                "Net Invoiced" or "Product COGS" => 1.1m,
+                "Staff Commission" => 1.15m,
+                "Recorded Contribution" => 1.45m,
+                "Contribution %" => 1.0m,
+                "Missing Cost Lines" => 1.05m,
+                _ => 1m
+            }).ToArray();
         var totalWeight = weights.Sum();
         var widths = new decimal[colCount];
         widths[0] = serialWidth;
@@ -141,12 +155,29 @@ public static class DashboardStructuredPdf
         totalCells.Add(label);
         for (var i = 1; i < labelSpan; i++)
             totalCells.Add(new XElement(Rdl + "TablixCell"));
+        // Percentages cannot be summed. Show the weighted overall contribution
+        // rate (overall contribution / overall invoiced amount) instead.
+        var pctIndex = Array.IndexOf(first.HeadingsEnglish, "Contribution %");
+        var revenueIndex = Array.IndexOf(first.HeadingsEnglish, "Net Invoiced");
+        var contributionIndex = Array.IndexOf(first.HeadingsEnglish, "Recorded Contribution");
+        string? percentageTotal = null;
+        if (report.ReportKey == "branch-wise-profitability" &&
+            pctIndex >= 0 && revenueIndex >= 0 && contributionIndex >= 0)
+        {
+            var totalRevenue = rows.Sum(r => r.Dashboard!.Totals[revenueIndex] ?? 0m);
+            var totalContribution = rows.Sum(r => r.Dashboard!.Totals[contributionIndex] ?? 0m);
+            percentageTotal = totalRevenue == 0m ? "N/A" :
+                (100m * totalContribution / totalRevenue).ToString("0.##",
+                    CultureInfo.InvariantCulture) + "%";
+        }
         for (var i = firstNumericIndex; i < count; i++)
         {
-            totalCells.Add(CloneCell(sampleTotal, "MgmtTotalAmount" + i,
-                "=IIF(Parameters!MgmtSum" + i +
-                ".Value, FormatNumber(Sum(Fields!MgmtAmount" + i +
-                ".Value), Parameters!MgmtDigits" + i + ".Value), \"\")"));
+            var expression = percentageTotal is not null && i == pctIndex
+                ? "=\"" + percentageTotal + "\""
+                : "=IIF(Parameters!MgmtSum" + i +
+                    ".Value, FormatNumber(Sum(Fields!MgmtAmount" + i +
+                    ".Value), Parameters!MgmtDigits" + i + ".Value), \"\")";
+            totalCells.Add(CloneCell(sampleTotal, "MgmtTotalAmount" + i, expression));
         }
 
         var memberSet = Child(Child(table, "TablixColumnHierarchy"), "TablixMembers");
@@ -258,7 +289,9 @@ public static class DashboardStructuredPdf
             "branch-wise-profitability" => "الربحية حسب الفرع (التكاليف المسجلة فقط)",
             _ => ""
         };
-        var bilingualTitle = title + (arabicTitle.Length > 0 ? " / " + arabicTitle : "");
+        var englishTitle = report.ReportKey == "branch-wise-profitability"
+            ? title + " (Known Costs Only)" : title;
+        var bilingualTitle = englishTitle + (arabicTitle.Length > 0 ? " / " + arabicTitle : "");
         var digits = Math.Clamp(report.CurrencyDecimalDigits, 0, 4);
         var parameters = new List<ReportParameter>();
         foreach (var param in parameterRoot.Elements(Rdl + "ReportParameter"))
@@ -292,7 +325,8 @@ public static class DashboardStructuredPdf
             if (name.StartsWith("MgmtDigits", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtDigits".Length..], out var digitsIndex))
                 value = first.HeadingsEnglish[digitsIndex] is
-                    "Invoice Count" or "Transactions" or "Records" or "Service Lines"
+                    "Invoice Count" or "Invoices" or "Missing Cost Lines" or
+                    "Transactions" or "Records" or "Service Lines"
                     ? "0" : digits.ToString(CultureInfo.InvariantCulture);
             parameters.Add(new ReportParameter(name, value));
         }
