@@ -153,14 +153,18 @@ public static class DashboardStructuredPdf
         totalCells.Add(label);
         for (var i = 1; i < labelSpan; i++)
             totalCells.Add(new XElement(Rdl + "TablixCell"));
-        // Full operating expenses are not available. Never calculate profit
-        // or profit percentage from partial recorded costs.
+        // Full operating expenses are not available. Product-cost totals also
+        // cannot be trusted when any sold product has no saved cost snapshot.
+        var productCostIndex = Array.IndexOf(first.HeadingsEnglish, "Product Cost");
+        var missingProductCost = report.ReportKey == "branch-wise-profitability" &&
+            productCostIndex >= 0 && rows.Any(r =>
+                r.Dashboard!.Cells[productCostIndex] == "N/A");
         for (var i = firstNumericIndex; i < count; i++)
         {
-            var unavailableProfitField =
-                report.ReportKey == "branch-wise-profitability" &&
-                (first.HeadingsEnglish[i] is "Other Expenses" or "Net Profit" or "Profit %");
-            var expression = unavailableProfitField
+            var unavailableField = report.ReportKey == "branch-wise-profitability" &&
+                ((first.HeadingsEnglish[i] is "Other Expenses" or "Net Profit" or "Profit %") ||
+                    (missingProductCost && i == productCostIndex));
+            var expression = unavailableField
                 ? "=\"N/A\""
                 : "=IIF(Parameters!MgmtSum" + i +
                     ".Value, FormatNumber(Sum(Fields!MgmtAmount" + i +
