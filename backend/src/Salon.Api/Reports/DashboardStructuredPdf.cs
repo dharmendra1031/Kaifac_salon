@@ -159,7 +159,7 @@ public static class DashboardStructuredPdf
         {
             var unavailableProfitField =
                 report.ReportKey == "branch-wise-profitability" &&
-                first.HeadingsEnglish[i] is "Other Expenses" or "Net Profit" or "Profit %";
+                (first.HeadingsEnglish[i] is "Other Expenses" or "Net Profit" or "Profit %");
             var expression = unavailableProfitField
                 ? "=\"N/A\""
                 : "=IIF(Parameters!MgmtSum" + i +
