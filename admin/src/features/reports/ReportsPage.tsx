@@ -1436,8 +1436,8 @@ export function ReportsPage() {
                 {reportKey === 'branch-wise-profitability' && (
                   <p>
                     {locale === 'ar'
-                      ? 'المساهمة المسجلة = صافي المبيعات - تكلفة المنتجات - العمولات. ليست صافي الربح؛ لا تشمل الرواتب والمصاريف التشغيلية.'
-                      : 'Recorded contribution = Net Sales - Product COGS - Earned Commissions. Not net profit; payroll and operating expenses are excluded.'}
+                      ? 'صافي الربح ونسبته غير متاحين حتى تتوفر بيانات الرواتب وتكاليف الخدمات وجميع المصاريف التشغيلية. تظهر فقط التكاليف والعمولات المسجلة.'
+                      : 'Net Profit and Profit % are unavailable until payroll, service costs and other operating expenses are accounted for. Only recorded product costs and commissions are shown.'}
                   </p>
                 )}
               </div>
