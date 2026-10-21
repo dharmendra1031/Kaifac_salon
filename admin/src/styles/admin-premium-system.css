@@ -1332,19 +1332,45 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
     display: inline-flex !important;
   }
 
-  .figma-admin-section-title,
-  .admin-topbar__trailing {
+  .figma-admin-section-title {
     display: none !important;
   }
 
+  /* Keep language and Sign out accessible on tablet/mobile. */
+  .admin-topbar__trailing {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .admin-topbar-user > span:last-child {
+    display: none !important;
+  }
+
+  .admin-topbar .language-select {
+    flex: 0 0 86px;
+    min-width: 0;
+    width: 86px;
+  }
+
+  .admin-topbar .language-select select {
+    width: 100% !important;
+    min-width: 0;
+  }
+
   .admin-topbar {
-    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    gap: 8px !important;
     min-height: 64px !important;
     padding: 10px 12px !important;
   }
 
   .admin-topbar__search {
     width: 100% !important;
+    min-width: 0;
   }
 
   .dashboard-main {
@@ -1405,6 +1431,34 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
 @media (max-width: 600px) {
   :root {
     --admin-content-gutter: 10px;
+  }
+
+  /* On phones, use a second row for search instead of hiding account actions. */
+  .admin-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto;
+    row-gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+
+  .admin-topbar__leading {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .admin-topbar__trailing {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .admin-topbar__search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 36px !important;
+  }
+
+  .admin-topbar-user {
+    display: none !important;
   }
 
   .admin-filter-bar__controls > :is(.input-shell, .select-shell) {
