@@ -209,6 +209,10 @@ public static class DashboardStructuredPdf
             string expression;
             if (unavailableField)
                 expression = "=\"N/A\"";
+            else if (report.ReportKey == "sales-target-vs-achievement" &&
+                     first.HeadingsEnglish[i] == "Staff Target" &&
+                     rows.All(r => r.Dashboard!.Cells[i] == "Not set"))
+                expression = "=\"Not set\"";
             else if (isProfitability && i == profitPercentIndex &&
                      netSalesIndex >= 0 && profitIndex >= 0)
             {
