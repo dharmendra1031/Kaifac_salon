@@ -290,6 +290,105 @@ function calendarMonth(value: string): { from: string; to: string } {
   return { from: `${month}-01`, to: `${month}-${String(lastDay).padStart(2, '0')}` };
 }
 
+// Report filters accept a typed DD/MM/YYYY date as well as the native calendar.
+// Keep the report API's YYYY-MM-DD format unchanged.
+function reportDateDisplay(iso: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const [year, month, day] = iso.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+function reportDateIso(display: string): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(display.trim());
+  if (!match) return null;
+  const [, day, month, year] = match;
+  const parsed = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (
+    parsed.getUTCFullYear() !== Number(year) ||
+    parsed.getUTCMonth() + 1 !== Number(month) ||
+    parsed.getUTCDate() !== Number(day)
+  ) return null;
+  return `${year}-${month}-${day}`;
+}
+
+function ReportDateField({
+  value,
+  label,
+  onChange,
+}: {
+  value: string;
+  label: string;
+  onChange: (iso: string) => void;
+}) {
+  const [typed, setTyped] = useState(() => reportDateDisplay(value));
+  const calendarRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setTyped(reportDateDisplay(value));
+  }, [value]);
+
+  return (
+    <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+      <InputControl
+        type="text"
+        className="date-input"
+        aria-label={`${label} (DD/MM/YYYY)`}
+        autoComplete="off"
+        inputMode="numeric"
+        maxLength={10}
+        placeholder="DD/MM/YYYY"
+        value={typed}
+        onChange={(event) => {
+          const next = event.target.value;
+          setTyped(next);
+          if (!next.trim()) onChange('');
+          else {
+            const iso = reportDateIso(next);
+            if (iso) onChange(iso);
+          }
+        }}
+        onBlur={() => {
+          // Don't leave an invalid typed date visible as an applied filter.
+          if (typed && !reportDateIso(typed)) setTyped(reportDateDisplay(value));
+        }}
+        style={{ flex: '1 1 0', minWidth: 0 }}
+      />
+      <span style={{ position: 'relative', flex: '0 0 auto' }}>
+        <ActionButton
+          type="button"
+          className="icon-button"
+          aria-label={`${label}: choose date from calendar`}
+          title={`${label}: calendar`}
+          onClick={() => {
+            const picker = calendarRef.current;
+            if (picker?.showPicker) picker.showPicker();
+            else picker?.focus();
+          }}
+        >
+          <Icon name="calendar" size={18} />
+        </ActionButton>
+        <input
+          ref={calendarRef}
+          type="date"
+          aria-label={`${label} native calendar`}
+          tabIndex={-1}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          style={{
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            width: 1,
+            height: 1,
+            opacity: 0,
+            pointerEvents: 'none',
+          }}
+        />
+      </span>
+    </span>
+  );
+}
+
 function emptyReportFilterOptions(): ReportFilterOptions {
   return {
     invoices: [],
@@ -1199,11 +1298,10 @@ export function ReportsPage() {
         <label className="reports-filter-control reports-filter-control--date">
           {/*//{t('From')}{' '}*/}
           {t(isSingleDateReport ? 'Date' : 'From')}{' '}
-          <InputControl
-            type="date"
+          <ReportDateField
+            label={t(isSingleDateReport ? 'Date' : 'From')}
             value={from}
-            onChange={(event) => {
-              const nextFrom = event.target.value;
+            onChange={(nextFrom) => {
               setFrom(nextFrom);
               setTabularReport(null);
               setPage(1);
@@ -1219,8 +1317,7 @@ export function ReportsPage() {
         {!isSingleDateReport && (
           <label className="reports-filter-control reports-filter-control--date">
             {t('To')}{' '}
-            <InputControl type="date" value={to} onChange={(event) => {
-              const nextTo = event.target.value;
+            <ReportDateField label={t('To')} value={to} onChange={(nextTo) => {
               setTo(nextTo);
               setTabularReport(null);
               setPage(1);
