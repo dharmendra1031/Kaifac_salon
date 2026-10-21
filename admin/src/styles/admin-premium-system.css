@@ -1306,6 +1306,21 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
   }
 }
 
+/* Keep desktop search flexible so account actions never get squeezed offscreen. */
+@media (min-width: 1181px) and (max-width: 1380px) {
+  .admin-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+  }
+
+  .admin-topbar__search {
+    width: 100% !important;
+  }
+
+  .admin-topbar-user > span:last-child {
+    display: none !important;
+  }
+}
+
 @media (min-width: 901px) and (max-width: 1500px) {
   .inventory-line-row--order,
   .inventory-line-row--receipt,
