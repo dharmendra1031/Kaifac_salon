@@ -267,7 +267,7 @@ public sealed partial class ReportService
                 if (!details)
                     AddProfitRow(branch.BranchId.ToString(CultureInfo.InvariantCulture), "",
                         count, net, productCost, earnedCommission,
-                        otherExpenses: 0m, missingProductCosts);
+                        0m, missingProductCosts);
                 else
                 {
                     var profitDates = branchSales.Select(x => x.Date)
@@ -286,7 +286,7 @@ public sealed partial class ReportService
                         AddProfitRow(rowKey, Date(profitDate),
                             profitSale?.Invoices ?? 0, profitSale?.Net ?? 0m,
                             profitCost?.Amount ?? 0m, profitCommission?.Amount ?? 0m,
-                            otherExpenses: 0m, profitCost?.MissingCosts ?? 0);
+                            0m, profitCost?.MissingCosts ?? 0);
                     }
                 }
                 continue;
